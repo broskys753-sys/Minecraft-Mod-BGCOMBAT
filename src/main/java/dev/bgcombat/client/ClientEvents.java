@@ -49,7 +49,8 @@ public final class ClientEvents {
      */
     @SubscribeEvent
     public static void onRenderEpicFightPlayer(RenderEpicFightPlayerEvent event) {
-        if (!(event.getPlayerPatch().getOriginal() instanceof Player player)) return;
+        Player player = event.getPlayerPatch().getOriginal();
+        if (player == null) return;
         Minecraft mc = Minecraft.getInstance();
         boolean battlegrounds = player == mc.player
                 ? ClientCombatController.INSTANCE.isCombatModeEnabled()
