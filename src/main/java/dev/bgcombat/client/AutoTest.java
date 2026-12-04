@@ -97,29 +97,29 @@ public final class AutoTest {
             mc.player.connection.sendCommand("weather clear");
             mc.options.hideGui = true;
             mc.options.setCameraType(CameraType.FIRST_PERSON);
-            mc.player.getAbilities().flying = true;
-            base = mc.player.position().add(0, 0, 6);
+            base = mc.player.position();
             dummy = new RemotePlayer(mc.level, new GameProfile(UUID.fromString("00000000-0000-4000-8000-00000000b6c0"), "BG"));
-            dummy.moveTo(base.x, base.y, base.z, 0f, 0f);
-            dummy.setYHeadRot(0f);
-            dummy.yBodyRot = 0f;
             mc.level.addPlayer(-7777, dummy);
             ClientNetworkHandler.setFlags(dummy.getId(), true, false);
-            BGCombat.LOGGER.info("[autotest] dummy spawned at {}", base);
+            BGCombat.LOGGER.info("[autotest] camera at {}", base);
         });
-        t += 40;
-        String[][] views = {{"side", "3.3", "0", "90"}, {"front34", "2.4", "2.4", "135"}};
+        t += 20;
+        // camera = the local player standing still; the dummy is placed 3.5 blocks in front of it
+        String[][] views = {{"side", "90"}, {"front34", "135"}};
         CombatAction[] actions = {
                 CombatAction.DASH_FORWARD, CombatAction.DASH_BACK, CombatAction.DASH_RIGHT, CombatAction.DASH_LEFT,
                 CombatAction.M1_1, CombatAction.M1_2, CombatAction.M1_3, CombatAction.M1_4, CombatAction.M1_4_UPPERCUT,
                 CombatAction.BLOCK_START, CombatAction.BLOCK_IMPACT, CombatAction.HIT_REACT_1, CombatAction.KNOCKBACK,
                 CombatAction.GUARD_BREAK};
         for (String[] v : views) {
-            final double dx = Double.parseDouble(v[1]), dz = Double.parseDouble(v[2]);
-            final float yaw = Float.parseFloat(v[3]);
+            final float yaw = Float.parseFloat(v[1]);
             final String view = v[0];
-            at(t, () -> placeCamera(mc, dx, dz, yaw));
-            t += 30;
+            final Vec3 spot = base.add(forward(yaw).scale(3.5));
+            at(t, () -> {
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f %.1f 12", base.x, base.y, base.z, yaw));
+                placeDummy(spot);
+            });
+            t += 40;
             final int idleT = t;
             at(idleT, () -> shot(mc, view + "_idle_a"));
             at(idleT + 30, () -> shot(mc, view + "_idle_b"));
@@ -132,39 +132,55 @@ public final class AutoTest {
                 }
                 t += 30;
             }
-            // walk and run: the dummy moves along +Z, the camera follows
+            // walk and run: the dummy crosses the view along +Z, passing in front of the camera
             for (String gait : new String[]{"walk", "run"}) {
-                final double speed = gait.equals("walk") ? 0.1 : 0.28;
+                final double speed = gait.equals("walk") ? 0.12 : 0.28;
+                final int ticks = (int) (6.0 / speed);
                 final int start = t;
                 at(start, () -> {
+                    placeDummy(spot.add(0, 0, -3.0));
                     dummy.setSprinting(speed > 0.2);
                     moveSpeed = speed;
-                    moveTicks = 60;
+                    moveTicks = ticks;
                 });
-                for (int k : new int[]{30, 33, 36, 39, 42}) {
+                int mid = ticks / 2;
+                for (int k : new int[]{mid - 6, mid - 3, mid, mid + 3, mid + 6}) {
                     at(start + k, () -> shot(mc, view + "_" + gait + "_t" + k));
                 }
-                t += 70;
-                at(t, () -> {
+                t += ticks + 30;
+                at(t - 5, () -> {
                     dummy.setSprinting(false);
-                    dummy.moveTo(base.x, base.y, base.z, 0f, 0f);
-                    placeCamera(mc, dx, dz, yaw);
+                    placeDummy(spot);
                 });
-                t += 30;
             }
         }
-        // the real input path: local player dashes in third person (back view)
+        // the real input path on the local player: third person, M1 then dash
         at(t, () -> {
-            mc.player.getAbilities().flying = false;
-            mc.player.moveTo(base.x + 6, base.y, base.z, 0f, 0f);
-            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 10", base.x + 8, base.y, base.z));
+            placeDummy(base.add(0, 0, -30));
+            mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
         });
         t += 40;
-        at(t, () -> shot(mc, "local_before_dash"));
-        at(t + 1, () -> KeyMapping.click(KeybindManager.DASH.getKey()));
+        at(t, () -> {
+            logLocal(mc, "before");
+            shot(mc, "local_idle");
+            ClientCombatController.INSTANCE.interceptAttack();
+        });
         for (int k : new int[]{3, 5, 8}) {
             final int kk = k;
-            at(t + 1 + k, () -> shot(mc, "local_dash_t" + kk));
+            at(t + k, () -> shot(mc, "local_m1_t" + kk));
+        }
+        t += 30;
+        at(t, () -> {
+            logLocal(mc, "before dash");
+            KeyMapping.click(KeybindManager.DASH.getKey());
+        });
+        for (int k : new int[]{2, 4, 7}) {
+            final int kk = k;
+            at(t + k, () -> {
+                logLocal(mc, "dash t" + kk);
+                shot(mc, "local_dash_t" + kk);
+            });
         }
         t += 40;
         at(t, () -> {
@@ -173,24 +189,35 @@ public final class AutoTest {
         });
     }
 
-    private void placeCamera(Minecraft mc, double dx, double dz, float yaw) {
-        Vec3 target = dummy.position();
-        mc.player.getAbilities().flying = true;
-        mc.player.setDeltaMovement(Vec3.ZERO);
-        mc.player.moveTo(target.x + dx, target.y - 0.62, target.z + dz, yaw, 4f);
-        mc.player.setYHeadRot(yaw);
+    private static Vec3 forward(float yaw) {
+        double rad = Math.toRadians(yaw);
+        return new Vec3(-Math.sin(rad), 0, Math.cos(rad));
+    }
+
+    private void placeDummy(Vec3 pos) {
+        dummy.moveTo(pos.x, pos.y, pos.z, 0f, 0f);
+        dummy.xo = pos.x;
+        dummy.yo = pos.y;
+        dummy.zo = pos.z;
+        dummy.setYHeadRot(0f);
+        dummy.yBodyRot = 0f;
+        dummy.yBodyRotO = 0f;
+        moveTicks = 0;
+    }
+
+    private void logLocal(Minecraft mc, String label) {
+        BGCombat.LOGGER.info("[autotest] {}: active={} state={} pos={} epicfightBattle={}", label,
+                ClientCombatController.INSTANCE.isActive(), ClientCombatController.INSTANCE.type(), mc.player.position(),
+                dev.bgcombat.CombatHooks.isEpicFightBattleMode(mc.player));
     }
 
     private void tickDummyMovement(Minecraft mc) {
         if (dummy == null || moveTicks <= 0) return;
         moveTicks--;
-        dummy.xo = dummy.getX();
-        dummy.zo = dummy.getZ();
         dummy.setPos(dummy.getX(), dummy.getY(), dummy.getZ() + moveSpeed);
         dummy.setYRot(0f);
         dummy.setYHeadRot(0f);
-        mc.player.setPos(mc.player.getX(), mc.player.getY(), mc.player.getZ() + moveSpeed);
-        mc.player.setDeltaMovement(Vec3.ZERO);
+        dummy.yBodyRot = 0f;
     }
 
     private void shot(Minecraft mc, String name) {
