@@ -161,7 +161,7 @@ public final class AutoTest {
         });
         t += 40;
         at(t, () -> shot(mc, "local_before_dash"));
-        at(t + 1, () -> KeyMapping.click(InputConstants.getKey(KeybindManager.DASH.getKey().getName())));
+        at(t + 1, () -> KeyMapping.click(KeybindManager.DASH.getKey()));
         for (int k : new int[]{3, 5, 8}) {
             final int kk = k;
             at(t + 1 + k, () -> shot(mc, "local_dash_t" + kk));
