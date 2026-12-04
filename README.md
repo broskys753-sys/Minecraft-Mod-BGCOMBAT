@@ -35,10 +35,10 @@ Il jar è `build/libs/bgcombat-0.2.0.jar`. Per provare: `./gradlew runClient`.
 | Salto | Spazio | Spazio tenuto sul 4° M1 = uppercut, 4° M1 in aria = schiacciata |
 | Modalità Battlegrounds | H | attiva di default, funziona **a mano vuota** |
 
-**Convivenza con Epic Fight.** Epic Fight ha una sua modalità battaglia (tasto R) con il suo
-combattimento. Il combat system Battlegrounds funziona quando Epic Fight è in **modalità vanilla** (quella
-in cui entri nel mondo); se premi R ed entri nella modalità di Epic Fight, valgono i suoi attacchi. Le
-animazioni di camminata, corsa, salto e atterraggio sono quelle di Epic Fight in entrambe le modalità.
+**Convivenza con Epic Fight.** Con la modalità Battlegrounds attiva (H) la mod tiene Epic Fight nella sua
+modalità vanilla (la sua modalità battaglia, tasto R, resta sospesa) e mostra sempre il modello animato
+di Epic Fight. Idle, camminata e corsa sono le animazioni Battlegrounds; salto, caduta e atterraggio
+quelle di Epic Fight. Disattivando la modalità Battlegrounds con H torna il combattimento di Epic Fight.
 
 ## Configurazione
 
