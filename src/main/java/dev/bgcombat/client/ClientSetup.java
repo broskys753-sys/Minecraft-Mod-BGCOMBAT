@@ -27,6 +27,7 @@ public final class ClientSetup {
     public static void onClientSetup(FMLClientSetupEvent event) {
         CombatHooks.clientMovementLock = e -> e == Minecraft.getInstance().player
                 && ClientCombatController.INSTANCE.isMovementLocked();
+        AutoTest.initIfEnabled();
     }
 
     @SubscribeEvent

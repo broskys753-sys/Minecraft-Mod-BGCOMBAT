@@ -48,6 +48,18 @@ jobs:
           pkill -f GradleWorkerMain || true
           grep -q 'Done (' server.log
 
+      - name: In-game screenshots (client under Xvfb, software OpenGL)
+        if: success()
+        timeout-minutes: 25
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri mesa-utils > /dev/null
+          mkdir -p run
+          printf 'onboardAccessibility:false\nskipMultiplayerWarning:true\ntutorialStep:none\nrenderDistance:4\nsimulationDistance:5\npauseOnLostFocus:false\njoinedFirstServer:true\nfov:0.0\n' > run/options.txt
+          export LIBGL_ALWAYS_SOFTWARE=1 BGCOMBAT_AUTOTEST=true
+          timeout 1200 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient --console=plain > client.log 2>&1 || true
+          mkdir -p shots && cp run/screenshots/*.png shots/ 2>/dev/null || true
+          ls shots | wc -l
+
       - name: Upload jar
         if: success()
         uses: actions/upload-artifact@v4
@@ -61,7 +73,8 @@ jobs:
         if: always()
         run: |
           mkdir -p ci-out
-          cp build.log validate.log server.log ci-out/ 2>/dev/null || true
+          cp build.log validate.log server.log client.log ci-out/ 2>/dev/null || true
+          cp -r shots ci-out/ 2>/dev/null || true
           find build/libs -name '*.jar' ! -name '*-sources.jar' -exec cp {} ci-out/ \; 2>/dev/null || true
           echo "${{ github.sha }} ${{ job.status }}" > ci-out/STATUS
           cd ci-out

@@ -37,6 +37,11 @@ public final class ClientNetworkHandler {
         FLAGS.clear();
     }
 
+    /** Used by the dev-only AutoTest to mark a client-side test dummy as a Battlegrounds player. */
+    public static void setFlags(int entityId, boolean combat, boolean blocking) {
+        FLAGS.put(entityId, new boolean[]{combat, blocking});
+    }
+
     public static void onConfig(NetworkManager.ConfigMsg m) {
         CombatConfig.applyServerConfig(m.config());
         ClientCombatController.INSTANCE.syncCombatMode();

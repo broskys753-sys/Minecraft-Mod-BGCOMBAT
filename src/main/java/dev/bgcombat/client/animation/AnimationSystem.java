@@ -9,11 +9,15 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.LivingMotion;
+import yesman.epicfight.api.animation.LivingMotions;
+import yesman.epicfight.api.asset.AssetAccessor;
 import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.client.animation.ClientAnimator;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -22,9 +26,9 @@ import java.util.WeakHashMap;
  * <p>
  * Layering (set per animation in combat/data/*.json, read by Epic Fight):
  * <ul>
- *   <li>Locomotion (idle, walk, run, jump, fall, landing): Epic Fight's own living animations, untouched.</li>
- *   <li>Stance: combat_stance, a looping COMPOSITE layer (priority MIDDLE) on the upper body, so the fists stay
- *       up while Epic Fight animates the legs.</li>
+ *   <li>Jump, fall, landing: Epic Fight's own living animations.</li>
+ *   <li>Battlegrounds locomotion: bg_idle / bg_walk / bg_run installed as Epic Fight living motions while the
+ *       mode is on (see tickLocomotion).</li>
  *   <li>Combat (M1, dashes, block) and reactions: COMPOSITE layer, priority HIGHEST. Full body when standing;
  *       while walking or running the M1s use only the upper body and the legs keep walking.</li>
  * </ul>
@@ -34,7 +38,8 @@ import java.util.WeakHashMap;
 public final class AnimationSystem {
     private static final Map<LivingEntity, CombatAction> CURRENT = new WeakHashMap<>();
     private static final Map<LivingEntity, Integer> AGE = new WeakHashMap<>();
-    private static final Map<Player, Boolean> STANCE_ON = new WeakHashMap<>();
+    /** Epic Fight living animations a player had before Battlegrounds locomotion was installed. */
+    private static final Map<Player, Map<LivingMotion, AssetAccessor<? extends StaticAnimation>>> SAVED_LOCOMOTION = new WeakHashMap<>();
 
     private AnimationSystem() {}
 
@@ -75,22 +80,45 @@ public final class AnimationSystem {
             boolean combat = local ? ClientCombatController.INSTANCE.isActive()
                     : ClientNetworkHandler.remoteCombatMode(p) && (!CombatConfig.get().requireEmptyHand || p.getMainHandItem().isEmpty());
             boolean blocking = local ? ClientCombatController.INSTANCE.isBlockingVisual() : ClientNetworkHandler.remoteBlocking(p);
-            tickStance(p, combat && !p.isSwimming() && !p.isFallFlying() && !p.isPassenger() && !p.isSleeping());
+            tickLocomotion(p, combat && !p.isSwimming() && !p.isFallFlying() && !p.isPassenger() && !p.isSleeping());
             tickBlock(p, blocking);
         }
     }
 
-    private static void tickStance(Player p, boolean wanted) {
+    /**
+     * Battlegrounds locomotion: while the mode is on, our idle / walk / run replace Epic Fight's living motions
+     * (jump, fall and landing stay Epic Fight's). Epic Fight cross-fades between them by itself and scales
+     * walk/run with the movement speed. When the mode is off the previous living motions are restored.
+     * Checked every tick because Epic Fight re-sends living motions when the held item changes.
+     */
+    private static void tickLocomotion(Player p, boolean wanted) {
         ClientAnimator animator = animator(p);
-        AnimationAccessor<StaticAnimation> stance = BGAnimations.get(CombatAction.COMBAT_STANCE);
-        if (animator == null || stance == null) return;
-        boolean playing = animator.getPlayer(stance).isPresent();
-        if (wanted && !playing) {
-            animator.playAnimation(stance, 0.0F);
-            STANCE_ON.put(p, true);
-        } else if (!wanted && Boolean.TRUE.equals(STANCE_ON.get(p))) {
-            animator.stopPlaying(stance);
-            STANCE_ON.put(p, false);
+        if (animator == null || BGAnimations.IDLE == null) return;
+        if (wanted) {
+            if (animator.getLivingMotion(LivingMotions.IDLE) != BGAnimations.IDLE
+                    || animator.getLivingMotion(LivingMotions.WALK) != BGAnimations.WALK
+                    || animator.getLivingMotion(LivingMotions.RUN) != BGAnimations.RUN) {
+                if (!SAVED_LOCOMOTION.containsKey(p)) {
+                    Map<LivingMotion, AssetAccessor<? extends StaticAnimation>> saved = new HashMap<>();
+                    for (LivingMotion m : new LivingMotion[]{LivingMotions.IDLE, LivingMotions.WALK, LivingMotions.RUN}) {
+                        AssetAccessor<? extends StaticAnimation> a = animator.getLivingMotion(m);
+                        if (a != null && a != BGAnimations.IDLE && a != BGAnimations.WALK && a != BGAnimations.RUN) saved.put(m, a);
+                    }
+                    SAVED_LOCOMOTION.put(p, saved);
+                }
+                animator.addLivingAnimation(LivingMotions.IDLE, BGAnimations.IDLE);
+                animator.addLivingAnimation(LivingMotions.WALK, BGAnimations.WALK);
+                animator.addLivingAnimation(LivingMotions.RUN, BGAnimations.RUN);
+            }
+        } else {
+            Map<LivingMotion, AssetAccessor<? extends StaticAnimation>> saved = SAVED_LOCOMOTION.remove(p);
+            if (saved != null) {
+                if (saved.isEmpty()) {
+                    animator.resetLivingAnimations();
+                } else {
+                    saved.forEach(animator::addLivingAnimation);
+                }
+            }
         }
     }
 
@@ -113,6 +141,6 @@ public final class AnimationSystem {
     public static void clear() {
         CURRENT.clear();
         AGE.clear();
-        STANCE_ON.clear();
+        SAVED_LOCOMOTION.clear();
     }
 }

@@ -55,12 +55,13 @@ def main():
     rig = R.Rig(sys.argv[1])
     previews = sys.argv[sys.argv.index("--previews") + 1] if "--previews" in sys.argv else None
     os.makedirs(os.path.join(OUT, "data"), exist_ok=True)
-    for fn in anims.ALL:
+    for fn in anims.ALL + anims.LOCOMOTION:
         clip = fn()
         clip.bind_ground(rig)
         A.export_ef(rig, clip, os.path.join(OUT, clip.name + ".json"))
-        with open(os.path.join(OUT, "data", clip.name + ".json"), "w") as f:
-            json.dump(layer_for(clip.name), f, indent=2)
+        if not clip.name.startswith("bg_"):  # locomotion = base layer living motions, no layer data
+            with open(os.path.join(OUT, "data", clip.name + ".json"), "w") as f:
+                json.dump(layer_for(clip.name), f, indent=2)
         if previews:
             import preview
             os.makedirs(previews, exist_ok=True)

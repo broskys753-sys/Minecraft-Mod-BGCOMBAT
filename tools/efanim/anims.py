@@ -370,3 +370,82 @@ def combat_stance():
 ALL = [m1_1, m1_2, m1_3, m1_4, m1_4_uppercut, air_m1_1, air_m1_2, air_m1_3, air_m1_4,
        dash_forward, dash_back, dash_right, dash_left, block_start, block_hold, block_impact, guard_break,
        hit_react_1, hit_react_2, knockback, knockdown_getup, combat_stance]
+
+
+# =========================================================================== locomotion (base layer, Epic Fight living motions)
+def _gait_half(poses):
+    """poses: list of (t, Pose) for the RIGHT step; returns keys for a full loop with the mirrored LEFT step."""
+    half = poses[-1][0]
+    keys = [(t, p, None) for t, p in poses[:-1]]
+    keys += [(t + half, p.mirrored(), None) for t, p in poses[:-1]]
+    keys.append((2 * half, poses[0][1], None))
+    return keys, 2 * half
+
+
+def bg_idle():
+    # Fighter idle: guard up, slow breathing, weight drifting from one leg to the other, small head moves.
+    def stance(breath, shift, look):
+        p = GUARD(breath=breath, sway=shift * 2.0, dip=breath * 0.004)
+        return p.merged(Pose(
+            Root=J(yaw=20 + shift * 1.5, roll=shift * 1.6, pos=(shift * 0.012, 0, -0.045 - breath * 0.004)),
+            Head=J(pitch=6 + breath * 0.4, yaw=10 - shift * 2.4 + look, roll=-shift * 0.8),
+            Thigh_R=J(pitch=16, yaw=-6, roll=-3 - shift * 1.5), Leg_R=J(flex=20 - shift * 4),
+            Thigh_L=J(pitch=-8, yaw=-24, roll=4 - shift * 1.5), Leg_L=J(flex=24 + shift * 4)))
+    keys = [(0.0, stance(0.0, 0.0, 0.0), None), (0.8, stance(1.6, 0.6, 1.5), None),
+            (1.6, stance(0.2, 1.0, 0.0), None), (2.4, stance(1.5, 0.3, -2.0), None),
+            (3.2, stance(0.0, -0.6, -0.5), None), (4.0, stance(1.4, -1.0, 1.0), None),
+            (4.8, stance(0.0, 0.0, 0.0), None)]
+    return Clip("bg_idle", 4.8, keys, loop=True)
+
+
+def _walk_arms(swing):
+    # relaxed guard: fists at chest height, counter-swinging with the legs
+    return dict(
+        Arm_R=J(pitch=34 - swing * 12, yaw=-12, roll=-10), Hand_R=J(flex=78 + swing * 6), Tool_R=J(pitch=-6),
+        Arm_L=J(pitch=34 + swing * 12, yaw=12, roll=10), Hand_L=J(flex=78 - swing * 6), Tool_L=J(pitch=-6),
+        Shoulder_R=J(pitch=-swing * 2), Shoulder_L=J(pitch=swing * 2),
+    )
+
+
+def bg_walk():
+    # swing = +1 when the RIGHT leg is forward (left arm forward)
+    def pose(rt, rf, lt, lf, z, swing, pelvis, roll):
+        return Pose(
+            Root=J(yaw=pelvis, roll=roll, pos=(0, 0, z)),
+            Torso=J(pitch=-3, yaw=-pelvis * 0.5), Chest=J(pitch=-2, yaw=-pelvis * 0.9),
+            Head=J(pitch=3, yaw=pelvis * 0.4),
+            Thigh_R=J(pitch=rt, roll=-1), Leg_R=J(flex=rf), Thigh_L=J(pitch=lt, roll=1), Leg_L=J(flex=lf),
+            **_walk_arms(swing))
+    poses = [
+        (0.0, pose(27, 5, -17, 20, 0.0, 1.0, 6, 0)),        # contact: right heel strikes
+        (0.1, pose(19, 22, -13, 44, -0.035, 0.7, 4, -2)),   # down: weight absorbed on the right knee
+        (0.2, pose(3, 10, 8, 68, -0.012, 0.0, 0, -1)),      # passing: left leg swings through, bent
+        (0.3, pose(-12, 8, 24, 38, 0.012, -0.7, -4, 1)),    # up: right leg pushes, left reaches forward
+        (0.4, pose(-17, 20, 27, 5, 0.0, -1.0, -6, 0)),      # (= contact left, mirrored first pose)
+    ]
+    keys, length = _gait_half(poses)
+    return Clip("bg_walk", length, keys, loop=True)
+
+
+def bg_run():
+    def pose(rt, rf, lt, lf, z, swing, pelvis):
+        return Pose(
+            Root=J(yaw=pelvis, pos=(0, 0.02, z)),
+            Torso=J(pitch=-12, yaw=-pelvis * 0.6), Chest=J(pitch=-5, yaw=-pelvis * 1.1),
+            Head=J(pitch=14, yaw=pelvis * 0.5),
+            Thigh_R=J(pitch=rt, roll=-1), Leg_R=J(flex=rf), Thigh_L=J(pitch=lt, roll=1), Leg_L=J(flex=lf),
+            Arm_R=J(pitch=10 - swing * 46, yaw=-8, roll=-10), Hand_R=J(flex=88 + swing * 8), Tool_R=J(pitch=-4),
+            Arm_L=J(pitch=10 + swing * 46, yaw=8, roll=10), Hand_L=J(flex=88 - swing * 8), Tool_L=J(pitch=-4),
+            Shoulder_R=J(pitch=-swing * 4), Shoulder_L=J(pitch=swing * 4))
+    poses = [
+        (0.0, pose(40, 18, -30, 42, -0.01, 1.0, 9)),             # contact right
+        (0.0667, pose(24, 42, -18, 86, -0.065, 0.7, 6)),          # down: deepest point
+        (0.1333, pose(-6, 22, 30, 112, -0.02, 0.0, 0)),           # passing / push
+        (0.2, pose(-28, 30, 56, 72, 0.035, -0.8, -7)),            # flight
+        (0.2667, pose(-30, 42, 40, 18, -0.01, -1.0, -9)),         # (= contact left)
+    ]
+    keys, length = _gait_half(poses)
+    return Clip("bg_run", length, keys, loop=True)
+
+
+LOCOMOTION = [bg_idle, bg_walk, bg_run]

@@ -5,6 +5,7 @@ import dev.bgcombat.combat.CombatAction;
 import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationManager.AnimationBuilder;
 import yesman.epicfight.api.animation.AnimationManager.AnimationRegistryEvent;
+import yesman.epicfight.api.animation.types.MovementAnimation;
 import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.gameasset.Armatures;
 
@@ -20,6 +21,12 @@ import java.util.Map;
 public final class BGAnimations {
     private static final Map<CombatAction, AnimationAccessor<StaticAnimation>> BY_ACTION = new EnumMap<>(CombatAction.class);
 
+    /** Battlegrounds locomotion, installed as Epic Fight living motions while Battlegrounds mode is on. */
+    public static AnimationAccessor<StaticAnimation> IDLE;
+    /** Walk/run are MovementAnimations: Epic Fight scales their speed with the real movement speed. */
+    public static AnimationAccessor<MovementAnimation> WALK;
+    public static AnimationAccessor<MovementAnimation> RUN;
+
     private BGAnimations() {}
 
     public static void register(AnimationRegistryEvent event) {
@@ -34,6 +41,9 @@ public final class BGAnimations {
                     acc -> new StaticAnimation(transition, repeat, acc, Armatures.BIPED));
             BY_ACTION.put(action, accessor);
         }
+        IDLE = builder.nextAccessor("combat/bg_idle", acc -> new StaticAnimation(0.25F, true, acc, Armatures.BIPED));
+        WALK = builder.nextAccessor("combat/bg_walk", acc -> new MovementAnimation(0.2F, true, acc, Armatures.BIPED));
+        RUN = builder.nextAccessor("combat/bg_run", acc -> new MovementAnimation(0.2F, true, acc, Armatures.BIPED));
     }
 
     /** Cross-fade time (seconds) from whatever was playing into this animation. */
