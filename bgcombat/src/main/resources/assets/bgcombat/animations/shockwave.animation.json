@@ -1,0 +1,88 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.bgcombat.shockwave": {
+      "animation_length": 0.8,
+      "bones": {
+        "ring": {
+          "scale": {
+            "0.0": {
+              "vector": [
+                0.3,
+                1,
+                0.3
+              ]
+            },
+            "0.5": {
+              "vector": [
+                2.6,
+                0.6,
+                2.6
+              ],
+              "easing": "easeOutCubic"
+            },
+            "0.8": {
+              "vector": [
+                3.2,
+                0.0,
+                3.2
+              ],
+              "easing": "easeInQuad"
+            }
+          }
+        },
+        "ring2": {
+          "scale": {
+            "0.0": {
+              "vector": [
+                0.1,
+                1,
+                0.1
+              ]
+            },
+            "0.1": {
+              "vector": [
+                0.1,
+                1,
+                0.1
+              ]
+            },
+            "0.6": {
+              "vector": [
+                2.4,
+                0.5,
+                2.4
+              ],
+              "easing": "easeOutCubic"
+            },
+            "0.8": {
+              "vector": [
+                2.8,
+                0.0,
+                2.8
+              ],
+              "easing": "easeInQuad"
+            }
+          },
+          "rotation": {
+            "0.0": {
+              "vector": [
+                0,
+                0,
+                0
+              ]
+            },
+            "0.8": {
+              "vector": [
+                0,
+                45,
+                0
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "geckolib_format_version": 2
+}

@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.bgcombat.client.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": [
+    "KeyBindingAccessor",
+    "KeyBindingMixin",
+    "MinecraftClientMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -1,0 +1,54 @@
+package dev.bgcombat.combat;
+
+import dev.bgcombat.config.CombatConfig;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+
+public enum DashDirection {
+    FORWARD(CombatAction.DASH_FORWARD),
+    BACK(CombatAction.DASH_BACK),
+    RIGHT(CombatAction.DASH_RIGHT),
+    LEFT(CombatAction.DASH_LEFT);
+
+    private static final DashDirection[] VALUES = values();
+
+    public final CombatAction action;
+
+    DashDirection(CombatAction action) {
+        this.action = action;
+    }
+
+    public static DashDirection byId(int id) {
+        return id >= 0 && id < VALUES.length ? VALUES[id] : FORWARD;
+    }
+
+    public float speed(CombatConfig cfg) {
+        return switch (this) {
+            case FORWARD -> cfg.dashSpeedForward;
+            case BACK -> cfg.dashSpeedBack;
+            case RIGHT, LEFT -> cfg.dashSpeedSide;
+        };
+    }
+
+    public int cooldown(CombatConfig cfg) {
+        return switch (this) {
+            case FORWARD -> cfg.dashCooldownForward;
+            case BACK -> cfg.dashCooldownBack;
+            case RIGHT, LEFT -> cfg.dashCooldownSide;
+        };
+    }
+
+    /** Horizontal unit vector of this dash for an entity looking at {@code yaw} (degrees, Minecraft convention). */
+    public Vec3d vector(float yaw) {
+        float rad = yaw * MathHelper.RADIANS_PER_DEGREE;
+        // Minecraft: forward = (-sin(yaw), 0, cos(yaw)); right = (-cos(yaw), 0, -sin(yaw))
+        double fx = -MathHelper.sin(rad), fz = MathHelper.cos(rad);
+        double rx = -MathHelper.cos(rad), rz = -MathHelper.sin(rad);
+        return switch (this) {
+            case FORWARD -> new Vec3d(fx, 0, fz);
+            case BACK -> new Vec3d(-fx, 0, -fz);
+            case RIGHT -> new Vec3d(rx, 0, rz);
+            case LEFT -> new Vec3d(-rx, 0, -rz);
+        };
+    }
+}

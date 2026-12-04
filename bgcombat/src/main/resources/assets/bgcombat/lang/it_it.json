@@ -1,0 +1,21 @@
+{
+  "key.categories.bgcombat": "Battlegrounds Combat",
+  "key.bgcombat.dash": "Scatto (dash)",
+  "key.bgcombat.block": "Parata",
+  "key.bgcombat.toggle_combat": "Attiva/disattiva modalità combattimento",
+  "message.bgcombat.combat_on": "Modalità combattimento: ATTIVA",
+  "message.bgcombat.combat_off": "Modalità combattimento: DISATTIVATA",
+  "entity.bgcombat.shockwave": "Onda d'urto",
+  "entity.bgcombat.block_flash": "Lampo di parata",
+  "entity.bgcombat.dash_streak": "Scia dello scatto",
+  "death.attack.bgcombat.punch": "%1$s è stato pestato da %2$s",
+  "death.attack.bgcombat.punch.item": "%1$s è stato pestato da %2$s usando %3$s",
+  "death.attack.bgcombat.punch.player": "%1$s è stato pestato combattendo contro %2$s",
+  "subtitles.bgcombat.swing": "Pugno a vuoto",
+  "subtitles.bgcombat.hit": "Pugno a segno",
+  "subtitles.bgcombat.finisher": "Colpo pesante",
+  "subtitles.bgcombat.dash": "Scatto",
+  "subtitles.bgcombat.block": "Attacco parato",
+  "subtitles.bgcombat.guard_break": "Guardia rotta",
+  "subtitles.bgcombat.land": "Atterraggio pesante"
+}

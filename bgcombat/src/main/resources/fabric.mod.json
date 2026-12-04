@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "bgcombat",
+  "version": "${version}",
+  "name": "Battlegrounds Combat",
+  "description": "A Roblox Battlegrounds-style combat system: 4-hit M1 combos, directional dashes, blocking, aerial combat and custom animations.",
+  "authors": ["BGCombat"],
+  "contact": {},
+  "license": "MIT",
+  "icon": "assets/bgcombat/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.bgcombat.BGCombat"],
+    "client": ["dev.bgcombat.client.BGCombatClient"]
+  },
+  "mixins": [
+    "bgcombat.mixins.json",
+    {
+      "config": "bgcombat.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "minecraft": "~1.20.1",
+    "java": ">=17",
+    "fabric-api": "*",
+    "geckolib": ">=4.4"
+  }
+}

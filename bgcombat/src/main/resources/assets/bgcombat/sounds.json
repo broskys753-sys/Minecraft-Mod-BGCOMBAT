@@ -1,0 +1,118 @@
+{
+  "swing_light": {
+    "subtitle": "subtitles.bgcombat.swing",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.nodamage",
+        "type": "event",
+        "pitch": 1.35,
+        "volume": 0.7
+      }
+    ]
+  },
+  "swing_heavy": {
+    "subtitle": "subtitles.bgcombat.swing",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.sweep",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 0.6
+      }
+    ]
+  },
+  "hit_1": {
+    "subtitle": "subtitles.bgcombat.hit",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.strong",
+        "type": "event",
+        "pitch": 1.15,
+        "volume": 1.0
+      }
+    ]
+  },
+  "hit_2": {
+    "subtitle": "subtitles.bgcombat.hit",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.knockback",
+        "type": "event",
+        "pitch": 1.05,
+        "volume": 1.0
+      }
+    ]
+  },
+  "hit_3": {
+    "subtitle": "subtitles.bgcombat.hit",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.strong",
+        "type": "event",
+        "pitch": 0.9,
+        "volume": 1.0
+      }
+    ]
+  },
+  "hit_finisher": {
+    "subtitle": "subtitles.bgcombat.finisher",
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.attack",
+        "type": "event",
+        "pitch": 0.85,
+        "volume": 1.0
+      },
+      {
+        "name": "minecraft:entity.player.attack.knockback",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 1.0
+      }
+    ]
+  },
+  "dash": {
+    "subtitle": "subtitles.bgcombat.dash",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.sweep",
+        "type": "event",
+        "pitch": 1.8,
+        "volume": 0.45
+      }
+    ]
+  },
+  "block_hit": {
+    "subtitle": "subtitles.bgcombat.block",
+    "sounds": [
+      {
+        "name": "minecraft:item.shield.block",
+        "type": "event",
+        "pitch": 1.2,
+        "volume": 0.9
+      }
+    ]
+  },
+  "guard_break": {
+    "subtitle": "subtitles.bgcombat.guard_break",
+    "sounds": [
+      {
+        "name": "minecraft:item.shield.break",
+        "type": "event",
+        "pitch": 0.9,
+        "volume": 1.0
+      }
+    ]
+  },
+  "land_heavy": {
+    "subtitle": "subtitles.bgcombat.land",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.big_fall",
+        "type": "event",
+        "pitch": 0.8,
+        "volume": 1.0
+      }
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "key.categories.bgcombat": "Battlegrounds Combat",
+  "key.bgcombat.dash": "Dash",
+  "key.bgcombat.block": "Block",
+  "key.bgcombat.toggle_combat": "Toggle Combat Mode",
+  "message.bgcombat.combat_on": "Combat mode: ON",
+  "message.bgcombat.combat_off": "Combat mode: OFF",
+  "entity.bgcombat.shockwave": "Shockwave",
+  "entity.bgcombat.block_flash": "Block Flash",
+  "entity.bgcombat.dash_streak": "Dash Streak",
+  "death.attack.bgcombat.punch": "%1$s was beaten up by %2$s",
+  "death.attack.bgcombat.punch.item": "%1$s was beaten up by %2$s using %3$s",
+  "death.attack.bgcombat.punch.player": "%1$s was beaten up while fighting %2$s",
+  "subtitles.bgcombat.swing": "Punch swings",
+  "subtitles.bgcombat.hit": "Punch lands",
+  "subtitles.bgcombat.finisher": "Heavy blow lands",
+  "subtitles.bgcombat.dash": "Dash",
+  "subtitles.bgcombat.block": "Attack blocked",
+  "subtitles.bgcombat.guard_break": "Guard broken",
+  "subtitles.bgcombat.land": "Heavy landing"
+}
