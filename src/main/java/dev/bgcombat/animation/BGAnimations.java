@@ -1,0 +1,56 @@
+package dev.bgcombat.animation;
+
+import dev.bgcombat.BGCombat;
+import dev.bgcombat.combat.CombatAction;
+import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
+import yesman.epicfight.api.animation.AnimationManager.AnimationBuilder;
+import yesman.epicfight.api.animation.AnimationManager.AnimationRegistryEvent;
+import yesman.epicfight.api.animation.types.StaticAnimation;
+import yesman.epicfight.gameasset.Armatures;
+
+import java.util.EnumMap;
+import java.util.Map;
+
+/**
+ * Registers every BGCombat animation with Epic Fight for the BIPED armature.
+ * Files: assets/bgcombat/animmodels/animations/combat/&lt;name&gt;.json (+ combat/data/&lt;name&gt;.json for the
+ * layer, priority and joint masks). They are plain StaticAnimations: purely visual, they never deal damage
+ * or change Epic Fight's entity state, because damage and timing belong to our own combat system.
+ */
+public final class BGAnimations {
+    private static final Map<CombatAction, AnimationAccessor<StaticAnimation>> BY_ACTION = new EnumMap<>(CombatAction.class);
+
+    private BGAnimations() {}
+
+    public static void register(AnimationRegistryEvent event) {
+        event.newBuilder(BGCombat.MOD_ID, BGAnimations::build);
+    }
+
+    private static void build(AnimationBuilder builder) {
+        for (CombatAction action : CombatAction.values()) {
+            boolean repeat = action == CombatAction.BLOCK_HOLD || action == CombatAction.COMBAT_STANCE;
+            float transition = transitionFor(action);
+            AnimationAccessor<StaticAnimation> accessor = builder.nextAccessor("combat/" + action.animation,
+                    acc -> new StaticAnimation(transition, repeat, acc, Armatures.BIPED));
+            BY_ACTION.put(action, accessor);
+        }
+    }
+
+    /** Cross-fade time (seconds) from whatever was playing into this animation. */
+    private static float transitionFor(CombatAction action) {
+        return switch (action) {
+            case M1_1, M1_2, M1_3, AIR_M1_1, AIR_M1_2, AIR_M1_3 -> 0.06f;
+            case M1_4, M1_4_UPPERCUT, AIR_M1_4 -> 0.08f;
+            case DASH_FORWARD, DASH_BACK, DASH_LEFT, DASH_RIGHT -> 0.05f;
+            case BLOCK_START -> 0.08f;
+            case BLOCK_HOLD -> 0.05f;
+            case BLOCK_IMPACT, HIT_REACT_1, HIT_REACT_2, KNOCKBACK, GUARD_BREAK -> 0.04f;
+            case KNOCKDOWN_GETUP -> 0.08f;
+            case COMBAT_STANCE -> 0.2f;
+        };
+    }
+
+    public static AnimationAccessor<StaticAnimation> get(CombatAction action) {
+        return BY_ACTION.get(action);
+    }
+}

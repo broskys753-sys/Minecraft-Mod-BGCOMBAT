@@ -8,165 +8,193 @@ import dev.bgcombat.combat.DashDirection;
 import dev.bgcombat.combat.DashSystem;
 import dev.bgcombat.combat.HitKind;
 import dev.bgcombat.combat.M1System;
-import dev.bgcombat.combat.state.CombatHolder;
 import dev.bgcombat.combat.state.CombatState;
 import dev.bgcombat.config.CombatConfig;
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
-import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.network.NetworkDirection;
+import net.minecraftforge.network.NetworkEvent;
+import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.PacketDistributor;
+import net.minecraftforge.network.simple.SimpleChannel;
 
-import java.util.LinkedHashSet;
-import java.util.Set;
+import java.util.function.Supplier;
 
 /**
- * All packets of the mod. Client → server packets are REQUESTS (the server validates everything);
- * server → client packets are facts (play this animation, this hit happened, this is your state).
- *
+ * Protocol. C2S packets are REQUESTS validated by the server; S2C packets are facts.
  * <pre>
- * C2S  m1           seq, airborne, jumpHeld          → M1System.request
- * C2S  dash         seq, direction                   → DashSystem.request
- * C2S  block        held                             → BlockSystem.setHeld
- * C2S  combat_mode  enabled                          → CombatSystem.setCombatMode
- * S2C  action       entityId, action, seq            play an action animation on that entity (+FX)
- * S2C  reject       seq                              your predicted action was refused: cancel it
- * S2C  hit          attacker, target, kind, x,y,z    a hit/block happened: FX, sound, reaction animation
- * S2C  flags        entityId, combatMode, blocking   stance of a player (combat idle, guard pose)
- * S2C  self_state   state, ticks, cooldowns, guard   authoritative state of the receiving player
- * S2C  config       json                             server combat config (timings for prediction)
+ * C2S M1(seq, airborne, jumpHeld) | Dash(seq, dir) | Block(held) | CombatMode(enabled)
+ * S2C Action(entity, action, seq)  -> animation + FX on every client that sees the entity
+ *     Reject(seq)                  -> cancel the local prediction
+ *     Hit(attacker, target, kind, pos) -> FX, sound, reaction animation
+ *     Flags(entity, combat, blocking)  -> stance of other players
+ *     SelfState(...)               -> authoritative state of the receiving player
+ *     Config(json)                 -> server timings for prediction
  * </pre>
  */
 public final class NetworkManager {
-    // NOTE: a fresh copy of the buffer is sent to each player. On the integrated server packets are not
-    // serialized, so sharing one buffer between recipients would let the first reader consume it.
-
-    public static final Identifier C2S_M1 = id("m1");
-    public static final Identifier C2S_DASH = id("dash");
-    public static final Identifier C2S_BLOCK = id("block");
-    public static final Identifier C2S_COMBAT_MODE = id("combat_mode");
-
-    public static final Identifier S2C_ACTION = id("action");
-    public static final Identifier S2C_REJECT = id("reject");
-    public static final Identifier S2C_HIT = id("hit");
-    public static final Identifier S2C_FLAGS = id("flags");
-    public static final Identifier S2C_SELF_STATE = id("self_state");
-    public static final Identifier S2C_CONFIG = id("config");
+    private static final String VERSION = "2";
+    public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
+            new ResourceLocation(BGCombat.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
     private NetworkManager() {}
 
-    private static Identifier id(String path) {
-        return new Identifier(BGCombat.MOD_ID, path);
+    // ================================================================== messages
+    public record M1Msg(int seq, boolean airborne, boolean jumpHeld) {
+        static void encode(M1Msg m, FriendlyByteBuf b) { b.writeVarInt(m.seq); b.writeBoolean(m.airborne); b.writeBoolean(m.jumpHeld); }
+        static M1Msg decode(FriendlyByteBuf b) { return new M1Msg(b.readVarInt(), b.readBoolean(), b.readBoolean()); }
+        static void handle(M1Msg m, Supplier<NetworkEvent.Context> ctx) {
+            ServerPlayer p = ctx.get().getSender();
+            if (p != null) M1System.request(p, m.seq, m.airborne, m.jumpHeld);
+        }
     }
 
-    // ================================================================== server receivers
-
-    public static void registerServerReceivers() {
-        ServerPlayNetworking.registerGlobalReceiver(C2S_M1, (server, player, handler, buf, sender) -> {
-            int seq = buf.readVarInt();
-            boolean airborne = buf.readBoolean();
-            boolean jumpHeld = buf.readBoolean();
-            server.execute(() -> M1System.request(player, seq, airborne, jumpHeld));
-        });
-        ServerPlayNetworking.registerGlobalReceiver(C2S_DASH, (server, player, handler, buf, sender) -> {
-            int seq = buf.readVarInt();
-            DashDirection dir = DashDirection.byId(buf.readByte());
-            server.execute(() -> DashSystem.request(player, seq, dir));
-        });
-        ServerPlayNetworking.registerGlobalReceiver(C2S_BLOCK, (server, player, handler, buf, sender) -> {
-            boolean held = buf.readBoolean();
-            server.execute(() -> BlockSystem.setHeld(player, held));
-        });
-        ServerPlayNetworking.registerGlobalReceiver(C2S_COMBAT_MODE, (server, player, handler, buf, sender) -> {
-            boolean enabled = buf.readBoolean();
-            server.execute(() -> CombatSystem.setCombatMode(player, enabled));
-        });
+    public record DashMsg(int seq, int dir) {
+        static void encode(DashMsg m, FriendlyByteBuf b) { b.writeVarInt(m.seq); b.writeByte(m.dir); }
+        static DashMsg decode(FriendlyByteBuf b) { return new DashMsg(b.readVarInt(), b.readByte()); }
+        static void handle(DashMsg m, Supplier<NetworkEvent.Context> ctx) {
+            ServerPlayer p = ctx.get().getSender();
+            if (p != null) DashSystem.request(p, m.seq, DashDirection.byId(m.dir));
+        }
     }
 
-    // ================================================================== server senders
+    public record BlockMsg(boolean held) {
+        static void encode(BlockMsg m, FriendlyByteBuf b) { b.writeBoolean(m.held); }
+        static BlockMsg decode(FriendlyByteBuf b) { return new BlockMsg(b.readBoolean()); }
+        static void handle(BlockMsg m, Supplier<NetworkEvent.Context> ctx) {
+            ServerPlayer p = ctx.get().getSender();
+            if (p != null) BlockSystem.setHeld(p, m.held);
+        }
+    }
 
-    /** Everyone who can see {@code entity}, plus the entity itself if it is a player. */
-    private static Set<ServerPlayerEntity> audience(Entity entity) {
-        Set<ServerPlayerEntity> set = new LinkedHashSet<>(PlayerLookup.tracking(entity));
-        if (entity instanceof ServerPlayerEntity p) set.add(p);
-        return set;
+    public record CombatModeMsg(boolean enabled) {
+        static void encode(CombatModeMsg m, FriendlyByteBuf b) { b.writeBoolean(m.enabled); }
+        static CombatModeMsg decode(FriendlyByteBuf b) { return new CombatModeMsg(b.readBoolean()); }
+        static void handle(CombatModeMsg m, Supplier<NetworkEvent.Context> ctx) {
+            ServerPlayer p = ctx.get().getSender();
+            if (p != null) CombatSystem.setCombatMode(p, m.enabled);
+        }
+    }
+
+    public record ActionMsg(int entityId, int action, int seq) {
+        static void encode(ActionMsg m, FriendlyByteBuf b) { b.writeVarInt(m.entityId); b.writeVarInt(m.action); b.writeVarInt(m.seq); }
+        static ActionMsg decode(FriendlyByteBuf b) { return new ActionMsg(b.readVarInt(), b.readVarInt(), b.readVarInt()); }
+        static void handle(ActionMsg m, Supplier<NetworkEvent.Context> ctx) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgcombat.client.ClientNetworkHandler.onAction(m));
+        }
+    }
+
+    public record RejectMsg(int seq) {
+        static void encode(RejectMsg m, FriendlyByteBuf b) { b.writeVarInt(m.seq); }
+        static RejectMsg decode(FriendlyByteBuf b) { return new RejectMsg(b.readVarInt()); }
+        static void handle(RejectMsg m, Supplier<NetworkEvent.Context> ctx) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgcombat.client.ClientNetworkHandler.onReject(m));
+        }
+    }
+
+    public record HitMsg(int attackerId, int targetId, int kind, double x, double y, double z) {
+        static void encode(HitMsg m, FriendlyByteBuf b) {
+            b.writeVarInt(m.attackerId); b.writeVarInt(m.targetId); b.writeByte(m.kind);
+            b.writeDouble(m.x); b.writeDouble(m.y); b.writeDouble(m.z);
+        }
+        static HitMsg decode(FriendlyByteBuf b) { return new HitMsg(b.readVarInt(), b.readVarInt(), b.readByte(), b.readDouble(), b.readDouble(), b.readDouble()); }
+        static void handle(HitMsg m, Supplier<NetworkEvent.Context> ctx) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgcombat.client.ClientNetworkHandler.onHit(m));
+        }
+    }
+
+    public record FlagsMsg(int entityId, boolean combat, boolean blocking) {
+        static void encode(FlagsMsg m, FriendlyByteBuf b) { b.writeVarInt(m.entityId); b.writeBoolean(m.combat); b.writeBoolean(m.blocking); }
+        static FlagsMsg decode(FriendlyByteBuf b) { return new FlagsMsg(b.readVarInt(), b.readBoolean(), b.readBoolean()); }
+        static void handle(FlagsMsg m, Supplier<NetworkEvent.Context> ctx) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgcombat.client.ClientNetworkHandler.onFlags(m));
+        }
+    }
+
+    public record SelfStateMsg(int type, int ticks, int duration, int hover, float guard, int nextCombo, int[] dash, int block) {
+        static void encode(SelfStateMsg m, FriendlyByteBuf b) {
+            b.writeByte(m.type); b.writeVarInt(m.ticks); b.writeVarInt(m.duration); b.writeVarInt(m.hover);
+            b.writeFloat(m.guard); b.writeVarInt(m.nextCombo); b.writeVarIntArray(m.dash); b.writeVarInt(m.block);
+        }
+        static SelfStateMsg decode(FriendlyByteBuf b) {
+            return new SelfStateMsg(b.readByte(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readFloat(), b.readVarInt(), b.readVarIntArray(), b.readVarInt());
+        }
+        static void handle(SelfStateMsg m, Supplier<NetworkEvent.Context> ctx) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgcombat.client.ClientNetworkHandler.onSelfState(m));
+        }
+    }
+
+    public record ConfigMsg(CombatConfig config) {
+        static void encode(ConfigMsg m, FriendlyByteBuf b) { m.config.write(b); }
+        static ConfigMsg decode(FriendlyByteBuf b) { return new ConfigMsg(CombatConfig.read(b)); }
+        static void handle(ConfigMsg m, Supplier<NetworkEvent.Context> ctx) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgcombat.client.ClientNetworkHandler.onConfig(m));
+        }
+    }
+
+    public static void register() {
+        int id = 0;
+        CHANNEL.messageBuilder(M1Msg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(M1Msg::encode).decoder(M1Msg::decode).consumerMainThread(M1Msg::handle).add();
+        CHANNEL.messageBuilder(DashMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(DashMsg::encode).decoder(DashMsg::decode).consumerMainThread(DashMsg::handle).add();
+        CHANNEL.messageBuilder(BlockMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(BlockMsg::encode).decoder(BlockMsg::decode).consumerMainThread(BlockMsg::handle).add();
+        CHANNEL.messageBuilder(CombatModeMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(CombatModeMsg::encode).decoder(CombatModeMsg::decode).consumerMainThread(CombatModeMsg::handle).add();
+        CHANNEL.messageBuilder(ActionMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(ActionMsg::encode).decoder(ActionMsg::decode).consumerMainThread(ActionMsg::handle).add();
+        CHANNEL.messageBuilder(RejectMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(RejectMsg::encode).decoder(RejectMsg::decode).consumerMainThread(RejectMsg::handle).add();
+        CHANNEL.messageBuilder(HitMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(HitMsg::encode).decoder(HitMsg::decode).consumerMainThread(HitMsg::handle).add();
+        CHANNEL.messageBuilder(FlagsMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(FlagsMsg::encode).decoder(FlagsMsg::decode).consumerMainThread(FlagsMsg::handle).add();
+        CHANNEL.messageBuilder(SelfStateMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(SelfStateMsg::encode).decoder(SelfStateMsg::decode).consumerMainThread(SelfStateMsg::handle).add();
+        CHANNEL.messageBuilder(ConfigMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(ConfigMsg::encode).decoder(ConfigMsg::decode).consumerMainThread(ConfigMsg::handle).add();
+    }
+
+    // ================================================================== senders
+
+    private static PacketDistributor.PacketTarget audience(LivingEntity entity) {
+        return PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> entity);
     }
 
     public static void sendAction(LivingEntity entity, CombatAction action, int seq) {
-        PacketByteBuf buf = PacketByteBufs.create();
-        buf.writeVarInt(entity.getId());
-        buf.writeVarInt(action.ordinal());
-        buf.writeVarInt(seq);
-        for (ServerPlayerEntity p : audience(entity)) {
-            ServerPlayNetworking.send(p, S2C_ACTION, PacketByteBufs.copy(buf));
-        }
+        CHANNEL.send(audience(entity), new ActionMsg(entity.getId(), action.ordinal(), seq));
     }
 
-    public static void sendReject(ServerPlayerEntity player, int seq) {
-        PacketByteBuf buf = PacketByteBufs.create();
-        buf.writeVarInt(seq);
-        ServerPlayNetworking.send(player, S2C_REJECT, buf);
+    public static void sendReject(ServerPlayer player, int seq) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new RejectMsg(seq));
     }
 
-    public static void sendHit(LivingEntity attacker, LivingEntity target, HitKind kind, Vec3d pos) {
-        PacketByteBuf buf = PacketByteBufs.create();
-        buf.writeVarInt(attacker == null ? -1 : attacker.getId());
-        buf.writeVarInt(target.getId());
-        buf.writeByte(kind.ordinal());
-        buf.writeDouble(pos.x);
-        buf.writeDouble(pos.y);
-        buf.writeDouble(pos.z);
-        Set<ServerPlayerEntity> set = audience(target);
-        if (attacker != null) set.addAll(audience(attacker));
-        for (ServerPlayerEntity p : set) {
-            ServerPlayNetworking.send(p, S2C_HIT, PacketByteBufs.copy(buf));
-        }
+    public static void sendHit(LivingEntity attacker, LivingEntity target, HitKind kind, Vec3 pos) {
+        HitMsg msg = new HitMsg(attacker == null ? -1 : attacker.getId(), target.getId(), kind.ordinal(), pos.x, pos.y, pos.z);
+        CHANNEL.send(audience(target), msg);
+        // an attacker player that does not track the target (rare: far hitbox) still needs the feedback
+        if (attacker instanceof ServerPlayer ap && ap != target) CHANNEL.send(PacketDistributor.PLAYER.with(() -> ap), msg);
     }
 
-    public static void sendFlags(ServerPlayerEntity player, CombatState s) {
-        for (ServerPlayerEntity p : audience(player)) {
-            sendFlagsTo(p, player, s);
-        }
+    public static void sendFlags(ServerPlayer player, CombatState s) {
+        CHANNEL.send(audience(player), new FlagsMsg(player.getId(), s.combatMode, s.isBlockingVisual()));
     }
 
-    public static void sendFlagsTo(ServerPlayerEntity receiver, LivingEntity entity, CombatState s) {
-        PacketByteBuf buf = PacketByteBufs.create();
-        buf.writeVarInt(entity.getId());
-        buf.writeBoolean(s.combatMode);
-        buf.writeBoolean(s.isBlockingVisual());
-        ServerPlayNetworking.send(receiver, S2C_FLAGS, buf);
+    public static void sendFlagsTo(ServerPlayer receiver, LivingEntity entity, CombatState s) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> receiver), new FlagsMsg(entity.getId(), s.combatMode, s.isBlockingVisual()));
     }
 
-    public static void sendSelfState(ServerPlayerEntity player, CombatState s) {
-        long now = player.getWorld().getTime();
+    public static void sendSelfState(ServerPlayer player, CombatState s) {
+        long now = player.level().getGameTime();
         CombatConfig cfg = CombatConfig.get();
-        PacketByteBuf buf = PacketByteBufs.create();
-        buf.writeByte(s.type().ordinal());
-        buf.writeVarInt(s.stateTicks);
-        buf.writeVarInt(s.stateDuration);
-        buf.writeVarInt(s.hoverTicks);
-        buf.writeFloat(s.guard < 0 ? cfg.guardMax : s.guard);
-        buf.writeVarInt(s.nextComboIndex);
-        buf.writeVarInt(s.attack == null ? -1 : s.attack.action().ordinal());
-        for (long readyAt : s.dashReadyAt) {
-            buf.writeVarInt((int) Math.max(0, readyAt - now));
-        }
-        buf.writeVarInt((int) Math.max(0, s.blockAllowedAt - now));
-        ServerPlayNetworking.send(player, S2C_SELF_STATE, buf);
+        int[] dash = new int[s.dashReadyAt.length];
+        for (int i = 0; i < dash.length; i++) dash[i] = (int) Math.max(0, s.dashReadyAt[i] - now);
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new SelfStateMsg(
+                s.type().ordinal(), s.stateTicks, s.stateDuration, s.hoverTicks,
+                s.guard < 0 ? cfg.guardMax : s.guard, s.nextComboIndex, dash, (int) Math.max(0, s.blockAllowedAt - now)));
     }
 
-    public static void sendConfig(ServerPlayerEntity player) {
-        PacketByteBuf buf = PacketByteBufs.create();
-        CombatConfig.get().write(buf);
-        ServerPlayNetworking.send(player, S2C_CONFIG, buf);
+    public static void sendConfig(ServerPlayer player) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new ConfigMsg(CombatConfig.get()));
     }
 
-    /** Convenience for systems that only have a LivingEntity. */
-    public static CombatState state(LivingEntity e) {
-        return ((CombatHolder) e).bgcombat$getState();
+    public static void sendToServer(Object msg) {
+        CHANNEL.sendToServer(msg);
     }
 }

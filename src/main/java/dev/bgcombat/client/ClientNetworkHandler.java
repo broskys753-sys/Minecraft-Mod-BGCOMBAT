@@ -3,22 +3,20 @@ package dev.bgcombat.client;
 import dev.bgcombat.client.animation.AnimationSystem;
 import dev.bgcombat.client.fx.EffectsManager;
 import dev.bgcombat.combat.CombatAction;
-import dev.bgcombat.combat.DashDirection;
 import dev.bgcombat.combat.HitKind;
 import dev.bgcombat.combat.state.CombatStateType;
 import dev.bgcombat.config.CombatConfig;
 import dev.bgcombat.network.NetworkManager;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
 import java.util.Map;
 
-/** Client-side receivers of the server packets (see NetworkManager for the protocol). */
+/** Client handlers for the server packets (called on the client main thread). */
 public final class ClientNetworkHandler {
     /** Stance flags of remote players: entity id → {combatMode, blocking}. */
     private static final Map<Integer, boolean[]> FLAGS = new HashMap<>();
@@ -39,77 +37,38 @@ public final class ClientNetworkHandler {
         FLAGS.clear();
     }
 
-    public static void register() {
-        ClientPlayNetworking.registerGlobalReceiver(NetworkManager.S2C_CONFIG, (client, handler, buf, sender) -> {
-            CombatConfig cfg = CombatConfig.read(buf);
-            client.execute(() -> {
-                CombatConfig.applyServerConfig(cfg);
-                ClientCombatController.INSTANCE.syncCombatMode();
-            });
-        });
-
-        ClientPlayNetworking.registerGlobalReceiver(NetworkManager.S2C_ACTION, (client, handler, buf, sender) -> {
-            int entityId = buf.readVarInt();
-            CombatAction action = CombatAction.byId(buf.readVarInt());
-            int seq = buf.readVarInt();
-            client.execute(() -> onAction(client, entityId, action, seq));
-        });
-
-        ClientPlayNetworking.registerGlobalReceiver(NetworkManager.S2C_REJECT, (client, handler, buf, sender) -> {
-            int seq = buf.readVarInt();
-            client.execute(() -> ClientCombatController.INSTANCE.onReject(client, seq));
-        });
-
-        ClientPlayNetworking.registerGlobalReceiver(NetworkManager.S2C_HIT, (client, handler, buf, sender) -> {
-            int attackerId = buf.readVarInt();
-            int targetId = buf.readVarInt();
-            HitKind kind = HitKind.byId(buf.readByte());
-            Vec3d pos = new Vec3d(buf.readDouble(), buf.readDouble(), buf.readDouble());
-            client.execute(() -> onHit(client, attackerId, targetId, kind, pos));
-        });
-
-        ClientPlayNetworking.registerGlobalReceiver(NetworkManager.S2C_FLAGS, (client, handler, buf, sender) -> {
-            int entityId = buf.readVarInt();
-            boolean combat = buf.readBoolean();
-            boolean blocking = buf.readBoolean();
-            client.execute(() -> FLAGS.put(entityId, new boolean[]{combat, blocking}));
-        });
-
-        ClientPlayNetworking.registerGlobalReceiver(NetworkManager.S2C_SELF_STATE, (client, handler, buf, sender) -> {
-            CombatStateType type = CombatStateType.byId(buf.readByte());
-            int ticks = buf.readVarInt();
-            int duration = buf.readVarInt();
-            int hover = buf.readVarInt();
-            float guard = buf.readFloat();
-            int nextCombo = buf.readVarInt();
-            buf.readVarInt(); // current attack action (informational)
-            int[] dash = new int[DashDirection.values().length];
-            for (int i = 0; i < dash.length; i++) dash[i] = buf.readVarInt();
-            int block = buf.readVarInt();
-            client.execute(() -> ClientCombatController.INSTANCE.onSelfState(type, ticks, duration, hover, guard, nextCombo, dash, block));
-        });
+    public static void onConfig(NetworkManager.ConfigMsg m) {
+        CombatConfig.applyServerConfig(m.config());
+        ClientCombatController.INSTANCE.syncCombatMode();
     }
 
-    private static void onAction(MinecraftClient client, int entityId, CombatAction action, int seq) {
-        if (client.world == null || action == null) return;
-        Entity entity = client.world.getEntityById(entityId);
+    public static void onAction(NetworkManager.ActionMsg m) {
+        Minecraft mc = Minecraft.getInstance();
+        CombatAction action = CombatAction.byId(m.action());
+        if (mc.level == null || action == null) return;
+        Entity entity = mc.level.getEntity(m.entityId());
         if (!(entity instanceof LivingEntity living)) return;
-        if (client.player != null && entity == client.player) {
-            ClientCombatController.INSTANCE.onOwnAction(client, action, seq);
+        if (entity == mc.player) {
+            ClientCombatController.INSTANCE.onOwnAction(mc, action, m.seq());
             return;
         }
-        if (living instanceof AbstractClientPlayerEntity player) {
-            AnimationSystem.playAction(player, action);
-        }
+        AnimationSystem.playAction(living, action);
         EffectsManager.onAction(living, action);
     }
 
-    private static void onHit(MinecraftClient client, int attackerId, int targetId, HitKind kind, Vec3d pos) {
-        if (client.world == null) return;
-        Entity attacker = attackerId >= 0 ? client.world.getEntityById(attackerId) : null;
-        Entity target = client.world.getEntityById(targetId);
-        EffectsManager.onHit(attacker, target, kind, pos);
-        if (target instanceof AbstractClientPlayerEntity player) {
+    public static void onReject(NetworkManager.RejectMsg m) {
+        ClientCombatController.INSTANCE.onReject(Minecraft.getInstance(), m.seq());
+    }
+
+    public static void onHit(NetworkManager.HitMsg m) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        Entity attacker = m.attackerId() >= 0 ? mc.level.getEntity(m.attackerId()) : null;
+        Entity target = mc.level.getEntity(m.targetId());
+        HitKind kind = HitKind.byId(m.kind());
+        EffectsManager.onHit(attacker, target, kind, new Vec3(m.x(), m.y(), m.z()));
+        // Reaction animations are ours only for players; Epic Fight plays its own hit animations on mobs.
+        if (target instanceof Player player) {
             CombatAction reaction = switch (kind) {
                 case HIT -> EffectsManager.nextHitReaction(player);
                 case FINISHER, UPPERCUT, DOWNSLAM -> CombatAction.KNOCKBACK;
@@ -118,5 +77,14 @@ public final class ClientNetworkHandler {
             };
             AnimationSystem.playAction(player, reaction);
         }
+    }
+
+    public static void onFlags(NetworkManager.FlagsMsg m) {
+        FLAGS.put(m.entityId(), new boolean[]{m.combat(), m.blocking()});
+    }
+
+    public static void onSelfState(NetworkManager.SelfStateMsg m) {
+        ClientCombatController.INSTANCE.onSelfState(CombatStateType.byId(m.type()), m.ticks(), m.duration(), m.hover(),
+                m.guard(), m.nextCombo(), m.dash(), m.block());
     }
 }

@@ -2,7 +2,7 @@ package dev.bgcombat.combat;
 
 /**
  * Every animated combat action. The ordinal is used on the network, the {@code animation} is the
- * PlayerAnimator id ({@code bgcombat:<animation>}, file {@code assets/bgcombat/player_animation/<animation>.json}).
+ * Epic Fight animation id ({@code bgcombat:combat/<animation>}, file {@code assets/bgcombat/animmodels/animations/combat/<animation>.json}).
  */
 public enum CombatAction {
     // ground M1 chain
@@ -30,7 +30,8 @@ public enum CombatAction {
     HIT_REACT_1("hit_react_1"),
     HIT_REACT_2("hit_react_2"),
     KNOCKBACK("knockback"),
-    KNOCKDOWN_GETUP("knockdown_getup");
+    KNOCKDOWN_GETUP("knockdown_getup"),
+    COMBAT_STANCE("combat_stance");
 
     private static final CombatAction[] VALUES = values();
 

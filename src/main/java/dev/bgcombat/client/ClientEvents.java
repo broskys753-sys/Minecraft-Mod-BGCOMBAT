@@ -1,0 +1,57 @@
+package dev.bgcombat.client;
+
+import dev.bgcombat.BGCombat;
+import dev.bgcombat.client.animation.AnimationSystem;
+import dev.bgcombat.client.fx.EffectsManager;
+import dev.bgcombat.config.CombatConfig;
+import net.minecraft.client.Minecraft;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/** Client-only listeners on the FORGE event bus. */
+@Mod.EventBusSubscriber(modid = BGCombat.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
+public final class ClientEvents {
+    private ClientEvents() {}
+
+    @SubscribeEvent
+    public static void onClientTick(TickEvent.ClientTickEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (event.phase == TickEvent.Phase.START) {
+            // START runs before vanilla handles keybinds: our controller consumes the attack/swap presses first
+            ClientCombatController.INSTANCE.tick(mc);
+        } else if (mc.level != null && !mc.isPaused()) {
+            AnimationSystem.tick(mc);
+            EffectsManager.tick();
+        }
+    }
+
+    /** In combat mode the attack key is M1: no vanilla swing, attack or block breaking. */
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onInteractionKey(InputEvent.InteractionKeyMappingTriggered event) {
+        if (event.isAttack() && ClientCombatController.INSTANCE.isActive()) {
+            ClientCombatController.INSTANCE.interceptAttack();
+            event.setSwingHand(false);
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLogin(ClientPlayerNetworkEvent.LoggingIn event) {
+        ClientCombatController.INSTANCE.reset();
+        ClientCombatController.INSTANCE.syncCombatMode();
+    }
+
+    @SubscribeEvent
+    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        CombatConfig.restoreLocal();
+        ClientNetworkHandler.clear();
+        AnimationSystem.clear();
+        EffectsManager.clear();
+        ClientCombatController.INSTANCE.reset();
+    }
+}

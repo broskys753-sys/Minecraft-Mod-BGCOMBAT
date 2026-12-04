@@ -1,15 +1,15 @@
 package dev.bgcombat;
 
-import dev.bgcombat.combat.state.CombatHolder;
 import dev.bgcombat.combat.state.CombatState;
-import net.minecraft.entity.LivingEntity;
+import dev.bgcombat.combat.state.CombatStates;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch;
 
 import java.util.function.Predicate;
 
-/**
- * Small bridge between common code (mixins) and client-only code, so common classes never reference
- * client classes (which would crash a dedicated server).
- */
+/** Small shared helpers + a bridge from common code to client-only state. */
 public final class CombatHooks {
     /** Set by the client: true while the LOCAL player cannot move/jump (hitstun, knockdown...). */
     public static Predicate<LivingEntity> clientMovementLock = e -> false;
@@ -17,10 +17,20 @@ public final class CombatHooks {
     private CombatHooks() {}
 
     public static boolean isMovementLocked(LivingEntity entity) {
-        if (entity.getWorld().isClient) {
+        if (entity.level().isClientSide) {
             return clientMovementLock.test(entity);
         }
-        CombatState s = ((CombatHolder) entity).bgcombat$getStateOrNull();
+        CombatState s = CombatStates.getOrNull(entity);
         return s != null && s.type().isIncapacitated();
+    }
+
+    /**
+     * Our combat system works while Epic Fight is in its VANILLA mode (Epic Fight's own battle mode,
+     * toggled with its key, keeps Epic Fight's combat). Epic Fight renders and animates the player in
+     * both modes.
+     */
+    public static boolean isEpicFightBattleMode(Player player) {
+        PlayerPatch<?> patch = EpicFightCapabilities.getEntityPatch(player, PlayerPatch.class);
+        return patch != null && patch.isEpicFightMode();
     }
 }

@@ -1,41 +1,35 @@
 package dev.bgcombat.client.render;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import dev.bgcombat.entity.VfxEntity;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.EntityRendererFactory;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.RotationAxis;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 
-/**
- * Renders VFX entities fullbright and translucent, rotated to the entity yaw and scaled by
- * {@link VfxEntity#vfxScale}.
- */
+/** Fullbright, translucent VFX rotated to the entity yaw and scaled by vfxScale. */
 public class VfxEntityRenderer extends GeoEntityRenderer<VfxEntity> {
     private static final int FULL_BRIGHT = 0xF000F0;
 
-    public VfxEntityRenderer(EntityRendererFactory.Context context) {
+    public VfxEntityRenderer(EntityRendererProvider.Context context) {
         super(context, new VfxGeoModel());
         this.shadowRadius = 0f;
     }
 
     @Override
-    public void render(VfxEntity entity, float entityYaw, float partialTick, MatrixStack poseStack,
-                       VertexConsumerProvider bufferSource, int packedLight) {
-        poseStack.push();
-        // The models face +Z (south) like any Blockbench model; turn them to the entity's yaw.
-        poseStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-entity.getYaw()));
+    public void render(VfxEntity entity, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
+        poseStack.pushPose();
+        poseStack.mulPose(Axis.YP.rotationDegrees(-entity.getYRot()));
         poseStack.scale(entity.vfxScale, entity.vfxScale, entity.vfxScale);
         super.render(entity, 0f, partialTick, poseStack, bufferSource, FULL_BRIGHT);
-        poseStack.pop();
+        poseStack.popPose();
     }
 
     @Override
-    public RenderLayer getRenderType(VfxEntity animatable, Identifier texture,
-                                     @Nullable VertexConsumerProvider bufferSource, float partialTick) {
-        return RenderLayer.getEntityTranslucentEmissive(texture);
+    public RenderType getRenderType(VfxEntity animatable, ResourceLocation texture, @Nullable MultiBufferSource bufferSource, float partialTick) {
+        return RenderType.entityTranslucentEmissive(texture);
     }
 }

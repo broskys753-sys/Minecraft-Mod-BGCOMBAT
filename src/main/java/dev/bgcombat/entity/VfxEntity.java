@@ -1,12 +1,13 @@
 package dev.bgcombat.entity;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.network.listener.ClientPlayPacketListener;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket;
-import net.minecraft.world.World;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.Level;
+import net.minecraftforge.registries.ForgeRegistries;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.core.animation.AnimatableManager;
@@ -16,44 +17,39 @@ import software.bernie.geckolib.core.object.PlayState;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
 /**
- * A short-lived, purely visual GeckoLib entity (shockwave ring, block flash, dash streak).
- * <p>
- * Spawned only in the CLIENT world by EffectsManager with a negative id, never on the server.
- * It does not collide, does not tick physics and removes itself after {@link #lifetime} ticks.
- * The model/animation/texture are chosen by entity type id in VfxGeoModel:
- * {@code geo/<name>.geo.json}, {@code animations/<name>.animation.json}, {@code textures/entity/<name>.png}.
+ * Short-lived purely visual GeckoLib entity (shockwave, block flash, dash streak), spawned only in the
+ * client level with a negative id. Assets: geo/&lt;name&gt;.geo.json, animations/&lt;name&gt;.animation.json,
+ * textures/entity/&lt;name&gt;.png.
  */
 public class VfxEntity extends Entity implements GeoEntity {
     private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private final int lifetime;
-    /** Scale multiplier set by the spawner (e.g. bigger shockwave for the downslam). */
     public float vfxScale = 1f;
 
-    public VfxEntity(EntityType<?> type, World world, int lifetime) {
-        super(type, world);
+    public VfxEntity(EntityType<?> type, Level level, int lifetime) {
+        super(type, level);
         this.lifetime = lifetime;
-        this.noClip = true;
-        this.ignoreCameraFrustum = true;
+        this.noPhysics = true;
+        this.noCulling = true;
     }
 
     @Override
     public void tick() {
-        // no physics, no collisions: just age and expire
-        this.age++;
-        this.prevYaw = this.getYaw();
-        this.prevPitch = this.getPitch();
-        if (this.age >= lifetime) {
-            // setRemoved() notifies the (client) entity manager, which drops the entity from the world
-            discard();
+        this.tickCount++;
+        this.yRotO = this.getYRot();
+        this.xRotO = this.getXRot();
+        if (this.tickCount >= lifetime) {
+            this.discard();
         }
     }
 
-    public float lifeProgress(float tickDelta) {
-        return Math.min(1f, (age + tickDelta) / (float) lifetime);
+    public String vfxName() {
+        var key = ForgeRegistries.ENTITY_TYPES.getKey(getType());
+        return key == null ? "shockwave" : key.getPath();
     }
 
     @Override
-    public boolean shouldSave() {
+    public boolean isPickable() {
         return false;
     }
 
@@ -63,34 +59,25 @@ public class VfxEntity extends Entity implements GeoEntity {
     }
 
     @Override
-    public boolean canHit() {
-        return false;
+    protected void defineSynchedData() {
     }
 
     @Override
-    protected void initDataTracker() {
+    protected void readAdditionalSaveData(CompoundTag tag) {
     }
 
     @Override
-    protected void readCustomDataFromNbt(NbtCompound nbt) {
+    protected void addAdditionalSaveData(CompoundTag tag) {
     }
 
     @Override
-    protected void writeCustomDataToNbt(NbtCompound nbt) {
+    public Packet<ClientGamePacketListener> getAddEntityPacket() {
+        return new ClientboundAddEntityPacket(this); // never used: client-only entity
     }
-
-    @Override
-    public Packet<ClientPlayPacketListener> createSpawnPacket() {
-        // Never used: VFX entities are client-only. Implemented because it is abstract in 1.20.1.
-        return new EntitySpawnS2CPacket(this);
-    }
-
-    // ------------------------------------------------------------------ GeckoLib
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        String name = EntityType.getId(getType()).getPath();
-        RawAnimation play = RawAnimation.begin().thenPlay("animation.bgcombat." + name);
+        RawAnimation play = RawAnimation.begin().thenPlay("animation.bgcombat." + vfxName());
         controllers.add(new AnimationController<>(this, "main", 0, state -> {
             state.setAnimation(play);
             return PlayState.CONTINUE;

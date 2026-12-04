@@ -2,51 +2,44 @@ package dev.bgcombat.combat;
 
 import dev.bgcombat.combat.state.CombatState;
 import dev.bgcombat.combat.state.CombatStateType;
+import dev.bgcombat.combat.state.CombatStates;
 import dev.bgcombat.config.CombatConfig;
 import dev.bgcombat.network.NetworkManager;
-import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.level.ServerPlayer;
 
 /**
- * Dashes. Player movement in Minecraft is simulated by the client, so the dash velocity is applied
- * client-side with vanilla physics (walls block it, steps are climbed, slopes and slabs work). The server is
- * authoritative on WHETHER a dash may happen (state + cooldown), sets the DASHING state (used for
- * invulnerability and to block other actions) and tells everyone to show the animation and trail.
+ * Dashes: the server authorizes (state + cooldown) and broadcasts; the client applies the velocity with
+ * vanilla physics (walls stop it, steps and slopes work).
  */
 public final class DashSystem {
     private DashSystem() {}
 
-    public static void request(ServerPlayerEntity player, int seq, DashDirection dir) {
-        CombatState s = NetworkManager.state(player);
+    public static void request(ServerPlayer player, int seq, DashDirection dir) {
+        CombatState s = CombatStates.get(player);
         CombatConfig cfg = CombatConfig.get();
-        long now = player.getWorld().getTime();
+        long now = player.level().getGameTime();
         boolean ok = CombatSystem.canUseCombat(player, s)
                 && PlayerStateManager.canStartDash(s.type(), s.stateTicks, s.attack)
                 && now >= s.dashReadyAt[dir.ordinal()]
                 && !player.isFallFlying()
-                && !player.hasVehicle();
+                && !player.isPassenger();
         if (!ok) {
             NetworkManager.sendReject(player, seq);
-            s.selfDirty = true; // resend cooldowns so the client corrects itself
+            s.selfDirty = true;
             return;
         }
-        start(player, s, dir, seq, now, cfg);
-    }
-
-    private static void start(ServerPlayerEntity player, CombatState s, DashDirection dir, int seq, long now, CombatConfig cfg) {
         s.setType(CombatStateType.DASHING, cfg.dashDurationTicks);
         s.dashDirection = dir;
         s.lastSeq = seq;
         long readyAt = now + dir.cooldown(cfg);
         if (cfg.dashSharedCooldown) {
-            for (int i = 0; i < s.dashReadyAt.length; i++) s.dashReadyAt[i] = readyAt;
+            java.util.Arrays.fill(s.dashReadyAt, readyAt);
         } else {
             s.dashReadyAt[dir.ordinal()] = readyAt;
-            // the two side dashes share their cooldown
             if (dir == DashDirection.LEFT) s.dashReadyAt[DashDirection.RIGHT.ordinal()] = readyAt;
             if (dir == DashDirection.RIGHT) s.dashReadyAt[DashDirection.LEFT.ordinal()] = readyAt;
         }
         s.invulnerableUntil = now + cfg.dashInvulnerableTicks;
-        // a dash cancels a buffered attack and resets fall damage accumulated so far
         s.bufferedM1 = false;
         player.fallDistance = 0;
         NetworkManager.sendAction(player, dir.action, seq);

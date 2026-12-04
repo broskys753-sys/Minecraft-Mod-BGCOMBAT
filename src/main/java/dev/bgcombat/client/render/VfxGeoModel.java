@@ -2,34 +2,23 @@ package dev.bgcombat.client.render;
 
 import dev.bgcombat.BGCombat;
 import dev.bgcombat.entity.VfxEntity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import software.bernie.geckolib.model.GeoModel;
 
-/**
- * Resolves the GeckoLib assets of a VFX entity from its type id:
- * <pre>
- *   geo/&lt;name&gt;.geo.json   animations/&lt;name&gt;.animation.json   textures/entity/&lt;name&gt;.png
- * </pre>
- * These files are made in Blockbench with the GeckoLib plugin ("GeckoLib Animated Model" project).
- */
+/** geo/&lt;name&gt;.geo.json, animations/&lt;name&gt;.animation.json, textures/entity/&lt;name&gt;.png (made in Blockbench). */
 public class VfxGeoModel extends GeoModel<VfxEntity> {
-    private static String name(VfxEntity e) {
-        return EntityType.getId(e.getType()).getPath();
+    @Override
+    public ResourceLocation getModelResource(VfxEntity animatable) {
+        return new ResourceLocation(BGCombat.MOD_ID, "geo/" + animatable.vfxName() + ".geo.json");
     }
 
     @Override
-    public Identifier getModelResource(VfxEntity animatable) {
-        return new Identifier(BGCombat.MOD_ID, "geo/" + name(animatable) + ".geo.json");
+    public ResourceLocation getTextureResource(VfxEntity animatable) {
+        return new ResourceLocation(BGCombat.MOD_ID, "textures/entity/" + animatable.vfxName() + ".png");
     }
 
     @Override
-    public Identifier getTextureResource(VfxEntity animatable) {
-        return new Identifier(BGCombat.MOD_ID, "textures/entity/" + name(animatable) + ".png");
-    }
-
-    @Override
-    public Identifier getAnimationResource(VfxEntity animatable) {
-        return new Identifier(BGCombat.MOD_ID, "animations/" + name(animatable) + ".animation.json");
+    public ResourceLocation getAnimationResource(VfxEntity animatable) {
+        return new ResourceLocation(BGCombat.MOD_ID, "animations/" + animatable.vfxName() + ".animation.json");
     }
 }

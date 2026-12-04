@@ -1,110 +1,116 @@
-# Battlegrounds Combat (bgcombat) — Fabric 1.20.1
+# Battlegrounds Combat (bgcombat) — Forge 1.20.1 + Epic Fight
 
-Combat system ispirato ai Roblox Battlegrounds: combo M1 da 4 colpi, 4 dash direzionali, parata con
-guardia, combattimento aereo (uppercut, schiacciata), animazioni personalizzate sul modello vanilla del
-giocatore (PlayerAnimator) ed effetti GeckoLib.
+Combat system ispirato ai Roblox Battlegrounds: combo M1 da 4 colpi (uppercut e schiacciata), 4 dash
+direzionali, parata con guardia, combattimento aereo. Il giocatore è animato da **Epic Fight** con
+animazioni nuove create per questa mod. Gli effetti visivi usano **GeckoLib**.
 
 ## Requisiti
 
 | | Versione |
 |---|---|
 | Minecraft | 1.20.1 |
-| Fabric Loader | ≥ 0.15 (progetto: 0.16.9) |
-| Fabric API | 0.92.x+1.20.1 |
-| GeckoLib (Fabric 1.20.1) | ≥ 4.4 — **da installare** nella cartella mods |
-| PlayerAnimator | incluso nel jar della mod (non va installato) |
-| JDK per compilare | 17 o 21 |
+| Forge | 47.4.x |
+| Epic Fight (Forge 1.20.1) | ≥ 20.14 — **obbligatoria** |
+| GeckoLib (Forge 1.20.1) | ≥ 4.4 — **obbligatoria** |
+| JDK per compilare | 17 |
 
-La mod va installata **sia sul client sia sul server**.
+Va installata sia sul client sia sul server, insieme a Epic Fight e GeckoLib.
 
-## Compilare
+## Ottenere il jar
 
-1. Apri la cartella `bgcombat` in IntelliJ IDEA (File → Open → seleziona `build.gradle` → *Open as Project*).
-   Imposta il Gradle JVM su JDK 17 o 21 (Settings → Build Tools → Gradle).
-2. Attendi l'import (la prima volta scarica Minecraft e le librerie: qualche minuto).
-3. Compila: `./gradlew build` (Windows: `gradlew.bat build`).
-4. Il file della mod è `build/libs/bgcombat-0.1.0.jar` (ignora `-sources.jar`).
+**Con GitHub (consigliato, non serve installare nulla):** carica la cartella su un repository GitHub
+(GitHub Desktop: *Add local repository* → *Publish*). Ogni push lancia la compilazione: nella scheda
+**Actions**, aprila e scarica **bgcombat-jar**.
 
-Per provare senza installare: `./gradlew runClient` (o la run configuration "Minecraft Client").
-Mettere GeckoLib in `run/mods/` non serve: è già una dipendenza di sviluppo.
+**In locale:** apri `build.gradle` in IntelliJ IDEA (JDK 17) oppure esegui `./gradlew build`.
+Il jar è `build/libs/bgcombat-0.2.0.jar`. Per provare: `./gradlew runClient`.
 
 ## Comandi
 
 | Azione | Tasto | Note |
 |---|---|---|
-| M1 | Tasto sinistro (= "Attacco" di Minecraft) | tieni premuto per concatenare la combo |
-| Dash | Q | WASD sceglie la direzione: A/D laterale, S indietro, W o nessuno avanti |
-| Parata | R (tieni premuto) | |
-| Salto | Spazio | Spazio tenuto premuto sul 4° M1 = uppercut; 4° M1 in aria = schiacciata |
-| Modalità combattimento | G | attiva di default, funziona **a mano vuota** |
+| M1 | Tasto sinistro (= "Attacco") | tieni premuto per concatenare la combo |
+| Dash | Q | A/D laterale, S indietro, W o nessuno avanti |
+| Parata | F (tieni premuto) | in modalità combattimento F non scambia più le mani |
+| Salto | Spazio | Spazio tenuto sul 4° M1 = uppercut, 4° M1 in aria = schiacciata |
+| Modalità Battlegrounds | H | attiva di default, funziona **a mano vuota** |
 
-Tutti i tasti si cambiano in Opzioni → Comandi → "Battlegrounds Combat".
-Il menu segnala Q come duplicato di "Getta oggetto": è previsto, funzionano entrambi (la mod inoltra il
-tasto a tutte e due le azioni, e il dash agisce solo a mano vuota).
+**Convivenza con Epic Fight.** Epic Fight ha una sua modalità battaglia (tasto R) con il suo
+combattimento. Il combat system Battlegrounds funziona quando Epic Fight è in **modalità vanilla** (quella
+in cui entri nel mondo); se premi R ed entri nella modalità di Epic Fight, valgono i suoi attacchi. Le
+animazioni di camminata, corsa, salto e atterraggio sono quelle di Epic Fight in entrambe le modalità.
 
 ## Configurazione
 
-`config/bgcombat.json` (creato al primo avvio). Sul server comanda il file del server, che viene inviato
-ai client all'ingresso. Tempi in tick (20 = 1 secondo). I principali:
-`m1Startup/m1Active/m1Recovery/m1Damage` (per i 4 colpi), `m1Hitstun`, `comboResetTicks`,
-`comboEndlagTicks`, `dashSpeed*`, `dashCooldown*`, `dashSharedCooldown`, `dashInvulnerableTicks`,
-`blockConeDegrees`, `guardMax`, `guardBreakStunTicks`, `hitbox*`, `lagCompensationMaxTicks`.
+`config/bgcombat.json`: comanda il file del server, inviato ai client all'ingresso. Tempi in tick
+(20 = 1 secondo). Le animazioni hanno l'impatto sui tempi predefiniti (tick 3/3/4/5): se cambi molto
+`m1Startup`, sposta l'impatto in `tools/efanim/anims.py` e rigenera.
 
-Nota: le animazioni sono costruite sui tempi predefiniti (impatto al tick 3/3/4/5). Se cambi molto
-`m1Startup`, rigenera le animazioni spostando il fotogramma d'impatto in `tools/animgen.py`.
+## Animazioni
+
+Sono in `assets/bgcombat/animmodels/animations/combat/` (formato Epic Fight: matrici per giunto dello
+scheletro *biped*) con le impostazioni di layer in `combat/data/`:
+
+| Layer | Animazioni | Comportamento |
+|---|---|---|
+| Locomozione | idle, walk, run, jump, fall, landing | di Epic Fight, con le sue transizioni |
+| Postura | `combat_stance` | strato composito sul busto: guardia alta mentre Epic Fight muove le gambe |
+| Combattimento | M1, dash, parata | da fermi tutto il corpo; camminando gli M1 1-3 e la parata usano solo il busto |
+| Reazioni | colpito, knockback, rottura guardia, rialzo | tutto il corpo |
+
+Sono generate da `tools/efanim/` (pose chiave in spazio personaggio, curve morbide, movimento a catena
+anche → busto → spalla → braccio → pugno, appoggio automatico dei piedi a terra):
+
+```
+python3 tools/efanim/build_anims.py <biped.json di Epic Fight> --previews anteprime/
+```
+
+`biped.json` è dentro il jar di Epic Fight (`assets/epicfight/animmodels/entity/biped.json`): lo script lo
+legge soltanto, non viene copiato nel progetto. `--previews` crea una GIF per animazione. Per ritoccare a
+mano: modifica le pose in `anims.py` e rilancia. In Blender le animazioni si possono aprire con l'add-on di
+esportazione di Epic Fight.
+
+Poi: `python3 tools/validate_animations.py`.
 
 ## Architettura
 
 ```
 dev.bgcombat
-├─ BGCombat / client.BGCombatClient     entrypoint comune / client
-├─ config.CombatConfig                  valori, file JSON, sync server→client
-├─ combat
-│  ├─ CombatSystem      tick server per entità, risoluzione colpi, penalità movimento, danni vanilla
-│  ├─ PlayerStateManager regole di transizione (usate uguali da server e client)
-│  ├─ M1System / DashSystem / BlockSystem / HitboxSystem / LagCompensation
-│  ├─ data.AttackDefinition   tempi di ogni attacco (avvio/attivo/recupero, finestre di chain e cancel)
-│  └─ state.CombatState       stato per LivingEntity (mixin)
-├─ network.NetworkManager       protocollo (C2S richieste, S2C fatti)
-├─ entity.VfxEntity             effetti GeckoLib solo lato client
-├─ client
-│  ├─ ClientCombatController    input + predizione locale + correzioni dal server
-│  ├─ ClientNetworkHandler      ricezione pacchetti
-│  ├─ animation.AnimationSystem layer PlayerAnimator (base: postura, azione: attacchi/dash/parata/reazioni)
-│  ├─ fx.EffectsManager / CombatParticle, render.Vfx*, hud.CombatHud
-│  └─ KeybindManager + mixin (attacco vanilla → M1, tasti condivisi)
-└─ mixin                        stato sulle entità, niente salto/attacchi da storditi
+├─ BGCombat                      @Mod: registri, rete, eventi
+├─ animation.BGAnimations        registrazione animazioni in Epic Fight (AnimationRegistryEvent)
+├─ config.CombatConfig
+├─ combat (server, autorevole)   CombatSystem (eventi Forge), M1/Dash/Block/HitboxSystem, LagCompensation,
+│                                PlayerStateManager, state.CombatStates (stato per entità)
+├─ network.NetworkManager        SimpleChannel: richieste C2S, fatti S2C
+├─ entity.VfxEntity              effetti GeckoLib solo lato client
+└─ client                        ClientCombatController (predizione), AnimationSystem (animator di Epic Fight),
+                                 EffectsManager, particelle, HUD, tasti
 ```
 
-Il server ha l'ultima parola su tutto: danno, hitbox, stun, cooldown. Il client anticipa le proprie azioni
-(animazione immediata) e si corregge con le risposte del server.
+## Procedura di test
 
-## Animazioni e Blockbench
-
-- `assets/bgcombat/player_animation/*.json`: 24 animazioni del giocatore in formato GeckoLib/Bedrock.
-  Sono generate da `tools/animgen.py` (pose chiave + easing, campionate a ogni tick).
-- Per modificarle: apri in Blockbench un modello giocatore con ossa `head, torso, right_arm, left_arm,
-  right_leg, left_leg` (+ `body` = tutto il giocatore), importa l'animazione, modifica, esporta di nuovo.
-  **Attenzione**: nei modelli Blockbench del giocatore il busto spesso si chiama `body`; per PlayerAnimator
-  deve chiamarsi `torso` (`body` sposta tutto il giocatore).
-- Dopo ogni modifica: `python3 tools/validate_animations.py` (nomi delle ossa, niente Molang, durate,
-  file mancanti).
-- Se un movimento risulta specchiato in gioco (per esempio il busto ruota dal lato sbagliato), cambia la
-  costante corrispondente in cima ad `animgen.py` (`TWIST_R`, `R_OUT`, …) e rilancia lo script.
-- Effetti GeckoLib (`geo/`, `animations/`, `textures/entity/`): onda d'urto, lampo di parata, scia del
-  dash. Generati da `tools/assetgen.py`, modificabili in Blockbench con il plugin GeckoLib.
+1. **Avvio** (`./gradlew runClient`): nel log nessun errore con `bgcombat`; cerca righe di Epic Fight
+   tipo "Failed to load animation bgcombat:combat/...".
+2. **Postura**: entra nel mondo a mano vuota, terza persona (F5): pugni alti, gambe animate da Epic Fight;
+   cammina e corri: la guardia resta sul busto.
+3. **Combo**: clic ripetuti su uno zombie: 4 colpi diversi e fluidi, il 4° lo spinge via; Spazio tenuto sul
+   4° = uppercut; in aria = schiacciata. Prova anche camminando (le gambe devono continuare a camminare).
+4. **Dash**: Q con W/A/S/D e senza tasti; contro un muro non lo attraversa.
+5. **Parata**: tieni F contro uno zombie, di fronte e di spalle; con un secondo giocatore spezza la guardia.
+6. **Modalità Epic Fight**: premi R: il combat system Battlegrounds si disattiva e torna quello di Epic Fight.
+7. **Multiplayer**: `./gradlew runServer` (con `eula=true` in `run/eula.txt`) e due client: ognuno vede
+   animazioni, dash, parate ed effetti dell'altro.
+8. **Compatibilità**: armature, oggetti in mano, mantello, skin Steve/Alex durante attacchi e dash.
 
 ## Cosa non è stato verificato
 
-Il progetto è stato scritto senza poter compilare (nessun accesso ai repository Maven nell'ambiente di
-sviluppo). Sono stati controllati: sintassi Java di tutti i file, validità di tutti i JSON, coerenza delle
-animazioni. Da verificare alla prima compilazione/avvio:
+Scritto senza poter compilare (nessun accesso a Maven nell'ambiente di sviluppo). Controllati: sintassi
+Java, JSON, coerenza delle animazioni con lo scheletro di Epic Fight; le API di Epic Fight usate sono
+state lette dal suo codice sorgente (ramo 1.20.1, versione 20.15.2).
 
-1. **Versioni delle dipendenze** in `gradle.properties` (in particolare `player_anim_version=1.0.2-rc1+1.20`
-   e `fabric_version`). Se Gradle non trova un artefatto, cambia la versione con una esistente.
-2. **API first-person di PlayerAnimator** (`AnimationSystem.configureFirstPerson`). Se non compila,
-   svuota il corpo di quel metodo: le animazioni restano visibili in terza persona.
-3. **Campi `endTick` / `isInfinite`** di `KeyframeAnimation` (usati in `AnimationSystem.playAction`).
-4. **Segni degli assi** nelle animazioni (vedi sopra): la mappatura Blockbench → PlayerAnimator è
-   documentata solo in parte.
-5. **Firme GeckoLib 4.4** usate in `VfxEntityRenderer` (`getRenderType`) e `VfxEntity`.
+1. La versione di Epic Fight in `gradle.properties` (20.14.16) è un po' più vecchia del sorgente letto:
+   se qualche API differisce, la compilazione lo segnalerà.
+2. L'aspetto finale delle animazioni in gioco (le anteprime sono un'approssimazione fedele dello scheletro,
+   non il renderer del gioco).
+3. Le reazioni di Epic Fight ai danni: Epic Fight potrebbe aggiungere la sua animazione di "colpito" ai
+   giocatori, sovrapposta alla nostra.

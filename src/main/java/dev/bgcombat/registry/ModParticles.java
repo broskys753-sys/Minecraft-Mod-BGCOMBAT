@@ -1,31 +1,20 @@
 package dev.bgcombat.registry;
 
 import dev.bgcombat.BGCombat;
-import net.fabricmc.fabric.api.particle.v1.FabricParticleTypes;
-import net.minecraft.particle.DefaultParticleType;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
-import net.minecraft.util.Identifier;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
 
 public final class ModParticles {
-    /** Small bright sparks at the point of impact. */
-    public static final DefaultParticleType IMPACT_SPARK = register("impact_spark");
-    /** Quick expanding white puff on impact. */
-    public static final DefaultParticleType IMPACT_PUFF = register("impact_puff");
-    /** Wind trail left behind by dashes. */
-    public static final DefaultParticleType DASH_TRAIL = register("dash_trail");
-    /** Blue-ish shards when an attack is blocked. */
-    public static final DefaultParticleType BLOCK_SPARK = register("block_spark");
-    /** Small light streaks around the fist during a swing. */
-    public static final DefaultParticleType SWING_STREAK = register("swing_streak");
+    public static final DeferredRegister<ParticleType<?>> REGISTER = DeferredRegister.create(ForgeRegistries.PARTICLE_TYPES, BGCombat.MOD_ID);
+
+    public static final RegistryObject<SimpleParticleType> IMPACT_SPARK = REGISTER.register("impact_spark", () -> new SimpleParticleType(false));
+    public static final RegistryObject<SimpleParticleType> IMPACT_PUFF = REGISTER.register("impact_puff", () -> new SimpleParticleType(false));
+    public static final RegistryObject<SimpleParticleType> DASH_TRAIL = REGISTER.register("dash_trail", () -> new SimpleParticleType(false));
+    public static final RegistryObject<SimpleParticleType> BLOCK_SPARK = REGISTER.register("block_spark", () -> new SimpleParticleType(false));
+    public static final RegistryObject<SimpleParticleType> SWING_STREAK = REGISTER.register("swing_streak", () -> new SimpleParticleType(false));
 
     private ModParticles() {}
-
-    private static DefaultParticleType register(String name) {
-        // alwaysSpawn = false: respects the player's particle setting
-        return Registry.register(Registries.PARTICLE_TYPE, new Identifier(BGCombat.MOD_ID, name), FabricParticleTypes.simple(false));
-    }
-
-    public static void init() {
-    }
 }

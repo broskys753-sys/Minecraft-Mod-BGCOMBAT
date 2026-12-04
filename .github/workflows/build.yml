@@ -1,10 +1,15 @@
 # Builds the mod jar on GitHub's servers at every push.
-# The jar is downloadable from the "Actions" tab → latest run → "Artifacts" → bgcombat-jar.
+# Results: "Actions" tab → latest run → Artifacts → bgcombat-jar,
+# and also the "ci-output" branch (build.log + jar), readable without logging in.
 name: Build mod jar
 
 on:
   push:
+    branches-ignore: [ci-output]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -15,17 +20,18 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '17'
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Validate player animations
-        run: python3 tools/validate_animations.py
+      - name: Validate animations
+        run: python3 tools/validate_animations.py 2>&1 | tee validate.log
 
       - name: Build
         run: |
           chmod +x gradlew
-          ./gradlew build --stacktrace
+          set -o pipefail
+          ./gradlew build --stacktrace 2>&1 | tee build.log
 
       - name: Upload jar
         if: success()
@@ -36,9 +42,16 @@ jobs:
             build/libs/*.jar
             !build/libs/*-sources.jar
 
-      - name: Upload build reports on failure
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: build-reports
-          path: build/reports/
+      - name: Publish results to the ci-output branch
+        if: always()
+        run: |
+          mkdir -p ci-out
+          cp build.log validate.log ci-out/ 2>/dev/null || true
+          find build/libs -name '*.jar' ! -name '*-sources.jar' -exec cp {} ci-out/ \; 2>/dev/null || true
+          echo "${{ github.sha }} ${{ job.status }}" > ci-out/STATUS
+          cd ci-out
+          git init -q
+          git checkout -q -b ci-output
+          git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "CI ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-output

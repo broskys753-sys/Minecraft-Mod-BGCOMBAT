@@ -1,35 +1,30 @@
 package dev.bgcombat.registry;
 
 import dev.bgcombat.BGCombat;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
 
-/**
- * One sound event per combat event. sounds.json maps them to vanilla sounds with different pitches for now;
- * replace the entries with your own .ogg files (assets/bgcombat/sounds/...) without touching the code.
- */
+/** One sound event per combat event (sounds.json maps them to vanilla sounds; swap in your own .ogg later). */
 public final class ModSounds {
-    public static final SoundEvent SWING_LIGHT = register("swing_light");
-    public static final SoundEvent SWING_HEAVY = register("swing_heavy");
-    public static final SoundEvent HIT_1 = register("hit_1");
-    public static final SoundEvent HIT_2 = register("hit_2");
-    public static final SoundEvent HIT_3 = register("hit_3");
-    public static final SoundEvent HIT_FINISHER = register("hit_finisher");
-    public static final SoundEvent DASH = register("dash");
-    public static final SoundEvent BLOCK_HIT = register("block_hit");
-    public static final SoundEvent GUARD_BREAK = register("guard_break");
-    public static final SoundEvent LAND_HEAVY = register("land_heavy");
+    public static final DeferredRegister<SoundEvent> REGISTER = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, BGCombat.MOD_ID);
+
+    public static final RegistryObject<SoundEvent> SWING_LIGHT = register("swing_light");
+    public static final RegistryObject<SoundEvent> SWING_HEAVY = register("swing_heavy");
+    public static final RegistryObject<SoundEvent> HIT_1 = register("hit_1");
+    public static final RegistryObject<SoundEvent> HIT_2 = register("hit_2");
+    public static final RegistryObject<SoundEvent> HIT_3 = register("hit_3");
+    public static final RegistryObject<SoundEvent> HIT_FINISHER = register("hit_finisher");
+    public static final RegistryObject<SoundEvent> DASH = register("dash");
+    public static final RegistryObject<SoundEvent> BLOCK_HIT = register("block_hit");
+    public static final RegistryObject<SoundEvent> GUARD_BREAK = register("guard_break");
+    public static final RegistryObject<SoundEvent> LAND_HEAVY = register("land_heavy");
 
     private ModSounds() {}
 
-    private static SoundEvent register(String name) {
-        Identifier id = new Identifier(BGCombat.MOD_ID, name);
-        return Registry.register(Registries.SOUND_EVENT, id, SoundEvent.of(id));
-    }
-
-    public static void init() {
-        // class loading registers the fields
+    private static RegistryObject<SoundEvent> register(String name) {
+        return REGISTER.register(name, () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(BGCombat.MOD_ID, name)));
     }
 }
