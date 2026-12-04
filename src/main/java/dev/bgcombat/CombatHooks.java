@@ -13,6 +13,8 @@ import java.util.function.Predicate;
 public final class CombatHooks {
     /** Set by the client: true while the LOCAL player cannot move/jump (hitstun, knockdown...). */
     public static Predicate<LivingEntity> clientMovementLock = e -> false;
+    /** Set by the client: Battlegrounds mode is on for this player (local toggle / server flags for others). */
+    public static Predicate<Player> clientBattlegroundsMode = p -> false;
 
     private CombatHooks() {}
 
@@ -22,6 +24,13 @@ public final class CombatHooks {
         }
         CombatState s = CombatStates.getOrNull(entity);
         return s != null && s.type().isIncapacitated();
+    }
+
+    /** Battlegrounds mode switched on for this player (toggle key H), on either logical side. */
+    public static boolean isBattlegroundsMode(Player player) {
+        if (player.level().isClientSide) return clientBattlegroundsMode.test(player);
+        CombatState s = CombatStates.getOrNull(player);
+        return s != null && s.combatMode;
     }
 
     /**

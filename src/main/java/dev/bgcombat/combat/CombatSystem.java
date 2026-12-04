@@ -25,6 +25,7 @@ import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import yesman.epicfight.api.forgeevent.BattleModeSustainableEvent;
 
 import java.util.UUID;
 
@@ -66,6 +67,18 @@ public final class CombatSystem {
             CombatState s = CombatStates.getOrNull(living);
             if (s != null && (s.combatMode || s.isBlockingVisual())) NetworkManager.sendFlagsTo(viewer, living, s);
         }
+    }
+
+    /**
+     * Epic Fight puts every new player in its battle mode, where its own combat takes over (and ours is off).
+     * While Battlegrounds mode is on we veto that mode: Epic Fight keeps the player in vanilla mode (it
+     * remembers the battle mode and restores it by itself when Battlegrounds mode is switched off).
+     * Runs on both logical sides, each with its own view of the toggle, so they always agree.
+     */
+    @SubscribeEvent
+    public void onBattleModeSustain(BattleModeSustainableEvent event) {
+        Player player = event.getPlayerPatch().getOriginal();
+        if (player != null && CombatHooks.isBattlegroundsMode(player)) event.setCanceled(true);
     }
 
     @SubscribeEvent
