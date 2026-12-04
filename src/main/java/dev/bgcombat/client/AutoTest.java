@@ -183,6 +183,43 @@ public final class AutoTest {
             });
         }
         t += 40;
+        // side dash (hold A) and back dash (hold S)
+        for (String[] d : new String[][]{{"left", "A"}, {"back", "S"}}) {
+            final String name = d[0];
+            final KeyMapping hold = d[1].equals("A") ? mc.options.keyLeft : mc.options.keyDown;
+            at(t, () -> {
+                hold.setDown(true);
+                KeyMapping.click(KeybindManager.DASH.getKey());
+            });
+            for (int k : new int[]{2, 4, 6}) {
+                final int kk = k;
+                at(t + k, () -> shot(mc, "local_dash_" + name + "_t" + kk));
+            }
+            at(t + 8, () -> hold.setDown(false));
+            t += 50;
+        }
+        // real locomotion on the local player: walk, then sprint (camera in front of the player)
+        at(t, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 180 10", base.x + 8, base.y, base.z + 20)));
+        t += 30;
+        at(t, () -> mc.options.keyUp.setDown(true));
+        for (int k : new int[]{20, 23, 26, 29}) {
+            final int kk = k;
+            at(t + k, () -> shot(mc, "local_walk_t" + kk));
+        }
+        t += 35;
+        at(t, () -> mc.options.keySprint.setDown(true));
+        for (int k : new int[]{15, 17, 19, 21}) {
+            final int kk = k;
+            at(t + k, () -> shot(mc, "local_run_t" + kk));
+        }
+        t += 25;
+        at(t, () -> {
+            mc.options.keyUp.setDown(false);
+            mc.options.keySprint.setDown(false);
+        });
+        t += 40;
+        at(t, () -> shot(mc, "local_idle_end"));
+        t += 5;
         at(t, () -> {
             BGCombat.LOGGER.info("[autotest] done, closing");
             mc.stop();
