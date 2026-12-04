@@ -14,6 +14,7 @@ import yesman.epicfight.api.animation.LivingMotions;
 import yesman.epicfight.api.asset.AssetAccessor;
 import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.client.animation.ClientAnimator;
+import yesman.epicfight.gameasset.Animations;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
@@ -48,14 +49,41 @@ public final class AnimationSystem {
         return patch == null ? null : patch.getClientAnimator();
     }
 
+    /**
+     * Which animation shows an action. Epic Fight's own animations are used by reference (they live in the
+     * Epic Fight jar, nothing is copied): its fist combo for M1 1-3 and its hit / knockback / landing /
+     * guard-break reactions. The finisher, uppercut, aerial hits, dashes and block are Battlegrounds'.
+     */
+    public static AssetAccessor<? extends StaticAnimation> resolve(CombatAction action) {
+        CombatConfig cfg = CombatConfig.get();
+        if (cfg.useEpicFightFistAttacks) {
+            switch (action) {
+                case M1_1 -> { return Animations.FIST_AUTO1; }
+                case M1_2 -> { return Animations.FIST_AUTO2; }
+                case M1_3 -> { return Animations.FIST_AUTO3; }
+                default -> { }
+            }
+        }
+        if (cfg.useEpicFightReactions) {
+            switch (action) {
+                case HIT_REACT_1, HIT_REACT_2 -> { return Animations.BIPED_HIT_SHORT; }
+                case KNOCKBACK -> { return Animations.BIPED_HIT_LONG; }
+                case KNOCKDOWN_GETUP -> { return Animations.BIPED_LANDING; }
+                case GUARD_BREAK -> { return Animations.BIPED_COMMON_NEUTRALIZED; }
+                default -> { }
+            }
+        }
+        return BGAnimations.get(action);
+    }
+
     public static void playAction(LivingEntity entity, CombatAction action) {
         ClientAnimator animator = animator(entity);
-        AnimationAccessor<StaticAnimation> anim = BGAnimations.get(action);
+        AssetAccessor<? extends StaticAnimation> anim = resolve(action);
         if (animator == null || anim == null) return;
         // stop the previous one-shot so that block_hold etc. never linger under a new action
         CombatAction prev = CURRENT.get(entity);
         if (prev != null && prev != action && prev != CombatAction.COMBAT_STANCE) {
-            AnimationAccessor<StaticAnimation> prevAnim = BGAnimations.get(prev);
+            AssetAccessor<? extends StaticAnimation> prevAnim = resolve(prev);
             if (prevAnim != null && (prev == CombatAction.BLOCK_HOLD)) animator.stopPlaying(prevAnim);
         }
         animator.playAnimation(anim, 0.0F);
@@ -67,7 +95,7 @@ public final class AnimationSystem {
         ClientAnimator animator = animator(entity);
         CombatAction prev = CURRENT.remove(entity);
         if (animator != null && prev != null) {
-            AnimationAccessor<StaticAnimation> anim = BGAnimations.get(prev);
+            AssetAccessor<? extends StaticAnimation> anim = resolve(prev);
             if (anim != null) animator.stopPlaying(anim);
         }
     }
@@ -80,7 +108,7 @@ public final class AnimationSystem {
             boolean combat = local ? ClientCombatController.INSTANCE.isActive()
                     : ClientNetworkHandler.remoteCombatMode(p) && (!CombatConfig.get().requireEmptyHand || p.getMainHandItem().isEmpty());
             boolean blocking = local ? ClientCombatController.INSTANCE.isBlockingVisual() : ClientNetworkHandler.remoteBlocking(p);
-            tickLocomotion(p, combat && !p.isSwimming() && !p.isFallFlying() && !p.isPassenger() && !p.isSleeping());
+            tickLocomotion(p, !CombatConfig.get().useEpicFightLocomotion && combat && !p.isSwimming() && !p.isFallFlying() && !p.isPassenger() && !p.isSleeping());
             tickBlock(p, blocking);
         }
     }

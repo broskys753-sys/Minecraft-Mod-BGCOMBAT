@@ -24,6 +24,12 @@ public final class CombatConfig {
 
     // general
     public boolean requireEmptyHand = true;
+    /** Epic Fight's own idle / walk / run (true) or the Battlegrounds ones (false). Client-side visual. */
+    public boolean useEpicFightLocomotion = true;
+    /** M1 1-3 use Epic Fight's fist combo animations (true) or the Battlegrounds ones (false). */
+    public boolean useEpicFightFistAttacks = true;
+    /** Hit reactions, knockback, landing and guard break use Epic Fight's animations. */
+    public boolean useEpicFightReactions = true;
     public boolean combatModeDefaultOn = true;
 
     // M1
