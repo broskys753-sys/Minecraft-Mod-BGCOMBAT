@@ -12,6 +12,8 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraft.world.entity.player.Player;
+import yesman.epicfight.api.client.forgeevent.RenderEpicFightPlayerEvent;
 
 /** Client-only listeners on the FORGE event bus. */
 @Mod.EventBusSubscriber(modid = BGCombat.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
@@ -38,6 +40,21 @@ public final class ClientEvents {
             event.setSwingHand(false);
             event.setCanceled(true);
         }
+    }
+
+    /**
+     * Epic Fight draws the plain vanilla player model while it is in its VANILLA mode (its client option
+     * "enable player vanilla model", on by default) - and our Battlegrounds mode runs exactly in that mode.
+     * Force the Epic Fight model and animations for every player that has Battlegrounds mode on.
+     */
+    @SubscribeEvent
+    public static void onRenderEpicFightPlayer(RenderEpicFightPlayerEvent event) {
+        if (!(event.getPlayerPatch().getOriginal() instanceof Player player)) return;
+        Minecraft mc = Minecraft.getInstance();
+        boolean battlegrounds = player == mc.player
+                ? ClientCombatController.INSTANCE.isCombatModeEnabled()
+                : ClientNetworkHandler.remoteCombatMode(player);
+        if (battlegrounds) event.setShouldRender(true);
     }
 
     @SubscribeEvent

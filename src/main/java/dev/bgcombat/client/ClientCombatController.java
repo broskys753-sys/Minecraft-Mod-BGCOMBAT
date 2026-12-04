@@ -55,6 +55,9 @@ public final class ClientCombatController {
     // ================================================================== queries
     public boolean isActive() { return active; }
 
+    /** Battlegrounds mode switched on with the toggle key (independently of the item in hand). */
+    public boolean isCombatModeEnabled() { return combatModeEnabled; }
+
     public CombatStateType type() { return type; }
 
     public boolean isBlockingVisual() {
