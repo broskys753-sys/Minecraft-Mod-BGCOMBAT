@@ -90,6 +90,7 @@ public final class AutoTest {
     }
 
     private void buildScript(Minecraft mc) {
+        base = mc.player.position();
         int t = 60; // let chunks load
         at(t, () -> {
             mc.player.connection.sendCommand("time set 6000");
@@ -97,7 +98,6 @@ public final class AutoTest {
             mc.player.connection.sendCommand("weather clear");
             mc.options.hideGui = true;
             mc.options.setCameraType(CameraType.FIRST_PERSON);
-            base = mc.player.position();
             dummy = new RemotePlayer(mc.level, new GameProfile(UUID.fromString("00000000-0000-4000-8000-00000000b6c0"), "BG"));
             mc.level.addPlayer(-7777, dummy);
             ClientNetworkHandler.setFlags(dummy.getId(), true, false);
