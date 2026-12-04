@@ -33,6 +33,21 @@ jobs:
           set -o pipefail
           ./gradlew build --stacktrace 2>&1 | tee build.log
 
+      - name: Boot test (dedicated server with Epic Fight + GeckoLib)
+        run: |
+          mkdir -p run && echo "eula=true" > run/eula.txt
+          printf 'online-mode=false\nlevel-type=minecraft\\:flat\n' > run/server.properties
+          (./gradlew runServer --console=plain > server.log 2>&1 &)
+          for i in $(seq 1 150); do
+            if grep -q 'Done (' server.log; then break; fi
+            if grep -qE 'Crash report|Failed to start the minecraft server|Exception in server tick loop' server.log; then break; fi
+            sleep 4
+          done
+          sleep 5
+          pkill -f 'net.minecraftforge' || true
+          pkill -f GradleWorkerMain || true
+          grep -q 'Done (' server.log
+
       - name: Upload jar
         if: success()
         uses: actions/upload-artifact@v4
@@ -46,7 +61,7 @@ jobs:
         if: always()
         run: |
           mkdir -p ci-out
-          cp build.log validate.log ci-out/ 2>/dev/null || true
+          cp build.log validate.log server.log ci-out/ 2>/dev/null || true
           find build/libs -name '*.jar' ! -name '*-sources.jar' -exec cp {} ci-out/ \; 2>/dev/null || true
           echo "${{ github.sha }} ${{ job.status }}" > ci-out/STATUS
           cd ci-out
