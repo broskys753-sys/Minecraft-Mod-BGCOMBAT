@@ -37,8 +37,10 @@ Il jar è `build/libs/bgcombat-0.2.0.jar`. Per provare: `./gradlew runClient`.
 
 **Convivenza con Epic Fight.** Con la modalità Battlegrounds attiva (H) la mod tiene Epic Fight nella sua
 modalità vanilla (la sua modalità battaglia, tasto R, resta sospesa) e mostra sempre il modello animato
-di Epic Fight. Idle, camminata e corsa sono le animazioni Battlegrounds; salto, caduta e atterraggio
-quelle di Epic Fight. Disattivando la modalità Battlegrounds con H torna il combattimento di Epic Fight.
+di Epic Fight. Idle, camminata, corsa, salto, i primi 3 M1 e le reazioni ai colpi sono le animazioni di Epic Fight
+(usate dal suo jar, non copiate); dash, colpo finale, uppercut, attacchi aerei e parata sono quelli
+Battlegrounds. In `bgcombat.json`: `useEpicFightLocomotion`, `useEpicFightFistAttacks`,
+`useEpicFightReactions` per tornare alle animazioni Battlegrounds. Disattivando la modalità Battlegrounds con H torna il combattimento di Epic Fight.
 
 ## Configurazione
 
