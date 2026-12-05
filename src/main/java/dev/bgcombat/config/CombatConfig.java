@@ -56,7 +56,7 @@ public final class CombatConfig {
     public int airKickActive = 3;
     public int airKickRecovery = 8;
     public float airKickDamage = 3.0f;
-    public int airKickKnockdownTicks = 44;
+    public int airKickKnockdownTicks = 46;
     public float airKickSlamSpeed = -1.0f;
     public int knockdownTicks = 16;
     public int airHoverTicks = 10;

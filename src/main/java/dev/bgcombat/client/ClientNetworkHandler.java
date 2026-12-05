@@ -72,8 +72,8 @@ public final class ClientNetworkHandler {
         Entity target = mc.level.getEntity(m.targetId());
         HitKind kind = HitKind.byId(m.kind());
         EffectsManager.onHit(attacker, target, kind, new Vec3(m.x(), m.y(), m.z()));
-        // Reaction animations are ours for players; Epic Fight plays its own hit animations on mobs, except the
-        // knockdown of the flying kick, which is also shown on every humanoid (biped) mob.
+        // Reaction animations are ours for players; Epic Fight plays its own hit animations on mobs (and the
+        // flying-kick knockdown of humanoid mobs is played by the server through Epic Fight, see CombatSystem).
         if (target instanceof Player player) {
             CombatAction reaction = switch (kind) {
                 case HIT -> EffectsManager.nextHitReaction(player);
@@ -83,8 +83,6 @@ public final class ClientNetworkHandler {
                 case GUARD_BREAK -> CombatAction.GUARD_BREAK;
             };
             AnimationSystem.playAction(player, reaction);
-        } else if (kind == HitKind.KNOCKDOWN && target instanceof LivingEntity living && AnimationSystem.isBiped(living)) {
-            AnimationSystem.playAction(living, CombatAction.KNOCKDOWN_FALL);
         }
     }
 

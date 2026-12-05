@@ -15,7 +15,6 @@ import yesman.epicfight.api.asset.AssetAccessor;
 import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.client.animation.ClientAnimator;
 import yesman.epicfight.gameasset.Animations;
-import yesman.epicfight.model.armature.HumanoidArmature;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
@@ -69,12 +68,6 @@ public final class AnimationSystem {
             }
         }
         return BGAnimations.get(action);
-    }
-
-    /** True for entities animated by Epic Fight with the humanoid (biped) armature: players, zombies, skeletons... */
-    public static boolean isBiped(LivingEntity entity) {
-        LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(entity, LivingEntityPatch.class);
-        return patch != null && patch.getArmature() instanceof HumanoidArmature;
     }
 
     public static void playAction(LivingEntity entity, CombatAction action) {

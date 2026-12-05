@@ -26,6 +26,10 @@ import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import yesman.epicfight.api.forgeevent.BattleModeSustainableEvent;
+import yesman.epicfight.gameasset.Animations;
+import yesman.epicfight.model.armature.HumanoidArmature;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 import java.util.UUID;
 
@@ -338,6 +342,14 @@ public final class CombatSystem {
         target.setDeltaMovement(0.0, y, 0.0);
         target.hurtMarked = true;
         if (target instanceof Mob mob) mob.getNavigation().stop();
+        if (!(target instanceof Player)) {
+            // humanoid mobs are animated by Epic Fight's server: play its knockdown there so it is synced to every
+            // client and not replaced by Epic Fight's own hit reaction (players get it client-side, see onHit)
+            LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
+            if (patch != null && patch.getArmature() instanceof HumanoidArmature) {
+                patch.playAnimationSynchronized(Animations.BIPED_KNOCKDOWN, 0.0F);
+            }
+        }
     }
 
     private static void pushAway(LivingEntity attacker, LivingEntity target, double horizontal, double vertical) {
