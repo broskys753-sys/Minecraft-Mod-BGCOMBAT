@@ -118,7 +118,6 @@ public final class ExplosionFx {
     public static void mega(ClientLevel level, Vec3 fist, Vec3 dir, Vec3 feet) {
         RandomSource r = level.random;
         big(level, fist, dir);
-        big(level, fist.add(dir.scale(0.6)), dir);
         sound(level, fist, SoundEvents.GENERIC_EXPLODE, 2.0f, 0.55f);
         sound(level, fist, SoundEvents.DRAGON_FIREBALL_EXPLODE, 1.2f, 0.8f);
         EffectsManager.shake(fist, 1.9f, 20);
@@ -190,7 +189,7 @@ public final class ExplosionFx {
             for (double k = 1.0; k <= 6.4; k += 0.55 + r.nextDouble() * 0.25, n++) {
                 double off = 1.15 + k * 0.1 + (r.nextDouble() - 0.5) * 0.35;
                 Vec3 p = feet.add(dir.scale(k)).add(right.scale(side * off));
-                float size = (float) (0.2 + Math.min(k, 5.0) * 0.08 + r.nextDouble() * 0.18);
+                float size = (float) (0.3 + Math.min(k, 5.0) * 0.09 + r.nextDouble() * 0.2);
                 int delay = (int) Math.round(k * 0.8);
                 rock(level, p, size, delay, r);
                 if (r.nextFloat() < 0.35f) {

@@ -359,7 +359,22 @@ public final class AutoTest {
             at(t + 8 + k, () -> shot(mc, "splash_t" + kk));
         }
         at(t + 60, () -> mc.player.connection.sendCommand("kill @e[type=minecraft:husk,tag=splash]"));
-        t += 80;
+        t += 200; // ability cooldown
+        // the rock banks on open ground (punch into the air), seen from behind and above
+        at(t, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 30", arena.x - 12, arena.y, arena.z)));
+        at(t + 6, () -> KeyMapping.click(KeybindManager.ABILITY_1.getKey()));
+        for (int k : new int[]{14, 20, 30, 45, 60, 90}) {
+            final int kk = k;
+            at(t + 6 + k, () -> {
+                int rocks = 0;
+                for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering()) {
+                    if (e instanceof dev.bgcombat.entity.RockDebrisEntity) rocks++;
+                }
+                BGCombat.LOGGER.info("[autotest] rocks t{}: {}", kk, rocks);
+                shot(mc, "rocks_t" + kk);
+            });
+        }
+        t += 110;
         at(t, () -> {
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
