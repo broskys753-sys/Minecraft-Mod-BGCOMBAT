@@ -277,7 +277,7 @@ public final class AutoTest {
                     for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering()) {
                         if (e.getType() == net.minecraft.world.entity.EntityType.HUSK) h = e.position();
                     }
-                    mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 90 20", h.x + 3.2, h.y, h.z));
+                    mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 90 38", h.x + 4.6, h.y + 1.2, h.z));
                 });
             }
             for (int k : new int[]{48, 56, 66, 76, 90}) {
