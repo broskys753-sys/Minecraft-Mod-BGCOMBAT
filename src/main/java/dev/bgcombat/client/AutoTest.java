@@ -74,7 +74,10 @@ public final class AutoTest {
             }
             if (mc.screen != null) mc.setScreen(null);
             ticksInWorld++;
-            if (ticksInWorld == 0) buildScript(mc);
+            if (ticksInWorld == 0) {
+                buildScript(mc);
+                steps.sort(java.util.Comparator.comparingInt(Step::at)); // stable: same-tick steps keep their order
+            }
             tickDummyMovement(mc);
             while (stepIndex < steps.size() && steps.get(stepIndex).at <= ticksInWorld) {
                 steps.get(stepIndex++).run.run();

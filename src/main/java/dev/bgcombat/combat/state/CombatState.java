@@ -50,6 +50,8 @@ public final class CombatState {
     /** Set by a finisher: enter KNOCKDOWN when touching the ground. */
     public boolean knockdownOnLand;
     public int knockdownArmTicks;
+    /** Spot where a flying kick dropped this entity: it is kept there while it lies on the ground. */
+    public double knockdownX = Double.NaN, knockdownZ = Double.NaN;
     /** Alternates the hit reaction animation. */
     public boolean reactAlternate;
 

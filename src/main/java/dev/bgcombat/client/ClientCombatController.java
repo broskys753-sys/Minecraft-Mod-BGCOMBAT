@@ -274,7 +274,20 @@ public final class ClientCombatController {
         return DashDirection.FORWARD;
     }
 
+    /** Where the local player was knocked down: it stays on that spot while lying (no root-motion slide). */
+    private Vec3 knockdownPin;
+
     private void applyMovement(LocalPlayer player, CombatConfig cfg) {
+        if (type == CombatStateType.KNOCKDOWN) {
+            if (knockdownPin == null) knockdownPin = player.position();
+            if (player.getX() != knockdownPin.x || player.getZ() != knockdownPin.z) {
+                player.setPos(knockdownPin.x, player.getY(), knockdownPin.z);
+            }
+            Vec3 kv = player.getDeltaMovement();
+            player.setDeltaMovement(0.0, kv.y, 0.0);
+            return;
+        }
+        knockdownPin = null;
         Vec3 v = player.getDeltaMovement();
         if (type == CombatStateType.DASHING) {
             double ease = stateTicks >= cfg.dashDurationTicks - 2 ? 0.55 : 1.0;

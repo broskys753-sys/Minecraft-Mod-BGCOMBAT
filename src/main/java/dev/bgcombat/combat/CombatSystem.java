@@ -229,12 +229,19 @@ public final class CombatSystem {
         }
         if (s.type().isIncapacitated() && entity instanceof Mob mob) mob.getNavigation().stop();
         if (s.is(CombatStateType.KNOCKDOWN) && !(entity instanceof Player)) {
-            // knocked down on the spot: no sliding while lying on the ground
+            // knocked down on the spot: no sliding while lying on the ground (neither from velocity nor from the
+            // root motion of the knockdown animation); players are pinned by their own client
             Vec3 v = entity.getDeltaMovement();
             if (v.x != 0.0 || v.z != 0.0) {
                 entity.setDeltaMovement(0.0, Math.min(v.y, 0.0), 0.0);
                 entity.hurtMarked = true;
             }
+            if (!Double.isNaN(s.knockdownX) && (entity.getX() != s.knockdownX || entity.getZ() != s.knockdownZ)) {
+                entity.setPos(s.knockdownX, entity.getY(), s.knockdownZ);
+            }
+        } else if (!Double.isNaN(s.knockdownX)) {
+            s.knockdownX = Double.NaN;
+            s.knockdownZ = Double.NaN;
         }
     }
 
@@ -333,6 +340,8 @@ public final class CombatSystem {
      */
     private static void knockDownInPlace(LivingEntity target, CombatState ts, CombatConfig cfg) {
         ts.setType(CombatStateType.KNOCKDOWN, cfg.airKickKnockdownTicks);
+        ts.knockdownX = target.getX();
+        ts.knockdownZ = target.getZ();
         ts.knockdownOnLand = false;
         ts.hoverTicks = 0;
         ts.bufferedM1 = false;
