@@ -249,7 +249,12 @@ public final class CombatSystem {
                     entity.setDeltaMovement(0.0, Math.min(v.y, 0.0), 0.0);
                     entity.hurtMarked = true;
                 }
-                if (entity.getX() != s.knockdownX || entity.getZ() != s.knockdownZ) {
+                double dx = entity.getX() - s.knockdownX, dz = entity.getZ() - s.knockdownZ;
+                if (dx * dx + dz * dz > 4.0) {
+                    // moved far in one go: a teleport (command, ender pearl...), not a slide - lie down there
+                    s.knockdownX = entity.getX();
+                    s.knockdownZ = entity.getZ();
+                } else if (dx != 0.0 || dz != 0.0) {
                     entity.setPos(s.knockdownX, entity.getY(), s.knockdownZ);
                 }
             }

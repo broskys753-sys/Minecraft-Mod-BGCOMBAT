@@ -284,7 +284,7 @@ public final class AutoTest {
                 final int kk = k;
                 at(t + k, () -> shot(mc, "combo_" + r + "_after_t" + kk));
             }
-            t += 100;
+            t += r.equals("ground") ? 150 : 100; // after the 4th M1 the husk lies down ~2.3 s
         }
         at(t, () -> {
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
