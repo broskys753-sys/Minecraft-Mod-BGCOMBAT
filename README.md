@@ -25,7 +25,7 @@ Va installata sia sul client sia sul server, insieme a Epic Fight e GeckoLib.
 **Actions**, aprila e scarica **bgcombat-jar**.
 
 **In locale:** apri `build.gradle` in IntelliJ IDEA (JDK 17) oppure esegui `./gradlew build`.
-Il jar è `build/libs/bgcombat-0.7.1-test.jar`. Per provare: `./gradlew runClient`.
+Il jar è `build/libs/bgcombat-0.7.2-test.jar`. Per provare: `./gradlew runClient`.
 
 ## Comandi
 
@@ -72,6 +72,10 @@ sinistra delle barre dei dash.
   `wallBreakMaxHardness` (ossidiana, bedrock...), blocchi con dati (casse, macchine di altre mod), zone protette
   (spawn, claim/protezioni che annullano la rottura). Contro un muro che non si rompe il bersaglio si schianta,
   subisce `wallSlamDamage` e cade. `explosivePunchBreaksWalls: false` disattiva la rottura.
+- L'esplosione rompe anche i blocchi davanti al giocatore: un corridoio largo 3, alto 3 (dai piedi in su) e
+  profondo 4 blocchi. Mai i blocchi sotto i piedi né il terreno davanti. Ogni fila si ferma al primo blocco che
+  non si può rompere; stesse regole dei muri (durezza, casse/macchine, protezioni).
+  `explosivePunchBlastBreaksBlocks: false` lo disattiva, `explosivePunchBlastDepth` cambia la profondità.
 - Chi si trova sulla traiettoria del corpo in volo viene travolto: 4 danni, spinto e stordito.
 
 ### Stun delle M1
