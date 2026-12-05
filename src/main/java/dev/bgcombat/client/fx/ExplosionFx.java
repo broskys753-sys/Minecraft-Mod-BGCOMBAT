@@ -35,7 +35,7 @@ public final class ExplosionFx {
         RandomSource r = level.random;
         add(level, ModParticles.BLAST_FLASH.get(), p.add(dir.scale(0.1)), Vec3.ZERO);
         add(level, ModParticles.BLAST_RING.get(), p.add(dir.scale(0.15)), dir.scale(0.95));
-        for (int i = 0; i < 8; i++) {
+        for (int i = 0; i < 10; i++) {
             Vec3 v = dir.scale(0.06 + r.nextDouble() * 0.10).add(sphere(r, 0.05 + r.nextDouble() * 0.09));
             add(level, ModParticles.BLAST_FIRE.get(), p.add(sphere(r, 0.12)), v);
         }
@@ -143,7 +143,7 @@ public final class ExplosionFx {
             Vec3 from = fist.add(sphere(r, 0.55 + r.nextDouble() * 0.25));
             add(level, ModParticles.BLAST_EMBER.get(), from, fist.subtract(from).scale(0.22).add(0, -0.03, 0));
         }
-        if (tick % 3 == 0) add(level, ModParticles.BLAST_FLASH.get(), fist, Vec3.ZERO);
+        if (tick % 2 == 1) add(level, ModParticles.BLAST_EMBER.get(), fist, sphere(r, 0.04).add(0, 0.05, 0));
         if (tick == 1) {
             sound(level, fist, SoundEvents.FIRECHARGE_USE, 0.5f, 0.6f);
             sound(level, fist, SoundEvents.BLAZE_SHOOT, 0.25f, 0.6f);

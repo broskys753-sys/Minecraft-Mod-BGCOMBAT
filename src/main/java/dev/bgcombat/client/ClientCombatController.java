@@ -230,6 +230,10 @@ public final class ClientCombatController {
             // the flying kick happens in the air: jump if the jump key was pressed on the ground this tick,
             // and hang a little so the kick reads before landing
             if (player.onGround()) player.jumpFromGround();
+            // the flip carries the player a little forward, onto the target
+            float yawRad = player.getYRot() * Mth.DEG_TO_RAD;
+            Vec3 v0 = player.getDeltaMovement();
+            player.setDeltaMovement(v0.x - Mth.sin(yawRad) * 0.28, v0.y, v0.z + Mth.cos(yawRad) * 0.28);
             hoverTicks = Math.max(hoverTicks, cfg.airHoverTicks);
         } else if (airborne) {
             hoverTicks = Math.max(hoverTicks, cfg.airHoverTicks / 2);

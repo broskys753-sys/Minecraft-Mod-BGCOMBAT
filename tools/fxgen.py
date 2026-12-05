@@ -84,7 +84,7 @@ def definition(name, frames):
         f.write("\n")
 
 
-def fire(n=8, size=64):
+def fire(n=8, size=128):
     rng = np.random.default_rng(7)
     dx, dy, r, ang = grid(size)
     n1, n2 = fbm(size, rng, 5, 3), fbm(size, rng, 4, 5)
@@ -101,7 +101,7 @@ def fire(n=8, size=64):
     definition("blast_fire", n)
 
 
-def smoke(n=4, size=64):
+def smoke(n=4, size=96):
     rng = np.random.default_rng(11)
     dx, dy, r, ang = grid(size)
     for k in range(n):
@@ -114,7 +114,7 @@ def smoke(n=4, size=64):
     definition("blast_smoke", n)
 
 
-def flash(n=3, size=64):
+def flash(n=3, size=128):
     dx, dy, r, ang = grid(size)
     for k in range(n):
         t = k / max(1, n - 1)
@@ -139,7 +139,7 @@ def ember(n=3, size=16):
     definition("blast_ember", n)
 
 
-def ring(n=4, size=64):
+def ring(n=4, size=128):
     rng = np.random.default_rng(3)
     dx, dy, r, ang = grid(size)
     nz = fbm(size, rng, 3, 4)

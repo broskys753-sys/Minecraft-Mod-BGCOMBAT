@@ -115,7 +115,8 @@ public final class EffectsManager {
         cancelPending(entity);
         if (action.isAttack()) {
             for (Impact im : impacts(action)) {
-                PENDING.add(new Pending(entity, new int[]{im.tick}, () -> {
+                // one tick early: the pending list runs at the end of the client tick and the fist is already out
+                PENDING.add(new Pending(entity, new int[]{Math.max(1, im.tick - 1)}, () -> {
                     ClientLevel l = level();
                     if (l == null || entity.isRemoved()) return;
                     Vec3 at = point(entity, im);

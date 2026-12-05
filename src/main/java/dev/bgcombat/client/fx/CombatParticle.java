@@ -19,10 +19,10 @@ public class CombatParticle extends TextureSheetParticle {
         BLOCK_SPARK(7, 0.07f, -0.5f, 0.30f, 0.82f, 0.55f, 0.85f, 1.00f, 1.0f, true, 0f),
         SWING_STREAK(4, 0.12f, 0.6f, 0.00f, 0.70f, 1.00f, 1.00f, 1.00f, 0.7f, true, 0f),
         // explosions (colours baked in the textures, see tools/fxgen.py)
-        BLAST_FLASH(4, 0.75f, 0.9f, 0.00f, 0.50f, 1f, 1f, 1f, 1.0f, true, 0.05f),
-        BIG_FLASH(6, 2.60f, 0.8f, 0.00f, 0.50f, 1f, 1f, 1f, 1.0f, true, 0.03f),
-        BLAST_FIRE(11, 0.34f, 1.5f, -0.03f, 0.78f, 1f, 1f, 1f, 0.95f, true, 0.12f),
-        BIG_FIRE(18, 0.70f, 1.9f, -0.03f, 0.80f, 1f, 1f, 1f, 0.95f, true, 0.08f),
+        BLAST_FLASH(4, 0.95f, 0.9f, 0.00f, 0.50f, 1f, 1f, 1f, 1.0f, true, 0.05f),
+        BIG_FLASH(6, 1.90f, 0.7f, 0.00f, 0.50f, 1f, 1f, 1f, 1.0f, true, 0.03f),
+        BLAST_FIRE(11, 0.40f, 1.5f, -0.03f, 0.78f, 1f, 1f, 1f, 0.95f, true, 0.12f),
+        BIG_FIRE(18, 0.60f, 1.8f, -0.03f, 0.80f, 1f, 1f, 1f, 0.95f, true, 0.08f),
         BLAST_SMOKE(30, 0.42f, 2.6f, -0.012f, 0.90f, 1f, 1f, 1f, 0.75f, false, 0.04f),
         BLAST_EMBER(16, 0.07f, -0.5f, 0.60f, 0.94f, 1f, 1f, 1f, 1.0f, true, 0f);
 
