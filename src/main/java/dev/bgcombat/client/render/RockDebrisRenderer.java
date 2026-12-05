@@ -36,6 +36,17 @@ public class RockDebrisRenderer extends EntityRenderer<RockDebrisEntity> {
         super.render(e, yaw, partialTick, pose, buffers, light);
     }
 
+    /** The chunk sits half inside the ground block: take the light of the air above it, not of the solid block. */
+    @Override
+    protected int getBlockLightLevel(RockDebrisEntity e, net.minecraft.core.BlockPos pos) {
+        return e.level().getBrightness(net.minecraft.world.level.LightLayer.BLOCK, pos.above());
+    }
+
+    @Override
+    protected int getSkyLightLevel(RockDebrisEntity e, net.minecraft.core.BlockPos pos) {
+        return e.level().getBrightness(net.minecraft.world.level.LightLayer.SKY, pos.above());
+    }
+
     @Override
     public ResourceLocation getTextureLocation(RockDebrisEntity e) {
         return TextureAtlas.LOCATION_BLOCKS;
