@@ -109,9 +109,10 @@ def m1_1():
     # round to the right and the left arm hooks forward and inward; short range, quick return
     load = L_HOOK_LOAD(0.7).merged(Pose(Root=J(yaw=14, roll=3, pos=(0.02, 0.02, -0.07))))
     imp = L_HOOK_IMPACT(0.6).merged(Pose(Root=J(yaw=-30, pitch=-8, roll=-9, pos=(0.03, 0.10, -0.08)),
-                                         Arm_L=J(pitch=84, yaw=-10, roll=34), Hand_L=J(flex=80)))
+                                         Shoulder_L=J(pitch=10, yaw=-18),
+                                         Arm_L=J(pitch=90, yaw=-4, roll=22), Hand_L=J(flex=12), Tool_L=J(pitch=2)))  # arm reaching out, elbow just soft
     follow = imp.merged(Pose(Root=J(yaw=-26, pitch=-7, roll=-8, pos=(0.03, 0.10, -0.08)),
-                             Arm_L=J(pitch=80, yaw=-18, roll=30), Hand_L=J(flex=88)))
+                             Arm_L=J(pitch=88, yaw=-12, roll=20), Hand_L=J(flex=20)))
     keys = [
         (0.00, G(), None),
         (0.05, load, "slow"),
@@ -169,11 +170,12 @@ def m1_2():
     # the legs step to keep the balance and carry the body a little forward
     load = R_HOOK_LOAD(0.8).merged(Pose(Root=J(yaw=-16, roll=-3, pos=(-0.02, 0.04, -0.08))))
     imp = R_HOOK_IMPACT(0.75).merged(Pose(Root=J(yaw=32, pitch=-9, roll=12, pos=(-0.04, 0.16, -0.09)),
-                                           Arm_R=J(pitch=86, yaw=8, roll=-34), Hand_R=J(flex=78),
+                                           Shoulder_R=J(pitch=10, yaw=18),
+                                           Arm_R=J(pitch=90, yaw=4, roll=-22), Hand_R=J(flex=12), Tool_R=J(pitch=2),
                                            Thigh_L=J(pitch=38, yaw=-18, roll=6), Leg_L=J(flex=50),
                                            Thigh_R=J(pitch=-18, yaw=-10, roll=-12), Leg_R=J(flex=14)))
     hold = imp.merged(Pose(Root=J(yaw=28, pitch=-8, roll=11, pos=(-0.04, 0.17, -0.09)),
-                           Arm_R=J(pitch=82, yaw=16, roll=-30), Hand_R=J(flex=86)))
+                           Arm_R=J(pitch=88, yaw=12, roll=-20), Hand_R=J(flex=20)))
     keys = [
         (0.00, G(), None),
         (0.06, load, "slow"),

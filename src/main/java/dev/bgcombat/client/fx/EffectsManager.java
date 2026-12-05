@@ -55,8 +55,8 @@ public final class EffectsManager {
     private static Impact[] impacts(CombatAction action) {
         CombatConfig cfg = CombatConfig.get();
         return switch (action) {
-            case M1_1 -> new Impact[]{new Impact(cfg.m1Startup[0], 0.09, 1.1, 1.33, Blast.SMALL)};   // left hook
-            case M1_2 -> new Impact[]{new Impact(cfg.m1Startup[1], -0.13, 1.2, 1.22, Blast.SMALL)};  // right hook
+            case M1_1 -> new Impact[]{new Impact(cfg.m1Startup[0], 0.30, 1.15, 1.13, Blast.SMALL)};  // left hook, arm extended
+            case M1_2 -> new Impact[]{new Impact(cfg.m1Startup[1], -0.32, 1.2, 1.08, Blast.SMALL)};  // right hook, arm extended
             case M1_3 -> new Impact[]{new Impact(cfg.m1Startup[2], -0.02, 1.15, 1.26, Blast.SMALL),
                     new Impact(cfg.m1DoubleSecondHitTick, -0.03, 0.75, 0.80, Blast.SMALL)};
             case M1_4 -> new Impact[]{new Impact(cfg.m1Startup[3], -0.26, 1.35, 0.74, Blast.BIG)};
