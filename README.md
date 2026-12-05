@@ -32,7 +32,7 @@ Il jar è `build/libs/bgcombat-0.4.1.jar`. Per provare: `./gradlew runClient`.
 | Azione | Tasto | Note |
 |---|---|---|
 | M1 | Tasto sinistro (= "Attacco") | tieni premuto per concatenare la combo |
-| Dash | Q | A/D laterale, S indietro, W o nessuno avanti |
+| Dash | Q | A/D tuffo laterale, S capriola indietro, W o nessuno capriola avanti; cooldown in basso al centro |
 | Parata | F (tieni premuto) | avambracci incrociati a X; in modalità combattimento F non scambia più le mani |
 | Salto | Spazio | salto + 4° M1 (in aria) = calcio aereo con atterramento sul posto |
 | Modalità Battlegrounds | H | attiva di default, funziona **a mano vuota** |
