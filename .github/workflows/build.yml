@@ -36,8 +36,11 @@ jobs:
       - name: Probe Epic Fight API (javap)
         continue-on-error: true
         run: |
-          J=$(find ~/.gradle /home/runner/.gradle -iname '*epicfight*.jar' ! -iname '*sources*' 2>/dev/null | head -1)
-          echo "jar: $J" > probe.log
+          set +e
+          find ~/.gradle build . -iname '*epic*.jar' 2>/dev/null > probe.log
+          J=$(grep -i 'epic' probe.log | grep -iv sources | grep -i 'deobf\|mapped\|official' | head -1)
+          [ -z "$J" ] && J=$(grep -iv sources probe.log | head -1)
+          echo "jar: $J" >> probe.log
           for c in yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch \
                    yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch \
                    yesman.epicfight.client.world.capabilites.entitypatch.player.AbstractClientPlayerPatch \
