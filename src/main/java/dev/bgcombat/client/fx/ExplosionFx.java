@@ -126,11 +126,11 @@ public final class ExplosionFx {
         Vec3 ground = feet.add(dir.scale(1.8)).add(0, 0.15, 0);
         add(level, ModParticles.BLAST_RING.get(), ground, new Vec3(0, 3.6, 0));
         add(level, ModParticles.WIND_RING.get(), fist.add(dir.scale(0.4)), dir.scale(3.2));
-        for (int i = 0; i < 28; i++) {
-            double a = i * Math.PI * 2 / 28;
+        for (int i = 0; i < 16; i++) {
+            double a = i * Math.PI * 2 / 16;
             Vec3 out = new Vec3(Math.cos(a), 0, Math.sin(a));
-            add(level, ModParticles.BLAST_SMOKE.get(), ground.add(out.scale(0.6)), out.scale(0.32).add(0, 0.03, 0));
-            if (i % 2 == 0) add(level, ModParticles.BIG_FIRE.get(), ground.add(out.scale(0.4)), out.scale(0.24).add(0, 0.05, 0));
+            if (i % 2 == 0) add(level, ModParticles.BLAST_SMOKE.get(), ground.add(out.scale(0.6)), out.scale(0.32).add(0, 0.02, 0));
+            add(level, ModParticles.BIG_FIRE.get(), ground.add(out.scale(0.4)), out.scale(0.24).add(0, 0.05, 0));
         }
         // a long jet of fire along the punch (drag 0.78: these reach ~4.5 blocks)
         for (int i = 0; i < 40; i++) {
@@ -146,7 +146,7 @@ public final class ExplosionFx {
                 for (int i = 0; i < 9; i++) {
                     add(level, ModParticles.BIG_FIRE.get(), c.add(sphere(r, 0.45)), sphere(r, 0.08).add(dir.scale(0.08)));
                 }
-                for (int i = 0; i < 4; i++) {
+                for (int i = 0; i < 2; i++) {
                     add(level, ModParticles.BLAST_SMOKE.get(), c.add(sphere(r, 0.6)), sphere(r, 0.04).add(0, 0.04, 0));
                 }
                 for (int i = 0; i < 10; i++) {

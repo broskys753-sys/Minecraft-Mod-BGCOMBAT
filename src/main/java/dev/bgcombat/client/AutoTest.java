@@ -303,7 +303,7 @@ public final class AutoTest {
                 logHusk(mc, "ability " + w + " press");
                 KeyMapping.click(KeybindManager.ABILITY_1.getKey());
             });
-            for (int k : new int[]{8, 11, 13, 15, 18, 22, 28, 40}) {
+            for (int k : new int[]{8, 11, 13, 15, 18, 22, 28, 40, 60, 75}) {
                 final int kk = k;
                 at(t + 4 + k, () -> shot(mc, "ability_" + w + "_t" + kk));
             }
