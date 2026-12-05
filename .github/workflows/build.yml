@@ -33,6 +33,28 @@ jobs:
           set -o pipefail
           ./gradlew build --stacktrace 2>&1 | tee build.log
 
+      - name: Probe Epic Fight API (javap)
+        continue-on-error: true
+        run: |
+          J=$(find ~/.gradle /home/runner/.gradle -iname '*epicfight*.jar' ! -iname '*sources*' 2>/dev/null | head -1)
+          echo "jar: $J" > probe.log
+          for c in yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch \
+                   yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch \
+                   yesman.epicfight.client.world.capabilites.entitypatch.player.AbstractClientPlayerPatch \
+                   yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerPatch \
+                   yesman.epicfight.api.model.Armature yesman.epicfight.api.animation.Joint \
+                   yesman.epicfight.api.animation.Animator yesman.epicfight.client.animation.ClientAnimator \
+                   yesman.epicfight.api.utils.math.OpenMatrix4f yesman.epicfight.api.utils.math.Vec3f \
+                   yesman.epicfight.model.armature.HumanoidArmature; do
+            echo "=== $c" >> probe.log; javap -p -cp "$J" $c >> probe.log 2>&1
+          done
+          echo "=== getModelMatrix bodies" >> probe.log
+          javap -c -p -cp "$J" yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch | grep -A40 "getModelMatrix" | head -80 >> probe.log
+          javap -c -p -cp "$J" yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch | grep -B2 -A40 "getModelMatrix\|modelYRot" | head -160 >> probe.log
+          javap -c -p -cp "$J" yesman.epicfight.client.world.capabilites.entitypatch.player.AbstractClientPlayerPatch | grep -B2 -A40 "getModelMatrix\|modelYRot" | head -160 >> probe.log
+          javap -c -p -cp "$J" yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerPatch | grep -B2 -A40 "getModelMatrix\|modelYRot" | head -160 >> probe.log
+          wc -l probe.log
+
       - name: Boot test (dedicated server with Epic Fight + GeckoLib)
         run: |
           mkdir -p run && echo "eula=true" > run/eula.txt
@@ -73,7 +95,7 @@ jobs:
         if: always()
         run: |
           mkdir -p ci-out
-          cp build.log validate.log server.log client.log ci-out/ 2>/dev/null || true
+          cp build.log validate.log server.log client.log probe.log ci-out/ 2>/dev/null || true
           cp -r shots ci-out/ 2>/dev/null || true
           find build/libs -name '*.jar' ! -name '*-sources.jar' -exec cp {} ci-out/ \; 2>/dev/null || true
           echo "${{ github.sha }} ${{ job.status }}" > ci-out/STATUS
