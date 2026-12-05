@@ -12,11 +12,14 @@ import net.minecraft.world.entity.LivingEntity;
 /** 4-hit M1 combo with chain windows, input buffer, combo reset and finisher endlag. */
 public final class M1System {
     private static final int BUFFER_TICKS = 4;
+    private static final boolean DEBUG = Boolean.getBoolean("bgcombat.autotest");
 
     private M1System() {}
 
     public static void request(ServerPlayer player, int seq, boolean airborne, boolean jumpHeld) {
         CombatState s = CombatStates.get(player);
+        if (DEBUG) dev.bgcombat.BGCombat.LOGGER.info("[autotest] server M1 request seq={} airborne={} jump={} onGround={} state={} t={} pos={}",
+                seq, airborne, jumpHeld, player.onGround(), s.type(), s.stateTicks, player.position());
         if (!CombatSystem.canUseCombat(player, s)) {
             NetworkManager.sendReject(player, seq);
             return;
@@ -62,6 +65,7 @@ public final class M1System {
         s.nextComboIndex = (index + 1) % 4;
         s.lastAttackTime = now + def.totalTicks() + cfg.comboResetTicks;
         NetworkManager.sendAction(entity, action, seq);
+        if (DEBUG) dev.bgcombat.BGCombat.LOGGER.info("[autotest] server start {} pos={}", action, entity.position());
         return true;
     }
 
@@ -76,6 +80,11 @@ public final class M1System {
         for (int w = 0; w < hits.length; w++) {
             AttackDefinition.HitWindow hit = hits[w];
             if (t < hit.start() || t >= hit.end()) continue;
+            if (DEBUG) {
+                HitboxSystem.OrientedBox box = HitboxSystem.build(attacker, def);
+                dev.bgcombat.BGCombat.LOGGER.info("[autotest] server window {} t={} attacker={} box={} targets={}", def.action(), t,
+                        attacker.position(), box.broadPhase(), HitboxSystem.findTargets(attacker, def).size());
+            }
             for (LivingEntity target : HitboxSystem.findTargets(attacker, def)) {
                 // once per target PER WINDOW: the two punches of the 3rd M1 each land separately
                 if (s.hitThisAttack.add(target.getId() * 4 + w)) CombatSystem.applyHit(attacker, target, def, hit.damage());
