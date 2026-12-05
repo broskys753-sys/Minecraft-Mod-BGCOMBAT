@@ -258,7 +258,6 @@ public final class EffectsManager {
         Vec3 ground = new Vec3(c.x, c.y - 0.5, c.z);
         try {
             yesman.epicfight.api.utils.LevelUtil.circleSlamFracture(null, level, ground, 2.6, false, false);
-            level.addParticle(yesman.epicfight.particle.EpicFightParticles.GROUND_SLAM.get(), c.x, c.y, c.z, 2.5, 80.0, 1.0);
         } catch (Throwable t) {
             // an Epic Fight version without the fracture: the explosion and the dirt are still there
         }
