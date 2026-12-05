@@ -208,6 +208,15 @@ public final class AutoTest {
             at(t + 8, () -> hold.setDown(false));
             t += 50;
         }
+        // the HUD: dash cooldowns at the bottom centre (forward dash first, then the left / back ones still recharging)
+        at(t, () -> {
+            mc.options.hideGui = false;
+            KeyMapping.click(KeybindManager.DASH.getKey());
+        });
+        at(t + 8, () -> shot(mc, "hud_cooldowns_t8"));
+        at(t + 30, () -> shot(mc, "hud_cooldowns_t30"));
+        at(t + 31, () -> mc.options.hideGui = true);
+        t += 70;
         // the full M1 combo on a real target (husk that cannot walk): ground combo, then jump on the 4th hit
         final Vec3 arena = base.add(16, 0, 0);
         final Vec3 huskAt = arena.add(0, 0, 2.2);
