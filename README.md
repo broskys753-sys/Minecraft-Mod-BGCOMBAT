@@ -1,6 +1,7 @@
 # Battlegrounds Combat (bgcombat) — Forge 1.20.1 + Epic Fight
 
-Combat system ispirato ai Roblox Battlegrounds: combo M1 da 4 colpi (uppercut e schiacciata), 4 dash
+Combat system ispirato ai Roblox Battlegrounds: combo M1 da 4 colpi (pugno destro, pugno sinistro, doppio
+pugno, calcio; saltando il 4° diventa un calcio aereo che atterra l'avversario), 4 dash
 direzionali, parata con guardia, combattimento aereo. Il giocatore è animato da **Epic Fight** con
 animazioni nuove create per questa mod. Gli effetti visivi usano **GeckoLib**.
 
@@ -23,7 +24,7 @@ Va installata sia sul client sia sul server, insieme a Epic Fight e GeckoLib.
 **Actions**, aprila e scarica **bgcombat-jar**.
 
 **In locale:** apri `build.gradle` in IntelliJ IDEA (JDK 17) oppure esegui `./gradlew build`.
-Il jar è `build/libs/bgcombat-0.2.0.jar`. Per provare: `./gradlew runClient`.
+Il jar è `build/libs/bgcombat-0.3.0.jar`. Per provare: `./gradlew runClient`.
 
 ## Comandi
 
@@ -32,21 +33,35 @@ Il jar è `build/libs/bgcombat-0.2.0.jar`. Per provare: `./gradlew runClient`.
 | M1 | Tasto sinistro (= "Attacco") | tieni premuto per concatenare la combo |
 | Dash | Q | A/D laterale, S indietro, W o nessuno avanti |
 | Parata | F (tieni premuto) | in modalità combattimento F non scambia più le mani |
-| Salto | Spazio | Spazio tenuto sul 4° M1 = uppercut, 4° M1 in aria = schiacciata |
+| Salto | Spazio | salto + 4° M1 (in aria) = calcio aereo con atterramento sul posto |
 | Modalità Battlegrounds | H | attiva di default, funziona **a mano vuota** |
 
 **Convivenza con Epic Fight.** Con la modalità Battlegrounds attiva (H) la mod tiene Epic Fight nella sua
 modalità vanilla (la sua modalità battaglia, tasto R, resta sospesa) e mostra sempre il modello animato
-di Epic Fight. Idle, camminata, corsa, salto, i primi 3 M1 e le reazioni ai colpi sono le animazioni di Epic Fight
-(usate dal suo jar, non copiate); dash, colpo finale, uppercut, attacchi aerei e parata sono quelli
-Battlegrounds. In `bgcombat.json`: `useEpicFightLocomotion`, `useEpicFightFistAttacks`,
-`useEpicFightReactions` per tornare alle animazioni Battlegrounds. Disattivando la modalità Battlegrounds con H torna il combattimento di Epic Fight.
+di Epic Fight. Idle, camminata, corsa, salto, l'atterramento e le reazioni ai colpi sono le animazioni di Epic Fight
+(usate dal suo jar, non copiate); i 4 M1, il calcio aereo, dash, attacchi aerei e parata sono animazioni
+Epic Fight create per questa mod. In `bgcombat.json`: `useEpicFightLocomotion` e `useEpicFightReactions`
+per tornare alle animazioni Battlegrounds. Disattivando la modalità Battlegrounds con H torna il combattimento di Epic Fight.
 
 ## Configurazione
 
 `config/bgcombat.json`: comanda il file del server, inviato ai client all'ingresso. Tempi in tick
-(20 = 1 secondo). Le animazioni hanno l'impatto sui tempi predefiniti (tick 3/3/4/5): se cambi molto
-`m1Startup`, sposta l'impatto in `tools/efanim/anims.py` e rigenera.
+(20 = 1 secondo). Le animazioni hanno l'impatto sui tempi predefiniti: se cambi molto i tempi, sposta
+l'impatto in `tools/efanim/anims_m1.py` e rigenera.
+
+### Combo M1
+
+| Colpo | Animazione | Colpi a segno (tick) | Effetto |
+|---|---|---|---|
+| 1° | pugno destro, busto che ruota | 3 | danno normale, piccola reazione |
+| 2° | pugno sinistro (speculare) | 3 | danno normale, piccola reazione |
+| 3° | pugno destro + sinistro in un'unica animazione | 3 e 7 (due colpi separati) | `m1Damage[2]` + `m1DoubleSecondDamage` |
+| 4° | calcio destro | 6 | più danno, knockback moderato (`kick*`) |
+| salto + 4° | calcio aereo | 5 | il bersaglio cade **nel punto in cui è colpito**, resta a terra ~2,3 s (`airKick*`) e si rialza |
+
+La combo riparte dal 1° colpo se passi più di `comboResetTicks` senza attaccare; dopo il 4° c'è un breve
+recupero (`comboEndlagTicks`). Un bersaglio a terra non può essere colpito dagli M1 finché non si rialza.
+I file di config delle versioni precedenti ricevono automaticamente i nuovi tempi degli M1 (`configVersion`).
 
 ## Animazioni
 
@@ -57,8 +72,8 @@ scheletro *biped*) con le impostazioni di layer in `combat/data/`:
 |---|---|---|
 | Locomozione | idle, walk, run, jump, fall, landing | di Epic Fight, con le sue transizioni |
 | Postura | `combat_stance` | strato composito sul busto: guardia alta mentre Epic Fight muove le gambe |
-| Combattimento | M1, dash, parata | da fermi tutto il corpo; camminando gli M1 1-3 e la parata usano solo il busto |
-| Reazioni | colpito, knockback, rottura guardia, rialzo | tutto il corpo |
+| Combattimento | M1, calcio aereo, dash, parata | da fermi tutto il corpo; camminando i pugni e la parata usano solo il busto |
+| Reazioni | colpito, knockback, rottura guardia, atterramento (Epic Fight) | tutto il corpo |
 
 Sono generate da `tools/efanim/` (pose chiave in spazio personaggio, curve morbide, movimento a catena
 anche → busto → spalla → braccio → pugno, appoggio automatico dei piedi a terra):
@@ -69,7 +84,7 @@ python3 tools/efanim/build_anims.py <biped.json di Epic Fight> --previews antepr
 
 `biped.json` è dentro il jar di Epic Fight (`assets/epicfight/animmodels/entity/biped.json`): lo script lo
 legge soltanto, non viene copiato nel progetto. `--previews` crea una GIF per animazione. Per ritoccare a
-mano: modifica le pose in `anims.py` e rilancia. In Blender le animazioni si possono aprire con l'add-on di
+mano: modifica le pose in `anims_m1.py` (combo M1) o `anims.py` (il resto) e rilancia. In Blender le animazioni si possono aprire con l'add-on di
 esportazione di Epic Fight.
 
 Poi: `python3 tools/validate_animations.py`.
