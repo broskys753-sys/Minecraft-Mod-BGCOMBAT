@@ -359,7 +359,7 @@ public final class AutoTest {
             at(t + 8 + k, () -> shot(mc, "splash_t" + kk));
         }
         at(t + 60, () -> mc.player.connection.sendCommand("kill @e[type=minecraft:husk,tag=splash]"));
-        t += 200; // ability cooldown
+        t += 230; // ability cooldown (10 s from the splash press)
         // the rock banks on open ground (punch into the air), seen from behind and above
         at(t, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 30", arena.x - 12, arena.y, arena.z)));
         at(t + 6, () -> KeyMapping.click(KeybindManager.ABILITY_1.getKey()));
