@@ -234,7 +234,7 @@ def combat_stance():
 
 
 ALL = anims_m1.M1 + [air_m1_1, air_m1_2, air_m1_3,
-       dash_forward, dash_back, dash_right, dash_left, block_start, block_hold, block_impact, guard_break,
+       dash_forward, dash_back, dash_right, dash_left, guard_break,
        hit_react_1, hit_react_2, knockback, knockdown_getup, combat_stance]
 
 

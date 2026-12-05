@@ -298,12 +298,12 @@ public final class CombatSystem {
         HitKind kind;
         switch (action) {
             case M1_4 -> {
-                // right kick: moderate knockback, a longer stun, no knockdown
+                // charged straight: the explosion blows the target away (visual only on the client, no blocks broken)
                 kind = HitKind.FINISHER;
-                ts.setType(CombatStateType.HITSTUN, cfg.kickHitstun);
+                ts.setType(CombatStateType.HITSTUN, cfg.blastHitstun);
                 ts.knockdownOnLand = false;
                 ts.hoverTicks = 0;
-                pushAway(attacker, target, cfg.kickKnockbackHorizontal * kbScale, cfg.kickKnockbackVertical);
+                pushAway(attacker, target, cfg.blastKnockbackHorizontal * kbScale, cfg.blastKnockbackVertical);
             }
             case M1_4_AIR_KICK -> {
                 // flying kick: the target goes down WHERE IT IS (no horizontal knockback), lies, then gets up

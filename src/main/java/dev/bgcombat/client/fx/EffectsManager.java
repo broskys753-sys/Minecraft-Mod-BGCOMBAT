@@ -28,12 +28,81 @@ import java.util.WeakHashMap;
 /** Client-side visual and sound feedback; light-weight, everything expires within a second. */
 public final class EffectsManager {
     private static final List<Trail> TRAILS = new ArrayList<>();
+    private static final List<Pending> PENDING = new ArrayList<>();
+    private static float shakeAmp;
+    private static int shakeTicks, shakeTotal;
     private static final Map<Entity, Boolean> REACT_ALTERNATE = new WeakHashMap<>();
     private static int nextVfxId = -1_000_000;
 
     private EffectsManager() {}
 
     private record Trail(Entity entity, int[] ticksLeft) {}
+
+    /** A delayed effect; when owner is set, it is dropped if the owner starts something else or is hit. */
+    private record Pending(Entity owner, int[] ticksLeft, Runnable run) {}
+
+    /** Kind of explosion at an impact. */
+    private enum Blast { SMALL, BIG, GROUND }
+
+    /** Striking point at an impact tick, in blocks relative to the attacker: right, forward, up. */
+    private record Impact(int tick, double right, double forward, double up, Blast blast) {}
+
+    /**
+     * Where each attack explodes. The points are the fist / knee / heel of the animations at their impact frame
+     * (tools/efanim/anims_m1.py, fx_points(), rig units x 0.9), pushed a little forward to the contact point.
+     */
+    private static Impact[] impacts(CombatAction action) {
+        CombatConfig cfg = CombatConfig.get();
+        return switch (action) {
+            case M1_1 -> new Impact[]{new Impact(cfg.m1Startup[0], -0.19, 1.25, 0.98, Blast.SMALL)};
+            case M1_2 -> new Impact[]{new Impact(cfg.m1Startup[1], 0.24, 1.25, 1.12, Blast.SMALL)};
+            case M1_3 -> new Impact[]{new Impact(cfg.m1Startup[2], -0.02, 1.15, 1.26, Blast.SMALL),
+                    new Impact(cfg.m1DoubleSecondHitTick, -0.03, 0.75, 0.80, Blast.SMALL)};
+            case M1_4 -> new Impact[]{new Impact(cfg.m1Startup[3], -0.26, 1.35, 0.74, Blast.BIG)};
+            case M1_4_AIR_KICK -> new Impact[]{new Impact(cfg.airKickStartup, 0.14, 0.9, 0.1, Blast.GROUND)};
+            case AIR_M1_1, AIR_M1_2, AIR_M1_3 -> new Impact[]{new Impact(cfg.m1Startup[action.comboIndex()], 0.0, 1.2, 1.0, Blast.SMALL)};
+            default -> new Impact[0];
+        };
+    }
+
+    /** Runs an effect a number of ticks later (client). */
+    public static void later(int ticks, Runnable run) {
+        PENDING.add(new Pending(null, new int[]{ticks}, run));
+    }
+
+    /** Shakes the camera of the local player, weaker with the distance from pos (0 beyond 18 blocks). */
+    public static void shake(Vec3 pos, float strength, int ticks) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+        double d = mc.player.position().distanceTo(pos);
+        float amp = strength * (float) Math.max(0.0, 1.0 - d / 18.0);
+        if (amp <= 0.02f) return;
+        if (amp >= shakeAmp * shakeTicks / Math.max(1f, shakeTotal)) {
+            shakeAmp = amp;
+            shakeTicks = shakeTotal = ticks;
+        }
+    }
+
+    /** Current shake offsets (pitch, yaw, roll) in degrees, for the camera event. */
+    public static float[] cameraShake(float partialTick) {
+        if (shakeTicks <= 0) return null;
+        float k = (shakeTicks - partialTick) / (float) shakeTotal;
+        if (k <= 0) return null;
+        float a = shakeAmp * k * k * 2.2f;
+        double t = (Minecraft.getInstance().level != null ? Minecraft.getInstance().level.getGameTime() : 0) + partialTick;
+        return new float[]{(float) Math.sin(t * 2.9) * a, (float) Math.sin(t * 2.3 + 1.7) * a * 0.8f, (float) Math.sin(t * 3.7 + 0.4) * a * 0.6f};
+    }
+
+    private static Vec3 point(Entity e, Impact im) {
+        float yaw = e.getYRot() * Mth.DEG_TO_RAD;
+        Vec3 fwd = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
+        Vec3 right = new Vec3(-Mth.cos(yaw), 0, -Mth.sin(yaw));
+        return e.position().add(right.scale(im.right)).add(fwd.scale(im.forward)).add(0, im.up, 0);
+    }
+
+    private static void cancelPending(Entity owner) {
+        PENDING.removeIf(p -> p.owner == owner);
+    }
 
     private static ClientLevel level() {
         return Minecraft.getInstance().level;
@@ -43,7 +112,33 @@ public final class EffectsManager {
         ClientLevel level = level();
         if (level == null) return;
         Vec3 pos = entity.position();
+        cancelPending(entity);
         if (action.isAttack()) {
+            for (Impact im : impacts(action)) {
+                PENDING.add(new Pending(entity, new int[]{im.tick}, () -> {
+                    ClientLevel l = level();
+                    if (l == null || entity.isRemoved()) return;
+                    Vec3 at = point(entity, im);
+                    float yaw = entity.getYRot() * Mth.DEG_TO_RAD;
+                    Vec3 dir = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
+                    switch (im.blast) {
+                        case SMALL -> ExplosionFx.small(l, at, dir);
+                        case BIG -> ExplosionFx.big(l, at, dir);
+                        case GROUND -> ExplosionFx.ground(l, at);
+                    }
+                }));
+            }
+            if (action == CombatAction.M1_4) {
+                // the fist charges (drawn back by the shoulder) until the lunge
+                Impact fist = new Impact(0, 0.40, -0.23, 1.03, Blast.SMALL);
+                for (int t = 1; t < CombatConfig.get().m1Startup[3] - 1; t++) {
+                    final int tt = t;
+                    PENDING.add(new Pending(entity, new int[]{t}, () -> {
+                        ClientLevel l = level();
+                        if (l != null && !entity.isRemoved()) ExplosionFx.charge(l, point(entity, fist), tt);
+                    }));
+                }
+            }
             boolean heavy = action.isFinisher();
             sound(pos, heavy ? ModSounds.SWING_HEAVY.get() : ModSounds.SWING_LIGHT.get(), heavy ? 0.9f : 0.6f, 0.9f + level.random.nextFloat() * 0.2f);
             Vec3 fwd = forward(entity.getYRot());
@@ -73,10 +168,11 @@ public final class EffectsManager {
         ClientLevel level = level();
         if (level == null) return;
         RandomSource r = level.random;
+        if (target != null) cancelPending(target); // a hit interrupts the target's own attack (and its blast)
         switch (kind) {
             case HIT -> {
                 burst(ModParticles.IMPACT_SPARK.get(), pos, 8, 0.35, 0.25);
-                burst(ModParticles.IMPACT_PUFF.get(), pos, 1, 0.0, 0.0);
+                burst(ModParticles.BLAST_EMBER.get(), pos, 6, 0.2, 0.3);
                 SoundEvent s = switch (r.nextInt(3)) {
                     case 0 -> ModSounds.HIT_1.get();
                     case 1 -> ModSounds.HIT_2.get();
@@ -85,11 +181,23 @@ public final class EffectsManager {
                 sound(pos, s, 0.9f, 0.95f + r.nextFloat() * 0.15f);
             }
             case FINISHER, KNOCKDOWN -> {
+                // the blast itself is drawn at the impact tick of the attack (onAction); here: the target burns
                 burst(ModParticles.IMPACT_SPARK.get(), pos, 18, 0.5, 0.45);
-                burst(ModParticles.IMPACT_PUFF.get(), pos, 4, 0.3, 0.05);
-                float scale = kind == HitKind.KNOCKDOWN ? 1.6f : 1.15f;
-                Vec3 at = kind == HitKind.KNOCKDOWN && target != null ? target.position().add(0, 0.1, 0) : pos;
-                spawnVfx(ModEntities.SHOCKWAVE.get(), at, attacker != null ? attacker.getYRot() : 0f, scale);
+                burst(ModParticles.BIG_FIRE.get(), pos, 6, 0.5, 0.08);
+                burst(ModParticles.BLAST_EMBER.get(), pos, 16, 0.4, 0.5);
+                if (target != null && kind == HitKind.FINISHER) {
+                    // a trail of smoke and embers behind the target flying away
+                    Entity t = target;
+                    for (int k = 1; k <= 8; k += 2) {
+                        later(k, () -> {
+                            if (t.isRemoved() || level() == null) return;
+                            Vec3 c = t.position().add(0, t.getBbHeight() * 0.5, 0);
+                            burst(ModParticles.BLAST_SMOKE.get(), c, 2, 0.4, 0.02);
+                            burst(ModParticles.BLAST_FIRE.get(), c, 2, 0.4, 0.03);
+                            burst(ModParticles.BLAST_EMBER.get(), c, 3, 0.3, 0.15);
+                        });
+                    }
+                }
                 sound(pos, ModSounds.HIT_FINISHER.get(), 1.0f, 0.9f + r.nextFloat() * 0.1f);
                 if (kind == HitKind.KNOCKDOWN) sound(pos, ModSounds.LAND_HEAVY.get(), 0.9f, 0.8f);
             }
@@ -120,7 +228,22 @@ public final class EffectsManager {
         ClientLevel level = level();
         if (level == null) {
             TRAILS.clear();
+            PENDING.clear();
+            shakeTicks = 0;
             return;
+        }
+        if (shakeTicks > 0) shakeTicks--;
+        if (!PENDING.isEmpty()) {
+            List<Pending> due = new ArrayList<>();
+            Iterator<Pending> pit = PENDING.iterator();
+            while (pit.hasNext()) {
+                Pending p = pit.next();
+                if (--p.ticksLeft[0] <= 0) {
+                    pit.remove();
+                    due.add(p);
+                }
+            }
+            for (Pending p : due) p.run.run();
         }
         Iterator<Trail> it = TRAILS.iterator();
         while (it.hasNext()) {
@@ -141,6 +264,8 @@ public final class EffectsManager {
 
     public static void clear() {
         TRAILS.clear();
+        PENDING.clear();
+        shakeTicks = 0;
     }
 
     private static Vec3 forward(float yaw) {

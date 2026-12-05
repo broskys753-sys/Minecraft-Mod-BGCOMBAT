@@ -16,5 +16,14 @@ public final class ModParticles {
     public static final RegistryObject<SimpleParticleType> BLOCK_SPARK = REGISTER.register("block_spark", () -> new SimpleParticleType(false));
     public static final RegistryObject<SimpleParticleType> SWING_STREAK = REGISTER.register("swing_streak", () -> new SimpleParticleType(false));
 
+    // explosions (the character's power)
+    public static final RegistryObject<SimpleParticleType> BLAST_FLASH = REGISTER.register("blast_flash", () -> new SimpleParticleType(true));
+    public static final RegistryObject<SimpleParticleType> BIG_FLASH = REGISTER.register("big_flash", () -> new SimpleParticleType(true));
+    public static final RegistryObject<SimpleParticleType> BLAST_FIRE = REGISTER.register("blast_fire", () -> new SimpleParticleType(true));
+    public static final RegistryObject<SimpleParticleType> BIG_FIRE = REGISTER.register("big_fire", () -> new SimpleParticleType(true));
+    public static final RegistryObject<SimpleParticleType> BLAST_SMOKE = REGISTER.register("blast_smoke", () -> new SimpleParticleType(true));
+    public static final RegistryObject<SimpleParticleType> BLAST_EMBER = REGISTER.register("blast_ember", () -> new SimpleParticleType(true));
+    public static final RegistryObject<SimpleParticleType> BLAST_RING = REGISTER.register("blast_ring", () -> new SimpleParticleType(true));
+
     private ModParticles() {}
 }

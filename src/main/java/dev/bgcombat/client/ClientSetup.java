@@ -2,6 +2,7 @@ package dev.bgcombat.client;
 
 import dev.bgcombat.BGCombat;
 import dev.bgcombat.CombatHooks;
+import dev.bgcombat.client.fx.BlastRingParticle;
 import dev.bgcombat.client.fx.CombatParticle;
 import dev.bgcombat.client.hud.CombatHud;
 import dev.bgcombat.client.render.VfxEntityRenderer;
@@ -47,6 +48,13 @@ public final class ClientSetup {
         event.registerSpriteSet(ModParticles.DASH_TRAIL.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.DASH_TRAIL));
         event.registerSpriteSet(ModParticles.BLOCK_SPARK.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.BLOCK_SPARK));
         event.registerSpriteSet(ModParticles.SWING_STREAK.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.SWING_STREAK));
+        event.registerSpriteSet(ModParticles.BLAST_FLASH.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.BLAST_FLASH));
+        event.registerSpriteSet(ModParticles.BIG_FLASH.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.BIG_FLASH));
+        event.registerSpriteSet(ModParticles.BLAST_FIRE.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.BLAST_FIRE));
+        event.registerSpriteSet(ModParticles.BIG_FIRE.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.BIG_FIRE));
+        event.registerSpriteSet(ModParticles.BLAST_SMOKE.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.BLAST_SMOKE));
+        event.registerSpriteSet(ModParticles.BLAST_EMBER.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.BLAST_EMBER));
+        event.registerSpriteSet(ModParticles.BLAST_RING.get(), BlastRingParticle.Provider::new);
     }
 
     @SubscribeEvent

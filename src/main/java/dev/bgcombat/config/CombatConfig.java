@@ -33,28 +33,29 @@ public final class CombatConfig {
     public boolean useEpicFightReactions = true;
     public boolean combatModeDefaultOn = true;
 
-    // M1: right punch, left punch, right+left double punch, right kick (index 0..3).
-    // The animations are timed on these defaults: each hit lands on the first tick of its window.
-    public int[] m1Startup = {3, 3, 3, 6};
+    // M1: right straight, left lunging hook, right hook + knee, charged lunging straight with the big
+    // explosion (index 0..3). The animations are timed on these defaults: each hit lands on the first tick of
+    // its window.
+    public int[] m1Startup = {3, 4, 3, 9};
     public int[] m1Active = {2, 2, 2, 3};
-    public int[] m1Recovery = {5, 5, 6, 9};
-    public float[] m1Damage = {2.0f, 2.0f, 1.5f, 3.5f};
-    /** 3rd M1: tick of the second (left) punch, and its damage. */
-    public int m1DoubleSecondHitTick = 7;
-    public float m1DoubleSecondDamage = 1.5f;
+    public int[] m1Recovery = {6, 7, 6, 10};
+    public float[] m1Damage = {2.0f, 2.0f, 1.5f, 4.0f};
+    /** 3rd M1: tick of the second hit (the knee), and its damage. */
+    public int m1DoubleSecondHitTick = 8;
+    public float m1DoubleSecondDamage = 2.0f;
     public int m1Hitstun = 8;
     public int comboResetTicks = 20;
     public int comboEndlagTicks = 12;
     public float m1StepForward = 0.12f;
     public float m1SmallPush = 0.18f;
-    /** 4th M1 (right kick): moderate knockback. */
-    public float kickKnockbackHorizontal = 0.85f;
-    public float kickKnockbackVertical = 0.28f;
-    public int kickHitstun = 18;
-    /** Jump + 4th M1: flying kick. The target drops where it is hit and stays down (Epic Fight knockdown, 2.3 s). */
-    public int airKickStartup = 5;
+    /** 4th M1: the explosion blows the target away (no block is broken). */
+    public float blastKnockbackHorizontal = 1.3f;
+    public float blastKnockbackVertical = 0.45f;
+    public int blastHitstun = 20;
+    /** Jump + 4th M1: front flip heel drop. The target drops where it is hit and stays down (Epic Fight knockdown, 2.3 s). */
+    public int airKickStartup = 8;
     public int airKickActive = 3;
-    public int airKickRecovery = 8;
+    public int airKickRecovery = 10;
     public float airKickDamage = 3.0f;
     public int airKickKnockdownTicks = 46;
     public float airKickSlamSpeed = -1.0f;
@@ -129,7 +130,7 @@ public final class CombatConfig {
         active = cfg;
     }
 
-    private static final int CURRENT_VERSION = 3;
+    private static final int CURRENT_VERSION = 4;
 
     private void sanitize() {
         CombatConfig d = new CombatConfig();
@@ -139,6 +140,11 @@ public final class CombatConfig {
             m1Active = d.m1Active;
             m1Recovery = d.m1Recovery;
             m1Damage = d.m1Damage;
+            m1DoubleSecondHitTick = d.m1DoubleSecondHitTick;
+            m1DoubleSecondDamage = d.m1DoubleSecondDamage;
+            airKickStartup = d.airKickStartup;
+            airKickActive = d.airKickActive;
+            airKickRecovery = d.airKickRecovery;
             configVersion = CURRENT_VERSION;
         }
         if (m1Startup == null || m1Startup.length != 4) m1Startup = d.m1Startup;

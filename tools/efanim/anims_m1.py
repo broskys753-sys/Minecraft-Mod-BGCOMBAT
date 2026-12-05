@@ -1,21 +1,17 @@
-"""The M1 combo (v0.3): right punch, left punch, right+left double punch, right kick, and the aerial kick.
+"""The M1 combo (v0.4), copied from the reference video (Roblox Battlegrounds, explosion user):
 
-Every clip starts and ends in the same RELAXED stance (arms hanging, close to Epic Fight's idle: no boxing
-guard), which is left/right symmetric, so the left punch is the true mirror of the right one and every clip
-blends into the next one and into Epic Fight's idle without a stance change. The fist is cocked only during
-the wind-up, and the free arm swings back with the body rotation instead of guarding the chin.
+    m1_1          right straight: quick, hips and chest turn into it            impact 0.15 s (tick 3)   0.55 s
+    m1_2          left lunging hook: the whole body leans in sideways           impact 0.20 s (tick 4)   0.65 s
+    m1_3          right hook + left knee in one input                           impacts tick 3 and 8      0.80 s
+    m1_4          charge (right fist drawn back), lunge, long right straight    impact 0.45 s (tick 9)   1.10 s
+                  -> the big explosion
+    m1_4_air_kick jump + 4th: arms spread, front flip, heel drop, crouch landing impact 0.40 s (tick 8)   1.05 s
+    block_*       forearms crossed in an X in front of the face
 
-Timing (20 ticks/s, must match CombatConfig defaults):
-    m1_1  right punch    impact 0.15 s (tick 3)                 length 0.50 s
-    m1_2  left punch     impact 0.15 s (tick 3)                 length 0.50 s
-    m1_3  double punch   impacts 0.15 s (tick 3), 0.35 s (tick 7) length 0.75 s
-    m1_4  right kick     impact 0.30 s (tick 6)                 length 0.90 s
-    m1_4_air_kick        impact 0.25 s (tick 5)                 length 0.80 s
-
-Every punch is driven from the ground up: the back heel pivots, the hips turn, the waist and chest add their
-own rotation (about 55-60 degrees in total), the punching shoulder travels forward, and only then the arm
-extends. The head counter-rotates so the eyes stay on the target. DELAYS put the hips first and the fist last,
-so the impact keys sit ~0.03 s before the active tick and the fist arrives exactly on it.
+Every clip starts and ends in the RELAXED stance (arms hanging, no boxing guard), symmetric left/right, so the
+clips blend into each other and into Epic Fight's idle. DELAYS put the hips first and the fist last: impact keys
+sit ~0.03 s before the active tick so the fist arrives exactly on it. FX_POINTS (printed by fx_points()) are the
+fist / knee / heel positions at each impact, used by the Java explosion effects.
 """
 from author import Pose, J, Clip
 
@@ -77,7 +73,7 @@ def R_IMPACT(reach=1.0):
         Torso=J(pitch=-7, yaw=ty, roll=2), Chest=J(pitch=-7, yaw=cy, roll=3),
         Head=_look(ry, ty, cy, -14),
         Shoulder_R=J(pitch=9, yaw=16), Shoulder_L=J(pitch=-3, yaw=-8),
-        Arm_R=J(pitch=92, yaw=-50, roll=-4), Hand_R=J(flex=3), Tool_R=J(pitch=2),
+        Arm_R=J(pitch=92, yaw=-60, roll=-4), Hand_R=J(flex=3), Tool_R=J(pitch=2),
         Arm_L=J(pitch=-20, yaw=2, roll=12), Hand_L=J(flex=38), Tool_L=J(pitch=0),
         Thigh_R=J(pitch=4, yaw=-16, roll=-6), Leg_R=J(flex=24),
         Thigh_L=J(pitch=16, yaw=-30, roll=6), Leg_L=J(flex=26),
@@ -89,7 +85,7 @@ def R_FOLLOW(reach=1.0):
     p = R_IMPACT(reach)
     return p.merged(Pose(
         Root=J(yaw=28 * reach, roll=1.5, pos=(-0.008, 0.055 * reach, -0.07)),
-        Arm_R=J(pitch=88, yaw=-44, roll=-6), Hand_R=J(flex=24),
+        Arm_R=J(pitch=88, yaw=-54, roll=-6), Hand_R=J(flex=24),
     ))
 
 
@@ -105,146 +101,266 @@ def L_FOLLOW(reach=1.0):
     return R_FOLLOW(reach).mirrored()
 
 
-# =========================================================================== M1 1 - right punch
+SOFT_DELAYS = {"Root": 0.0, "Torso": 0.01, "Chest": 0.02, "Head": 0.03, "Arm_R": 0.025, "Arm_L": 0.025, "Hand_R": 0.03, "Hand_L": 0.03}
+
+# =========================================================================== M1 1 - right straight
 def m1_1():
-    keys = [
-        (0.00, G(), None),
-        (0.065, R_LOAD(), "slow"),
-        (0.12, R_IMPACT(), "slow"),       # fist arrives at ~0.15 s (tick 3)
-        (0.20, R_FOLLOW(), None),
-        (0.33, G(Root=J(yaw=8, pos=(0, 0.03, -0.06)), Chest=J(pitch=-4, yaw=4),
-                 Arm_R=J(pitch=34, yaw=-16, roll=-12), Hand_R=J(flex=60),
-                 Arm_L=J(pitch=-6, roll=8), Hand_L=J(flex=22),
-                 Thigh_L=J(pitch=10, yaw=-12, roll=6)), None),
-        (0.50, G(), None),
-    ]
-    return Clip("m1_1", 0.50, keys, delays=DELAYS)
-
-
-# =========================================================================== M1 2 - left punch
-def m1_2():
-    # Mirror of the right punch: the weight goes to the other side, the hips and chest turn to the left.
-    keys = [
-        (0.00, G(), None),
-        (0.065, L_LOAD(), "slow"),
-        (0.12, L_IMPACT(), "slow"),
-        (0.20, L_FOLLOW(), None),
-        (0.33, G(Root=J(yaw=-8, pos=(0, 0.03, -0.06)), Chest=J(pitch=-4, yaw=-4),
-                 Arm_L=J(pitch=34, yaw=16, roll=12), Hand_L=J(flex=60),
-                 Arm_R=J(pitch=-6, roll=-8), Hand_R=J(flex=22),
-                 Thigh_R=J(pitch=10, yaw=12, roll=-6)), None),
-        (0.50, G(), None),
-    ]
-    return Clip("m1_2", 0.50, keys, delays=DELAYS)
-
-
-# =========================================================================== M1 3 - right + left
-def m1_3():
-    # One continuous combination: right punch, the recoil of the right arm becomes the coil of the hips for
-    # the left punch (no return to guard in between), then the left punch and the recovery.
+    # quick: small coil, the hips snap round, slight forward lean and a little hop of the front foot
+    imp = R_IMPACT(1.0).merged(Pose(Root=J(yaw=32, pitch=-6, roll=2, pos=(-0.01, 0.08, -0.06)),
+                                    Torso=J(pitch=-9, yaw=13, roll=2), Chest=J(pitch=-8, yaw=20, roll=3),
+                                    Head=_look(32, 13, 20, -23)))
     keys = [
         (0.00, G(), None),
         (0.06, R_LOAD(0.8), "slow"),
-        (0.12, R_IMPACT(0.95), "slow"),     # 1st hit, tick 3
-        (0.21, R_FOLLOW(0.6).merged(L_LOAD(0.45)).merged(Pose(
-            Root=J(yaw=6, pos=(0, 0.06, -0.08)), Torso=J(pitch=-6, yaw=2), Chest=J(pitch=-6, yaw=2),
-            Head=_look(6, 2, 2, -12),
-            Arm_R=J(pitch=26, yaw=-14, roll=-12), Hand_R=J(flex=64),
-            Arm_L=J(pitch=32, yaw=10, roll=16), Hand_L=J(flex=118))), None),
-        (0.32, L_IMPACT(1.0).merged(Pose(Root=J(yaw=-30, roll=-2, pos=(0.01, 0.10, -0.075)))), "slow"),  # 2nd hit, tick 7
-        (0.40, L_FOLLOW(1.0).merged(Pose(Root=J(yaw=-26, roll=-1.5, pos=(0.008, 0.10, -0.075)))), None),
-        (0.56, G(Root=J(yaw=-8, pos=(0, 0.06, -0.04)), Chest=J(pitch=-4, yaw=-4),
-                 Arm_L=J(pitch=34, yaw=16, roll=12), Hand_L=J(flex=60),
-                 Arm_R=J(pitch=-6, roll=-8), Hand_R=J(flex=22)), None),
-        (0.75, G(), None),
+        (0.12, imp, "slow"),                          # fist arrives at ~0.15 s (tick 3)
+        (0.21, R_FOLLOW().merged(Pose(Root=J(yaw=28, pitch=-5, roll=1.5, pos=(-0.008, 0.08, -0.06)))), None),
+        (0.36, G(Root=J(yaw=8, pos=(0, 0.04, -0.04)), Chest=J(pitch=-4, yaw=4),
+                 Arm_R=J(pitch=34, yaw=-16, roll=-12), Hand_R=J(flex=60),
+                 Arm_L=J(pitch=-6, roll=8), Hand_L=J(flex=22),
+                 Thigh_L=J(pitch=10, yaw=-12, roll=6)), None),
+        (0.55, G(), None),
     ]
-    return Clip("m1_3", 0.75, keys, delays=DELAYS)
+    return Clip("m1_1", 0.55, keys, delays=DELAYS)
 
 
-# =========================================================================== M1 4 - right kick
-def m1_4():
-    # Weight onto the left leg, hips open, right knee chambers high, the leg snaps out (hips turned ~45 deg,
-    # upper body leaning back as a counterweight, right arm swinging down/back), re-chamber, step down.
+# =========================================================================== hooks
+def L_HOOK_LOAD(k=1.0):
+    """Left hook wind-up: hips turn away (right shoulder forward), left elbow opens wide and high."""
+    return G(
+        Root=J(yaw=18 * k, roll=4 * k, pos=(0.02 * k, 0.0, -0.07)),
+        Torso=J(pitch=-6, yaw=8 * k), Chest=J(pitch=-5, yaw=10 * k, roll=3 * k), Head=_look(18 * k, 8 * k, 10 * k, -11),
+        Shoulder_L=J(pitch=4, yaw=8 * k), Shoulder_R=J(yaw=-4 * k),
+        Arm_L=J(pitch=58, yaw=34, roll=58), Hand_L=J(flex=96),
+        Arm_R=J(pitch=10, yaw=0, roll=-10), Hand_R=J(flex=40),
+        Thigh_R=J(pitch=8, yaw=6, roll=-5), Leg_R=J(flex=18),
+        Thigh_L=J(pitch=10, yaw=-4, roll=6), Leg_L=J(flex=28),
+    )
+
+
+def L_HOOK_IMPACT(k=1.0):
+    """Left hook landed, lunging: the body leans in sideways (to its right) and forward, the hips and chest have
+    turned ~70 deg, the left arm sweeps across horizontally with the elbow bent, the left leg trails behind."""
+    ry, ty, cy = -34 * k, -14 * k, -20 * k
+    return G(
+        Root=J(yaw=ry, pitch=-12 * k, roll=-18 * k, pos=(0.04 * k, 0.14 * k, -0.11 * k)),
+        Torso=J(pitch=-8 * k, yaw=ty, roll=-5 * k), Chest=J(pitch=-6 * k, yaw=cy, roll=-4 * k),
+        Head=J(pitch=24 * k, yaw=-(ry + ty + cy) * 0.8, roll=16 * k),
+        Shoulder_L=J(pitch=8, yaw=-16), Shoulder_R=J(pitch=-4, yaw=8),
+        Arm_L=J(pitch=86, yaw=-6, roll=34), Hand_L=J(flex=78), Tool_L=J(pitch=4),
+        Arm_R=J(pitch=-14, yaw=-4, roll=-16), Hand_R=J(flex=46),
+        Thigh_R=J(pitch=34 * k, yaw=20 * k, roll=-4), Leg_R=J(flex=44 * k),
+        Thigh_L=J(pitch=-26 * k, yaw=10 * k, roll=14 * k), Leg_L=J(flex=8),
+    )
+
+
+def R_HOOK_LOAD(k=1.0):
+    return L_HOOK_LOAD(k).mirrored()
+
+
+def R_HOOK_IMPACT(k=1.0):
+    return L_HOOK_IMPACT(k).mirrored()
+
+
+# =========================================================================== M1 2 - left lunging hook
+def m1_2():
+    imp = L_HOOK_IMPACT()
+    hold = imp.merged(Pose(Root=J(yaw=-30, pitch=-11, roll=-17, pos=(0.04, 0.15, -0.11)),
+                           Arm_L=J(pitch=84, yaw=-14, roll=30), Hand_L=J(flex=84)))
     keys = [
         (0.00, G(), None),
-        (0.10, G(Root=J(yaw=-8, roll=4, pos=(-0.03, -0.01, -0.08)),
-                 Torso=J(pitch=-3, yaw=-4), Chest=J(pitch=-2, yaw=-6), Head=_look(-8, -4, -6, -5),
-                 Thigh_R=J(pitch=22, yaw=4, roll=-4), Leg_R=J(flex=40),
-                 Thigh_L=J(pitch=6, yaw=-8, roll=4), Leg_L=J(flex=30),
-                 Arm_R=J(pitch=18, yaw=-10, roll=-20), Hand_R=J(flex=40), Arm_L=J(pitch=24, yaw=10, roll=20), Hand_L=J(flex=40)), "slow"),
-        (0.20, G(Root=J(yaw=18, pitch=6, roll=5, pos=(-0.04, 0.0, -0.06)),
-                 Torso=J(pitch=2, yaw=4, roll=-3), Chest=J(pitch=2, yaw=-6), Head=_look(18, 4, -6, 10),
-                 Thigh_R=J(pitch=82, yaw=-8, roll=-10), Leg_R=J(flex=118),
-                 Thigh_L=J(pitch=-2, yaw=-14, roll=3), Leg_L=J(flex=24),
-                 Shoulder_R=J(pitch=-2), Arm_R=J(pitch=8, yaw=-14, roll=-34), Hand_R=J(flex=50),
-                 Arm_L=J(pitch=40, yaw=20, roll=30), Hand_L=J(flex=60)), "slow"),
-        (0.285, G(Root=J(yaw=44, pitch=14, roll=6, pos=(-0.04, 0.03, -0.05)),    # impact, tick 6
-                  Torso=J(pitch=6, yaw=-4, roll=-4), Chest=J(pitch=4, yaw=-12, roll=-2), Head=_look(44, -4, -12, 24),
-                  Thigh_R=J(pitch=92, yaw=-34, roll=-14), Leg_R=J(flex=4),
-                  Thigh_L=J(pitch=-6, yaw=-26, roll=4), Leg_L=J(flex=18),
-                  Shoulder_R=J(pitch=-6, yaw=-6), Arm_R=J(pitch=-28, yaw=-10, roll=-26), Hand_R=J(flex=40),
-                  Shoulder_L=J(pitch=6, yaw=6), Arm_L=J(pitch=46, yaw=26, roll=36), Hand_L=J(flex=50)), "slow"),
-        (0.40, G(Root=J(yaw=42, pitch=13, roll=6, pos=(-0.04, 0.03, -0.05)),
-                 Torso=J(pitch=5, yaw=-4, roll=-4), Chest=J(pitch=4, yaw=-11, roll=-2), Head=_look(42, -4, -11, 22),
-                 Thigh_R=J(pitch=88, yaw=-32, roll=-14), Leg_R=J(flex=16),
-                 Thigh_L=J(pitch=-6, yaw=-26, roll=4), Leg_L=J(flex=20),
-                 Shoulder_R=J(pitch=-6, yaw=-6), Arm_R=J(pitch=-24, yaw=-10, roll=-26), Hand_R=J(flex=44),
-                 Arm_L=J(pitch=44, yaw=26, roll=34), Hand_L=J(flex=52)), None),
-        (0.54, G(Root=J(yaw=24, pitch=6, roll=4, pos=(-0.03, 0.04, -0.07)),
-                 Torso=J(pitch=0, yaw=0), Chest=J(pitch=0, yaw=-4), Head=_look(24, 0, -4, 6),
-                 Thigh_R=J(pitch=70, yaw=-14, roll=-8), Leg_R=J(flex=108),
-                 Thigh_L=J(pitch=2, yaw=-18, roll=4), Leg_L=J(flex=28),
-                 Arm_R=J(pitch=12, yaw=-14, roll=-24), Hand_R=J(flex=40), Arm_L=J(pitch=26, yaw=14, roll=22), Hand_L=J(flex=44)), None),
-        (0.70, G(Root=J(yaw=6, pos=(0, 0.08, -0.08)),
-                 Thigh_R=J(pitch=16, yaw=6, roll=-7), Leg_R=J(flex=34),
-                 Thigh_L=J(pitch=6, yaw=-10, roll=7), Leg_L=J(flex=30)), None),
-        (0.90, G(), None),
+        (0.08, L_HOOK_LOAD(), "slow"),
+        (0.17, imp, "slow"),                          # tick 4
+        (0.30, hold, None),
+        (0.46, G(Root=J(yaw=-8, roll=-4, pos=(0.01, 0.06, -0.05)), Chest=J(yaw=-4),
+                 Arm_L=J(pitch=30, yaw=10, roll=16), Hand_L=J(flex=56),
+                 Thigh_L=J(pitch=-4, yaw=6, roll=8), Leg_L=J(flex=16)), None),
+        (0.65, G(), None),
     ]
-    return Clip("m1_4", 0.90, keys, delays=KICK_DELAYS)
+    return Clip("m1_2", 0.65, keys, delays=DELAYS)
 
 
-# =========================================================================== M1 4 in the air - flying kick
-def m1_4_air_kick():
-    # In the air: both knees tucked, the body coils (hips turned away, right knee pulled to the chest), then it
-    # uncoils: hips turn ~40 deg, the upper body lays back and the right leg drives out and DOWN through the
-    # target, the left leg stays tucked; arms open for balance. Then both legs come under the body for landing.
+# =========================================================================== M1 3 - right hook + left knee
+def KNEE(k=1.0):
+    """Left knee driven up and forward, hips pushed in, body upright/slightly back, arms spread for balance."""
+    return G(
+        Root=J(yaw=-10 * k, pitch=6 * k, roll=6 * k, pos=(0.0, 0.10 * k, -0.02)),
+        Torso=J(pitch=-6 * k, yaw=-4 * k), Chest=J(pitch=-8 * k, yaw=-2 * k), Head=J(pitch=12, yaw=14 * k),
+        Shoulder_R=J(pitch=6, yaw=6), Shoulder_L=J(pitch=6, yaw=-6),
+        Arm_R=J(pitch=46, yaw=-14, roll=-48), Hand_R=J(flex=54),
+        Arm_L=J(pitch=40, yaw=14, roll=50), Hand_L=J(flex=60),
+        Thigh_L=J(pitch=98 * k, yaw=-8, roll=6), Leg_L=J(flex=118 * k),
+        Thigh_R=J(pitch=-6, yaw=4, roll=-4), Leg_R=J(flex=14),
+    )
+
+
+def m1_3():
+    hook = R_HOOK_IMPACT(0.75)
     keys = [
-        (0.00, Pose(Root=J(pitch=-4), Torso=J(pitch=-6), Chest=J(pitch=-4), Head=J(pitch=10),
-                    Thigh_R=J(pitch=40, yaw=6, roll=-6), Leg_R=J(flex=70),
-                    Thigh_L=J(pitch=30, yaw=-6, roll=6), Leg_L=J(flex=60),
-                    Arm_R=J(pitch=24, yaw=-10, roll=-24), Hand_R=J(flex=40),
-                    Arm_L=J(pitch=24, yaw=10, roll=24), Hand_L=J(flex=40)), None),
-        (0.12, Pose(Root=J(yaw=-22, pitch=-8, roll=-4), Torso=J(pitch=-8, yaw=-8), Chest=J(pitch=-6, yaw=-8),
-                    Head=_look(-22, -8, -8, -22),
-                    Thigh_R=J(pitch=96, yaw=10, roll=-8), Leg_R=J(flex=128),
-                    Thigh_L=J(pitch=58, yaw=-8, roll=6), Leg_L=J(flex=104),
-                    Shoulder_R=J(pitch=2, yaw=-6), Arm_R=J(pitch=40, yaw=-20, roll=-24), Hand_R=J(flex=90),
-                    Arm_L=J(pitch=44, yaw=18, roll=20), Hand_L=J(flex=88)), "slow"),
-        (0.225, Pose(Root=J(yaw=38, pitch=26, roll=8), Torso=J(pitch=4, yaw=-6, roll=-4), Chest=J(pitch=2, yaw=-10, roll=-2),   # impact, tick 5
-                     Head=_look(38, -6, -10, 32),
-                     Thigh_R=J(pitch=50, yaw=-30, roll=-10), Leg_R=J(flex=2),
-                     Thigh_L=J(pitch=72, yaw=-10, roll=8), Leg_L=J(flex=118),
-                     Shoulder_R=J(pitch=-4, yaw=-8), Arm_R=J(pitch=24, yaw=-8, roll=-58), Hand_R=J(flex=40),
-                     Shoulder_L=J(pitch=4, yaw=8), Arm_L=J(pitch=58, yaw=30, roll=42), Hand_L=J(flex=60)), "slow"),
-        (0.36, Pose(Root=J(yaw=34, pitch=24, roll=7), Torso=J(pitch=4, yaw=-6, roll=-4), Chest=J(pitch=2, yaw=-9, roll=-2),
-                    Head=_look(34, -6, -9, 30),
-                    Thigh_R=J(pitch=46, yaw=-28, roll=-10), Leg_R=J(flex=12),
-                    Thigh_L=J(pitch=70, yaw=-10, roll=8), Leg_L=J(flex=114),
-                    Arm_R=J(pitch=22, yaw=-8, roll=-54), Hand_R=J(flex=44),
-                    Arm_L=J(pitch=58, yaw=30, roll=40), Hand_L=J(flex=64)), None),
-        (0.56, Pose(Root=J(yaw=12, pitch=4, roll=2), Torso=J(pitch=-4, yaw=-2), Chest=J(pitch=-4, yaw=-4),
-                    Head=_look(12, -2, -4, -8),
-                    Thigh_R=J(pitch=44, yaw=8, roll=-6), Leg_R=J(flex=62),
-                    Thigh_L=J(pitch=40, yaw=-8, roll=6), Leg_L=J(flex=66),
-                    Arm_R=J(pitch=28, yaw=-14, roll=-30), Hand_R=J(flex=50),
-                    Arm_L=J(pitch=30, yaw=14, roll=28), Hand_L=J(flex=50)), None),
-        (0.80, Pose(Root=J(pitch=-2), Torso=J(pitch=-4), Chest=J(pitch=-3), Head=J(pitch=8),
-                    Thigh_R=J(pitch=26, yaw=6, roll=-6), Leg_R=J(flex=44),
-                    Thigh_L=J(pitch=24, yaw=-6, roll=6), Leg_L=J(flex=42),
-                    Arm_R=J(pitch=12, yaw=-6, roll=-16), Hand_R=J(flex=24),
-                    Arm_L=J(pitch=12, yaw=6, roll=16), Hand_L=J(flex=24)), None),
+        (0.00, G(), None),
+        (0.06, R_HOOK_LOAD(0.8), "slow"),
+        (0.12, hook, "slow"),                         # hook, tick 3
+        (0.22, hook.merged(Pose(Root=J(yaw=18, pitch=-6, roll=8, pos=(-0.02, 0.10, -0.08)),
+                                Arm_R=J(pitch=70, yaw=10, roll=-30), Hand_R=J(flex=80),
+                                Thigh_L=J(pitch=10, yaw=-4, roll=8), Leg_L=J(flex=40))), None),
+        (0.30, G(Root=J(yaw=-4, pitch=-6, pos=(0.0, 0.10, -0.09)), Torso=J(pitch=-8), Chest=J(pitch=-6),
+                 Arm_R=J(pitch=40, yaw=-14, roll=-40), Hand_R=J(flex=60),
+                 Arm_L=J(pitch=34, yaw=14, roll=40), Hand_L=J(flex=60),
+                 Thigh_L=J(pitch=40, roll=6), Leg_L=J(flex=90), Thigh_R=J(pitch=12, roll=-4), Leg_R=J(flex=34)), "slow"),
+        (0.375, KNEE(), "slow"),                      # knee, tick 8
+        (0.48, KNEE(0.85), None),
+        (0.62, G(Root=J(yaw=-4, pos=(0, 0.08, -0.05)),
+                 Arm_R=J(pitch=10, roll=-14), Hand_R=J(flex=30), Arm_L=J(pitch=10, roll=14), Hand_L=J(flex=30),
+                 Thigh_L=J(pitch=24, roll=6), Leg_L=J(flex=40)), None),
+        (0.80, G(), None),
     ]
-    return Clip("m1_4_air_kick", 0.80, keys, delays=KICK_DELAYS, grounded=False)
+    return Clip("m1_3", 0.80, keys, delays=DELAYS)
 
 
-M1 = [m1_1, m1_2, m1_3, m1_4, m1_4_air_kick]
+# =========================================================================== M1 4 - charged lunging straight
+def CHARGE(k=1.0):
+    """Right fist drawn back by the hip, body coiled away, left arm pointing at the target, knees loaded."""
+    return G(
+        Root=J(yaw=-26 * k, pitch=-4, roll=-3, pos=(0.02, -0.04, -0.10 * k)),
+        Torso=J(pitch=-6, yaw=-8 * k), Chest=J(pitch=-6, yaw=-10 * k, roll=-3), Head=_look(-26 * k, -8 * k, -10 * k, -16),
+        Shoulder_R=J(pitch=-4, yaw=-12), Shoulder_L=J(pitch=8, yaw=10),
+        Arm_R=J(pitch=-26, yaw=-6, roll=-22), Hand_R=J(flex=118), Tool_R=J(pitch=-6),
+        Arm_L=J(pitch=74, yaw=-24, roll=4), Hand_L=J(flex=24),
+        Thigh_R=J(pitch=10, yaw=14, roll=-6), Leg_R=J(flex=44 * k),
+        Thigh_L=J(pitch=20, yaw=-4, roll=6), Leg_L=J(flex=38 * k),
+    )
+
+
+def LUNGE(k=1.0):
+    """Long right straight at the end of a deep lunge: hips +40, chest +20 (more than 70 deg of turn), the body
+    leaning into the punch, front (left) knee bent, back (right) leg straight, left arm thrown back."""
+    ry, ty, cy = 40 * k, 14 * k, 20 * k
+    return G(
+        Root=J(yaw=ry, pitch=-16 * k, roll=3, pos=(-0.02, 0.22 * k, -0.16 * k)),
+        Torso=J(pitch=-8 * k, yaw=ty, roll=2), Chest=J(pitch=-6 * k, yaw=cy, roll=3),
+        Head=_look(ry, ty, cy, -30 * k),
+        Shoulder_R=J(pitch=10, yaw=20), Shoulder_L=J(pitch=-6, yaw=-10),
+        Arm_R=J(pitch=94, yaw=-78, roll=-4), Hand_R=J(flex=2), Tool_R=J(pitch=2),
+        Arm_L=J(pitch=-34, yaw=4, roll=16), Hand_L=J(flex=50),
+        Thigh_L=J(pitch=56 * k, yaw=-34 * k, roll=8), Leg_L=J(flex=66 * k),
+        Thigh_R=J(pitch=-24 * k, yaw=-26 * k, roll=-6), Leg_R=J(flex=6),
+    )
+
+
+def m1_4():
+    c1, c2 = CHARGE(0.85), CHARGE(1.0)
+    shake = c2.merged(Pose(Root=J(yaw=-28, pitch=-5, roll=-2, pos=(0.02, -0.045, -0.11)), Arm_R=J(pitch=-30, yaw=-8, roll=-24)))
+    keys = [
+        (0.00, G(), None),
+        (0.12, c1, "snap"),
+        (0.24, c2, None),
+        (0.32, shake, None),                          # holds the charge (the fist glows here)
+        (0.42, LUNGE(), "slow"),                      # impact, tick 9
+        (0.62, LUNGE(0.96).merged(Pose(Arm_R=J(pitch=92, yaw=-74, roll=-4), Hand_R=J(flex=8))), None),
+        (0.84, G(Root=J(yaw=14, pitch=-6, pos=(0.0, 0.12, -0.08)), Torso=J(pitch=-5, yaw=4), Chest=J(pitch=-4, yaw=6),
+                 Arm_R=J(pitch=40, yaw=-20, roll=-12), Hand_R=J(flex=50), Arm_L=J(pitch=-8, roll=10), Hand_L=J(flex=24),
+                 Thigh_L=J(pitch=24, yaw=-12, roll=6), Leg_L=J(flex=34), Thigh_R=J(pitch=-6, yaw=-8), Leg_R=J(flex=16)), None),
+        (1.10, G(), None),
+    ]
+    return Clip("m1_4", 1.10, keys, delays=DELAYS)
+
+
+# =========================================================================== jump + 4th - front flip heel drop
+def AIRPOSE(pitch, pz=0.0, **over):
+    base = Pose(Root=J(pitch=pitch, pos=(0, 0, pz)), Torso=J(pitch=-4), Chest=J(pitch=-4), Head=J(pitch=6))
+    return base.merged(Pose(**over))
+
+
+def m1_4_air_kick():
+    T_ARMS = dict(Arm_R=J(pitch=8, yaw=-4, roll=-84), Hand_R=J(flex=16), Arm_L=J(pitch=8, yaw=4, roll=84), Hand_L=J(flex=16))
+    TUCK = dict(Thigh_R=J(pitch=96, yaw=6, roll=-6), Leg_R=J(flex=124), Thigh_L=J(pitch=96, yaw=-6, roll=6), Leg_L=J(flex=124),
+                Arm_R=J(pitch=60, yaw=-6, roll=-30), Hand_R=J(flex=96), Arm_L=J(pitch=60, yaw=6, roll=30), Hand_L=J(flex=96),
+                Torso=J(pitch=-14), Chest=J(pitch=-14), Head=J(pitch=-20))
+    keys = [
+        (0.00, AIRPOSE(0, 0.0, Thigh_R=J(pitch=24, roll=-6), Leg_R=J(flex=40), Thigh_L=J(pitch=20, roll=6), Leg_L=J(flex=36), **T_ARMS), None),
+        (0.08, AIRPOSE(-30, 0.10, Thigh_R=J(pitch=60, roll=-6), Leg_R=J(flex=90), Thigh_L=J(pitch=56, roll=6), Leg_L=J(flex=86), **T_ARMS), "slow"),
+        (0.15, AIRPOSE(-120, 0.22, **TUCK), None),
+        (0.22, AIRPOSE(-210, 0.26, **TUCK), None),
+        # coming out of the flip: the right leg opens straight up above the head, the left stays tucked
+        (0.30, AIRPOSE(-292, 0.22, Torso=J(pitch=-6), Chest=J(pitch=-4), Head=J(pitch=-10),
+                       Thigh_R=J(pitch=170, yaw=4, roll=-6), Leg_R=J(flex=6), Thigh_L=J(pitch=70, roll=6), Leg_L=J(flex=110),
+                       Arm_R=J(pitch=30, roll=-50), Hand_R=J(flex=40), Arm_L=J(pitch=30, roll=50), Hand_L=J(flex=40)), None),
+        # heel drop: the straight leg chops down in front
+        (0.375, AIRPOSE(-372, 0.08, Torso=J(pitch=-10), Chest=J(pitch=-8), Head=J(pitch=22),
+                        Thigh_R=J(pitch=58, yaw=2, roll=-4), Leg_R=J(flex=2), Thigh_L=J(pitch=50, roll=6), Leg_L=J(flex=80),
+                        Arm_R=J(pitch=-20, roll=-40), Hand_R=J(flex=30), Arm_L=J(pitch=-20, roll=40), Hand_L=J(flex=30)), "slow"),  # tick 8
+        # crouch landing, arms raised out, head down (as in the video)
+        (0.52, AIRPOSE(-380, -0.36, Torso=J(pitch=-14), Chest=J(pitch=-10), Head=J(pitch=-14),
+                       Thigh_R=J(pitch=86, yaw=10, roll=-10), Leg_R=J(flex=118), Thigh_L=J(pitch=82, yaw=-10, roll=10), Leg_L=J(flex=116),
+                       Arm_R=J(pitch=130, yaw=-10, roll=-34), Hand_R=J(flex=34), Arm_L=J(pitch=130, yaw=10, roll=34), Hand_L=J(flex=34)), "snap"),
+        (0.70, AIRPOSE(-376, -0.32, Torso=J(pitch=-12), Chest=J(pitch=-8), Head=J(pitch=-10),
+                       Thigh_R=J(pitch=80, yaw=10, roll=-10), Leg_R=J(flex=110), Thigh_L=J(pitch=76, yaw=-10, roll=10), Leg_L=J(flex=108),
+                       Arm_R=J(pitch=110, yaw=-10, roll=-38), Hand_R=J(flex=40), Arm_L=J(pitch=110, yaw=10, roll=38), Hand_L=J(flex=40)), None),
+        (1.05, RELAXED().merged(Pose(Root=J(pitch=-360, pos=(0, 0, -0.025)))), None),
+    ]
+    return Clip("m1_4_air_kick", 1.05, keys, delays=KICK_DELAYS, grounded=False)
+
+
+# =========================================================================== block: forearms crossed in an X
+def XBLOCK(push=0.0):
+    return G(
+        Root=J(pos=(0, -0.02 - push * 0.05, -0.05 - push * 0.03)),
+        Torso=J(pitch=-4 + push * 8), Chest=J(pitch=-4 + push * 6), Head=J(pitch=10 - push * 4),
+        Shoulder_R=J(pitch=8, yaw=10), Shoulder_L=J(pitch=8, yaw=-10),
+        Arm_R=J(pitch=100 - push * 8, yaw=10, roll=70), Hand_R=J(flex=100), Tool_R=J(pitch=-6),
+        Arm_L=J(pitch=110 - push * 8, yaw=-10, roll=-70), Hand_L=J(flex=100), Tool_L=J(pitch=-6),
+        Thigh_R=J(pitch=8, yaw=6, roll=-6), Leg_R=J(flex=18 + push * 12),
+        Thigh_L=J(pitch=8, yaw=-6, roll=6), Leg_L=J(flex=18 + push * 12),
+    )
+
+
+def block_start():
+    keys = [(0.00, G(), None), (0.10, XBLOCK(-0.15), "snap"), (0.18, XBLOCK(), None)]
+    return Clip("block_start", 0.18, keys, delays=SOFT_DELAYS)
+
+
+def block_hold():
+    a, b = XBLOCK(), XBLOCK(0.08)
+    keys = [(0.00, a, None), (0.6, b, None), (1.2, a, None)]
+    return Clip("block_hold", 1.2, keys, loop=True)
+
+
+def block_impact():
+    keys = [(0.00, XBLOCK(), None), (0.06, XBLOCK(1.0), "snap"), (0.18, XBLOCK(0.6), None), (0.35, XBLOCK(), None)]
+    return Clip("block_impact", 0.35, keys, delays=SOFT_DELAYS)
+
+
+M1 = [m1_1, m1_2, m1_3, m1_4, m1_4_air_kick, block_start, block_hold, block_impact]
+
+# impact time (s) and the joint whose tip is the striking point, per clip (FX positions for Java)
+IMPACTS = {"m1_1": [(0.15, "Tool_R")], "m1_2": [(0.20, "Tool_L")], "m1_3": [(0.15, "Tool_R"), (0.40, "Leg_L")],
+           "m1_4": [(0.45, "Tool_R")], "m1_4_air_kick": [(0.40, "Leg_R")]}
+
+
+def fx_points(rig):
+    """Striking point (right, forward, up) in rig units at each impact, for the Java FX table."""
+    import numpy as np
+    from author import local_matrices
+    tips = {"Tool_R": ("Tool_R", (0, 0, -0.08)), "Tool_L": ("Tool_L", (0, 0, -0.08)),
+            "Leg_L": ("Leg_L", (0, 0.05, 0)), "Leg_R": ("Leg_R", (0, 0, -0.37))}
+    out = {}
+    for fn in M1:
+        clip = fn()
+        if clip.name not in IMPACTS:
+            continue
+        clip.bind_ground(rig)
+        pts = []
+        for t, tip in IMPACTS[clip.name]:
+            joint, off = tips[tip]
+            g = rig.fk(local_matrices(rig, clip.pose_at(t)))
+            rest = rig.bind[joint][:3, 3] + np.array(off)
+            p = (g[joint] @ rig.bind_inv[joint] @ np.r_[rest, 1.0])[:3]
+            pts.append((t, tuple(round(float(v), 2) for v in p)))
+        out[clip.name] = pts
+    return out
+
+
+if __name__ == "__main__":
+    import rig as R
+    import sys
+    for k, v in fx_points(R.Rig(sys.argv[1])).items():
+        print(k, v)

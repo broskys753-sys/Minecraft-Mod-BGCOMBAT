@@ -129,9 +129,14 @@ public final class AutoTest {
             t += 40;
             for (CombatAction a : actions) {
                 final int start = t;
-                at(start, () -> AnimationSystem.playAction(dummy, a));
+                at(start, () -> {
+                    AnimationSystem.playAction(dummy, a);
+                    if (a.isAttack()) dev.bgcombat.client.fx.EffectsManager.onAction(dummy, a);
+                });
                 String label = a.animation != null ? a.animation : a.name().toLowerCase(java.util.Locale.ROOT);
-                int[] ks = a == CombatAction.KNOCKDOWN_FALL ? new int[]{4, 10, 18, 28, 38, 46} : new int[]{2, 4, 7, 11};
+                int[] ks = a == CombatAction.KNOCKDOWN_FALL ? new int[]{4, 10, 18, 28, 38, 46}
+                        : a == CombatAction.M1_4 || a == CombatAction.M1_4_AIR_KICK ? new int[]{3, 6, 8, 9, 10, 12, 16}
+                        : a.isAttack() ? new int[]{2, 3, 4, 5, 8, 11} : new int[]{2, 4, 7, 11};
                 for (int k : ks) {
                     at(start + k, () -> shot(mc, view + "_" + label + "_t" + k));
                 }
@@ -233,7 +238,7 @@ public final class AutoTest {
                     logHusk(mc, r + " press " + nm);
                     ClientCombatController.INSTANCE.interceptAttack();
                 });
-                int[] shotsAt = nm.equals("m1_3") ? new int[]{3, 5, 7, 9} : last ? new int[]{3, 6, 9, 14} : new int[]{3, 5};
+                int[] shotsAt = nm.equals("m1_3") ? new int[]{3, 4, 5, 8, 9, 11} : last ? new int[]{3, 6, 8, 9, 10, 11, 13, 16} : new int[]{3, 4, 5, 7};
                 for (int k : shotsAt) {
                     final int kk = k;
                     at(at0 + k, () -> shot(mc, "combo_" + r + "_" + nm + "_t" + kk));

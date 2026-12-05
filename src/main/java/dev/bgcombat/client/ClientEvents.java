@@ -32,6 +32,16 @@ public final class ClientEvents {
         }
     }
 
+    /** Camera shake of the explosions. */
+    @SubscribeEvent
+    public static void onCameraAngles(net.minecraftforge.client.event.ViewportEvent.ComputeCameraAngles event) {
+        float[] s = EffectsManager.cameraShake((float) event.getPartialTick());
+        if (s == null) return;
+        event.setPitch(event.getPitch() + s[0]);
+        event.setYaw(event.getYaw() + s[1]);
+        event.setRoll(event.getRoll() + s[2]);
+    }
+
     /** In combat mode the attack key is M1: no vanilla swing, attack or block breaking. */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onInteractionKey(InputEvent.InteractionKeyMappingTriggered event) {
