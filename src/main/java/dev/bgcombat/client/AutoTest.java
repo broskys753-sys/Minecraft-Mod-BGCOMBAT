@@ -110,7 +110,7 @@ public final class AutoTest {
                 CombatAction.DASH_FORWARD, CombatAction.DASH_BACK, CombatAction.DASH_RIGHT, CombatAction.DASH_LEFT,
                 CombatAction.M1_1, CombatAction.M1_2, CombatAction.M1_3, CombatAction.M1_4, CombatAction.M1_4_AIR_KICK,
                 CombatAction.BLOCK_START, CombatAction.BLOCK_IMPACT, CombatAction.HIT_REACT_1, CombatAction.KNOCKBACK,
-                CombatAction.GUARD_BREAK};
+                CombatAction.GUARD_BREAK, CombatAction.KNOCKDOWN_FALL};
         for (String[] v : views) {
             final float yaw = Float.parseFloat(v[1]);
             final String view = v[0];
@@ -127,10 +127,12 @@ public final class AutoTest {
             for (CombatAction a : actions) {
                 final int start = t;
                 at(start, () -> AnimationSystem.playAction(dummy, a));
-                for (int k : new int[]{2, 4, 7, 11}) {
-                    at(start + k, () -> shot(mc, view + "_" + a.animation + "_t" + k));
+                String label = a.animation != null ? a.animation : a.name().toLowerCase(java.util.Locale.ROOT);
+                int[] ks = a == CombatAction.KNOCKDOWN_FALL ? new int[]{4, 10, 18, 28, 38, 46} : new int[]{2, 4, 7, 11};
+                for (int k : ks) {
+                    at(start + k, () -> shot(mc, view + "_" + label + "_t" + k));
                 }
-                t += 30;
+                t += a == CombatAction.KNOCKDOWN_FALL ? 55 : 30;
             }
             // walk and run: the dummy crosses the view along +Z, passing in front of the camera
             for (String gait : new String[]{"walk", "run"}) {
@@ -239,13 +241,27 @@ public final class AutoTest {
                 final int kk = k;
                 at(t + k, () -> logHusk(mc, r + " after t" + kk));
             }
-            for (int k : new int[]{42, 56, 70}) {
+            if (r.equals("jump")) {
+                // look at the downed husk from the side
+                at(t + 40, () -> {
+                    mc.options.setCameraType(CameraType.FIRST_PERSON);
+                    Vec3 h = huskAt;
+                    for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering()) {
+                        if (e.getType() == net.minecraft.world.entity.EntityType.HUSK) h = e.position();
+                    }
+                    mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 90 20", h.x + 3.2, h.y, h.z));
+                });
+            }
+            for (int k : new int[]{42, 48, 56, 66, 76, 90}) {
                 final int kk = k;
                 at(t + k, () -> shot(mc, "combo_" + r + "_after_t" + kk));
             }
             t += 100;
         }
-        at(t, () -> mc.player.connection.sendCommand("kill @e[type=minecraft:husk]"));
+        at(t, () -> {
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        });
         t += 5;
         // real locomotion on the local player: walk, then sprint (camera in front of the player)
         at(t, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 180 10", base.x + 8, base.y, base.z + 20)));
