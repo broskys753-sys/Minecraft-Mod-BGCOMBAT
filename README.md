@@ -25,7 +25,7 @@ Va installata sia sul client sia sul server, insieme a Epic Fight e GeckoLib.
 **Actions**, aprila e scarica **bgcombat-jar**.
 
 **In locale:** apri `build.gradle` in IntelliJ IDEA (JDK 17) oppure esegui `./gradlew build`.
-Il jar è `build/libs/bgcombat-0.5.0-test.jar`. Per provare: `./gradlew runClient`.
+Il jar è `build/libs/bgcombat-0.5.1-test.jar`. Per provare: `./gradlew runClient`.
 
 ## Comandi
 
@@ -58,7 +58,7 @@ l'impatto in `tools/efanim/anims_m1.py` e rigenera.
 | 2° | braccia aperte, poi gancio sinistro | 4 | piccola esplosione sul pugno |
 | 3° | braccia incrociate, poi si aprono e parte un calcio circolare sinistro | 5 | piccola esplosione sul piede |
 | 4° | il pugno si carica, affondo con diretto lungo | 9 | **esplosione grande** che scaglia via il bersaglio, che cade a terra dove atterra, resta disteso e si rialza (`blast*`); scossa della telecamera |
-| salto + 4° | capriola in avanti e calcio di tallone | 8 | esplosione a terra; il bersaglio cade **nel punto in cui è colpito** e si rialza (`airKick*`) |
+| salto + 4° | capriola in avanti e calcio di tallone | 8 | esplosione a terra e **terreno che si spacca** attorno al bersaglio (effetto di Epic Fight, nessun blocco rotto davvero); il bersaglio cade **nel punto in cui è colpito** e si rialza (`airKick*`) |
 
 Le esplosioni sono solo effetti visivi e sonori (lampo, onde d'urto, fiammate, fumo, scintille): non rompono
 blocchi. La spinta sul bersaglio la fa il server. Le texture degli effetti si rigenerano con

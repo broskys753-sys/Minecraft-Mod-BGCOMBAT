@@ -224,7 +224,10 @@ public final class EffectsManager {
                     }
                 }
                 sound(pos, ModSounds.HIT_FINISHER.get(), 1.0f, 0.9f + r.nextFloat() * 0.1f);
-                if (kind == HitKind.KNOCKDOWN) sound(pos, ModSounds.LAND_HEAVY.get(), 0.9f, 0.8f);
+                if (kind == HitKind.KNOCKDOWN) {
+                    sound(pos, ModSounds.LAND_HEAVY.get(), 0.9f, 0.8f);
+                    if (target != null) groundFracture(level, target);
+                }
             }
             case BLOCKED -> {
                 burst(ModParticles.BLOCK_SPARK.get(), pos, 10, 0.3, 0.2);
@@ -240,6 +243,24 @@ public final class EffectsManager {
                 spawnVfx(ModEntities.SHOCKWAVE.get(), pos, target != null ? target.getYHeadRot() : 0f, 0.8f);
                 sound(pos, ModSounds.GUARD_BREAK.get(), 1.0f, 1.0f);
             }
+        }
+    }
+
+    /**
+     * Heel drop (jump + 4th M1) smashing the target into the ground: Epic Fight's ground fracture - the blocks
+     * around the target tilt, crack and bounce, then settle back. Purely visual and client-side (Epic Fight
+     * swaps the blocks for a fake "fracture" block in the client world only and restores them): nothing is
+     * broken. Run on every client that receives the hit, so everybody sees it.
+     */
+    private static void groundFracture(ClientLevel level, Entity target) {
+        Vec3 c = target.position();
+        // the block under the feet (the slam starts from the ground block, not from the air above it)
+        Vec3 ground = new Vec3(c.x, c.y - 0.5, c.z);
+        try {
+            yesman.epicfight.api.utils.LevelUtil.circleSlamFracture(null, level, ground, 2.6, false, false);
+            level.addParticle(yesman.epicfight.particle.EpicFightParticles.GROUND_SLAM.get(), c.x, c.y, c.z, 2.5, 80.0, 1.0);
+        } catch (Throwable t) {
+            // an Epic Fight version without the fracture: the explosion and the dirt are still there
         }
     }
 
