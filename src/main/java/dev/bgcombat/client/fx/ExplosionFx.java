@@ -113,8 +113,8 @@ public final class ExplosionFx {
         for (int i = 0; i < 8; i++) {
             add(level, ModParticles.BIG_FIRE.get(), at.add(sphere(r, 0.3)).add(0, 0.3, 0), sphere(r, 0.05).add(0, 0.06, 0));
         }
-        for (int i = 0; i < 12; i++) {
-            add(level, ModParticles.BLAST_SMOKE.get(), at.add(sphere(r, 0.8)).add(0, 0.2, 0), sphere(r, 0.04).add(0, 0.03, 0));
+        for (int i = 0; i < 5; i++) { // light smoke: the cracked ground (Epic Fight fracture) must stay visible
+            add(level, ModParticles.BLAST_SMOKE.get(), at.add(sphere(r, 0.8)).add(0, 0.5, 0), sphere(r, 0.03).add(0, 0.05, 0));
         }
         for (int i = 0; i < 30; i++) {
             add(level, ModParticles.BLAST_EMBER.get(), at.add(0, 0.2, 0), sphere(r, 0.3 + r.nextDouble() * 0.3).add(0, 0.3, 0));
