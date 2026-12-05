@@ -1,7 +1,8 @@
 # Battlegrounds Combat (bgcombat) — Forge 1.20.1 + Epic Fight
 
-Combat system ispirato ai Roblox Battlegrounds: combo M1 da 4 colpi (pugno destro, pugno sinistro, doppio
-pugno, calcio; saltando il 4° diventa un calcio aereo che atterra l'avversario), 4 dash
+Combat system ispirato ai Roblox Battlegrounds, con le esplosioni come potere: combo M1 da 4 colpi (diretto,
+gancio in affondo, gancio + ginocchiata, pugno caricato con esplosione; saltando il 4° diventa una capriola con
+calcio di tallone che atterra l'avversario), 4 dash
 direzionali, parata con guardia, combattimento aereo. Il giocatore è animato da **Epic Fight** con
 animazioni nuove create per questa mod. Gli effetti visivi usano **GeckoLib**.
 
@@ -24,7 +25,7 @@ Va installata sia sul client sia sul server, insieme a Epic Fight e GeckoLib.
 **Actions**, aprila e scarica **bgcombat-jar**.
 
 **In locale:** apri `build.gradle` in IntelliJ IDEA (JDK 17) oppure esegui `./gradlew build`.
-Il jar è `build/libs/bgcombat-0.3.1.jar`. Per provare: `./gradlew runClient`.
+Il jar è `build/libs/bgcombat-0.4.0.jar`. Per provare: `./gradlew runClient`.
 
 ## Comandi
 
@@ -32,7 +33,7 @@ Il jar è `build/libs/bgcombat-0.3.1.jar`. Per provare: `./gradlew runClient`.
 |---|---|---|
 | M1 | Tasto sinistro (= "Attacco") | tieni premuto per concatenare la combo |
 | Dash | Q | A/D laterale, S indietro, W o nessuno avanti |
-| Parata | F (tieni premuto) | in modalità combattimento F non scambia più le mani |
+| Parata | F (tieni premuto) | avambracci incrociati a X; in modalità combattimento F non scambia più le mani |
 | Salto | Spazio | salto + 4° M1 (in aria) = calcio aereo con atterramento sul posto |
 | Modalità Battlegrounds | H | attiva di default, funziona **a mano vuota** |
 
@@ -49,15 +50,19 @@ per tornare alle animazioni Battlegrounds. Disattivando la modalità Battlegroun
 (20 = 1 secondo). Le animazioni hanno l'impatto sui tempi predefiniti: se cambi molto i tempi, sposta
 l'impatto in `tools/efanim/anims_m1.py` e rigenera.
 
-### Combo M1
+### Combo M1 (potere: esplosioni)
 
 | Colpo | Animazione | Colpi a segno (tick) | Effetto |
 |---|---|---|---|
-| 1° | pugno destro, busto che ruota | 3 | danno normale, piccola reazione |
-| 2° | pugno sinistro (speculare) | 3 | danno normale, piccola reazione |
-| 3° | pugno destro + sinistro in un'unica animazione | 3 e 7 (due colpi separati) | `m1Damage[2]` + `m1DoubleSecondDamage` |
-| 4° | calcio destro | 6 | più danno, knockback moderato (`kick*`) |
-| salto + 4° | calcio aereo | 5 | il bersaglio cade **nel punto in cui è colpito**, resta a terra ~2,3 s (`airKick*`) e si rialza |
+| 1° | diretto destro, busto che ruota | 3 | piccola esplosione sul pugno |
+| 2° | gancio sinistro in affondo, tutto il corpo si piega | 4 | piccola esplosione sul pugno |
+| 3° | gancio destro + ginocchiata, un solo input | 3 e 8 (due colpi separati) | un'esplosione per colpo |
+| 4° | il pugno si carica, affondo con diretto lungo | 9 | **esplosione grande** che scaglia via il bersaglio (`blast*`), scossa della telecamera |
+| salto + 4° | capriola in avanti e calcio di tallone | 8 | esplosione a terra; il bersaglio cade **nel punto in cui è colpito** e si rialza (`airKick*`) |
+
+Le esplosioni sono solo effetti visivi e sonori (lampo, onde d'urto, fiammate, fumo, scintille): non rompono
+blocchi. La spinta sul bersaglio la fa il server. Le texture degli effetti si rigenerano con
+`python3 tools/fxgen.py`.
 
 La combo riparte dal 1° colpo se passi più di `comboResetTicks` senza attaccare; dopo il 4° c'è un breve
 recupero (`comboEndlagTicks`). Un bersaglio a terra non può essere colpito dagli M1 finché non si rialza.
