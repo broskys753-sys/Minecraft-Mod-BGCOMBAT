@@ -97,6 +97,82 @@ public final class ExplosionFx {
         });
     }
 
+    /**
+     * The Explosive Punch: the big blast at the fist, then the blast travels forward (4-5 blocks: fireballs,
+     * flashes and rings one after the other, a jet of fire), and the ground in front of the player breaks in a
+     * strip 3 blocks wide and 5 long (Epic Fight's fracture, client-side only: no block is really broken).
+     */
+    public static void mega(ClientLevel level, Vec3 fist, Vec3 dir, Vec3 feet) {
+        RandomSource r = level.random;
+        big(level, fist, dir);
+        sound(level, fist, SoundEvents.GENERIC_EXPLODE, 1.6f, 0.6f);
+        EffectsManager.shake(fist, 1.4f, 16);
+        // a long jet of fire along the punch (drag 0.78: these reach ~4.5 blocks)
+        for (int i = 0; i < 26; i++) {
+            Vec3 v = dir.scale(0.75 + r.nextDouble() * 0.35).add(sphere(r, 0.10));
+            add(level, ModParticles.BLAST_FIRE.get(), fist.add(sphere(r, 0.2)), v);
+        }
+        for (int k = 1; k <= 4; k++) {
+            final int kk = k;
+            EffectsManager.later(k, () -> {
+                Vec3 c = fist.add(dir.scale(1.15 * kk)).add(0, -0.08 * kk, 0);
+                add(level, ModParticles.BLAST_FLASH.get(), c, Vec3.ZERO);
+                add(level, ModParticles.BLAST_RING.get(), c, dir.scale(1.5 + 0.35 * kk));
+                for (int i = 0; i < 9; i++) {
+                    add(level, ModParticles.BIG_FIRE.get(), c.add(sphere(r, 0.45)), sphere(r, 0.08).add(dir.scale(0.08)));
+                }
+                for (int i = 0; i < 4; i++) {
+                    add(level, ModParticles.BLAST_SMOKE.get(), c.add(sphere(r, 0.6)), sphere(r, 0.04).add(0, 0.04, 0));
+                }
+                for (int i = 0; i < 10; i++) {
+                    add(level, ModParticles.BLAST_EMBER.get(), c, sphere(r, 0.35).add(dir.scale(0.2)).add(0, 0.15, 0));
+                }
+                if (kk == 4) sound(level, c, SoundEvents.GENERIC_EXPLODE, 0.9f, 0.85f);
+            });
+        }
+        // the ground breaks in front of the player: a strip 3 wide (radius 1.5) and 5 long, spreading forward
+        for (int k = 1; k <= 5; k++) {
+            final int kk = k;
+            EffectsManager.later(k, () -> {
+                Vec3 c = feet.add(dir.scale(kk));
+                try {
+                    yesman.epicfight.api.utils.LevelUtil.circleSlamFracture(null, level, new Vec3(c.x, c.y - 0.5, c.z), 1.5, kk > 1, false);
+                } catch (Throwable ignored) {
+                    // an Epic Fight version without the fracture: the blast is still there
+                }
+            });
+        }
+    }
+
+    /**
+     * A launched target hits a wall. broke: it smashed through (count blocks): a burst of the wall's fragments,
+     * a thick dust cloud, a shock ring and a loud crash. Otherwise it was slammed against a wall that holds.
+     */
+    public static void wallImpact(ClientLevel level, Vec3 at, Vec3 dir, BlockState state, boolean broke, int count) {
+        RandomSource r = level.random;
+        int n = broke ? 30 + count * 8 : 22;
+        if (state != null && !state.isAir()) {
+            BlockParticleOption bits = new BlockParticleOption(ParticleTypes.BLOCK, state);
+            for (int i = 0; i < n; i++) {
+                Vec3 v = (broke ? dir.scale(0.15 + r.nextDouble() * 0.45) : dir.scale(-(0.05 + r.nextDouble() * 0.2)))
+                        .add(sphere(r, 0.3)).add(0, 0.1 + r.nextDouble() * 0.2, 0);
+                level.addParticle(bits, true, at.x + (r.nextDouble() - 0.5), at.y + (r.nextDouble() - 0.5) * 1.6, at.z + (r.nextDouble() - 0.5), v.x, v.y, v.z);
+            }
+        }
+        DustFx.burst(level, at, broke ? dir : dir.scale(-1), state, broke ? 18 : 12);
+        add(level, ModParticles.WIND_RING.get(), at, dir.scale(broke ? 2.4 : 1.8));
+        add(level, ModParticles.IMPACT_PUFF.get(), at, Vec3.ZERO);
+        for (int i = 0; i < 6; i++) add(level, ModParticles.IMPACT_SPARK.get(), at, sphere(r, 0.4));
+        sound(level, at, SoundEvents.GENERIC_EXPLODE, 1.2f, broke ? 0.7f : 0.9f);
+        if (state != null) {
+            var st = state.getSoundType();
+            sound(level, at, st.getBreakSound(), 1.6f, st.getPitch() * 0.6f);
+        }
+        if (broke) sound(level, at, SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, 0.9f, 0.7f);
+        else sound(level, at, ModSounds.LAND_HEAVY.get(), 1.2f, 0.7f);
+        EffectsManager.shake(at, broke ? 1.0f : 0.8f, 10);
+    }
+
     /** Explosion on the ground (the heel drop of jump + 4th M1): a flat blast with dirt thrown up. */
     public static void ground(ClientLevel level, Vec3 p) {
         RandomSource r = level.random;

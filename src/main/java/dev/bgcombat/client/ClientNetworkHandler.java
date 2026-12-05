@@ -81,6 +81,7 @@ public final class ClientNetworkHandler {
                 case KNOCKDOWN -> CombatAction.KNOCKDOWN_FALL;
                 case BLOCKED -> CombatAction.BLOCK_IMPACT;
                 case GUARD_BREAK -> CombatAction.GUARD_BREAK;
+                case MEGA_BLAST -> CombatAction.BLAST_FLYING; // the fall is sent by the server on landing
             };
             AnimationSystem.playAction(player, reaction);
         }
@@ -92,6 +93,14 @@ public final class ClientNetworkHandler {
 
     public static void onSelfState(NetworkManager.SelfStateMsg m) {
         ClientCombatController.INSTANCE.onSelfState(CombatStateType.byId(m.type()), m.ticks(), m.duration(), m.hover(),
-                m.guard(), m.nextCombo(), m.dash(), m.block());
+                m.guard(), m.nextCombo(), m.dash(), m.block(), m.ability());
+    }
+
+    public static void onWallImpact(NetworkManager.WallImpactMsg m) {
+        var level = Minecraft.getInstance().level;
+        if (level == null) return;
+        dev.bgcombat.client.fx.ExplosionFx.wallImpact(level, new net.minecraft.world.phys.Vec3(m.x(), m.y(), m.z()),
+                new net.minecraft.world.phys.Vec3(m.dx(), 0, m.dz()), net.minecraft.world.level.block.Block.stateById(m.blockState()),
+                m.broke(), m.count());
     }
 }

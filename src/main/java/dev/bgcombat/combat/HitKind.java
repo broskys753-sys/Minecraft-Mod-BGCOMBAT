@@ -7,7 +7,9 @@ public enum HitKind {
     /** Flying kick: the target drops where it stands and lies down. */
     KNOCKDOWN,
     BLOCKED,
-    GUARD_BREAK;
+    GUARD_BREAK,
+    /** Explosive Punch: blown ~10 blocks away (through walls), falls on landing. */
+    MEGA_BLAST;
 
     private static final HitKind[] VALUES = values();
 

@@ -54,6 +54,23 @@ public final class CombatHud {
             }
         }
 
+        // ability 1 (Explosive Punch): a square slot left of the dashes, key letter or seconds left
+        int ax = x0 - 24 - GAP, ay = labelY - 1, as = 22;
+        float acd = c.abilityCooldownFraction();
+        g.fill(ax - 1, ay - 1, ax + as + 1, ay + as + 1, BACK);
+        if (acd > 0f) {
+            int fh = Math.round(as * (1f - acd));
+            g.fill(ax, ay + as - fh, ax + as, ay + as, CHARGING);
+            String s = String.format(Locale.ROOT, "%.0f", Math.ceil(c.abilityCooldownSeconds()));
+            g.drawString(font, s, ax + as / 2 - font.width(s) / 2, ay + 7, 0xFFFFFFFF, true);
+        } else {
+            g.fill(ax, ay, ax + as, ay + as, 0xFFE8541E);
+            g.fill(ax, ay, ax + as, ay + 2, READY_TOP);
+            String key = dev.bgcombat.client.KeybindManager.ABILITY_1.getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT);
+            if (key.length() > 2) key = key.substring(0, 2);
+            g.drawString(font, key, ax + as / 2 - font.width(key) / 2, ay + 7, 0xFFFFFFFF, true);
+        }
+
         float guard = c.guard() / CombatConfig.get().guardMax;
         int gy = barY + SLOT_H + 4;
         g.fill(x0 - 1, gy - 1, x0 + total + 1, gy + 3 + 1, BACK);

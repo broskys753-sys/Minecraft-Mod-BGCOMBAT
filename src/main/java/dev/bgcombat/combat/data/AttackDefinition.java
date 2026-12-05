@@ -35,18 +35,23 @@ public record AttackDefinition(
      * Hits 1..3 can be chained as soon as the last hit window is over plus half of the recovery.
      */
     public int chainTick() {
-        if (comboIndex >= 3) return totalTicks;
+        if (comboIndex >= 3 || comboIndex < 0) return totalTicks;
         return lastActiveEnd() + Math.max(0, (totalTicks - lastActiveEnd()) / 2);
     }
 
     /** Tick from which a dash or a block may cancel the recovery (not for finishers). */
     public int cancelTick() {
-        if (comboIndex >= 3) return totalTicks;
+        if (comboIndex >= 3 || comboIndex < 0) return totalTicks;
         return lastActiveEnd();
     }
 
     public static AttackDefinition of(CombatAction action) {
         CombatConfig cfg = CombatConfig.get();
+        if (action == CombatAction.ABILITY_EXPLOSIVE_PUNCH) {
+            int s = cfg.explosivePunchStartup, a = cfg.explosivePunchActive;
+            return new AttackDefinition(action, -1, new HitWindow[]{new HitWindow(s, s + a, cfg.explosivePunchDamage)},
+                    s + a + cfg.explosivePunchRecovery, cfg.explosivePunchHitboxScale);
+        }
         int i = Math.max(0, action.comboIndex());
         float scale = action.isFinisher() ? cfg.finisherHitboxScale : 1f;
         if (action == CombatAction.M1_4_AIR_KICK) {

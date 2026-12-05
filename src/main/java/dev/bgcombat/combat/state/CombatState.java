@@ -54,6 +54,14 @@ public final class CombatState {
     public double knockdownX = Double.NaN, knockdownZ = Double.NaN;
     /** Blown away by the 4th M1: flying now, falls to the ground (knockdown animation) when it lands. */
     public boolean fallOnLanding;
+    /** Ticks to stay down once landed after a launch (set by the attack that launched). */
+    public int fallTicks;
+    /** Explosive Punch launch in progress (server): direction, speed, blocks left, ticks, walls broken. */
+    public double launchDirX, launchDirZ, launchSpeed, launchRemaining;
+    public int launchTicks, launchImpacts;
+    public java.util.UUID launchedBy;
+    /** Game time from which the Explosive Punch is ready again. */
+    public long abilityReadyAt;
     /** Alternates the hit reaction animation. */
     public boolean reactAlternate;
 

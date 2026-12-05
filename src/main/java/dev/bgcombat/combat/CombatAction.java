@@ -32,7 +32,11 @@ public enum CombatAction {
     KNOCKDOWN_GETUP("knockdown_getup"),
     COMBAT_STANCE("combat_stance"),
     /** Epic Fight's own knockdown (fall, lie, get up): no file of ours, see AnimationSystem.resolve. */
-    KNOCKDOWN_FALL(null);
+    KNOCKDOWN_FALL(null),
+    /** Ability 1: the Explosive Punch (mega right punch). */
+    ABILITY_EXPLOSIVE_PUNCH("ability_explosive_punch"),
+    /** Target of the Explosive Punch: hit reaction + flying backwards (the fall is KNOCKDOWN_FALL on landing). */
+    BLAST_FLYING("blast_flying");
 
     private static final CombatAction[] VALUES = values();
 
@@ -43,7 +47,11 @@ public enum CombatAction {
     }
 
     public boolean isAttack() {
-        return ordinal() <= M1_4_AIR_KICK.ordinal();
+        return ordinal() <= M1_4_AIR_KICK.ordinal() || this == ABILITY_EXPLOSIVE_PUNCH;
+    }
+
+    public boolean isAbility() {
+        return this == ABILITY_EXPLOSIVE_PUNCH;
     }
 
     public boolean isDash() {

@@ -58,6 +58,8 @@ public final class BGAnimations {
             case BLOCK_IMPACT, HIT_REACT_1, HIT_REACT_2, KNOCKBACK, GUARD_BREAK -> 0.04f;
             case KNOCKDOWN_GETUP, KNOCKDOWN_FALL -> 0.08f;
             case COMBAT_STANCE -> 0.2f;
+            case ABILITY_EXPLOSIVE_PUNCH -> 0.07f;
+            case BLAST_FLYING -> 0.03f;
         };
     }
 

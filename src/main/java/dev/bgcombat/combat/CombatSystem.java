@@ -228,10 +228,12 @@ public final class CombatSystem {
             }
         }
         if (s.type().isIncapacitated() && entity instanceof Mob mob) mob.getNavigation().stop();
-        if (s.is(CombatStateType.KNOCKDOWN) && s.fallOnLanding && entity.onGround() && s.stateTicks > 2) {
-            // blown away by the 4th M1 and just landed: it falls to the ground here, lies down and gets up
+        if (s.is(CombatStateType.KNOCKDOWN) && LaunchSystem.isLaunching(s)) LaunchSystem.tick(entity, s, cfg);
+        else if (!s.is(CombatStateType.KNOCKDOWN)) s.launchRemaining = 0;
+        if (s.is(CombatStateType.KNOCKDOWN) && s.fallOnLanding && !LaunchSystem.isLaunching(s) && entity.onGround() && s.stateTicks > 2) {
+            // blown away (4th M1, Explosive Punch) and just landed: it falls to the ground here, lies down and gets up
             s.fallOnLanding = false;
-            s.setType(CombatStateType.KNOCKDOWN, CombatConfig.get().blastKnockdownTicks);
+            s.setType(CombatStateType.KNOCKDOWN, s.fallTicks > 0 ? s.fallTicks : CombatConfig.get().blastKnockdownTicks);
             if (entity instanceof Player) NetworkManager.sendAction(entity, CombatAction.KNOCKDOWN_FALL, -1);
             else playKnockdown(entity);
         }
@@ -295,7 +297,7 @@ public final class CombatSystem {
         CombatAction action = def.action();
 
         if (BlockSystem.blocks(target, ts, attacker.position())) {
-            HitKind kind = BlockSystem.absorb(target, ts, action.isFinisher() ? 2 : 1, now);
+            HitKind kind = BlockSystem.absorb(target, ts, action.isAbility() ? 3 : action.isFinisher() ? 2 : 1, now);
             if (cfg.blockChipDamage > 0f) {
                 target.invulnerableTime = 0;
                 target.hurt(ModDamageTypes.punch(attacker), damage * cfg.blockChipDamage);
@@ -328,7 +330,24 @@ public final class CombatSystem {
                 ts.bufferedM1 = false;
                 ts.blockHeld = false;
                 ts.fallOnLanding = true; // the knockdown animation starts on landing: its root motion would stop the flight
+                ts.fallTicks = cfg.blastKnockdownTicks;
                 pushAway(attacker, target, cfg.blastKnockbackHorizontal * kbScale, cfg.blastKnockbackVertical);
+            }
+            case ABILITY_EXPLOSIVE_PUNCH -> {
+                // mega punch: stunned for the whole flight (KNOCKDOWN = no attack, ability, dash or block), launched
+                // ~10 blocks through breakable walls (LaunchSystem), falls on landing and stays down, then gets up
+                kind = HitKind.MEGA_BLAST;
+                ts.setType(CombatStateType.KNOCKDOWN, 200); // flight; replaced by the ground time on landing
+                ts.knockdownX = Double.NaN;
+                ts.knockdownZ = Double.NaN;
+                ts.knockdownOnLand = false;
+                ts.hoverTicks = 0;
+                ts.bufferedM1 = false;
+                ts.blockHeld = false;
+                ts.fallOnLanding = true;
+                ts.fallTicks = cfg.explosivePunchGroundTicks;
+                LaunchSystem.launch(attacker, target, ts, cfg, kbScale);
+                playFlying(target);
             }
             case M1_4_AIR_KICK -> {
                 // flying kick: the target goes down WHERE IT IS (no horizontal knockback), lies, then gets up
@@ -383,6 +402,16 @@ public final class CombatSystem {
      * Humanoid mobs are animated by Epic Fight's server: play its knockdown there so it is synced to every client
      * and not replaced by Epic Fight's own hit reaction (players get it client-side, see ClientNetworkHandler).
      */
+    /** Humanoid mobs: the flying reaction of the Explosive Punch, through Epic Fight's server (players: client side). */
+    private static void playFlying(LivingEntity target) {
+        if (target instanceof Player) return;
+        LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
+        var anim = dev.bgcombat.animation.BGAnimations.get(CombatAction.BLAST_FLYING);
+        if (patch != null && anim != null && patch.getArmature() instanceof HumanoidArmature) {
+            patch.playAnimationSynchronized(anim, 0.0F);
+        }
+    }
+
     private static void playKnockdown(LivingEntity target) {
         if (target instanceof Player) return;
         LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);

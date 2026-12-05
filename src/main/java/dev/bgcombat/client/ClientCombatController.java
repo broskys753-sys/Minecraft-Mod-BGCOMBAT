@@ -40,6 +40,7 @@ public final class ClientCombatController {
     private Vec3 dashVector = Vec3.ZERO;
     private DashDirection dashDir = DashDirection.FORWARD;
     private long blockAllowedAt;
+    private long abilityReadyAt;
     private int hoverTicks;
     private float guard = -1;
 
@@ -166,6 +167,7 @@ public final class ClientCombatController {
             sendBlock(false);
             // drain our own keys so they do not fire later
             while (KeybindManager.DASH.consumeClick()) { }
+            while (KeybindManager.ABILITY_1.consumeClick()) { }
             return;
         }
 
@@ -184,6 +186,9 @@ public final class ClientCombatController {
 
         while (KeybindManager.DASH.consumeClick()) {
             if (!inGui) tryDash(player, cfg);
+        }
+        while (KeybindManager.ABILITY_1.consumeClick()) {
+            if (!inGui) tryExplosivePunch(player, cfg);
         }
 
         // M1: press is buffered (InteractionKeyMappingTriggered), holding the key keeps the combo going
@@ -252,6 +257,39 @@ public final class ClientCombatController {
         EffectsManager.onAction(player, action);
     }
 
+    /** Ability 1: the Explosive Punch (predicted here, validated by the server: AbilitySystem). */
+    private void tryExplosivePunch(LocalPlayer player, CombatConfig cfg) {
+        if (clientTicks < abilityReadyAt || !PlayerStateManager.canStartDash(type, stateTicks, attack)) return;
+        CombatAction action = CombatAction.ABILITY_EXPLOSIVE_PUNCH;
+        AttackDefinition def = AttackDefinition.of(action);
+        setType(CombatStateType.ATTACKING, def.totalTicks());
+        attack = def;
+        nextComboIndex = 0;
+        abilityReadyAt = clientTicks + cfg.explosivePunchCooldownTicks;
+        seq++;
+        predictedSeq = seq;
+        predictedAction = action;
+        NetworkManager.sendToServer(new NetworkManager.AbilityMsg(seq, 1));
+        // the punch carries the body forward (the step lands with the fist)
+        float rad = player.getYRot() * Mth.DEG_TO_RAD;
+        stepVector = new Vec3(-Mth.sin(rad), 0, Mth.cos(rad)).scale(cfg.m1StepForward * 1.8);
+        stepTicks = 2;
+        AnimationSystem.playAction(player, action);
+        EffectsManager.onAction(player, action);
+    }
+
+    /** 0 = ready, 1 = just used. */
+    public float abilityCooldownFraction() {
+        long remaining = abilityReadyAt - clientTicks;
+        int total = Math.max(1, CombatConfig.get().explosivePunchCooldownTicks);
+        return remaining <= 0 ? 0f : Math.min(1f, remaining / (float) total);
+    }
+
+    public float abilityCooldownSeconds() {
+        long remaining = abilityReadyAt - clientTicks;
+        return remaining <= 0 ? 0f : remaining / 20f;
+    }
+
     private void tryDash(LocalPlayer player, CombatConfig cfg) {
         if (!PlayerStateManager.canStartDash(type, stateTicks, attack)) return;
         if (player.isFallFlying() || player.isPassenger()) return;
@@ -292,7 +330,9 @@ public final class ClientCombatController {
     private void applyMovement(LocalPlayer player, CombatConfig cfg) {
         if (type == CombatStateType.KNOCKDOWN) {
             // blown away (4th M1): fly first, the pin starts where we land
-            if (knockdownPin == null && (!player.onGround() || stateTicks <= 2)) return;
+            // (still sliding = still being launched by the server: wait for it to stop)
+            if (knockdownPin == null && (!player.onGround() || stateTicks <= 2
+                    || player.getDeltaMovement().horizontalDistanceSqr() > 0.01)) return;
             if (knockdownPin == null) knockdownPin = player.position();
             if (player.getX() != knockdownPin.x || player.getZ() != knockdownPin.z) {
                 player.setPos(knockdownPin.x, player.getY(), knockdownPin.z);
@@ -327,6 +367,7 @@ public final class ClientCombatController {
     // ================================================================== server answers
     public void onReject(Minecraft mc, int rejectedSeq) {
         if (rejectedSeq != predictedSeq || mc.player == null) return;
+        if (predictedAction == CombatAction.ABILITY_EXPLOSIVE_PUNCH) abilityReadyAt = clientTicks; // not used after all
         if (type == CombatStateType.ATTACKING || type == CombatStateType.DASHING) {
             if (type == CombatStateType.DASHING) {
                 Vec3 v = mc.player.getDeltaMovement();
@@ -354,7 +395,8 @@ public final class ClientCombatController {
     }
 
     public void onSelfState(CombatStateType serverType, int serverTicks, int serverDuration, int serverHover, float serverGuard,
-                            int serverNextCombo, int[] dashRemaining, int blockRemaining) {
+                            int serverNextCombo, int[] dashRemaining, int blockRemaining, int abilityRemaining) {
+        abilityReadyAt = Math.max(abilityReadyAt, clientTicks + abilityRemaining);
         guard = serverGuard;
         hoverTicks = Math.max(hoverTicks, serverHover);
         for (int i = 0; i < dashReadyAt.length && i < dashRemaining.length; i++) {

@@ -5,6 +5,7 @@ import dev.bgcombat.BGCombat;
 import dev.bgcombat.client.animation.AnimationSystem;
 import dev.bgcombat.combat.CombatAction;
 import net.minecraft.client.CameraType;
+import net.minecraft.util.Mth;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -285,6 +286,39 @@ public final class AutoTest {
                 at(t + k, () -> shot(mc, "combo_" + r + "_after_t" + kk));
             }
             t += r.equals("ground") ? 150 : 100; // after the 4th M1 the husk lies down ~2.3 s
+        }
+        // ability 1: Explosive Punch on the husk, first into a stone wall (breaks), then into an obsidian wall (holds)
+        for (String wall : new String[]{"stone", "obsidian"}) {
+            final String w = wall;
+            final int wallZ = w.equals("stone") ? 8 : 6;
+            at(t, () -> {
+                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:%s",
+                        Mth.floor(arena.x) - 1, Mth.floor(arena.y), Mth.floor(arena.z) + wallZ,
+                        Mth.floor(arena.x) + 1, Mth.floor(arena.y) + 2, Mth.floor(arena.z) + wallZ, w));
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @e[type=minecraft:husk] %.3f %.3f %.3f 180 0", huskAt.x, huskAt.y, huskAt.z));
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 15", arena.x, arena.y, arena.z));
+            });
+            at(t + 4, () -> {
+                logHusk(mc, "ability " + w + " press");
+                KeyMapping.click(KeybindManager.ABILITY_1.getKey());
+            });
+            for (int k : new int[]{8, 11, 13, 15, 18, 22, 28, 40}) {
+                final int kk = k;
+                at(t + 4 + k, () -> shot(mc, "ability_" + w + "_t" + kk));
+            }
+            for (int k : new int[]{12, 16, 20, 26, 34, 50, 70}) {
+                final int kk = k;
+                at(t + 4 + k, () -> logHusk(mc, "ability " + w + " t" + kk));
+            }
+            at(t + 80, () -> {
+                int left = 0;
+                for (int dx = -1; dx <= 1; dx++) for (int dy = 0; dy <= 2; dy++) {
+                    if (!mc.level.getBlockState(net.minecraft.core.BlockPos.containing(arena.x + dx, arena.y + dy, arena.z + wallZ)).isAir()) left++;
+                }
+                BGCombat.LOGGER.info("[autotest] ability {} wall: {} of 9 blocks left", w, left);
+            });
+            t += 270; // cooldown 12 s
         }
         at(t, () -> {
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");

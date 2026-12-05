@@ -50,6 +50,16 @@ public final class DustFx {
         if (tick % 2 == 0) debris(level, e, dir, 2, 0.7);
     }
 
+    /** A thick dust cloud at a point (wall impacts), tinted with the given block, thrown along dir. */
+    public static void burst(ClientLevel level, Vec3 at, Vec3 dir, BlockState state, int n) {
+        RandomSource r = level.random;
+        float[] c = colorOf(level, state, BlockPos.containing(at));
+        for (int i = 0; i < n; i++) {
+            Vec3 v = dir.scale(0.04 + r.nextDouble() * 0.12).add(ExplosionFx.sphere(r, 0.08)).add(0, 0.02, 0);
+            dust(level, at.add(ExplosionFx.sphere(r, 0.6)), v, c, 1.3f + r.nextFloat() * 0.9f);
+        }
+    }
+
     private static void dust(ClientLevel level, Vec3 p, Vec3 v, float[] c, float scale) {
         Particle part = Minecraft.getInstance().particleEngine.createParticle(ModParticles.DUST_PUFF.get(), p.x, p.y, p.z, v.x, v.y, v.z);
         if (part != null) {
@@ -74,7 +84,11 @@ public final class DustFx {
     /** Light dust mixed with the map colour of the block under the entity. */
     private static float[] groundColor(ClientLevel level, Entity e) {
         BlockPos below = e.blockPosition().below();
-        BlockState s = level.getBlockState(below);
+        return colorOf(level, level.getBlockState(below), below);
+    }
+
+    private static float[] colorOf(ClientLevel level, BlockState s, BlockPos below) {
+        if (s == null) s = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
         float br = 0.80f, bg = 0.77f, bb = 0.72f;
         if (!s.isAir()) {
             int col = s.getMapColor(level, below).col;

@@ -43,7 +43,7 @@ public final class EffectsManager {
     private record Pending(Entity owner, int[] ticksLeft, Runnable run) {}
 
     /** Kind of explosion at an impact. */
-    private enum Blast { SMALL, BIG, GROUND }
+    private enum Blast { SMALL, BIG, GROUND, MEGA }
 
     /** Striking point at an impact tick, in blocks relative to the attacker: right, forward, up. */
     private record Impact(int tick, double right, double forward, double up, Blast blast) {}
@@ -60,6 +60,7 @@ public final class EffectsManager {
             case M1_3 -> new Impact[]{new Impact(cfg.m1Startup[2], -0.28, 0.9, 0.85, Blast.SMALL)};  // left roundhouse kick, foot
             case M1_4 -> new Impact[]{new Impact(cfg.m1Startup[3], -0.26, 1.35, 0.74, Blast.BIG)};
             case M1_4_AIR_KICK -> new Impact[]{new Impact(cfg.airKickStartup, 0.14, 0.9, 0.1, Blast.GROUND)};
+            case ABILITY_EXPLOSIVE_PUNCH -> new Impact[]{new Impact(cfg.explosivePunchStartup, -0.45, 1.45, 0.62, Blast.MEGA)};
             case AIR_M1_1, AIR_M1_2, AIR_M1_3 -> new Impact[]{new Impact(cfg.m1Startup[action.comboIndex()], 0.0, 1.2, 1.0, Blast.SMALL)};
             default -> new Impact[0];
         };
@@ -126,8 +127,20 @@ public final class EffectsManager {
                         case SMALL -> ExplosionFx.small(l, at, dir);
                         case BIG -> ExplosionFx.big(l, at, dir);
                         case GROUND -> ExplosionFx.ground(l, at);
+                        case MEGA -> ExplosionFx.mega(l, at, dir, entity.position());
                     }
                 }));
+            }
+            if (action == CombatAction.ABILITY_EXPLOSIVE_PUNCH) {
+                // the fist charges, drawn back behind the shoulder, until the punch
+                Impact fist = new Impact(0, 0.21, -0.38, 1.07, Blast.SMALL);
+                for (int t = 2; t < CombatConfig.get().explosivePunchStartup - 1; t++) {
+                    final int tt = t;
+                    PENDING.add(new Pending(entity, new int[]{t}, () -> {
+                        ClientLevel l = level();
+                        if (l != null && !entity.isRemoved()) ExplosionFx.charge(l, point(entity, fist), tt);
+                    }));
+                }
             }
             if (action == CombatAction.M1_4) {
                 // the fist charges (drawn back by the shoulder) until the lunge
@@ -205,15 +218,20 @@ public final class EffectsManager {
                 };
                 sound(pos, s, 0.9f, 0.95f + r.nextFloat() * 0.15f);
             }
-            case FINISHER, KNOCKDOWN -> {
+            case FINISHER, KNOCKDOWN, MEGA_BLAST -> {
                 // the blast itself is drawn at the impact tick of the attack (onAction); here: the target burns
                 burst(ModParticles.IMPACT_SPARK.get(), pos, 18, 0.5, 0.45);
                 burst(ModParticles.BIG_FIRE.get(), pos, 6, 0.5, 0.08);
                 burst(ModParticles.BLAST_EMBER.get(), pos, 16, 0.4, 0.5);
-                if (target != null && kind == HitKind.FINISHER) {
+                if (kind == HitKind.MEGA_BLAST) {
+                    // the brief impact moment: strong shake for everybody close, deep punch sound
+                    shake(pos, 1.5f, 14);
+                    sound(pos, net.minecraft.sounds.SoundEvents.WARDEN_SONIC_BOOM, 0.9f, 0.75f);
+                }
+                if (target != null && (kind == HitKind.FINISHER || kind == HitKind.MEGA_BLAST)) {
                     // a trail of smoke and embers behind the target flying away
                     Entity t = target;
-                    for (int k = 1; k <= 8; k += 2) {
+                    for (int k = 1; k <= (kind == HitKind.MEGA_BLAST ? 16 : 8); k += 2) {
                         later(k, () -> {
                             if (t.isRemoved() || level() == null) return;
                             Vec3 c = t.position().add(0, t.getBbHeight() * 0.5, 0);

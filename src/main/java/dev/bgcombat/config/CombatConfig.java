@@ -22,6 +22,35 @@ public final class CombatConfig {
     private static CombatConfig active = new CombatConfig();
     private static CombatConfig local = active;
 
+    // ---------------------------------------------------------------- ability 1: Explosive Punch
+    /** Cooldown of the Explosive Punch (ticks, 20 = 1 s). */
+    public int explosivePunchCooldownTicks = 240;
+    /** Frame data: the fist lands on tick 10 of the animation (0.5 s). */
+    public int explosivePunchStartup = 10;
+    public int explosivePunchActive = 3;
+    public int explosivePunchRecovery = 14;
+    public float explosivePunchDamage = 7.0f;
+    public float explosivePunchHitboxScale = 1.4f;
+    /** Launch: about this many blocks forward, at this speed (blocks per tick), with this initial lift. */
+    public float explosivePunchLaunchDistance = 10.0f;
+    public float explosivePunchLaunchSpeed = 1.0f;
+    public float explosivePunchLaunchLift = 0.32f;
+    /** Ticks on the ground after landing (fall + lying + getting up: Epic Fight's knockdown lasts ~2.3 s). */
+    public int explosivePunchGroundTicks = 40;
+    /** Walls on the way of the launched target break (false = the target always stops against them). */
+    public boolean explosivePunchBreaksWalls = true;
+    /** Only blocks with hardness up to this break (stone 1.5, deepslate 3, iron block 5; obsidian 50 never). */
+    public float wallBreakMaxHardness = 10.0f;
+    /** Blocks broken in one impact at most, and walls broken in one launch at most. */
+    public int wallBreakMaxBlocksPerImpact = 12;
+    public int wallBreakMaxImpacts = 3;
+    /** Broken blocks drop as items (like being mined). */
+    public boolean wallBreakDropsItems = true;
+    /** Speed kept after breaking through a wall (the launch stops below 0.35 blocks per tick). */
+    public float wallBreakSpeedKept = 0.75f;
+    /** Extra damage when the target is slammed against a wall it cannot break. */
+    public float wallSlamDamage = 2.0f;
+
     /** Bumped when the default frame data changes with new animations: older files get the new M1 timings. */
     public int configVersion = 0;
 

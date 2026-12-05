@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "2";
+    private static final String VERSION = "3";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGCombat.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -60,6 +60,30 @@ public final class NetworkManager {
         static void handle(DashMsg m, Supplier<NetworkEvent.Context> ctx) {
             ServerPlayer p = ctx.get().getSender();
             if (p != null) DashSystem.request(p, m.seq, DashDirection.byId(m.dir));
+        }
+    }
+
+    public record AbilityMsg(int seq, int ability) {
+        static void encode(AbilityMsg m, FriendlyByteBuf b) { b.writeVarInt(m.seq); b.writeByte(m.ability); }
+        static AbilityMsg decode(FriendlyByteBuf b) { return new AbilityMsg(b.readVarInt(), b.readByte()); }
+        static void handle(AbilityMsg m, Supplier<NetworkEvent.Context> ctx) {
+            ServerPlayer p = ctx.get().getSender();
+            if (p != null && m.ability == 1) dev.bgcombat.combat.AbilitySystem.requestExplosivePunch(p, m.seq);
+        }
+    }
+
+    /** A launched target hit a wall: broke = the blocks were destroyed (count of them), state = what it hit. */
+    public record WallImpactMsg(int entityId, double x, double y, double z, float dx, float dz, int blockState, boolean broke, int count) {
+        static void encode(WallImpactMsg m, FriendlyByteBuf b) {
+            b.writeVarInt(m.entityId); b.writeDouble(m.x); b.writeDouble(m.y); b.writeDouble(m.z);
+            b.writeFloat(m.dx); b.writeFloat(m.dz); b.writeVarInt(m.blockState); b.writeBoolean(m.broke); b.writeVarInt(m.count);
+        }
+        static WallImpactMsg decode(FriendlyByteBuf b) {
+            return new WallImpactMsg(b.readVarInt(), b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat(), b.readFloat(),
+                    b.readVarInt(), b.readBoolean(), b.readVarInt());
+        }
+        static void handle(WallImpactMsg m, Supplier<NetworkEvent.Context> ctx) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgcombat.client.ClientNetworkHandler.onWallImpact(m));
         }
     }
 
@@ -116,13 +140,13 @@ public final class NetworkManager {
         }
     }
 
-    public record SelfStateMsg(int type, int ticks, int duration, int hover, float guard, int nextCombo, int[] dash, int block) {
+    public record SelfStateMsg(int type, int ticks, int duration, int hover, float guard, int nextCombo, int[] dash, int block, int ability) {
         static void encode(SelfStateMsg m, FriendlyByteBuf b) {
             b.writeByte(m.type); b.writeVarInt(m.ticks); b.writeVarInt(m.duration); b.writeVarInt(m.hover);
-            b.writeFloat(m.guard); b.writeVarInt(m.nextCombo); b.writeVarIntArray(m.dash); b.writeVarInt(m.block);
+            b.writeFloat(m.guard); b.writeVarInt(m.nextCombo); b.writeVarIntArray(m.dash); b.writeVarInt(m.block); b.writeVarInt(m.ability);
         }
         static SelfStateMsg decode(FriendlyByteBuf b) {
-            return new SelfStateMsg(b.readByte(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readFloat(), b.readVarInt(), b.readVarIntArray(), b.readVarInt());
+            return new SelfStateMsg(b.readByte(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readFloat(), b.readVarInt(), b.readVarIntArray(), b.readVarInt(), b.readVarInt());
         }
         static void handle(SelfStateMsg m, Supplier<NetworkEvent.Context> ctx) {
             DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgcombat.client.ClientNetworkHandler.onSelfState(m));
@@ -149,6 +173,8 @@ public final class NetworkManager {
         CHANNEL.messageBuilder(FlagsMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(FlagsMsg::encode).decoder(FlagsMsg::decode).consumerMainThread(FlagsMsg::handle).add();
         CHANNEL.messageBuilder(SelfStateMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(SelfStateMsg::encode).decoder(SelfStateMsg::decode).consumerMainThread(SelfStateMsg::handle).add();
         CHANNEL.messageBuilder(ConfigMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(ConfigMsg::encode).decoder(ConfigMsg::decode).consumerMainThread(ConfigMsg::handle).add();
+        CHANNEL.messageBuilder(AbilityMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(AbilityMsg::encode).decoder(AbilityMsg::decode).consumerMainThread(AbilityMsg::handle).add();
+        CHANNEL.messageBuilder(WallImpactMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(WallImpactMsg::encode).decoder(WallImpactMsg::decode).consumerMainThread(WallImpactMsg::handle).add();
     }
 
     // ================================================================== senders
@@ -187,7 +213,14 @@ public final class NetworkManager {
         for (int i = 0; i < dash.length; i++) dash[i] = (int) Math.max(0, s.dashReadyAt[i] - now);
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new SelfStateMsg(
                 s.type().ordinal(), s.stateTicks, s.stateDuration, s.hoverTicks,
-                s.guard < 0 ? cfg.guardMax : s.guard, s.nextComboIndex, dash, (int) Math.max(0, s.blockAllowedAt - now)));
+                s.guard < 0 ? cfg.guardMax : s.guard, s.nextComboIndex, dash, (int) Math.max(0, s.blockAllowedAt - now),
+                (int) Math.max(0, s.abilityReadyAt - now)));
+    }
+
+    public static void sendWallImpact(net.minecraft.world.entity.Entity e, Vec3 at, Vec3 dir, net.minecraft.world.level.block.state.BlockState state, boolean broke, int count) {
+        WallImpactMsg msg = new WallImpactMsg(e.getId(), at.x, at.y, at.z, (float) dir.x, (float) dir.z,
+                net.minecraft.world.level.block.Block.getId(state), broke, count);
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> e), msg);
     }
 
     public static void sendConfig(ServerPlayer player) {

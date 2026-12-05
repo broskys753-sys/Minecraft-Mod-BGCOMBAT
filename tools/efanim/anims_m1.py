@@ -530,6 +530,63 @@ def m1_3_v5():
 M1 = [m1_1_v5, m1_2_v5, m1_3_v5, m1_4, m1_4_air_kick]
 
 
+# =========================================================================== ABILITY 1 - Explosive Punch (v0.6)
+def ability_explosive_punch():
+    """Mega right punch. 0-0.15 preparation (right arm back, elbow bent, right shoulder back, torso and hips turn
+    right, stable legs); 0.15-0.40 charge (arm further back, more rotation, body leaning a little toward the
+    punch, weight on the back leg; it trembles with the effort); 0.40-0.50 the punch (the whole body uncoils the
+    other way, the right shoulder drives forward, weight forward, arm fully extended: impact at tick 10 = 0.5 s);
+    the arm stays out, then recovery to 1.35 s."""
+    prep = CHARGE(0.7).merged(Pose(Arm_R=J(pitch=-10, yaw=-6, roll=-20), Hand_R=J(flex=110),
+                                   Arm_L=J(pitch=40, yaw=-14, roll=8), Hand_L=J(flex=40)))
+    charge = CHARGE(1.35).merged(Pose(
+        Root=J(yaw=-36, pitch=-8, roll=-4, pos=(0.03, -0.06, -0.14)),
+        Torso=J(pitch=-7, yaw=-12), Chest=J(pitch=-6, yaw=-14, roll=-3), Head=_look(-36, -12, -14, -21),
+        Shoulder_R=J(pitch=-8, yaw=-18), Arm_R=J(pitch=-40, yaw=-8, roll=-26), Hand_R=J(flex=124),
+        Arm_L=J(pitch=78, yaw=-28, roll=4), Hand_L=J(flex=18),
+        Thigh_R=J(pitch=4, yaw=16, roll=-8), Leg_R=J(flex=58), Thigh_L=J(pitch=30, yaw=-6, roll=6), Leg_L=J(flex=40)))
+    tremble = charge.merged(Pose(Root=J(yaw=-38, pitch=-8, roll=-5, pos=(0.035, -0.065, -0.145)),
+                                 Arm_R=J(pitch=-43, yaw=-9, roll=-27)))
+    punch = LUNGE(1.12).merged(Pose(Shoulder_R=J(pitch=12, yaw=24), Arm_R=J(pitch=93, yaw=-80, roll=-4), Hand_R=J(flex=0),
+                                    Tool_R=J(pitch=0)))
+    hold = LUNGE(1.08).merged(Pose(Shoulder_R=J(pitch=11, yaw=22), Arm_R=J(pitch=92, yaw=-77, roll=-4), Hand_R=J(flex=4)))
+    keys = [
+        (0.00, G(), None),
+        (0.15, prep, "slow"),
+        (0.30, charge, None),
+        (0.38, tremble, None),
+        (0.47, punch, "snap"),                        # impact, tick 10
+        (0.75, hold, None),                           # the arm stays out for a moment
+        (1.00, G(Root=J(yaw=16, pitch=-6, pos=(0.0, 0.14, -0.08)), Torso=J(pitch=-5, yaw=4), Chest=J(pitch=-4, yaw=8),
+                 Arm_R=J(pitch=44, yaw=-24, roll=-12), Hand_R=J(flex=40), Arm_L=J(pitch=-8, roll=10), Hand_L=J(flex=24),
+                 Thigh_L=J(pitch=26, yaw=-14, roll=6), Leg_L=J(flex=36), Thigh_R=J(pitch=-8, yaw=-10), Leg_R=J(flex=18)), None),
+        (1.35, G(), None),
+    ]
+    return Clip("ability_explosive_punch", 1.35, keys, delays=DELAYS)
+
+
+def blast_flying():
+    """The target of the Explosive Punch: the chest is punched back (hit reaction), then it flies backwards with
+    the body arched back, arms and legs trailing toward the attacker; the pose is held through the flight (the
+    fall, the time on the ground and the getting up are Epic Fight's knockdown, played on landing)."""
+    jolt = Pose(Root=J(pitch=28, pos=(0, -0.10, 0.0)), Torso=J(pitch=12), Chest=J(pitch=14), Head=J(pitch=30),
+                Arm_R=J(pitch=70, yaw=-10, roll=-24), Hand_R=J(flex=40), Arm_L=J(pitch=74, yaw=10, roll=24), Hand_L=J(flex=40),
+                Thigh_R=J(pitch=30, roll=-6), Leg_R=J(flex=40), Thigh_L=J(pitch=24, roll=6), Leg_L=J(flex=34))
+
+    def FLY(k):
+        return Pose(Root=J(pitch=48 + 4 * k, roll=3 * k, pos=(0, -0.12, 0.10)), Torso=J(pitch=10), Chest=J(pitch=10),
+                    Head=J(pitch=-14 + 4 * k),
+                    Arm_R=J(pitch=96 + 6 * k, yaw=-14, roll=-40), Hand_R=J(flex=24), Arm_L=J(pitch=102 - 6 * k, yaw=14, roll=42), Hand_L=J(flex=28),
+                    Thigh_R=J(pitch=46 + 6 * k, roll=-8), Leg_R=J(flex=58), Thigh_L=J(pitch=30 - 4 * k, roll=8), Leg_L=J(flex=34))
+    keys = [(0.00, Pose(), None), (0.05, jolt, "snap"), (0.16, FLY(0), None), (0.45, FLY(1), None), (0.75, FLY(0), None),
+            (1.00, FLY(1), None)]
+    return Clip("blast_flying", 1.00, keys, delays=SOFT_DELAYS, grounded=False)
+
+
+ABILITIES = [ability_explosive_punch, blast_flying]
+IMPACTS["ability_explosive_punch"] = [(0.50, "Tool_R")]
+
+
 def fx_points(rig):
     """Striking point (right, forward, up) in rig units at each impact, for the Java FX table."""
     import numpy as np
@@ -537,7 +594,7 @@ def fx_points(rig):
     tips = {"Tool_R": ("Tool_R", (0, 0, -0.08)), "Tool_L": ("Tool_L", (0, 0, -0.08)),
             "Leg_L": ("Leg_L", (0, 0, -0.37)), "Leg_R": ("Leg_R", (0, 0, -0.37))}
     out = {}
-    for fn in M1:
+    for fn in M1 + ABILITIES:
         clip = fn()
         if clip.name not in IMPACTS:
             continue
