@@ -59,6 +59,9 @@ sinistra delle barre dei dash.
 
 - All'impatto: esplosione enorme che avanza per 6 blocchi, anello di fuoco a terra, onde d'urto, e il terreno davanti al giocatore si
   spacca in una striscia larga 3 e lunga 5 (effetto di Epic Fight, solo visivo).
+- Ai due lati della striscia saltano fuori due file di sassi (pezzi del blocco del terreno), più grandi man mano
+  che si allontanano dal giocatore, e qualche sasso piccolo intorno ai piedi; restano qualche secondo e poi
+  rientrano nel terreno. Solo visivo: nessun blocco viene toccato.
 - L'esplosione colpisce anche chi sta intorno al pugno (raggio 3,5 blocchi davanti al giocatore): 4 danni,
   spinto via e stordito (`explosivePunchSplash*`).
 - Il bersaglio colpito viene scaraventato per ~14 blocchi nella direzione del pugno (spinta fisica, non

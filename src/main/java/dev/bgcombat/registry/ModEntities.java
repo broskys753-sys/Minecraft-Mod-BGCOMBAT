@@ -19,6 +19,12 @@ public final class ModEntities {
     public static final RegistryObject<EntityType<VfxEntity>> BLOCK_FLASH = register("block_flash", 8);
     public static final RegistryObject<EntityType<VfxEntity>> DASH_STREAK = register("dash_streak", 8);
 
+    /** A chunk of ground at the side of the Explosive Punch path (client-only, see RockDebrisEntity). */
+    public static final RegistryObject<EntityType<dev.bgcombat.entity.RockDebrisEntity>> ROCK_DEBRIS = REGISTER.register("rock_debris",
+            () -> EntityType.Builder.<dev.bgcombat.entity.RockDebrisEntity>of(dev.bgcombat.entity.RockDebrisEntity::new, MobCategory.MISC)
+                    .sized(0.5f, 0.5f).noSave().noSummon().fireImmune().clientTrackingRange(4)
+                    .build(BGCombat.MOD_ID + ":rock_debris"));
+
     private ModEntities() {}
 
     private static RegistryObject<EntityType<VfxEntity>> register(String name, int lifetime) {

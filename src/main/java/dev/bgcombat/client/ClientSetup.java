@@ -65,6 +65,7 @@ public final class ClientSetup {
         event.registerEntityRenderer(ModEntities.SHOCKWAVE.get(), VfxEntityRenderer::new);
         event.registerEntityRenderer(ModEntities.BLOCK_FLASH.get(), VfxEntityRenderer::new);
         event.registerEntityRenderer(ModEntities.DASH_STREAK.get(), VfxEntityRenderer::new);
+        event.registerEntityRenderer(ModEntities.ROCK_DEBRIS.get(), dev.bgcombat.client.render.RockDebrisRenderer::new);
     }
 
     @SubscribeEvent

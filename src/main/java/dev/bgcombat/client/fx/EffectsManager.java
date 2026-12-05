@@ -389,6 +389,14 @@ public final class EffectsManager {
         level().playLocalSound(pos.x, pos.y, pos.z, sound, SoundSource.PLAYERS, volume, pitch, false);
     }
 
+    /** Adds a client-only visual entity (negative id) to the client level. */
+    public static void addClientEntity(Entity e) {
+        ClientLevel level = level();
+        if (level == null) return;
+        level.putNonPlayerEntity(nextVfxId--, e);
+        if (nextVfxId < -2_000_000) nextVfxId = -1_000_000;
+    }
+
     private static void spawnVfx(EntityType<VfxEntity> type, Vec3 pos, float yaw, float scale) {
         ClientLevel level = level();
         VfxEntity e = type.create(level);

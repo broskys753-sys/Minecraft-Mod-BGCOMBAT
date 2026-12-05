@@ -158,6 +158,7 @@ public final class ExplosionFx {
                 }
             });
         }
+        rockBanks(level, feet, dir);
         // the ground breaks in front of the player: a strip 3 wide (radius 1.5) and 5 long, spreading forward
         for (int k = 1; k <= 5; k++) {
             final int kk = k;
@@ -170,6 +171,68 @@ public final class ExplosionFx {
                 }
             });
         }
+    }
+
+    /**
+     * The blast ploughs the ground in front of the player: two banks of rocks thrown out to the sides of the
+     * path, growing bigger farther from the player (like a furrow), plus a few small ones round the feet.
+     * Chunks of the real ground block, client-only (RockDebrisEntity): they rest a few seconds, then sink.
+     */
+    private static void rockBanks(ClientLevel level, Vec3 feet, Vec3 dir) {
+        RandomSource r = level.random;
+        Vec3 right = new Vec3(-dir.z, 0, dir.x);
+        for (int i = 0; i < 6; i++) {
+            double a = r.nextDouble() * Math.PI * 2, d = 0.5 + r.nextDouble() * 0.5;
+            rock(level, feet.add(Math.cos(a) * d, 0, Math.sin(a) * d), 0.14f + r.nextFloat() * 0.12f, 0, r);
+        }
+        for (int side = -1; side <= 1; side += 2) {
+            int n = 0;
+            for (double k = 1.0; k <= 6.4; k += 0.55 + r.nextDouble() * 0.25, n++) {
+                double off = 1.15 + k * 0.1 + (r.nextDouble() - 0.5) * 0.35;
+                Vec3 p = feet.add(dir.scale(k)).add(right.scale(side * off));
+                float size = (float) (0.2 + Math.min(k, 5.0) * 0.08 + r.nextDouble() * 0.18);
+                int delay = (int) Math.round(k * 0.8);
+                rock(level, p, size, delay, r);
+                if (r.nextFloat() < 0.35f) {
+                    // a smaller piece knocked a little farther out
+                    rock(level, p.add(right.scale(side * (0.3 + r.nextDouble() * 0.3))).add(dir.scale((r.nextDouble() - 0.5) * 0.4)),
+                            size * 0.5f, delay + 1, r);
+                }
+            }
+        }
+    }
+
+    private static void rock(ClientLevel level, Vec3 at, float size, int delay, RandomSource r) {
+        // the ground block under that spot (up to 2 blocks up or down)
+        BlockPos base = BlockPos.containing(at.x, at.y - 0.01, at.z);
+        BlockPos found = null;
+        for (int dy = 1; dy >= -2 && found == null; dy--) {
+            BlockPos p = base.offset(0, dy, 0);
+            if (level.getBlockState(p).isSolidRender(level, p) && level.getBlockState(p.above()).getCollisionShape(level, p.above()).isEmpty()) found = p;
+        }
+        if (found == null) return;
+        BlockState state = level.getBlockState(found);
+        if (state.getRenderShape() != net.minecraft.world.level.block.RenderShape.MODEL) return;
+        final BlockPos g = found;
+        Runnable spawn = () -> {
+            dev.bgcombat.entity.RockDebrisEntity e = dev.bgcombat.registry.ModEntities.ROCK_DEBRIS.get().create(level);
+            if (e == null) return;
+            e.state = state;
+            e.size = size;
+            e.tiltX = (r.nextFloat() - 0.5f) * 70f;
+            e.tiltZ = (r.nextFloat() - 0.5f) * 70f;
+            e.restTicks = 70 + r.nextInt(30);
+            e.restY = g.getY() + 1.0 - size * 0.3;
+            e.fromY = e.restY - size;
+            e.moveTo(at.x, e.fromY, at.z, r.nextFloat() * 360f, 0f);
+            EffectsManager.addClientEntity(e);
+            BlockParticleOption bits = new BlockParticleOption(ParticleTypes.BLOCK, state);
+            for (int i = 0; i < 4; i++) {
+                level.addParticle(bits, at.x, e.restY + size * 0.5, at.z, (r.nextDouble() - 0.5) * 0.2, 0.15 + r.nextDouble() * 0.15, (r.nextDouble() - 0.5) * 0.2);
+            }
+        };
+        if (delay <= 0) spawn.run();
+        else EffectsManager.later(delay, spawn);
     }
 
     /**
