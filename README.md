@@ -25,13 +25,14 @@ Va installata sia sul client sia sul server, insieme a Epic Fight e GeckoLib.
 **Actions**, aprila e scarica **bgcombat-jar**.
 
 **In locale:** apri `build.gradle` in IntelliJ IDEA (JDK 17) oppure esegui `./gradlew build`.
-Il jar è `build/libs/bgcombat-0.5.1-test.jar`. Per provare: `./gradlew runClient`.
+Il jar è `build/libs/bgcombat-0.6.0-test.jar`. Per provare: `./gradlew runClient`.
 
 ## Comandi
 
 | Azione | Tasto | Note |
 |---|---|---|
 | M1 | Tasto sinistro (= "Attacco") | tieni premuto per concatenare la combo |
+| Abilità 1 | Z | Pugno Esplosivo |
 | Dash | Q | A/D schivata laterale bassa, S capriola indietro, W o nessuno: sprint in avanti di 12 blocchi che segue la visuale (cooldown avanti/indietro 5 s); cooldown in basso al centro |
 | Parata | F (tieni premuto) | avambracci incrociati a X; in modalità combattimento F non scambia più le mani |
 | Salto | Spazio | salto + 4° M1 (in aria) = calcio aereo con atterramento sul posto |
@@ -49,6 +50,23 @@ per tornare alle animazioni Battlegrounds. Disattivando la modalità Battlegroun
 `config/bgcombat.json`: comanda il file del server, inviato ai client all'ingresso. Tempi in tick
 (20 = 1 secondo). Le animazioni hanno l'impatto sui tempi predefiniti: se cambi molto i tempi, sposta
 l'impatto in `tools/efanim/anims_m1.py` e rigenera.
+
+### Abilità 1 – Pugno Esplosivo (tasto Z)
+
+Mega pugno destro con animazione dedicata: preparazione, carica (il pugno trema e si carica di fuoco), colpo con
+tutto il corpo, braccio teso, recupero. Cooldown 12 s (`explosivePunchCooldownTicks`), quadrato arancione a
+sinistra delle barre dei dash.
+
+- All'impatto: esplosione enorme che avanza per 4-5 blocchi, onde d'urto, e il terreno davanti al giocatore si
+  spacca in una striscia larga 3 e lunga 5 (effetto di Epic Fight, solo visivo).
+- Il bersaglio colpito viene scaraventato per ~10 blocchi nella direzione del pugno (spinta fisica, non
+  teletrasporto), stordito per tutto il volo (niente attacchi, abilità, dash o parata), cade a terra
+  all'atterraggio, resta giù e si rialza (`explosivePunch*`).
+- Muri: se durante il volo il corpo incontra blocchi, quelli toccati dal corpo si rompono (detriti, polvere,
+  boato) e il bersaglio prosegue nel buco, un po' rallentato. Non si rompono: blocchi più duri di
+  `wallBreakMaxHardness` (ossidiana, bedrock...), blocchi con dati (casse, macchine di altre mod), zone protette
+  (spawn, claim/protezioni che annullano la rottura). Contro un muro che non si rompe il bersaglio si schianta,
+  subisce `wallSlamDamage` e cade. `explosivePunchBreaksWalls: false` disattiva la rottura.
 
 ### Combo M1 (potere: esplosioni)
 
