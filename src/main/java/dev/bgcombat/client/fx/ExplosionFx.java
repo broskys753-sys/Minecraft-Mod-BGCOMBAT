@@ -187,9 +187,9 @@ public final class ExplosionFx {
         for (int side = -1; side <= 1; side += 2) {
             int n = 0;
             for (double k = 1.0; k <= 6.4; k += 0.55 + r.nextDouble() * 0.25, n++) {
-                double off = 1.15 + k * 0.1 + (r.nextDouble() - 0.5) * 0.35;
+                double off = 1.3 + k * 0.14 + (r.nextDouble() - 0.5) * 0.35;
                 Vec3 p = feet.add(dir.scale(k)).add(right.scale(side * off));
-                float size = (float) (0.3 + Math.min(k, 5.0) * 0.09 + r.nextDouble() * 0.2);
+                float size = (float) (0.38 + Math.min(k, 5.0) * 0.08 + r.nextDouble() * 0.2);
                 int delay = (int) Math.round(k * 0.8);
                 rock(level, p, size, delay, r);
                 if (r.nextFloat() < 0.35f) {
