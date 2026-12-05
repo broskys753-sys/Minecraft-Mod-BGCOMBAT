@@ -207,7 +207,10 @@ def sky_grabbed():
         k = min(1.0, t / 2.0)
         osc = math.sin(t * 2 * math.pi * 1.6)
         keys.append((CATCH + t, _hang(168 - 62 * k + 6 * osc, 5 * math.sin(t * 7.3), 18 * osc, 30 * math.sin(t * 9.1)), None))
-    return Clip("sky_grabbed", CATCH + SPIN, keys, delays={}, grounded=False)
+    # still held during the brake and wind of the throw (released at RELEASE): stretched straight out
+    keys.append((CATCH + SPIN + 0.15, _hang(100, 4, 22, 30), None))
+    keys.append((CATCH + SPIN + 0.40, _hang(96, 0, 26, 36), None))
+    return Clip("sky_grabbed", CATCH + SPIN + 0.40, keys, delays={}, grounded=False)
 
 
 SKY = [sky_uppercut, sky_pursuit, sky_grab_spin, sky_throw, sky_launched, sky_grabbed, sky_thrown]

@@ -25,7 +25,7 @@ Va installata sia sul client sia sul server, insieme a Epic Fight e GeckoLib.
 **Actions**, aprila e scarica **bgcombat-jar**.
 
 **In locale:** apri `build.gradle` in IntelliJ IDEA (JDK 17) oppure esegui `./gradlew build`.
-Il jar è `build/libs/bgcombat-0.7.2-test.jar`. Per provare: `./gradlew runClient`.
+Il jar è `build/libs/bgcombat-0.8.0-test.jar`. Per provare: `./gradlew runClient`.
 
 ## Comandi
 
@@ -33,6 +33,7 @@ Il jar è `build/libs/bgcombat-0.7.2-test.jar`. Per provare: `./gradlew runClien
 |---|---|---|
 | M1 | Tasto sinistro (= "Attacco") | tieni premuto per concatenare la combo |
 | Abilità 1 | Z | Pugno Esplosivo |
+| Abilità 2 | X | Presa Esplosiva nel Cielo |
 | Dash | Q | A/D schivata laterale bassa, S capriola indietro, W o nessuno: sprint in avanti di 12 blocchi che segue la visuale (cooldown avanti/indietro 5 s); cooldown in basso al centro |
 | Parata | F (tieni premuto) | avambracci incrociati a X; in modalità combattimento F non scambia più le mani |
 | Salto | Spazio | salto + 4° M1 (in aria) = calcio aereo con atterramento sul posto |
@@ -77,6 +78,30 @@ sinistra delle barre dei dash.
   non si può rompere; stesse regole dei muri (durezza, casse/macchine, protezioni).
   `explosivePunchBlastBreaksBlocks: false` lo disattiva, `explosivePunchBlastDepth` cambia la profondità.
 - Chi si trova sulla traiettoria del corpo in volo viene travolto: 4 danni, spinto e stordito.
+
+### Abilità 2 – Presa Esplosiva nel Cielo (tasto X)
+
+Cooldown 18 s (7 s se il montante va a vuoto). Una sequenza in fasi, ognuna parte solo se la precedente è riuscita:
+
+1. **Montante esplosivo**: carica bassa con il pugno destro all'anca, poi il corpo esplode verso l'alto e il pugno
+   sale dritto: esplosione verso l'alto, colonna di fuoco, anello a terra, terreno crepato. Il bersaglio colpito
+   vola dritto in su di ~15 blocchi (spinta fisica), stordito, con la sua animazione (schiena inarcata, braccia
+   aperte, gambe su).
+2. **Inseguimento**: mentre è in aria il riquadro X lampeggia: premi di nuovo **X**. Una seconda esplosione sotto i
+   piedi (diversa dalla prima: lampo bianco, anelli di pressione, getto di fuoco verso il basso) ti spara verso
+   il bersaglio, con la scia. Se il pugno è andato a vuoto questa fase non esiste.
+3. **Presa**: la mano destra afferra il piede del bersaglio. Il bersaglio resta appeso per il piede: ogni
+   fotogramma il suo piede viene messo esattamente sulla mano animata (letta da Epic Fight), quindi i due
+   modelli restano attaccati per tutta la rotazione.
+4. **Rotazione 3 s**: giri su te stesso con tutto il corpo, sempre più veloce, scendendo piano; il bersaglio
+   viene trascinato in cerchio e si apre sempre di più verso l'esterno, braccia e gamba libera che si agitano.
+   Cerchio di fuoco, scintille, anelli d'aria e polvere che crescono con la velocità.
+5. **Lancio**: frenata, carica, braccio che si estende: il piede viene lasciato e il bersaglio parte nella
+   direzione in cui guardi in quel momento (esplosione, onda d'urto, boato, scia). Contro un muro lo sfonda
+   (stesse regole del Pugno Esplosivo) o ci si schianta; poi cade, resta a terra e si rialza.
+
+Nessun danno da caduta per te e per il bersaglio. Se il bersaglio muore o sparisce, o se vieni colpito, la
+sequenza si interrompe e torni libero. Valori in config: `skyGrab*`.
 
 ### Stun delle M1
 
