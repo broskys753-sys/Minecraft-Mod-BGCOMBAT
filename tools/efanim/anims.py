@@ -6,6 +6,7 @@ then waist, chest, shoulder, upper arm, forearm and fist (DELAYS below), so the 
 placed a little before the active tick and the fist lands on it.
 """
 from author import Pose, J, Clip
+import anims_m1
 from anims_base import GUARD, GUARD_UPPER, GUARD_LOWER
 
 # lag (seconds) of each joint behind the key timing: the body "unwinds" from the ground up
@@ -24,121 +25,6 @@ def G(**over):
 
 
 # =========================================================================== M1 combo
-def m1_1():
-    # Right lead jab: short dip and shoulder cock, hips and chest snap the arm out, quick retract.
-    keys = [
-        (0.00, G(), None),
-        (0.06, G(Root=J(yaw=16, pos=(0, -0.01, -0.06)), Chest=J(pitch=-2, yaw=-10), Torso=J(pitch=-3, yaw=-8),
-                 Arm_R=J(pitch=66, yaw=-24, roll=-14), Hand_R=J(flex=124), Shoulder_R=J(pitch=2, yaw=-4)), "slow"),
-        (0.125, G(Root=J(yaw=27, pos=(0, 0.035, -0.065)), Torso=J(pitch=-5, yaw=4), Chest=J(pitch=-6, yaw=14),
-                  Head=J(pitch=4, yaw=-8), Shoulder_R=J(pitch=8, yaw=10), Shoulder_L=J(pitch=2, yaw=-4),
-                  Arm_R=J(pitch=94, yaw=-3, roll=-3), Hand_R=J(flex=6), Tool_R=J(pitch=2),
-                  Arm_L=J(pitch=64, yaw=22, roll=16), Hand_L=J(flex=136),
-                  Thigh_R=J(pitch=22, yaw=-8, roll=-3), Leg_R=J(flex=26), Thigh_L=J(pitch=-12, yaw=-26, roll=4), Leg_L=J(flex=22)), "slow"),
-        (0.20, G(Root=J(yaw=26, pos=(0, 0.03, -0.06)), Torso=J(pitch=-5, yaw=3), Chest=J(pitch=-6, yaw=12),
-                 Head=J(pitch=4, yaw=-6), Shoulder_R=J(pitch=7, yaw=9),
-                 Arm_R=J(pitch=91, yaw=-5, roll=-4), Hand_R=J(flex=14), Tool_R=J(pitch=0),
-                 Arm_L=J(pitch=63, yaw=21, roll=17), Hand_L=J(flex=135),
-                 Thigh_R=J(pitch=21, yaw=-8, roll=-3), Leg_R=J(flex=25), Thigh_L=J(pitch=-11, yaw=-26, roll=4), Leg_L=J(flex=22)), None),
-        (0.45, G(), None),
-    ]
-    return Clip("m1_1", 0.45, keys, delays=DELAYS)
-
-
-def m1_2():
-    # Left cross: rear hand, the hips turn the other way, back heel pivots, weight onto the front leg.
-    keys = [
-        (0.00, G(), None),
-        (0.05, G(Root=J(yaw=24, pos=(0, 0.0, -0.06)), Torso=J(pitch=-4, yaw=-4), Chest=J(pitch=-3, yaw=2),
-                 Arm_L=J(pitch=54, yaw=20, roll=22), Hand_L=J(flex=136)), "slow"),
-        (0.125, G(Root=J(yaw=-6, pos=(0, 0.05, -0.08)), Torso=J(pitch=-7, yaw=-10, roll=2), Chest=J(pitch=-8, yaw=-20, roll=2),
-                  Head=J(pitch=5, yaw=30), Shoulder_L=J(pitch=9, yaw=-11), Shoulder_R=J(pitch=2, yaw=4),
-                  Arm_L=J(pitch=95, yaw=4, roll=3), Hand_L=J(flex=6), Tool_L=J(pitch=2),
-                  Arm_R=J(pitch=74, yaw=-26, roll=-10), Hand_R=J(flex=136),
-                  Thigh_R=J(pitch=26, yaw=-2, roll=-2), Leg_R=J(flex=30), Thigh_L=J(pitch=-16, yaw=-8, roll=6), Leg_L=J(flex=16)), "slow"),
-        (0.20, G(Root=J(yaw=-4, pos=(0, 0.045, -0.075)), Torso=J(pitch=-7, yaw=-9, roll=2), Chest=J(pitch=-8, yaw=-18, roll=2),
-                 Head=J(pitch=5, yaw=27), Shoulder_L=J(pitch=8, yaw=-10),
-                 Arm_L=J(pitch=92, yaw=6, roll=4), Hand_L=J(flex=14),
-                 Arm_R=J(pitch=74, yaw=-26, roll=-10), Hand_R=J(flex=136),
-                 Thigh_R=J(pitch=25, yaw=-2, roll=-2), Leg_R=J(flex=29), Thigh_L=J(pitch=-15, yaw=-8, roll=6), Leg_L=J(flex=17)), None),
-        (0.45, G(), None),
-    ]
-    return Clip("m1_2", 0.45, keys, delays=DELAYS)
-
-
-def m1_3():
-    # Heavier right hook: bigger load on the back leg, wide elbow, full hip rotation, longer recovery.
-    keys = [
-        (0.00, G(), None),
-        (0.09, G(Root=J(yaw=8, pos=(0, -0.015, -0.09)), Torso=J(pitch=-3, yaw=-14, roll=-3), Chest=J(pitch=-2, yaw=-18, roll=-2),
-                 Head=J(pitch=6, yaw=24), Shoulder_R=J(pitch=2, yaw=-8),
-                 Arm_R=J(pitch=58, yaw=-40, roll=-34), Hand_R=J(flex=96), Arm_L=J(pitch=64, yaw=20, roll=16),
-                 Thigh_R=J(pitch=12, yaw=-4, roll=-4), Leg_R=J(flex=28), Thigh_L=J(pitch=-4, yaw=-22, roll=2), Leg_L=J(flex=34)), "slow"),
-        (0.175, G(Root=J(yaw=34, pos=(0, 0.045, -0.085)), Torso=J(pitch=-6, yaw=12, roll=3), Chest=J(pitch=-7, yaw=24, roll=4),
-                  Head=J(pitch=5, yaw=-22, roll=-3), Shoulder_R=J(pitch=10, yaw=14),
-                  Arm_R=J(pitch=90, yaw=26, roll=-62), Hand_R=J(flex=92), Tool_R=J(pitch=4, yaw=-10),
-                  Arm_L=J(pitch=66, yaw=24, roll=14), Hand_L=J(flex=138),
-                  Thigh_R=J(pitch=28, yaw=-10, roll=-4), Leg_R=J(flex=30), Thigh_L=J(pitch=-14, yaw=-30, roll=6), Leg_L=J(flex=20)), "slow"),
-        (0.27, G(Root=J(yaw=36, pos=(0, 0.04, -0.08)), Torso=J(pitch=-6, yaw=14, roll=3), Chest=J(pitch=-7, yaw=27, roll=4),
-                 Head=J(pitch=5, yaw=-25, roll=-3), Shoulder_R=J(pitch=9, yaw=14),
-                 Arm_R=J(pitch=86, yaw=34, roll=-58), Hand_R=J(flex=96),
-                 Arm_L=J(pitch=66, yaw=24, roll=14), Hand_L=J(flex=138),
-                 Thigh_R=J(pitch=27, yaw=-10, roll=-4), Leg_R=J(flex=29), Thigh_L=J(pitch=-14, yaw=-30, roll=6), Leg_L=J(flex=20)), None),
-        (0.60, G(), None),
-    ]
-    return Clip("m1_3", 0.60, keys, delays=DELAYS)
-
-
-def m1_4():
-    # Finisher: rear-hand power straight with a lunging step. Deep load, explosive hip/chest rotation,
-    # full arm extension, body weight travels forward, then a heavy settle back into guard.
-    keys = [
-        (0.00, G(), None),
-        (0.12, G(Root=J(yaw=40, pitch=4, pos=(0, -0.03, -0.12)), Torso=J(pitch=-2, yaw=-6), Chest=J(pitch=0, yaw=-10),
-                 Head=J(pitch=8, yaw=-20), Shoulder_L=J(pitch=-2, yaw=6),
-                 Arm_L=J(pitch=42, yaw=14, roll=30), Hand_L=J(flex=140), Arm_R=J(pitch=70, yaw=-28, roll=-12), Hand_R=J(flex=120),
-                 Thigh_R=J(pitch=24, yaw=-10, roll=-2), Leg_R=J(flex=40), Thigh_L=J(pitch=-2, yaw=-30, roll=2), Leg_L=J(flex=44)), "slow"),
-        (0.225, G(Root=J(yaw=-16, pitch=-6, pos=(0, 0.16, -0.10)), Torso=J(pitch=-10, yaw=-12, roll=3), Chest=J(pitch=-12, yaw=-24, roll=3),
-                  Head=J(pitch=10, yaw=48), Shoulder_L=J(pitch=12, yaw=-16), Shoulder_R=J(pitch=-2, yaw=6),
-                  Arm_L=J(pitch=98, yaw=6, roll=2), Hand_L=J(flex=2), Tool_L=J(pitch=4),
-                  Arm_R=J(pitch=40, yaw=-30, roll=-26), Hand_R=J(flex=128),
-                  Thigh_R=J(pitch=40, yaw=-2, roll=-2), Leg_R=J(flex=42), Thigh_L=J(pitch=-30, yaw=-6, roll=8), Leg_L=J(flex=10)), "slow"),
-        (0.36, G(Root=J(yaw=-14, pitch=-5, pos=(0, 0.15, -0.11)), Torso=J(pitch=-10, yaw=-11, roll=3), Chest=J(pitch=-11, yaw=-22, roll=3),
-                 Head=J(pitch=10, yaw=45), Shoulder_L=J(pitch=11, yaw=-15),
-                 Arm_L=J(pitch=95, yaw=8, roll=3), Hand_L=J(flex=10),
-                 Arm_R=J(pitch=42, yaw=-30, roll=-26), Hand_R=J(flex=128),
-                 Thigh_R=J(pitch=40, yaw=-2, roll=-2), Leg_R=J(flex=46), Thigh_L=J(pitch=-28, yaw=-6, roll=8), Leg_L=J(flex=14)), None),
-        (0.56, G(Root=J(yaw=6, pos=(0, 0.08, -0.09)), Arm_L=J(pitch=66, yaw=18, roll=18), Hand_L=J(flex=120),
-                 Thigh_R=J(pitch=28, yaw=-6), Leg_R=J(flex=34), Thigh_L=J(pitch=-14, yaw=-18, roll=4), Leg_L=J(flex=26)), None),
-        (0.80, G(), None),
-    ]
-    return Clip("m1_4", 0.80, keys, delays=DELAYS)
-
-
-def m1_4_uppercut():
-    # Finisher with jump held: deep crouch, then the right fist rises from the hip in an arc while the legs
-    # drive the body up onto the toes.
-    keys = [
-        (0.00, G(), None),
-        (0.13, G(Root=J(yaw=8, pitch=8, pos=(0, -0.02, -0.20)), Torso=J(pitch=-10, yaw=-14, roll=-6), Chest=J(pitch=-8, yaw=-14),
-                 Head=J(pitch=-4, yaw=18), Shoulder_R=J(pitch=-6, yaw=-6),
-                 Arm_R=J(pitch=10, yaw=-10, roll=-18), Hand_R=J(flex=100), Arm_L=J(pitch=66, yaw=22, roll=16),
-                 Thigh_R=J(pitch=46, yaw=-6, roll=-4), Leg_R=J(flex=78), Thigh_L=J(pitch=22, yaw=-22, roll=4), Leg_L=J(flex=80)), "slow"),
-        (0.225, G(Root=J(yaw=26, pitch=-10, pos=(0, 0.05, 0.03)), Torso=J(pitch=8, yaw=10, roll=4), Chest=J(pitch=10, yaw=16, roll=3),
-                  Head=J(pitch=-14, yaw=-14), Shoulder_R=J(pitch=14, yaw=8),
-                  Arm_R=J(pitch=150, yaw=8, roll=-6), Hand_R=J(flex=60), Tool_R=J(pitch=-8),
-                  Arm_L=J(pitch=58, yaw=22, roll=24), Hand_L=J(flex=134),
-                  Thigh_R=J(pitch=8, yaw=-6), Leg_R=J(flex=6), Thigh_L=J(pitch=-14, yaw=-22, roll=4), Leg_L=J(flex=8)), "slow"),
-        (0.36, G(Root=J(yaw=26, pitch=-9, pos=(0, 0.05, 0.02)), Torso=J(pitch=7, yaw=10, roll=4), Chest=J(pitch=9, yaw=15, roll=3),
-                 Head=J(pitch=-12, yaw=-13), Shoulder_R=J(pitch=13, yaw=8),
-                 Arm_R=J(pitch=158, yaw=6, roll=-6), Hand_R=J(flex=48),
-                 Arm_L=J(pitch=56, yaw=22, roll=26), Hand_L=J(flex=134),
-                 Thigh_R=J(pitch=9, yaw=-6), Leg_R=J(flex=8), Thigh_L=J(pitch=-12, yaw=-22, roll=4), Leg_L=J(flex=10)), None),
-        (0.80, G(), None),
-    ]
-    return Clip("m1_4_uppercut", 0.80, keys, delays=DELAYS)
-
-
 # =========================================================================== aerial
 def AIR(**over):
     base = GUARD_UPPER().merged(Pose(
@@ -193,26 +79,6 @@ def air_m1_3():
         (0.60, AIR(), None),
     ]
     return Clip("air_m1_3", 0.60, keys, delays=DELAYS, grounded=False)
-
-
-def air_m1_4():
-    # Downslam: both fists rise overhead, the body arches back, then the whole body hammers down.
-    keys = [
-        (0.00, AIR(), None),
-        (0.14, AIR(Root=J(yaw=0, pitch=-14, pos=(0, 0, 0.04)), Torso=J(pitch=10), Chest=J(pitch=12), Head=J(pitch=-14, yaw=0),
-                   Shoulder_R=J(pitch=10), Shoulder_L=J(pitch=10),
-                   Arm_R=J(pitch=168, yaw=-12, roll=-6), Hand_R=J(flex=60), Arm_L=J(pitch=168, yaw=12, roll=6), Hand_L=J(flex=60),
-                   Thigh_R=J(pitch=20), Leg_R=J(flex=80), Thigh_L=J(pitch=10), Leg_L=J(flex=90)), "slow"),
-        (0.225, AIR(Root=J(yaw=0, pitch=24, pos=(0, 0.06, -0.04)), Torso=J(pitch=-18), Chest=J(pitch=-22), Head=J(pitch=18, yaw=0),
-                    Shoulder_R=J(pitch=12), Shoulder_L=J(pitch=12),
-                    Arm_R=J(pitch=62, yaw=-14, roll=-4), Hand_R=J(flex=30), Arm_L=J(pitch=62, yaw=14, roll=4), Hand_L=J(flex=30),
-                    Thigh_R=J(pitch=70), Leg_R=J(flex=110), Thigh_L=J(pitch=58), Leg_L=J(flex=104)), "slow"),
-        (0.40, AIR(Root=J(yaw=0, pitch=22, pos=(0, 0.05, -0.04)), Torso=J(pitch=-16), Chest=J(pitch=-20), Head=J(pitch=16, yaw=0),
-                   Arm_R=J(pitch=56, yaw=-14, roll=-4), Hand_R=J(flex=40), Arm_L=J(pitch=56, yaw=14, roll=4), Hand_L=J(flex=40),
-                   Thigh_R=J(pitch=66), Leg_R=J(flex=106), Thigh_L=J(pitch=54), Leg_L=J(flex=100)), None),
-        (0.80, AIR(), None),
-    ]
-    return Clip("air_m1_4", 0.80, keys, delays=DELAYS, grounded=False)
 
 
 # =========================================================================== dashes (0.30 s dash + settle)
@@ -367,7 +233,7 @@ def combat_stance():
     return Clip("combat_stance", 2.4, keys, loop=True, grounded=False)
 
 
-ALL = [m1_1, m1_2, m1_3, m1_4, m1_4_uppercut, air_m1_1, air_m1_2, air_m1_3, air_m1_4,
+ALL = anims_m1.M1 + [air_m1_1, air_m1_2, air_m1_3,
        dash_forward, dash_back, dash_right, dash_left, block_start, block_hold, block_impact, guard_break,
        hit_react_1, hit_react_2, knockback, knockdown_getup, combat_stance]
 

@@ -36,6 +36,8 @@ import java.util.UUID;
 public final class CombatSystem {
     private static final UUID SLOW_MODIFIER_ID = UUID.fromString("6f3b2a71-4c3e-4f0a-9b8e-2b6c1d9a7e15");
     private static final String SLOW_MODIFIER_NAME = "bgcombat.slow";
+    /** Dev-only hit log for the automated in-game test (JVM property bgcombat.autotest). */
+    private static final boolean DEBUG_HITS = Boolean.getBoolean("bgcombat.autotest");
 
     // ================================================================== events
 
@@ -222,6 +224,14 @@ public final class CombatSystem {
             }
         }
         if (s.type().isIncapacitated() && entity instanceof Mob mob) mob.getNavigation().stop();
+        if (s.is(CombatStateType.KNOCKDOWN) && !(entity instanceof Player)) {
+            // knocked down on the spot: no sliding while lying on the ground
+            Vec3 v = entity.getDeltaMovement();
+            if (v.x != 0.0 || v.z != 0.0) {
+                entity.setDeltaMovement(0.0, Math.min(v.y, 0.0), 0.0);
+                entity.hurtMarked = true;
+            }
+        }
     }
 
     private static void updateMovementPenalty(LivingEntity entity, CombatState s, CombatConfig cfg) {
@@ -245,11 +255,12 @@ public final class CombatSystem {
 
     // ================================================================== hits
 
-    public static void applyHit(LivingEntity attacker, LivingEntity target, AttackDefinition def) {
+    public static void applyHit(LivingEntity attacker, LivingEntity target, AttackDefinition def, float damage) {
         CombatConfig cfg = CombatConfig.get();
         CombatState ts = CombatStates.get(target);
         long now = target.level().getGameTime();
         if (now < ts.invulnerableUntil) return;
+        if (ts.is(CombatStateType.KNOCKDOWN)) return; // downed: cannot be comboed until back on its feet
         Vec3 hitPos = target.position().add(0, target.getBbHeight() * 0.6, 0);
         CombatAction action = def.action();
 
@@ -257,7 +268,7 @@ public final class CombatSystem {
             HitKind kind = BlockSystem.absorb(target, ts, action.isFinisher() ? 2 : 1, now);
             if (cfg.blockChipDamage > 0f) {
                 target.invulnerableTime = 0;
-                target.hurt(ModDamageTypes.punch(attacker), def.damage() * cfg.blockChipDamage);
+                target.hurt(ModDamageTypes.punch(attacker), damage * cfg.blockChipDamage);
             }
             pushAway(attacker, target, 0.12, 0.0);
             NetworkManager.sendHit(attacker, target, kind, hitPos);
@@ -265,7 +276,7 @@ public final class CombatSystem {
         }
 
         target.invulnerableTime = 0; // vanilla i-frames would eat fast combos
-        boolean damaged = target.hurt(ModDamageTypes.punch(attacker), def.damage());
+        boolean damaged = target.hurt(ModDamageTypes.punch(attacker), damage);
         if (!damaged || !target.isAlive()) {
             if (damaged) NetworkManager.sendHit(attacker, target, action.isFinisher() ? HitKind.FINISHER : HitKind.HIT, hitPos);
             return;
@@ -276,27 +287,17 @@ public final class CombatSystem {
         HitKind kind;
         switch (action) {
             case M1_4 -> {
+                // right kick: moderate knockback, a longer stun, no knockdown
                 kind = HitKind.FINISHER;
-                ts.setType(CombatStateType.HITSTUN, 60);
-                ts.knockdownOnLand = true;
-                ts.knockdownArmTicks = 0;
-                ts.hoverTicks = 0;
-                pushAway(attacker, target, cfg.finisherKnockbackHorizontal * kbScale, cfg.finisherKnockbackVertical);
-            }
-            case M1_4_UPPERCUT -> {
-                kind = HitKind.UPPERCUT;
-                ts.setType(CombatStateType.HITSTUN, 22);
+                ts.setType(CombatStateType.HITSTUN, cfg.kickHitstun);
                 ts.knockdownOnLand = false;
                 ts.hoverTicks = 0;
-                pushAway(attacker, target, 0.15 * kbScale, cfg.uppercutVertical * Math.max(0.35, kbScale));
+                pushAway(attacker, target, cfg.kickKnockbackHorizontal * kbScale, cfg.kickKnockbackVertical);
             }
-            case AIR_M1_4 -> {
-                kind = HitKind.DOWNSLAM;
-                ts.setType(CombatStateType.HITSTUN, 60);
-                ts.knockdownOnLand = true;
-                ts.knockdownArmTicks = 0;
-                ts.hoverTicks = 0;
-                pushAway(attacker, target, 0.25 * kbScale, cfg.downslamVertical);
+            case M1_4_AIR_KICK -> {
+                // flying kick: the target goes down WHERE IT IS (no horizontal knockback), lies, then gets up
+                kind = HitKind.KNOCKDOWN;
+                knockDownInPlace(target, ts, cfg);
             }
             default -> {
                 kind = HitKind.HIT;
@@ -314,7 +315,29 @@ public final class CombatSystem {
                 }
             }
         }
+        if (DEBUG_HITS) {
+            dev.bgcombat.BGCombat.LOGGER.info("[autotest] server hit {} on {} kind={} dmg={} tick={} pos={} vel={} state={}",
+                    action, target.getType().toShortString(), kind, damage, CombatStates.get(attacker).stateTicks,
+                    target.position(), target.getDeltaMovement(), ts.type());
+        }
         NetworkManager.sendHit(attacker, target, kind, hitPos);
+    }
+
+    /**
+     * Drops the target on the spot: horizontal motion cancelled, an airborne target is slammed straight down,
+     * then KNOCKDOWN for airKickKnockdownTicks (tickReactions keeps non-players from sliding meanwhile).
+     */
+    private static void knockDownInPlace(LivingEntity target, CombatState ts, CombatConfig cfg) {
+        ts.setType(CombatStateType.KNOCKDOWN, cfg.airKickKnockdownTicks);
+        ts.knockdownOnLand = false;
+        ts.hoverTicks = 0;
+        ts.bufferedM1 = false;
+        ts.blockHeld = false;
+        Vec3 v = target.getDeltaMovement();
+        double y = target.onGround() ? Math.min(v.y, 0.0) : Math.min(v.y, cfg.airKickSlamSpeed);
+        target.setDeltaMovement(0.0, y, 0.0);
+        target.hurtMarked = true;
+        if (target instanceof Mob mob) mob.getNavigation().stop();
     }
 
     private static void pushAway(LivingEntity attacker, LivingEntity target, double horizontal, double vertical) {

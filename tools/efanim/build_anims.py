@@ -43,7 +43,7 @@ def layer_for(name):
         return STANCE
     if name.startswith("block"):
         return BLOCK
-    if name in ("m1_1", "m1_2", "m1_3"):
+    if name in ("m1_1", "m1_2", "m1_3"):  # punches: legs keep walking when moving
         return UPPER_WHEN_MOVING
     return FULL_BODY
 

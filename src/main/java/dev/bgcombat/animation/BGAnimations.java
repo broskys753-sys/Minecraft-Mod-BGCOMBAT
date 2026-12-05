@@ -35,6 +35,7 @@ public final class BGAnimations {
 
     private static void build(AnimationBuilder builder) {
         for (CombatAction action : CombatAction.values()) {
+            if (action.animation == null) continue; // an Epic Fight animation, used by reference
             boolean repeat = action == CombatAction.BLOCK_HOLD || action == CombatAction.COMBAT_STANCE;
             float transition = transitionFor(action);
             AnimationAccessor<StaticAnimation> accessor = builder.nextAccessor("combat/" + action.animation,
@@ -50,12 +51,12 @@ public final class BGAnimations {
     private static float transitionFor(CombatAction action) {
         return switch (action) {
             case M1_1, M1_2, M1_3, AIR_M1_1, AIR_M1_2, AIR_M1_3 -> 0.06f;
-            case M1_4, M1_4_UPPERCUT, AIR_M1_4 -> 0.08f;
+            case M1_4, M1_4_AIR_KICK -> 0.07f;
             case DASH_FORWARD, DASH_BACK, DASH_LEFT, DASH_RIGHT -> 0.05f;
             case BLOCK_START -> 0.08f;
             case BLOCK_HOLD -> 0.05f;
             case BLOCK_IMPACT, HIT_REACT_1, HIT_REACT_2, KNOCKBACK, GUARD_BREAK -> 0.04f;
-            case KNOCKDOWN_GETUP -> 0.08f;
+            case KNOCKDOWN_GETUP, KNOCKDOWN_FALL -> 0.08f;
             case COMBAT_STANCE -> 0.2f;
         };
     }

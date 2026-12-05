@@ -15,6 +15,7 @@ import yesman.epicfight.api.asset.AssetAccessor;
 import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.api.client.animation.ClientAnimator;
 import yesman.epicfight.gameasset.Animations;
+import yesman.epicfight.model.armature.HumanoidArmature;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
@@ -50,20 +51,14 @@ public final class AnimationSystem {
     }
 
     /**
-     * Which animation shows an action. Epic Fight's own animations are used by reference (they live in the
-     * Epic Fight jar, nothing is copied): its fist combo for M1 1-3 and its hit / knockback / landing /
-     * guard-break reactions. The finisher, uppercut, aerial hits, dashes and block are Battlegrounds'.
+     * Which animation shows an action. The M1 combo (right punch, left punch, double punch, kick, flying kick),
+     * aerial hits, dashes and block are Battlegrounds' own Epic Fight animations (combat/*.json). Epic Fight's
+     * own animations are used by reference (they live in the Epic Fight jar, nothing is copied): its knockdown,
+     * and its hit / knockback / landing / guard-break reactions when useEpicFightReactions is on.
      */
     public static AssetAccessor<? extends StaticAnimation> resolve(CombatAction action) {
         CombatConfig cfg = CombatConfig.get();
-        if (cfg.useEpicFightFistAttacks) {
-            switch (action) {
-                case M1_1 -> { return Animations.FIST_AUTO1; }
-                case M1_2 -> { return Animations.FIST_AUTO2; }
-                case M1_3 -> { return Animations.FIST_AUTO3; }
-                default -> { }
-            }
-        }
+        if (action == CombatAction.KNOCKDOWN_FALL) return Animations.BIPED_KNOCKDOWN;
         if (cfg.useEpicFightReactions) {
             switch (action) {
                 case HIT_REACT_1, HIT_REACT_2 -> { return Animations.BIPED_HIT_SHORT; }
@@ -74,6 +69,12 @@ public final class AnimationSystem {
             }
         }
         return BGAnimations.get(action);
+    }
+
+    /** True for entities animated by Epic Fight with the humanoid (biped) armature: players, zombies, skeletons... */
+    public static boolean isBiped(LivingEntity entity) {
+        LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(entity, LivingEntityPatch.class);
+        return patch != null && patch.getArmature() instanceof HumanoidArmature;
     }
 
     public static void playAction(LivingEntity entity, CombatAction action) {

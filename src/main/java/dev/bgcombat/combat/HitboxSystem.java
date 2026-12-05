@@ -59,7 +59,7 @@ public final class HitboxSystem {
         Vec3 forward = new Vec3(-Mth.sin(rad), 0, Mth.cos(rad));
         Vec3 right = new Vec3(-Mth.cos(rad), 0, -Mth.sin(rad));
         double verticalOffset = -Mth.sin(pitch * Mth.DEG_TO_RAD) * d * 0.45;
-        if (def.action() == CombatAction.AIR_M1_4) verticalOffset -= 0.6;
+        if (def.action() == CombatAction.M1_4_AIR_KICK) verticalOffset -= 0.45; // kicks forward and down
         Vec3 chest = attacker.position().add(0, attacker.getBbHeight() * 0.55, 0);
         Vec3 center = chest.add(forward.scale(d * 0.5)).add(0, verticalOffset, 0);
         return new OrientedBox(center, forward, right, d * 0.5, w * 0.5, h * 0.5);

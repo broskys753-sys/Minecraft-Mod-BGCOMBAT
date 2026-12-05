@@ -72,9 +72,13 @@ public final class M1System {
             return;
         }
         int t = s.stateTicks;
-        if (t >= def.activeStart() && t < def.activeEnd()) {
+        AttackDefinition.HitWindow[] hits = def.hits();
+        for (int w = 0; w < hits.length; w++) {
+            AttackDefinition.HitWindow hit = hits[w];
+            if (t < hit.start() || t >= hit.end()) continue;
             for (LivingEntity target : HitboxSystem.findTargets(attacker, def)) {
-                if (s.hitThisAttack.add(target.getId())) CombatSystem.applyHit(attacker, target, def);
+                // once per target PER WINDOW: the two punches of the 3rd M1 each land separately
+                if (s.hitThisAttack.add(target.getId() * 4 + w)) CombatSystem.applyHit(attacker, target, def, hit.damage());
             }
         }
         if (t >= def.totalTicks()) {

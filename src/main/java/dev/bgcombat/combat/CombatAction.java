@@ -9,13 +9,12 @@ public enum CombatAction {
     M1_1("m1_1"),
     M1_2("m1_2"),
     M1_3("m1_3"),
-    M1_4("m1_4"),
-    M1_4_UPPERCUT("m1_4_uppercut"),
-    // aerial M1 chain
+    M1_4("m1_4"),               // right kick
+    // aerial M1 chain (the 4th aerial M1 is the flying kick)
     AIR_M1_1("air_m1_1"),
     AIR_M1_2("air_m1_2"),
     AIR_M1_3("air_m1_3"),
-    AIR_M1_4("air_m1_4"), // downslam
+    M1_4_AIR_KICK("m1_4_air_kick"), // jump + 4th M1: flying kick, knocks the target down where it stands
     // dashes
     DASH_FORWARD("dash_forward"),
     DASH_BACK("dash_back"),
@@ -31,7 +30,9 @@ public enum CombatAction {
     HIT_REACT_2("hit_react_2"),
     KNOCKBACK("knockback"),
     KNOCKDOWN_GETUP("knockdown_getup"),
-    COMBAT_STANCE("combat_stance");
+    COMBAT_STANCE("combat_stance"),
+    /** Epic Fight's own knockdown (fall, lie, get up): no file of ours, see AnimationSystem.resolve. */
+    KNOCKDOWN_FALL(null);
 
     private static final CombatAction[] VALUES = values();
 
@@ -42,7 +43,7 @@ public enum CombatAction {
     }
 
     public boolean isAttack() {
-        return ordinal() <= AIR_M1_4.ordinal();
+        return ordinal() <= M1_4_AIR_KICK.ordinal();
     }
 
     public boolean isDash() {
@@ -50,7 +51,7 @@ public enum CombatAction {
     }
 
     public boolean isFinisher() {
-        return this == M1_4 || this == M1_4_UPPERCUT || this == AIR_M1_4;
+        return this == M1_4 || this == M1_4_AIR_KICK;
     }
 
     /** 0..3 position in the combo for attacks, -1 otherwise. */
@@ -59,7 +60,7 @@ public enum CombatAction {
             case M1_1, AIR_M1_1 -> 0;
             case M1_2, AIR_M1_2 -> 1;
             case M1_3, AIR_M1_3 -> 2;
-            case M1_4, M1_4_UPPERCUT, AIR_M1_4 -> 3;
+            case M1_4, M1_4_AIR_KICK -> 3;
             default -> -1;
         };
     }
@@ -68,21 +69,23 @@ public enum CombatAction {
         return id >= 0 && id < VALUES.length ? VALUES[id] : null;
     }
 
-    /** Picks the attack for a combo index given the context. */
+    /**
+     * Picks the attack for a combo index given the context. The 4th hit is the flying kick when the player is in
+     * the air, or is jumping (jump held on the ground = leaving the ground this tick); otherwise the right kick.
+     */
     public static CombatAction attackFor(int comboIndex, boolean airborne, boolean jumpHeld) {
+        if (comboIndex >= 3) return airborne || jumpHeld ? M1_4_AIR_KICK : M1_4;
         if (airborne) {
             return switch (comboIndex) {
                 case 0 -> AIR_M1_1;
                 case 1 -> AIR_M1_2;
-                case 2 -> AIR_M1_3;
-                default -> AIR_M1_4;
+                default -> AIR_M1_3;
             };
         }
         return switch (comboIndex) {
             case 0 -> M1_1;
             case 1 -> M1_2;
-            case 2 -> M1_3;
-            default -> jumpHeld ? M1_4_UPPERCUT : M1_4;
+            default -> M1_3;
         };
     }
 }

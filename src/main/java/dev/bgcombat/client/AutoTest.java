@@ -108,7 +108,7 @@ public final class AutoTest {
         String[][] views = {{"side", "90"}, {"front34", "135"}};
         CombatAction[] actions = {
                 CombatAction.DASH_FORWARD, CombatAction.DASH_BACK, CombatAction.DASH_RIGHT, CombatAction.DASH_LEFT,
-                CombatAction.M1_1, CombatAction.M1_2, CombatAction.M1_3, CombatAction.M1_4, CombatAction.M1_4_UPPERCUT,
+                CombatAction.M1_1, CombatAction.M1_2, CombatAction.M1_3, CombatAction.M1_4, CombatAction.M1_4_AIR_KICK,
                 CombatAction.BLOCK_START, CombatAction.BLOCK_IMPACT, CombatAction.HIT_REACT_1, CombatAction.KNOCKBACK,
                 CombatAction.GUARD_BREAK};
         for (String[] v : views) {
@@ -198,6 +198,55 @@ public final class AutoTest {
             at(t + 8, () -> hold.setDown(false));
             t += 50;
         }
+        // the full M1 combo on a real target (husk that cannot walk): ground combo, then jump on the 4th hit
+        final Vec3 arena = base.add(16, 0, 0);
+        final Vec3 huskAt = arena.add(0, 0, 2.2);
+        at(t, () -> {
+            mc.player.connection.sendCommand("difficulty normal");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 15", arena.x, arena.y, arena.z));
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
+                    "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,Rotation:[180f,0f],Attributes:[{Name:\"generic.movement_speed\",Base:0.0d},{Name:\"generic.max_health\",Base:200.0d}],Health:200f}",
+                    huskAt.x, huskAt.y, huskAt.z));
+            placeDummy(base.add(0, 0, -30));
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        });
+        t += 40;
+        for (String run : new String[]{"ground", "jump"}) {
+            final String r = run;
+            at(t, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
+                    "tp @e[type=minecraft:husk] %.3f %.3f %.3f 180 0", huskAt.x, huskAt.y, huskAt.z)));
+            at(t + 2, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 15", arena.x, arena.y, arena.z)));
+            t += 30;
+            int[] presses = {0, 9, 18, 32};
+            String[] names = {"m1_1", "m1_2", "m1_3", r.equals("jump") ? "air_kick" : "kick"};
+            for (int i = 0; i < 4; i++) {
+                final int at0 = t + presses[i];
+                final String nm = names[i];
+                final boolean last = i == 3;
+                if (last && r.equals("jump")) at(at0 - 1, () -> mc.options.keyJump.setDown(true));
+                at(at0, () -> {
+                    logHusk(mc, r + " press " + nm);
+                    ClientCombatController.INSTANCE.interceptAttack();
+                });
+                int[] shotsAt = nm.equals("m1_3") ? new int[]{3, 5, 7, 9} : last ? new int[]{3, 6, 9, 14} : new int[]{3, 5};
+                for (int k : shotsAt) {
+                    final int kk = k;
+                    at(at0 + k, () -> shot(mc, "combo_" + r + "_" + nm + "_t" + kk));
+                }
+                if (last && r.equals("jump")) at(at0 + 4, () -> mc.options.keyJump.setDown(false));
+            }
+            for (int k : new int[]{34, 40, 48, 60, 75}) {
+                final int kk = k;
+                at(t + k, () -> logHusk(mc, r + " after t" + kk));
+            }
+            for (int k : new int[]{42, 56, 70}) {
+                final int kk = k;
+                at(t + k, () -> shot(mc, "combo_" + r + "_after_t" + kk));
+            }
+            t += 100;
+        }
+        at(t, () -> mc.player.connection.sendCommand("kill @e[type=minecraft:husk]"));
+        t += 5;
         // real locomotion on the local player: walk, then sprint (camera in front of the player)
         at(t, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 180 10", base.x + 8, base.y, base.z + 20)));
         t += 30;
@@ -246,6 +295,15 @@ public final class AutoTest {
         BGCombat.LOGGER.info("[autotest] {}: active={} state={} pos={} epicfightBattle={}", label,
                 ClientCombatController.INSTANCE.isActive(), ClientCombatController.INSTANCE.type(), mc.player.position(),
                 dev.bgcombat.CombatHooks.isEpicFightBattleMode(mc.player));
+    }
+
+    private void logHusk(Minecraft mc, String label) {
+        for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering()) {
+            if (e.getType() == net.minecraft.world.entity.EntityType.HUSK) {
+                BGCombat.LOGGER.info("[autotest] {}: husk pos={} onGround={} player={} state={}", label, e.position(), e.onGround(),
+                        mc.player.position(), ClientCombatController.INSTANCE.type());
+            }
+        }
     }
 
     private void tickDummyMovement(Minecraft mc) {

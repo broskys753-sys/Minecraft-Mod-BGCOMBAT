@@ -226,7 +226,12 @@ public final class ClientCombatController {
 
         float rad = player.getYRot() * Mth.DEG_TO_RAD;
         Vec3 forward = new Vec3(-Mth.sin(rad), 0, Mth.cos(rad));
-        if (airborne) {
+        if (action == CombatAction.M1_4_AIR_KICK) {
+            // the flying kick happens in the air: jump if the jump key was pressed on the ground this tick,
+            // and hang a little so the kick reads before landing
+            if (player.onGround()) player.jumpFromGround();
+            hoverTicks = Math.max(hoverTicks, cfg.airHoverTicks);
+        } else if (airborne) {
             hoverTicks = Math.max(hoverTicks, cfg.airHoverTicks / 2);
         } else {
             stepVector = forward.scale(cfg.m1StepForward * (action.isFinisher() ? 1.6 : 1.0));

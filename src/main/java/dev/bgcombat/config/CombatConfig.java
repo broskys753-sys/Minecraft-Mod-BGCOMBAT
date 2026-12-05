@@ -22,30 +22,42 @@ public final class CombatConfig {
     private static CombatConfig active = new CombatConfig();
     private static CombatConfig local = active;
 
+    /** Bumped when the default frame data changes with new animations: older files get the new M1 timings. */
+    public int configVersion = 0;
+
     // general
     public boolean requireEmptyHand = true;
     /** Epic Fight's own idle / walk / run (true) or the Battlegrounds ones (false). Client-side visual. */
     public boolean useEpicFightLocomotion = true;
-    /** M1 1-3 use Epic Fight's fist combo animations (true) or the Battlegrounds ones (false). */
-    public boolean useEpicFightFistAttacks = true;
     /** Hit reactions, knockback, landing and guard break use Epic Fight's animations. */
     public boolean useEpicFightReactions = true;
     public boolean combatModeDefaultOn = true;
 
-    // M1
-    public int[] m1Startup = {3, 3, 4, 5};
+    // M1: right punch, left punch, right+left double punch, right kick (index 0..3).
+    // The animations are timed on these defaults: each hit lands on the first tick of its window.
+    public int[] m1Startup = {3, 3, 3, 6};
     public int[] m1Active = {2, 2, 2, 3};
-    public int[] m1Recovery = {4, 4, 6, 8};
-    public float[] m1Damage = {2.0f, 2.0f, 2.5f, 3.0f};
+    public int[] m1Recovery = {5, 5, 6, 9};
+    public float[] m1Damage = {2.0f, 2.0f, 1.5f, 3.5f};
+    /** 3rd M1: tick of the second (left) punch, and its damage. */
+    public int m1DoubleSecondHitTick = 7;
+    public float m1DoubleSecondDamage = 1.5f;
     public int m1Hitstun = 8;
     public int comboResetTicks = 20;
     public int comboEndlagTicks = 12;
     public float m1StepForward = 0.12f;
     public float m1SmallPush = 0.18f;
-    public float finisherKnockbackHorizontal = 1.35f;
-    public float finisherKnockbackVertical = 0.38f;
-    public float uppercutVertical = 0.95f;
-    public float downslamVertical = -1.2f;
+    /** 4th M1 (right kick): moderate knockback. */
+    public float kickKnockbackHorizontal = 0.85f;
+    public float kickKnockbackVertical = 0.28f;
+    public int kickHitstun = 18;
+    /** Jump + 4th M1: flying kick. The target drops where it is hit and stays down (Epic Fight knockdown, 2.3 s). */
+    public int airKickStartup = 5;
+    public int airKickActive = 3;
+    public int airKickRecovery = 8;
+    public float airKickDamage = 3.0f;
+    public int airKickKnockdownTicks = 44;
+    public float airKickSlamSpeed = -1.0f;
     public int knockdownTicks = 16;
     public int airHoverTicks = 10;
     public float hitboxWidth = 1.5f;
@@ -117,8 +129,18 @@ public final class CombatConfig {
         active = cfg;
     }
 
+    private static final int CURRENT_VERSION = 3;
+
     private void sanitize() {
         CombatConfig d = new CombatConfig();
+        if (configVersion < CURRENT_VERSION) {
+            // new M1 animations: their impact frames only match the new default timings
+            m1Startup = d.m1Startup;
+            m1Active = d.m1Active;
+            m1Recovery = d.m1Recovery;
+            m1Damage = d.m1Damage;
+            configVersion = CURRENT_VERSION;
+        }
         if (m1Startup == null || m1Startup.length != 4) m1Startup = d.m1Startup;
         if (m1Active == null || m1Active.length != 4) m1Active = d.m1Active;
         if (m1Recovery == null || m1Recovery.length != 4) m1Recovery = d.m1Recovery;
@@ -128,6 +150,10 @@ public final class CombatConfig {
             m1Active[i] = Math.max(1, m1Active[i]);
             m1Recovery[i] = Math.max(0, m1Recovery[i]);
         }
+        airKickStartup = Math.max(1, airKickStartup);
+        airKickActive = Math.max(1, airKickActive);
+        airKickRecovery = Math.max(0, airKickRecovery);
+        airKickKnockdownTicks = Math.max(1, airKickKnockdownTicks);
         dashDurationTicks = Math.max(1, dashDurationTicks);
         guardMax = Math.max(1, guardMax);
         lagCompensationMaxTicks = Math.max(0, Math.min(10, lagCompensationMaxTicks));

@@ -84,14 +84,14 @@ public final class EffectsManager {
                 };
                 sound(pos, s, 0.9f, 0.95f + r.nextFloat() * 0.15f);
             }
-            case FINISHER, UPPERCUT, DOWNSLAM -> {
+            case FINISHER, KNOCKDOWN -> {
                 burst(ModParticles.IMPACT_SPARK.get(), pos, 18, 0.5, 0.45);
                 burst(ModParticles.IMPACT_PUFF.get(), pos, 4, 0.3, 0.05);
-                float scale = kind == HitKind.DOWNSLAM ? 1.6f : 1.15f;
-                Vec3 at = kind == HitKind.DOWNSLAM && target != null ? target.position().add(0, 0.1, 0) : pos;
+                float scale = kind == HitKind.KNOCKDOWN ? 1.6f : 1.15f;
+                Vec3 at = kind == HitKind.KNOCKDOWN && target != null ? target.position().add(0, 0.1, 0) : pos;
                 spawnVfx(ModEntities.SHOCKWAVE.get(), at, attacker != null ? attacker.getYRot() : 0f, scale);
                 sound(pos, ModSounds.HIT_FINISHER.get(), 1.0f, 0.9f + r.nextFloat() * 0.1f);
-                if (kind == HitKind.DOWNSLAM) sound(pos, ModSounds.LAND_HEAVY.get(), 0.9f, 0.8f);
+                if (kind == HitKind.KNOCKDOWN) sound(pos, ModSounds.LAND_HEAVY.get(), 0.9f, 0.8f);
             }
             case BLOCKED -> {
                 burst(ModParticles.BLOCK_SPARK.get(), pos, 10, 0.3, 0.2);

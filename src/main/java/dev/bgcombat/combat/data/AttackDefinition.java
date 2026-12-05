@@ -6,56 +6,62 @@ import dev.bgcombat.config.CombatConfig;
 /**
  * Frame data of one attack. This is the single place where the timeline of an attack is defined:
  * <pre>
- *   tick 0 ............ startup ......... active ......... recovery ...... end
- *   |--- startup ---|--- active ---|--- recovery ---|
- *                   ^ the animation's impact keyframe is authored on this tick
+ *   tick 0 ... startup ... [hit window 1] ... [hit window 2] ... recovery ... end
  * </pre>
- * The animations in {@code player_animation/} are generated (tools/animgen.py) with the impact pose placed
- * exactly at {@link #startup} with the default config, so the hit lands when the fist visually connects.
+ * Most attacks have one hit window. The 3rd M1 (right + left punch) has two: each window can damage every
+ * target once, independently of the other window. The animations (tools/efanim/anims_m1.py) are authored so
+ * that each fist / foot reaches full extension on the first tick of its window with the default config.
+ *
+ * @param hits        hit windows in order (at least one)
+ * @param totalTicks  length of the whole attack
  */
 public record AttackDefinition(
         CombatAction action,
         int comboIndex,
-        int startup,
-        int active,
-        int recovery,
-        float damage,
+        HitWindow[] hits,
+        int totalTicks,
         float hitboxScale
 ) {
-    /** First tick on which the hitbox is live. */
-    public int activeStart() {
-        return startup;
-    }
+    /** One live hitbox window: ticks [start, end), damage dealt to each target hit in it. */
+    public record HitWindow(int start, int end, float damage) {}
 
-    /** First tick after the hitbox (exclusive end). */
-    public int activeEnd() {
-        return startup + active;
-    }
-
-    /** Total length in ticks. */
-    public int totalTicks() {
-        return startup + active + recovery;
+    /** First tick after the last hit window. */
+    public int lastActiveEnd() {
+        return hits[hits.length - 1].end();
     }
 
     /**
      * Tick from which the next M1 may start (cancel into the next hit).
-     * Hits 1..3 can be chained as soon as the active phase is over plus a short part of the recovery.
+     * Hits 1..3 can be chained as soon as the last hit window is over plus half of the recovery.
      */
     public int chainTick() {
-        if (comboIndex >= 3) return totalTicks();
-        return activeEnd() + Math.max(0, recovery / 2);
+        if (comboIndex >= 3) return totalTicks;
+        return lastActiveEnd() + Math.max(0, (totalTicks - lastActiveEnd()) / 2);
     }
 
     /** Tick from which a dash or a block may cancel the recovery (not for finishers). */
     public int cancelTick() {
-        if (comboIndex >= 3) return totalTicks();
-        return activeEnd();
+        if (comboIndex >= 3) return totalTicks;
+        return lastActiveEnd();
     }
 
     public static AttackDefinition of(CombatAction action) {
         CombatConfig cfg = CombatConfig.get();
         int i = Math.max(0, action.comboIndex());
         float scale = action.isFinisher() ? cfg.finisherHitboxScale : 1f;
-        return new AttackDefinition(action, i, cfg.m1Startup[i], cfg.m1Active[i], cfg.m1Recovery[i], cfg.m1Damage[i], scale);
+        if (action == CombatAction.M1_4_AIR_KICK) {
+            int s = cfg.airKickStartup, a = cfg.airKickActive;
+            return new AttackDefinition(action, 3, new HitWindow[]{new HitWindow(s, s + a, cfg.airKickDamage)},
+                    s + a + cfg.airKickRecovery, scale);
+        }
+        int s = cfg.m1Startup[i], a = cfg.m1Active[i];
+        HitWindow first = new HitWindow(s, s + a, cfg.m1Damage[i]);
+        if (action == CombatAction.M1_3) {
+            // right + left in one input: the second punch has its own window and its own damage
+            int s2 = Math.max(s + a, cfg.m1DoubleSecondHitTick);
+            HitWindow second = new HitWindow(s2, s2 + a, cfg.m1DoubleSecondDamage);
+            return new AttackDefinition(action, i, new HitWindow[]{first, second}, s2 + a + cfg.m1Recovery[i], scale);
+        }
+        return new AttackDefinition(action, i, new HitWindow[]{first}, s + a + cfg.m1Recovery[i], scale);
     }
 }

@@ -4,8 +4,8 @@ package dev.bgcombat.combat;
 public enum HitKind {
     HIT,
     FINISHER,
-    UPPERCUT,
-    DOWNSLAM,
+    /** Flying kick: the target drops where it stands and lies down. */
+    KNOCKDOWN,
     BLOCKED,
     GUARD_BREAK;
 
