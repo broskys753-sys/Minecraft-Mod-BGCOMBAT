@@ -154,6 +154,20 @@ def ring(n=4, size=128):
     definition("blast_ring", n)
 
 
+def dust(n=4, size=64):
+    """Light ground dust of the side dashes (tinted at runtime with the colour of the ground)."""
+    rng = np.random.default_rng(21)
+    dx, dy, r, ang = grid(size)
+    for k in range(n):
+        nz = fbm(size, rng, 5, 3)
+        edge = 0.85 + (nz - 0.5) * 0.9
+        dens = smooth(0.0, 0.55, edge - r) * (0.55 + 0.55 * nz)
+        shade = 0.80 + 0.20 * nz + 0.05 * (-dy)
+        rgb = np.dstack([shade, shade * 0.98, shade * 0.95])
+        save(rgb, dens * 0.85, f"dust_puff_{k}")
+    definition("dust_puff", n)
+
+
 def wind_ring(n=4, size=128):
     """White / pale blue air ring of the dashes."""
     rng = np.random.default_rng(5)
@@ -176,6 +190,7 @@ if __name__ == "__main__":
     ember()
     ring()
     wind_ring()
+    dust()
     # the big variants share the textures (bigger, longer-lived particles: CombatParticle.Style)
     for big, src, n in (("big_flash", "blast_flash", 3), ("big_fire", "blast_fire", 8)):
         with open(os.path.join(DDIR, big + ".json"), "w") as f:

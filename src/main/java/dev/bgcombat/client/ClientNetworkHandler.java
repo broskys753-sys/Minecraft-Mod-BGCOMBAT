@@ -77,7 +77,7 @@ public final class ClientNetworkHandler {
         if (target instanceof Player player) {
             CombatAction reaction = switch (kind) {
                 case HIT -> EffectsManager.nextHitReaction(player);
-                case FINISHER -> CombatAction.KNOCKBACK;
+                case FINISHER -> CombatAction.KNOCKDOWN_FALL; // blown away and falls to the ground
                 case KNOCKDOWN -> CombatAction.KNOCKDOWN_FALL;
                 case BLOCKED -> CombatAction.BLOCK_IMPACT;
                 case GUARD_BREAK -> CombatAction.GUARD_BREAK;

@@ -36,7 +36,8 @@ public final class EffectsManager {
 
     private EffectsManager() {}
 
-    private record Trail(Entity entity, int[] ticksLeft) {}
+    /** Trail behind a dashing entity; dust = ground dust (side dashes) instead of the air streak. */
+    private record Trail(Entity entity, int[] ticksLeft, boolean dust, Vec3 dir) {}
 
     /** A delayed effect; when owner is set, it is dropped if the owner starts something else or is hit. */
     private record Pending(Entity owner, int[] ticksLeft, Runnable run) {}
@@ -158,9 +159,15 @@ public final class EffectsManager {
             };
             sound(pos, ModSounds.DASH.get(), 0.8f, 0.95f + level.random.nextFloat() * 0.1f);
             Vec3 d = dir.vector(entity.getYRot());
+            if (dir == DashDirection.LEFT || dir == DashDirection.RIGHT) {
+                // side dodge: a physical, low dash on the ground - dust and debris, nothing glowing
+                DustFx.start(level, entity, d);
+                TRAILS.add(new Trail(entity, new int[]{dir.duration(CombatConfig.get()) + 2}, true, d));
+                return;
+            }
             float streakYaw = (float) (Mth.atan2(-d.x, d.z) * Mth.RAD_TO_DEG);
             spawnVfx(ModEntities.DASH_STREAK.get(), pos.add(0, entity.getBbHeight() * 0.5, 0), streakYaw, 1f);
-            TRAILS.add(new Trail(entity, new int[]{dir.duration(CombatConfig.get()) + 2}));
+            TRAILS.add(new Trail(entity, new int[]{dir.duration(CombatConfig.get()) + 2}, false, d));
             burst(ModParticles.IMPACT_PUFF.get(), pos.add(0, 0.1, 0), 3, 0.25, 0.02);
             // air ring bursting at the start, facing the direction of the dash
             level.addParticle(ModParticles.WIND_RING.get(), true, pos.x + d.x * 0.3, pos.y + entity.getBbHeight() * 0.5, pos.z + d.z * 0.3,
@@ -269,6 +276,13 @@ public final class EffectsManager {
             Trail t = it.next();
             if (t.entity.isRemoved() || --t.ticksLeft[0] < 0) {
                 it.remove();
+                continue;
+            }
+            if (t.dust) {
+                // the real direction of motion (walls, slopes), falling back to the dash direction
+                Vec3 mv = t.entity.position().subtract(t.entity.xo, t.entity.yo, t.entity.zo);
+                Vec3 dir = mv.horizontalDistanceSqr() > 1e-4 ? new Vec3(mv.x, 0, mv.z).normalize() : t.dir;
+                if (t.entity.onGround()) DustFx.trail(level, t.entity, dir, t.ticksLeft[0]);
                 continue;
             }
             Vec3 p = t.entity.position();

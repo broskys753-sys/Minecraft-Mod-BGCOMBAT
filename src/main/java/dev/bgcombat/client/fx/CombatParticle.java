@@ -24,7 +24,9 @@ public class CombatParticle extends TextureSheetParticle {
         BLAST_FIRE(11, 0.40f, 1.5f, -0.03f, 0.78f, 1f, 1f, 1f, 0.95f, true, 0.12f),
         BIG_FIRE(18, 0.60f, 1.8f, -0.03f, 0.80f, 1f, 1f, 1f, 0.95f, true, 0.08f),
         BLAST_SMOKE(30, 0.42f, 2.6f, -0.012f, 0.90f, 1f, 1f, 1f, 0.75f, false, 0.04f),
-        BLAST_EMBER(16, 0.07f, -0.5f, 0.60f, 0.94f, 1f, 1f, 1f, 1.0f, true, 0f);
+        BLAST_EMBER(16, 0.07f, -0.5f, 0.60f, 0.94f, 1f, 1f, 1f, 1.0f, true, 0f),
+        // ground dust of the dashes: lit by the world (not glowing), tinted with the ground colour by DustFx
+        DUST(26, 0.30f, 2.2f, -0.004f, 0.84f, 1f, 1f, 1f, 0.70f, false, 0.03f);
 
         final int life;
         final float size, grow, gravity, drag, r, g, b, a, spin;
@@ -76,6 +78,8 @@ public class CombatParticle extends TextureSheetParticle {
         float t = (float) this.age / (float) this.lifetime;
         if (style == Style.BLAST_EMBER) {
             this.setAlpha(style.a * (1f - t) * (0.7f + 0.3f * random.nextFloat())); // flicker
+        } else if (style == Style.DUST) {
+            this.setAlpha(style.a * Math.min(1f, t * 8f) * (1f - t) * (1f - t)); // puffs up, then fades slowly
         } else if (style == Style.BLAST_SMOKE) {
             this.setAlpha(style.a * Math.min(1f, t * 6f) * (1f - t)); // fades in behind the fire, then out
         } else {

@@ -229,15 +229,22 @@ public final class CombatSystem {
         }
         if (s.type().isIncapacitated() && entity instanceof Mob mob) mob.getNavigation().stop();
         if (s.is(CombatStateType.KNOCKDOWN) && !(entity instanceof Player)) {
-            // knocked down on the spot: no sliding while lying on the ground (neither from velocity nor from the
-            // root motion of the knockdown animation); players are pinned by their own client
-            Vec3 v = entity.getDeltaMovement();
-            if (v.x != 0.0 || v.z != 0.0) {
-                entity.setDeltaMovement(0.0, Math.min(v.y, 0.0), 0.0);
-                entity.hurtMarked = true;
+            // lying on the ground: no sliding (neither from velocity nor from the root motion of the knockdown
+            // animation). A target blown away (4th M1) is pinned only once it has landed; players are pinned by
+            // their own client
+            if (Double.isNaN(s.knockdownX) && entity.onGround() && s.stateTicks > 2) {
+                s.knockdownX = entity.getX();
+                s.knockdownZ = entity.getZ();
             }
-            if (!Double.isNaN(s.knockdownX) && (entity.getX() != s.knockdownX || entity.getZ() != s.knockdownZ)) {
-                entity.setPos(s.knockdownX, entity.getY(), s.knockdownZ);
+            if (!Double.isNaN(s.knockdownX)) {
+                Vec3 v = entity.getDeltaMovement();
+                if (v.x != 0.0 || v.z != 0.0) {
+                    entity.setDeltaMovement(0.0, Math.min(v.y, 0.0), 0.0);
+                    entity.hurtMarked = true;
+                }
+                if (entity.getX() != s.knockdownX || entity.getZ() != s.knockdownZ) {
+                    entity.setPos(s.knockdownX, entity.getY(), s.knockdownZ);
+                }
             }
         } else if (!Double.isNaN(s.knockdownX)) {
             s.knockdownX = Double.NaN;
@@ -299,11 +306,17 @@ public final class CombatSystem {
         switch (action) {
             case M1_4 -> {
                 // charged straight: the explosion blows the target away (visual only on the client, no blocks broken)
+                // ...and falls: knocked down while flying, it lies where it lands (pinned from the landing on)
                 kind = HitKind.FINISHER;
-                ts.setType(CombatStateType.HITSTUN, cfg.blastHitstun);
+                ts.setType(CombatStateType.KNOCKDOWN, cfg.blastKnockdownTicks);
+                ts.knockdownX = Double.NaN;
+                ts.knockdownZ = Double.NaN;
                 ts.knockdownOnLand = false;
                 ts.hoverTicks = 0;
+                ts.bufferedM1 = false;
+                ts.blockHeld = false;
                 pushAway(attacker, target, cfg.blastKnockbackHorizontal * kbScale, cfg.blastKnockbackVertical);
+                playKnockdown(target);
             }
             case M1_4_AIR_KICK -> {
                 // flying kick: the target goes down WHERE IT IS (no horizontal knockback), lies, then gets up
@@ -351,13 +364,18 @@ public final class CombatSystem {
         target.setDeltaMovement(0.0, y, 0.0);
         target.hurtMarked = true;
         if (target instanceof Mob mob) mob.getNavigation().stop();
-        if (!(target instanceof Player)) {
-            // humanoid mobs are animated by Epic Fight's server: play its knockdown there so it is synced to every
-            // client and not replaced by Epic Fight's own hit reaction (players get it client-side, see onHit)
-            LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
-            if (patch != null && patch.getArmature() instanceof HumanoidArmature) {
-                patch.playAnimationSynchronized(Animations.BIPED_KNOCKDOWN, 0.0F);
-            }
+        playKnockdown(target);
+    }
+
+    /**
+     * Humanoid mobs are animated by Epic Fight's server: play its knockdown there so it is synced to every client
+     * and not replaced by Epic Fight's own hit reaction (players get it client-side, see ClientNetworkHandler).
+     */
+    private static void playKnockdown(LivingEntity target) {
+        if (target instanceof Player) return;
+        LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
+        if (patch != null && patch.getArmature() instanceof HumanoidArmature) {
+            patch.playAnimationSynchronized(Animations.BIPED_KNOCKDOWN, 0.0F);
         }
     }
 

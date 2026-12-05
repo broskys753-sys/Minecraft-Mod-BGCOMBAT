@@ -291,6 +291,8 @@ public final class ClientCombatController {
 
     private void applyMovement(LocalPlayer player, CombatConfig cfg) {
         if (type == CombatStateType.KNOCKDOWN) {
+            // blown away (4th M1): fly first, the pin starts where we land
+            if (knockdownPin == null && (!player.onGround() || stateTicks <= 2)) return;
             if (knockdownPin == null) knockdownPin = player.position();
             if (player.getX() != knockdownPin.x || player.getZ() != knockdownPin.z) {
                 player.setPos(knockdownPin.x, player.getY(), knockdownPin.z);

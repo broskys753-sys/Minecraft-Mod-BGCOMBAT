@@ -52,6 +52,8 @@ public final class CombatConfig {
     public float blastKnockbackHorizontal = 1.3f;
     public float blastKnockbackVertical = 0.45f;
     public int blastHitstun = 20;
+    /** ...and it falls to the ground where it lands, lies there and gets up (Epic Fight knockdown, 2.3 s). */
+    public int blastKnockdownTicks = 46;
     /** Jump + 4th M1: front flip heel drop. The target drops where it is hit and stays down (Epic Fight knockdown, 2.3 s). */
     public int airKickStartup = 8;
     public int airKickActive = 3;
@@ -71,8 +73,8 @@ public final class CombatConfig {
     /** Movement time of the side and back dashes. */
     public int dashDurationTicks = 6;
     /** Forward dash: a long sprint of this many blocks over this many ticks, steered by the camera while it lasts. */
-    public float dashForwardDistance = 8.0f;
-    public int dashForwardDurationTicks = 16;
+    public float dashForwardDistance = 12.0f;
+    public int dashForwardDurationTicks = 14;
     public float dashSpeedForward = 1.10f; // unused since v0.4.2 (see dashForwardDistance)
     public float dashSpeedBack = 0.85f;
     public float dashSpeedSide = 0.95f;
@@ -134,7 +136,7 @@ public final class CombatConfig {
         active = cfg;
     }
 
-    private static final int CURRENT_VERSION = 5;
+    private static final int CURRENT_VERSION = 6;
 
     private void sanitize() {
         CombatConfig d = new CombatConfig();
@@ -149,6 +151,10 @@ public final class CombatConfig {
             airKickStartup = d.airKickStartup;
             airKickActive = d.airKickActive;
             airKickRecovery = d.airKickRecovery;
+            if (configVersion < 6) {
+                dashForwardDistance = d.dashForwardDistance;
+                dashForwardDurationTicks = d.dashForwardDurationTicks;
+            }
             if (configVersion < 5) {
                 dashCooldownForward = d.dashCooldownForward;
                 dashCooldownBack = d.dashCooldownBack;
