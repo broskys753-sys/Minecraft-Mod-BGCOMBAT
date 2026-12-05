@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "3";
+    private static final String VERSION = "4";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGCombat.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -68,7 +68,9 @@ public final class NetworkManager {
         static AbilityMsg decode(FriendlyByteBuf b) { return new AbilityMsg(b.readVarInt(), b.readByte()); }
         static void handle(AbilityMsg m, Supplier<NetworkEvent.Context> ctx) {
             ServerPlayer p = ctx.get().getSender();
-            if (p != null && m.ability == 1) dev.bgcombat.combat.AbilitySystem.requestExplosivePunch(p, m.seq);
+            if (p == null) return;
+            if (m.ability == 1) dev.bgcombat.combat.AbilitySystem.requestExplosivePunch(p, m.seq);
+            else if (m.ability == 2) DashSystem.requestPunch(p, m.seq); // forward dash into a target
         }
     }
 
@@ -121,12 +123,15 @@ public final class NetworkManager {
         }
     }
 
-    public record HitMsg(int attackerId, int targetId, int kind, double x, double y, double z) {
+    /** reaction: the CombatAction the target plays (stun animations), -1 = by kind. */
+    public record HitMsg(int attackerId, int targetId, int kind, double x, double y, double z, int reaction) {
         static void encode(HitMsg m, FriendlyByteBuf b) {
             b.writeVarInt(m.attackerId); b.writeVarInt(m.targetId); b.writeByte(m.kind);
-            b.writeDouble(m.x); b.writeDouble(m.y); b.writeDouble(m.z);
+            b.writeDouble(m.x); b.writeDouble(m.y); b.writeDouble(m.z); b.writeVarInt(m.reaction + 1);
         }
-        static HitMsg decode(FriendlyByteBuf b) { return new HitMsg(b.readVarInt(), b.readVarInt(), b.readByte(), b.readDouble(), b.readDouble(), b.readDouble()); }
+        static HitMsg decode(FriendlyByteBuf b) {
+            return new HitMsg(b.readVarInt(), b.readVarInt(), b.readByte(), b.readDouble(), b.readDouble(), b.readDouble(), b.readVarInt() - 1);
+        }
         static void handle(HitMsg m, Supplier<NetworkEvent.Context> ctx) {
             DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgcombat.client.ClientNetworkHandler.onHit(m));
         }
@@ -192,7 +197,12 @@ public final class NetworkManager {
     }
 
     public static void sendHit(LivingEntity attacker, LivingEntity target, HitKind kind, Vec3 pos) {
-        HitMsg msg = new HitMsg(attacker == null ? -1 : attacker.getId(), target.getId(), kind.ordinal(), pos.x, pos.y, pos.z);
+        sendHit(attacker, target, kind, pos, null);
+    }
+
+    public static void sendHit(LivingEntity attacker, LivingEntity target, HitKind kind, Vec3 pos, CombatAction reaction) {
+        HitMsg msg = new HitMsg(attacker == null ? -1 : attacker.getId(), target.getId(), kind.ordinal(), pos.x, pos.y, pos.z,
+                reaction == null ? -1 : reaction.ordinal());
         CHANNEL.send(audience(target), msg);
         // an attacker player that does not track the target (rare: far hitbox) still needs the feedback
         if (attacker instanceof ServerPlayer ap && ap != target) CHANNEL.send(PacketDistributor.PLAYER.with(() -> ap), msg);

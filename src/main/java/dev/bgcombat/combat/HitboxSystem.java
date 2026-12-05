@@ -82,7 +82,7 @@ public final class HitboxSystem {
         return result;
     }
 
-    private static boolean isValidTarget(LivingEntity attacker, LivingEntity t) {
+    public static boolean isValidTarget(LivingEntity attacker, LivingEntity t) {
         if (!t.isAlive() || t.isSpectator() || !t.isAttackable()) return false;
         if (t instanceof ArmorStand stand && stand.isMarker()) return false;
         if (t.hasPassenger(attacker) || attacker.hasPassenger(t)) return false;

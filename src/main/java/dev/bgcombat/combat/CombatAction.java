@@ -36,7 +36,20 @@ public enum CombatAction {
     /** Ability 1: the Explosive Punch (mega right punch). */
     ABILITY_EXPLOSIVE_PUNCH("ability_explosive_punch"),
     /** Target of the Explosive Punch: hit reaction + flying backwards (the fall is KNOCKDOWN_FALL on landing). */
-    BLAST_FLYING("blast_flying");
+    BLAST_FLYING("blast_flying"),
+    // v0.7: stun reactions of the M1 hits (played on the target), the dash punch and its long stun
+    /** Hook on the left side of the face (attacker's right hook): the head whips to the right. */
+    STUN_HEAD_R("stun_head_r"),
+    /** Hook on the right side of the face (attacker's left hook): the head whips to the left. */
+    STUN_HEAD_L("stun_head_l"),
+    /** Kick in the right ribs: the body crumples over the side. */
+    STUN_BODY("stun_body"),
+    /** Punch in the stomach: the body folds forward. */
+    STUN_GUT("stun_gut"),
+    /** Long dizzy stun (dash punch). */
+    STUN_DAZED("stun_dazed"),
+    /** Forward dash into a target: a quick explosive right straight that stuns. */
+    DASH_PUNCH("dash_punch");
 
     private static final CombatAction[] VALUES = values();
 
@@ -47,11 +60,26 @@ public enum CombatAction {
     }
 
     public boolean isAttack() {
-        return ordinal() <= M1_4_AIR_KICK.ordinal() || this == ABILITY_EXPLOSIVE_PUNCH;
+        return ordinal() <= M1_4_AIR_KICK.ordinal() || this == ABILITY_EXPLOSIVE_PUNCH || this == DASH_PUNCH;
     }
 
     public boolean isAbility() {
         return this == ABILITY_EXPLOSIVE_PUNCH;
+    }
+
+    public boolean isStun() {
+        return this == STUN_HEAD_R || this == STUN_HEAD_L || this == STUN_BODY || this == STUN_GUT || this == STUN_DAZED;
+    }
+
+    /** The stun animation the target of this attack plays (a normal hit). */
+    public CombatAction stunReaction() {
+        return switch (this) {
+            case M1_1, AIR_M1_1 -> STUN_HEAD_R; // right hook
+            case M1_2, AIR_M1_2 -> STUN_HEAD_L; // left hook
+            case M1_3 -> STUN_BODY;             // left roundhouse kick in the ribs
+            case DASH_PUNCH -> STUN_DAZED;
+            default -> STUN_GUT;
+        };
     }
 
     public boolean isDash() {

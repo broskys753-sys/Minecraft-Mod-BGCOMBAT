@@ -72,11 +72,13 @@ public final class ClientNetworkHandler {
         Entity target = mc.level.getEntity(m.targetId());
         HitKind kind = HitKind.byId(m.kind());
         EffectsManager.onHit(attacker, target, kind, new Vec3(m.x(), m.y(), m.z()));
+        if (target != null && m.reaction() == CombatAction.STUN_DAZED.ordinal()) EffectsManager.dazed(target, CombatConfig.get().dashPunchStunTicks);
         // Reaction animations are ours for players; Epic Fight plays its own hit animations on mobs (and the
         // flying-kick knockdown of humanoid mobs is played by the server through Epic Fight, see CombatSystem).
         if (target instanceof Player player) {
             CombatAction reaction = switch (kind) {
-                case HIT -> EffectsManager.nextHitReaction(player);
+                case HIT -> m.reaction() >= 0 && CombatAction.byId(m.reaction()) != null
+                        ? CombatAction.byId(m.reaction()) : EffectsManager.nextHitReaction(player);
                 case FINISHER -> CombatAction.KNOCKBACK; // blown away; the fall is sent by the server on landing
                 case KNOCKDOWN -> CombatAction.KNOCKDOWN_FALL;
                 case BLOCKED -> CombatAction.BLOCK_IMPACT;

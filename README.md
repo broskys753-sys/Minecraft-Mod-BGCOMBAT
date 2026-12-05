@@ -54,12 +54,14 @@ l'impatto in `tools/efanim/anims_m1.py` e rigenera.
 ### Abilità 1 – Pugno Esplosivo (tasto Z)
 
 Mega pugno destro con animazione dedicata: preparazione, carica (il pugno trema e si carica di fuoco), colpo con
-tutto il corpo, braccio teso, recupero. Cooldown 12 s (`explosivePunchCooldownTicks`), quadrato arancione a
+tutto il corpo, braccio teso, recupero. Danno 10, cooldown 10 s (`explosivePunchCooldownTicks`), quadrato arancione a
 sinistra delle barre dei dash.
 
-- All'impatto: esplosione enorme che avanza per 4-5 blocchi, onde d'urto, e il terreno davanti al giocatore si
+- All'impatto: esplosione enorme che avanza per 6 blocchi, anello di fuoco a terra, onde d'urto, e il terreno davanti al giocatore si
   spacca in una striscia larga 3 e lunga 5 (effetto di Epic Fight, solo visivo).
-- Il bersaglio colpito viene scaraventato per ~10 blocchi nella direzione del pugno (spinta fisica, non
+- L'esplosione colpisce anche chi sta intorno al pugno (raggio 3,5 blocchi davanti al giocatore): 4 danni,
+  spinto via e stordito (`explosivePunchSplash*`).
+- Il bersaglio colpito viene scaraventato per ~14 blocchi nella direzione del pugno (spinta fisica, non
   teletrasporto), stordito per tutto il volo (niente attacchi, abilità, dash o parata), cade a terra
   all'atterraggio, resta giù e si rialza (`explosivePunch*`).
 - Muri: se durante il volo il corpo incontra blocchi, quelli toccati dal corpo si rompono (detriti, polvere,
@@ -67,6 +69,21 @@ sinistra delle barre dei dash.
   `wallBreakMaxHardness` (ossidiana, bedrock...), blocchi con dati (casse, macchine di altre mod), zone protette
   (spawn, claim/protezioni che annullano la rottura). Contro un muro che non si rompe il bersaglio si schianta,
   subisce `wallSlamDamage` e cade. `explosivePunchBreaksWalls: false` disattiva la rottura.
+- Chi si trova sulla traiettoria del corpo in volo viene travolto: 4 danni, spinto e stordito.
+
+### Stun delle M1
+
+Ogni M1 che va a segno stordisce il bersaglio per 0,8 s (`m1Hitstun`) con un'animazione propria del colpo:
+gancio destro → testa che gira di scatto a destra; gancio sinistro → a sinistra; calcio circolare → il corpo si
+piega sul fianco; colpi in aria → si piega in avanti. Valgono per i giocatori e per i mob umanoidi (zombie, husk,
+scheletri...).
+
+### Dash in avanti + pugno
+
+Se durante il dash in avanti arrivi addosso a un bersaglio, il dash si ferma lì e diventa un pugno esplosivo
+veloce (3 danni) che lo stordisce per 1,5 s (`dashPunchStunTicks`), barcollando con le scintille che girano
+sopra la testa: c'è tutto il tempo per partire con la combo di M1. Solo per il dash in avanti;
+`dashPunchEnabled: false` lo disattiva.
 
 ### Combo M1 (potere: esplosioni)
 

@@ -587,6 +587,115 @@ ABILITIES = [ability_explosive_punch, blast_flying]
 IMPACTS["ability_explosive_punch"] = [(0.50, "Tool_R")]
 
 
+# =========================================================================== v0.7: dash punch + stun reactions
+def dash_punch():
+    """Forward dash into a target: out of the sprint lean the right fist is drawn back for an instant, then a
+    lunging right straight with the whole body behind it (impact tick 3 = 0.15 s, a small explosion), the arm
+    stays out, then the body straightens up."""
+    lean = G(Root=J(pitch=-26, pos=(0, -0.02, -0.12)), Torso=J(pitch=-8), Chest=J(pitch=-6), Head=J(pitch=30),
+             Arm_R=J(pitch=-50, roll=-16), Hand_R=J(flex=60), Arm_L=J(pitch=-40, roll=16), Hand_L=J(flex=40),
+             Thigh_R=J(pitch=40, roll=-4), Leg_R=J(flex=70), Thigh_L=J(pitch=0, roll=4), Leg_L=J(flex=40))
+    load = CHARGE(0.8).merged(Pose(Root=J(yaw=-22, pitch=-16, roll=-3, pos=(0.02, 0.0, -0.13)), Head=_look(-22, -6, -8, -24),
+                                   Arm_R=J(pitch=-30, yaw=-6, roll=-24), Hand_R=J(flex=118)))
+    punch = LUNGE(1.05).merged(Pose(Shoulder_R=J(pitch=12, yaw=24), Arm_R=J(pitch=93, yaw=-80, roll=-4), Hand_R=J(flex=0)))
+    hold = LUNGE(1.0).merged(Pose(Shoulder_R=J(pitch=11, yaw=22), Arm_R=J(pitch=91, yaw=-76, roll=-4), Hand_R=J(flex=6)))
+    keys = [(0.00, lean, None), (0.07, load, "snap"), (0.13, punch, "snap"), (0.32, hold, None),
+            (0.52, G(Root=J(yaw=12, pitch=-5, pos=(0.0, 0.10, -0.07)), Arm_R=J(pitch=40, yaw=-20, roll=-12), Hand_R=J(flex=40)), None),
+            (0.75, G(), None)]
+    return Clip("dash_punch", 0.75, keys, delays=DELAYS)
+
+
+ABILITIES.append(dash_punch)
+IMPACTS["dash_punch"] = [(0.15, "Tool_R")]
+
+
+def _stun_head(name):
+    """Stunned by a hook on the LEFT side of the face (authored for the attacker's right hook, mirrored for the
+    left one): the head whips round to the right and up, the torso follows, the body staggers back onto the right
+    foot with loose arms; it wobbles, dazed, then finds its balance (0.8 s, the M1 hitstun)."""
+    snap = G(Root=J(yaw=-16, pitch=8, roll=10, pos=(0.0, -0.06, -0.07)), Torso=J(pitch=6, yaw=-8, roll=5), Chest=J(pitch=8, yaw=-12, roll=5),
+             Head=J(pitch=-14, yaw=-42, roll=22),
+             Arm_R=J(pitch=18, yaw=-6, roll=-44), Hand_R=J(flex=40), Arm_L=J(pitch=46, yaw=26, roll=34), Hand_L=J(flex=60),
+             Thigh_R=J(pitch=-16, yaw=10, roll=-10), Leg_R=J(flex=34), Thigh_L=J(pitch=22, yaw=-6, roll=8), Leg_L=J(flex=40))
+    reel = snap.merged(Pose(Root=J(yaw=-10, pitch=5, roll=6, pos=(0.0, -0.08, -0.08)), Head=J(pitch=-4, yaw=-28, roll=14),
+                            Chest=J(pitch=6, yaw=-8, roll=3), Arm_R=J(pitch=10, roll=-30), Arm_L=J(pitch=30, yaw=14, roll=22)))
+    wobble = G(Root=J(yaw=-4, pitch=2, roll=-4, pos=(0.0, -0.07, -0.07)), Torso=J(pitch=2, roll=-2), Chest=J(pitch=3, roll=-3),
+               Head=J(pitch=10, yaw=-10, roll=-12),
+               Arm_R=J(pitch=8, roll=-14), Hand_R=J(flex=30), Arm_L=J(pitch=10, roll=16), Hand_L=J(flex=30),
+               Thigh_R=J(pitch=2, yaw=8, roll=-8), Leg_R=J(flex=28), Thigh_L=J(pitch=12, yaw=-6, roll=8), Leg_L=J(flex=30))
+    keys = [(0.00, G(), None), (0.06, snap, "snap"), (0.20, reel, None), (0.42, wobble, None),
+            (0.60, wobble.merged(Pose(Root=J(yaw=-2, roll=2, pos=(0.0, -0.05, -0.05)), Head=J(pitch=8, yaw=-4, roll=6))), None),
+            (0.80, G(), None)]
+    return Clip(name, 0.80, keys, delays=SOFT_DELAYS)
+
+
+def stun_head_r():
+    return _stun_head("stun_head_r")
+
+
+def stun_head_l():
+    c = _stun_head("stun_head_l")
+    c.keys = [(t, p.mirrored(), e) for t, p, e in c.keys]
+    return c
+
+
+def stun_body():
+    """Kicked in the right ribs (roundhouse): the body crumples sideways over the right side, the right arm clutches
+    the ribs, the hips are shoved to the left and the right knee buckles; it straightens up slowly."""
+    crumple = G(Root=J(yaw=-8, pitch=-6, roll=-10, pos=(0.06, -0.12, -0.10)), Torso=J(pitch=-10, yaw=-4, roll=14), Chest=J(pitch=-10, yaw=-6, roll=14),
+                Head=J(pitch=22, yaw=-14, roll=12),
+                Arm_R=J(pitch=34, yaw=34, roll=34), Hand_R=J(flex=116), Arm_L=J(pitch=24, yaw=-8, roll=54), Hand_L=J(flex=40),
+                Thigh_R=J(pitch=34, yaw=10, roll=-4), Leg_R=J(flex=64), Thigh_L=J(pitch=6, yaw=-14, roll=14), Leg_L=J(flex=22))
+    hold = crumple.merged(Pose(Root=J(yaw=-6, pitch=-8, roll=-8, pos=(0.05, -0.14, -0.12)), Torso=J(pitch=-12, roll=12), Chest=J(pitch=-12, roll=12),
+                               Head=J(pitch=26, yaw=-10, roll=8)))
+    rise = G(Root=J(yaw=-3, pitch=-4, roll=-3, pos=(0.02, -0.06, -0.07)), Torso=J(pitch=-6, roll=5), Chest=J(pitch=-5, roll=5),
+             Head=J(pitch=14, yaw=-6), Arm_R=J(pitch=24, yaw=20, roll=16), Hand_R=J(flex=90), Thigh_R=J(pitch=16, roll=-6), Leg_R=J(flex=30))
+    keys = [(0.00, G(), None), (0.07, crumple, "snap"), (0.30, hold, None), (0.58, rise, None), (0.85, G(), None)]
+    return Clip("stun_body", 0.85, keys, delays=SOFT_DELAYS)
+
+
+def stun_gut():
+    """Punched in the stomach: the body folds forward round the fist, both arms pulled in to the belly, knees bent;
+    it stays bent over for a moment, then straightens."""
+    fold = G(Root=J(pitch=-22, pos=(0.0, -0.10, -0.14)), Torso=J(pitch=-16), Chest=J(pitch=-14), Head=J(pitch=28),
+             Shoulder_R=J(pitch=6), Shoulder_L=J(pitch=6),
+             Arm_R=J(pitch=40, yaw=26, roll=26), Hand_R=J(flex=112), Arm_L=J(pitch=40, yaw=-26, roll=-26), Hand_L=J(flex=112),
+             Thigh_R=J(pitch=30, yaw=6, roll=-6), Leg_R=J(flex=52), Thigh_L=J(pitch=26, yaw=-6, roll=6), Leg_L=J(flex=48))
+    hold = fold.merged(Pose(Root=J(pitch=-26, pos=(0.0, -0.12, -0.16)), Torso=J(pitch=-18), Head=J(pitch=30)))
+    keys = [(0.00, G(), None), (0.06, fold, "snap"), (0.32, hold, None),
+            (0.58, G(Root=J(pitch=-8, pos=(0, -0.05, -0.08)), Torso=J(pitch=-8), Arm_R=J(pitch=24, yaw=14, roll=10), Hand_R=J(flex=70),
+                     Arm_L=J(pitch=24, yaw=-14, roll=-10), Hand_L=J(flex=70)), None),
+            (0.80, G(), None)]
+    return Clip("stun_gut", 0.80, keys, delays=SOFT_DELAYS)
+
+
+def stun_dazed():
+    """Long stun of the dash punch (1.5 s): the head snaps back from the punch, the body staggers back two steps,
+    then it sways dizzily on soft knees, arms dangling, the head lolling in circles; at the end it shakes it off."""
+    snap = G(Root=J(pitch=14, pos=(0.0, -0.06, -0.06)), Torso=J(pitch=8), Chest=J(pitch=10), Head=J(pitch=-26, roll=6),
+             Arm_R=J(pitch=30, yaw=-14, roll=-40), Hand_R=J(flex=40), Arm_L=J(pitch=34, yaw=14, roll=40), Hand_L=J(flex=40),
+             Thigh_R=J(pitch=-18, roll=-6), Leg_R=J(flex=30), Thigh_L=J(pitch=24, roll=6), Leg_L=J(flex=42))
+    step = snap.merged(Pose(Root=J(pitch=8, roll=-4, pos=(0.0, -0.08, -0.08)), Head=J(pitch=-12, roll=-4),
+                            Thigh_R=J(pitch=20, roll=-6), Leg_R=J(flex=44), Thigh_L=J(pitch=-14, roll=6), Leg_L=J(flex=26)))
+
+    def SWAY(side, k=1.0):
+        return G(Root=J(yaw=4 * side, pitch=2, roll=7 * side * k, pos=(0.0, -0.10, -0.10)),
+                 Torso=J(pitch=4, roll=-3 * side), Chest=J(pitch=6, roll=-4 * side),
+                 Head=J(pitch=16, yaw=10 * side, roll=-16 * side * k),
+                 Arm_R=J(pitch=6 - 4 * side, roll=-10 + 6 * side), Hand_R=J(flex=24),
+                 Arm_L=J(pitch=6 + 4 * side, roll=10 + 6 * side), Hand_L=J(flex=24),
+                 Thigh_R=J(pitch=10, yaw=10, roll=-8 + 4 * side), Leg_R=J(flex=36),
+                 Thigh_L=J(pitch=10, yaw=-10, roll=8 + 4 * side), Leg_L=J(flex=36))
+    shake = G(Root=J(pitch=-2, pos=(0.0, -0.04, -0.05)), Head=J(pitch=6, yaw=20), Arm_R=J(pitch=10, roll=-12), Arm_L=J(pitch=10, roll=12))
+    keys = [(0.00, G(), None), (0.06, snap, "snap"), (0.22, step, None), (0.42, SWAY(1)), (0.66, SWAY(-1)), (0.90, SWAY(1, 0.8)),
+            (1.12, SWAY(-1, 0.7)), (1.28, shake, None), (1.36, shake.merged(Pose(Head=J(pitch=6, yaw=-20))), None), (1.55, G(), None)]
+    keys = [k if len(k) == 3 else (k[0], k[1], None) for k in keys]
+    return Clip("stun_dazed", 1.55, keys, delays=SOFT_DELAYS)
+
+
+STUNS = [stun_head_r, stun_head_l, stun_body, stun_gut, stun_dazed]
+
+
 def fx_points(rig):
     """Striking point (right, forward, up) in rig units at each impact, for the Java FX table."""
     import numpy as np

@@ -24,17 +24,17 @@ public final class CombatConfig {
 
     // ---------------------------------------------------------------- ability 1: Explosive Punch
     /** Cooldown of the Explosive Punch (ticks, 20 = 1 s). */
-    public int explosivePunchCooldownTicks = 240;
+    public int explosivePunchCooldownTicks = 200;
     /** Frame data: the fist lands on tick 10 of the animation (0.5 s). */
     public int explosivePunchStartup = 10;
     public int explosivePunchActive = 3;
     public int explosivePunchRecovery = 14;
-    public float explosivePunchDamage = 7.0f;
-    public float explosivePunchHitboxScale = 1.4f;
+    public float explosivePunchDamage = 10.0f;
+    public float explosivePunchHitboxScale = 1.7f;
     /** Launch: about this many blocks forward, at this speed (blocks per tick), with this initial lift. */
-    public float explosivePunchLaunchDistance = 10.0f;
-    public float explosivePunchLaunchSpeed = 1.0f;
-    public float explosivePunchLaunchLift = 0.32f;
+    public float explosivePunchLaunchDistance = 14.0f;
+    public float explosivePunchLaunchSpeed = 1.2f;
+    public float explosivePunchLaunchLift = 0.36f;
     /** Ticks on the ground after landing (fall + lying + getting up: Epic Fight's knockdown lasts ~2.3 s). */
     public int explosivePunchGroundTicks = 40;
     /** Walls on the way of the launched target break (false = the target always stops against them). */
@@ -42,14 +42,35 @@ public final class CombatConfig {
     /** Only blocks with hardness up to this break (stone 1.5, deepslate 3, iron block 5; obsidian 50 never). */
     public float wallBreakMaxHardness = 10.0f;
     /** Blocks broken in one impact at most, and walls broken in one launch at most. */
-    public int wallBreakMaxBlocksPerImpact = 12;
-    public int wallBreakMaxImpacts = 3;
+    public int wallBreakMaxBlocksPerImpact = 16;
+    public int wallBreakMaxImpacts = 4;
     /** Broken blocks drop as items (like being mined). */
     public boolean wallBreakDropsItems = true;
     /** Speed kept after breaking through a wall (the launch stops below 0.35 blocks per tick). */
-    public float wallBreakSpeedKept = 0.75f;
+    public float wallBreakSpeedKept = 0.8f;
     /** Extra damage when the target is slammed against a wall it cannot break. */
-    public float wallSlamDamage = 2.0f;
+    public float wallSlamDamage = 3.0f;
+
+    /** The blast of the punch also hits everybody else around the fist (radius in blocks): damage, pushed away, stunned. */
+    public float explosivePunchSplashRadius = 3.5f;
+    public float explosivePunchSplashDamage = 4.0f;
+    public float explosivePunchSplashKnockback = 0.9f;
+    public int explosivePunchSplashStunTicks = 20;
+    /** Whoever the launched body crashes into on its way is bowled over too. */
+    public float explosivePunchCollateralDamage = 4.0f;
+
+    // ---------------------------------------------------------------- forward dash punch
+    /** Running into a target during the forward dash ends the dash with a quick explosive punch that stuns. */
+    public boolean dashPunchEnabled = true;
+    public float dashPunchDamage = 3.0f;
+    /** How long the dash punch stuns (dizzy animation). */
+    public int dashPunchStunTicks = 30;
+    public int dashPunchStartup = 3;
+    public int dashPunchActive = 3;
+    public int dashPunchRecovery = 9;
+    public float dashPunchHitboxScale = 1.3f;
+    /** A target this close in front (blocks) during the forward dash triggers the punch. */
+    public float dashPunchTriggerRange = 1.6f;
 
     /** Bumped when the default frame data changes with new animations: older files get the new M1 timings. */
     public int configVersion = 0;
@@ -72,7 +93,7 @@ public final class CombatConfig {
     /** 3rd M1: tick of a second hit (0 = single hit; 8 = the hook + knee of v0.4.4), and its damage. */
     public int m1DoubleSecondHitTick = 0;
     public float m1DoubleSecondDamage = 2.0f;
-    public int m1Hitstun = 8;
+    public int m1Hitstun = 16;
     public int comboResetTicks = 20;
     public int comboEndlagTicks = 12;
     public float m1StepForward = 0.12f;
@@ -165,7 +186,7 @@ public final class CombatConfig {
         active = cfg;
     }
 
-    private static final int CURRENT_VERSION = 8;
+    private static final int CURRENT_VERSION = 9;
 
     private void sanitize() {
         CombatConfig d = new CombatConfig();
@@ -180,6 +201,20 @@ public final class CombatConfig {
             airKickStartup = d.airKickStartup;
             airKickActive = d.airKickActive;
             airKickRecovery = d.airKickRecovery;
+            if (configVersion < 9) {
+                // v0.7: stronger Explosive Punch, longer M1 stun
+                m1Hitstun = d.m1Hitstun;
+                explosivePunchCooldownTicks = d.explosivePunchCooldownTicks;
+                explosivePunchDamage = d.explosivePunchDamage;
+                explosivePunchHitboxScale = d.explosivePunchHitboxScale;
+                explosivePunchLaunchDistance = d.explosivePunchLaunchDistance;
+                explosivePunchLaunchSpeed = d.explosivePunchLaunchSpeed;
+                explosivePunchLaunchLift = d.explosivePunchLaunchLift;
+                wallBreakMaxBlocksPerImpact = d.wallBreakMaxBlocksPerImpact;
+                wallBreakMaxImpacts = d.wallBreakMaxImpacts;
+                wallBreakSpeedKept = d.wallBreakSpeedKept;
+                wallSlamDamage = d.wallSlamDamage;
+            }
             if (configVersion < 6) {
                 dashForwardDistance = d.dashForwardDistance;
                 dashForwardDurationTicks = d.dashForwardDurationTicks;
@@ -207,6 +242,9 @@ public final class CombatConfig {
         dashForwardDurationTicks = Math.max(3, dashForwardDurationTicks);
         dashForwardDistance = Math.max(0.5f, dashForwardDistance);
         guardMax = Math.max(1, guardMax);
+        dashPunchStartup = Math.max(1, dashPunchStartup);
+        dashPunchActive = Math.max(1, dashPunchActive);
+        dashPunchRecovery = Math.max(0, dashPunchRecovery);
         lagCompensationMaxTicks = Math.max(0, Math.min(10, lagCompensationMaxTicks));
         blockConeDegrees = Math.max(10f, Math.min(360f, blockConeDegrees));
     }

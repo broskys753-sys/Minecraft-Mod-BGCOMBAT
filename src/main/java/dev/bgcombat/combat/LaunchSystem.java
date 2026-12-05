@@ -51,6 +51,7 @@ public final class LaunchSystem {
         ts.launchTicks = 0;
         ts.launchImpacts = 0;
         ts.launchedBy = attacker.getUUID();
+        ts.launchBowled.clear();
         Vec3 v = target.getDeltaMovement();
         target.setDeltaMovement(ts.launchDirX * ts.launchSpeed, Math.max(v.y, cfg.explosivePunchLaunchLift), ts.launchDirZ * ts.launchSpeed);
         target.hurtMarked = true;
@@ -73,6 +74,18 @@ public final class LaunchSystem {
         AABB body = e.getBoundingBox();
         // the space the body sweeps this tick (a little ahead, never the floor it rests on)
         AABB sweep = body.expandTowards(dir.scale(step + 0.05)).deflate(0.0, 0.02, 0.0).move(0, 0.02, 0);
+        if (cfg.explosivePunchCollateralDamage > 0) {
+            // whoever is in the way is bowled over by the flying body
+            LivingEntity attacker = attacker(e, s);
+            for (LivingEntity o : e.level().getEntitiesOfClass(LivingEntity.class, sweep.inflate(0.3),
+                    o -> o != e && o != attacker && o.isAlive())) {
+                if (!s.launchBowled.add(o.getId())) continue;
+                LivingEntity by = attacker != null ? attacker : e;
+                if (!HitboxSystem.isValidTarget(by, o)) continue;
+                CombatSystem.stunHit(by, o, cfg.explosivePunchCollateralDamage, cfg.explosivePunchSplashStunTicks, dir, 0.9, 0.4,
+                        CombatAction.STUN_GUT);
+            }
+        }
         List<BlockPos> hit = solidBlocksIn(e, sweep);
         if (!hit.isEmpty()) {
             boolean broke = cfg.explosivePunchBreaksWalls && s.launchImpacts < cfg.wallBreakMaxImpacts

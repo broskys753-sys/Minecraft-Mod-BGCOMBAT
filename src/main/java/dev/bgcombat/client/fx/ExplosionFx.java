@@ -52,6 +52,19 @@ public final class ExplosionFx {
         EffectsManager.shake(p, 0.18f, 4);
     }
 
+    /** The dash punch: the small punch blast, a bit fuller (second ring, a burst of fire forward, a thump). */
+    public static void dashPunch(ClientLevel level, Vec3 p, Vec3 dir) {
+        RandomSource r = level.random;
+        small(level, p, dir);
+        add(level, ModParticles.BLAST_RING.get(), p.add(dir.scale(0.35)), dir.scale(1.3));
+        add(level, ModParticles.WIND_RING.get(), p.add(dir.scale(0.2)), dir.scale(1.6));
+        for (int i = 0; i < 8; i++) {
+            add(level, ModParticles.BLAST_FIRE.get(), p.add(sphere(r, 0.15)), dir.scale(0.22 + r.nextDouble() * 0.15).add(sphere(r, 0.06)));
+        }
+        sound(level, p, SoundEvents.GENERIC_EXPLODE, 0.55f, 1.4f);
+        EffectsManager.shake(p, 0.45f, 7);
+    }
+
     /** The big explosion of the 4th M1: a fireball bursting out of the fist and a jet along the punch. */
     public static void big(ClientLevel level, Vec3 p, Vec3 dir) {
         RandomSource r = level.random;
@@ -105,17 +118,29 @@ public final class ExplosionFx {
     public static void mega(ClientLevel level, Vec3 fist, Vec3 dir, Vec3 feet) {
         RandomSource r = level.random;
         big(level, fist, dir);
-        sound(level, fist, SoundEvents.GENERIC_EXPLODE, 1.6f, 0.6f);
-        EffectsManager.shake(fist, 1.4f, 16);
+        big(level, fist.add(dir.scale(0.6)), dir);
+        sound(level, fist, SoundEvents.GENERIC_EXPLODE, 2.0f, 0.55f);
+        sound(level, fist, SoundEvents.DRAGON_FIREBALL_EXPLODE, 1.2f, 0.8f);
+        EffectsManager.shake(fist, 1.9f, 20);
+        // the blast radius: a wide ring of fire racing over the ground, and a white shock ring in the air
+        Vec3 ground = feet.add(dir.scale(1.8)).add(0, 0.15, 0);
+        add(level, ModParticles.BLAST_RING.get(), ground, new Vec3(0, 3.6, 0));
+        add(level, ModParticles.WIND_RING.get(), fist.add(dir.scale(0.4)), dir.scale(3.2));
+        for (int i = 0; i < 28; i++) {
+            double a = i * Math.PI * 2 / 28;
+            Vec3 out = new Vec3(Math.cos(a), 0, Math.sin(a));
+            add(level, ModParticles.BLAST_SMOKE.get(), ground.add(out.scale(0.6)), out.scale(0.32).add(0, 0.03, 0));
+            if (i % 2 == 0) add(level, ModParticles.BIG_FIRE.get(), ground.add(out.scale(0.4)), out.scale(0.24).add(0, 0.05, 0));
+        }
         // a long jet of fire along the punch (drag 0.78: these reach ~4.5 blocks)
-        for (int i = 0; i < 26; i++) {
+        for (int i = 0; i < 40; i++) {
             Vec3 v = dir.scale(0.75 + r.nextDouble() * 0.35).add(sphere(r, 0.10));
             add(level, ModParticles.BLAST_FIRE.get(), fist.add(sphere(r, 0.2)), v);
         }
-        for (int k = 1; k <= 4; k++) {
+        for (int k = 1; k <= 5; k++) {
             final int kk = k;
             EffectsManager.later(k, () -> {
-                Vec3 c = fist.add(dir.scale(1.15 * kk)).add(0, -0.08 * kk, 0);
+                Vec3 c = fist.add(dir.scale(1.2 * kk)).add(0, -0.07 * kk, 0);
                 add(level, ModParticles.BLAST_FLASH.get(), c, Vec3.ZERO);
                 add(level, ModParticles.BLAST_RING.get(), c, dir.scale(1.5 + 0.35 * kk));
                 for (int i = 0; i < 9; i++) {
@@ -127,7 +152,10 @@ public final class ExplosionFx {
                 for (int i = 0; i < 10; i++) {
                     add(level, ModParticles.BLAST_EMBER.get(), c, sphere(r, 0.35).add(dir.scale(0.2)).add(0, 0.15, 0));
                 }
-                if (kk == 4) sound(level, c, SoundEvents.GENERIC_EXPLODE, 0.9f, 0.85f);
+                if (kk == 5) {
+                    add(level, ModParticles.BIG_FLASH.get(), c, Vec3.ZERO);
+                    sound(level, c, SoundEvents.GENERIC_EXPLODE, 1.1f, 0.8f);
+                }
             });
         }
         // the ground breaks in front of the player: a strip 3 wide (radius 1.5) and 5 long, spreading forward

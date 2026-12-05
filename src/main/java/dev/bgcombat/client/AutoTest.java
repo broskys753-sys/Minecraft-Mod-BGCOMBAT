@@ -320,6 +320,46 @@ public final class AutoTest {
             });
             t += 270; // cooldown 12 s
         }
+        // forward dash into the husk: the dash ends in the dash punch, the husk is stunned (dizzy)
+        at(t, () -> {
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air",
+                    Mth.floor(arena.x) - 2, Mth.floor(arena.y), Mth.floor(arena.z) + 5, Mth.floor(arena.x) + 2, Mth.floor(arena.y) + 3, Mth.floor(arena.z) + 9));
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @e[type=minecraft:husk] %.3f %.3f %.3f 180 0", arena.x, arena.y, arena.z + 7));
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 15", arena.x, arena.y, arena.z));
+        });
+        at(t + 6, () -> {
+            logHusk(mc, "dashpunch press");
+            KeyMapping.click(KeybindManager.DASH.getKey());
+        });
+        for (int k : new int[]{3, 5, 6, 7, 8, 10, 13, 18, 26, 36}) {
+            final int kk = k;
+            at(t + 6 + k, () -> {
+                logLocal(mc, "dashpunch t" + kk);
+                logHusk(mc, "dashpunch t" + kk);
+                shot(mc, "dashpunch_t" + kk);
+            });
+        }
+        t += 70;
+        // Explosive Punch blast: two more husks beside the target are hit by the splash (stunned, pushed away)
+        at(t, () -> {
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @e[type=minecraft:husk] %.3f %.3f %.3f 180 0", huskAt.x, huskAt.y, huskAt.z));
+            for (int side = -1; side <= 1; side += 2) {
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
+                        "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,Tags:[\"splash\"],Rotation:[180f,0f],Attributes:[{Name:\"generic.movement_speed\",Base:0.0d},{Name:\"generic.max_health\",Base:200.0d}],Health:200f}",
+                        arena.x + 2.2 * side, arena.y, arena.z + 2.6));
+            }
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 15", arena.x, arena.y, arena.z));
+        });
+        at(t + 8, () -> {
+            logHusk(mc, "splash press");
+            KeyMapping.click(KeybindManager.ABILITY_1.getKey());
+        });
+        for (int k : new int[]{11, 13, 16, 20, 28}) {
+            final int kk = k;
+            at(t + 8 + k, () -> shot(mc, "splash_t" + kk));
+        }
+        at(t + 60, () -> mc.player.connection.sendCommand("kill @e[type=minecraft:husk,tag=splash]"));
+        t += 80;
         at(t, () -> {
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);

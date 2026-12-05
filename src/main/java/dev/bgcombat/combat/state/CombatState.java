@@ -35,6 +35,10 @@ public final class CombatState {
 
     // ------------------------------------------------------------------ dash
     public DashDirection dashDirection = DashDirection.FORWARD;
+    /** Game time the current/last dash started (the forward dash punch is accepted while it lasts). */
+    public long dashStartedAt = -1000;
+    /** Entities already bowled over by this launched body (Explosive Punch collateral). */
+    public final IntSet launchBowled = new IntOpenHashSet();
     public final long[] dashReadyAt = new long[DashDirection.values().length];
     public long invulnerableUntil;
 

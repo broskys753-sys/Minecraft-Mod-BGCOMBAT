@@ -90,6 +90,9 @@ public final class M1System {
                 if (s.hitThisAttack.add(target.getId() * 4 + w)) CombatSystem.applyHit(attacker, target, def, hit.damage());
             }
         }
+        if (def.action() == CombatAction.ABILITY_EXPLOSIVE_PUNCH && t == hits[0].end() - 1) {
+            CombatSystem.explosionSplash(attacker, s); // the blast hits everybody else around the fist
+        }
         if (t >= def.totalTicks()) {
             if (def.action().isFinisher()) {
                 s.setType(CombatStateType.ENDLAG, CombatConfig.get().comboEndlagTicks);

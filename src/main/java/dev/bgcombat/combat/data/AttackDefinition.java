@@ -52,6 +52,11 @@ public record AttackDefinition(
             return new AttackDefinition(action, -1, new HitWindow[]{new HitWindow(s, s + a, cfg.explosivePunchDamage)},
                     s + a + cfg.explosivePunchRecovery, cfg.explosivePunchHitboxScale);
         }
+        if (action == CombatAction.DASH_PUNCH) {
+            int s = cfg.dashPunchStartup, a = cfg.dashPunchActive;
+            return new AttackDefinition(action, -1, new HitWindow[]{new HitWindow(s, s + a, cfg.dashPunchDamage)},
+                    s + a + cfg.dashPunchRecovery, cfg.dashPunchHitboxScale);
+        }
         int i = Math.max(0, action.comboIndex());
         float scale = action.isFinisher() ? cfg.finisherHitboxScale : 1f;
         if (action == CombatAction.M1_4_AIR_KICK) {

@@ -317,6 +317,7 @@ public final class CombatSystem {
         double kbScale = 1.0 - Mth.clamp(target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0.0, 1.0);
 
         HitKind kind;
+        CombatAction reaction = null;
         switch (action) {
             case M1_4 -> {
                 // charged straight: the explosion blows the target away (visual only on the client, no blocks broken)
@@ -355,8 +356,11 @@ public final class CombatSystem {
                 knockDownInPlace(target, ts, cfg);
             }
             default -> {
+                // a normal hit stuns: the target plays the stun animation of this hit (head, ribs, stomach, dizzy)
                 kind = HitKind.HIT;
-                ts.setType(CombatStateType.HITSTUN, cfg.m1Hitstun);
+                reaction = action.stunReaction();
+                ts.setType(CombatStateType.HITSTUN, action == CombatAction.DASH_PUNCH ? cfg.dashPunchStunTicks : cfg.m1Hitstun);
+                ts.blockHeld = false;
                 boolean aerial = !target.onGround() || action.name().startsWith("AIR_");
                 if (aerial) {
                     ts.hoverTicks = cfg.airHoverTicks;
@@ -366,8 +370,9 @@ public final class CombatSystem {
                     target.hurtMarked = true;
                     pushAway(attacker, target, cfg.m1SmallPush * 0.5 * kbScale, 0.12);
                 } else {
-                    pushAway(attacker, target, cfg.m1SmallPush * kbScale, 0.0);
+                    pushAway(attacker, target, (action == CombatAction.DASH_PUNCH ? 0.34 : cfg.m1SmallPush) * kbScale, 0.0);
                 }
+                playReaction(target, reaction);
             }
         }
         if (DEBUG_HITS) {
@@ -375,7 +380,70 @@ public final class CombatSystem {
                     action, target.getType().toShortString(), kind, damage, CombatStates.get(attacker).stateTicks,
                     target.position(), target.getDeltaMovement(), ts.type());
         }
-        NetworkManager.sendHit(attacker, target, kind, hitPos);
+        NetworkManager.sendHit(attacker, target, kind, hitPos, reaction);
+    }
+
+    /**
+     * A secondary blast hit (the splash of the Explosive Punch, a body bowled over by the launched target):
+     * damage, pushed along dir, stunned with a stun animation. Respects the block like any hit.
+     */
+    public static void stunHit(LivingEntity attacker, LivingEntity target, float damage, int stunTicks, Vec3 dir,
+                               double horizontal, double vertical, CombatAction reaction) {
+        CombatState ts = CombatStates.get(target);
+        long now = target.level().getGameTime();
+        if (now < ts.invulnerableUntil || ts.is(CombatStateType.KNOCKDOWN)) return;
+        Vec3 hitPos = target.position().add(0, target.getBbHeight() * 0.6, 0);
+        if (BlockSystem.blocks(target, ts, attacker.position())) {
+            HitKind kind = BlockSystem.absorb(target, ts, 2, now);
+            pushAway(attacker, target, 0.2, 0.0);
+            NetworkManager.sendHit(attacker, target, kind, hitPos);
+            return;
+        }
+        target.invulnerableTime = 0;
+        boolean damaged = target.hurt(ModDamageTypes.punch(attacker), damage);
+        if (!damaged || !target.isAlive()) {
+            if (damaged) NetworkManager.sendHit(attacker, target, HitKind.HIT, hitPos);
+            return;
+        }
+        double kbScale = 1.0 - Mth.clamp(target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0.0, 1.0);
+        ts.setType(CombatStateType.HITSTUN, stunTicks);
+        ts.bufferedM1 = false;
+        ts.blockHeld = false;
+        target.setDeltaMovement(dir.x * horizontal * kbScale, vertical, dir.z * horizontal * kbScale);
+        target.hurtMarked = true;
+        playReaction(target, reaction);
+        if (DEBUG_HITS) dev.bgcombat.BGCombat.LOGGER.info("[autotest] server stunHit {} on {} dmg={} pos={}", reaction,
+                target.getType().toShortString(), damage, target.position());
+        NetworkManager.sendHit(attacker, target, HitKind.HIT, hitPos, reaction);
+    }
+
+    /**
+     * The blast of the Explosive Punch around the fist (on the last tick of its hit window): everybody else in
+     * the radius, in sight of the blast, is hit, pushed away from the attacker and stunned. The main target of
+     * the punch is not hit twice.
+     */
+    public static void explosionSplash(LivingEntity attacker, CombatState s) {
+        CombatConfig cfg = CombatConfig.get();
+        double r = cfg.explosivePunchSplashRadius;
+        if (r <= 0 || cfg.explosivePunchSplashDamage <= 0) return;
+        float rad = attacker.getYRot() * Mth.DEG_TO_RAD;
+        Vec3 fwd = new Vec3(-Mth.sin(rad), 0, Mth.cos(rad));
+        Vec3 centre = attacker.position().add(fwd.scale(1.8)).add(0, 1.0, 0);
+        var level = attacker.level();
+        for (LivingEntity t : level.getEntitiesOfClass(LivingEntity.class, new net.minecraft.world.phys.AABB(centre, centre).inflate(r),
+                t -> t != attacker && HitboxSystem.isValidTarget(attacker, t))) {
+            if (s.hitThisAttack.contains(t.getId() * 4)) continue;
+            Vec3 c = t.position().add(0, t.getBbHeight() * 0.5, 0);
+            if (c.distanceTo(centre) > r + t.getBbWidth() * 0.5) continue;
+            var clip = level.clip(new net.minecraft.world.level.ClipContext(centre, c, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                    net.minecraft.world.level.ClipContext.Fluid.NONE, attacker));
+            if (clip.getType() != net.minecraft.world.phys.HitResult.Type.MISS) continue;
+            Vec3 away = new Vec3(t.getX() - attacker.getX(), 0, t.getZ() - attacker.getZ());
+            away = away.lengthSqr() < 1e-4 ? fwd : away.normalize();
+            if (away.dot(fwd) < -0.2) continue; // the blast goes forward: nobody behind the attacker
+            stunHit(attacker, t, cfg.explosivePunchSplashDamage, cfg.explosivePunchSplashStunTicks, away,
+                    cfg.explosivePunchSplashKnockback, 0.35, CombatAction.STUN_GUT);
+        }
     }
 
     /**
@@ -407,6 +475,16 @@ public final class CombatSystem {
         if (target instanceof Player) return;
         LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
         var anim = dev.bgcombat.animation.BGAnimations.get(CombatAction.BLAST_FLYING);
+        if (patch != null && anim != null && patch.getArmature() instanceof HumanoidArmature) {
+            patch.playAnimationSynchronized(anim, 0.0F);
+        }
+    }
+
+    /** Humanoid mobs: the stun animation of the hit, through Epic Fight's server (players: client side). */
+    private static void playReaction(LivingEntity target, CombatAction reaction) {
+        if (target instanceof Player || reaction == null) return;
+        LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
+        var anim = dev.bgcombat.animation.BGAnimations.get(reaction);
         if (patch != null && anim != null && patch.getArmature() instanceof HumanoidArmature) {
             patch.playAnimationSynchronized(anim, 0.0F);
         }

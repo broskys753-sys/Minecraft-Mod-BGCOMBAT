@@ -187,6 +187,11 @@ public final class ClientCombatController {
         while (KeybindManager.DASH.consumeClick()) {
             if (!inGui) tryDash(player, cfg);
         }
+        // forward dash into a target: the dash ends in a quick explosive punch (validated by the server)
+        if (type == CombatStateType.DASHING && dashDir == DashDirection.FORWARD && cfg.dashPunchEnabled && stateTicks >= 1
+                && dashPunchTarget(mc, player, cfg) != null) {
+            startDashPunch(player, cfg);
+        }
         while (KeybindManager.ABILITY_1.consumeClick()) {
             if (!inGui) tryExplosivePunch(player, cfg);
         }
@@ -274,6 +279,47 @@ public final class ClientCombatController {
         float rad = player.getYRot() * Mth.DEG_TO_RAD;
         stepVector = new Vec3(-Mth.sin(rad), 0, Mth.cos(rad)).scale(cfg.m1StepForward * 1.8);
         stepTicks = 2;
+        AnimationSystem.playAction(player, action);
+        EffectsManager.onAction(player, action);
+    }
+
+    /** The nearest living target right in front of the dashing player (within dashPunchTriggerRange), or null. */
+    private static net.minecraft.world.entity.LivingEntity dashPunchTarget(Minecraft mc, LocalPlayer player, CombatConfig cfg) {
+        float rad = player.getYRot() * Mth.DEG_TO_RAD;
+        Vec3 fwd = new Vec3(-Mth.sin(rad), 0, Mth.cos(rad));
+        net.minecraft.world.phys.AABB box = player.getBoundingBox().expandTowards(fwd.scale(cfg.dashPunchTriggerRange)).inflate(0.25, 0.1, 0.25);
+        net.minecraft.world.entity.LivingEntity best = null;
+        double bestD = Double.MAX_VALUE;
+        for (net.minecraft.world.entity.LivingEntity e : mc.level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, box,
+                e -> e != player && e.isAlive() && !e.isSpectator() && e.isAttackable()
+                        && !(e instanceof net.minecraft.world.entity.decoration.ArmorStand)
+                        && !(e instanceof net.minecraft.world.entity.player.Player p && p.isCreative()))) {
+            Vec3 to = new Vec3(e.getX() - player.getX(), 0, e.getZ() - player.getZ());
+            double d = to.length();
+            if (d > 1e-3 && to.scale(1 / d).dot(fwd) < 0.35) continue; // not in front
+            if (d < bestD) {
+                bestD = d;
+                best = e;
+            }
+        }
+        return best;
+    }
+
+    private void startDashPunch(LocalPlayer player, CombatConfig cfg) {
+        CombatAction action = CombatAction.DASH_PUNCH;
+        AttackDefinition def = AttackDefinition.of(action);
+        setType(CombatStateType.ATTACKING, def.totalTicks());
+        attack = def;
+        nextComboIndex = 0;
+        m1BufferAge = -1;
+        seq++;
+        predictedSeq = seq;
+        predictedAction = action;
+        NetworkManager.sendToServer(new NetworkManager.AbilityMsg(seq, 2));
+        // the run stops on the target: the body plants and punches
+        Vec3 v = player.getDeltaMovement();
+        player.setDeltaMovement(v.x * 0.15, v.y, v.z * 0.15);
+        stepTicks = 0;
         AnimationSystem.playAction(player, action);
         EffectsManager.onAction(player, action);
     }
