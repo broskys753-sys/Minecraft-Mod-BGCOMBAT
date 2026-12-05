@@ -184,6 +184,68 @@ public final class LaunchSystem {
         return true;
     }
 
+    /**
+     * The blast of the Explosive Punch breaks the blocks IN FRONT of the attacker: a corridor 3 wide and 3 high
+     * from the feet up, explosivePunchBlastDepth blocks deep. Never anything below the attacker's feet (the floor
+     * it stands on and the ground in front stay). Each row of the corridor stops at the first block that cannot
+     * be broken (nothing is broken behind obsidian). Same rules as the walls: hardness, block entities,
+     * protections / claims, the server's rules.
+     */
+    public static void blastBlocksInFront(LivingEntity attacker, CombatConfig cfg) {
+        if (!cfg.explosivePunchBlastBreaksBlocks || cfg.explosivePunchBlastDepth <= 0) return;
+        if (!(attacker.level() instanceof ServerLevel level)) return;
+        if (!(attacker instanceof ServerPlayer player)) {
+            if (!level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) return;
+        } else if (!player.mayBuild() || player.isSpectator()) {
+            return;
+        }
+        float yaw = attacker.getYRot() * Mth.DEG_TO_RAD;
+        Vec3 dir = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
+        Vec3 right = new Vec3(-dir.z, 0, dir.x);
+        int feetY = Mth.floor(attacker.getY() + 0.01);
+        java.util.LinkedHashSet<BlockPos> toBreak = new java.util.LinkedHashSet<>();
+        for (int h = 0; h < 3; h++) {
+            for (int lat = -1; lat <= 1; lat++) {
+                java.util.Set<BlockPos> seen = new java.util.HashSet<>();
+                for (double d = 0.8; d <= cfg.explosivePunchBlastDepth + 0.5; d += 0.35) {
+                    Vec3 p = attacker.position().add(0, h + 0.5, 0).add(right.scale(lat)).add(dir.scale(d));
+                    BlockPos pos = BlockPos.containing(p);
+                    if (pos.getY() < feetY || !seen.add(pos)) continue; // never below the feet
+                    BlockState st = level.getBlockState(pos);
+                    if (st.isAir() || st.getCollisionShape(level, pos).isEmpty()) continue;
+                    if (!canBreak(level, attacker, pos, st, cfg)) break; // the blast stops here on this row
+                    toBreak.add(pos.immutable());
+                }
+            }
+        }
+        if (toBreak.isEmpty()) return;
+        int n = 0;
+        Vec3 sum = Vec3.ZERO;
+        BlockState shown = null;
+        for (BlockPos p : toBreak) {
+            if (n >= cfg.explosivePunchBlastMaxBlocks) break;
+            if (shown == null) shown = level.getBlockState(p);
+            level.destroyBlock(p, cfg.wallBreakDropsItems, attacker);
+            sum = sum.add(p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5);
+            n++;
+        }
+        if (n > 0) NetworkManager.sendWallImpact(attacker, sum.scale(1.0 / n), dir, shown, true, n);
+        if (DEBUG) BGCombat.LOGGER.info("[autotest] server blast broke {} blocks in front (feet y {})", n, feetY);
+    }
+
+    private static boolean canBreak(ServerLevel level, LivingEntity attacker, BlockPos p, BlockState st, CombatConfig cfg) {
+        float hardness = st.getDestroySpeed(level, p);
+        if (hardness < 0 || hardness > cfg.wallBreakMaxHardness) return false;
+        if (st.hasBlockEntity()) return false;
+        if (st.is(Blocks.BEDROCK) || st.is(Blocks.BARRIER) || st.is(Blocks.END_PORTAL_FRAME)) return false;
+        if (attacker instanceof ServerPlayer player) {
+            if (!level.mayInteract(player, p)) return false;
+            BlockEvent.BreakEvent ev = new BlockEvent.BreakEvent(level, p, st, player);
+            if (MinecraftForge.EVENT_BUS.post(ev)) return false;
+        }
+        return true;
+    }
+
     private static Vec3 centre(List<BlockPos> blocks) {
         double x = 0, y = 0, z = 0;
         for (BlockPos p : blocks) {

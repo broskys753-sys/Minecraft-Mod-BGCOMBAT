@@ -56,6 +56,10 @@ public final class CombatConfig {
     public float explosivePunchSplashDamage = 4.0f;
     public float explosivePunchSplashKnockback = 0.9f;
     public int explosivePunchSplashStunTicks = 20;
+    /** The blast also breaks the blocks in front of the player (3 wide, 3 high from the feet up, this deep), never below. */
+    public boolean explosivePunchBlastBreaksBlocks = true;
+    public int explosivePunchBlastDepth = 4;
+    public int explosivePunchBlastMaxBlocks = 30;
     /** Whoever the launched body crashes into on its way is bowled over too. */
     public float explosivePunchCollateralDamage = 4.0f;
 

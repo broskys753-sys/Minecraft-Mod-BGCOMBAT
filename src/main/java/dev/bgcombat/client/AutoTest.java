@@ -364,6 +364,21 @@ public final class AutoTest {
         at(t, () -> {
             mc.player.connection.sendCommand("clear @s"); // the broken wall's drops may have landed in the hand
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 30", arena.x - 12, arena.y, arena.z));
+            // a stone block 3x3x2 in front: the blast breaks it (but never the ground under the player)
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:stone",
+                    Mth.floor(arena.x - 12) - 1, Mth.floor(arena.y), Mth.floor(arena.z) + 4, Mth.floor(arena.x - 12) + 1, Mth.floor(arena.y) + 2, Mth.floor(arena.z) + 5));
+        });
+        at(t + 100, () -> {
+            int left = 0, floor = 0;
+            for (int dx = -1; dx <= 1; dx++) for (int dz = 4; dz <= 5; dz++) {
+                for (int dy = 0; dy <= 2; dy++) {
+                    if (!mc.level.getBlockState(net.minecraft.core.BlockPos.containing(arena.x - 12 + dx, arena.y + dy, arena.z + dz)).isAir()) left++;
+                }
+            }
+            for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 6; dz++) {
+                if (!mc.level.getBlockState(net.minecraft.core.BlockPos.containing(arena.x - 12 + dx, arena.y - 1, arena.z + dz)).isAir()) floor++;
+            }
+            BGCombat.LOGGER.info("[autotest] blast block: {} of 18 left in front, floor {} of 24 intact", left, floor);
         });
         at(t + 6, () -> KeyMapping.click(KeybindManager.ABILITY_1.getKey()));
         for (int k : new int[]{14, 20, 30, 45, 60, 90}) {

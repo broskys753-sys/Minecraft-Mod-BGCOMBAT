@@ -92,6 +92,7 @@ public final class M1System {
         }
         if (def.action() == CombatAction.ABILITY_EXPLOSIVE_PUNCH && t == hits[0].end() - 1) {
             CombatSystem.explosionSplash(attacker, s); // the blast hits everybody else around the fist
+            LaunchSystem.blastBlocksInFront(attacker, CombatConfig.get()); // ...and breaks the blocks in front (not below)
         }
         if (t >= def.totalTicks()) {
             if (def.action().isFinisher()) {
