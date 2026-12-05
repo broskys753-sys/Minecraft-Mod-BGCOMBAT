@@ -57,7 +57,7 @@ l'impatto in `tools/efanim/anims_m1.py` e rigenera.
 | 1° | diretto destro, busto che ruota | 3 | piccola esplosione sul pugno |
 | 2° | gancio sinistro in affondo, tutto il corpo si piega | 4 | piccola esplosione sul pugno |
 | 3° | gancio destro + ginocchiata, un solo input | 3 e 8 (due colpi separati) | un'esplosione per colpo |
-| 4° | il pugno si carica, affondo con diretto lungo | 9 | **esplosione grande** che scaglia via il bersaglio (`blast*`), scossa della telecamera |
+| 4° | il pugno si carica, affondo con diretto lungo | 9 | **esplosione grande** che scaglia via il bersaglio, che cade a terra dove atterra, resta disteso e si rialza (`blast*`); scossa della telecamera |
 | salto + 4° | capriola in avanti e calcio di tallone | 8 | esplosione a terra; il bersaglio cade **nel punto in cui è colpito** e si rialza (`airKick*`) |
 
 Le esplosioni sono solo effetti visivi e sonori (lampo, onde d'urto, fiammate, fumo, scintille): non rompono
