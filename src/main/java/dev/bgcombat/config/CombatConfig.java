@@ -68,12 +68,16 @@ public final class CombatConfig {
     public int lagCompensationMaxTicks = 5;
 
     // dash
+    /** Movement time of the side and back dashes. */
     public int dashDurationTicks = 6;
-    public float dashSpeedForward = 1.10f;
+    /** Forward dash: a long sprint of this many blocks over this many ticks, steered by the camera while it lasts. */
+    public float dashForwardDistance = 8.0f;
+    public int dashForwardDurationTicks = 16;
+    public float dashSpeedForward = 1.10f; // unused since v0.4.2 (see dashForwardDistance)
     public float dashSpeedBack = 0.85f;
     public float dashSpeedSide = 0.95f;
-    public int dashCooldownForward = 40;
-    public int dashCooldownBack = 30;
+    public int dashCooldownForward = 100;
+    public int dashCooldownBack = 100;
     public int dashCooldownSide = 30;
     public boolean dashSharedCooldown = false;
     public int dashInvulnerableTicks = 0;
@@ -130,7 +134,7 @@ public final class CombatConfig {
         active = cfg;
     }
 
-    private static final int CURRENT_VERSION = 4;
+    private static final int CURRENT_VERSION = 5;
 
     private void sanitize() {
         CombatConfig d = new CombatConfig();
@@ -145,6 +149,10 @@ public final class CombatConfig {
             airKickStartup = d.airKickStartup;
             airKickActive = d.airKickActive;
             airKickRecovery = d.airKickRecovery;
+            if (configVersion < 5) {
+                dashCooldownForward = d.dashCooldownForward;
+                dashCooldownBack = d.dashCooldownBack;
+            }
             configVersion = CURRENT_VERSION;
         }
         if (m1Startup == null || m1Startup.length != 4) m1Startup = d.m1Startup;
@@ -161,6 +169,8 @@ public final class CombatConfig {
         airKickRecovery = Math.max(0, airKickRecovery);
         airKickKnockdownTicks = Math.max(1, airKickKnockdownTicks);
         dashDurationTicks = Math.max(1, dashDurationTicks);
+        dashForwardDurationTicks = Math.max(3, dashForwardDurationTicks);
+        dashForwardDistance = Math.max(0.5f, dashForwardDistance);
         guardMax = Math.max(1, guardMax);
         lagCompensationMaxTicks = Math.max(0, Math.min(10, lagCompensationMaxTicks));
         blockConeDegrees = Math.max(10f, Math.min(360f, blockConeDegrees));

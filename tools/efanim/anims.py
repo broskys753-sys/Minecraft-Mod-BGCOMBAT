@@ -234,7 +234,7 @@ def combat_stance():
 
 
 ALL = anims_m1.M1 + anims_m1.DASHES + [air_m1_1, air_m1_2, air_m1_3,
-       guard_break,
+       block_start, block_hold, block_impact, guard_break,  # block: the v0.3.0 one (anims.py), as asked
        hit_react_1, hit_react_2, knockback, knockdown_getup, combat_stance]
 
 

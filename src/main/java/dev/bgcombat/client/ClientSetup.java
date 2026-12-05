@@ -55,6 +55,7 @@ public final class ClientSetup {
         event.registerSpriteSet(ModParticles.BLAST_SMOKE.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.BLAST_SMOKE));
         event.registerSpriteSet(ModParticles.BLAST_EMBER.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.BLAST_EMBER));
         event.registerSpriteSet(ModParticles.BLAST_RING.get(), BlastRingParticle.Provider::new);
+        event.registerSpriteSet(ModParticles.WIND_RING.get(), BlastRingParticle.Provider::new);
     }
 
     @SubscribeEvent

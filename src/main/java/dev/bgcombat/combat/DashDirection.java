@@ -22,9 +22,15 @@ public enum DashDirection {
         return id >= 0 && id < VALUES.length ? VALUES[id] : FORWARD;
     }
 
+    /** Ticks of movement. */
+    public int duration(CombatConfig cfg) {
+        return this == FORWARD ? cfg.dashForwardDurationTicks : cfg.dashDurationTicks;
+    }
+
+    /** Blocks per tick (the last 2 ticks run at 55%: see ClientCombatController.applyMovement). */
     public float speed(CombatConfig cfg) {
         return switch (this) {
-            case FORWARD -> cfg.dashSpeedForward;
+            case FORWARD -> (float) (cfg.dashForwardDistance / (cfg.dashForwardDurationTicks - 2 + 2 * 0.55));
             case BACK -> cfg.dashSpeedBack;
             case RIGHT, LEFT -> cfg.dashSpeedSide;
         };

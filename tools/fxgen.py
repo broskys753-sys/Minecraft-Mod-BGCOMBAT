@@ -154,6 +154,20 @@ def ring(n=4, size=128):
     definition("blast_ring", n)
 
 
+def wind_ring(n=4, size=128):
+    """White / pale blue air ring of the dashes."""
+    rng = np.random.default_rng(5)
+    dx, dy, r, ang = grid(size)
+    nz = fbm(size, rng, 3, 5)
+    for k in range(n):
+        t = k / (n - 1)
+        band = np.exp(-((r - 0.80) / (0.09 + 0.07 * t)) ** 2)
+        a = np.clip(band * (0.6 + 0.6 * nz) * (1 - 0.35 * t), 0, 1)
+        rgb = np.dstack([np.full_like(r, 0.92), np.full_like(r, 0.96), np.full_like(r, 1.0)])
+        save(rgb, a, f"wind_ring_{k}")
+    definition("wind_ring", n)
+
+
 if __name__ == "__main__":
     os.makedirs(PDIR, exist_ok=True)
     fire()
@@ -161,6 +175,7 @@ if __name__ == "__main__":
     flash()
     ember()
     ring()
+    wind_ring()
     # the big variants share the textures (bigger, longer-lived particles: CombatParticle.Style)
     for big, src, n in (("big_flash", "blast_flash", 3), ("big_fire", "blast_fire", 8)):
         with open(os.path.join(DDIR, big + ".json"), "w") as f:

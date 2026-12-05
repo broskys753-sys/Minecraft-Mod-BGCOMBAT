@@ -38,6 +38,7 @@ public final class ClientCombatController {
     private long comboExpiresAt;
     private final long[] dashReadyAt = new long[DashDirection.values().length];
     private Vec3 dashVector = Vec3.ZERO;
+    private DashDirection dashDir = DashDirection.FORWARD;
     private long blockAllowedAt;
     private int hoverTicks;
     private float guard = -1;
@@ -257,7 +258,8 @@ public final class ClientCombatController {
         DashDirection dir = readDashDirection(player);
         if (clientTicks < dashReadyAt[dir.ordinal()]) return;
 
-        setType(CombatStateType.DASHING, cfg.dashDurationTicks);
+        setType(CombatStateType.DASHING, dir.duration(cfg));
+        dashDir = dir;
         dashVector = dir.vector(player.getYRot()).scale(dir.speed(cfg));
         long readyAt = clientTicks + dir.cooldown(cfg);
         if (cfg.dashSharedCooldown) {
@@ -300,7 +302,9 @@ public final class ClientCombatController {
         knockdownPin = null;
         Vec3 v = player.getDeltaMovement();
         if (type == CombatStateType.DASHING) {
-            double ease = stateTicks >= cfg.dashDurationTicks - 2 ? 0.55 : 1.0;
+            // the forward dash follows the camera while it lasts (steer left / right by looking there)
+            if (dashDir == DashDirection.FORWARD) dashVector = dashDir.vector(player.getYRot()).scale(dashDir.speed(cfg));
+            double ease = stateTicks >= dashDir.duration(cfg) - 2 ? 0.55 : 1.0;
             double y = player.onGround() ? v.y : Math.max(v.y * 0.6, -0.12);
             player.setDeltaMovement(dashVector.x * ease, y, dashVector.z * ease);
             player.fallDistance = 0;

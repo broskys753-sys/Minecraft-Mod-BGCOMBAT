@@ -185,14 +185,21 @@ public final class AutoTest {
             logLocal(mc, "before dash");
             KeyMapping.click(KeybindManager.DASH.getKey());
         });
-        for (int k : new int[]{2, 4, 7}) {
+        for (int k : new int[]{2, 4, 7, 12, 18}) {
             final int kk = k;
             at(t + k, () -> {
                 logLocal(mc, "dash t" + kk);
                 shot(mc, "local_dash_t" + kk);
             });
         }
-        t += 40;
+        // steering: look 40 degrees to the side halfway through the forward dash
+        at(t + 8, () -> {
+            mc.player.setYRot(mc.player.getYRot() + 40f);
+            logLocal(mc, "dash t8 turned camera +40");
+        });
+        at(t + 24, () -> logLocal(mc, "dash t24 end"));
+        at(t + 26, () -> mc.player.setYRot(mc.player.getYRot() - 40f));
+        t += 50;
         // side dash (hold A) and back dash (hold S)
         for (String[] d : new String[][]{{"left", "A"}, {"back", "S"}}) {
             final String name = d[0];

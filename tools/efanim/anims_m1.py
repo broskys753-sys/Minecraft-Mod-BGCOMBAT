@@ -329,7 +329,7 @@ def block_impact():
     return Clip("block_impact", 0.35, keys, delays=SOFT_DELAYS)
 
 
-M1 = [m1_1, m1_2, m1_3, m1_4, m1_4_air_kick, block_start, block_hold, block_impact]
+M1 = [m1_1, m1_2, m1_3, m1_4, m1_4_air_kick]
 
 # impact time (s) and the joint whose tip is the striking point, per clip (FX positions for Java)
 IMPACTS = {"m1_1": [(0.15, "Tool_R")], "m1_2": [(0.20, "Tool_L")], "m1_3": [(0.15, "Tool_R"), (0.40, "Leg_L")],
@@ -338,31 +338,29 @@ IMPACTS = {"m1_1": [(0.15, "Tool_R")], "m1_2": [(0.20, "Tool_L")], "m1_3": [(0.1
 
 # =========================================================================== dashes (copied from the 2nd reference video)
 def _dive(side):
-    """Side dash, side = +1 right / -1 left (authored for the LEFT: negative root roll tilts to the character's
-    left; mirrored for the right)."""
-    load = G(Root=J(roll=8, pos=(-0.03, 0, -0.12)), Torso=J(pitch=-6, roll=3), Chest=J(pitch=-4),
-             Thigh_R=J(pitch=24, yaw=6, roll=-8), Leg_R=J(flex=52), Thigh_L=J(pitch=20, yaw=-6, roll=4), Leg_L=J(flex=48),
-             Arm_R=J(pitch=20, roll=-20), Hand_R=J(flex=40), Arm_L=J(pitch=20, roll=20), Hand_L=J(flex=40))
-    # in the air: the whole body thrown sideways, almost flat, head leading, legs trailing and spread
-    dive = G(Root=J(roll=-72, pitch=-8, yaw=6, pos=(0.10, 0.0, 0.10)), Torso=J(pitch=-4, roll=-6), Chest=J(pitch=-2, roll=-4),
-             Head=J(pitch=6, roll=50),
-             Thigh_R=J(pitch=40, yaw=6, roll=-6), Leg_R=J(flex=86), Thigh_L=J(pitch=8, yaw=-4, roll=34), Leg_L=J(flex=18),
-             Arm_R=J(pitch=34, yaw=-10, roll=-30), Hand_R=J(flex=50), Arm_L=J(pitch=60, yaw=10, roll=96), Hand_L=J(flex=30))
-    glide = dive.merged(Pose(Root=J(roll=-64, pitch=-8, yaw=6, pos=(0.10, 0.0, 0.05)), Head=J(pitch=6, roll=44),
-                             Thigh_L=J(pitch=12, yaw=-4, roll=40), Arm_L=J(pitch=56, yaw=10, roll=88)))
-    # landing: crouched slide on the leading leg, trailing leg stretched out, a hand toward the ground
-    slide = G(Root=J(roll=-20, pitch=-10, pos=(0.08, 0.0, -0.26)), Torso=J(pitch=-10, roll=-6), Chest=J(pitch=-8, roll=-4),
-              Head=J(pitch=16, roll=18),
-              Thigh_R=J(pitch=62, yaw=8, roll=-14), Leg_R=J(flex=116), Thigh_L=J(pitch=18, yaw=-8, roll=46), Leg_L=J(flex=10),
-              Arm_R=J(pitch=10, yaw=-6, roll=-34), Hand_R=J(flex=24), Arm_L=J(pitch=40, yaw=6, roll=56), Hand_L=J(flex=40))
-    rise = G(Root=J(roll=-6, pos=(0.03, 0, -0.10)), Torso=J(pitch=-6), Chest=J(pitch=-4),
-             Thigh_R=J(pitch=30, yaw=6, roll=-8), Leg_R=J(flex=50), Thigh_L=J(pitch=10, yaw=-6, roll=16), Leg_L=J(flex=26),
-             Arm_R=J(pitch=10, roll=-16), Hand_R=J(flex=24), Arm_L=J(pitch=16, roll=26), Hand_L=J(flex=30))
-    keys = [(0.00, G(), None), (0.05, load, "snap"), (0.13, dive, "snap"), (0.24, glide, None),
-            (0.32, slide, "snap"), (0.42, rise, None), (0.50, G(), None)]
+    """Side dash (2nd video, v0.4.2): a low slide sideways. side = +1 right / -1 left; authored for the LEFT
+    (negative root roll tilts to the character's left), mirrored for the right. Body tilted ~45 deg into the
+    direction, the leading leg folded under, the trailing leg stretched out on the ground, the trailing arm thrown
+    out behind, the leading arm bent at shoulder height."""
+    load = G(Root=J(roll=7, pos=(0.02, 0, -0.14)), Torso=J(pitch=-6, roll=3), Chest=J(pitch=-4),
+             Thigh_R=J(pitch=26, yaw=6, roll=-8), Leg_R=J(flex=58), Thigh_L=J(pitch=26, yaw=-6, roll=6), Leg_L=J(flex=58),
+             Arm_R=J(pitch=16, roll=-26), Hand_R=J(flex=40), Arm_L=J(pitch=24, roll=20), Hand_L=J(flex=50))
+
+    def SLIDE(k):
+        return G(Root=J(roll=-44 * k, pitch=-10, yaw=-8, pos=(-0.06, 0.0, -0.32)),
+                 Torso=J(pitch=-8, roll=-6 * k), Chest=J(pitch=-6, roll=-4 * k), Head=J(pitch=14, roll=34 * k, yaw=6),
+                 Thigh_L=J(pitch=64, yaw=-8, roll=12), Leg_L=J(flex=116),
+                 Thigh_R=J(pitch=8, yaw=6, roll=-74 * k), Leg_R=J(flex=6),
+                 Shoulder_R=J(pitch=4, yaw=-6), Arm_R=J(pitch=24, yaw=-14, roll=-104 * k), Hand_R=J(flex=14),
+                 Arm_L=J(pitch=72, yaw=14, roll=30), Hand_L=J(flex=92))
+    rise = G(Root=J(roll=-12, pos=(-0.02, 0, -0.16)), Torso=J(pitch=-6), Chest=J(pitch=-4), Head=J(pitch=8, roll=8),
+             Thigh_L=J(pitch=34, yaw=-6, roll=10), Leg_L=J(flex=60), Thigh_R=J(pitch=8, yaw=6, roll=-26), Leg_R=J(flex=24),
+             Arm_R=J(pitch=14, roll=-34), Hand_R=J(flex=24), Arm_L=J(pitch=30, roll=20), Hand_L=J(flex=50))
+    keys = [(0.00, G(), None), (0.04, load, "snap"), (0.11, SLIDE(1.0), "snap"), (0.36, SLIDE(0.9), None),
+            (0.46, rise, None), (0.58, G(), None)]
     if side > 0:
         keys = [(t, p.mirrored(), sh) for t, p, sh in keys]
-    return Clip("dash_right" if side > 0 else "dash_left", 0.50, keys, delays=SOFT_DELAYS)
+    return Clip("dash_right" if side > 0 else "dash_left", 0.58, keys, delays=SOFT_DELAYS)
 
 
 def dash_right():
@@ -402,7 +400,35 @@ def _flip(direction):
 
 
 def dash_forward():
-    return _flip(-1)
+    """Forward dash (v0.4.2): explosive start, then a long low sprint leaning forward with the arms swept back
+    (the movement lasts dashForwardDurationTicks = 0.8 s, 8 blocks, steered by the camera), then a skid brake."""
+    LEAN = dict(Root=J(pitch=-36), Torso=J(pitch=-10), Chest=J(pitch=-6), Head=J(pitch=42),
+                Shoulder_R=J(pitch=-6), Shoulder_L=J(pitch=-6),
+                Arm_R=J(pitch=-72, yaw=4, roll=-14), Hand_R=J(flex=10), Arm_L=J(pitch=-72, yaw=-4, roll=14), Hand_L=J(flex=10))
+
+    def STRIDE(right_front, z=-0.10):
+        f, b = ("R", "L") if right_front else ("L", "R")
+        p = Pose(**LEAN).merged(Pose(**{
+            "Thigh_" + f: J(pitch=66, roll=-4 if f == "R" else 4), "Leg_" + f: J(flex=100),
+            "Thigh_" + b: J(pitch=-6, roll=-4 if b == "R" else 4), "Leg_" + b: J(flex=70)}))
+        p["Root"] = dict(p["Root"], px=0.0, py=0.0, pz=z, roll=(3 if right_front else -3))
+        return p
+    launch = G(Root=J(pitch=-22, pos=(0, -0.02, -0.18)), Torso=J(pitch=-10), Chest=J(pitch=-6), Head=J(pitch=28),
+               Thigh_R=J(pitch=58, roll=-6), Leg_R=J(flex=104), Thigh_L=J(pitch=10, roll=6), Leg_L=J(flex=40),
+               Arm_R=J(pitch=-50, roll=-18), Hand_R=J(flex=20), Arm_L=J(pitch=-50, roll=18), Hand_L=J(flex=20))
+    brake = G(Root=J(pitch=8, yaw=34, roll=-6, pos=(0, 0.06, -0.22)), Torso=J(pitch=-4, yaw=6), Chest=J(pitch=-2, yaw=6),
+              Head=J(pitch=4, yaw=-40),
+              Thigh_L=J(pitch=46, yaw=-20, roll=10), Leg_L=J(flex=12), Thigh_R=J(pitch=30, yaw=10, roll=-8), Leg_R=J(flex=96),
+              Arm_R=J(pitch=40, yaw=-10, roll=-40), Hand_R=J(flex=40), Arm_L=J(pitch=50, yaw=10, roll=46), Hand_L=J(flex=40))
+    keys = [(0.00, G(), None), (0.05, launch, "snap"), (0.12, STRIDE(False, -0.06), "snap")]
+    t, right = 0.12, True
+    while t + 0.12 <= 0.78:
+        t += 0.12
+        keys.append((t, STRIDE(right, -0.06 if right else -0.10), None))
+        right = not right
+    keys += [(0.86, brake, "snap"), (0.95, brake.merged(Pose(Root=J(pitch=4, yaw=20, roll=-3, pos=(0, 0.04, -0.12)))), None),
+             (1.10, G(), None)]
+    return Clip("dash_forward", 1.10, keys, delays=SOFT_DELAYS)
 
 
 def dash_back():

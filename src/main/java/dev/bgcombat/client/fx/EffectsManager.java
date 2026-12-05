@@ -160,8 +160,26 @@ public final class EffectsManager {
             Vec3 d = dir.vector(entity.getYRot());
             float streakYaw = (float) (Mth.atan2(-d.x, d.z) * Mth.RAD_TO_DEG);
             spawnVfx(ModEntities.DASH_STREAK.get(), pos.add(0, entity.getBbHeight() * 0.5, 0), streakYaw, 1f);
-            TRAILS.add(new Trail(entity, new int[]{CombatConfig.get().dashDurationTicks + 2}));
+            TRAILS.add(new Trail(entity, new int[]{dir.duration(CombatConfig.get()) + 2}));
             burst(ModParticles.IMPACT_PUFF.get(), pos.add(0, 0.1, 0), 3, 0.25, 0.02);
+            // air ring bursting at the start, facing the direction of the dash
+            level.addParticle(ModParticles.WIND_RING.get(), true, pos.x + d.x * 0.3, pos.y + entity.getBbHeight() * 0.5, pos.z + d.z * 0.3,
+                    d.x * 1.5, 0.0, d.z * 1.5);
+            if (dir == DashDirection.FORWARD) {
+                // explosive start: a white burst, a ground ring and debris thrown up
+                level.addParticle(ModParticles.WIND_RING.get(), true, pos.x, pos.y + 0.08, pos.z, 0.0, 2.6, 0.0);
+                level.addParticle(ModParticles.WIND_RING.get(), true, pos.x, pos.y + entity.getBbHeight() * 0.5, pos.z, d.x * 2.4, 0.0, d.z * 2.4);
+                burst(ModParticles.IMPACT_PUFF.get(), pos.add(0, 0.9, 0), 10, 1.2, 0.12);
+                net.minecraft.world.level.block.state.BlockState under = level.getBlockState(entity.blockPosition().below());
+                if (!under.isAir()) {
+                    var dust = new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, under);
+                    for (int i = 0; i < 16; i++) {
+                        double a = level.random.nextDouble() * Math.PI * 2, sp = 0.1 + level.random.nextDouble() * 0.2;
+                        level.addParticle(dust, pos.x, pos.y + 0.1, pos.z, Math.cos(a) * sp, 0.2 + level.random.nextDouble() * 0.25, Math.sin(a) * sp);
+                    }
+                }
+                sound(pos, net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE, 0.35f, 1.9f);
+            }
         }
     }
 

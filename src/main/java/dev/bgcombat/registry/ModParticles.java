@@ -25,5 +25,7 @@ public final class ModParticles {
     public static final RegistryObject<SimpleParticleType> BLAST_EMBER = REGISTER.register("blast_ember", () -> new SimpleParticleType(true));
     public static final RegistryObject<SimpleParticleType> BLAST_RING = REGISTER.register("blast_ring", () -> new SimpleParticleType(true));
 
+    public static final RegistryObject<SimpleParticleType> WIND_RING = REGISTER.register("wind_ring", () -> new SimpleParticleType(true));
+
     private ModParticles() {}
 }

@@ -28,7 +28,7 @@ public final class DashSystem {
             s.selfDirty = true;
             return;
         }
-        s.setType(CombatStateType.DASHING, cfg.dashDurationTicks);
+        s.setType(CombatStateType.DASHING, dir.duration(cfg));
         s.dashDirection = dir;
         s.lastSeq = seq;
         long readyAt = now + dir.cooldown(cfg);
