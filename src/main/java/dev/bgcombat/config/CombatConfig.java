@@ -63,6 +63,35 @@ public final class CombatConfig {
     /** Whoever the launched body crashes into on its way is bowled over too. */
     public float explosivePunchCollateralDamage = 4.0f;
 
+    // ---------------------------------------------------------------- ability 2: Explosive Sky Grab (key X)
+    public int skyGrabCooldownTicks = 360;
+    /** Cooldown when the uppercut misses (no second phase). */
+    public int skyGrabMissCooldownTicks = 140;
+    public int skyGrabStartup = 10;
+    public int skyGrabActive = 3;
+    public int skyGrabRecovery = 12;
+    public float skyGrabUppercutDamage = 6.0f;
+    public float skyGrabHitboxScale = 1.4f;
+    /** Upward speed given by the uppercut (1.7 = about 15 blocks up). */
+    public float skyGrabLaunchVelocity = 1.7f;
+    /** Ticks after the uppercut hit in which X starts the pursuit. */
+    public int skyGrabPursuitWindowTicks = 40;
+    /** Flight speed of the pursuit (blocks/tick) and how long it may take to reach the target. */
+    public float skyGrabPursuitSpeed = 1.6f;
+    public int skyGrabPursuitMaxTicks = 22;
+    /** Hand-to-foot distance that counts as reached (client) / that the server still accepts. */
+    public float skyGrabReach = 1.5f;
+    public float skyGrabServerReach = 4.5f;
+    /** Slow descent while spinning (blocks/tick). */
+    public float skyGrabSpinDescent = 0.06f;
+    public float skyGrabThrowDamage = 6.0f;
+    /** Throw: distance pushed along the look direction, speed (blocks/tick), extra upward speed. */
+    public float skyGrabThrowDistance = 20.0f;
+    public float skyGrabThrowSpeed = 1.5f;
+    public float skyGrabThrowLift = 0.15f;
+    /** Ticks on the ground after landing from the throw (then it gets up). */
+    public int skyGrabGroundTicks = 40;
+
     // ---------------------------------------------------------------- forward dash punch
     /** Running into a target during the forward dash ends the dash with a quick explosive punch that stuns. */
     public boolean dashPunchEnabled = true;
@@ -190,7 +219,7 @@ public final class CombatConfig {
         active = cfg;
     }
 
-    private static final int CURRENT_VERSION = 9;
+    private static final int CURRENT_VERSION = 10;
 
     private void sanitize() {
         CombatConfig d = new CombatConfig();

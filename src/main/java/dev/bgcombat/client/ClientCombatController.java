@@ -41,6 +41,10 @@ public final class ClientCombatController {
     private DashDirection dashDir = DashDirection.FORWARD;
     private long blockAllowedAt;
     private long abilityReadyAt;
+    private long ability2ReadyAt;
+    /** Pursuit flight (Explosive Sky Grab): ticks flown, grab requested. */
+    private int pursuitTicks;
+    private boolean grabRequested;
     private int hoverTicks;
     private float guard = -1;
 
@@ -162,12 +166,14 @@ public final class ClientCombatController {
         if (!isBlockingVisual() && guard < cfg.guardMax) guard = Math.min(cfg.guardMax, guard + cfg.guardRegenPerSecond / 20f);
 
         applyMovement(player, cfg);
+        skyMovement(mc, player, cfg);
 
         if (!active) {
             sendBlock(false);
             // drain our own keys so they do not fire later
             while (KeybindManager.DASH.consumeClick()) { }
             while (KeybindManager.ABILITY_1.consumeClick()) { }
+            while (KeybindManager.ABILITY_2.consumeClick()) { }
             return;
         }
 
@@ -194,6 +200,9 @@ public final class ClientCombatController {
         }
         while (KeybindManager.ABILITY_1.consumeClick()) {
             if (!inGui) tryExplosivePunch(player, cfg);
+        }
+        while (KeybindManager.ABILITY_2.consumeClick()) {
+            if (!inGui) trySkyGrab(player, cfg);
         }
 
         // M1: press is buffered (InteractionKeyMappingTriggered), holding the key keeps the combo going
@@ -324,6 +333,119 @@ public final class ClientCombatController {
         EffectsManager.onAction(player, action);
     }
 
+    // ================================================================== ability 2: Explosive Sky Grab
+    /** X: the uppercut, or - while the target flies up after a hit - the pursuit. */
+    private void trySkyGrab(LocalPlayer player, CombatConfig cfg) {
+        if (ClientSkyGrab.windowOpen()) {
+            startPursuit(player, cfg);
+            return;
+        }
+        if (ClientSkyGrab.ownPhase != dev.bgcombat.combat.SkyGrabSystem.NONE) return;
+        if (clientTicks < ability2ReadyAt || !PlayerStateManager.canStartDash(type, stateTicks, attack)) return;
+        CombatAction action = CombatAction.SKY_UPPERCUT;
+        AttackDefinition def = AttackDefinition.of(action);
+        setType(CombatStateType.ATTACKING, def.totalTicks());
+        attack = def;
+        nextComboIndex = 0;
+        ability2ReadyAt = clientTicks + cfg.skyGrabMissCooldownTicks;
+        seq++;
+        predictedSeq = seq;
+        predictedAction = action;
+        NetworkManager.sendToServer(new NetworkManager.AbilityMsg(seq, 3));
+        AnimationSystem.playAction(player, action);
+        EffectsManager.onAction(player, action);
+    }
+
+    private void startPursuit(LocalPlayer player, CombatConfig cfg) {
+        CombatAction action = CombatAction.SKY_PURSUIT;
+        AttackDefinition def = AttackDefinition.of(action);
+        setType(CombatStateType.ATTACKING, def.totalTicks());
+        attack = def;
+        seq++;
+        predictedSeq = seq;
+        predictedAction = action;
+        pursuitTicks = 0;
+        grabRequested = false;
+        ClientSkyGrab.setOwnPhase(dev.bgcombat.combat.SkyGrabSystem.PURSUIT);
+        NetworkManager.sendToServer(new NetworkManager.AbilityMsg(seq, 3));
+        AnimationSystem.playAction(player, action);
+        dev.bgcombat.client.fx.ExplosionFx.skyPursuit((net.minecraft.client.multiplayer.ClientLevel) player.level(), player.position(), Vec3.ZERO);
+        player.setDeltaMovement(player.getDeltaMovement().x * 0.3, 0.9, player.getDeltaMovement().z * 0.3);
+    }
+
+    /** Server: the sequence moved on (HOLD: caught; THROW: throwing; -1: over). */
+    public void onSkyPhase(int phase) {
+        Minecraft mc = Minecraft.getInstance();
+        if (phase == dev.bgcombat.combat.SkyGrabSystem.HOLD || phase == dev.bgcombat.combat.SkyGrabSystem.THROW) {
+            CombatAction action = phase == dev.bgcombat.combat.SkyGrabSystem.HOLD ? CombatAction.SKY_GRAB_SPIN : CombatAction.SKY_THROW;
+            AttackDefinition def = AttackDefinition.of(action);
+            setType(CombatStateType.ATTACKING, def.totalTicks());
+            attack = def;
+            predictedAction = action;
+        } else if (type == CombatStateType.ATTACKING && attack != null && attack.action() != CombatAction.SKY_UPPERCUT
+                && attack.action().name().startsWith("SKY_")) {
+            setType(CombatStateType.IDLE, -1);
+            if (mc.player != null) AnimationSystem.stopAction(mc.player);
+        }
+    }
+
+    /** The flight to the target, the hover while spinning, the hover until the release. */
+    private void skyMovement(Minecraft mc, LocalPlayer player, CombatConfig cfg) {
+        int phase = ClientSkyGrab.ownPhase;
+        if (phase == dev.bgcombat.combat.SkyGrabSystem.PURSUIT) {
+            net.minecraft.world.entity.Entity target = mc.level.getEntity(ClientSkyGrab.ownTarget);
+            pursuitTicks++;
+            if (target == null || pursuitTicks > cfg.skyGrabPursuitMaxTicks + 8) {
+                ClientSkyGrab.setOwnPhase(dev.bgcombat.combat.SkyGrabSystem.NONE);
+                onSkyPhase(-1);
+                return;
+            }
+            // face the target (horizontal) and fly so that the right hand meets its feet
+            double dx = target.getX() - player.getX(), dz = target.getZ() - player.getZ();
+            if (dx * dx + dz * dz > 0.04) {
+                float yaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90f;
+                player.setYRot(Mth.approachDegrees(player.getYRot(), yaw, 25f));
+                player.setYBodyRot(player.getYRot());
+            }
+            float r = player.getYRot() * Mth.DEG_TO_RAD;
+            Vec3 fwd = new Vec3(-Mth.sin(r), 0, Mth.cos(r));
+            Vec3 hand = player.position().add(0, 1.45, 0).add(fwd.scale(0.5));
+            Vec3 foot = target.position().add(target.getDeltaMovement());
+            Vec3 to = foot.subtract(hand);
+            double d = to.length();
+            if (grabRequested) {
+                player.setDeltaMovement(target.getDeltaMovement().x, Math.max(target.getDeltaMovement().y, -0.06), target.getDeltaMovement().z);
+            } else if (d <= cfg.skyGrabReach) {
+                grabRequested = true;
+                NetworkManager.sendToServer(new NetworkManager.AbilityMsg(seq, 5));
+                player.setDeltaMovement(Vec3.ZERO);
+            } else if (pursuitTicks > 2) {
+                player.setDeltaMovement(to.scale(Math.min(cfg.skyGrabPursuitSpeed, d) / d));
+            }
+            player.fallDistance = 0;
+        } else if (phase == dev.bgcombat.combat.SkyGrabSystem.HOLD || phase == dev.bgcombat.combat.SkyGrabSystem.THROW) {
+            // hovering, slowly coming down, while spinning; until the release
+            long t = ClientSkyGrab.now() - ClientSkyGrab.ownPhaseTick;
+            boolean hover = phase == dev.bgcombat.combat.SkyGrabSystem.HOLD || t <= dev.bgcombat.combat.SkyGrabSystem.RELEASE_TICK + 1;
+            if (hover) {
+                boolean nearGround = !mc.level.noCollision(player, player.getBoundingBox().move(0, -2.4, 0));
+                player.setDeltaMovement(0, nearGround || player.onGround() ? 0.0 : -cfg.skyGrabSpinDescent, 0);
+            }
+            player.fallDistance = 0;
+        }
+    }
+
+    public float ability2CooldownFraction() {
+        long remaining = ability2ReadyAt - clientTicks;
+        int total = Math.max(1, CombatConfig.get().skyGrabCooldownTicks);
+        return remaining <= 0 ? 0f : Math.min(1f, remaining / (float) total);
+    }
+
+    public float ability2CooldownSeconds() {
+        long remaining = ability2ReadyAt - clientTicks;
+        return remaining <= 0 ? 0f : remaining / 20f;
+    }
+
     /** 0 = ready, 1 = just used. */
     public float abilityCooldownFraction() {
         long remaining = abilityReadyAt - clientTicks;
@@ -414,6 +536,8 @@ public final class ClientCombatController {
     public void onReject(Minecraft mc, int rejectedSeq) {
         if (rejectedSeq != predictedSeq || mc.player == null) return;
         if (predictedAction == CombatAction.ABILITY_EXPLOSIVE_PUNCH) abilityReadyAt = clientTicks; // not used after all
+        if (predictedAction == CombatAction.SKY_UPPERCUT) ability2ReadyAt = clientTicks;
+        if (predictedAction == CombatAction.SKY_PURSUIT) ClientSkyGrab.setOwnPhase(dev.bgcombat.combat.SkyGrabSystem.NONE);
         if (type == CombatStateType.ATTACKING || type == CombatStateType.DASHING) {
             if (type == CombatStateType.DASHING) {
                 Vec3 v = mc.player.getDeltaMovement();
@@ -441,8 +565,10 @@ public final class ClientCombatController {
     }
 
     public void onSelfState(CombatStateType serverType, int serverTicks, int serverDuration, int serverHover, float serverGuard,
-                            int serverNextCombo, int[] dashRemaining, int blockRemaining, int abilityRemaining) {
+                            int serverNextCombo, int[] dashRemaining, int blockRemaining, int abilityRemaining, int ability2Remaining) {
         abilityReadyAt = Math.max(abilityReadyAt, clientTicks + abilityRemaining);
+        // the sky grab's cooldown can go DOWN (a miss) or up (a hit): the server's value wins
+        ability2ReadyAt = clientTicks + ability2Remaining;
         guard = serverGuard;
         hoverTicks = Math.max(hoverTicks, serverHover);
         for (int i = 0; i < dashReadyAt.length && i < dashRemaining.length; i++) {

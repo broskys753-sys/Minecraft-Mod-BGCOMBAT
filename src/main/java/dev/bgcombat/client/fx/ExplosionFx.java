@@ -316,6 +316,144 @@ public final class ExplosionFx {
         }
     }
 
+    // ------------------------------------------------------------------ Explosive Sky Grab
+    /** The uppercut lands: an explosion bursting upward from the fist, a column of fire shooting to the sky
+     * (it follows the target up), a ring racing over the ground and the ground cracking under the target. */
+    public static void skyUppercut(ClientLevel level, Vec3 fist, Vec3 feet) {
+        RandomSource r = level.random;
+        Vec3 up = new Vec3(0, 1, 0);
+        big(level, fist, up);
+        add(level, ModParticles.BIG_FLASH.get(), fist.add(0, 0.4, 0), Vec3.ZERO);
+        add(level, ModParticles.BLAST_RING.get(), fist.add(0, 0.6, 0), up.scale(1.6));
+        add(level, ModParticles.WIND_RING.get(), fist.add(0, 1.2, 0), up.scale(2.2));
+        // the column: fire and embers rushing up for half a second
+        for (int k = 0; k < 10; k++) {
+            final int kk = k;
+            EffectsManager.later(k, () -> {
+                Vec3 c = fist.add(0, kk * 1.1, 0);
+                for (int i = 0; i < 4; i++) {
+                    add(level, ModParticles.BLAST_FIRE.get(), c.add(sphere(r, 0.35)), new Vec3(0, 0.55 + r.nextDouble() * 0.4, 0).add(sphere(r, 0.05)));
+                }
+                add(level, ModParticles.BLAST_EMBER.get(), c.add(sphere(r, 0.4)), new Vec3(0, 0.9, 0).add(sphere(r, 0.15)));
+                if (kk % 3 == 0) add(level, ModParticles.BLAST_SMOKE.get(), c.add(sphere(r, 0.3)), new Vec3(0, 0.25, 0));
+            });
+        }
+        Vec3 g = feet.add(0, 0.12, 0);
+        add(level, ModParticles.BLAST_RING.get(), g, up.scale(2.8));
+        for (int i = 0; i < 14; i++) {
+            double a = i * Math.PI * 2 / 14;
+            Vec3 out = new Vec3(Math.cos(a), 0, Math.sin(a));
+            add(level, ModParticles.DUST_PUFF.get(), g.add(out.scale(0.5)), out.scale(0.3).add(0, 0.02, 0));
+        }
+        sound(level, fist, SoundEvents.GENERIC_EXPLODE, 1.6f, 0.7f);
+        sound(level, fist, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 1.2f, 0.6f);
+        EffectsManager.shake(fist, 1.4f, 14);
+        try {
+            yesman.epicfight.api.utils.LevelUtil.circleSlamFracture(null, level, new Vec3(feet.x, feet.y - 0.5, feet.z), 1.8, true, false);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** The second explosion that propels the player up to the target: different from the punch's - a white
+     * flash and pressure rings under the feet, a downward jet of fire and a smoke cloud blown out flat. */
+    public static void skyPursuit(ClientLevel level, Vec3 feet, Vec3 dir) {
+        RandomSource r = level.random;
+        Vec3 up = new Vec3(0, 1, 0);
+        add(level, ModParticles.BIG_FLASH.get(), feet.add(0, 0.2, 0), Vec3.ZERO);
+        add(level, ModParticles.WIND_RING.get(), feet.add(0, 0.1, 0), up.scale(2.4));
+        add(level, ModParticles.WIND_RING.get(), feet.add(0, 0.6, 0), up.scale(1.4));
+        add(level, ModParticles.BLAST_RING.get(), feet.add(0, 0.05, 0), up.scale(1.9));
+        for (int i = 0; i < 18; i++) {
+            add(level, ModParticles.BLAST_FIRE.get(), feet.add(sphere(r, 0.3)), new Vec3(0, -0.25 - r.nextDouble() * 0.2, 0).add(sphere(r, 0.12)));
+        }
+        for (int i = 0; i < 16; i++) {
+            double a = i * Math.PI * 2 / 16;
+            Vec3 out = new Vec3(Math.cos(a), 0, Math.sin(a));
+            add(level, ModParticles.BLAST_SMOKE.get(), feet.add(out.scale(0.4)), out.scale(0.34).add(0, 0.01, 0));
+            if (i % 2 == 0) add(level, ModParticles.DUST_PUFF.get(), feet.add(out.scale(0.3)), out.scale(0.45));
+        }
+        sound(level, feet, SoundEvents.GENERIC_EXPLODE, 1.2f, 1.25f);
+        sound(level, feet, SoundEvents.FIREWORK_ROCKET_LAUNCH, 1.5f, 0.6f);
+        EffectsManager.shake(feet, 0.9f, 8);
+    }
+
+    /** Each tick of the pursuit: a short energy trail and pressure around the flying body. */
+    public static void pursuitTrail(ClientLevel level, Vec3 feet, Vec3 vel) {
+        RandomSource r = level.random;
+        add(level, ModParticles.BLAST_FIRE.get(), feet.add(sphere(r, 0.2)), vel.scale(-0.15));
+        add(level, ModParticles.BLAST_EMBER.get(), feet.add(0, 0.4, 0).add(sphere(r, 0.4)), vel.scale(-0.1));
+        if (r.nextInt(3) == 0) add(level, ModParticles.BLAST_SMOKE.get(), feet.add(sphere(r, 0.2)), vel.scale(-0.05));
+        add(level, ModParticles.DASH_TRAIL.get(), feet.add(0, 0.9, 0).add(sphere(r, 0.35)), Vec3.ZERO);
+    }
+
+    /** The hand closes on the foot: a snap of sparks and a burst of pressure. */
+    public static void skyCatch(ClientLevel level, Vec3 at) {
+        RandomSource r = level.random;
+        add(level, ModParticles.BLAST_FLASH.get(), at, Vec3.ZERO);
+        add(level, ModParticles.WIND_RING.get(), at, new Vec3(0, 1.4, 0));
+        for (int i = 0; i < 10; i++) add(level, ModParticles.IMPACT_SPARK.get(), at, sphere(r, 0.4));
+        sound(level, at, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.2f, 0.6f);
+        sound(level, at, ModSounds.HIT_FINISHER.get(), 0.8f, 0.7f);
+        EffectsManager.shake(at, 0.6f, 6);
+    }
+
+    /**
+     * One tick of the spin (k: 0..1, grows with the speed): a circle of fire drawn by the swung body, embers
+     * flung off it, pressure rings round the pair, a wind cloud on the ground if it is close; all of it builds up.
+     */
+    public static void spinTick(ClientLevel level, Vec3 centre, Vec3 body, Vec3 prevBody, double k, int tick) {
+        RandomSource r = level.random;
+        // the circle: particles left along the path of the body this tick
+        int n = 2 + (int) Math.round(6 * k);
+        for (int i = 0; i < n; i++) {
+            Vec3 p = prevBody.lerp(body, (i + 1.0) / n);
+            add(level, k > 0.35 ? ModParticles.BLAST_FIRE.get() : ModParticles.DASH_TRAIL.get(), p.add(sphere(r, 0.15)), Vec3.ZERO);
+            if (r.nextDouble() < 0.3 + 0.5 * k) {
+                Vec3 out = p.subtract(centre.x, p.y, centre.z).normalize();
+                add(level, ModParticles.BLAST_EMBER.get(), p, out.scale(0.25 + 0.3 * k).add(0, 0.05, 0));
+            }
+        }
+        if (k > 0.5 && r.nextDouble() < k) add(level, ModParticles.BLAST_SMOKE.get(), body.add(sphere(r, 0.3)), Vec3.ZERO);
+        int every = Math.max(3, 10 - (int) Math.round(7 * k));
+        if (tick % every == 0) {
+            double radius = 1.4 + 1.3 * k;
+            add(level, ModParticles.WIND_RING.get(), centre, new Vec3(0, radius, 0));
+            sound(level, centre, SoundEvents.PLAYER_ATTACK_SWEEP, 0.5f + 0.5f * (float) k, 0.6f + 0.9f * (float) k);
+        }
+        Vec3 ground = groundBelow(level, centre, 3.5);
+        if (ground != null && tick % 2 == 0) {
+            double a = r.nextDouble() * Math.PI * 2;
+            Vec3 out = new Vec3(Math.cos(a), 0, Math.sin(a));
+            add(level, ModParticles.DUST_PUFF.get(), ground.add(out.scale(0.8)).add(0, 0.05, 0), out.scale(0.2 + 0.3 * k));
+        }
+        if (tick % 20 == 10) EffectsManager.shake(centre, 0.25f + 0.5f * (float) k, 6);
+    }
+
+    /** The throw: an explosion at the hand, a shock wave along the throw, a deep boom. */
+    public static void skyThrow(ClientLevel level, Vec3 hand, Vec3 dir) {
+        RandomSource r = level.random;
+        big(level, hand, dir);
+        add(level, ModParticles.BIG_FLASH.get(), hand, Vec3.ZERO);
+        add(level, ModParticles.BLAST_RING.get(), hand.add(dir.scale(0.6)), dir.scale(2.4));
+        add(level, ModParticles.WIND_RING.get(), hand.add(dir.scale(1.2)), dir.scale(3.0));
+        add(level, ModParticles.WIND_RING.get(), hand, new Vec3(0, 3.2, 0));
+        for (int i = 0; i < 24; i++) {
+            add(level, ModParticles.BLAST_FIRE.get(), hand.add(sphere(r, 0.3)), dir.scale(0.35 + r.nextDouble() * 0.5).add(sphere(r, 0.08)));
+        }
+        sound(level, hand, SoundEvents.GENERIC_EXPLODE, 2.0f, 0.5f);
+        sound(level, hand, SoundEvents.WARDEN_SONIC_BOOM, 1.0f, 0.6f);
+        EffectsManager.shake(hand, 1.8f, 16);
+    }
+
+    /** Behind the thrown body: a long streak of fire, smoke and speed lines. */
+    public static void thrownTrail(ClientLevel level, Vec3 c) {
+        RandomSource r = level.random;
+        add(level, ModParticles.BLAST_FIRE.get(), c.add(sphere(r, 0.3)), Vec3.ZERO);
+        add(level, ModParticles.BLAST_SMOKE.get(), c.add(sphere(r, 0.3)), Vec3.ZERO);
+        add(level, ModParticles.DASH_TRAIL.get(), c.add(sphere(r, 0.5)), Vec3.ZERO);
+        add(level, ModParticles.BLAST_EMBER.get(), c, sphere(r, 0.12));
+    }
+
     // ------------------------------------------------------------------ helpers
     private static void add(ClientLevel level, ParticleOptions type, Vec3 p, Vec3 v) {
         level.addParticle(type, true, p.x, p.y, p.z, v.x, v.y, v.z);

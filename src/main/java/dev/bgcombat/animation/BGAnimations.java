@@ -62,6 +62,9 @@ public final class BGAnimations {
             case BLAST_FLYING -> 0.03f;
             case STUN_HEAD_R, STUN_HEAD_L, STUN_BODY, STUN_GUT, STUN_DAZED -> 0.03f;
             case DASH_PUNCH -> 0.04f;
+            case SKY_UPPERCUT -> 0.07f;
+            case SKY_PURSUIT, SKY_LAUNCHED, SKY_THROWN -> 0.04f;
+            case SKY_GRAB_SPIN, SKY_GRABBED, SKY_THROW -> 0.0f; // the hand-foot link follows these clips' clocks
         };
     }
 

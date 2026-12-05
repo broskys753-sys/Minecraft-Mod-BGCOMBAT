@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "4";
+    private static final String VERSION = "5";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGCombat.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -71,6 +71,8 @@ public final class NetworkManager {
             if (p == null) return;
             if (m.ability == 1) dev.bgcombat.combat.AbilitySystem.requestExplosivePunch(p, m.seq);
             else if (m.ability == 2) DashSystem.requestPunch(p, m.seq); // forward dash into a target
+            else if (m.ability == 3) dev.bgcombat.combat.SkyGrabSystem.request(p, m.seq);   // X: uppercut / pursuit
+            else if (m.ability == 5) dev.bgcombat.combat.SkyGrabSystem.requestGrab(p, m.seq); // the hand reached the foot
         }
     }
 
@@ -86,6 +88,15 @@ public final class NetworkManager {
         }
         static void handle(WallImpactMsg m, Supplier<NetworkEvent.Context> ctx) {
             DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgcombat.client.ClientNetworkHandler.onWallImpact(m));
+        }
+    }
+
+    /** Explosive Sky Grab phase of an attacker (SkyGrabSystem.WINDOW/PURSUIT/HOLD/THROW, 0 = thrown, -1 = aborted). */
+    public record SkyGrabMsg(int attackerId, int targetId, int phase) {
+        static void encode(SkyGrabMsg m, FriendlyByteBuf b) { b.writeVarInt(m.attackerId); b.writeVarInt(m.targetId + 1); b.writeVarInt(m.phase + 1); }
+        static SkyGrabMsg decode(FriendlyByteBuf b) { return new SkyGrabMsg(b.readVarInt(), b.readVarInt() - 1, b.readVarInt() - 1); }
+        static void handle(SkyGrabMsg m, Supplier<NetworkEvent.Context> ctx) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgcombat.client.ClientSkyGrab.onMessage(m));
         }
     }
 
@@ -145,13 +156,14 @@ public final class NetworkManager {
         }
     }
 
-    public record SelfStateMsg(int type, int ticks, int duration, int hover, float guard, int nextCombo, int[] dash, int block, int ability) {
+    public record SelfStateMsg(int type, int ticks, int duration, int hover, float guard, int nextCombo, int[] dash, int block, int ability, int ability2) {
         static void encode(SelfStateMsg m, FriendlyByteBuf b) {
             b.writeByte(m.type); b.writeVarInt(m.ticks); b.writeVarInt(m.duration); b.writeVarInt(m.hover);
             b.writeFloat(m.guard); b.writeVarInt(m.nextCombo); b.writeVarIntArray(m.dash); b.writeVarInt(m.block); b.writeVarInt(m.ability);
+            b.writeVarInt(m.ability2);
         }
         static SelfStateMsg decode(FriendlyByteBuf b) {
-            return new SelfStateMsg(b.readByte(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readFloat(), b.readVarInt(), b.readVarIntArray(), b.readVarInt(), b.readVarInt());
+            return new SelfStateMsg(b.readByte(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readFloat(), b.readVarInt(), b.readVarIntArray(), b.readVarInt(), b.readVarInt(), b.readVarInt());
         }
         static void handle(SelfStateMsg m, Supplier<NetworkEvent.Context> ctx) {
             DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgcombat.client.ClientNetworkHandler.onSelfState(m));
@@ -180,6 +192,7 @@ public final class NetworkManager {
         CHANNEL.messageBuilder(ConfigMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(ConfigMsg::encode).decoder(ConfigMsg::decode).consumerMainThread(ConfigMsg::handle).add();
         CHANNEL.messageBuilder(AbilityMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(AbilityMsg::encode).decoder(AbilityMsg::decode).consumerMainThread(AbilityMsg::handle).add();
         CHANNEL.messageBuilder(WallImpactMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(WallImpactMsg::encode).decoder(WallImpactMsg::decode).consumerMainThread(WallImpactMsg::handle).add();
+        CHANNEL.messageBuilder(SkyGrabMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(SkyGrabMsg::encode).decoder(SkyGrabMsg::decode).consumerMainThread(SkyGrabMsg::handle).add();
     }
 
     // ================================================================== senders
@@ -224,13 +237,20 @@ public final class NetworkManager {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new SelfStateMsg(
                 s.type().ordinal(), s.stateTicks, s.stateDuration, s.hoverTicks,
                 s.guard < 0 ? cfg.guardMax : s.guard, s.nextComboIndex, dash, (int) Math.max(0, s.blockAllowedAt - now),
-                (int) Math.max(0, s.abilityReadyAt - now)));
+                (int) Math.max(0, s.abilityReadyAt - now), (int) Math.max(0, s.ability2ReadyAt - now)));
     }
 
     public static void sendWallImpact(net.minecraft.world.entity.Entity e, Vec3 at, Vec3 dir, net.minecraft.world.level.block.state.BlockState state, boolean broke, int count) {
         WallImpactMsg msg = new WallImpactMsg(e.getId(), at.x, at.y, at.z, (float) dir.x, (float) dir.z,
                 net.minecraft.world.level.block.Block.getId(state), broke, count);
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> e), msg);
+    }
+
+    /** To everybody who sees the attacker or the target (and to both of them). */
+    public static void sendSkyGrab(ServerPlayer attacker, LivingEntity target, int phase) {
+        SkyGrabMsg msg = new SkyGrabMsg(attacker.getId(), target == null ? -1 : target.getId(), phase);
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> attacker), msg);
+        if (target instanceof ServerPlayer tp && tp != attacker) CHANNEL.send(PacketDistributor.PLAYER.with(() -> tp), msg);
     }
 
     public static void sendConfig(ServerPlayer player) {

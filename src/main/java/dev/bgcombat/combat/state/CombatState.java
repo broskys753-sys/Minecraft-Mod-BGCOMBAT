@@ -66,6 +66,15 @@ public final class CombatState {
     public java.util.UUID launchedBy;
     /** Game time from which the Explosive Punch is ready again. */
     public long abilityReadyAt;
+    /** Ability 2 (Explosive Sky Grab): cooldown, phase (SkyGrabSystem.*), the target (entity id), phase start. */
+    public long ability2ReadyAt;
+    public int skyPhase;
+    public int skyTarget = -1;
+    public long skyPhaseStart;
+    /** Held by somebody's Sky Grab (entity id of the holder), -1 = free. */
+    public int heldBy = -1;
+    /** No fall damage until the next landing (the Sky Grab's height). */
+    public boolean noFallUntilLanding;
     /** Alternates the hit reaction animation. */
     public boolean reactAlternate;
 

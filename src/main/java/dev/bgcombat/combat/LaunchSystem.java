@@ -58,6 +58,23 @@ public final class LaunchSystem {
         target.setOnGround(false);
     }
 
+    /** Launch along a given horizontal direction (the Sky Grab throw: where the player looks). */
+    public static void launchAlong(LivingEntity attacker, LivingEntity target, CombatState ts, Vec3 dir, double speed, double distance, double vy) {
+        Vec3 h = new Vec3(dir.x, 0, dir.z);
+        h = h.lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : h.normalize();
+        ts.launchDirX = h.x;
+        ts.launchDirZ = h.z;
+        ts.launchSpeed = speed;
+        ts.launchRemaining = distance;
+        ts.launchTicks = 0;
+        ts.launchImpacts = 0;
+        ts.launchedBy = attacker.getUUID();
+        ts.launchBowled.clear();
+        target.setDeltaMovement(h.x * speed, vy, h.z * speed);
+        target.hurtMarked = true;
+        target.setOnGround(false);
+    }
+
     public static boolean isLaunching(CombatState s) {
         return s.launchRemaining > 0;
     }

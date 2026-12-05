@@ -71,6 +71,27 @@ public final class CombatHud {
             g.drawString(font, key, ax + as / 2 - font.width(key) / 2, ay + 7, 0xFFFFFFFF, true);
         }
 
+        // ability 2 (Explosive Sky Grab): a square slot right of the dashes; flashes while X can start the pursuit
+        int bx = x0 + total + GAP + 2, by = ay;
+        float bcd = c.ability2CooldownFraction();
+        boolean window = dev.bgcombat.client.ClientSkyGrab.windowOpen();
+        g.fill(bx - 1, by - 1, bx + as + 1, by + as + 1, window && (System.currentTimeMillis() / 120) % 2 == 0 ? 0xFFFFFFFF : BACK);
+        String key2 = dev.bgcombat.client.KeybindManager.ABILITY_2.getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT);
+        if (key2.length() > 2) key2 = key2.substring(0, 2);
+        if (window) {
+            g.fill(bx, by, bx + as, by + as, 0xFFFFC23A);
+            g.drawString(font, key2 + "!", bx + as / 2 - font.width(key2 + "!") / 2, by + 7, 0xFF000000, false);
+        } else if (bcd > 0f) {
+            int fh = Math.round(as * (1f - bcd));
+            g.fill(bx, by + as - fh, bx + as, by + as, CHARGING);
+            String s = String.format(Locale.ROOT, "%.0f", Math.ceil(c.ability2CooldownSeconds()));
+            g.drawString(font, s, bx + as / 2 - font.width(s) / 2, by + 7, 0xFFFFFFFF, true);
+        } else {
+            g.fill(bx, by, bx + as, by + as, 0xFFE8541E);
+            g.fill(bx, by, bx + as, by + 2, READY_TOP);
+            g.drawString(font, key2, bx + as / 2 - font.width(key2) / 2, by + 7, 0xFFFFFFFF, true);
+        }
+
         float guard = c.guard() / CombatConfig.get().guardMax;
         int gy = barY + SLOT_H + 4;
         g.fill(x0 - 1, gy - 1, x0 + total + 1, gy + 3 + 1, BACK);

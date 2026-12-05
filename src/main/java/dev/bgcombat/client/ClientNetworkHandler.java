@@ -95,7 +95,7 @@ public final class ClientNetworkHandler {
 
     public static void onSelfState(NetworkManager.SelfStateMsg m) {
         ClientCombatController.INSTANCE.onSelfState(CombatStateType.byId(m.type()), m.ticks(), m.duration(), m.hover(),
-                m.guard(), m.nextCombo(), m.dash(), m.block(), m.ability());
+                m.guard(), m.nextCombo(), m.dash(), m.block(), m.ability(), m.ability2());
     }
 
     public static void onWallImpact(NetworkManager.WallImpactMsg m) {

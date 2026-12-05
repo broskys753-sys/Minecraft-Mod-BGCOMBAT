@@ -21,6 +21,8 @@ public final class KeybindManager {
     /** Ability 1: Explosive Punch (Z: free in vanilla and in Epic Fight). */
     public static final KeyMapping ABILITY_1 = new KeyMapping("key.bgcombat.ability_1", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, CATEGORY);
+    public static final KeyMapping ABILITY_2 = new KeyMapping("key.bgcombat.ability_2", KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, CATEGORY);
     public static final KeyMapping TOGGLE_COMBAT = new KeyMapping("key.bgcombat.toggle_combat", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, CATEGORY);
 

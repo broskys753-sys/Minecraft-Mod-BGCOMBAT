@@ -95,6 +95,13 @@ public final class CombatSystem {
         if (s != null) tickEntity(entity, s);
     }
 
+    /** No fall damage from the Explosive Sky Grab's heights (the player, and the target until it lands). */
+    @SubscribeEvent
+    public void onFall(net.minecraftforge.event.entity.living.LivingFallEvent event) {
+        CombatState s = CombatStates.getOrNull(event.getEntity());
+        if (s != null && (s.noFallUntilLanding || s.heldBy >= 0)) event.setCanceled(true);
+    }
+
     /** Stunned entities cannot jump (players are handled on their own client). */
     @SubscribeEvent
     public void onJump(LivingEvent.LivingJumpEvent event) {
@@ -189,6 +196,7 @@ public final class CombatSystem {
             }
         }
 
+        SkyGrabSystem.tick(entity, s, cfg);
         M1System.tickBuffer(entity, s);
         BlockSystem.tick(entity, s, now);
         tickReactions(entity, s, cfg);
@@ -334,6 +342,14 @@ public final class CombatSystem {
                 ts.fallTicks = cfg.blastKnockdownTicks;
                 pushAway(attacker, target, cfg.blastKnockbackHorizontal * kbScale, cfg.blastKnockbackVertical);
             }
+            case SKY_UPPERCUT -> {
+                // Explosive Sky Grab, phase 1: straight up ~15 blocks, stunned in the air (KNOCKDOWN)
+                kind = HitKind.HIT;
+                reaction = CombatAction.SKY_LAUNCHED;
+                ts.knockdownOnLand = false;
+                ts.hoverTicks = 0;
+                SkyGrabSystem.onUppercutHit(attacker, target, ts);
+            }
             case ABILITY_EXPLOSIVE_PUNCH -> {
                 // mega punch: stunned for the whole flight (KNOCKDOWN = no attack, ability, dash or block), launched
                 // ~10 blocks through breakable walls (LaunchSystem), falls on landing and stays down, then gets up
@@ -478,6 +494,11 @@ public final class CombatSystem {
         if (patch != null && anim != null && patch.getArmature() instanceof HumanoidArmature) {
             patch.playAnimationSynchronized(anim, 0.0F);
         }
+    }
+
+    /** Humanoid mobs: plays one of our animations through Epic Fight's server (synchronised to every client). */
+    public static void playOnMob(LivingEntity target, CombatAction action) {
+        playReaction(target, action);
     }
 
     /** Humanoid mobs: the stun animation of the hit, through Epic Fight's server (players: client side). */

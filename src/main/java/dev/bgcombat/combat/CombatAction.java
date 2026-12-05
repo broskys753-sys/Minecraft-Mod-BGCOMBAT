@@ -49,7 +49,22 @@ public enum CombatAction {
     /** Long dizzy stun (dash punch). */
     STUN_DAZED("stun_dazed"),
     /** Forward dash into a target: a quick explosive right straight that stuns. */
-    DASH_PUNCH("dash_punch");
+    DASH_PUNCH("dash_punch"),
+    // v0.8: ability 2, Explosive Sky Grab
+    /** Explosive rising uppercut: the target goes ~15 blocks straight up. */
+    SKY_UPPERCUT("sky_uppercut"),
+    /** Second explosion under the feet: flight up to the target. */
+    SKY_PURSUIT("sky_pursuit"),
+    /** Catch the foot, then 3 s spinning on itself. */
+    SKY_GRAB_SPIN("sky_grab_spin"),
+    /** Brake, wind, fling: the target is let go toward where the player looks. */
+    SKY_THROW("sky_throw"),
+    /** Target: thrown straight up by the uppercut. */
+    SKY_LAUNCHED("sky_launched"),
+    /** Target: hanging by the right foot, swung round. */
+    SKY_GRABBED("sky_grabbed"),
+    /** Target: flying after the throw. */
+    SKY_THROWN("sky_thrown");
 
     private static final CombatAction[] VALUES = values();
 
@@ -60,7 +75,8 @@ public enum CombatAction {
     }
 
     public boolean isAttack() {
-        return ordinal() <= M1_4_AIR_KICK.ordinal() || this == ABILITY_EXPLOSIVE_PUNCH || this == DASH_PUNCH;
+        return ordinal() <= M1_4_AIR_KICK.ordinal() || this == ABILITY_EXPLOSIVE_PUNCH || this == DASH_PUNCH
+                || this == SKY_UPPERCUT || this == SKY_PURSUIT || this == SKY_GRAB_SPIN || this == SKY_THROW;
     }
 
     public boolean isAbility() {
