@@ -25,7 +25,7 @@ Va installata sia sul client sia sul server, insieme a Epic Fight e GeckoLib.
 **Actions**, aprila e scarica **bgcombat-jar**.
 
 **In locale:** apri `build.gradle` in IntelliJ IDEA (JDK 17) oppure esegui `./gradlew build`.
-Il jar è `build/libs/bgcombat-0.4.3.jar`. Per provare: `./gradlew runClient`.
+Il jar è `build/libs/bgcombat-0.4.4.jar`. Per provare: `./gradlew runClient`.
 
 ## Comandi
 
@@ -54,8 +54,8 @@ l'impatto in `tools/efanim/anims_m1.py` e rigenera.
 
 | Colpo | Animazione | Colpi a segno (tick) | Effetto |
 |---|---|---|---|
-| 1° | diretto destro, busto che ruota | 3 | piccola esplosione sul pugno |
-| 2° | gancio sinistro in affondo, tutto il corpo si piega | 4 | piccola esplosione sul pugno |
+| 1° | gancio sinistro rapido con un piccolo passo | 3 | piccola esplosione sul pugno |
+| 2° | gancio destro di risposta, il busto contro-ruota e le gambe avanzano | 3 | piccola esplosione sul pugno |
 | 3° | gancio destro + ginocchiata, un solo input | 3 e 8 (due colpi separati) | un'esplosione per colpo |
 | 4° | il pugno si carica, affondo con diretto lungo | 9 | **esplosione grande** che scaglia via il bersaglio, che cade a terra dove atterra, resta disteso e si rialza (`blast*`); scossa della telecamera |
 | salto + 4° | capriola in avanti e calcio di tallone | 8 | esplosione a terra; il bersaglio cade **nel punto in cui è colpito** e si rialza (`airKick*`) |

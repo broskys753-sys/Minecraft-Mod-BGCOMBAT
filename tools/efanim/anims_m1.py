@@ -1,7 +1,7 @@
 """The M1 combo (v0.4), copied from the reference video (Roblox Battlegrounds, explosion user):
 
-    m1_1          right straight: quick, hips and chest turn into it            impact 0.15 s (tick 3)   0.55 s
-    m1_2          left lunging hook: the whole body leans in sideways           impact 0.20 s (tick 4)   0.65 s
+    m1_1          quick left hook, short step in                                impact 0.15 s (tick 3)   0.50 s
+    m1_2          right counter hook, the legs step forward                     impact 0.15 s (tick 3)   0.55 s
     m1_3          right hook + left knee in one input                           impacts tick 3 and 8      0.80 s
     m1_4          charge (right fist drawn back), lunge, long right straight    impact 0.45 s (tick 9)   1.10 s
                   -> the big explosion
@@ -103,24 +103,26 @@ def L_FOLLOW(reach=1.0):
 
 SOFT_DELAYS = {"Root": 0.0, "Torso": 0.01, "Chest": 0.02, "Head": 0.03, "Arm_R": 0.025, "Arm_L": 0.025, "Hand_R": 0.03, "Hand_L": 0.03}
 
-# =========================================================================== M1 1 - right straight
+# =========================================================================== M1 1 - quick left hook (v0.4.4)
 def m1_1():
-    # quick: small coil, the hips snap round, slight forward lean and a little hop of the front foot
-    imp = R_IMPACT(1.0).merged(Pose(Root=J(yaw=32, pitch=-6, roll=2, pos=(-0.01, 0.08, -0.06)),
-                                    Torso=J(pitch=-9, yaw=13, roll=2), Chest=J(pitch=-8, yaw=20, roll=3),
-                                    Head=_look(32, 13, 20, -23)))
+    # short and fast: the torso twists to the left side (load), a small step in, then the hips and chest snap
+    # round to the right and the left arm hooks forward and inward; short range, quick return
+    load = L_HOOK_LOAD(0.7).merged(Pose(Root=J(yaw=14, roll=3, pos=(0.02, 0.02, -0.07))))
+    imp = L_HOOK_IMPACT(0.6).merged(Pose(Root=J(yaw=-30, pitch=-8, roll=-9, pos=(0.03, 0.10, -0.08)),
+                                         Arm_L=J(pitch=84, yaw=-10, roll=34), Hand_L=J(flex=80)))
+    follow = imp.merged(Pose(Root=J(yaw=-26, pitch=-7, roll=-8, pos=(0.03, 0.10, -0.08)),
+                             Arm_L=J(pitch=80, yaw=-18, roll=30), Hand_L=J(flex=88)))
     keys = [
         (0.00, G(), None),
-        (0.06, R_LOAD(0.8), "slow"),
-        (0.12, imp, "slow"),                          # fist arrives at ~0.15 s (tick 3)
-        (0.21, R_FOLLOW().merged(Pose(Root=J(yaw=28, pitch=-5, roll=1.5, pos=(-0.008, 0.08, -0.06)))), None),
-        (0.36, G(Root=J(yaw=8, pos=(0, 0.04, -0.04)), Chest=J(pitch=-4, yaw=4),
-                 Arm_R=J(pitch=34, yaw=-16, roll=-12), Hand_R=J(flex=60),
-                 Arm_L=J(pitch=-6, roll=8), Hand_L=J(flex=22),
-                 Thigh_L=J(pitch=10, yaw=-12, roll=6)), None),
-        (0.55, G(), None),
+        (0.05, load, "slow"),
+        (0.12, imp, "slow"),                          # tick 3
+        (0.19, follow, None),
+        (0.33, G(Root=J(yaw=-8, roll=-3, pos=(0.01, 0.06, -0.05)), Chest=J(yaw=-4),
+                 Arm_L=J(pitch=30, yaw=10, roll=16), Hand_L=J(flex=56),
+                 Thigh_L=J(pitch=2, yaw=4, roll=8), Leg_L=J(flex=18)), None),
+        (0.50, G(), None),
     ]
-    return Clip("m1_1", 0.55, keys, delays=DELAYS)
+    return Clip("m1_1", 0.50, keys, delays=DELAYS)
 
 
 # =========================================================================== hooks
@@ -161,22 +163,28 @@ def R_HOOK_IMPACT(k=1.0):
     return L_HOOK_IMPACT(k).mirrored()
 
 
-# =========================================================================== M1 2 - left lunging hook
+# =========================================================================== M1 2 - right counter hook (v0.4.4)
 def m1_2():
-    imp = L_HOOK_IMPACT()
-    hold = imp.merged(Pose(Root=J(yaw=-30, pitch=-11, roll=-17, pos=(0.04, 0.15, -0.11)),
-                           Arm_L=J(pitch=84, yaw=-14, roll=30), Hand_L=J(flex=84)))
+    # straight out of the left hook: the torso counter-rotates to the right side and the right arm hooks in,
+    # the legs step to keep the balance and carry the body a little forward
+    load = R_HOOK_LOAD(0.8).merged(Pose(Root=J(yaw=-16, roll=-3, pos=(-0.02, 0.04, -0.08))))
+    imp = R_HOOK_IMPACT(0.75).merged(Pose(Root=J(yaw=32, pitch=-9, roll=12, pos=(-0.04, 0.16, -0.09)),
+                                           Arm_R=J(pitch=86, yaw=8, roll=-34), Hand_R=J(flex=78),
+                                           Thigh_L=J(pitch=38, yaw=-18, roll=6), Leg_L=J(flex=50),
+                                           Thigh_R=J(pitch=-18, yaw=-10, roll=-12), Leg_R=J(flex=14)))
+    hold = imp.merged(Pose(Root=J(yaw=28, pitch=-8, roll=11, pos=(-0.04, 0.17, -0.09)),
+                           Arm_R=J(pitch=82, yaw=16, roll=-30), Hand_R=J(flex=86)))
     keys = [
         (0.00, G(), None),
-        (0.08, L_HOOK_LOAD(), "slow"),
-        (0.17, imp, "slow"),                          # tick 4
-        (0.30, hold, None),
-        (0.46, G(Root=J(yaw=-8, roll=-4, pos=(0.01, 0.06, -0.05)), Chest=J(yaw=-4),
-                 Arm_L=J(pitch=30, yaw=10, roll=16), Hand_L=J(flex=56),
-                 Thigh_L=J(pitch=-4, yaw=6, roll=8), Leg_L=J(flex=16)), None),
-        (0.65, G(), None),
+        (0.06, load, "slow"),
+        (0.13, imp, "slow"),                          # tick 3
+        (0.24, hold, None),
+        (0.38, G(Root=J(yaw=8, roll=3, pos=(-0.01, 0.10, -0.05)), Chest=J(yaw=4),
+                 Arm_R=J(pitch=30, yaw=-10, roll=-16), Hand_R=J(flex=56),
+                 Thigh_R=J(pitch=4, yaw=-4, roll=-8), Leg_R=J(flex=18), Thigh_L=J(pitch=16, yaw=-6, roll=6), Leg_L=J(flex=24)), None),
+        (0.55, G(), None),
     ]
-    return Clip("m1_2", 0.65, keys, delays=DELAYS)
+    return Clip("m1_2", 0.55, keys, delays=DELAYS)
 
 
 # =========================================================================== M1 3 - right hook + left knee
@@ -332,7 +340,7 @@ def block_impact():
 M1 = [m1_1, m1_2, m1_3, m1_4, m1_4_air_kick]
 
 # impact time (s) and the joint whose tip is the striking point, per clip (FX positions for Java)
-IMPACTS = {"m1_1": [(0.15, "Tool_R")], "m1_2": [(0.20, "Tool_L")], "m1_3": [(0.15, "Tool_R"), (0.40, "Leg_L")],
+IMPACTS = {"m1_1": [(0.15, "Tool_L")], "m1_2": [(0.15, "Tool_R")], "m1_3": [(0.15, "Tool_R"), (0.40, "Leg_L")],
            "m1_4": [(0.45, "Tool_R")], "m1_4_air_kick": [(0.40, "Leg_R")]}
 
 

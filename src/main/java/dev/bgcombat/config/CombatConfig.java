@@ -33,12 +33,12 @@ public final class CombatConfig {
     public boolean useEpicFightReactions = true;
     public boolean combatModeDefaultOn = true;
 
-    // M1: right straight, left lunging hook, right hook + knee, charged lunging straight with the big
+    // M1: quick left hook, right counter hook, right hook + knee, charged lunging straight with the big
     // explosion (index 0..3). The animations are timed on these defaults: each hit lands on the first tick of
     // its window.
-    public int[] m1Startup = {3, 4, 3, 9};
+    public int[] m1Startup = {3, 3, 3, 9};
     public int[] m1Active = {2, 2, 2, 3};
-    public int[] m1Recovery = {6, 7, 6, 10};
+    public int[] m1Recovery = {5, 6, 6, 10};
     public float[] m1Damage = {2.0f, 2.0f, 1.5f, 4.0f};
     /** 3rd M1: tick of the second hit (the knee), and its damage. */
     public int m1DoubleSecondHitTick = 8;
@@ -136,7 +136,7 @@ public final class CombatConfig {
         active = cfg;
     }
 
-    private static final int CURRENT_VERSION = 6;
+    private static final int CURRENT_VERSION = 7;
 
     private void sanitize() {
         CombatConfig d = new CombatConfig();
