@@ -4,33 +4,72 @@ import dev.bgcombat.client.ClientCombatController;
 import dev.bgcombat.combat.DashDirection;
 import dev.bgcombat.config.CombatConfig;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraftforge.client.gui.overlay.ForgeGui;
 
-/** Guard bar + dash cooldowns under the crosshair, only in combat mode. */
+import java.util.Locale;
+
+/**
+ * Combat HUD, bottom centre above the hotbar (and above hearts / armour): one slot per dash direction
+ * (left, forward, back, right) with an arrow and its cooldown bar - the seconds left are written instead of the
+ * arrow while it recharges - and the guard bar under them. Only in combat mode.
+ */
 public final class CombatHud {
+    private static final int SLOT_W = 34, SLOT_H = 6, GAP = 6;
+    private static final int READY = 0xFFFFA83A, READY_TOP = 0xFFFFE2A6, CHARGING = 0xFF7A7A7A, BACK = 0xA0000000;
+    private static final DashDirection[] ORDER = {DashDirection.LEFT, DashDirection.FORWARD, DashDirection.BACK, DashDirection.RIGHT};
+
     private CombatHud() {}
 
     public static void render(ForgeGui gui, GuiGraphics g, float partialTick, int width, int height) {
         Minecraft mc = Minecraft.getInstance();
         ClientCombatController c = ClientCombatController.INSTANCE;
         if (mc.player == null || mc.options.hideGui || !c.isActive()) return;
-        int cx = width / 2;
-        int y = height / 2 + 12;
-        float guard = c.guard() / CombatConfig.get().guardMax;
-        bar(g, cx - 20, y, 40, 3, guard, guard < 0.34f ? 0xFFE0453A : 0xFF4AA8FF);
-        int small = 12, gap = 2;
-        int x0 = cx - (small * 3 + gap * 2) / 2;
-        DashDirection[] dirs = {DashDirection.FORWARD, DashDirection.BACK, DashDirection.RIGHT};
-        for (int i = 0; i < dirs.length; i++) {
-            float cd = c.dashCooldownFraction(dirs[i]);
-            bar(g, x0 + i * (small + gap), y + 5, small, 2, 1f - cd, cd > 0 ? 0xFF9A9A9A : 0xFFFFFFFF);
+        Font font = mc.font;
+        int total = SLOT_W * ORDER.length + GAP * (ORDER.length - 1);
+        int x0 = width / 2 - total / 2;
+        int barY = height - 66;      // above the hotbar, the hearts and the armour row
+        int labelY = barY - 10;
+
+        for (int i = 0; i < ORDER.length; i++) {
+            DashDirection dir = ORDER[i];
+            int x = x0 + i * (SLOT_W + GAP);
+            float cd = c.dashCooldownFraction(dir);
+            int mid = x + SLOT_W / 2;
+            if (cd > 0f) {
+                String s = String.format(Locale.ROOT, "%.1f", c.dashCooldownSeconds(dir));
+                g.drawString(font, s, mid - font.width(s) / 2, labelY, 0xFFB0B0B0, true);
+            } else {
+                arrow(g, dir, mid, labelY + 4, 0xFFFFFFFF);
+            }
+            // bar: dark frame, fill grows while it recharges, orange when ready
+            g.fill(x - 1, barY - 1, x + SLOT_W + 1, barY + SLOT_H + 1, BACK);
+            int fw = Math.round(SLOT_W * (1f - cd));
+            if (cd > 0f) {
+                if (fw > 0) g.fill(x, barY, x + fw, barY + SLOT_H, CHARGING);
+            } else {
+                g.fill(x, barY, x + SLOT_W, barY + SLOT_H, READY);
+                g.fill(x, barY, x + SLOT_W, barY + 1, READY_TOP);
+            }
         }
+
+        float guard = c.guard() / CombatConfig.get().guardMax;
+        int gy = barY + SLOT_H + 4;
+        g.fill(x0 - 1, gy - 1, x0 + total + 1, gy + 3 + 1, BACK);
+        int gw = Math.round(total * Math.max(0f, Math.min(1f, guard)));
+        if (gw > 0) g.fill(x0, gy, x0 + gw, gy + 3, guard < 0.34f ? 0xFFE0453A : 0xFF4AA8FF);
     }
 
-    private static void bar(GuiGraphics g, int x, int y, int w, int h, float fill, int color) {
-        g.fill(x - 1, y - 1, x + w + 1, y + h + 1, 0x88000000);
-        int fw = Math.round(w * Math.max(0f, Math.min(1f, fill)));
-        if (fw > 0) g.fill(x, y, x + fw, y + h, color);
+    /** Small pixel arrow (7 px) centred on (cx, cy). */
+    private static void arrow(GuiGraphics g, DashDirection dir, int cx, int cy, int color) {
+        for (int k = 0; k < 4; k++) {
+            switch (dir) {
+                case FORWARD -> g.fill(cx - k, cy - 2 + k, cx + k + 1, cy - 1 + k, color);
+                case BACK -> g.fill(cx - k, cy + 1 - k, cx + k + 1, cy + 2 - k, color);
+                case LEFT -> g.fill(cx - 2 + k, cy - k, cx - 1 + k, cy + k + 1, color);
+                case RIGHT -> g.fill(cx + 1 - k, cy - k, cx + 2 - k, cy + k + 1, color);
+            }
+        }
     }
 }

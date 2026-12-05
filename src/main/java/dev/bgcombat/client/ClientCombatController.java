@@ -74,6 +74,12 @@ public final class ClientCombatController {
         return Mth.clamp(remaining / (float) Math.max(1, dir.cooldown(CombatConfig.get())), 0f, 1f);
     }
 
+    /** Seconds left before the dash in this direction is ready again (0 = ready). */
+    public float dashCooldownSeconds(DashDirection dir) {
+        long remaining = dashReadyAt[dir.ordinal()] - clientTicks;
+        return remaining <= 0 ? 0f : remaining / 20f;
+    }
+
     // ================================================================== lifecycle
     public void reset() {
         combatModeEnabled = CombatConfig.get().combatModeDefaultOn;

@@ -233,8 +233,8 @@ def combat_stance():
     return Clip("combat_stance", 2.4, keys, loop=True, grounded=False)
 
 
-ALL = anims_m1.M1 + [air_m1_1, air_m1_2, air_m1_3,
-       dash_forward, dash_back, dash_right, dash_left, guard_break,
+ALL = anims_m1.M1 + anims_m1.DASHES + [air_m1_1, air_m1_2, air_m1_3,
+       guard_break,
        hit_react_1, hit_react_2, knockback, knockdown_getup, combat_stance]
 
 
