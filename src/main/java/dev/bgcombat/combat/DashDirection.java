@@ -30,7 +30,8 @@ public enum DashDirection {
     /** Blocks per tick (the last 2 ticks run at 55%: see ClientCombatController.applyMovement). */
     public float speed(CombatConfig cfg) {
         return switch (this) {
-            case FORWARD -> (float) (cfg.dashForwardDistance / (cfg.dashForwardDurationTicks - 2 + 2 * 0.55));
+            // x1.05: ground friction eats ~5% of the planned distance (measured in game)
+            case FORWARD -> (float) (1.05 * cfg.dashForwardDistance / (cfg.dashForwardDurationTicks - 2 + 2 * 0.55));
             case BACK -> cfg.dashSpeedBack;
             case RIGHT, LEFT -> cfg.dashSpeedSide;
         };

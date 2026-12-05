@@ -228,11 +228,18 @@ public final class CombatSystem {
             }
         }
         if (s.type().isIncapacitated() && entity instanceof Mob mob) mob.getNavigation().stop();
+        if (s.is(CombatStateType.KNOCKDOWN) && s.fallOnLanding && entity.onGround() && s.stateTicks > 2) {
+            // blown away by the 4th M1 and just landed: it falls to the ground here, lies down and gets up
+            s.fallOnLanding = false;
+            s.setType(CombatStateType.KNOCKDOWN, CombatConfig.get().blastKnockdownTicks);
+            if (entity instanceof Player) NetworkManager.sendAction(entity, CombatAction.KNOCKDOWN_FALL, -1);
+            else playKnockdown(entity);
+        }
         if (s.is(CombatStateType.KNOCKDOWN) && !(entity instanceof Player)) {
             // lying on the ground: no sliding (neither from velocity nor from the root motion of the knockdown
             // animation). A target blown away (4th M1) is pinned only once it has landed; players are pinned by
             // their own client
-            if (Double.isNaN(s.knockdownX) && entity.onGround() && s.stateTicks > 2) {
+            if (Double.isNaN(s.knockdownX) && !s.fallOnLanding && entity.onGround()) {
                 s.knockdownX = entity.getX();
                 s.knockdownZ = entity.getZ();
             }
@@ -315,8 +322,8 @@ public final class CombatSystem {
                 ts.hoverTicks = 0;
                 ts.bufferedM1 = false;
                 ts.blockHeld = false;
+                ts.fallOnLanding = true; // the knockdown animation starts on landing: its root motion would stop the flight
                 pushAway(attacker, target, cfg.blastKnockbackHorizontal * kbScale, cfg.blastKnockbackVertical);
-                playKnockdown(target);
             }
             case M1_4_AIR_KICK -> {
                 // flying kick: the target goes down WHERE IT IS (no horizontal knockback), lies, then gets up

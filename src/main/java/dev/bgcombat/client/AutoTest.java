@@ -206,11 +206,15 @@ public final class AutoTest {
             final KeyMapping hold = d[1].equals("A") ? mc.options.keyLeft : mc.options.keyDown;
             at(t, () -> {
                 hold.setDown(true);
-                KeyMapping.click(KeybindManager.DASH.getKey());
+                logLocal(mc, "before dash " + name);
             });
-            for (int k : new int[]{2, 4, 6}) {
+            at(t + 1, () -> KeyMapping.click(KeybindManager.DASH.getKey()));
+            for (int k : new int[]{3, 5, 7, 9}) {
                 final int kk = k;
-                at(t + k, () -> shot(mc, "local_dash_" + name + "_t" + kk));
+                at(t + k, () -> {
+                    logLocal(mc, "dash " + name + " t" + kk);
+                    shot(mc, "local_dash_" + name + "_t" + kk);
+                });
             }
             at(t + 8, () -> hold.setDown(false));
             t += 50;

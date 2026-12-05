@@ -52,6 +52,8 @@ public final class CombatState {
     public int knockdownArmTicks;
     /** Spot where a flying kick dropped this entity: it is kept there while it lies on the ground. */
     public double knockdownX = Double.NaN, knockdownZ = Double.NaN;
+    /** Blown away by the 4th M1: flying now, falls to the ground (knockdown animation) when it lands. */
+    public boolean fallOnLanding;
     /** Alternates the hit reaction animation. */
     public boolean reactAlternate;
 
