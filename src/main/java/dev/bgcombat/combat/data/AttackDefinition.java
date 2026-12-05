@@ -56,7 +56,7 @@ public record AttackDefinition(
         }
         int s = cfg.m1Startup[i], a = cfg.m1Active[i];
         HitWindow first = new HitWindow(s, s + a, cfg.m1Damage[i]);
-        if (action == CombatAction.M1_3) {
+        if (action == CombatAction.M1_3 && cfg.m1DoubleSecondHitTick > 0) {
             // right + left in one input: the second punch has its own window and its own damage
             int s2 = Math.max(s + a, cfg.m1DoubleSecondHitTick);
             HitWindow second = new HitWindow(s2, s2 + a, cfg.m1DoubleSecondDamage);

@@ -55,10 +55,9 @@ public final class EffectsManager {
     private static Impact[] impacts(CombatAction action) {
         CombatConfig cfg = CombatConfig.get();
         return switch (action) {
-            case M1_1 -> new Impact[]{new Impact(cfg.m1Startup[0], 0.30, 1.15, 1.13, Blast.SMALL)};  // left hook, arm extended
-            case M1_2 -> new Impact[]{new Impact(cfg.m1Startup[1], -0.32, 1.2, 1.08, Blast.SMALL)};  // right hook, arm extended
-            case M1_3 -> new Impact[]{new Impact(cfg.m1Startup[2], -0.02, 1.15, 1.26, Blast.SMALL),
-                    new Impact(cfg.m1DoubleSecondHitTick, -0.03, 0.75, 0.80, Blast.SMALL)};
+            case M1_1 -> new Impact[]{new Impact(cfg.m1Startup[0], -0.44, 1.15, 1.07, Blast.SMALL)}; // right hook, arm extended
+            case M1_2 -> new Impact[]{new Impact(cfg.m1Startup[1], 0.27, 1.2, 1.06, Blast.SMALL)};   // left hook, arm extended
+            case M1_3 -> new Impact[]{new Impact(cfg.m1Startup[2], -0.28, 0.9, 0.85, Blast.SMALL)};  // left roundhouse kick, foot
             case M1_4 -> new Impact[]{new Impact(cfg.m1Startup[3], -0.26, 1.35, 0.74, Blast.BIG)};
             case M1_4_AIR_KICK -> new Impact[]{new Impact(cfg.airKickStartup, 0.14, 0.9, 0.1, Blast.GROUND)};
             case AIR_M1_1, AIR_M1_2, AIR_M1_3 -> new Impact[]{new Impact(cfg.m1Startup[action.comboIndex()], 0.0, 1.2, 1.0, Blast.SMALL)};

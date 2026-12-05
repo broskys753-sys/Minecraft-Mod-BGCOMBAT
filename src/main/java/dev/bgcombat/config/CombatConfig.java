@@ -33,15 +33,15 @@ public final class CombatConfig {
     public boolean useEpicFightReactions = true;
     public boolean combatModeDefaultOn = true;
 
-    // M1: quick left hook, right counter hook, right hook + knee, charged lunging straight with the big
-    // explosion (index 0..3). The animations are timed on these defaults: each hit lands on the first tick of
+    // M1 (v0.5.0 test combo): right hook with a side lean, left hook, crossed arms into a left roundhouse kick,
+    // charged lunging straight with the big explosion (index 0..3). The animations are timed on these defaults: each hit lands on the first tick of
     // its window.
-    public int[] m1Startup = {3, 3, 3, 9};
-    public int[] m1Active = {2, 2, 2, 3};
-    public int[] m1Recovery = {5, 6, 6, 10};
-    public float[] m1Damage = {2.0f, 2.0f, 1.5f, 4.0f};
-    /** 3rd M1: tick of the second hit (the knee), and its damage. */
-    public int m1DoubleSecondHitTick = 8;
+    public int[] m1Startup = {4, 4, 5, 9};
+    public int[] m1Active = {2, 2, 3, 3};
+    public int[] m1Recovery = {5, 4, 3, 10};
+    public float[] m1Damage = {2.0f, 2.0f, 2.5f, 4.0f};
+    /** 3rd M1: tick of a second hit (0 = single hit; 8 = the hook + knee of v0.4.4), and its damage. */
+    public int m1DoubleSecondHitTick = 0;
     public float m1DoubleSecondDamage = 2.0f;
     public int m1Hitstun = 8;
     public int comboResetTicks = 20;
@@ -136,7 +136,7 @@ public final class CombatConfig {
         active = cfg;
     }
 
-    private static final int CURRENT_VERSION = 7;
+    private static final int CURRENT_VERSION = 8;
 
     private void sanitize() {
         CombatConfig d = new CombatConfig();
