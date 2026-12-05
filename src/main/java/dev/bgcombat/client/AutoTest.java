@@ -260,7 +260,7 @@ public final class AutoTest {
             }
             if (r.equals("jump")) {
                 // look at the downed husk from the side
-                at(t + 40, () -> {
+                at(t + 46, () -> { // after the heel drop has landed (impact at press + 8)
                     mc.options.setCameraType(CameraType.FIRST_PERSON);
                     Vec3 h = huskAt;
                     for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering()) {
@@ -269,7 +269,7 @@ public final class AutoTest {
                     mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 90 20", h.x + 3.2, h.y, h.z));
                 });
             }
-            for (int k : new int[]{42, 48, 56, 66, 76, 90}) {
+            for (int k : new int[]{48, 56, 66, 76, 90}) {
                 final int kk = k;
                 at(t + k, () -> shot(mc, "combo_" + r + "_after_t" + kk));
             }
