@@ -7,6 +7,7 @@ import dev.bgcombat.combat.state.CombatStateType;
 import dev.bgcombat.combat.state.CombatStates;
 import dev.bgcombat.config.CombatConfig;
 import dev.bgcombat.network.NetworkManager;
+10:import dev.bgcombat.registry.ModDamageTypes;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
