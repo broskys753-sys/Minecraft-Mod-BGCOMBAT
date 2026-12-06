@@ -64,7 +64,7 @@ public class RockDebrisEntity extends Entity {
             vz *= 0.97;
             tiltX += 17f;
             tiltZ += 11f;
-            if (tickCount >= flyAt + 30) discard();
+            if (tickCount >= flyAt + 44) discard();
             return;
         }
         setPos(getX(), heightAt(tickCount), getZ());

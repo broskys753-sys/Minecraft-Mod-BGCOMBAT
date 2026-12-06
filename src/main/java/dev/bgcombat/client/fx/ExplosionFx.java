@@ -582,7 +582,11 @@ public final class ExplosionFx {
             Vec3 p = feet.add(Math.cos(a) * d, 0.1 + r.nextDouble() * 1.8, Math.sin(a) * d);
             add(level, i % 3 == 0 ? ModParticles.BLAST_FIRE.get() : ModParticles.BLAST_EMBER.get(), p, new Vec3(-Math.sin(a) * 0.03, 0.06 + 0.05 * k, Math.cos(a) * 0.03));
         }
-        if (tick % 6 == 0) small(level, feet.add(sphere(r, 0.7)).add(0, 1.0, 0), new Vec3(0, 1, 0));
+        if (tick % 6 == 0) {
+            Vec3 pop = feet.add(sphere(r, 0.5).scale(1.6)).add(0, 1.0, 0);
+            add(level, ModParticles.IMPACT_SPARK.get(), pop, sphere(r, 0.12));
+            add(level, ModParticles.BLAST_FIRE.get(), pop, sphere(r, 0.05));
+        }
         if (tick % 5 == 0) sound(level, feet, SoundEvents.FIRECHARGE_USE, 0.3f + 0.4f * (float) k, 0.6f + 0.4f * (float) k);
     }
 
@@ -635,11 +639,12 @@ public final class ExplosionFx {
                     e.size = 0.62f + r.nextFloat() * 0.25f;
                     e.tiltX = (r.nextFloat() - 0.5f) * 60f;
                     e.tiltZ = (r.nextFloat() - 0.5f) * 60f;
-                    e.riseTicks = riseTicks;
+                    // (tickCount goes up twice per tick for these client entities: ages are doubled)
+                    e.riseTicks = riseTicks * 2;
                     e.restY = py - e.size * 0.5;
                     e.fromY = Math.min(e.restY, groundY - e.size);
                     e.restTicks = 400;
-                    e.flyAt = flyAt - delay;
+                    e.flyAt = (flyAt - delay) * 2;
                     double sp = 0.5 + r.nextDouble() * 0.5;
                     e.vx = out.x * sp;
                     e.vy = out.y * sp + 0.25;

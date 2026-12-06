@@ -115,7 +115,7 @@ public final class CinematicCamera {
         }
         if (t < SlamSystem.T_BURST) {
             double k = (t - SlamSystem.T_CATCH) / 10.0;
-            return new Vec3[]{A.add(up.scale(1.7)).add(F.scale(1.6 - 0.2 * k)).add(R.scale(1.7 - 0.3 * k)), A.add(F.scale(0.6)).add(up.scale(1.6))};
+            return new Vec3[]{A.add(up.scale(2.1)).add(F.scale(0.5)).add(R.scale(3.2 - 0.4 * k)), A.add(F.scale(0.45)).add(up.scale(1.6))};
         }
         if (t < 74) {
             return new Vec3[]{a0.add(up.scale(4.0)).add(F.scale(-5.0)).add(R.scale(5.0)), a0.add(up.scale(2.0)).add(F.scale(2.5))};
@@ -130,18 +130,18 @@ public final class CinematicCamera {
         }
         if (t < SlamSystem.T_ARRIVE) {
             Vec3 toA = D.scale(-1);
-            return new Vec3[]{T.add(up.scale(2.0)).add(toA.scale(-1.1)).add(right(toA).scale(0.7)), A.add(up.scale(1.2))};
+            return new Vec3[]{T.add(up.scale(2.3)).add(toA.scale(-1.9)).add(right(toA).scale(1.1)), A.add(up.scale(1.2))};
         }
         if (t < SlamSystem.T_PUNCH) {
             double k = sm((t - SlamSystem.T_ARRIVE) / 23.0);
-            return new Vec3[]{A.add(up.scale(1.55)).add(D.scale(1.9 - 0.5 * k)).add(RD.scale(0.75 - 0.2 * k)), A.add(up.scale(1.45)).add(D.scale(0.2))};
+            return new Vec3[]{A.add(up.scale(1.6)).add(D.scale(0.9)).add(RD.scale(1.9 - 0.4 * k)), A.add(up.scale(1.45)).add(D.scale(0.3))};
         }
         if (t < SlamSystem.T_CUT1) {
             Vec3 mid = A.lerp(T, 0.5);
             return new Vec3[]{mid.add(up.scale(1.5)).add(RD.scale(2.6)), mid.add(up.scale(1.45))};
         }
         if (t < SlamSystem.T_FINAL) {
-            return new Vec3[]{T.add(up.scale(1.7)).add(D.scale(1.3)).add(RD.scale(0.35)), A.add(up.scale(1.5))};
+            return new Vec3[]{T.add(up.scale(1.9)).add(D.scale(1.6)).add(RD.scale(0.9)), A.add(up.scale(1.5))};
         }
         Vec3[] wide = {A.add(up.scale(2.4)).add(D.scale(-3.0)).add(RD.scale(1.6)), T.add(up.scale(0.5))};
         if (t < 226) return wide;

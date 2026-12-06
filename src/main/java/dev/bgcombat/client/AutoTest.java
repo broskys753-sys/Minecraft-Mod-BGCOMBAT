@@ -456,6 +456,7 @@ public final class AutoTest {
                 "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,Rotation:[180f,0f],Attributes:[{Name:\"generic.movement_speed\",Base:0.0d},{Name:\"generic.max_health\",Base:200.0d}],Health:200f}",
                 pg.x + 7.0, pg.y, pg.z + 2.0)));
         at(t + 12, () -> {
+            mc.options.hideGui = false; // the cinematic's bars, flashes and cutscene (the HUD hides itself then)
             logHusk(mc, "slam press");
             KeyMapping.click(KeybindManager.ABILITY_3.getKey());
         });
@@ -471,6 +472,7 @@ public final class AutoTest {
             at(t + 12 + k, () -> shot(mc, "slam_t" + kk));
         }
         t += 290;
+        at(t - 2, () -> mc.options.hideGui = true);
         at(t, () -> {
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);

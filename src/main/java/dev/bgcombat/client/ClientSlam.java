@@ -242,7 +242,7 @@ public final class ClientSlam {
             p.setDeltaMovement(h.x, vy, h.z);
             return;
         }
-        if (t >= SlamSystem.T_RUSH && t < SlamSystem.T_ARRIVE && target != null) {
+        if (t >= SlamSystem.T_RUSH && t < SlamSystem.T_PUNCH - 10 && target != null) {
             Vec3 tp = run.hold != null ? run.hold : target.position();
             Vec3 d = new Vec3(tp.x - p.getX(), 0, tp.z - p.getZ());
             double dist = d.length();
@@ -250,11 +250,14 @@ public final class ClientSlam {
                 Vec3 dir = d.scale(1 / dist);
                 face(p, (float) (Mth.atan2(-dir.x, dir.z) * Mth.RAD_TO_DEG));
                 double remaining = Math.max(0, dist - 1.25);
-                int left = Math.max(1, SlamSystem.T_ARRIVE - t);
-                double sp = Math.min(1.8, remaining / left * 1.15);
-                p.setDeltaMovement(dir.x * sp, Math.min(v.y, 0.0), dir.z * sp);
+                if (remaining > 0.05) {
+                    int left = Math.max(1, SlamSystem.T_ARRIVE - t);
+                    // on the ground the step comes out at ~0.55 of the speed set here (ground friction first)
+                    double sp = Math.min(3.2, remaining / left * 1.1 / (p.onGround() ? 0.55 : 0.91));
+                    p.setDeltaMovement(dir.x * sp, Math.min(v.y, 0.0), dir.z * sp);
+                    return;
+                }
             }
-            return;
         }
         if (t >= SlamSystem.T_ARRIVE && target != null) {
             Vec3 d = new Vec3(target.getX() - p.getX(), 0, target.getZ() - p.getZ());
