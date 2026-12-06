@@ -75,6 +75,8 @@ public final class CombatState {
     public int heldBy = -1;
     /** No fall damage until the next landing (the Sky Grab's height). */
     public boolean noFallUntilLanding;
+    /** The Sky Grab lent this player "may fly" (so the server does not kick it for floating while it hovers). */
+    public boolean skyGrantedFlight;
     /** Alternates the hit reaction animation. */
     public boolean reactAlternate;
 

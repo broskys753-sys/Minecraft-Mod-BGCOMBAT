@@ -82,7 +82,7 @@ def _spin_pose(k):
     straight, in line with the body (no looking around). k (0..1) = how fast."""
     return G(Root=J(pitch=SPIN_LEAN(k), roll=SPIN_ROLL(k)), Torso=J(pitch=3 + 3 * k), Chest=J(pitch=3 + 3 * k),
              Head=J(pitch=0, yaw=0, roll=0),
-             Shoulder_R=J(pitch=8, yaw=14), Arm_R=J(pitch=62 + 6 * k, yaw=-14, roll=-6), Hand_R=J(flex=12),
+             Shoulder_R=J(pitch=8, yaw=14), Arm_R=J(pitch=SPIN_ARM(k), yaw=-14, roll=-6), Hand_R=J(flex=12),
              Arm_L=J(pitch=24 + 10 * k, yaw=10, roll=62 + 12 * k), Hand_L=J(flex=24),
              Thigh_R=J(pitch=30 + 6 * k, yaw=6, roll=-14 - 4 * k), Leg_R=J(flex=44), Thigh_L=J(pitch=4 + 6 * k, yaw=-6, roll=16 + 4 * k), Leg_L=J(flex=54))
 
@@ -90,6 +90,12 @@ def _spin_pose(k):
 def SPIN_LEAN(k):
     """Root pitch while spinning: leaning back obliquely, 18 deg at the start, 36 at full speed."""
     return 18 + 18 * k
+
+
+def SPIN_ARM(k):
+    """The holding arm compensates the lean: it stays pointed outward (slightly down), away from the body, so the
+    swung target keeps clear of the player."""
+    return 80 - SPIN_LEAN(k) - 2 * (3 + 3 * k)
 
 
 def SPIN_ROLL(k):

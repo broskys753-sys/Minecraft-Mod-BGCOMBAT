@@ -82,8 +82,8 @@ public final class CombatConfig {
     /** Hand-to-foot distance that counts as reached (client) / that the server still accepts. */
     public float skyGrabReach = 1.5f;
     public float skyGrabServerReach = 4.5f;
-    /** Slow descent while spinning (blocks/tick). */
-    public float skyGrabSpinDescent = 0.06f;
+    /** Descent while spinning (blocks/tick): 0 = the player stays suspended in the air. */
+    public float skyGrabSpinDescent = 0.0f;
     public float skyGrabThrowDamage = 6.0f;
     /** Throw: distance pushed along the look direction, speed (blocks/tick), extra upward speed. */
     public float skyGrabThrowDistance = 20.0f;
@@ -219,7 +219,7 @@ public final class CombatConfig {
         active = cfg;
     }
 
-    private static final int CURRENT_VERSION = 10;
+    private static final int CURRENT_VERSION = 11;
 
     private void sanitize() {
         CombatConfig d = new CombatConfig();
@@ -234,6 +234,7 @@ public final class CombatConfig {
             airKickStartup = d.airKickStartup;
             airKickActive = d.airKickActive;
             airKickRecovery = d.airKickRecovery;
+            if (configVersion < 11) skyGrabSpinDescent = d.skyGrabSpinDescent; // v0.8.1: suspended while spinning
             if (configVersion < 9) {
                 // v0.7: stronger Explosive Punch, longer M1 stun
                 m1Hitstun = d.m1Hitstun;

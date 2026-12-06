@@ -42,22 +42,22 @@ public final class SkyGrabSystem {
     /** Right hand position at every tick of sky_grab_spin (0..66) then sky_throw (1..4): x right, y forward, z up (rig units). */
     static final float[] HAND = {
             0.530f, 0.755f, 1.632f, 0.505f, 0.801f, 1.615f, 0.439f, 0.881f, 1.576f, 0.421f, 0.916f, 1.514f,
-            0.410f, 0.892f, 1.510f, 0.372f, 0.615f, 1.629f, 0.361f, 0.418f, 1.606f, 0.209f, 0.541f, 1.479f,
-            0.026f, 0.574f, 1.486f, -0.161f, 0.545f, 1.492f, -0.330f, 0.454f, 1.499f, -0.461f, 0.309f, 1.505f,
-            -0.534f, 0.124f, 1.511f, -0.536f, -0.077f, 1.517f, -0.463f, -0.267f, 1.523f, -0.322f, -0.418f, 1.529f,
-            -0.131f, -0.504f, 1.535f, 0.080f, -0.508f, 1.541f, 0.276f, -0.426f, 1.547f, 0.423f, -0.269f, 1.553f,
-            0.491f, -0.062f, 1.558f, 0.463f, 0.154f, 1.564f, 0.343f, 0.339f, 1.570f, 0.152f, 0.451f, 1.575f,
-            -0.070f, 0.464f, 1.580f, -0.274f, 0.372f, 1.585f, -0.412f, 0.194f, 1.591f, -0.447f, -0.029f, 1.596f,
-            -0.368f, -0.241f, 1.601f, -0.195f, -0.387f, 1.605f, 0.029f, -0.426f, 1.610f, 0.241f, -0.344f, 1.615f,
-            0.380f, -0.163f, 1.620f, 0.403f, 0.063f, 1.624f, 0.300f, 0.267f, 1.629f, 0.104f, 0.382f, 1.633f,
-            -0.123f, 0.369f, 1.637f, -0.304f, 0.232f, 1.641f, -0.375f, 0.016f, 1.645f, -0.310f, -0.200f, 1.649f,
-            -0.131f, -0.338f, 1.653f, 0.094f, -0.344f, 1.657f, 0.277f, -0.215f, 1.660f, 0.345f, -0.002f, 1.664f,
-            0.269f, 0.208f, 1.667f, 0.081f, 0.325f, 1.671f, -0.139f, 0.299f, 1.674f, -0.292f, 0.140f, 1.677f,
-            -0.309f, -0.079f, 1.680f, -0.180f, -0.256f, 1.683f, 0.033f, -0.307f, 1.686f, 0.235f, -0.201f, 1.686f,
-            0.309f, 0.017f, 1.686f, 0.210f, 0.229f, 1.686f, -0.013f, 0.310f, 1.686f, -0.229f, 0.209f, 1.686f,
-            -0.309f, -0.020f, 1.686f, -0.197f, -0.238f, 1.686f, 0.041f, -0.306f, 1.686f, 0.255f, -0.175f, 1.686f,
-            0.301f, 0.074f, 1.686f, 0.142f, 0.276f, 1.686f, -0.116f, 0.288f, 1.686f, -0.295f, 0.096f, 1.686f,
-            -0.261f, -0.166f, 1.686f, -0.033f, -0.307f, 1.686f, 0.221f, -0.216f, 1.686f, 0.403f, -0.484f, 1.462f,
+            0.411f, 0.892f, 1.513f, 0.372f, 0.607f, 1.647f, 0.361f, 0.418f, 1.606f, 0.211f, 0.548f, 1.409f,
+            0.026f, 0.581f, 1.408f, -0.164f, 0.553f, 1.407f, -0.337f, 0.462f, 1.407f, -0.471f, 0.314f, 1.406f,
+            -0.547f, 0.125f, 1.405f, -0.550f, -0.082f, 1.404f, -0.475f, -0.278f, 1.403f, -0.330f, -0.435f, 1.402f,
+            -0.132f, -0.524f, 1.401f, 0.088f, -0.528f, 1.400f, 0.294f, -0.442f, 1.399f, 0.448f, -0.276f, 1.398f,
+            0.519f, -0.058f, 1.396f, 0.488f, 0.172f, 1.395f, 0.358f, 0.368f, 1.394f, 0.152f, 0.486f, 1.392f,
+            -0.089f, 0.497f, 1.391f, -0.309f, 0.393f, 1.389f, -0.455f, 0.196f, 1.388f, -0.488f, -0.050f, 1.386f,
+            -0.395f, -0.283f, 1.384f, -0.196f, -0.439f, 1.383f, 0.056f, -0.473f, 1.381f, 0.293f, -0.371f, 1.379f,
+            0.441f, -0.159f, 1.377f, 0.454f, 0.103f, 1.375f, 0.322f, 0.331f, 1.373f, 0.085f, 0.450f, 1.371f,
+            -0.181f, 0.417f, 1.369f, -0.382f, 0.237f, 1.367f, -0.445f, -0.027f, 1.365f, -0.341f, -0.280f, 1.362f,
+            -0.107f, -0.424f, 1.360f, 0.168f, -0.400f, 1.358f, 0.375f, -0.212f, 1.355f, 0.423f, 0.064f, 1.353f,
+            0.289f, 0.312f, 1.350f, 0.027f, 0.421f, 1.348f, -0.246f, 0.338f, 1.345f, -0.403f, 0.099f, 1.342f,
+            -0.365f, -0.187f, 1.339f, -0.148f, -0.379f, 1.337f, 0.143f, -0.378f, 1.334f, 0.364f, -0.177f, 1.334f,
+            0.386f, 0.124f, 1.334f, 0.190f, 0.359f, 1.334f, -0.118f, 0.388f, 1.334f, -0.359f, 0.188f, 1.334f,
+            -0.384f, -0.128f, 1.334f, -0.170f, -0.367f, 1.334f, 0.154f, -0.374f, 1.334f, 0.381f, -0.137f, 1.334f,
+            0.356f, 0.193f, 1.334f, 0.089f, 0.396f, 1.334f, -0.242f, 0.326f, 1.334f, -0.404f, 0.024f, 1.334f,
+            -0.275f, -0.297f, 1.334f, 0.059f, -0.400f, 1.334f, 0.351f, -0.201f, 1.334f, 0.403f, -0.484f, 1.462f,
             0.552f, -0.538f, 1.250f, 0.535f, 0.838f, 1.440f, 0.041f, 1.067f, 1.465f,
     };
 
@@ -112,6 +112,7 @@ public final class SkyGrabSystem {
         s.hitThisAttack.clear();
         s.lastSeq = seq;
         s.noFallUntilLanding = true;
+        grantFlight(player, s);
         NetworkManager.sendAction(player, CombatAction.SKY_PURSUIT, seq);
         NetworkManager.sendSkyGrab(player, target, PURSUIT);
         if (DEBUG) BGCombat.LOGGER.info("[autotest] server sky pursuit: player {} target {}", player.position(), target.position());
@@ -288,6 +289,7 @@ public final class SkyGrabSystem {
         NetworkManager.sendSkyGrab(player, target, NONE);
         s.skyPhase = NONE;
         s.skyTarget = -1;
+        revokeFlight(player, s);
         if (DEBUG) BGCombat.LOGGER.info("[autotest] server sky THROW look={} from {} target {}", look, player.position(), target.position());
     }
 
@@ -303,6 +305,7 @@ public final class SkyGrabSystem {
             }
         }
         boolean wasActive = s.skyPhase >= PURSUIT;
+        revokeFlight(player, s);
         s.skyPhase = NONE;
         s.skyTarget = -1;
         if (wasActive && s.is(CombatStateType.ATTACKING) && s.attack != null && s.attack.action() != CombatAction.SKY_UPPERCUT) {
@@ -311,6 +314,26 @@ public final class SkyGrabSystem {
         }
         NetworkManager.sendSkyGrab(player, target, -1);
         if (DEBUG) BGCombat.LOGGER.info("[autotest] server sky sequence ended (drop={})", dropTarget);
+    }
+
+    /**
+     * The player hovers in the air for ~4 s (pursuit + 3 s spin + release): vanilla would kick it for flying.
+     * It gets "may fly" for the sequence (its controls are locked meanwhile), then it is taken back.
+     */
+    private static void grantFlight(ServerPlayer player, CombatState s) {
+        if (player.getAbilities().mayfly || s.skyGrantedFlight) return;
+        s.skyGrantedFlight = true;
+        player.getAbilities().mayfly = true;
+        player.onUpdateAbilities();
+    }
+
+    private static void revokeFlight(ServerPlayer player, CombatState s) {
+        if (!s.skyGrantedFlight) return;
+        s.skyGrantedFlight = false;
+        if (player.isCreative() || player.isSpectator()) return;
+        player.getAbilities().mayfly = false;
+        player.getAbilities().flying = false;
+        player.onUpdateAbilities();
     }
 
     private static LivingEntity target(ServerPlayer player, CombatState s) {
