@@ -265,15 +265,34 @@ public final class ClientSkyGrab {
         target.zOld = hand.z;
         target.setDeltaMovement(Vec3.ZERO);
         target.fallDistance = 0;
-        double ax = Mth.lerp(partial, attacker.xo, attacker.getX()), az = Mth.lerp(partial, attacker.zo, attacker.getZ());
-        float yaw = (float) (Mth.atan2(az - hand.z, ax - hand.x) * Mth.RAD_TO_DEG) - 90f;
+        // the target's animation (sky_grabbed) is authored in the attacker's model frame: the target takes the
+        // attacker's MODEL yaw (as Epic Fight draws it), calibrated each frame against both model matrices
+        LivingEntityPatch<?> ap = EpicFightCapabilities.getEntityPatch(attacker, LivingEntityPatch.class);
+        LivingEntityPatch<?> tp = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
+        float off = YAW_OFFSET.getOrDefault(target.getId(), 0f);
+        float yaw = attacker.yBodyRot + off;
+        setYaw(target, tp, yaw);
+        Float aAng = modelAngle(ap, partial), tAng = modelAngle(tp, partial);
+        if (aAng != null && tAng != null) {
+            float err = Mth.wrapDegrees(aAng - tAng);
+            if (Math.abs(err) > 0.2f) {
+                off = Mth.wrapDegrees(off + err);
+                YAW_OFFSET.put(target.getId(), off);
+                setYaw(target, tp, attacker.yBodyRot + off);
+            }
+        }
+        return hand;
+    }
+
+    private static final Map<Integer, Float> YAW_OFFSET = new HashMap<>();
+
+    private static void setYaw(LivingEntity target, LivingEntityPatch<?> tp, float yaw) {
         target.setYRot(yaw);
         target.yRotO = yaw;
         target.yBodyRot = yaw;
         target.yBodyRotO = yaw;
         target.yHeadRot = yaw;
         target.yHeadRotO = yaw;
-        LivingEntityPatch<?> tp = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
         if (tp != null) {
             try {
                 tp.setYRot(yaw);
@@ -281,7 +300,20 @@ public final class ClientSkyGrab {
             } catch (Throwable ignored) {
             }
         }
-        return hand;
+    }
+
+    /** Horizontal angle (deg, atan2(z, x)) of the model's forward axis as Epic Fight draws it, or null. */
+    private static Float modelAngle(LivingEntityPatch<?> patch, float partial) {
+        if (patch == null) return null;
+        try {
+            OpenMatrix4f mm = patch.getModelMatrix(partial);
+            Vec3 o = OpenMatrix4f.transform(mm, Vec3.ZERO);
+            Vec3 f = OpenMatrix4f.transform(mm, new Vec3(0, 0, 1)).subtract(o);
+            if (f.x * f.x + f.z * f.z < 1e-6) return null;
+            return (float) (Mth.atan2(f.z, f.x) * Mth.RAD_TO_DEG);
+        } catch (Throwable t) {
+            return null;
+        }
     }
 
     /** The attacker's animated right hand in the world (Epic Fight pose); falls back to the authored table. */

@@ -102,34 +102,72 @@ def SPIN_ROLL(k):
     return -5 - 5 * k
 
 
+SPIN_AXIS_TILT = 55.0   # the spin axis leans back this much (deg): the target goes round in a steep, almost vertical circle
+
+
+def _euler(R, prev=None):
+    """Decompose R = rz(yaw) @ rx(pitch) @ ry(roll) (author.char_rot order) into degrees, unwrapped next to prev."""
+    pitch = math.degrees(math.asin(max(-1.0, min(1.0, R[2, 1]))))
+    yaw = math.degrees(math.atan2(-R[0, 1], R[1, 1]))
+    roll = math.degrees(math.atan2(-R[2, 0], R[2, 2]))
+    if prev is not None:
+        yaw += 360.0 * round((prev[0] - yaw) / 360.0)
+        roll += 360.0 * round((prev[2] - roll) / 360.0)
+    return yaw, pitch, roll
+
+
+def spin_root(t):
+    """Root rotation t s into the spin: tilt the axis back (ramping in over 0.6 s), turn about it."""
+    from author import rx, rz
+    ramp = min(1.0, t / 0.6)
+    ramp = ramp * ramp * (3 - 2 * ramp)
+    return rx(math.radians(SPIN_AXIS_TILT * ramp)) @ rz(math.radians(spin_angle(t)))
+
+
+def _spin_body(k):
+    """The body while it spins on the oblique axis: straight along the axis like a drill, head in line with it,
+    the holding arm straight out at right angles to the body, the left arm out for balance, legs together and
+    slightly bent, trailing."""
+    return G(Torso=J(pitch=2), Chest=J(pitch=2), Head=J(pitch=0, yaw=0, roll=0),
+             Shoulder_R=J(pitch=8, yaw=12), Arm_R=J(pitch=86, yaw=-10, roll=-4), Hand_R=J(flex=6),
+             Arm_L=J(pitch=30 + 10 * k, yaw=10, roll=70 + 10 * k), Hand_L=J(flex=24),
+             Thigh_R=J(pitch=14, roll=-6), Leg_R=J(flex=30 + 6 * k), Thigh_L=J(pitch=4, roll=8), Leg_L=J(flex=40 + 6 * k))
+
+
 def sky_grab_spin():
     """0-0.12 the right arm stretches to the foot, 0.12-0.18 the hand closes on it, 0.18-0.30 a hard tug brings the
-    body into the hanging position; then 3 s of spin: the whole body turns on itself (Root yaw, accelerating,
-    6 turns less 60 deg), arm holding, keyed every tick so the hand stays exactly on the curve the Java side follows."""
+    body into the hanging position; then 3 s of spin on an OBLIQUE axis (leaning back 55 deg): the whole body
+    turns like a drill on its own long axis, accelerating (6 turns less 60 deg), the arm straight out at right
+    angles: the held target goes round in a steep circle, over the head and below the feet. Keyed every tick
+    (20 fps export) so the hand stays exactly on the curve the Java side follows."""
     reach = G(Root=J(pitch=-14, pos=(0, 0, 0)), Torso=J(pitch=-4), Chest=J(pitch=-2), Head=J(pitch=-10),
               Shoulder_R=J(pitch=16, yaw=18), Arm_R=J(pitch=120, yaw=-14, roll=-8), Hand_R=J(flex=2),
               Arm_L=J(pitch=-40, roll=30), Hand_L=J(flex=30),
               Thigh_R=J(pitch=10, roll=-8), Leg_R=J(flex=30), Thigh_L=J(pitch=-10, roll=8), Leg_L=J(flex=40))
     grip = reach.merged(Pose(Arm_R=J(pitch=112, yaw=-14, roll=-8), Hand_R=J(flex=8)))
-    tug = _spin_pose(0).merged(Pose(Arm_R=J(pitch=70, yaw=-14, roll=-6), Hand_R=J(flex=22)))
+    tug = _spin_body(0).merged(Pose(Root=J(pitch=0), Arm_R=J(pitch=80, yaw=-12, roll=-6), Hand_R=J(flex=20)))
     keys = [(0.00, G(Root=J(pitch=-20), Arm_R=J(pitch=145, yaw=-12, roll=-8), Hand_R=J(flex=6), Arm_L=J(pitch=-50, roll=26),
                      Thigh_R=J(pitch=-10), Leg_R=J(flex=28), Thigh_L=J(pitch=4), Leg_L=J(flex=40)), None),
-            (0.12, reach, None), (0.18, grip, "snap"), (CATCH, tug, None)]
+            (0.10, reach, None), (0.15, grip, "snap"), (0.20, grip, None), (0.25, tug, None), (CATCH, tug, None)]
     n = int(round(SPIN * 20))
+    prev = (0.0, 0.0, 0.0)
     for i in range(1, n + 1):
         t = i / 20.0
         k = min(1.0, t / 2.2)
-        p = _spin_pose(k).merged(Pose(Root=J(yaw=spin_angle(t), pitch=SPIN_LEAN(k), roll=SPIN_ROLL(k))))
-        keys.append((CATCH + t, p, None))
-    return Clip("sky_grab_spin", CATCH + SPIN, keys, delays={}, grounded=False)
+        y, pch, r = _euler(spin_root(t), prev)
+        prev = (y, pch, r)
+        keys.append((CATCH + t, _spin_body(k).merged(Pose(Root=J(yaw=y, pitch=pch, roll=r))), None))
+    return Clip("sky_grab_spin", CATCH + SPIN, keys, delays={}, grounded=False, fps=20)
 
 
 def sky_throw():
     """The spin brakes hard with the held body on the right (Root yaw -60, = where the spin ended), the arm is
     drawn back across, then the whole body whips round to the front and the arm flings out forward and up:
     the foot is let go at 0.20 s (tick 4); follow-through, then the body falls, arms up."""
-    brake = _spin_pose(1).merged(Pose(Root=J(yaw=-60, pitch=SPIN_LEAN(1), roll=SPIN_ROLL(1)), Arm_R=J(pitch=50, yaw=-30, roll=-10), Hand_R=J(flex=30)))
-    wind = _spin_pose(1).merged(Pose(Root=J(yaw=-40, pitch=20, roll=-6), Torso=J(yaw=-10), Chest=J(yaw=-14),
+    y, pch, r = _euler(spin_root(SPIN))
+    y -= 360.0 * round(y / 360.0)
+    brake = _spin_body(1).merged(Pose(Root=J(yaw=y, pitch=pch, roll=r)))
+    wind = _spin_body(1).merged(Pose(Root=J(yaw=-40, pitch=22, roll=-6), Torso=J(yaw=-10), Chest=J(yaw=-14),
                                      Arm_R=J(pitch=40, yaw=-40, roll=-14), Hand_R=J(flex=34)))
     fling = G(Root=J(yaw=14, pitch=-10, roll=2), Torso=J(pitch=-4, yaw=8), Chest=J(pitch=-4, yaw=12), Head=J(pitch=-6),
               Shoulder_R=J(pitch=18, yaw=26), Arm_R=J(pitch=118, yaw=-40, roll=-4), Hand_R=J(flex=0),
@@ -138,8 +176,8 @@ def sky_throw():
     follow = fling.merged(Pose(Root=J(yaw=36, pitch=-8, roll=4), Arm_R=J(pitch=96, yaw=-50, roll=-4), Hand_R=J(flex=10)))
     fall = G(Root=J(pitch=4), Arm_R=J(pitch=40, roll=-40), Hand_R=J(flex=30), Arm_L=J(pitch=40, roll=40), Hand_L=J(flex=30),
              Thigh_R=J(pitch=20), Leg_R=J(flex=40), Thigh_L=J(pitch=-4), Leg_L=J(flex=30), Head=J(pitch=16))
-    keys = [(0.00, brake, None), (0.12, wind, None), (RELEASE, fling, "snap"), (0.38, follow, None), (0.80, fall, None)]
-    return Clip("sky_throw", 0.80, keys, delays={}, grounded=False)
+    keys = [(0.00, brake, None), (0.10, wind, None), (RELEASE, fling, "snap"), (0.38, follow, None), (0.80, fall, None)]
+    return Clip("sky_throw", 0.80, keys, delays={}, grounded=False, fps=20)
 
 
 # ------------------------------------------------------------------ target
@@ -167,7 +205,7 @@ def sky_thrown():
                     Head=J(pitch=-30 + 6 * k),
                     Arm_R=J(pitch=-20 - 10 * k, yaw=-10, roll=-50), Hand_R=J(flex=30), Arm_L=J(pitch=-26 + 10 * k, yaw=10, roll=56), Hand_L=J(flex=30),
                     Thigh_R=J(pitch=-14 + 10 * k, roll=-10), Leg_R=J(flex=40), Thigh_L=J(pitch=10 - 8 * k, roll=12), Leg_L=J(flex=60))
-    keys = [(0.00, sky_grabbed().pose_at(CATCH + SPIN), None), (0.10, FLY(0), "snap")]
+    keys = [(0.00, sky_grabbed().pose_at(CATCH + SPIN + RELEASE), None), (0.10, FLY(0), "snap")]
     for i in range(1, 8):
         keys.append((0.10 + i * 0.32, FLY(i % 2), None))
     return Clip("sky_thrown", 0.10 + 7 * 0.32, keys, delays=SOFT_DELAYS, grounded=False)
@@ -210,23 +248,70 @@ def _hang(pitch, roll, arms, legs):
     return p
 
 
+def _attacker_frames():
+    """The attacker's pose at every tick of the grab: sky_grab_spin 0..66 then sky_throw 1..8."""
+    a = sky_grab_spin()
+    b = sky_throw()
+    out = [a.pose_at(i / 20.0) for i in range(int(round((CATCH + SPIN) * 20)) + 1)]
+    out += [b.pose_at(i / 20.0) for i in range(1, 9)]
+    return out
+
+
+def _hang_rot(R, arms, legs, prev):
+    """Hanging by the right ankle (exactly on the entity origin) with the body oriented by R (char space of the
+    attacker's model = the target's, the target entity taking the attacker's model yaw)."""
+    y, pch, r = _euler(R, prev)
+    p = Pose(Root=J(yaw=y, pitch=pch, roll=r), Torso=J(pitch=-4), Chest=J(pitch=-4), Head=J(pitch=-30),
+             Thigh_R=J(pitch=0, roll=4), Leg_R=J(flex=0),
+             Thigh_L=J(pitch=legs, roll=14), Leg_L=J(flex=40 + abs(legs) * 0.6),
+             Arm_R=J(pitch=150 + arms, yaw=-6, roll=-26 - arms * 0.3), Hand_R=J(flex=20),
+             Arm_L=J(pitch=150 - arms, yaw=6, roll=26 + arms * 0.3), Hand_L=J(flex=20))
+    a = joint_point(p, *ANKLE_R)
+    p["Root"]["px"], p["Root"]["py"], p["Root"]["pz"] = -a[0], -a[1], -a[2]
+    return p, (y, pch, r)
+
+
+def target_rotation(att_pose, w):
+    """Where the swung body points: outward from the spin axis through the hand (centrifugal) blended with
+    straight down (gravity) by w; its front faces the axis."""
+    from author import char_rot
+    hand = joint_point(att_pose, *HAND_R)
+    root = joint_point(att_pose, "Root")
+    ch = att_pose.get("Root", {})
+    axis = char_rot(ch.get("pitch", 0.0), ch.get("yaw", 0.0), ch.get("roll", 0.0)) @ np.array([0, 0, 1.0])
+    v = hand - root
+    radial = v - axis * float(v @ axis)
+    if np.linalg.norm(radial) < 1e-3:
+        radial = np.array([v[0], v[1], 0.0])
+    radial = radial / np.linalg.norm(radial)
+    up = w * radial + (1 - w) * np.array([0, 0, -1.0])
+    up = up / np.linalg.norm(up)
+    front = -radial - up * float(-radial @ up)
+    if np.linalg.norm(front) < 1e-3:
+        front = np.array([-v[0], -v[1], 0.0]) - up * float(np.array([-v[0], -v[1], 0.0]) @ up)
+    front = front / np.linalg.norm(front)
+    right = np.cross(front, up)
+    return np.column_stack([right, front, up])
+
+
 def sky_grabbed():
-    """Caught by the right foot (0-0.30: jerked from the launched pose into hanging upside down), then swung round
-    for 3 s: the body flies outward more and more (pitch 165 -> 105) and sways, the arms flail out over the head,
-    the free leg kicks; the held leg stays straight. The right ankle is always on the entity origin."""
+    """Caught by the right foot, then swung round the player's oblique axis: the body is flung outward along the
+    swing more and more (centrifugal, plus a little sag), its front toward the axis, the arms flailing out over
+    the head, the free leg kicking, the held leg straight. Keyed every tick in step with sky_grab_spin; the
+    right ankle is always on the entity origin (= the player's hand)."""
+    frames = _attacker_frames()
     keys = [(0.00, sky_launched().pose_at(0.55).merged(Pose()), None)]
-    keys.append((0.12, _hang(150, 6, -20, 40), "snap"))
-    keys.append((CATCH, _hang(170, -4, 10, -10), None))
-    n = int(round(SPIN * 10))
-    for i in range(1, n + 1):
-        t = i / 10.0
-        k = min(1.0, t / 2.0)
-        osc = math.sin(t * 2 * math.pi * 1.6)
-        keys.append((CATCH + t, _hang(168 - 62 * k + 6 * osc, 5 * math.sin(t * 7.3), 18 * osc, 30 * math.sin(t * 9.1)), None))
-    # still held during the brake and wind of the throw (released at RELEASE): stretched straight out
-    keys.append((CATCH + SPIN + 0.15, _hang(100, 4, 22, 30), None))
-    keys.append((CATCH + SPIN + 0.40, _hang(96, 0, 26, 36), None))
-    return Clip("sky_grabbed", CATCH + SPIN + 0.40, keys, delays={}, grounded=False)
+    prev = None
+    for i, ap in enumerate(frames):
+        if i < 3:
+            continue
+        t = i / 20.0
+        ts = max(0.0, t - CATCH)
+        w = min(0.92, 0.15 + ts / 1.6) if t <= CATCH + SPIN else 0.92
+        osc = math.sin(ts * 2 * math.pi * 1.6)
+        p, prev = _hang_rot(target_rotation(ap, w), 18 * osc, 30 * math.sin(ts * 9.1), prev)
+        keys.append((t, p, "snap" if i == 3 else None))
+    return Clip("sky_grabbed", (len(frames) - 1) / 20.0, keys, delays={}, grounded=False, fps=20)
 
 
 SKY = [sky_uppercut, sky_pursuit, sky_grab_spin, sky_throw, sky_launched, sky_grabbed, sky_thrown]
