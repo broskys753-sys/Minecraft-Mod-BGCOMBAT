@@ -110,19 +110,20 @@ Se non premi di nuovo in tempo, il nemico cade a terra e si rialza. Valori in co
 
 ### Abilità 3 – Schianto Esplosivo (tasto C)
 
-Una pressione, tutta la sequenza:
+Funziona solo con un nemico **davanti e vicino** (`slamGrabRange`, 2,2 blocchi); senza bersaglio il tasto non fa nulla.
 
-1. **Scatto**: esplosione dietro di te e scatto in avanti (la visuale guida); se tocchi un nemico davanti lo afferri.
-   Se non tocchi nessuno: cooldown ridotto (`slamMissCooldownTicks`).
-2. **Placcaggio**: lo sbatti a terra sulla schiena: esplosione, cratere (crepe nel terreno), anello di sassi, polvere.
-3. **Trascinamento**: lo trascini per terra (~8 blocchi, la visuale guida): scia di polvere, frammenti, scintille,
-   sassi ai lati, piccole crepe.
-4. **Sollevamento**: lo alzi sopra la testa mentre l'energia si accumula (scintille bianco-blu a spirale, anelli d'aria).
-5. **Schianto**: lo schianti a terra: doppia esplosione enorme, colonna di energia, cratere largo, due anelli di
-   sassi, onda d'urto; chi è intorno (raggio 4) viene colpito e respinto. Il nemico rimbalza in alto, ricade,
-   resta a terra e si rialza.
+1. **Presa al collo**: la mano destra lo afferra per il collo, lo solleva un attimo e lo sbatte a terra sulla
+   schiena: esplosione, crepe, anello di sassi.
+2. **Trascinamento**: corri veloce, piegato in avanti, strisciandolo per terra tenendolo per il collo (~16 blocchi,
+   la visuale guida): polvere, scintille, frammenti, sassi ai lati, piccole crepe.
+3. **Sollevamento**: ti raddrizzi e lo alzi sopra la testa, sempre per il collo.
+4. **Rotazione**: giri veloce su te stesso (3 giri) con il nemico a braccio teso, scie e anelli d'aria.
+5. **Schianto**: lo sbatti a terra con tutta la forza: esplosione enorme (doppia, poi un anello di esplosioni
+   attorno), colonna di energia, cratere largo, tre anelli di sassi; chi è entro 5 blocchi viene colpito e respinto.
+   Il nemico rimbalza in alto, ricade, resta a terra e si rialza.
 
-Nessun blocco viene rotto (crepe e sassi sono solo visivi). Valori in config: `slam*`.
+Il collo del nemico è sempre sulla mano animata (letta da Epic Fight a ogni fotogramma). Nessun blocco viene
+rotto. Valori in config: `slam*`.
 
 ### Stun delle M1
 

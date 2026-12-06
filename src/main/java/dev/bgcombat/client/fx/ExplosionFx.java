@@ -505,11 +505,6 @@ public final class ExplosionFx {
         }
     }
 
-    /** The rush starts: a smaller explosion behind the player. */
-    public static void slamRush(ClientLevel level, Vec3 feet, Vec3 dir) {
-        propulsion(level, feet, dir, 0.6f);
-    }
-
     /** The target is thrown down on its back: explosion, crater, a ring of rocks, dust. */
     public static void tackleImpact(ClientLevel level, Vec3 at, Vec3 dir) {
         RandomSource r = level.random;
@@ -603,17 +598,29 @@ public final class ExplosionFx {
         }
         for (int i = 0; i < 30; i++) add(level, ModParticles.ENERGY_SPARK.get(), c.add(0, 0.5, 0), sphere(r, 0.9).add(0, 0.35, 0));
         dirt(level, c, 50);
-        fracture(level, c, 4.0, false);
-        rockRing(level, c, 2.0, 9, 0.35f, 0.6f, 0);
-        rockRing(level, c, 3.6, 13, 0.45f, 0.85f, 2);
+        fracture(level, c, 5.0, false);
+        rockRing(level, c, 2.0, 10, 0.4f, 0.7f, 0);
+        rockRing(level, c, 3.6, 14, 0.5f, 0.95f, 2);
+        rockRing(level, c, 5.2, 18, 0.55f, 1.1f, 4);
         EffectsManager.later(2, () -> big(level, c.add(0, 1.2, 0), new Vec3(dir.x * 0.2, 1, dir.z * 0.2).normalize()));
+        // the blast keeps growing: a second, wider ring of explosions round the crater
+        EffectsManager.later(3, () -> {
+            for (int i = 0; i < 6; i++) {
+                double a = i * Math.PI / 3 + r.nextDouble() * 0.3;
+                Vec3 q = c.add(Math.cos(a) * 2.6, 0.5, Math.sin(a) * 2.6);
+                big(level, q, new Vec3(Math.cos(a), 0.4, Math.sin(a)).normalize());
+            }
+            add(level, ModParticles.BLAST_RING.get(), c.add(0, 0.12, 0), new Vec3(0, 7.5, 0));
+            add(level, ModParticles.WIND_RING.get(), c.add(0, 0.4, 0), new Vec3(0, 8.5, 0));
+            sound(level, c, SoundEvents.GENERIC_EXPLODE, 2.0f, 0.4f);
+        });
         EffectsManager.later(4, () -> {
             for (int i = 0; i < 14; i++) add(level, ModParticles.BLAST_SMOKE.get(), c.add(sphere(r, 1.6)).add(0, 0.8, 0), sphere(r, 0.04).add(0, 0.05, 0));
         });
         sound(level, c, SoundEvents.GENERIC_EXPLODE, 2.4f, 0.5f);
         sound(level, c, SoundEvents.WARDEN_SONIC_BOOM, 1.0f, 0.55f);
         sound(level, c, ModSounds.LAND_HEAVY.get(), 1.6f, 0.5f);
-        EffectsManager.shake(c, 2.2f, 22);
+        EffectsManager.shake(c, 2.8f, 28);
     }
 
     /** Block bits of the ground at p flung up. */

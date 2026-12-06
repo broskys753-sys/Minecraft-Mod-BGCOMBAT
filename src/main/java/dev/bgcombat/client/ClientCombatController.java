@@ -44,7 +44,6 @@ public final class ClientCombatController {
     private long ability2ReadyAt;
     private long ability3ReadyAt;
     private int slamTicks;
-    private boolean seizeRequested;
     /** Explosive Pursuit & Grab: ticks into the own step, grab requested, the spin's advance direction. */
     private int pgTicks;
     private boolean grabRequested;
@@ -464,7 +463,9 @@ public final class ClientCombatController {
         if (ClientSlam.ownStep != dev.bgcombat.combat.SlamSystem.NONE || ClientPursuitGrab.ownStep != dev.bgcombat.combat.PursuitGrabSystem.NONE) return;
         if (clientTicks < ability3ReadyAt || !PlayerStateManager.canStartDash(type, stateTicks, attack)) return;
         if (player.isPassenger() || player.isFallFlying()) return;
-        CombatAction action = CombatAction.SLAM_RUSH;
+        // only with a target right in front, close (the server checks it again)
+        if (slamTarget(Minecraft.getInstance(), player, cfg) == null) return;
+        CombatAction action = CombatAction.SLAM_TACKLE;
         AttackDefinition def = AttackDefinition.of(action);
         setType(CombatStateType.ATTACKING, def.totalTicks());
         attack = def;
@@ -473,9 +474,10 @@ public final class ClientCombatController {
         seq++;
         predictedSeq = seq;
         predictedAction = action;
-        ClientSlam.setOwnStep(dev.bgcombat.combat.SlamSystem.RUSH);
+        ClientSlam.setOwnStep(dev.bgcombat.combat.SlamSystem.TACKLE);
         slamTicks = 0;
-        seizeRequested = false;
+        Vec3 v = player.getDeltaMovement();
+        player.setDeltaMovement(0, Math.min(v.y, 0.0), 0);
         NetworkManager.sendToServer(new NetworkManager.AbilityMsg(seq, 7));
         AnimationSystem.playAction(player, action);
     }
@@ -491,50 +493,28 @@ public final class ClientCombatController {
             }
             return;
         }
-        CombatAction action = switch (step) {
-            case dev.bgcombat.combat.SlamSystem.TACKLE -> CombatAction.SLAM_TACKLE;
-            case dev.bgcombat.combat.SlamSystem.DRAG -> CombatAction.SLAM_DRAG;
-            case dev.bgcombat.combat.SlamSystem.LIFT -> CombatAction.SLAM_LIFT;
-            case dev.bgcombat.combat.SlamSystem.SLAM -> CombatAction.SLAM_SLAM;
-            default -> null;
-        };
-        if (action == null) return;
+        if (step == dev.bgcombat.combat.SlamSystem.NONE) return;
+        CombatAction action = dev.bgcombat.combat.SlamSystem.actionOf(step);
         AttackDefinition def = AttackDefinition.of(action);
         setType(CombatStateType.ATTACKING, def.totalTicks());
         attack = def;
         predictedAction = action;
     }
 
-    /** The rush (explosion behind, the camera steers; touching a target asks the server to seize it), the drag
-     *  (forward, the camera steers); rooted otherwise. */
+    /** The drag: running fast, the camera steers; rooted otherwise (the spin turns on the spot). */
     private void slamMovement(Minecraft mc, LocalPlayer player, CombatConfig cfg) {
         int step = ClientSlam.ownStep;
         if (step == dev.bgcombat.combat.SlamSystem.NONE) return;
         slamTicks++;
         Vec3 v = player.getDeltaMovement();
         Vec3 dir = Vec3.directionFromRotation(0, player.getYRot());
-        switch (step) {
-            case dev.bgcombat.combat.SlamSystem.RUSH -> {
-                if (seizeRequested || slamTicks > cfg.slamRushTicks) {
-                    player.setDeltaMovement(v.x * 0.3, Math.min(v.y, 0.0), v.z * 0.3);
-                    return;
-                }
-                if (slamTicks >= 2 && slamTarget(mc, player, cfg) != null) {
-                    seizeRequested = true;
-                    NetworkManager.sendToServer(new NetworkManager.AbilityMsg(seq, 8));
-                    player.setDeltaMovement(v.x * 0.2, Math.min(v.y, 0.0), v.z * 0.2);
-                    return;
-                }
-                double sp = slamTicks < 3 ? cfg.slamRushSpeed * (0.5 + 0.25 * slamTicks) : cfg.slamRushSpeed;
-                player.setDeltaMovement(dir.x * sp, Math.min(v.y, 0.0), dir.z * sp);
-                player.fallDistance = 0;
-            }
-            case dev.bgcombat.combat.SlamSystem.DRAG -> {
-                double sp = cfg.slamDragSpeed * Math.min(1.0, slamTicks / 3.0);
-                if (slamTicks > dev.bgcombat.combat.SlamSystem.DRAG_TICKS - 3) sp *= 0.3;
-                player.setDeltaMovement(dir.x * sp, v.y, dir.z * sp);
-            }
-            default -> player.setDeltaMovement(0, Math.min(v.y, 0.0), 0);
+        if (step == dev.bgcombat.combat.SlamSystem.DRAG) {
+            double sp = cfg.slamDragSpeed * Math.min(1.0, slamTicks / 3.0);
+            if (slamTicks > dev.bgcombat.combat.SlamSystem.DRAG_TICKS - 2) sp *= 0.35;
+            player.setDeltaMovement(dir.x * sp, v.y, dir.z * sp);
+            player.setSprinting(false);
+        } else {
+            player.setDeltaMovement(0, Math.min(v.y, 0.0), 0);
         }
     }
 
@@ -671,7 +651,7 @@ public final class ClientCombatController {
             ability2ReadyAt = clientTicks;
             ClientPursuitGrab.setOwnStep(dev.bgcombat.combat.PursuitGrabSystem.NONE);
         }
-        if (predictedAction == CombatAction.SLAM_RUSH) {
+        if (predictedAction == CombatAction.SLAM_TACKLE) {
             ability3ReadyAt = clientTicks;
             ClientSlam.setOwnStep(dev.bgcombat.combat.SlamSystem.NONE);
         }

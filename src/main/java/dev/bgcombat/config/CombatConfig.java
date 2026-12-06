@@ -97,21 +97,18 @@ public final class CombatConfig {
 
     // ---------------------------------------------------------------- ability 3: Explosive Slam (key C)
     public int slamCooldownTicks = 320;
-    /** Cooldown when the rush reaches nobody. */
-    public int slamMissCooldownTicks = 100;
-    /** Rush: speed (blocks/tick), longest rush (ticks), how close a target in front must be to be seized. */
-    public float slamRushSpeed = 1.0f;
-    public int slamRushTicks = 12;
-    public float slamGrabRange = 1.8f;
-    /** Tackle (first explosion) damage; drag speed (the camera steers); the slam's damage and how high it bounces. */
+    /** The target must be right in front: how far (blocks, from the player's centre to the target's side). */
+    public float slamGrabRange = 2.2f;
+    /** First slam (on its back) damage; drag speed (blocks/tick, the camera steers). */
     public float slamTackleDamage = 4.0f;
-    public float slamDragSpeed = 0.4f;
-    public float slamDamage = 8.0f;
-    public float slamBounce = 1.15f;
-    /** The slam's blast hits everybody else around the crater: radius, damage, push. */
-    public float slamSplashRadius = 4.0f;
-    public float slamSplashDamage = 4.0f;
-    public float slamSplashKnockback = 0.8f;
+    public float slamDragSpeed = 0.62f;
+    /** The final slam after the spin: damage and how high it bounces. */
+    public float slamDamage = 10.0f;
+    public float slamBounce = 1.3f;
+    /** The final blast hits everybody else around the crater: radius, damage, push. */
+    public float slamSplashRadius = 5.0f;
+    public float slamSplashDamage = 5.0f;
+    public float slamSplashKnockback = 1.0f;
     /** Ground time of the slammed target after it falls back. */
     public int slamGroundTicks = 50;
 
@@ -242,7 +239,7 @@ public final class CombatConfig {
         active = cfg;
     }
 
-    private static final int CURRENT_VERSION = 15;
+    private static final int CURRENT_VERSION = 16;
 
     private void sanitize() {
         CombatConfig d = new CombatConfig();

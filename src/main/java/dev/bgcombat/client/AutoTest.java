@@ -448,28 +448,28 @@ public final class AutoTest {
         // a second husk stands near the crater (the blast around it)
         at(t, () -> {
             mc.player.connection.sendCommand("clear @s");
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @e[type=minecraft:husk] %.3f %.3f %.3f 180 0", pg.x, pg.y, pg.z + 6.0));
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @e[type=minecraft:husk] %.3f %.3f %.3f 180 0", pg.x, pg.y, pg.z + 1.9));
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 10", pg.x, pg.y, pg.z));
         });
         at(t + 3, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
                 "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,Rotation:[180f,0f],Attributes:[{Name:\"generic.movement_speed\",Base:0.0d},{Name:\"generic.max_health\",Base:200.0d}],Health:200f}",
-                pg.x + 2.5, pg.y, pg.z + 14.0)));
+                pg.x + 2.5, pg.y, pg.z + 19.0)));
         at(t + 12, () -> {
             logHusk(mc, "slam press");
             KeyMapping.click(KeybindManager.ABILITY_3.getKey());
         });
-        for (int k = 2; k <= 100; k += 3) {
+        for (int k = 2; k <= 110; k += 3) {
             final int kk = k;
             at(t + 12 + k, () -> {
                 logHusk(mc, "slam t" + kk);
                 logLocal(mc, "slam t" + kk + " step=" + dev.bgcombat.client.ClientSlam.ownStep);
             });
         }
-        for (int k : new int[]{3, 6, 9, 13, 15, 18, 24, 30, 36, 42, 46, 50, 54, 57, 60, 62, 64, 67, 72, 80, 95}) {
+        for (int k : new int[]{2, 5, 8, 11, 13, 18, 25, 32, 38, 44, 48, 52, 55, 58, 61, 64, 67, 70, 72, 74, 76, 78, 82, 88, 100}) {
             final int kk = k;
             at(t + 12 + k, () -> shot(mc, "slam_t" + kk));
         }
-        t += 125;
+        t += 135;
         at(t, () -> {
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);

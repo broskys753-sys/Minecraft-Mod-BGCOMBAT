@@ -16,164 +16,131 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Ability 3 - Explosive Slam (server, authoritative), one press:
+ * Ability 3 - Explosive Slam (server, authoritative). The target must be right in front; one press:
  * <pre>
- * RUSH   explosion behind, lunge forward (client-driven, the camera steers); a target reached is seized
- * TACKLE thrown down on its back: explosion, crater, rocks
- * DRAG   dragged along the ground (the camera steers), a scraping trail
- * LIFT   lifted overhead, energy builds up
- * SLAM   smashed into the ground: the big explosion; the target bounces high, falls, lies down
+ * TACKLE the right hand seizes it by the NECK and slams it down on its back (first explosion)
+ * DRAG   running fast, grinding it along the ground by the neck (the camera steers)
+ * LIFT   standing up, it is lifted overhead by the neck
+ * SPIN   a fast spin on the spot (3 turns), the body flung out at arm's length
+ * SLAM   smashed into the ground in front: the big explosion; the target bounces high, falls, lies down
  * </pre>
- * While held the target is placed every tick at {@link #offset} in front of the player (clients do the same
- * every frame, so it follows the player exactly).
+ * The held target's neck is on the player's animated right hand: the server places mobs from the authored hand
+ * table, the clients read the real hand from Epic Fight every frame (ClientSlam).
  */
 public final class SlamSystem {
-    public static final int NONE = 0, RUSH = 1, TACKLE = 2, DRAG = 3, LIFT = 4, SLAM = 5;
-    public static final int TACKLE_TICKS = 12, TACKLE_IMPACT = 8, DRAG_TICKS = 22, LIFT_TICKS = 16, SLAM_TICKS = 24, SLAM_IMPACT = 6;
+    public static final int NONE = 0, TACKLE = 1, DRAG = 2, LIFT = 3, SPIN = 4, SLAM = 5;
+    public static final int TACKLE_TICKS = 14, TACKLE_IMPACT = 10, DRAG_TICKS = 28, LIFT_TICKS = 10, SPIN_TICKS = 16,
+            SLAM_TICKS = 24, SLAM_IMPACT = 6;
+    /** First row of each step in HAND. */
+    private static final int[] HAND_START = {0, 0, 14, 42, 52, 68};
+    private static final int[] HAND_LEN = {1, 14, 28, 10, 16, 7};
+    public static final float MODEL_SCALE = 0.9375f;
     private static final boolean DEBUG = Boolean.getBoolean("bgcombat.autotest");
+
+    /** Right hand (x right, y forward, z up; rig units) at every tick: tackle, drag, lift, spin, slam up to the impact. */
+    static final float[] HAND = {
+            0.386f, 0.791f, 1.370f, 0.388f, 0.768f, 1.462f, 0.391f, 0.607f, 1.670f, 0.391f, 0.574f, 1.693f,
+            0.392f, 0.541f, 1.726f, 0.393f, 0.492f, 1.766f, 0.393f, 0.362f, 1.840f, 0.393f, 0.315f, 1.866f,
+            0.388f, 1.051f, 1.095f, 0.377f, 1.062f, 0.436f, 0.375f, 1.026f, 0.365f, 0.375f, 1.019f, 0.360f,
+            0.374f, 1.009f, 0.352f, 0.374f, 1.002f, 0.347f, 0.373f, 0.997f, 0.345f, 0.387f, 0.949f, 0.551f,
+            0.408f, 0.867f, 0.560f, 0.410f, 0.858f, 0.653f, 0.410f, 0.868f, 0.664f, 0.411f, 0.878f, 0.572f,
+            0.411f, 0.878f, 0.667f, 0.410f, 0.868f, 0.660f, 0.410f, 0.858f, 0.558f, 0.410f, 0.858f, 0.653f,
+            0.410f, 0.868f, 0.660f, 0.411f, 0.878f, 0.572f, 0.411f, 0.878f, 0.667f, 0.410f, 0.868f, 0.660f,
+            0.410f, 0.858f, 0.558f, 0.410f, 0.858f, 0.653f, 0.410f, 0.868f, 0.660f, 0.411f, 0.878f, 0.572f,
+            0.411f, 0.878f, 0.667f, 0.410f, 0.868f, 0.660f, 0.410f, 0.858f, 0.558f, 0.410f, 0.858f, 0.653f,
+            0.410f, 0.868f, 0.660f, 0.411f, 0.878f, 0.572f, 0.411f, 0.878f, 0.667f, 0.410f, 0.868f, 0.660f,
+            0.410f, 0.858f, 0.558f, 0.410f, 0.857f, 0.557f, 0.410f, 0.857f, 0.557f, 0.421f, 0.843f, 0.629f,
+            0.454f, 0.846f, 0.840f, 0.493f, 0.818f, 1.124f, 0.518f, 0.723f, 1.406f, 0.525f, 0.509f, 1.679f,
+            0.469f, 0.057f, 1.915f, 0.427f, -0.196f, 1.912f, 0.417f, -0.252f, 1.901f, 0.416f, -0.258f, 1.899f,
+            0.413f, -0.274f, 1.895f, 0.429f, 0.182f, 1.918f, 0.083f, 0.436f, 1.943f, -0.322f, 0.280f, 1.926f,
+            -0.387f, -0.159f, 1.911f, -0.011f, -0.419f, 1.929f, 0.396f, -0.167f, 1.888f, 0.303f, 0.329f, 1.839f,
+            -0.230f, 0.408f, 1.834f, -0.462f, -0.067f, 1.794f, -0.081f, -0.459f, 1.822f, 0.422f, -0.200f, 1.825f,
+            0.288f, 0.369f, 1.796f, -0.313f, 0.348f, 1.833f, -0.383f, -0.267f, 1.778f, 0.239f, -0.400f, 1.834f,
+            0.407f, 0.414f, 1.763f, 0.415f, 0.216f, 1.829f, 0.392f, -0.452f, 1.827f, 0.362f, -0.321f, 1.880f,
+            0.341f, 1.144f, 1.063f, 0.275f, 1.008f, 0.292f, 0.268f, 0.939f, 0.233f,
+    };
 
     private SlamSystem() {}
 
     public static int stepTicks(CombatAction a) {
-        CombatConfig cfg = CombatConfig.get();
         return switch (a) {
-            case SLAM_RUSH -> cfg.slamRushTicks + 8;
             case SLAM_TACKLE -> TACKLE_TICKS;
             case SLAM_DRAG -> DRAG_TICKS;
             case SLAM_LIFT -> LIFT_TICKS;
+            case SLAM_SPIN -> SPIN_TICKS;
             case SLAM_SLAM -> SLAM_TICKS;
             default -> 20;
         };
     }
 
-    private static CombatAction actionOf(int step) {
+    public static CombatAction actionOf(int step) {
         return switch (step) {
-            case RUSH -> CombatAction.SLAM_RUSH;
             case TACKLE -> CombatAction.SLAM_TACKLE;
             case DRAG -> CombatAction.SLAM_DRAG;
             case LIFT -> CombatAction.SLAM_LIFT;
+            case SPIN -> CombatAction.SLAM_SPIN;
             default -> CombatAction.SLAM_SLAM;
         };
     }
 
-    /**
-     * Where the held target's origin is at tick t of a step, in the player's frame (blocks):
-     * x right, y up, z forward. Shared by the server and the clients.
-     */
-    public static Vec3 offset(int step, float t) {
-        switch (step) {
-            case TACKLE:
-                return new Vec3(0, 0, Mth.lerp(Mth.clamp(t / TACKLE_IMPACT, 0f, 1f), 1.0f, 0.9f));
-            case DRAG:
-                return new Vec3(0, 0, Mth.lerp(Mth.clamp(t / 4f, 0f, 1f), 0.9f, 0.85f));
-            case LIFT: {
-                if (t <= 6) {
-                    float k = smooth(t / 6f);
-                    return new Vec3(0, Mth.lerp(k, 0f, 1.0f), Mth.lerp(k, 0.85f, 0.6f));
-                }
-                float k = smooth(Mth.clamp((t - 6) / 6f, 0f, 1f));
-                return new Vec3(0, Mth.lerp(k, 1.0f, 1.77f), Mth.lerp(k, 0.6f, -0.15f));
-            }
-            case SLAM: {
-                if (t <= 2) {
-                    float k = Mth.clamp(t / 2f, 0f, 1f);
-                    return new Vec3(0, Mth.lerp(k, 1.77f, 1.75f), Mth.lerp(k, -0.15f, -0.35f));
-                }
-                if (t <= 4) {
-                    float k = (t - 2) / 2f;
-                    return new Vec3(0, Mth.lerp(k, 1.75f, 1.9f), Mth.lerp(k, -0.35f, 0.6f));
-                }
-                float k = Mth.clamp((t - 4) / 2f, 0f, 1f);
-                return new Vec3(0, Mth.lerp(k * k, 1.9f, 0.0f), Mth.lerp(k, 0.6f, 1.0f));
-            }
-            default:
-                return new Vec3(0, 0, 1.0);
-        }
+    /** The target's clip of each step. */
+    public static CombatAction victimOf(int step) {
+        return switch (step) {
+            case TACKLE -> CombatAction.SLAM_V_TACKLE;
+            case DRAG -> CombatAction.SLAM_V_DRAG;
+            case LIFT -> CombatAction.SLAM_V_LIFT;
+            case SPIN -> CombatAction.SLAM_V_SPIN;
+            default -> CombatAction.SLAM_V_SLAM;
+        };
     }
 
-    private static float smooth(float k) {
-        k = Mth.clamp(k, 0f, 1f);
-        return k * k * (3 - 2 * k);
-    }
-
-    /** Player-frame offset to the world, for a player at pos with body yaw yawDeg. */
-    public static Vec3 toWorld(Vec3 pos, float yawDeg, Vec3 off) {
+    /** The authored right hand at tick t of a step, in the world, for a player at pos with body yaw yawDeg. */
+    public static Vec3 handAt(Vec3 pos, float yawDeg, int step, int t) {
+        int s = Mth.clamp(step, 1, 5);
+        int i = (HAND_START[s] + Mth.clamp(t, 0, HAND_LEN[s] - 1)) * 3;
         float yaw = yawDeg * Mth.DEG_TO_RAD;
         Vec3 fwd = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
         Vec3 right = new Vec3(-Mth.cos(yaw), 0, -Mth.sin(yaw));
-        return pos.add(right.scale(off.x)).add(0, off.y, 0).add(fwd.scale(off.z));
+        return pos.add(right.scale(HAND[i] * MODEL_SCALE)).add(fwd.scale(HAND[i + 1] * MODEL_SCALE)).add(0, HAND[i + 2] * MODEL_SCALE, 0);
     }
 
-    /** The held target's body yaw: lying across, in front of the player. */
-    public static float targetYaw(float playerYaw) {
-        return playerYaw + 90f;
-    }
+    // ================================================================== key press
 
-    // ================================================================== key presses
-
-    /** Key C. */
+    /** Key C: only with a target right in front, close. */
     public static void request(ServerPlayer player, int seq) {
+        CombatConfig cfg = CombatConfig.get();
         CombatState s = CombatStates.get(player);
         long now = player.level().getGameTime();
-        if (!CombatSystem.canUseCombat(player, s) || now < s.ability3ReadyAt || s.slamStep != NONE
-                || s.pgStep != PursuitGrabSystem.NONE
-                || !PlayerStateManager.canStartDash(s.type(), s.stateTicks, s.attack)) {
+        LivingEntity target = null;
+        if (CombatSystem.canUseCombat(player, s) && now >= s.ability3ReadyAt && s.slamStep == NONE && s.pgStep == PursuitGrabSystem.NONE
+                && PlayerStateManager.canStartDash(s.type(), s.stateTicks, s.attack)) {
+            target = findTarget(player, cfg.slamGrabRange + 0.8); // latency slack
+        }
+        if (target == null) {
+            NetworkManager.sendReject(player, seq);
+            s.selfDirty = true;
+            if (DEBUG) BGCombat.LOGGER.info("[autotest] server slam REFUSED (nobody right in front)");
+            return;
+        }
+        s.lastSeq = seq;
+        s.nextComboIndex = 0;
+        s.bufferedM1 = false;
+        CombatState ts = CombatStates.get(target);
+        if (BlockSystem.blocks(target, ts, player.position())) {
+            // a guard stops the grab: the guard takes it
+            NetworkManager.sendHit(player, target, BlockSystem.absorb(target, ts, 3, now), target.position().add(0, target.getBbHeight() * 0.6, 0));
+            s.ability3ReadyAt = now + cfg.slamCooldownTicks / 3;
             NetworkManager.sendReject(player, seq);
             s.selfDirty = true;
             return;
         }
-        s.ability3ReadyAt = now + CombatConfig.get().slamCooldownTicks;
-        s.slamTarget = -1;
-        s.lastSeq = seq;
-        s.nextComboIndex = 0;
-        s.bufferedM1 = false;
-        setStep(player, s, RUSH, seq);
-        if (DEBUG) BGCombat.LOGGER.info("[autotest] server slam: rush at {}", player.position());
-    }
-
-    /** The rushing client touched somebody: the nearest valid target in front, in reach, is seized. */
-    public static void requestSeize(ServerPlayer player, int seq) {
-        CombatConfig cfg = CombatConfig.get();
-        CombatState s = CombatStates.get(player);
-        long now = player.level().getGameTime();
-        if (s.slamStep != RUSH || now - s.slamStepStart > cfg.slamRushTicks + 6) return;
-        Vec3 fwd = Vec3.directionFromRotation(0, player.getYRot());
-        Vec3 c = player.position().add(0, 0.9, 0);
-        double reach = cfg.slamGrabRange + 1.2; // latency slack
-        LivingEntity best = null;
-        double bestD = Double.MAX_VALUE;
-        for (LivingEntity t : player.level().getEntitiesOfClass(LivingEntity.class, new AABB(c, c).inflate(reach + 1),
-                t -> t != player && HitboxSystem.isValidTarget(player, t))) {
-            Vec3 to = new Vec3(t.getX() - player.getX(), 0, t.getZ() - player.getZ());
-            double d = to.length() - t.getBbWidth() * 0.5;
-            if (d > reach || Math.abs(t.getY() - player.getY()) > 2.5) continue;
-            if (d > 0.6 && to.normalize().dot(fwd) < 0.3) continue;
-            CombatState ts = CombatStates.get(t);
-            if (now < ts.invulnerableUntil || ts.heldBy >= 0) continue;
-            if (player.level().clip(new ClipContext(c, t.position().add(0, t.getBbHeight() * 0.5, 0), ClipContext.Block.COLLIDER,
-                    ClipContext.Fluid.NONE, player)).getType() != HitResult.Type.MISS) continue;
-            if (d < bestD) {
-                bestD = d;
-                best = t;
-            }
-        }
-        if (best == null) {
-            if (DEBUG) BGCombat.LOGGER.info("[autotest] server slam seize REFUSED (nobody in reach)");
-            return;
-        }
-        CombatState ts = CombatStates.get(best);
-        if (BlockSystem.blocks(best, ts, player.position())) {
-            // a guard stops the tackle: the guard takes the hit, the rush ends
-            NetworkManager.sendHit(player, best, BlockSystem.absorb(best, ts, 3, now), best.position().add(0, best.getBbHeight() * 0.6, 0));
-            s.ability3ReadyAt = now + cfg.slamMissCooldownTicks;
-            end(player, s);
-            return;
-        }
-        s.slamTarget = best.getId();
+        s.ability3ReadyAt = now + cfg.slamCooldownTicks;
+        s.slamTarget = target.getId();
         ts.heldBy = player.getId();
         ts.suspendUntil = 0;
         ts.setType(CombatStateType.KNOCKDOWN, 400);
@@ -184,10 +151,34 @@ public final class SlamSystem {
         ts.bufferedM1 = false;
         ts.blockHeld = false;
         ts.noFallUntilLanding = true;
-        if (!(best instanceof Player)) best.setNoGravity(true);
-        CombatSystem.playOnMob(best, CombatAction.STUN_GUT);
-        setStep(player, s, TACKLE, -1);
-        if (DEBUG) BGCombat.LOGGER.info("[autotest] server slam SEIZE {} d={} at {}", best.getType().toShortString(), bestD, best.position());
+        if (!(target instanceof Player)) target.setNoGravity(true);
+        setStep(player, s, TACKLE, seq);
+        if (DEBUG) BGCombat.LOGGER.info("[autotest] server slam SEIZE {} at {} (player {})", target.getType().toShortString(), target.position(), player.position());
+    }
+
+    /** The nearest valid target right in front (within range of the player's side), in sight. */
+    private static LivingEntity findTarget(ServerPlayer player, double reach) {
+        Vec3 fwd = Vec3.directionFromRotation(0, player.getYRot());
+        Vec3 c = player.position().add(0, 0.9, 0);
+        LivingEntity best = null;
+        double bestD = Double.MAX_VALUE;
+        long now = player.level().getGameTime();
+        for (LivingEntity t : player.level().getEntitiesOfClass(LivingEntity.class, new AABB(c, c).inflate(reach + 1),
+                t -> t != player && HitboxSystem.isValidTarget(player, t))) {
+            Vec3 to = new Vec3(t.getX() - player.getX(), 0, t.getZ() - player.getZ());
+            double d = to.length() - t.getBbWidth() * 0.5 - player.getBbWidth() * 0.5;
+            if (d > reach || Math.abs(t.getY() - player.getY()) > 1.8) continue;
+            if (to.length() > 0.3 && to.normalize().dot(fwd) < 0.5) continue; // in front
+            CombatState ts = CombatStates.get(t);
+            if (now < ts.invulnerableUntil || ts.heldBy >= 0) continue;
+            if (player.level().clip(new ClipContext(c, t.position().add(0, t.getBbHeight() * 0.5, 0), ClipContext.Block.COLLIDER,
+                    ClipContext.Fluid.NONE, player)).getType() != HitResult.Type.MISS) continue;
+            if (d < bestD) {
+                bestD = d;
+                best = t;
+            }
+        }
+        return best;
     }
 
     private static void setStep(ServerPlayer player, CombatState s, int step, int seq) {
@@ -199,6 +190,8 @@ public final class SlamSystem {
         s.attack = def;
         s.hitThisAttack.clear();
         NetworkManager.sendAction(player, a, seq);
+        LivingEntity target = target(player, s);
+        if (target != null) CombatSystem.playOnMob(target, victimOf(step));
         NetworkManager.sendSlam(player, step, s.slamTarget);
     }
 
@@ -210,18 +203,11 @@ public final class SlamSystem {
         int t = (int) (now - s.slamStepStart);
         LivingEntity target = target(player, s);
         boolean own = s.is(CombatStateType.ATTACKING) && s.attack != null && s.attack.action().isSlam();
-        if (!own || !CombatSystem.canUseCombat(player, s) || (s.slamStep >= TACKLE && s.slamTarget >= 0 && target == null)) {
+        if (!own || !CombatSystem.canUseCombat(player, s) || (s.slamTarget >= 0 && target == null)) {
             end(player, s);
             return;
         }
         switch (s.slamStep) {
-            case RUSH -> {
-                if (t > cfg.slamRushTicks + 6) {
-                    if (DEBUG) BGCombat.LOGGER.info("[autotest] server slam rush missed");
-                    s.ability3ReadyAt = now + cfg.slamMissCooldownTicks;
-                    end(player, s);
-                }
-            }
             case TACKLE -> {
                 hold(player, target, TACKLE, t);
                 if (t == TACKLE_IMPACT) tackleImpact(player, target, cfg);
@@ -233,11 +219,15 @@ public final class SlamSystem {
             }
             case LIFT -> {
                 hold(player, target, LIFT, t);
-                if (t >= LIFT_TICKS) setStep(player, s, SLAM, -1);
+                if (t >= LIFT_TICKS) setStep(player, s, SPIN, -1);
+            }
+            case SPIN -> {
+                hold(player, target, SPIN, t);
+                if (t >= SPIN_TICKS) setStep(player, s, SLAM, -1);
             }
             case SLAM -> {
                 if (t < SLAM_IMPACT) hold(player, target, SLAM, t);
-                else if (t == SLAM_IMPACT) slamImpact(player, s, target, cfg);
+                else if (t == SLAM_IMPACT && target != null) slamImpact(player, s, target, cfg);
                 if (t >= SLAM_TICKS) end(player, s);
             }
             default -> end(player, s);
@@ -249,21 +239,19 @@ public final class SlamSystem {
         ts.setType(CombatStateType.KNOCKDOWN, 400);
         target.fallDistance = 0;
         if (target instanceof Player) return; // a held player is placed by its own client
-        Vec3 p = toWorld(player.position(), player.yBodyRot, offset(step, t));
+        Vec3 p = handAt(player.position(), player.yBodyRot, step, t);
         target.setPos(p.x, p.y, p.z);
         target.setDeltaMovement(Vec3.ZERO);
         target.hurtMarked = true;
-        float yaw = targetYaw(player.yBodyRot);
-        target.setYRot(yaw);
-        target.setYHeadRot(yaw);
-        target.yBodyRot = yaw;
+        target.setYRot(player.yBodyRot);
+        target.setYHeadRot(player.yBodyRot);
+        target.yBodyRot = player.yBodyRot;
     }
 
-    /** Thrown down on its back. */
+    /** Slammed down on its back. */
     private static void tackleImpact(ServerPlayer player, LivingEntity target, CombatConfig cfg) {
         target.invulnerableTime = 0;
         target.hurt(ModDamageTypes.punch(player), cfg.slamTackleDamage);
-        CombatSystem.playOnMob(target, CombatAction.SLAM_HELD);
         if (DEBUG) BGCombat.LOGGER.info("[autotest] server slam TACKLE impact on {} at {} hp={}", target.getType().toShortString(), target.position(), target.getHealth());
     }
 
@@ -271,7 +259,8 @@ public final class SlamSystem {
     private static void slamImpact(ServerPlayer player, CombatState s, LivingEntity target, CombatConfig cfg) {
         CombatState ts = CombatStates.get(target);
         Vec3 fwd = Vec3.directionFromRotation(0, player.getYRot());
-        Vec3 crater = toWorld(player.position(), player.yBodyRot, new Vec3(0, 0, 1.0));
+        Vec3 hand = handAt(player.position(), player.yBodyRot, SLAM, SLAM_IMPACT);
+        Vec3 crater = ground(player, hand);
         if (!(target instanceof Player)) {
             target.setPos(crater.x, crater.y, crater.z);
             target.setNoGravity(false);
@@ -291,7 +280,6 @@ public final class SlamSystem {
         CombatSystem.playOnMob(target, CombatAction.BLAST_FLYING);
         NetworkManager.sendHit(player, target, HitKind.HIT, crater.add(0, 0.4, 0), CombatAction.BLAST_FLYING);
 
-        // the blast around the crater
         int around = 0;
         double r = cfg.slamSplashRadius;
         Vec3 c = crater.add(0, 0.6, 0);
@@ -302,7 +290,7 @@ public final class SlamSystem {
             if (player.level().clip(new ClipContext(c, oc, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getType() != HitResult.Type.MISS) continue;
             Vec3 away = new Vec3(o.getX() - c.x, 0, o.getZ() - c.z);
             away = away.lengthSqr() < 1e-4 ? fwd : away.normalize();
-            CombatSystem.stunHit(player, o, cfg.slamSplashDamage, 16, away, cfg.slamSplashKnockback, 0.45, CombatAction.STUN_GUT);
+            CombatSystem.stunHit(player, o, cfg.slamSplashDamage, 18, away, cfg.slamSplashKnockback, 0.5, CombatAction.STUN_GUT);
             around++;
         }
         s.slamTarget = -1;
@@ -311,7 +299,14 @@ public final class SlamSystem {
                 target.position(), target.getHealth(), around);
     }
 
-    /** Ends the sequence cleanly (miss, invalid target, interrupted, or the slam is over). */
+    /** The ground right under p (up to 3 blocks down), or p. */
+    public static Vec3 ground(Entity e, Vec3 p) {
+        Vec3 from = p.add(0, 0.6, 0);
+        BlockHitResult hit = e.level().clip(new ClipContext(from, from.add(0, -3.6, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, e));
+        return hit.getType() == HitResult.Type.MISS ? p : hit.getLocation();
+    }
+
+    /** Ends the sequence cleanly (invalid target, interrupted, or the slam is over). */
     public static void end(ServerPlayer player, CombatState s) {
         LivingEntity target = target(player, s);
         if (target != null) {

@@ -74,7 +74,6 @@ public final class NetworkManager {
             else if (m.ability == 3) dev.bgcombat.combat.PursuitGrabSystem.request(p, m.seq);     // X: first / second activation
             else if (m.ability == 5) dev.bgcombat.combat.PursuitGrabSystem.requestGrab(p, m.seq); // the hand reached the foot
             else if (m.ability == 7) dev.bgcombat.combat.SlamSystem.request(p, m.seq);           // C: Explosive Slam
-            else if (m.ability == 8) dev.bgcombat.combat.SlamSystem.requestSeize(p, m.seq);      // the rush reached a target
         }
     }
 
@@ -94,7 +93,7 @@ public final class NetworkManager {
     }
 
     /** Explosive Pursuit & Grab step of an attacker (PursuitGrabSystem.POSE..THROW; 0 = thrown, -1 = over); target or -1. */
-    /** Explosive Slam step of an attacker (SlamSystem.RUSH..SLAM, -1 = over); target or -1. */
+    /** Explosive Slam step of an attacker (SlamSystem.TACKLE..SLAM, 0 = slammed, -1 = over); target or -1. */
     public record SlamMsg(int attackerId, int step, int targetId) {
         static void encode(SlamMsg m, FriendlyByteBuf b) { b.writeVarInt(m.attackerId); b.writeVarInt(m.step + 1); b.writeVarInt(m.targetId + 1); }
         static SlamMsg decode(FriendlyByteBuf b) { return new SlamMsg(b.readVarInt(), b.readVarInt() - 1, b.readVarInt() - 1); }
