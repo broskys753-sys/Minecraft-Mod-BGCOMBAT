@@ -43,7 +43,7 @@ public final class BladeRenderer {
     private static final ResourceLocation BLADE = new ResourceLocation(BGBlades.MOD_ID, "textures/entity/blade.png");
     private static final ResourceLocation HORN = new ResourceLocation(BGBlades.MOD_ID, "textures/entity/horn.png");
     /** Blade length (blocks), from the elbow. */
-    private static final double LENGTH = 0.72;
+    private static final double LENGTH = 1.06;
     /** Half the blade's width: half the forearm (2 px) + 2 px each side = 4 px. */
     private static final double HALF_WIDTH = 3.0 / 16.0 * 0.9375;
     private static final double THICK = 0.022;
