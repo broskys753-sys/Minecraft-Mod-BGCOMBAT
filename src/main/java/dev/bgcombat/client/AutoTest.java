@@ -413,6 +413,17 @@ public final class AutoTest {
             logHusk(mc, "pg second press");
             KeyMapping.click(KeybindManager.ABILITY_2.getKey());
         });
+        // while spinning: move left, then forward-right (the movement keys steer)
+        at(t + 8 + 64, () -> KeyMapping.set(mc.options.keyLeft.getKey(), true));
+        at(t + 8 + 88, () -> {
+            KeyMapping.set(mc.options.keyLeft.getKey(), false);
+            KeyMapping.set(mc.options.keyRight.getKey(), true);
+            KeyMapping.set(mc.options.keyUp.getKey(), true);
+        });
+        at(t + 8 + 112, () -> {
+            KeyMapping.set(mc.options.keyRight.getKey(), false);
+            KeyMapping.set(mc.options.keyUp.getKey(), false);
+        });
         for (int k = 4; k <= 150; k += 4) {
             final int kk = k;
             at(t + 8 + k, () -> {

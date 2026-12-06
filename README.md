@@ -25,7 +25,7 @@ Va installata sia sul client sia sul server, insieme a Epic Fight e GeckoLib.
 **Actions**, aprila e scarica **bgcombat-jar**.
 
 **In locale:** apri `build.gradle` in IntelliJ IDEA (JDK 17) oppure esegui `./gradlew build`.
-Il jar è `build/libs/bgcombat-0.10.0-test.jar`. Per provare: `./gradlew runClient`.
+Il jar è `build/libs/bgcombat-0.10.1-test.jar`. Per provare: `./gradlew runClient`.
 
 ## Comandi
 
@@ -91,15 +91,16 @@ Cooldown 20 s (8 s se la grande esplosione non prende nessuno).
 3. **Seconda posa e grande esplosione**: freni, incroci le mani davanti al petto e spingi avanti entrambe le
    braccia: un'esplosione molto più potente davanti a te (fino a 5,5 blocchi): lampi, onde d'urto in avanti,
    getto di fuoco, energia bianco-azzurra.
-4. Il nemico colpito subisce danno, è stordito, viene scaraventato via e **resta sospeso in aria a ~1 blocco da
-   terra**, stordito (fumo e braci), mentre il riquadro X lampeggia.
+4. Il nemico colpito subisce danno, viene scaraventato via e **resta sospeso in aria a ~1 blocco da terra**,
+   stordito con l'animazione dello stun (barcolla, testa che ciondola, scintille che girano sopra la testa).
+   Il riquadro X lampeggia e sotto c'è una barra con il tempo che resta per la seconda pressione.
 
 **Seconda pressione** (finché il nemico è sospeso, 2,5 s)
 5. **Inseguimento**: ti abbassi e un'altra esplosione dietro ti catapulta verso la posizione ATTUALE del nemico.
 6. **Presa**: la mano destra afferra il suo piede; da lì il piede resta attaccato alla mano animata (letta da
    Epic Fight a ogni fotogramma), per tutta la rotazione.
-7. **Rotazione 3 s avanzando**: giri su te stesso (testa dritta, corpo inclinato indietro) continuando ad
-   avanzare (~7 blocchi); il nemico gira con te, aperto verso l'esterno, braccia e gamba che si agitano; scie
+7. **Rotazione 3 s**: giri su te stesso molto veloce (9 giri, testa dritta, corpo inclinato indietro) e intanto ti
+   muovi veloce dove vuoi con i tasti di movimento (avanti, indietro, destra, sinistra; `pgSpinMoveSpeed`); il nemico gira con te, aperto verso l'esterno, braccia e gamba che si agitano; scie
    circolari, scintille, anelli d'aria e scia lungo il percorso.
 8. **Lancio**: frenata, carica, braccio teso: il piede viene lasciato e il nemico parte nella direzione in cui
    guardi in quel momento; sfonda i muri (regole del Pugno Esplosivo), atterra, resta a terra, si rialza.

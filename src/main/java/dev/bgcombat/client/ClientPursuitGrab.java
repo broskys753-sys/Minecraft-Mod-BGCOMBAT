@@ -86,6 +86,12 @@ public final class ClientPursuitGrab {
         return ticks;
     }
 
+    /** 1 = the window just opened, 0 = closed. */
+    public static float windowLeft() {
+        if (!windowOpen()) return 0f;
+        return Math.min(1f, (windowUntil - ticks) / (float) Math.max(1, CombatConfig.get().pgWindowTicks));
+    }
+
     public static boolean windowOpen() {
         return ownStep == PursuitGrabSystem.WINDOW && ticks <= windowUntil;
     }
@@ -134,7 +140,10 @@ public final class ClientPursuitGrab {
         }
         if (step == PursuitGrabSystem.WINDOW) {
             // the big explosion caught somebody: it hangs in the air, the second press is possible
-            if (target != null) SUSPENDED.put(target.getId(), ticks + cfg.pgWindowTicks + 6);
+            if (target != null) {
+                SUSPENDED.put(target.getId(), ticks + cfg.pgWindowTicks + 6);
+                dev.bgcombat.client.fx.EffectsManager.dazed(target, cfg.pgWindowTicks); // dizzy, sparks over the head
+            }
             if (own) {
                 setOwnStep(PursuitGrabSystem.WINDOW);
                 ownTarget = m.targetId();

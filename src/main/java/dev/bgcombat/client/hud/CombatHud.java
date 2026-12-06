@@ -81,6 +81,10 @@ public final class CombatHud {
         if (window) {
             g.fill(bx, by, bx + as, by + as, 0xFFFFC23A);
             g.drawString(font, key2 + "!", bx + as / 2 - font.width(key2 + "!") / 2, by + 7, 0xFF000000, false);
+            // time left for the second press: a bar under the slot
+            float left = dev.bgcombat.client.ClientPursuitGrab.windowLeft();
+            g.fill(bx - 1, by + as + 2, bx + as + 1, by + as + 5, BACK);
+            g.fill(bx, by + as + 3, bx + Math.round(as * left), by + as + 4, 0xFFFFC23A);
         } else if (bcd > 0f) {
             int fh = Math.round(as * (1f - bcd));
             g.fill(bx, by + as - fh, bx + as, by + as, CHARGING);

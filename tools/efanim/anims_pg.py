@@ -16,13 +16,16 @@ from anims_m1 import G, _look, SOFT_DELAYS, DELAYS
 CATCH = 0.30      # catch: reach, grip, tug (ticks 0-5)
 SPIN = 3.00       # the spin (ticks 6-65)
 RELEASE = 0.20    # release inside pg_throw (tick 4)
-TURNS_DEG = 2100  # Root yaw of the spin: accelerating, 6 turns less 60 deg (the held body on the right)
+TURNS_DEG = 3180  # Root yaw of the spin: fast from the start and accelerating, 9 turns less 60 deg
 BLAST_IMPACT = 0.45  # pg_blast: the explosion (tick 9)
 
 
+SPIN_START = 600.0  # deg/s right after the catch (then it keeps accelerating, ~1640 deg/s at the end)
+
+
 def spin_angle(t):
-    a = (TURNS_DEG - 360 * SPIN) / SPIN ** 2
-    return 360 * t + a * t * t
+    a = (TURNS_DEG - SPIN_START * SPIN) / SPIN ** 2
+    return SPIN_START * t + a * t * t
 
 
 # ------------------------------------------------------------------ activation 1
@@ -157,20 +160,24 @@ def pg_throw():
 
 # ------------------------------------------------------------------ target
 def pg_blasted():
-    """Hit by the big explosion: thrown back, folded round the chest, arms flung forward, legs off the ground;
-    then hanging stunned in the air - limp, head lolling, arms and legs dangling and swaying (held)."""
+    """Hit by the big explosion: thrown back, folded round the chest; then hanging in the air STUNNED, dizzy like
+    the dash punch's stun: head lolling in circles, body swaying on soft knees, arms dangling (held ~3 s)."""
     jolt = Pose(Root=J(pitch=-30, pos=(0, -0.10, 0.0)), Torso=J(pitch=-14), Chest=J(pitch=-12), Head=J(pitch=30),
                 Arm_R=J(pitch=70, yaw=10, roll=-20), Hand_R=J(flex=30), Arm_L=J(pitch=70, yaw=-10, roll=20), Hand_L=J(flex=30),
                 Thigh_R=J(pitch=60, roll=-8), Leg_R=J(flex=50), Thigh_L=J(pitch=70, roll=8), Leg_L=J(flex=60))
 
-    def LIMP(s):
-        return Pose(Root=J(pitch=-12 + 4 * s, roll=5 * s), Torso=J(pitch=-6), Chest=J(pitch=-6), Head=J(pitch=34, roll=10 * s, yaw=8 * s),
-                    Arm_R=J(pitch=16 + 8 * s, roll=-12), Hand_R=J(flex=24), Arm_L=J(pitch=16 - 8 * s, roll=12), Hand_L=J(flex=24),
-                    Thigh_R=J(pitch=14 + 8 * s, roll=-6), Leg_R=J(flex=30 + 10 * s), Thigh_L=J(pitch=14 - 8 * s, roll=6), Leg_L=J(flex=30 - 10 * s))
-    keys = [(0.00, Pose(), None), (0.05, jolt, "snap"), (0.30, jolt.merged(Pose(Root=J(pitch=-22))), None)]
-    for i in range(1, 10):
-        keys.append((0.30 + i * 0.30, LIMP(1 if i % 2 else -1), None))
-    return Clip("pg_blasted", 0.30 + 9 * 0.30, keys, delays=SOFT_DELAYS, grounded=False)
+    def SWAY(side, k=1.0):
+        return G(Root=J(yaw=4 * side, pitch=2, roll=7 * side * k, pos=(0.0, -0.06, -0.06)),
+                 Torso=J(pitch=4, roll=-3 * side), Chest=J(pitch=6, roll=-4 * side),
+                 Head=J(pitch=16, yaw=10 * side, roll=-16 * side * k),
+                 Arm_R=J(pitch=6 - 4 * side, roll=-10 + 6 * side), Hand_R=J(flex=24),
+                 Arm_L=J(pitch=6 + 4 * side, roll=10 + 6 * side), Hand_L=J(flex=24),
+                 Thigh_R=J(pitch=10, yaw=10, roll=-8 + 4 * side), Leg_R=J(flex=36),
+                 Thigh_L=J(pitch=10, yaw=-10, roll=8 + 4 * side), Leg_L=J(flex=36))
+    keys = [(0.00, Pose(), None), (0.05, jolt, "snap"), (0.28, jolt.merged(Pose(Root=J(pitch=-18))), None)]
+    for i in range(1, 13):
+        keys.append((0.28 + i * 0.24, SWAY(1 if i % 2 else -1, 0.8 + 0.2 * (i % 3) / 2), None))
+    return Clip("pg_blasted", 0.28 + 12 * 0.24, keys, delays=SOFT_DELAYS, grounded=False)
 
 
 _RIG = None

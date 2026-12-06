@@ -434,8 +434,18 @@ public final class ClientCombatController {
                 player.fallDistance = 0;
             }
             case dev.bgcombat.combat.PursuitGrabSystem.HOLD -> {
-                // spinning on itself while advancing
-                player.setDeltaMovement(pgAdvance.x * cfg.pgSpinAdvance, v.y, pgAdvance.z * cfg.pgSpinAdvance);
+                // spinning on itself, moving fast wherever the movement keys say (relative to the camera)
+                float fwdIn = player.input.forwardImpulse, leftIn = player.input.leftImpulse;
+                double len = Math.sqrt(fwdIn * fwdIn + leftIn * leftIn);
+                if (len < 0.01) {
+                    player.setDeltaMovement(v.x * 0.5, v.y, v.z * 0.5);
+                } else {
+                    float r = player.getYRot() * Mth.DEG_TO_RAD;
+                    Vec3 f = new Vec3(-Mth.sin(r), 0, Mth.cos(r));
+                    Vec3 l = new Vec3(Mth.cos(r), 0, Mth.sin(r));
+                    Vec3 dir = f.scale(fwdIn / len).add(l.scale(leftIn / len));
+                    player.setDeltaMovement(dir.x * cfg.pgSpinMoveSpeed, v.y, dir.z * cfg.pgSpinMoveSpeed);
+                }
             }
             default -> player.setDeltaMovement(0, Math.min(v.y, 0.0), 0); // POSE, BLAST, THROW: rooted
         }

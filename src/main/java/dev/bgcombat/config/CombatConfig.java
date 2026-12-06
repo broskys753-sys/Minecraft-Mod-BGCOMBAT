@@ -86,8 +86,8 @@ public final class CombatConfig {
     public int pgPursuitMaxTicks = 16;
     public float pgGrabReach = 1.4f;
     public float pgServerReach = 4.5f;
-    /** Forward speed while spinning (blocks/tick): 0.12 = ~7 blocks in the 3 s. */
-    public float pgSpinAdvance = 0.12f;
+    /** Speed while spinning (blocks/tick), in any direction the movement keys ask (0.34 = faster than sprinting). */
+    public float pgSpinMoveSpeed = 0.34f;
     /** Throw: damage, distance along the look direction, speed, extra upward speed; ground time after landing. */
     public float pgThrowDamage = 6.0f;
     public float pgThrowDistance = 18.0f;
@@ -222,7 +222,7 @@ public final class CombatConfig {
         active = cfg;
     }
 
-    private static final int CURRENT_VERSION = 13;
+    private static final int CURRENT_VERSION = 14;
 
     private void sanitize() {
         CombatConfig d = new CombatConfig();
