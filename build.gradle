@@ -34,8 +34,8 @@ minecraft {
         }
         client {
             property 'forge.enabledGameTestNamespaces', mod_id
-            // CI only: BGCOMBAT_AUTOTEST=true runs dev.bgcombat.client.AutoTest (screenshots of every animation)
-            property 'bgcombat.autotest', System.getenv('BGCOMBAT_AUTOTEST') ?: 'false'
+            // CI only: BGCOMBAT_AUTOTEST=true runs dev.bgblades.client.AutoTest (screenshots of every animation)
+            property 'bgblades.autotest', System.getenv('BGCOMBAT_AUTOTEST') ?: 'false'
             args '--username', 'Dev'
         }
         server {

@@ -1,0 +1,19 @@
+{
+  "key.categories.bgblades": "Battlegrounds Blades",
+  "key.bgblades.dash": "Scatto (dash)",
+  "key.bgblades.block": "Parata",
+  "entity.bgblades.shockwave": "Onda d'urto",
+  "entity.bgblades.block_flash": "Lampo di parata",
+  "entity.bgblades.dash_streak": "Scia dello scatto",
+  "death.attack.bgblades.punch": "%1$s è stato fatto a pezzi da %2$s",
+  "death.attack.bgblades.punch.item": "%1$s è stato fatto a pezzi da %2$s usando %3$s",
+  "death.attack.bgblades.punch.player": "%1$s è stato fatto a pezzi combattendo contro %2$s",
+  "subtitles.bgblades.swing": "Fendente a vuoto",
+  "subtitles.bgblades.hit": "Fendente a segno",
+  "subtitles.bgblades.finisher": "Colpo pesante",
+  "subtitles.bgblades.dash": "Scatto",
+  "subtitles.bgblades.block": "Attacco parato",
+  "subtitles.bgblades.guard_break": "Guardia rotta",
+  "subtitles.bgblades.land": "Atterraggio pesante",
+  "key.bgblades.transform": "Trasformazione (demone delle lame)"
+}

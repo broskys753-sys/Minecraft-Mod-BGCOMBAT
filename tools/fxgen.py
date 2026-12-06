@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Procedural textures of the explosion effects (the character's power), written under
-assets/bgcombat/textures/particle/ with their particle definitions:
+assets/bgblades/textures/particle/ with their particle definitions:
 
     blast_flash_0..2   white-hot core with a yellow halo and a star of rays (the first frames of every blast)
     blast_fire_0..7    fireball puff cooling over its life: white -> yellow -> orange -> red -> dark ember
@@ -17,7 +17,7 @@ import os
 import numpy as np
 from PIL import Image
 
-RES = os.path.join(os.path.dirname(__file__), "..", "src", "main", "resources", "assets", "bgcombat")
+RES = os.path.join(os.path.dirname(__file__), "..", "src", "main", "resources", "assets", "bgblades")
 PDIR = os.path.join(RES, "textures", "particle")
 DDIR = os.path.join(RES, "particles")
 
@@ -80,7 +80,7 @@ def save(rgb, alpha, name):
 def definition(name, frames):
     os.makedirs(DDIR, exist_ok=True)
     with open(os.path.join(DDIR, name + ".json"), "w") as f:
-        json.dump({"textures": [f"bgcombat:{name}_{i}" for i in range(frames)]}, f, indent=2)
+        json.dump({"textures": [f"bgblades:{name}_{i}" for i in range(frames)]}, f, indent=2)
         f.write("\n")
 
 
@@ -194,6 +194,6 @@ if __name__ == "__main__":
     # the big variants share the textures (bigger, longer-lived particles: CombatParticle.Style)
     for big, src, n in (("big_flash", "blast_flash", 3), ("big_fire", "blast_fire", 8)):
         with open(os.path.join(DDIR, big + ".json"), "w") as f:
-            json.dump({"textures": [f"bgcombat:{src}_{i}" for i in range(n)]}, f, indent=2)
+            json.dump({"textures": [f"bgblades:{src}_{i}" for i in range(n)]}, f, indent=2)
             f.write("\n")
     print("explosion textures written to", os.path.normpath(PDIR))

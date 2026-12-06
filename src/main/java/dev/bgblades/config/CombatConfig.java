@@ -1,0 +1,195 @@
+package dev.bgblades.config;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import dev.bgblades.BGBlades;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraftforge.fml.loading.FMLPaths;
+
+import java.io.IOException;
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+/**
+ * All tunable combat values, stored in config/bgblades.json. The SERVER's copy is authoritative and is sent
+ * to clients on login so their prediction uses the same timings. Times in ticks (20 = 1 s).
+ */
+public final class CombatConfig {
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static CombatConfig active = new CombatConfig();
+    private static CombatConfig local = active;
+
+    // ---------------------------------------------------------------- the blade demon (key V)
+    /** Ticks of the transformation (the blades burst out); nothing else can be done meanwhile. */
+    public int transformTicks = 30;
+    /** Ticks for the blades to sink back in. */
+    public int retractTicks = 12;
+
+    /** Bumped when the default frame data changes with new animations: older files get the new M1 timings. */
+    public int configVersion = 0;
+
+    // general
+    public boolean requireEmptyHand = true;
+    /** Epic Fight's own idle / walk / run (true) or the Battlegrounds ones (false). Client-side visual. */
+    public boolean useEpicFightLocomotion = true;
+    /** Hit reactions, knockback, landing and guard break use Epic Fight's animations. */
+    public boolean useEpicFightReactions = true;
+    public boolean combatModeDefaultOn = false;
+
+    // M1 (v0.5.0 test combo): right hook with a side lean, left hook, crossed arms into a left roundhouse kick,
+    // charged lunging straight with the big explosion (index 0..3). The animations are timed on these defaults: each hit lands on the first tick of
+    // its window.
+    public int[] m1Startup = {4, 4, 5, 8};
+    public int[] m1Active = {3, 3, 3, 4};
+    public int[] m1Recovery = {5, 5, 4, 12};
+    public float[] m1Damage = {2.5f, 2.5f, 3.0f, 4.5f};
+    /** 3rd M1: tick of a second hit (0 = single hit; 8 = the hook + knee of v0.4.4), and its damage. */
+    public int m1DoubleSecondHitTick = 0;
+    public float m1DoubleSecondDamage = 2.0f;
+    public int m1Hitstun = 16;
+    public int comboResetTicks = 20;
+    public int comboEndlagTicks = 12;
+    public float m1StepForward = 0.12f;
+    public float m1SmallPush = 0.18f;
+    /** 4th M1: the explosion blows the target away (no block is broken). */
+    public float blastKnockbackHorizontal = 1.3f;
+    public float blastKnockbackVertical = 0.45f;
+    public int blastHitstun = 20;
+    /** ...and it falls to the ground where it lands, lies there and gets up (Epic Fight knockdown, 2.3 s). */
+    public int blastKnockdownTicks = 46;
+    /** Jump + 4th M1: front flip heel drop. The target drops where it is hit and stays down (Epic Fight knockdown, 2.3 s). */
+    public int airKickStartup = 8;
+    public int airKickActive = 3;
+    public int airKickRecovery = 10;
+    public float airKickDamage = 3.0f;
+    public int airKickKnockdownTicks = 46;
+    public float airKickSlamSpeed = -1.0f;
+    public int knockdownTicks = 16;
+    public int airHoverTicks = 10;
+    public float hitboxWidth = 1.5f;
+    public float hitboxHeight = 1.6f;
+    public float hitboxDepth = 2.6f;
+    public float finisherHitboxScale = 1.25f;
+    public int lagCompensationMaxTicks = 5;
+
+    // dash
+    /** Movement time of the side and back dashes. */
+    public int dashDurationTicks = 6;
+    /** Forward dash: a long sprint of this many blocks over this many ticks, steered by the camera while it lasts. */
+    public float dashForwardDistance = 12.0f;
+    public int dashForwardDurationTicks = 14;
+    public float dashSpeedForward = 1.10f; // unused since v0.4.2 (see dashForwardDistance)
+    public float dashSpeedBack = 0.85f;
+    public float dashSpeedSide = 0.95f;
+    public int dashCooldownForward = 100;
+    public int dashCooldownBack = 100;
+    public int dashCooldownSide = 30;
+    public boolean dashSharedCooldown = false;
+    public int dashInvulnerableTicks = 0;
+    public int dashAttackCancelTick = 3;
+
+    // block
+    public float blockConeDegrees = 120f;
+    public int guardMax = 6;
+    public float guardRegenPerSecond = 1.5f;
+    public int guardBreakStunTicks = 30;
+    public int guardBreakBlockCooldown = 40;
+    public int blockStaggerTicks = 4;
+    public float blockChipDamage = 0.0f;
+    public boolean blockVanillaDamage = true;
+
+    // movement penalties
+    public float blockingSpeedPenalty = 0.65f;
+    public float stunSpeedPenalty = 0.85f;
+    public float attackSpeedPenalty = 0.45f;
+
+    public static CombatConfig get() {
+        return active;
+    }
+
+    public static void applyServerConfig(CombatConfig cfg) {
+        active = cfg;
+    }
+
+    public static void restoreLocal() {
+        active = local;
+    }
+
+    public static void load() {
+        Path path = FMLPaths.CONFIGDIR.get().resolve(BGBlades.MOD_ID + ".json");
+        CombatConfig cfg = null;
+        if (Files.exists(path)) {
+            try (Reader r = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
+                cfg = GSON.fromJson(r, CombatConfig.class);
+            } catch (Exception e) {
+                BGBlades.LOGGER.error("Invalid {}, using defaults", path, e);
+            }
+        }
+        if (cfg == null) cfg = new CombatConfig();
+        cfg.sanitize();
+        try {
+            Files.createDirectories(path.getParent());
+            try (Writer w = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
+                GSON.toJson(cfg, w);
+            }
+        } catch (IOException e) {
+            BGBlades.LOGGER.warn("Could not write {}", path, e);
+        }
+        local = cfg;
+        active = cfg;
+    }
+
+    private static final int CURRENT_VERSION = 1;
+
+    private void sanitize() {
+        CombatConfig d = new CombatConfig();
+        if (configVersion < CURRENT_VERSION) {
+            // new M1 animations: their impact frames only match the new default timings
+            m1Startup = d.m1Startup;
+            m1Active = d.m1Active;
+            m1Recovery = d.m1Recovery;
+            m1Damage = d.m1Damage;
+            m1DoubleSecondHitTick = d.m1DoubleSecondHitTick;
+            m1DoubleSecondDamage = d.m1DoubleSecondDamage;
+            airKickStartup = d.airKickStartup;
+            airKickActive = d.airKickActive;
+            airKickRecovery = d.airKickRecovery;
+            configVersion = CURRENT_VERSION;
+        }
+        if (m1Startup == null || m1Startup.length != 4) m1Startup = d.m1Startup;
+        if (m1Active == null || m1Active.length != 4) m1Active = d.m1Active;
+        if (m1Recovery == null || m1Recovery.length != 4) m1Recovery = d.m1Recovery;
+        if (m1Damage == null || m1Damage.length != 4) m1Damage = d.m1Damage;
+        for (int i = 0; i < 4; i++) {
+            m1Startup[i] = Math.max(1, m1Startup[i]);
+            m1Active[i] = Math.max(1, m1Active[i]);
+            m1Recovery[i] = Math.max(0, m1Recovery[i]);
+        }
+        airKickStartup = Math.max(1, airKickStartup);
+        airKickActive = Math.max(1, airKickActive);
+        airKickRecovery = Math.max(0, airKickRecovery);
+        airKickKnockdownTicks = Math.max(1, airKickKnockdownTicks);
+        dashDurationTicks = Math.max(1, dashDurationTicks);
+        dashForwardDurationTicks = Math.max(3, dashForwardDurationTicks);
+        dashForwardDistance = Math.max(0.5f, dashForwardDistance);
+        guardMax = Math.max(1, guardMax);
+        transformTicks = Math.max(4, transformTicks);
+        retractTicks = Math.max(2, retractTicks);
+        lagCompensationMaxTicks = Math.max(0, Math.min(10, lagCompensationMaxTicks));
+        blockConeDegrees = Math.max(10f, Math.min(360f, blockConeDegrees));
+    }
+
+    public void write(FriendlyByteBuf buf) {
+        buf.writeUtf(GSON.toJson(this));
+    }
+
+    public static CombatConfig read(FriendlyByteBuf buf) {
+        CombatConfig cfg = GSON.fromJson(buf.readUtf(), CombatConfig.class);
+        if (cfg == null) cfg = new CombatConfig();
+        cfg.sanitize();
+        return cfg;
+    }
+}

@@ -1,0 +1,62 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.bgblades.block_flash": {
+      "animation_length": 0.4,
+      "bones": {
+        "shield": {
+          "scale": {
+            "0.0": {
+              "vector": [
+                0.4,
+                0.4,
+                1
+              ]
+            },
+            "0.1": {
+              "vector": [
+                1.25,
+                1.25,
+                1
+              ],
+              "easing": "easeOutBack"
+            },
+            "0.2": {
+              "vector": [
+                1.0,
+                1.0,
+                1
+              ],
+              "easing": "easeInOutSine"
+            },
+            "0.4": {
+              "vector": [
+                0.0,
+                0.0,
+                1
+              ],
+              "easing": "easeInQuad"
+            }
+          },
+          "rotation": {
+            "0.0": {
+              "vector": [
+                0,
+                0,
+                0
+              ]
+            },
+            "0.4": {
+              "vector": [
+                0,
+                0,
+                30
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "geckolib_format_version": 2
+}

@@ -1,0 +1,19 @@
+{
+  "key.categories.bgblades": "Battlegrounds Blades",
+  "key.bgblades.dash": "Dash",
+  "key.bgblades.block": "Block",
+  "entity.bgblades.shockwave": "Shockwave",
+  "entity.bgblades.block_flash": "Block Flash",
+  "entity.bgblades.dash_streak": "Dash Streak",
+  "death.attack.bgblades.punch": "%1$s was cut to pieces by %2$s",
+  "death.attack.bgblades.punch.item": "%1$s was cut to pieces by %2$s using %3$s",
+  "death.attack.bgblades.punch.player": "%1$s was cut to pieces while fighting %2$s",
+  "subtitles.bgblades.swing": "Blade swings",
+  "subtitles.bgblades.hit": "Blade cuts",
+  "subtitles.bgblades.finisher": "Heavy blow lands",
+  "subtitles.bgblades.dash": "Dash",
+  "subtitles.bgblades.block": "Attack blocked",
+  "subtitles.bgblades.guard_break": "Guard broken",
+  "subtitles.bgblades.land": "Heavy landing",
+  "key.bgblades.transform": "Transformation (blade demon)"
+}

@@ -1,0 +1,26 @@
+package dev.bgblades.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
+import net.minecraftforge.client.settings.KeyConflictContext;
+import org.lwjgl.glfw.GLFW;
+
+/**
+ * Key bindings (Options → Controls → "Battlegrounds Blades").
+ * M1 = the vanilla Attack key. Dash = Q (shared with "Drop item": Forge delivers a key to every binding
+ * on it, and the dash only works with an empty hand). Block = F (shared with "Swap item with offhand",
+ * which is suppressed while transformed). Transformation = V. Epic Fight already uses R and G.
+ */
+public final class KeybindManager {
+    public static final String CATEGORY = "key.categories.bgblades";
+
+    public static final KeyMapping DASH = new KeyMapping("key.bgblades.dash", KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Q, CATEGORY);
+    public static final KeyMapping BLOCK = new KeyMapping("key.bgblades.block", KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F, CATEGORY);
+    /** The transformation: the blade demon on / off (V). */
+    public static final KeyMapping TRANSFORM = new KeyMapping("key.bgblades.transform", KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, CATEGORY);
+
+    private KeybindManager() {}
+}

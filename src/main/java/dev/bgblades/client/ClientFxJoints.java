@@ -1,0 +1,32 @@
+package dev.bgblades.client;
+
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import yesman.epicfight.api.animation.Joint;
+import yesman.epicfight.api.animation.Pose;
+import yesman.epicfight.api.model.Armature;
+import yesman.epicfight.api.utils.math.OpenMatrix4f;
+import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
+
+/** Where a joint of an entity is in the world right now, read from Epic Fight's current pose (for effects). */
+public final class ClientFxJoints {
+    private ClientFxJoints() {}
+
+    public static Vec3 joint(LivingEntity e, String name) {
+        try {
+            LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(e, LivingEntityPatch.class);
+            if (patch == null || patch.getAnimator() == null) return null;
+            Armature armature = patch.getArmature();
+            Joint joint = armature.searchJointByName(name);
+            Pose pose = patch.getAnimator().getPose(1f);
+            if (joint == null || pose == null) return null;
+            OpenMatrix4f jt = armature.getBoundTransformFor(pose, joint);
+            Vec3 local = OpenMatrix4f.transform(patch.getModelMatrix(1f), OpenMatrix4f.transform(jt, Vec3.ZERO));
+            return local.lengthSqr() > 9.0 ? null : e.position().add(local);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+}

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Builds every BGCombat player animation for Epic Fight and (optionally) the preview GIFs.
+Builds every BGBlades player animation for Epic Fight and (optionally) the preview GIFs.
 
     python3 tools/efanim/build_anims.py <path to epicfight biped.json> [--previews <dir>]
 
@@ -8,8 +8,8 @@ The biped armature (assets/epicfight/animmodels/entity/biped.json) is Epic Fight
 the Epic Fight jar you have installed. It is only READ to compute the joint matrices; it is never copied.
 
 Writes:
-  src/main/resources/assets/bgcombat/animmodels/animations/combat/<name>.json       joint transforms
-  src/main/resources/assets/bgcombat/animmodels/animations/combat/data/<name>.json  layer / priority / masks
+  src/main/resources/assets/bgblades/animmodels/animations/combat/<name>.json       joint transforms
+  src/main/resources/assets/bgblades/animmodels/animations/combat/data/<name>.json  layer / priority / masks
 """
 import json
 import os
@@ -21,7 +21,7 @@ import rig as R  # noqa: E402
 import author as A  # noqa: E402
 import anims  # noqa: E402
 
-OUT = os.path.join(HERE, "..", "..", "src", "main", "resources", "assets", "bgcombat", "animmodels", "animations", "combat")
+OUT = os.path.join(HERE, "..", "..", "src", "main", "resources", "assets", "bgblades", "animmodels", "animations", "combat")
 
 # Epic Fight layer settings per animation (read by Epic Fight's AnimationSubFileReader)
 UPPER_WHEN_MOVING = {"layer": "COMPOSITE_LAYER", "priority": "HIGHEST", "masks": [

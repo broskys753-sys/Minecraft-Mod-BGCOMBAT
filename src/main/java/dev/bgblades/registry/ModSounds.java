@@ -1,0 +1,30 @@
+package dev.bgblades.registry;
+
+import dev.bgblades.BGBlades;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+/** One sound event per combat event (sounds.json maps them to vanilla sounds; swap in your own .ogg later). */
+public final class ModSounds {
+    public static final DeferredRegister<SoundEvent> REGISTER = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, BGBlades.MOD_ID);
+
+    public static final RegistryObject<SoundEvent> SWING_LIGHT = register("swing_light");
+    public static final RegistryObject<SoundEvent> SWING_HEAVY = register("swing_heavy");
+    public static final RegistryObject<SoundEvent> HIT_1 = register("hit_1");
+    public static final RegistryObject<SoundEvent> HIT_2 = register("hit_2");
+    public static final RegistryObject<SoundEvent> HIT_3 = register("hit_3");
+    public static final RegistryObject<SoundEvent> HIT_FINISHER = register("hit_finisher");
+    public static final RegistryObject<SoundEvent> DASH = register("dash");
+    public static final RegistryObject<SoundEvent> BLOCK_HIT = register("block_hit");
+    public static final RegistryObject<SoundEvent> GUARD_BREAK = register("guard_break");
+    public static final RegistryObject<SoundEvent> LAND_HEAVY = register("land_heavy");
+
+    private ModSounds() {}
+
+    private static RegistryObject<SoundEvent> register(String name) {
+        return REGISTER.register(name, () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(BGBlades.MOD_ID, name)));
+    }
+}

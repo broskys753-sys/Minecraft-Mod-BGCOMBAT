@@ -1,0 +1,402 @@
+package dev.bgblades.client;
+
+import com.mojang.authlib.GameProfile;
+import dev.bgblades.BGBlades;
+import dev.bgblades.client.animation.AnimationSystem;
+import dev.bgblades.combat.CombatAction;
+import net.minecraft.client.CameraType;
+import net.minecraft.util.Mth;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * DEVELOPMENT ONLY. Runs only when the JVM property {@code bgblades.autotest=true} is set (the CI client run):
+ * creates a flat world, spawns a client-side dummy player in Battlegrounds mode, plays every animation on it
+ * from fixed camera angles, takes screenshots (run/screenshots) and closes the game. In a normal game this
+ * class does nothing.
+ */
+public final class AutoTest {
+    private static final AutoTest INSTANCE = new AutoTest();
+
+    private record Step(int at, Runnable run) {}
+
+    private final List<Step> steps = new ArrayList<>();
+    private boolean worldRequested;
+    private int ticksInWorld = -1;
+    private int stepIndex;
+    private RemotePlayer dummy;
+    private Vec3 base;
+    private int moveTicks;
+    private double moveSpeed;
+
+    private AutoTest() {}
+
+    public static void initIfEnabled() {
+        if (Boolean.getBoolean("bgblades.autotest")) {
+            BGBlades.LOGGER.info("[autotest] enabled");
+            MinecraftForge.EVENT_BUS.register(INSTANCE);
+        }
+    }
+
+    @SubscribeEvent
+    public void onTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        Minecraft mc = Minecraft.getInstance();
+        try {
+            if (mc.level == null || mc.player == null) {
+                if (!worldRequested && mc.screen instanceof TitleScreen) {
+                    worldRequested = true;
+                    BGBlades.LOGGER.info("[autotest] creating flat world");
+                    mc.createWorldOpenFlows().createFreshLevel("bgautotest",
+                            new LevelSettings("bgautotest", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
+                            new WorldOptions(12345L, false, false),
+                            access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions());
+                }
+                return;
+            }
+            if (mc.screen != null) mc.setScreen(null);
+            ticksInWorld++;
+            if (ticksInWorld == 0) {
+                buildScript(mc);
+                steps.sort(java.util.Comparator.comparingInt(Step::at)); // stable: same-tick steps keep their order
+            }
+            tickDummyMovement(mc);
+            while (stepIndex < steps.size() && steps.get(stepIndex).at <= ticksInWorld) {
+                steps.get(stepIndex++).run.run();
+            }
+        } catch (Throwable t) {
+            BGBlades.LOGGER.error("[autotest] failure", t);
+            mc.stop();
+        }
+    }
+
+    private void at(int tick, Runnable r) {
+        steps.add(new Step(tick, r));
+    }
+
+    private void buildScript(Minecraft mc) {
+        base = mc.player.position();
+        int t = 60; // let chunks load
+        at(t, () -> {
+            mc.player.connection.sendCommand("time set 6000");
+            mc.player.connection.sendCommand("gamerule doDaylightCycle false");
+            mc.player.connection.sendCommand("weather clear");
+            mc.options.hideGui = true;
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+            dummy = new RemotePlayer(mc.level, new GameProfile(UUID.fromString("00000000-0000-4000-8000-00000000b6c0"), "BG"));
+            mc.level.addPlayer(-7777, dummy);
+            ClientNetworkHandler.setFlags(dummy.getId(), true, false);
+            BladeClient.onRemoteTransform(dummy.getId(), true, false); // the dummy shows the blades and horns
+            BGBlades.LOGGER.info("[autotest] camera at {}", base);
+        });
+        t += 20;
+        // camera = the local player standing still; the dummy is placed 3.5 blocks in front of it
+        String[][] views = {{"side", "90"}, {"front34", "135"}};
+        CombatAction[] actions = {
+                CombatAction.DASH_FORWARD, CombatAction.DASH_BACK, CombatAction.DASH_RIGHT, CombatAction.DASH_LEFT,
+                CombatAction.M1_1, CombatAction.M1_2, CombatAction.M1_3, CombatAction.M1_4, CombatAction.M1_4_AIR_KICK,
+                CombatAction.BLOCK_START, CombatAction.BLOCK_IMPACT, CombatAction.HIT_REACT_1, CombatAction.KNOCKBACK,
+                CombatAction.GUARD_BREAK, CombatAction.KNOCKDOWN_FALL};
+        for (String[] v : views) {
+            final float yaw = Float.parseFloat(v[1]);
+            final String view = v[0];
+            final Vec3 spot = base.add(forward(yaw).scale(3.5));
+            at(t, () -> {
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f %.1f 12", base.x, base.y, base.z, yaw));
+                placeDummy(spot);
+            });
+            t += 40;
+            final int idleT = t;
+            at(idleT, () -> shot(mc, view + "_idle_a"));
+            at(idleT + 30, () -> shot(mc, view + "_idle_b"));
+            t += 40;
+            for (CombatAction a : actions) {
+                final int start = t;
+                at(start, () -> {
+                    AnimationSystem.playAction(dummy, a);
+                    if (a.isAttack()) dev.bgblades.client.fx.EffectsManager.onAction(dummy, a);
+                });
+                String label = a.animation != null ? a.animation : a.name().toLowerCase(java.util.Locale.ROOT);
+                int[] ks = a == CombatAction.KNOCKDOWN_FALL ? new int[]{4, 10, 18, 28, 38, 46}
+                        : a == CombatAction.M1_4 || a == CombatAction.M1_4_AIR_KICK ? new int[]{3, 6, 8, 9, 10, 12, 16}
+                        : a.isAttack() ? new int[]{2, 3, 4, 5, 8, 11} : new int[]{2, 4, 7, 11};
+                for (int k : ks) {
+                    at(start + k, () -> shot(mc, view + "_" + label + "_t" + k));
+                }
+                t += a == CombatAction.KNOCKDOWN_FALL ? 55 : 30;
+            }
+            // walk and run: the dummy crosses the view along +Z, passing in front of the camera
+            for (String gait : new String[]{"walk", "run"}) {
+                final double speed = gait.equals("walk") ? 0.12 : 0.28;
+                final int ticks = (int) (6.0 / speed);
+                final int start = t;
+                at(start, () -> {
+                    placeDummy(spot.add(0, 0, -3.0));
+                    dummy.setSprinting(speed > 0.2);
+                    moveSpeed = speed;
+                    moveTicks = ticks;
+                });
+                int mid = ticks / 2;
+                for (int k : new int[]{mid - 6, mid - 3, mid, mid + 3, mid + 6}) {
+                    at(start + k, () -> shot(mc, view + "_" + gait + "_t" + k));
+                }
+                t += ticks + 30;
+                at(t - 5, () -> {
+                    dummy.setSprinting(false);
+                    placeDummy(spot);
+                });
+            }
+        }
+        // the real input path on the local player: third person, M1 then dash
+        at(t, () -> {
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 10", base.x + 8, base.y, base.z));
+            placeDummy(base.add(0, 0, -30));
+            mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+        });
+        t += 40;
+        // the transformation (V), seen from the front then from behind
+        for (String cam : new String[]{"front", "back"}) {
+            final String c = cam;
+            at(t, () -> mc.options.setCameraType(c.equals("front") ? CameraType.THIRD_PERSON_FRONT : CameraType.THIRD_PERSON_BACK));
+            at(t + 6, () -> {
+                logLocal(mc, "transform press " + c);
+                KeyMapping.click(KeybindManager.TRANSFORM.getKey());
+            });
+            for (int k : new int[]{3, 7, 10, 12, 14, 17, 19, 22, 26, 32, 50}) {
+                final int kk = k;
+                at(t + 6 + k, () -> shot(mc, "transform_" + c + "_t" + kk));
+            }
+            at(t + 6 + 52, () -> logLocal(mc, "transformed=" + ClientCombatController.INSTANCE.isTransformed()));
+            if (c.equals("front")) {
+                at(t + 6 + 60, () -> KeyMapping.click(KeybindManager.TRANSFORM.getKey())); // back to normal, then again from behind
+                t += 90;
+            } else {
+                at(t + 6 + 54, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+                t += 70;
+            }
+        }
+        at(t, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+        t += 5;
+        at(t, () -> {
+            logLocal(mc, "before");
+            shot(mc, "local_idle");
+            ClientCombatController.INSTANCE.interceptAttack();
+        });
+        for (int k : new int[]{3, 5, 8}) {
+            final int kk = k;
+            at(t + k, () -> shot(mc, "local_m1_t" + kk));
+        }
+        t += 30;
+        at(t, () -> {
+            logLocal(mc, "before dash");
+            KeyMapping.click(KeybindManager.DASH.getKey());
+        });
+        for (int k : new int[]{2, 4, 7, 12, 18}) {
+            final int kk = k;
+            at(t + k, () -> {
+                logLocal(mc, "dash t" + kk);
+                shot(mc, "local_dash_t" + kk);
+            });
+        }
+        // steering: look 40 degrees to the side halfway through the forward dash
+        at(t + 8, () -> {
+            mc.player.setYRot(mc.player.getYRot() + 40f);
+            logLocal(mc, "dash t8 turned camera +40");
+        });
+        at(t + 24, () -> logLocal(mc, "dash t24 end"));
+        at(t + 26, () -> mc.player.setYRot(mc.player.getYRot() - 40f));
+        t += 50;
+        // side dash (hold A) and back dash (hold S)
+        for (String[] d : new String[][]{{"left", "A"}, {"back", "S"}}) {
+            final String name = d[0];
+            final KeyMapping hold = d[1].equals("A") ? mc.options.keyLeft : mc.options.keyDown;
+            at(t, () -> {
+                hold.setDown(true);
+                logLocal(mc, "before dash " + name);
+            });
+            at(t + 1, () -> KeyMapping.click(KeybindManager.DASH.getKey()));
+            for (int k : new int[]{3, 5, 7, 9}) {
+                final int kk = k;
+                at(t + k, () -> {
+                    logLocal(mc, "dash " + name + " t" + kk);
+                    shot(mc, "local_dash_" + name + "_t" + kk);
+                });
+            }
+            at(t + 8, () -> hold.setDown(false));
+            t += 50;
+        }
+        // the HUD: dash cooldowns at the bottom centre (forward dash first, then the left / back ones still recharging)
+        at(t, () -> {
+            mc.options.hideGui = false;
+            KeyMapping.click(KeybindManager.DASH.getKey());
+        });
+        at(t + 8, () -> shot(mc, "hud_cooldowns_t8"));
+        at(t + 30, () -> shot(mc, "hud_cooldowns_t30"));
+        at(t + 31, () -> mc.options.hideGui = true);
+        t += 70;
+        // the full M1 combo on a real target (husk that cannot walk): ground combo, then jump on the 4th hit
+        final Vec3 arena = base.add(16, 0, 0);
+        final Vec3 huskAt = arena.add(0, 0, 2.2);
+        at(t, () -> {
+            mc.player.connection.sendCommand("difficulty normal");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 15", arena.x, arena.y, arena.z));
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
+                    "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,Rotation:[180f,0f],Attributes:[{Name:\"generic.movement_speed\",Base:0.0d},{Name:\"generic.max_health\",Base:200.0d}],Health:200f}",
+                    huskAt.x, huskAt.y, huskAt.z));
+            placeDummy(base.add(0, 0, -30));
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        });
+        t += 40;
+        for (String run : new String[]{"ground", "jump"}) {
+            final String r = run;
+            at(t, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
+                    "tp @e[type=minecraft:husk] %.3f %.3f %.3f 180 0", huskAt.x, huskAt.y, huskAt.z)));
+            at(t + 2, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 15", arena.x, arena.y, arena.z)));
+            t += 30;
+            int[] presses = {0, 9, 18, 32};
+            String[] names = {"m1_1", "m1_2", "m1_3", r.equals("jump") ? "air_kick" : "kick"};
+            for (int i = 0; i < 4; i++) {
+                final int at0 = t + presses[i];
+                final String nm = names[i];
+                final boolean last = i == 3;
+                if (last && r.equals("jump")) at(at0 - 1, () -> mc.options.keyJump.setDown(true));
+                at(at0, () -> {
+                    logHusk(mc, r + " press " + nm);
+                    ClientCombatController.INSTANCE.interceptAttack();
+                });
+                int[] shotsAt = nm.equals("m1_3") ? new int[]{3, 4, 5, 8, 9, 11} : last ? new int[]{3, 6, 8, 9, 10, 11, 13, 16} : new int[]{3, 4, 5, 7};
+                for (int k : shotsAt) {
+                    final int kk = k;
+                    at(at0 + k, () -> shot(mc, "combo_" + r + "_" + nm + "_t" + kk));
+                }
+                if (last && r.equals("jump")) at(at0 + 4, () -> mc.options.keyJump.setDown(false));
+            }
+            for (int k : new int[]{34, 40, 48, 60, 75}) {
+                final int kk = k;
+                at(t + k, () -> logHusk(mc, r + " after t" + kk));
+            }
+            if (r.equals("jump")) {
+                // look at the downed husk from the side
+                at(t + 46, () -> { // after the heel drop has landed (impact at press + 8)
+                    mc.options.setCameraType(CameraType.FIRST_PERSON);
+                    Vec3 h = huskAt;
+                    for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering()) {
+                        if (e.getType() == net.minecraft.world.entity.EntityType.HUSK) h = e.position();
+                    }
+                    mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 90 38", h.x + 4.6, h.y + 1.2, h.z));
+                });
+            }
+            for (int k : new int[]{48, 56, 66, 76, 90}) {
+                final int kk = k;
+                at(t + k, () -> shot(mc, "combo_" + r + "_after_t" + kk));
+            }
+            t += r.equals("ground") ? 150 : 100; // after the 4th M1 the husk lies down ~2.3 s
+        }
+        // back to normal (V): the blades and horns sink back in, seen from the front
+        at(t, () -> {
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 10", arena.x, arena.y, arena.z));
+            mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+        });
+        at(t + 10, () -> KeyMapping.click(KeybindManager.TRANSFORM.getKey()));
+        for (int k : new int[]{2, 5, 8, 12, 16}) {
+            final int kk = k;
+            at(t + 10 + k, () -> shot(mc, "retract_t" + kk));
+        }
+        t += 40;
+        at(t - 2, () -> mc.options.hideGui = true);
+        at(t, () -> {
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        });
+        t += 5;
+        // real locomotion on the local player: walk, then sprint (camera in front of the player)
+        at(t, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 180 10", base.x + 8, base.y, base.z + 20)));
+        t += 30;
+        at(t, () -> mc.options.keyUp.setDown(true));
+        for (int k : new int[]{20, 23, 26, 29}) {
+            final int kk = k;
+            at(t + k, () -> shot(mc, "local_walk_t" + kk));
+        }
+        t += 35;
+        at(t, () -> mc.options.keySprint.setDown(true));
+        for (int k : new int[]{15, 17, 19, 21}) {
+            final int kk = k;
+            at(t + k, () -> shot(mc, "local_run_t" + kk));
+        }
+        t += 25;
+        at(t, () -> {
+            mc.options.keyUp.setDown(false);
+            mc.options.keySprint.setDown(false);
+        });
+        t += 40;
+        at(t, () -> shot(mc, "local_idle_end"));
+        t += 5;
+        at(t, () -> {
+            BGBlades.LOGGER.info("[autotest] done, closing");
+            mc.stop();
+        });
+    }
+
+    private static Vec3 forward(float yaw) {
+        double rad = Math.toRadians(yaw);
+        return new Vec3(-Math.sin(rad), 0, Math.cos(rad));
+    }
+
+    private void placeDummy(Vec3 pos) {
+        dummy.moveTo(pos.x, pos.y, pos.z, 0f, 0f);
+        dummy.xo = pos.x;
+        dummy.yo = pos.y;
+        dummy.zo = pos.z;
+        dummy.setYHeadRot(0f);
+        dummy.yBodyRot = 0f;
+        dummy.yBodyRotO = 0f;
+        moveTicks = 0;
+    }
+
+    private void logLocal(Minecraft mc, String label) {
+        BGBlades.LOGGER.info("[autotest] {}: active={} state={} pos={} epicfightBattle={}", label,
+                ClientCombatController.INSTANCE.isActive(), ClientCombatController.INSTANCE.type(), mc.player.position(),
+                dev.bgblades.CombatHooks.isEpicFightBattleMode(mc.player));
+    }
+
+    private void logHusk(Minecraft mc, String label) {
+        for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering()) {
+            if (e.getType() == net.minecraft.world.entity.EntityType.HUSK) {
+                BGBlades.LOGGER.info("[autotest] {}: husk pos={} onGround={} player={} state={}", label, e.position(), e.onGround(),
+                        mc.player.position(), ClientCombatController.INSTANCE.type());
+            }
+        }
+    }
+
+    private void tickDummyMovement(Minecraft mc) {
+        if (dummy == null || moveTicks <= 0) return;
+        moveTicks--;
+        dummy.setPos(dummy.getX(), dummy.getY(), dummy.getZ() + moveSpeed);
+        dummy.setYRot(0f);
+        dummy.setYHeadRot(0f);
+        dummy.yBodyRot = 0f;
+    }
+
+    private void shot(Minecraft mc, String name) {
+        Screenshot.grab(mc.gameDirectory, "bg_" + name + ".png", mc.getMainRenderTarget(), msg -> {});
+    }
+}

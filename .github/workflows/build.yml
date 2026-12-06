@@ -1,5 +1,5 @@
 # Builds the mod jar on GitHub's servers at every push.
-# Results: "Actions" tab → latest run → Artifacts → bgcombat-jar,
+# Results: "Actions" tab → latest run → Artifacts → bgblades-jar,
 # and also the "ci-output" branch (build.log + jar), readable without logging in.
 name: Build mod jar
 
@@ -89,7 +89,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: bgcombat-jar
+          name: bgblades-jar
           path: |
             build/libs/*.jar
             !build/libs/*-sources.jar

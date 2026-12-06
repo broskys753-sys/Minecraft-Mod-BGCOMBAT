@@ -7,8 +7,8 @@ import re
 import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-DIR = os.path.join(ROOT, "src", "main", "resources", "assets", "bgcombat", "animmodels", "animations", "combat")
-ACTIONS = os.path.join(ROOT, "src", "main", "java", "dev", "bgcombat", "combat", "CombatAction.java")
+DIR = os.path.join(ROOT, "src", "main", "resources", "assets", "bgblades", "animmodels", "animations", "combat")
+ACTIONS = os.path.join(ROOT, "src", "main", "java", "dev", "bgblades", "combat", "CombatAction.java")
 JOINTS = {"Root", "Thigh_R", "Leg_R", "Knee_R", "Thigh_L", "Leg_L", "Knee_L", "Torso", "Chest", "Head",
           "Shoulder_R", "Arm_R", "Hand_R", "Tool_R", "Elbow_R", "Shoulder_L", "Arm_L", "Hand_L", "Tool_L", "Elbow_L"}
 MASKS = {"none", "upper_joints", "root_upper_joints", "arms", "left_arms", "right_arms", "left_arms_body", "right_arms_body"}

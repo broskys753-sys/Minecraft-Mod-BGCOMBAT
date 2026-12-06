@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Generates the non-animation assets of BGCombat:
+Generates the non-animation assets of BGBlades:
   * GeckoLib VFX models + animations (geo/, animations/) — openable in Blockbench (GeckoLib plugin)
   * VFX entity textures, particle textures + particle definitions, mod icon
   * sounds.json, lang files, damage type data
@@ -15,7 +15,7 @@ import os
 from PIL import Image, ImageDraw, ImageFilter
 
 RES = os.path.join(os.path.dirname(__file__), "..", "src", "main", "resources")
-ASSETS = os.path.join(RES, "assets", "bgcombat")
+ASSETS = os.path.join(RES, "assets", "bgblades")
 DATA = os.path.join(RES, "data")
 
 
@@ -32,7 +32,7 @@ def geo(name, bones, tw=16, th=16, bounds=6):
         "format_version": "1.12.0",
         "minecraft:geometry": [{
             "description": {
-                "identifier": f"geometry.bgcombat.{name}",
+                "identifier": f"geometry.bgblades.{name}",
                 "texture_width": tw, "texture_height": th,
                 "visible_bounds_width": bounds, "visible_bounds_height": bounds,
                 "visible_bounds_offset": [0, 0.5, 0],
@@ -52,7 +52,7 @@ def cube(origin, size, rot=None, pivot=None):
 
 def anim(name, length, bones):
     return {"format_version": "1.8.0",
-            "animations": {f"animation.bgcombat.{name}": {"animation_length": length, "bones": bones}},
+            "animations": {f"animation.bgblades.{name}": {"animation_length": length, "bones": bones}},
             "geckolib_format_version": 2}
 
 
@@ -196,7 +196,7 @@ def make_particles():
     defs["swing_streak"] = names
 
     for p, tex in defs.items():
-        wjson(os.path.join(ASSETS, "particles", p + ".json"), {"textures": [f"bgcombat:{t}" for t in tex]})
+        wjson(os.path.join(ASSETS, "particles", p + ".json"), {"textures": [f"bgblades:{t}" for t in tex]})
 
 
 # =============================================================== icon
@@ -228,19 +228,19 @@ def make_sounds():
         return {"name": event, "type": "event", "pitch": pitch, "volume": volume}
 
     sounds = {
-        "swing_light": {"subtitle": "subtitles.bgcombat.swing",
+        "swing_light": {"subtitle": "subtitles.bgblades.swing",
                         "sounds": [ev("minecraft:entity.player.attack.nodamage", 1.35, 0.7)]},
-        "swing_heavy": {"subtitle": "subtitles.bgcombat.swing",
+        "swing_heavy": {"subtitle": "subtitles.bgblades.swing",
                         "sounds": [ev("minecraft:entity.player.attack.sweep", 0.8, 0.6)]},
-        "hit_1": {"subtitle": "subtitles.bgcombat.hit", "sounds": [ev("minecraft:entity.player.attack.strong", 1.15)]},
-        "hit_2": {"subtitle": "subtitles.bgcombat.hit", "sounds": [ev("minecraft:entity.player.attack.knockback", 1.05)]},
-        "hit_3": {"subtitle": "subtitles.bgcombat.hit", "sounds": [ev("minecraft:entity.player.attack.strong", 0.9)]},
-        "hit_finisher": {"subtitle": "subtitles.bgcombat.finisher",
+        "hit_1": {"subtitle": "subtitles.bgblades.hit", "sounds": [ev("minecraft:entity.player.attack.strong", 1.15)]},
+        "hit_2": {"subtitle": "subtitles.bgblades.hit", "sounds": [ev("minecraft:entity.player.attack.knockback", 1.05)]},
+        "hit_3": {"subtitle": "subtitles.bgblades.hit", "sounds": [ev("minecraft:entity.player.attack.strong", 0.9)]},
+        "hit_finisher": {"subtitle": "subtitles.bgblades.finisher",
                          "sounds": [ev("minecraft:entity.iron_golem.attack", 0.85), ev("minecraft:entity.player.attack.knockback", 0.6)]},
-        "dash": {"subtitle": "subtitles.bgcombat.dash", "sounds": [ev("minecraft:entity.player.attack.sweep", 1.8, 0.45)]},
-        "block_hit": {"subtitle": "subtitles.bgcombat.block", "sounds": [ev("minecraft:item.shield.block", 1.2, 0.9)]},
-        "guard_break": {"subtitle": "subtitles.bgcombat.guard_break", "sounds": [ev("minecraft:item.shield.break", 0.9)]},
-        "land_heavy": {"subtitle": "subtitles.bgcombat.land", "sounds": [ev("minecraft:entity.player.big_fall", 0.8)]},
+        "dash": {"subtitle": "subtitles.bgblades.dash", "sounds": [ev("minecraft:entity.player.attack.sweep", 1.8, 0.45)]},
+        "block_hit": {"subtitle": "subtitles.bgblades.block", "sounds": [ev("minecraft:item.shield.block", 1.2, 0.9)]},
+        "guard_break": {"subtitle": "subtitles.bgblades.guard_break", "sounds": [ev("minecraft:item.shield.break", 0.9)]},
+        "land_heavy": {"subtitle": "subtitles.bgblades.land", "sounds": [ev("minecraft:entity.player.big_fall", 0.8)]},
     }
     wjson(os.path.join(ASSETS, "sounds.json"), sounds)
 
@@ -248,46 +248,46 @@ def make_sounds():
 # =============================================================== lang
 def make_lang():
     en = {
-        "key.categories.bgcombat": "Battlegrounds Combat",
-        "key.bgcombat.dash": "Dash",
-        "key.bgcombat.block": "Block",
-        "key.bgcombat.toggle_combat": "Toggle Combat Mode",
-        "message.bgcombat.combat_on": "Combat mode: ON",
-        "message.bgcombat.combat_off": "Combat mode: OFF",
-        "entity.bgcombat.shockwave": "Shockwave",
-        "entity.bgcombat.block_flash": "Block Flash",
-        "entity.bgcombat.dash_streak": "Dash Streak",
-        "death.attack.bgcombat.punch": "%1$s was beaten up by %2$s",
-        "death.attack.bgcombat.punch.item": "%1$s was beaten up by %2$s using %3$s",
-        "death.attack.bgcombat.punch.player": "%1$s was beaten up while fighting %2$s",
-        "subtitles.bgcombat.swing": "Punch swings",
-        "subtitles.bgcombat.hit": "Punch lands",
-        "subtitles.bgcombat.finisher": "Heavy blow lands",
-        "subtitles.bgcombat.dash": "Dash",
-        "subtitles.bgcombat.block": "Attack blocked",
-        "subtitles.bgcombat.guard_break": "Guard broken",
-        "subtitles.bgcombat.land": "Heavy landing",
+        "key.categories.bgblades": "Battlegrounds Blades",
+        "key.bgblades.dash": "Dash",
+        "key.bgblades.block": "Block",
+        "key.bgblades.toggle_combat": "Toggle Combat Mode",
+        "message.bgblades.combat_on": "Combat mode: ON",
+        "message.bgblades.combat_off": "Combat mode: OFF",
+        "entity.bgblades.shockwave": "Shockwave",
+        "entity.bgblades.block_flash": "Block Flash",
+        "entity.bgblades.dash_streak": "Dash Streak",
+        "death.attack.bgblades.punch": "%1$s was beaten up by %2$s",
+        "death.attack.bgblades.punch.item": "%1$s was beaten up by %2$s using %3$s",
+        "death.attack.bgblades.punch.player": "%1$s was beaten up while fighting %2$s",
+        "subtitles.bgblades.swing": "Punch swings",
+        "subtitles.bgblades.hit": "Punch lands",
+        "subtitles.bgblades.finisher": "Heavy blow lands",
+        "subtitles.bgblades.dash": "Dash",
+        "subtitles.bgblades.block": "Attack blocked",
+        "subtitles.bgblades.guard_break": "Guard broken",
+        "subtitles.bgblades.land": "Heavy landing",
     }
     it = {
-        "key.categories.bgcombat": "Battlegrounds Combat",
-        "key.bgcombat.dash": "Scatto (dash)",
-        "key.bgcombat.block": "Parata",
-        "key.bgcombat.toggle_combat": "Attiva/disattiva modalità combattimento",
-        "message.bgcombat.combat_on": "Modalità combattimento: ATTIVA",
-        "message.bgcombat.combat_off": "Modalità combattimento: DISATTIVATA",
-        "entity.bgcombat.shockwave": "Onda d'urto",
-        "entity.bgcombat.block_flash": "Lampo di parata",
-        "entity.bgcombat.dash_streak": "Scia dello scatto",
-        "death.attack.bgcombat.punch": "%1$s è stato pestato da %2$s",
-        "death.attack.bgcombat.punch.item": "%1$s è stato pestato da %2$s usando %3$s",
-        "death.attack.bgcombat.punch.player": "%1$s è stato pestato combattendo contro %2$s",
-        "subtitles.bgcombat.swing": "Pugno a vuoto",
-        "subtitles.bgcombat.hit": "Pugno a segno",
-        "subtitles.bgcombat.finisher": "Colpo pesante",
-        "subtitles.bgcombat.dash": "Scatto",
-        "subtitles.bgcombat.block": "Attacco parato",
-        "subtitles.bgcombat.guard_break": "Guardia rotta",
-        "subtitles.bgcombat.land": "Atterraggio pesante",
+        "key.categories.bgblades": "Battlegrounds Blades",
+        "key.bgblades.dash": "Scatto (dash)",
+        "key.bgblades.block": "Parata",
+        "key.bgblades.toggle_combat": "Attiva/disattiva modalità combattimento",
+        "message.bgblades.combat_on": "Modalità combattimento: ATTIVA",
+        "message.bgblades.combat_off": "Modalità combattimento: DISATTIVATA",
+        "entity.bgblades.shockwave": "Onda d'urto",
+        "entity.bgblades.block_flash": "Lampo di parata",
+        "entity.bgblades.dash_streak": "Scia dello scatto",
+        "death.attack.bgblades.punch": "%1$s è stato pestato da %2$s",
+        "death.attack.bgblades.punch.item": "%1$s è stato pestato da %2$s usando %3$s",
+        "death.attack.bgblades.punch.player": "%1$s è stato pestato combattendo contro %2$s",
+        "subtitles.bgblades.swing": "Pugno a vuoto",
+        "subtitles.bgblades.hit": "Pugno a segno",
+        "subtitles.bgblades.finisher": "Colpo pesante",
+        "subtitles.bgblades.dash": "Scatto",
+        "subtitles.bgblades.block": "Attacco parato",
+        "subtitles.bgblades.guard_break": "Guardia rotta",
+        "subtitles.bgblades.land": "Atterraggio pesante",
     }
     wjson(os.path.join(ASSETS, "lang", "en_us.json"), en)
     wjson(os.path.join(ASSETS, "lang", "it_it.json"), it)
@@ -295,11 +295,11 @@ def make_lang():
 
 # =============================================================== data
 def make_data():
-    wjson(os.path.join(DATA, "bgcombat", "damage_type", "punch.json"),
-          {"message_id": "bgcombat.punch", "exhaustion": 0.1, "scaling": "when_caused_by_living_non_player"})
+    wjson(os.path.join(DATA, "bgblades", "damage_type", "punch.json"),
+          {"message_id": "bgblades.punch", "exhaustion": 0.1, "scaling": "when_caused_by_living_non_player"})
     # vanilla must not add its own knockback on top of ours
     wjson(os.path.join(DATA, "minecraft", "tags", "damage_type", "no_knockback.json"),
-          {"replace": False, "values": ["bgcombat:punch"]})
+          {"replace": False, "values": ["bgblades:punch"]})
 
 
 if __name__ == "__main__":
