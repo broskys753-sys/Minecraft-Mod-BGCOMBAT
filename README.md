@@ -25,7 +25,7 @@ Va installata sia sul client sia sul server, insieme a Epic Fight e GeckoLib.
 **Actions**, aprila e scarica **bgcombat-jar**.
 
 **In locale:** apri `build.gradle` in IntelliJ IDEA (JDK 17) oppure esegui `./gradlew build`.
-Il jar è `build/libs/bgcombat-0.8.0-test.jar`. Per provare: `./gradlew runClient`.
+Il jar è `build/libs/bgcombat-0.8.1-test.jar`. Per provare: `./gradlew runClient`.
 
 ## Comandi
 
@@ -93,7 +93,7 @@ Cooldown 18 s (7 s se il montante va a vuoto). Una sequenza in fasi, ognuna part
 3. **Presa**: la mano destra afferra il piede del bersaglio. Il bersaglio resta appeso per il piede: ogni
    fotogramma il suo piede viene messo esattamente sulla mano animata (letta da Epic Fight), quindi i due
    modelli restano attaccati per tutta la rotazione.
-4. **Rotazione 3 s**: giri su te stesso con tutto il corpo, sempre più veloce, scendendo piano; il bersaglio
+4. **Rotazione 3 s**: giri su te stesso sospeso in aria, con tutto il corpo inclinato (obliquo) e la testa dritta, sempre più veloce; il bersaglio
    viene trascinato in cerchio e si apre sempre di più verso l'esterno, braccia e gamba libera che si agitano.
    Cerchio di fuoco, scintille, anelli d'aria e polvere che crescono con la velocità.
 5. **Lancio**: frenata, carica, braccio che si estende: il piede viene lasciato e il bersaglio parte nella
