@@ -25,7 +25,7 @@ Va installata sia sul client sia sul server, insieme a Epic Fight e GeckoLib.
 **Actions**, aprila e scarica **bgcombat-jar**.
 
 **In locale:** apri `build.gradle` in IntelliJ IDEA (JDK 17) oppure esegui `./gradlew build`.
-Il jar è `build/libs/bgcombat-0.8.1-test.jar`. Per provare: `./gradlew runClient`.
+Il jar è `build/libs/bgcombat-0.8.2-test.jar`. Per provare: `./gradlew runClient`.
 
 ## Comandi
 
