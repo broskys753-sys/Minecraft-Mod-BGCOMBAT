@@ -475,12 +475,11 @@ public final class ClientCombatController {
         predictedSeq = seq;
         predictedAction = action;
         ClientSlam.setOwnStep(dev.bgcombat.combat.SlamSystem.RUN);
-        ClientSlam.markPress();
         slamTicks = 0;
         Vec3 v = player.getDeltaMovement();
         player.setDeltaMovement(0, Math.min(v.y, 0.0), 0);
+        // the clip starts with the server's answer (ClientSlam), in step with the target's
         NetworkManager.sendToServer(new NetworkManager.AbilityMsg(seq, 7));
-        AnimationSystem.playAction(player, action);
     }
 
     /** Server: the slam moved to a step (-1: over, 0: slammed). */

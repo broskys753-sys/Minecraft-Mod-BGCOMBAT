@@ -50,12 +50,6 @@ public final class ClientSlam {
     private static long ticks;
 
     public static int ownStep = SlamSystem.NONE;
-    /** When the local player pressed the key (its own clip started then, before the server's answer). */
-    private static long ownPressTick = -100000L;
-
-    public static void markPress() {
-        ownPressTick = ticks;
-    }
 
     private ClientSlam() {}
 
@@ -90,13 +84,15 @@ public final class ClientSlam {
             if (target instanceof Player tp) AnimationSystem.playAction(tp, CombatAction.BLAST_FLYING);
             return;
         }
-        long start = own && ticks - ownPressTick <= 20 ? ownPressTick : ticks;
-        RUNS.put(m.attackerId(), new Run(start, m.targetId()));
+        // everything starts now, on every client: the player's clip (the local player's too: not predicted, so
+        // that both bodies run on the same clock), the target's clip and its placement
+        RUNS.put(m.attackerId(), new Run(ticks, m.targetId()));
+        if (own) AnimationSystem.playAction(mc.player, CombatAction.RG_COMBO);
         if (own) {
             setOwnStep(step);
             ClientCombatController.INSTANCE.onSlamStep(step);
         }
-        if (target instanceof Player tp) AnimationSystem.playAction(tp, CombatAction.RG_VICTIM);
+        if (target instanceof LivingEntity tl) AnimationSystem.playAction(tl, CombatAction.RG_VICTIM);
     }
 
     @SubscribeEvent
