@@ -505,6 +505,30 @@ public final class ExplosionFx {
         }
     }
 
+    /** The rampage's last slam: a white flash, one explosion, shock rings, a column of wind, a ring of rocks. */
+    public static void rampageSlam(ClientLevel level, Vec3 at, Vec3 dir) {
+        RandomSource r = level.random;
+        Vec3 g = groundBelow(level, at.add(0, 0.6, 0), 3.0);
+        Vec3 c = g != null ? g : at;
+        big(level, c.add(0, 0.5, 0), new Vec3(0, -1, 0));
+        add(level, ModParticles.BIG_FLASH.get(), c.add(0, 0.8, 0), Vec3.ZERO);
+        add(level, ModParticles.ENERGY_FLASH.get(), c.add(0, 0.6, 0), Vec3.ZERO);
+        add(level, ModParticles.BLAST_RING.get(), c.add(0, 0.08, 0), new Vec3(0, 4.0, 0));
+        for (int i = 0; i < 4; i++) add(level, ModParticles.WIND_RING.get(), c.add(0, 0.2 + i * 0.7, 0), new Vec3(0, 3.6 - i * 0.5, 0));
+        for (int i = 0; i < 18; i++) {
+            double a = i * Math.PI * 2 / 18;
+            Vec3 out = new Vec3(Math.cos(a), 0, Math.sin(a));
+            add(level, ModParticles.DUST_PUFF.get(), c.add(out.scale(0.8)).add(0, 0.1, 0), out.scale(0.4).add(0, 0.03, 0));
+        }
+        for (int i = 0; i < 16; i++) add(level, ModParticles.ENERGY_SPARK.get(), c.add(0, 0.4, 0), sphere(r, 0.7).add(0, 0.35, 0));
+        dirt(level, c, 30);
+        fracture(level, c, 3.5, false);
+        rockRing(level, c, 2.2, 10, 0.3f, 0.6f, 0);
+        sound(level, c, SoundEvents.GENERIC_EXPLODE, 1.8f, 0.6f);
+        sound(level, c, ModSounds.LAND_HEAVY.get(), 1.4f, 0.5f);
+        EffectsManager.shake(c, 1.8f, 16);
+    }
+
     /** The slam: a double explosion on the crater, a column of energy, rings, two rings of rocks, smoke, shake. */
     public static void slamImpact(ClientLevel level, Vec3 at, Vec3 dir) {
         RandomSource r = level.random;

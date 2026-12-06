@@ -78,7 +78,7 @@ public final class ClientSlam {
             RUNS.remove(m.attackerId());
             if (attacker instanceof LivingEntity a) {
                 Vec3 at = target != null ? target.position() : SlamSystem.originAt(a.position(), a.yBodyRot, SlamSystem.T_SLAM);
-                ExplosionFx.slamImpact(level, at, Vec3.directionFromRotation(0, a.getYRot()));
+                ExplosionFx.rampageSlam(level, at, Vec3.directionFromRotation(0, a.getYRot()));
             }
             if (target instanceof Player tp) AnimationSystem.playAction(tp, CombatAction.BLAST_FLYING);
             return;
@@ -136,10 +136,7 @@ public final class ClientSlam {
         } else if (t == SlamSystem.T_UPPER) {
             ExplosionFx.dashPunch(level, gut.add(0, 0.5, 0), new Vec3(dir.x * 0.3, 1, dir.z * 0.3).normalize());
             ExplosionFx.small(level, gut.add(0, 0.6, 0), new Vec3(0, 1, 0));
-            ExplosionFx.ground(level, a.position());
             EffectsManager.shake(gut, 0.8f, 8);
-        } else if (t > SlamSystem.T_UPPER && t < SlamSystem.T_CATCH) {
-            ExplosionFx.thrownTrail(level, target.position().add(0, 0.6, 0));
         } else if (t == SlamSystem.T_CATCH) {
             ExplosionFx.grabCatch(level, target.position().add(0, 0.6, 0));
         }
