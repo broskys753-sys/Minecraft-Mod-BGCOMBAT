@@ -142,8 +142,9 @@ public final class ClientSlam {
                     out = out.lengthSqr() < 1e-4 ? Vec3.ZERO : out.normalize();
                     Vec3 body = hand.add(out.scale(0.9)).add(0, -0.3, 0);
                     Vec3 prev = run.lastBody == null ? body : run.lastBody;
-                    ExplosionFx.spinTick(level, centre, body, prev, Math.min(1.0, 0.5 + t / 16.0), t);
-                    ExplosionFx.liftTick(level, a.position(), body, 1.0, t);
+                    // light trails only: the spinning body must stay visible
+                    ExplosionFx.spinTick(level, centre, body, prev, 0.3, t);
+                    if (t % 3 == 0) ExplosionFx.liftTick(level, a.position(), body, 0.4, t);
                     run.lastBody = body;
                 }
                 default -> {
