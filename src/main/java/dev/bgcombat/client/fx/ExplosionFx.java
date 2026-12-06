@@ -578,9 +578,13 @@ public final class ExplosionFx {
         RandomSource r = level.random;
         int n = 2 + (int) (4 * k);
         for (int i = 0; i < n; i++) {
-            double a = r.nextDouble() * Math.PI * 2, d = 0.45 + r.nextDouble() * 0.35;
+            double a = r.nextDouble() * Math.PI * 2, d = 0.5 + r.nextDouble() * 0.35;
             Vec3 p = feet.add(Math.cos(a) * d, 0.1 + r.nextDouble() * 1.8, Math.sin(a) * d);
-            add(level, i % 3 == 0 ? ModParticles.BLAST_FIRE.get() : ModParticles.BLAST_EMBER.get(), p, new Vec3(-Math.sin(a) * 0.03, 0.06 + 0.05 * k, Math.cos(a) * 0.03));
+            add(level, ModParticles.BLAST_EMBER.get(), p, new Vec3(-Math.sin(a) * 0.03, 0.06 + 0.05 * k, Math.cos(a) * 0.03));
+        }
+        if (tick % 3 == 0) {
+            double a = r.nextDouble() * Math.PI * 2;
+            add(level, ModParticles.BLAST_FIRE.get(), feet.add(Math.cos(a) * 0.7, 0.05, Math.sin(a) * 0.7), new Vec3(0, 0.05, 0));
         }
         if (tick % 6 == 0) {
             Vec3 pop = feet.add(sphere(r, 0.5).scale(1.6)).add(0, 1.0, 0);

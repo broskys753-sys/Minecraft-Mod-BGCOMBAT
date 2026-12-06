@@ -130,8 +130,9 @@ public final class SlamSystem {
     }
 
     private static void send(ServerPlayer player, CombatState s) {
+        boolean stand = s.slamStep == 2; // then the target's anchor is where it stands dazed
         NetworkManager.sendSlam(player, new NetworkManager.SlamMsg(player.getId(), s.slamStep, s.slamTarget,
-                s.slamAx, s.slamAy, s.slamAz, s.slamTx, s.slamTy, s.slamTz, s.slamYaw));
+                s.slamAx, s.slamAy, s.slamAz, stand ? s.slamHx : s.slamTx, stand ? s.slamHy : s.slamTy, stand ? s.slamHz : s.slamTz, s.slamYaw));
     }
 
     /** The target nearest the crosshair line, in front within range, in sight. */
