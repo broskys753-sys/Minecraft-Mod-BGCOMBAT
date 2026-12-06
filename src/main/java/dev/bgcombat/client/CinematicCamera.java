@@ -52,14 +52,14 @@ public final class CinematicCamera {
         return active;
     }
 
-    public static void begin(long startTick, int attacker, int target, Vec3 start, float facing) {
+    public static void begin(long startTick, int attacker, int target, Vec3 origin, float facing) {
         Minecraft mc = Minecraft.getInstance();
         if (!active) savedType = mc.options.getCameraType();
         active = true;
         start = startTick;
         attackerId = attacker;
         targetId = target;
-        a0 = start;
+        a0 = origin;
         yaw = facing;
         chase = null;
         mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
