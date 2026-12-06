@@ -42,6 +42,9 @@ public final class ClientCombatController {
     private long blockAllowedAt;
     private long abilityReadyAt;
     private long ability2ReadyAt;
+    private long ability3ReadyAt;
+    private int slamTicks;
+    private boolean seizeRequested;
     /** Explosive Pursuit & Grab: ticks into the own step, grab requested, the spin's advance direction. */
     private int pgTicks;
     private boolean grabRequested;
@@ -168,6 +171,7 @@ public final class ClientCombatController {
 
         applyMovement(player, cfg);
         pgMovement(mc, player, cfg);
+        slamMovement(mc, player, cfg);
 
         if (!active) {
             sendBlock(false);
@@ -175,6 +179,7 @@ public final class ClientCombatController {
             while (KeybindManager.DASH.consumeClick()) { }
             while (KeybindManager.ABILITY_1.consumeClick()) { }
             while (KeybindManager.ABILITY_2.consumeClick()) { }
+            while (KeybindManager.ABILITY_3.consumeClick()) { }
             return;
         }
 
@@ -204,6 +209,9 @@ public final class ClientCombatController {
         }
         while (KeybindManager.ABILITY_2.consumeClick()) {
             if (!inGui) tryPursuitGrab(player, cfg);
+        }
+        while (KeybindManager.ABILITY_3.consumeClick()) {
+            if (!inGui) trySlam(player, cfg);
         }
 
         // M1: press is buffered (InteractionKeyMappingTriggered), holding the key keeps the combo going
@@ -451,6 +459,113 @@ public final class ClientCombatController {
         }
     }
 
+    // ================================================================== ability 3: Explosive Slam
+    private void trySlam(LocalPlayer player, CombatConfig cfg) {
+        if (ClientSlam.ownStep != dev.bgcombat.combat.SlamSystem.NONE || ClientPursuitGrab.ownStep != dev.bgcombat.combat.PursuitGrabSystem.NONE) return;
+        if (clientTicks < ability3ReadyAt || !PlayerStateManager.canStartDash(type, stateTicks, attack)) return;
+        if (player.isPassenger() || player.isFallFlying()) return;
+        CombatAction action = CombatAction.SLAM_RUSH;
+        AttackDefinition def = AttackDefinition.of(action);
+        setType(CombatStateType.ATTACKING, def.totalTicks());
+        attack = def;
+        nextComboIndex = 0;
+        ability3ReadyAt = clientTicks + cfg.slamCooldownTicks;
+        seq++;
+        predictedSeq = seq;
+        predictedAction = action;
+        ClientSlam.setOwnStep(dev.bgcombat.combat.SlamSystem.RUSH);
+        slamTicks = 0;
+        seizeRequested = false;
+        NetworkManager.sendToServer(new NetworkManager.AbilityMsg(seq, 7));
+        AnimationSystem.playAction(player, action);
+    }
+
+    /** Server: the slam moved to a step (-1: over, 0: slammed). */
+    public void onSlamStep(int step) {
+        Minecraft mc = Minecraft.getInstance();
+        slamTicks = 0;
+        if (step < 0) {
+            if (type == CombatStateType.ATTACKING && attack != null && attack.action().isSlam()) {
+                setType(CombatStateType.IDLE, -1);
+                if (mc.player != null) AnimationSystem.stopAction(mc.player);
+            }
+            return;
+        }
+        CombatAction action = switch (step) {
+            case dev.bgcombat.combat.SlamSystem.TACKLE -> CombatAction.SLAM_TACKLE;
+            case dev.bgcombat.combat.SlamSystem.DRAG -> CombatAction.SLAM_DRAG;
+            case dev.bgcombat.combat.SlamSystem.LIFT -> CombatAction.SLAM_LIFT;
+            case dev.bgcombat.combat.SlamSystem.SLAM -> CombatAction.SLAM_SLAM;
+            default -> null;
+        };
+        if (action == null) return;
+        AttackDefinition def = AttackDefinition.of(action);
+        setType(CombatStateType.ATTACKING, def.totalTicks());
+        attack = def;
+        predictedAction = action;
+    }
+
+    /** The rush (explosion behind, the camera steers; touching a target asks the server to seize it), the drag
+     *  (forward, the camera steers); rooted otherwise. */
+    private void slamMovement(Minecraft mc, LocalPlayer player, CombatConfig cfg) {
+        int step = ClientSlam.ownStep;
+        if (step == dev.bgcombat.combat.SlamSystem.NONE) return;
+        slamTicks++;
+        Vec3 v = player.getDeltaMovement();
+        Vec3 dir = Vec3.directionFromRotation(0, player.getYRot());
+        switch (step) {
+            case dev.bgcombat.combat.SlamSystem.RUSH -> {
+                if (seizeRequested || slamTicks > cfg.slamRushTicks) {
+                    player.setDeltaMovement(v.x * 0.3, Math.min(v.y, 0.0), v.z * 0.3);
+                    return;
+                }
+                if (slamTicks >= 2 && slamTarget(mc, player, cfg) != null) {
+                    seizeRequested = true;
+                    NetworkManager.sendToServer(new NetworkManager.AbilityMsg(seq, 8));
+                    player.setDeltaMovement(v.x * 0.2, Math.min(v.y, 0.0), v.z * 0.2);
+                    return;
+                }
+                double sp = slamTicks < 3 ? cfg.slamRushSpeed * (0.5 + 0.25 * slamTicks) : cfg.slamRushSpeed;
+                player.setDeltaMovement(dir.x * sp, Math.min(v.y, 0.0), dir.z * sp);
+                player.fallDistance = 0;
+            }
+            case dev.bgcombat.combat.SlamSystem.DRAG -> {
+                double sp = cfg.slamDragSpeed * Math.min(1.0, slamTicks / 3.0);
+                if (slamTicks > dev.bgcombat.combat.SlamSystem.DRAG_TICKS - 3) sp *= 0.3;
+                player.setDeltaMovement(dir.x * sp, v.y, dir.z * sp);
+            }
+            default -> player.setDeltaMovement(0, Math.min(v.y, 0.0), 0);
+        }
+    }
+
+    /** A living target right in front, within the seize range. */
+    private static net.minecraft.world.entity.LivingEntity slamTarget(Minecraft mc, LocalPlayer player, CombatConfig cfg) {
+        float rad = player.getYRot() * Mth.DEG_TO_RAD;
+        Vec3 fwd = new Vec3(-Mth.sin(rad), 0, Mth.cos(rad));
+        net.minecraft.world.phys.AABB box = player.getBoundingBox().expandTowards(fwd.scale(cfg.slamGrabRange)).inflate(0.35, 0.3, 0.35);
+        for (net.minecraft.world.entity.LivingEntity e : mc.level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, box,
+                e -> e != player && e.isAlive() && !e.isSpectator() && e.isAttackable()
+                        && !(e instanceof net.minecraft.world.entity.decoration.ArmorStand)
+                        && !(e instanceof net.minecraft.world.entity.player.Player p && p.isCreative()))) {
+            Vec3 to = new Vec3(e.getX() - player.getX(), 0, e.getZ() - player.getZ());
+            double d = to.length();
+            if (d > 1e-3 && to.scale(1 / d).dot(fwd) < 0.35) continue;
+            return e;
+        }
+        return null;
+    }
+
+    public float ability3CooldownFraction() {
+        long remaining = ability3ReadyAt - clientTicks;
+        int total = Math.max(1, CombatConfig.get().slamCooldownTicks);
+        return remaining <= 0 ? 0f : Math.min(1f, remaining / (float) total);
+    }
+
+    public float ability3CooldownSeconds() {
+        long remaining = ability3ReadyAt - clientTicks;
+        return remaining <= 0 ? 0f : remaining / 20f;
+    }
+
     public float ability2CooldownFraction() {
         long remaining = ability2ReadyAt - clientTicks;
         int total = Math.max(1, CombatConfig.get().pgCooldownTicks);
@@ -556,6 +671,10 @@ public final class ClientCombatController {
             ability2ReadyAt = clientTicks;
             ClientPursuitGrab.setOwnStep(dev.bgcombat.combat.PursuitGrabSystem.NONE);
         }
+        if (predictedAction == CombatAction.SLAM_RUSH) {
+            ability3ReadyAt = clientTicks;
+            ClientSlam.setOwnStep(dev.bgcombat.combat.SlamSystem.NONE);
+        }
         if (type == CombatStateType.ATTACKING || type == CombatStateType.DASHING) {
             if (type == CombatStateType.DASHING) {
                 Vec3 v = mc.player.getDeltaMovement();
@@ -583,10 +702,11 @@ public final class ClientCombatController {
     }
 
     public void onSelfState(CombatStateType serverType, int serverTicks, int serverDuration, int serverHover, float serverGuard,
-                            int serverNextCombo, int[] dashRemaining, int blockRemaining, int abilityRemaining, int ability2Remaining) {
+                            int serverNextCombo, int[] dashRemaining, int blockRemaining, int abilityRemaining, int ability2Remaining, int ability3Remaining) {
         abilityReadyAt = Math.max(abilityReadyAt, clientTicks + abilityRemaining);
         // the sky grab's cooldown can go DOWN (a miss) or up (a hit): the server's value wins
         ability2ReadyAt = clientTicks + ability2Remaining;
+        ability3ReadyAt = clientTicks + ability3Remaining;
         guard = serverGuard;
         hoverTicks = Math.max(hoverTicks, serverHover);
         for (int i = 0; i < dashReadyAt.length && i < dashRemaining.length; i++) {

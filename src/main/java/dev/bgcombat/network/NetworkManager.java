@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "7";
+    private static final String VERSION = "8";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGCombat.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -73,6 +73,8 @@ public final class NetworkManager {
             else if (m.ability == 2) DashSystem.requestPunch(p, m.seq); // forward dash into a target
             else if (m.ability == 3) dev.bgcombat.combat.PursuitGrabSystem.request(p, m.seq);     // X: first / second activation
             else if (m.ability == 5) dev.bgcombat.combat.PursuitGrabSystem.requestGrab(p, m.seq); // the hand reached the foot
+            else if (m.ability == 7) dev.bgcombat.combat.SlamSystem.request(p, m.seq);           // C: Explosive Slam
+            else if (m.ability == 8) dev.bgcombat.combat.SlamSystem.requestSeize(p, m.seq);      // the rush reached a target
         }
     }
 
@@ -92,6 +94,15 @@ public final class NetworkManager {
     }
 
     /** Explosive Pursuit & Grab step of an attacker (PursuitGrabSystem.POSE..THROW; 0 = thrown, -1 = over); target or -1. */
+    /** Explosive Slam step of an attacker (SlamSystem.RUSH..SLAM, -1 = over); target or -1. */
+    public record SlamMsg(int attackerId, int step, int targetId) {
+        static void encode(SlamMsg m, FriendlyByteBuf b) { b.writeVarInt(m.attackerId); b.writeVarInt(m.step + 1); b.writeVarInt(m.targetId + 1); }
+        static SlamMsg decode(FriendlyByteBuf b) { return new SlamMsg(b.readVarInt(), b.readVarInt() - 1, b.readVarInt() - 1); }
+        static void handle(SlamMsg m, Supplier<NetworkEvent.Context> ctx) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgcombat.client.ClientSlam.onMessage(m));
+        }
+    }
+
     public record PgMsg(int attackerId, int step, int targetId) {
         static void encode(PgMsg m, FriendlyByteBuf b) { b.writeVarInt(m.attackerId); b.writeVarInt(m.step + 1); b.writeVarInt(m.targetId + 1); }
         static PgMsg decode(FriendlyByteBuf b) { return new PgMsg(b.readVarInt(), b.readVarInt() - 1, b.readVarInt() - 1); }
@@ -156,14 +167,15 @@ public final class NetworkManager {
         }
     }
 
-    public record SelfStateMsg(int type, int ticks, int duration, int hover, float guard, int nextCombo, int[] dash, int block, int ability, int ability2) {
+    public record SelfStateMsg(int type, int ticks, int duration, int hover, float guard, int nextCombo, int[] dash, int block, int ability, int ability2, int ability3) {
         static void encode(SelfStateMsg m, FriendlyByteBuf b) {
             b.writeByte(m.type); b.writeVarInt(m.ticks); b.writeVarInt(m.duration); b.writeVarInt(m.hover);
             b.writeFloat(m.guard); b.writeVarInt(m.nextCombo); b.writeVarIntArray(m.dash); b.writeVarInt(m.block); b.writeVarInt(m.ability);
             b.writeVarInt(m.ability2);
+            b.writeVarInt(m.ability3);
         }
         static SelfStateMsg decode(FriendlyByteBuf b) {
-            return new SelfStateMsg(b.readByte(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readFloat(), b.readVarInt(), b.readVarIntArray(), b.readVarInt(), b.readVarInt(), b.readVarInt());
+            return new SelfStateMsg(b.readByte(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readFloat(), b.readVarInt(), b.readVarIntArray(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt());
         }
         static void handle(SelfStateMsg m, Supplier<NetworkEvent.Context> ctx) {
             DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgcombat.client.ClientNetworkHandler.onSelfState(m));
@@ -192,6 +204,7 @@ public final class NetworkManager {
         CHANNEL.messageBuilder(ConfigMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(ConfigMsg::encode).decoder(ConfigMsg::decode).consumerMainThread(ConfigMsg::handle).add();
         CHANNEL.messageBuilder(AbilityMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(AbilityMsg::encode).decoder(AbilityMsg::decode).consumerMainThread(AbilityMsg::handle).add();
         CHANNEL.messageBuilder(WallImpactMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(WallImpactMsg::encode).decoder(WallImpactMsg::decode).consumerMainThread(WallImpactMsg::handle).add();
+        CHANNEL.messageBuilder(SlamMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(SlamMsg::encode).decoder(SlamMsg::decode).consumerMainThread(SlamMsg::handle).add();
         CHANNEL.messageBuilder(PgMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(PgMsg::encode).decoder(PgMsg::decode).consumerMainThread(PgMsg::handle).add();
     }
 
@@ -237,13 +250,21 @@ public final class NetworkManager {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new SelfStateMsg(
                 s.type().ordinal(), s.stateTicks, s.stateDuration, s.hoverTicks,
                 s.guard < 0 ? cfg.guardMax : s.guard, s.nextComboIndex, dash, (int) Math.max(0, s.blockAllowedAt - now),
-                (int) Math.max(0, s.abilityReadyAt - now), (int) Math.max(0, s.ability2ReadyAt - now)));
+                (int) Math.max(0, s.abilityReadyAt - now), (int) Math.max(0, s.ability2ReadyAt - now), (int) Math.max(0, s.ability3ReadyAt - now)));
     }
 
     public static void sendWallImpact(net.minecraft.world.entity.Entity e, Vec3 at, Vec3 dir, net.minecraft.world.level.block.state.BlockState state, boolean broke, int count) {
         WallImpactMsg msg = new WallImpactMsg(e.getId(), at.x, at.y, at.z, (float) dir.x, (float) dir.z,
                 net.minecraft.world.level.block.Block.getId(state), broke, count);
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> e), msg);
+    }
+
+    public static void sendSlam(ServerPlayer attacker, int step, int targetId) {
+        SlamMsg msg = new SlamMsg(attacker.getId(), step, targetId);
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> attacker), msg);
+        if (targetId >= 0 && attacker.level().getEntity(targetId) instanceof ServerPlayer tp && tp != attacker) {
+            CHANNEL.send(PacketDistributor.PLAYER.with(() -> tp), msg);
+        }
     }
 
     /** To everybody who sees the attacker (and to it), and to a player target. */

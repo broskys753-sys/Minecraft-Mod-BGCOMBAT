@@ -68,7 +68,15 @@ public enum CombatAction {
     /** Target: hanging by the right foot, swung round. */
     PG_GRABBED("pg_grabbed"),
     /** Target: the flight after the throw. */
-    PG_THROWN("pg_thrown");
+    PG_THROWN("pg_thrown"),
+    // v0.11: ability 3, Explosive Slam
+    SLAM_RUSH("slam_rush"),
+    SLAM_TACKLE("slam_tackle"),
+    SLAM_DRAG("slam_drag"),
+    SLAM_LIFT("slam_lift"),
+    SLAM_SLAM("slam_slam"),
+    /** Target: seized, thrown on its back, carried. */
+    SLAM_HELD("slam_held");
 
     private static final CombatAction[] VALUES = values();
 
@@ -80,7 +88,11 @@ public enum CombatAction {
 
     public boolean isAttack() {
         return ordinal() <= M1_4_AIR_KICK.ordinal() || this == ABILITY_EXPLOSIVE_PUNCH || this == DASH_PUNCH
-                || isPursuitGrab();
+                || isPursuitGrab() || isSlam();
+    }
+
+    public boolean isSlam() {
+        return this == SLAM_RUSH || this == SLAM_TACKLE || this == SLAM_DRAG || this == SLAM_LIFT || this == SLAM_SLAM;
     }
 
     public boolean isPursuitGrab() {

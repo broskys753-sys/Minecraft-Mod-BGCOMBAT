@@ -23,6 +23,9 @@ public final class KeybindManager {
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, CATEGORY);
     public static final KeyMapping ABILITY_2 = new KeyMapping("key.bgcombat.ability_2", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, CATEGORY);
+    /** Ability 3: Explosive Slam. */
+    public static final KeyMapping ABILITY_3 = new KeyMapping("key.bgcombat.ability_3", KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, CATEGORY);
     public static final KeyMapping TOGGLE_COMBAT = new KeyMapping("key.bgcombat.toggle_combat", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, CATEGORY);
 

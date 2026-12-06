@@ -95,6 +95,26 @@ public final class CombatConfig {
     public float pgThrowLift = 0.25f;
     public int pgGroundTicks = 40;
 
+    // ---------------------------------------------------------------- ability 3: Explosive Slam (key C)
+    public int slamCooldownTicks = 320;
+    /** Cooldown when the rush reaches nobody. */
+    public int slamMissCooldownTicks = 100;
+    /** Rush: speed (blocks/tick), longest rush (ticks), how close a target in front must be to be seized. */
+    public float slamRushSpeed = 1.0f;
+    public int slamRushTicks = 12;
+    public float slamGrabRange = 1.8f;
+    /** Tackle (first explosion) damage; drag speed (the camera steers); the slam's damage and how high it bounces. */
+    public float slamTackleDamage = 4.0f;
+    public float slamDragSpeed = 0.4f;
+    public float slamDamage = 8.0f;
+    public float slamBounce = 1.15f;
+    /** The slam's blast hits everybody else around the crater: radius, damage, push. */
+    public float slamSplashRadius = 4.0f;
+    public float slamSplashDamage = 4.0f;
+    public float slamSplashKnockback = 0.8f;
+    /** Ground time of the slammed target after it falls back. */
+    public int slamGroundTicks = 50;
+
     // ---------------------------------------------------------------- forward dash punch
     /** Running into a target during the forward dash ends the dash with a quick explosive punch that stuns. */
     public boolean dashPunchEnabled = true;
@@ -222,7 +242,7 @@ public final class CombatConfig {
         active = cfg;
     }
 
-    private static final int CURRENT_VERSION = 14;
+    private static final int CURRENT_VERSION = 15;
 
     private void sanitize() {
         CombatConfig d = new CombatConfig();

@@ -197,6 +197,7 @@ public final class CombatSystem {
         }
 
         PursuitGrabSystem.tick(entity, s, cfg);
+        SlamSystem.tick(entity, s, cfg);
         M1System.tickBuffer(entity, s);
         BlockSystem.tick(entity, s, now);
         tickReactions(entity, s, cfg);

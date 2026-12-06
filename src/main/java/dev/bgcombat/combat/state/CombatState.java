@@ -75,6 +75,11 @@ public final class CombatState {
     public double pgAdvX, pgAdvZ;
     /** Hanging stunned in the air (blasted, waiting for the second press) until this game time; height above ground. */
     public long suspendUntil;
+    /** Ability 3 (Explosive Slam): cooldown, step (SlamSystem.*), the target (entity id), step start. */
+    public long ability3ReadyAt;
+    public int slamStep;
+    public int slamTarget = -1;
+    public long slamStepStart;
     /** Held by somebody's grab (entity id of the holder), -1 = free. */
     public int heldBy = -1;
     /** No fall damage until the next landing. */

@@ -71,6 +71,8 @@ public final class BGAnimations {
             case PG_POSE -> 0.08f;
             case PG_PROPEL, PG_PURSUIT, PG_BLASTED, PG_THROWN -> 0.03f;
             case PG_BLAST -> 0.06f;
+            case SLAM_RUSH, SLAM_TACKLE, SLAM_HELD -> 0.03f;
+            case SLAM_DRAG, SLAM_LIFT, SLAM_SLAM -> 0.06f;
             case PG_GRAB_SPIN, PG_GRABBED, PG_THROW -> 0.0f; // the hand-foot link follows these clips' clocks
         };
     }

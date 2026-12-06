@@ -96,6 +96,23 @@ public final class CombatHud {
             g.drawString(font, key2, bx + as / 2 - font.width(key2) / 2, by + 7, 0xFFFFFFFF, true);
         }
 
+        // ability 3 (Explosive Slam): right of slot 2
+        int cx = bx + as + GAP, cy = ay;
+        float ccd = c.ability3CooldownFraction();
+        g.fill(cx - 1, cy - 1, cx + as + 1, cy + as + 1, BACK);
+        String key3 = dev.bgcombat.client.KeybindManager.ABILITY_3.getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT);
+        if (key3.length() > 2) key3 = key3.substring(0, 2);
+        if (ccd > 0f) {
+            int fh = Math.round(as * (1f - ccd));
+            g.fill(cx, cy + as - fh, cx + as, cy + as, CHARGING);
+            String s = String.format(Locale.ROOT, "%.0f", Math.ceil(c.ability3CooldownSeconds()));
+            g.drawString(font, s, cx + as / 2 - font.width(s) / 2, cy + 7, 0xFFFFFFFF, true);
+        } else {
+            g.fill(cx, cy, cx + as, cy + as, 0xFFE8541E);
+            g.fill(cx, cy, cx + as, cy + 2, READY_TOP);
+            g.drawString(font, key3, cx + as / 2 - font.width(key3) / 2, cy + 7, 0xFFFFFFFF, true);
+        }
+
         float guard = c.guard() / CombatConfig.get().guardMax;
         int gy = barY + SLOT_H + 4;
         g.fill(x0 - 1, gy - 1, x0 + total + 1, gy + 3 + 1, BACK);

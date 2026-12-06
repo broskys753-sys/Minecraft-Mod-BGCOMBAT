@@ -39,6 +39,7 @@ public final class ClientSetup {
         event.register(KeybindManager.DASH);
         event.register(KeybindManager.ABILITY_1);
         event.register(KeybindManager.ABILITY_2);
+        event.register(KeybindManager.ABILITY_3);
         event.register(KeybindManager.BLOCK);
         event.register(KeybindManager.TOGGLE_COMBAT);
     }

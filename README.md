@@ -34,6 +34,7 @@ Il jar è `build/libs/bgcombat-0.10.1-test.jar`. Per provare: `./gradlew runClie
 | M1 | Tasto sinistro (= "Attacco") | tieni premuto per concatenare la combo |
 | Abilità 1 | Z | Pugno Esplosivo |
 | Abilità 2 | X (due volte) | Inseguimento e Presa Esplosiva |
+| Abilità 3 | C | Schianto Esplosivo |
 | Dash | Q | A/D schivata laterale bassa, S capriola indietro, W o nessuno: sprint in avanti di 12 blocchi che segue la visuale (cooldown avanti/indietro 5 s); cooldown in basso al centro |
 | Parata | F (tieni premuto) | avambracci incrociati a X; in modalità combattimento F non scambia più le mani |
 | Salto | Spazio | salto + 4° M1 (in aria) = calcio aereo con atterramento sul posto |
@@ -106,6 +107,22 @@ Cooldown 20 s (8 s se la grande esplosione non prende nessuno).
    guardi in quel momento; sfonda i muri (regole del Pugno Esplosivo), atterra, resta a terra, si rialza.
 
 Se non premi di nuovo in tempo, il nemico cade a terra e si rialza. Valori in config: `pg*`.
+
+### Abilità 3 – Schianto Esplosivo (tasto C)
+
+Una pressione, tutta la sequenza:
+
+1. **Scatto**: esplosione dietro di te e scatto in avanti (la visuale guida); se tocchi un nemico davanti lo afferri.
+   Se non tocchi nessuno: cooldown ridotto (`slamMissCooldownTicks`).
+2. **Placcaggio**: lo sbatti a terra sulla schiena: esplosione, cratere (crepe nel terreno), anello di sassi, polvere.
+3. **Trascinamento**: lo trascini per terra (~8 blocchi, la visuale guida): scia di polvere, frammenti, scintille,
+   sassi ai lati, piccole crepe.
+4. **Sollevamento**: lo alzi sopra la testa mentre l'energia si accumula (scintille bianco-blu a spirale, anelli d'aria).
+5. **Schianto**: lo schianti a terra: doppia esplosione enorme, colonna di energia, cratere largo, due anelli di
+   sassi, onda d'urto; chi è intorno (raggio 4) viene colpito e respinto. Il nemico rimbalza in alto, ricade,
+   resta a terra e si rialza.
+
+Nessun blocco viene rotto (crepe e sassi sono solo visivi). Valori in config: `slam*`.
 
 ### Stun delle M1
 
