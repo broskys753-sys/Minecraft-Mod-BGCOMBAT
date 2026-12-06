@@ -106,7 +106,8 @@ public final class BladeRenderer {
         if (side.lengthSqr() < 1e-6) side = new Vec3(1, 0, 0);
         side = side.normalize();
         Vec3 w = a.cross(side).normalize();
-        return new Vec3[]{elbow, a, w, side};
+        // screenshots: the (w, side) pair came out rotated 90 degrees in Epic Fight's model space - swapped
+        return new Vec3[]{elbow, a, side, w};
     }
 
     /** Where the tip of a blade is now (for the drips), or null. */
@@ -195,7 +196,7 @@ public final class BladeRenderer {
         Vec3 R = F.cross(U).normalize();
         for (int side = -1; side <= 1; side += 2) {
             // base on the forehead, a little above the middle of the face, either side of the centre
-            Vec3 base = head.add(U.scale(0.36)).add(F.scale(0.215)).add(R.scale(0.115 * side));
+            Vec3 base = head.add(U.scale(0.30)).add(F.scale(0.24)).add(R.scale(0.115 * side));
             int segs = 7;
             Vec3 prev = null;
             double prevR = 0;
