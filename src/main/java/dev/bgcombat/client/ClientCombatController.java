@@ -458,14 +458,14 @@ public final class ClientCombatController {
         }
     }
 
-    // ================================================================== ability 3: Explosive Slam
+    // ================================================================== ability 3: Explosive Rampage
     private void trySlam(LocalPlayer player, CombatConfig cfg) {
         if (ClientSlam.ownStep != dev.bgcombat.combat.SlamSystem.NONE || ClientPursuitGrab.ownStep != dev.bgcombat.combat.PursuitGrabSystem.NONE) return;
         if (clientTicks < ability3ReadyAt || !PlayerStateManager.canStartDash(type, stateTicks, attack)) return;
         if (player.isPassenger() || player.isFallFlying()) return;
         // only with a target right in front, close (the server checks it again)
         if (slamTarget(Minecraft.getInstance(), player, cfg) == null) return;
-        CombatAction action = CombatAction.SLAM_TACKLE;
+        CombatAction action = CombatAction.RG_COMBO;
         AttackDefinition def = AttackDefinition.of(action);
         setType(CombatStateType.ATTACKING, def.totalTicks());
         attack = def;
@@ -474,7 +474,7 @@ public final class ClientCombatController {
         seq++;
         predictedSeq = seq;
         predictedAction = action;
-        ClientSlam.setOwnStep(dev.bgcombat.combat.SlamSystem.TACKLE);
+        ClientSlam.setOwnStep(dev.bgcombat.combat.SlamSystem.RUN);
         slamTicks = 0;
         Vec3 v = player.getDeltaMovement();
         player.setDeltaMovement(0, Math.min(v.y, 0.0), 0);
@@ -493,29 +493,15 @@ public final class ClientCombatController {
             }
             return;
         }
-        if (step == dev.bgcombat.combat.SlamSystem.NONE) return;
-        CombatAction action = dev.bgcombat.combat.SlamSystem.actionOf(step);
-        AttackDefinition def = AttackDefinition.of(action);
-        setType(CombatStateType.ATTACKING, def.totalTicks());
-        attack = def;
-        predictedAction = action;
     }
 
-    /** The drag: running fast, the camera steers; rooted otherwise (the spin turns on the spot). */
+    /** Rooted for the whole sequence (the hop is in the animation). */
     private void slamMovement(Minecraft mc, LocalPlayer player, CombatConfig cfg) {
-        int step = ClientSlam.ownStep;
-        if (step == dev.bgcombat.combat.SlamSystem.NONE) return;
+        if (ClientSlam.ownStep == dev.bgcombat.combat.SlamSystem.NONE) return;
         slamTicks++;
         Vec3 v = player.getDeltaMovement();
-        Vec3 dir = Vec3.directionFromRotation(0, player.getYRot());
-        if (step == dev.bgcombat.combat.SlamSystem.DRAG) {
-            double sp = cfg.slamDragSpeed * Math.min(1.0, slamTicks / 3.0);
-            if (slamTicks > dev.bgcombat.combat.SlamSystem.DRAG_TICKS - 2) sp *= 0.35;
-            player.setDeltaMovement(dir.x * sp, v.y, dir.z * sp);
-            player.setSprinting(false);
-        } else {
-            player.setDeltaMovement(0, Math.min(v.y, 0.0), 0);
-        }
+        player.setDeltaMovement(0, Math.min(v.y, 0.0), 0);
+        player.setSprinting(false);
     }
 
     /** A living target right in front, within the seize range. */
@@ -651,7 +637,7 @@ public final class ClientCombatController {
             ability2ReadyAt = clientTicks;
             ClientPursuitGrab.setOwnStep(dev.bgcombat.combat.PursuitGrabSystem.NONE);
         }
-        if (predictedAction == CombatAction.SLAM_TACKLE) {
+        if (predictedAction == CombatAction.RG_COMBO) {
             ability3ReadyAt = clientTicks;
             ClientSlam.setOwnStep(dev.bgcombat.combat.SlamSystem.NONE);
         }

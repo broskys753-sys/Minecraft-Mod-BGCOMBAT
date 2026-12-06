@@ -444,7 +444,7 @@ public final class AutoTest {
             logHusk(mc, "pg end");
         });
         t += 185;
-        // ---- ability 3: Explosive Slam - rush, seize, tackle (explosion), drag, lift, slam (big explosion, bounce);
+        // ---- ability 3: Explosive Rampage - crouch, gut punch, knees, barrage, uppercut, catch, giant swing, slam;
         // a second husk stands near the crater (the blast around it)
         at(t, () -> {
             mc.player.connection.sendCommand("clear @s");
@@ -453,23 +453,23 @@ public final class AutoTest {
         });
         at(t + 3, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
                 "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,Rotation:[180f,0f],Attributes:[{Name:\"generic.movement_speed\",Base:0.0d},{Name:\"generic.max_health\",Base:200.0d}],Health:200f}",
-                pg.x + 2.5, pg.y, pg.z + 19.0)));
+                pg.x + 3.6, pg.y, pg.z + 2.6)));
         at(t + 12, () -> {
             logHusk(mc, "slam press");
             KeyMapping.click(KeybindManager.ABILITY_3.getKey());
         });
-        for (int k = 2; k <= 110; k += 3) {
+        for (int k = 2; k <= 160; k += 3) {
             final int kk = k;
             at(t + 12 + k, () -> {
                 logHusk(mc, "slam t" + kk);
                 logLocal(mc, "slam t" + kk + " step=" + dev.bgcombat.client.ClientSlam.ownStep);
             });
         }
-        for (int k : new int[]{2, 5, 8, 11, 13, 18, 25, 32, 38, 44, 48, 52, 55, 58, 61, 64, 67, 70, 72, 74, 76, 78, 82, 88, 100}) {
+        for (int k : new int[]{6, 14, 16, 18, 28, 43, 49, 60, 63, 72, 84, 87, 90, 94, 98, 101, 104, 107, 110, 113, 116, 119, 121, 123, 125, 130, 145}) {
             final int kk = k;
             at(t + 12 + k, () -> shot(mc, "slam_t" + kk));
         }
-        t += 135;
+        t += 185;
         at(t, () -> {
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);

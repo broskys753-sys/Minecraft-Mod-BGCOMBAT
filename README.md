@@ -34,7 +34,7 @@ Il jar è `build/libs/bgcombat-0.10.1-test.jar`. Per provare: `./gradlew runClie
 | M1 | Tasto sinistro (= "Attacco") | tieni premuto per concatenare la combo |
 | Abilità 1 | Z | Pugno Esplosivo |
 | Abilità 2 | X (due volte) | Inseguimento e Presa Esplosiva |
-| Abilità 3 | C | Schianto Esplosivo |
+| Abilità 3 | C | Furia Esplosiva |
 | Dash | Q | A/D schivata laterale bassa, S capriola indietro, W o nessuno: sprint in avanti di 12 blocchi che segue la visuale (cooldown avanti/indietro 5 s); cooldown in basso al centro |
 | Parata | F (tieni premuto) | avambracci incrociati a X; in modalità combattimento F non scambia più le mani |
 | Salto | Spazio | salto + 4° M1 (in aria) = calcio aereo con atterramento sul posto |
@@ -108,22 +108,23 @@ Cooldown 20 s (8 s se la grande esplosione non prende nessuno).
 
 Se non premi di nuovo in tempo, il nemico cade a terra e si rialza. Valori in config: `pg*`.
 
-### Abilità 3 – Schianto Esplosivo (tasto C)
+### Abilità 3 – Furia Esplosiva (tasto C)
 
-Funziona solo con un nemico **davanti e vicino** (`slamGrabRange`, 2,2 blocchi); senza bersaglio il tasto non fa nulla.
+Copiata dal video di riferimento. Funziona solo con un nemico **davanti e vicino** (`slamGrabRange`); senza
+bersaglio il tasto non fa nulla. Una pressione, tutta la sequenza (~7 s):
 
-1. **Presa al collo**: la mano destra lo afferra per il collo, lo solleva un attimo e lo sbatte a terra sulla
-   schiena: esplosione, crepe, anello di sassi.
-2. **Trascinamento**: corri veloce, piegato in avanti, strisciandolo per terra tenendolo per il collo (~16 blocchi,
-   la visuale guida): polvere, scintille, frammenti, sassi ai lati, piccole crepe.
-3. **Sollevamento**: ti raddrizzi e lo alzi sopra la testa, sempre per il collo.
-4. **Rotazione**: giri veloce su te stesso (3 giri) con il nemico a braccio teso, scie e anelli d'aria.
-5. **Schianto**: lo sbatti a terra con tutta la forza: esplosione enorme (doppia, poi un anello di esplosioni
-   attorno), colonna di energia, cratere largo, tre anelli di sassi; chi è entro 5 blocchi viene colpito e respinto.
-   Il nemico rimbalza in alto, ricade, resta a terra e si rialza.
+1. ti abbassi e carichi il pugno;
+2. **pugno allo stomaco**: il nemico si piega in due sul tuo pugno e resta piegato;
+3. **due ginocchiate** allo stomaco tenendolo per la testa;
+4. **raffica di pugni** con entrambe le mani;
+5. **montante**: il nemico vola in alto, tu salti dietro di lui;
+6. lo **afferri per il polso** mentre ricade e **giri velocissimo su te stesso** con il suo corpo in orizzontale
+   (vento e sassi a terra);
+7. lo **sbatti a terra** davanti a te: esplosione grande, chi è intorno (5 blocchi) viene colpito; il nemico resta a
+   terra e si rialza.
 
-Il collo del nemico è sempre sulla mano animata (letta da Epic Fight a ogni fotogramma). Nessun blocco viene
-rotto. Valori in config: `slam*`.
+Ogni colpo ha una piccola esplosione. Danni in config: `slamPunchDamage`, `slamKneeDamage`, `slamBarrageDamage`,
+`slamUpperDamage`, `slamDamage`, `slamSplash*`.
 
 ### Stun delle M1
 

@@ -95,21 +95,22 @@ public final class CombatConfig {
     public float pgThrowLift = 0.25f;
     public int pgGroundTicks = 40;
 
-    // ---------------------------------------------------------------- ability 3: Explosive Slam (key C)
-    public int slamCooldownTicks = 320;
-    /** The target must be right in front: how far (blocks, from the player's centre to the target's side). */
+    // ---------------------------------------------------------------- ability 3: Explosive Rampage (key C)
+    public int slamCooldownTicks = 360;
+    /** The target must be right in front: how far (blocks, from the player's side to the target's side). */
     public float slamGrabRange = 2.2f;
-    /** First slam (on its back) damage; drag speed (blocks/tick, the camera steers). */
-    public float slamTackleDamage = 4.0f;
-    public float slamDragSpeed = 0.62f;
-    /** The final slam after the spin: damage and how high it bounces. */
-    public float slamDamage = 10.0f;
-    public float slamBounce = 1.3f;
-    /** The final blast hits everybody else around the crater: radius, damage, push. */
+    /** Damage: the gut punch, each knee, each punch of the barrage, the uppercut, the final slam. */
+    public float slamPunchDamage = 3.0f;
+    public float slamKneeDamage = 2.5f;
+    public float slamBarrageDamage = 0.6f;
+    public float slamUpperDamage = 3.0f;
+    public float slamDamage = 8.0f;
+    /** The final slam: how high the body bounces; the blast round the crater: radius, damage, push. */
+    public float slamBounce = 0.45f;
     public float slamSplashRadius = 5.0f;
     public float slamSplashDamage = 5.0f;
     public float slamSplashKnockback = 1.0f;
-    /** Ground time of the slammed target after it falls back. */
+    /** Ground time of the slammed target. */
     public int slamGroundTicks = 50;
 
     // ---------------------------------------------------------------- forward dash punch
@@ -239,7 +240,7 @@ public final class CombatConfig {
         active = cfg;
     }
 
-    private static final int CURRENT_VERSION = 16;
+    private static final int CURRENT_VERSION = 17;
 
     private void sanitize() {
         CombatConfig d = new CombatConfig();

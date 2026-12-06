@@ -70,17 +70,9 @@ public enum CombatAction {
     /** Target: the flight after the throw. */
     PG_THROWN("pg_thrown"),
     // v0.11: ability 3, Explosive Slam
-    SLAM_TACKLE("slam_tackle"),
-    SLAM_DRAG("slam_drag"),
-    SLAM_LIFT("slam_lift"),
-    SLAM_SPIN("slam_spin"),
-    SLAM_SLAM("slam_slam"),
-    /** Target, held by the neck (in step with the holder's clip of the same step). */
-    SLAM_V_TACKLE("slam_v_tackle"),
-    SLAM_V_DRAG("slam_v_drag"),
-    SLAM_V_LIFT("slam_v_lift"),
-    SLAM_V_SPIN("slam_v_spin"),
-    SLAM_V_SLAM("slam_v_slam");
+    RG_COMBO("rg_combo"),
+    /** Target of the rampage (in step with rg_combo, up to the slam). */
+    RG_VICTIM("rg_victim");
 
     private static final CombatAction[] VALUES = values();
 
@@ -96,7 +88,7 @@ public enum CombatAction {
     }
 
     public boolean isSlam() {
-        return this == SLAM_TACKLE || this == SLAM_DRAG || this == SLAM_LIFT || this == SLAM_SPIN || this == SLAM_SLAM;
+        return this == RG_COMBO;
     }
 
     public boolean isPursuitGrab() {

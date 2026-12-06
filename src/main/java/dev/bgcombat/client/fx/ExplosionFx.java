@@ -486,7 +486,7 @@ public final class ExplosionFx {
         add(level, ModParticles.BLAST_EMBER.get(), c, sphere(r, 0.12));
     }
 
-    // ------------------------------------------------------------------ Explosive Slam
+    // ------------------------------------------------------------------ Explosive Rampage
     /** A ring of rocks thrown up round a crater (chunks of the real ground, client-only). */
     public static void rockRing(ClientLevel level, Vec3 centre, double radius, int n, float smin, float smax, int delay) {
         RandomSource r = level.random;
@@ -503,70 +503,6 @@ public final class ExplosionFx {
             yesman.epicfight.api.utils.LevelUtil.circleSlamFracture(null, level, new Vec3(at.x, at.y - 0.5, at.z), radius, quiet, false);
         } catch (Throwable ignored) {
         }
-    }
-
-    /** The target is thrown down on its back: explosion, crater, a ring of rocks, dust. */
-    public static void tackleImpact(ClientLevel level, Vec3 at, Vec3 dir) {
-        RandomSource r = level.random;
-        Vec3 g = groundBelow(level, at.add(0, 0.5, 0), 3.0);
-        Vec3 c = g != null ? g : at;
-        big(level, c.add(0, 0.4, 0), new Vec3(dir.x * 0.3, -0.9, dir.z * 0.3).normalize());
-        add(level, ModParticles.BIG_FLASH.get(), c.add(0, 0.5, 0), Vec3.ZERO);
-        add(level, ModParticles.ENERGY_FLASH.get(), c.add(0, 0.4, 0), Vec3.ZERO);
-        add(level, ModParticles.BLAST_RING.get(), c.add(0, 0.08, 0), new Vec3(0, 3.0, 0));
-        add(level, ModParticles.WIND_RING.get(), c.add(0, 0.2, 0), new Vec3(0, 3.6, 0));
-        for (int i = 0; i < 16; i++) {
-            double a = i * Math.PI * 2 / 16;
-            Vec3 out = new Vec3(Math.cos(a), 0, Math.sin(a));
-            add(level, ModParticles.DUST_PUFF.get(), c.add(out.scale(0.6)).add(0, 0.1, 0), out.scale(0.35).add(0, 0.02, 0));
-        }
-        for (int i = 0; i < 10; i++) add(level, ModParticles.ENERGY_SPARK.get(), c.add(0, 0.3, 0), sphere(r, 0.6).add(0, 0.25, 0));
-        dirt(level, c, 28);
-        fracture(level, c, 2.5, false);
-        rockRing(level, c, 1.9, 8, 0.25f, 0.5f, 0);
-        sound(level, c, ModSounds.LAND_HEAVY.get(), 1.2f, 0.6f);
-        EffectsManager.shake(c, 1.4f, 12);
-    }
-
-    /** Each tick of the drag: the body scraping the ground - dust, block bits, sparks, small rocks thrown aside. */
-    public static void dragTick(ClientLevel level, Vec3 body, Vec3 dir, int tick) {
-        RandomSource r = level.random;
-        Vec3 g = groundBelow(level, body.add(0, 0.6, 0), 2.5);
-        if (g == null) return;
-        Vec3 right = new Vec3(-dir.z, 0, dir.x);
-        for (int i = 0; i < 3; i++) {
-            Vec3 p = g.add(right.scale((r.nextDouble() - 0.5) * 1.2)).add(0, 0.1, 0);
-            add(level, ModParticles.DUST_PUFF.get(), p, dir.scale(-0.08).add(right.scale((r.nextDouble() - 0.5) * 0.2)).add(0, 0.04, 0));
-        }
-        add(level, ModParticles.BLAST_FIRE.get(), g.add(sphere(r, 0.3)).add(0, 0.2, 0), dir.scale(-0.05).add(0, 0.03, 0));
-        for (int i = 0; i < 2; i++) add(level, ModParticles.IMPACT_SPARK.get(), g.add(0, 0.15, 0), dir.scale(-0.3).add(sphere(r, 0.25)).add(0, 0.15, 0));
-        if (tick % 2 == 0) dirt(level, g, 6);
-        if (tick % 3 == 0) {
-            for (int side = -1; side <= 1; side += 2) {
-                rock(level, g.add(right.scale(side * (0.9 + r.nextDouble() * 0.4))), 0.16f + r.nextFloat() * 0.16f, 0, r);
-            }
-        }
-        if (tick % 5 == 0) fracture(level, g, 1.2, true);
-        if (tick % 4 == 0) sound(level, g, SoundEvents.GRAVEL_BREAK, 0.9f, 0.6f + r.nextFloat() * 0.2f);
-        if (tick % 6 == 0) EffectsManager.shake(g, 0.35f, 5);
-    }
-
-    /** The lift: energy spiralling up round the pair, rising wind rings; it builds up (k 0..1). */
-    public static void liftTick(ClientLevel level, Vec3 feet, Vec3 body, double k, int tick) {
-        RandomSource r = level.random;
-        for (int i = 0; i < 3; i++) {
-            double a = tick * 0.7 + i * Math.PI * 2 / 3;
-            double rad = 1.3 - 0.5 * k;
-            Vec3 p = feet.add(Math.cos(a) * rad, 0.1 + ((tick * 0.15 + i * 0.6) % 2.6), Math.sin(a) * rad);
-            add(level, ModParticles.ENERGY_SPARK.get(), p, new Vec3(-Math.sin(a) * 0.1, 0.12, Math.cos(a) * 0.1));
-        }
-        add(level, ModParticles.BLAST_EMBER.get(), body.add(sphere(r, 0.5)), new Vec3(0, 0.08, 0));
-        if (r.nextDouble() < k) add(level, ModParticles.BLAST_FIRE.get(), body.add(sphere(r, 0.5)), new Vec3(0, 0.04, 0));
-        if (tick % 4 == 0) {
-            add(level, ModParticles.WIND_RING.get(), feet.add(0, 0.1 + 0.15 * tick, 0), new Vec3(0, 1.6 + k, 0));
-            sound(level, feet, SoundEvents.BEACON_POWER_SELECT, 0.4f + 0.5f * (float) k, 0.7f + 0.8f * (float) k);
-        }
-        if (k > 0.6 && tick % 3 == 0) add(level, ModParticles.ENERGY_FLASH.get(), body, Vec3.ZERO);
     }
 
     /** The slam: a double explosion on the crater, a column of energy, rings, two rings of rocks, smoke, shake. */
