@@ -11,6 +11,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
@@ -505,30 +506,6 @@ public final class ExplosionFx {
         }
     }
 
-    /** The rampage's last slam: a white flash, one explosion, shock rings, a column of wind, a ring of rocks. */
-    public static void rampageSlam(ClientLevel level, Vec3 at, Vec3 dir) {
-        RandomSource r = level.random;
-        Vec3 g = groundBelow(level, at.add(0, 0.6, 0), 3.0);
-        Vec3 c = g != null ? g : at;
-        big(level, c.add(0, 0.5, 0), new Vec3(0, -1, 0));
-        add(level, ModParticles.BIG_FLASH.get(), c.add(0, 0.8, 0), Vec3.ZERO);
-        add(level, ModParticles.ENERGY_FLASH.get(), c.add(0, 0.6, 0), Vec3.ZERO);
-        add(level, ModParticles.BLAST_RING.get(), c.add(0, 0.08, 0), new Vec3(0, 4.0, 0));
-        for (int i = 0; i < 4; i++) add(level, ModParticles.WIND_RING.get(), c.add(0, 0.2 + i * 0.7, 0), new Vec3(0, 3.6 - i * 0.5, 0));
-        for (int i = 0; i < 18; i++) {
-            double a = i * Math.PI * 2 / 18;
-            Vec3 out = new Vec3(Math.cos(a), 0, Math.sin(a));
-            add(level, ModParticles.DUST_PUFF.get(), c.add(out.scale(0.8)).add(0, 0.1, 0), out.scale(0.4).add(0, 0.03, 0));
-        }
-        for (int i = 0; i < 16; i++) add(level, ModParticles.ENERGY_SPARK.get(), c.add(0, 0.4, 0), sphere(r, 0.7).add(0, 0.35, 0));
-        dirt(level, c, 30);
-        fracture(level, c, 3.5, false);
-        rockRing(level, c, 2.2, 10, 0.3f, 0.6f, 0);
-        sound(level, c, SoundEvents.GENERIC_EXPLODE, 1.8f, 0.6f);
-        sound(level, c, ModSounds.LAND_HEAVY.get(), 1.4f, 0.5f);
-        EffectsManager.shake(c, 1.8f, 16);
-    }
-
     /** The slam: a double explosion on the crater, a column of energy, rings, two rings of rocks, smoke, shake. */
     public static void slamImpact(ClientLevel level, Vec3 at, Vec3 dir) {
         RandomSource r = level.random;
@@ -593,6 +570,126 @@ public final class ExplosionFx {
             double a = r.nextDouble() * Math.PI * 2, s = 0.1 + r.nextDouble() * 0.3;
             level.addParticle(bits, g.x, g.y + 0.1, g.z, Math.cos(a) * s, 0.25 + r.nextDouble() * 0.35, Math.sin(a) * s);
         }
+    }
+
+    // ------------------------------------------------------------------ Explosive Descent
+    /** Charging: embers and small flames rising round the body, a small pop now and then (k 0..1 builds up). */
+    public static void auraTick(ClientLevel level, Vec3 feet, double k, int tick) {
+        RandomSource r = level.random;
+        int n = 2 + (int) (4 * k);
+        for (int i = 0; i < n; i++) {
+            double a = r.nextDouble() * Math.PI * 2, d = 0.45 + r.nextDouble() * 0.35;
+            Vec3 p = feet.add(Math.cos(a) * d, 0.1 + r.nextDouble() * 1.8, Math.sin(a) * d);
+            add(level, i % 3 == 0 ? ModParticles.BLAST_FIRE.get() : ModParticles.BLAST_EMBER.get(), p, new Vec3(-Math.sin(a) * 0.03, 0.06 + 0.05 * k, Math.cos(a) * 0.03));
+        }
+        if (tick % 6 == 0) small(level, feet.add(sphere(r, 0.7)).add(0, 1.0, 0), new Vec3(0, 1, 0));
+        if (tick % 5 == 0) sound(level, feet, SoundEvents.FIRECHARGE_USE, 0.3f + 0.4f * (float) k, 0.6f + 0.4f * (float) k);
+    }
+
+    /** The roar: a shockwave on the ground, a column of fire and an explosion round the player. */
+    public static void roar(ClientLevel level, Vec3 feet) {
+        RandomSource r = level.random;
+        big(level, feet.add(0, 1.0, 0), new Vec3(0, 1, 0));
+        add(level, ModParticles.BIG_FLASH.get(), feet.add(0, 1.2, 0), Vec3.ZERO);
+        add(level, ModParticles.BLAST_RING.get(), feet.add(0, 0.08, 0), new Vec3(0, 4.5, 0));
+        add(level, ModParticles.WIND_RING.get(), feet.add(0, 0.3, 0), new Vec3(0, 5.0, 0));
+        add(level, ModParticles.WIND_RING.get(), feet.add(0, 1.6, 0), new Vec3(0, 3.0, 0));
+        for (int i = 0; i < 30; i++) add(level, ModParticles.BLAST_FIRE.get(), feet.add(sphere(r, 0.3)).add(0, 0.5, 0), new Vec3(0, 0.5 + r.nextDouble() * 0.6, 0).add(sphere(r, 0.05)));
+        for (int i = 0; i < 20; i++) {
+            double a = i * Math.PI * 2 / 20;
+            Vec3 out = new Vec3(Math.cos(a), 0, Math.sin(a));
+            add(level, ModParticles.DUST_PUFF.get(), feet.add(out.scale(0.6)).add(0, 0.1, 0), out.scale(0.5));
+        }
+        sound(level, feet, SoundEvents.GENERIC_EXPLODE, 1.6f, 0.6f);
+        sound(level, feet, SoundEvents.WARDEN_SONIC_BOOM, 0.6f, 0.7f);
+        EffectsManager.shake(feet, 1.4f, 14);
+    }
+
+    /**
+     * The sphere of rock rising round the player (centre, radius): chunks of the ground pop up from below, the
+     * lower ones first, and stay; at flyAt (age) they are blown outward.
+     */
+    public static void rockSphere(ClientLevel level, Vec3 centre, double radius, double groundY, int riseTicks, int flyAt) {
+        RandomSource r = level.random;
+        BlockState state = Blocks.STONE.defaultBlockState();
+        BlockPos gp = BlockPos.containing(centre.x, groundY - 0.5, centre.z);
+        BlockState g = level.getBlockState(gp);
+        if (!g.isAir() && g.getRenderShape() == net.minecraft.world.level.block.RenderShape.MODEL && g.isSolidRender(level, gp)) state = g;
+        int rings = 9;
+        for (int i = 0; i < rings; i++) {
+            double el = -0.35 + (Math.PI / 2 + 0.35) * i / (rings - 1); // from a little below the equator to the top
+            double rr = Math.cos(el) * radius;
+            int n = Math.max(1, (int) Math.round(rr * 2 * Math.PI / 0.55));
+            for (int j = 0; j < n; j++) {
+                double az = (j + (i % 2) * 0.5) * Math.PI * 2 / n + r.nextDouble() * 0.1;
+                Vec3 p = centre.add(Math.cos(az) * rr, Math.sin(el) * radius, Math.sin(az) * rr);
+                if (p.y < groundY - 0.2) continue;
+                final int delay = (int) Math.round(i * 1.4);
+                final BlockState st = state;
+                final double py = p.y;
+                final Vec3 out = p.subtract(centre).normalize();
+                Runnable spawn = () -> {
+                    dev.bgcombat.entity.RockDebrisEntity e = dev.bgcombat.registry.ModEntities.ROCK_DEBRIS.get().create(level);
+                    if (e == null) return;
+                    e.state = st;
+                    e.size = 0.62f + r.nextFloat() * 0.25f;
+                    e.tiltX = (r.nextFloat() - 0.5f) * 60f;
+                    e.tiltZ = (r.nextFloat() - 0.5f) * 60f;
+                    e.riseTicks = riseTicks;
+                    e.restY = py - e.size * 0.5;
+                    e.fromY = Math.min(e.restY, groundY - e.size);
+                    e.restTicks = 400;
+                    e.flyAt = flyAt - delay;
+                    double sp = 0.5 + r.nextDouble() * 0.5;
+                    e.vx = out.x * sp;
+                    e.vy = out.y * sp + 0.25;
+                    e.vz = out.z * sp;
+                    e.moveTo(p.x, e.fromY, p.z, r.nextFloat() * 360f, 0f);
+                    EffectsManager.addClientEntity(e);
+                };
+                if (delay == 0) spawn.run();
+                else EffectsManager.later(delay, spawn);
+            }
+        }
+        sound(level, centre, SoundEvents.STONE_BREAK, 1.2f, 0.5f);
+    }
+
+    /** Dust and wind swirling at the foot of the sphere while it rises. */
+    public static void sphereSwirl(ClientLevel level, Vec3 feet, double radius, int tick) {
+        RandomSource r = level.random;
+        for (int i = 0; i < 3; i++) {
+            double a = tick * 0.5 + i * Math.PI * 2 / 3;
+            Vec3 p = feet.add(Math.cos(a) * (radius + 0.4), 0.15, Math.sin(a) * (radius + 0.4));
+            add(level, ModParticles.DUST_PUFF.get(), p, new Vec3(-Math.sin(a) * 0.2, 0.03, Math.cos(a) * 0.2));
+        }
+        if (tick % 4 == 0) add(level, ModParticles.WIND_RING.get(), feet.add(0, 0.2, 0), new Vec3(0, radius + 1.2, 0));
+        if (tick % 3 == 0) sound(level, feet, SoundEvents.GRAVEL_BREAK, 0.7f, 0.5f + r.nextFloat() * 0.2f);
+    }
+
+    /** The point-blank blast on top of the sphere: one big explosion, rays of fire all round, the rock blown off. */
+    public static void descentBurst(ClientLevel level, Vec3 at, Vec3 dir) {
+        RandomSource r = level.random;
+        big(level, at, dir);
+        add(level, ModParticles.BIG_FLASH.get(), at, Vec3.ZERO);
+        add(level, ModParticles.ENERGY_FLASH.get(), at, Vec3.ZERO);
+        for (int i = 0; i < 14; i++) {
+            Vec3 ray = sphere(r, 1.0).normalize();
+            for (int k = 0; k < 5; k++) add(level, ModParticles.BLAST_FIRE.get(), at.add(ray.scale(0.3 + k * 0.35)), ray.scale(0.5 + 0.12 * k));
+        }
+        add(level, ModParticles.WIND_RING.get(), at, new Vec3(0, 4.5, 0));
+        for (int i = 0; i < 24; i++) add(level, ModParticles.BLAST_SMOKE.get(), at.add(sphere(r, 1.2)), sphere(r, 0.12));
+        sound(level, at, SoundEvents.GENERIC_EXPLODE, 2.0f, 0.55f);
+        sound(level, at, SoundEvents.STONE_BREAK, 1.6f, 0.4f);
+        EffectsManager.shake(at, 2.0f, 16);
+    }
+
+    /** The punch lands in the face: a small explosion, a flash. */
+    public static void faceHit(ClientLevel level, Vec3 at, Vec3 dir) {
+        small(level, at, dir);
+        dashPunch(level, at, dir);
+        add(level, ModParticles.BIG_FLASH.get(), at, Vec3.ZERO);
+        sound(level, at, SoundEvents.GENERIC_EXPLODE, 0.8f, 1.2f);
+        EffectsManager.shake(at, 1.2f, 6);
     }
 
     // ------------------------------------------------------------------ helpers

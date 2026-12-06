@@ -21,57 +21,22 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Ability 3 - Explosive Rampage (server, authoritative), copied from the reference video. The target must be right
- * in front; one press, one scripted sequence (tools/efanim/anims_rg.py):
+ * Ability 3 - Explosive Descent (server, authoritative): a cinematic ultimate copied from the reference video
+ * (tools/efanim/anims_dd.py has the full timeline). One press with a target in front within range; one clock
+ * shared by the server, the clips and the attacker's cinematic camera (client/CinematicCamera):
  * <pre>
- * 0-13 crouch | 15 gut punch, the target folds in two | held on the fist | 42, 48 two knees | 58-80 a barrage of
- * punches | 85 uppercut (it flies up), hop | 100 caught by the wrist | giant swing (fast spin) | 122 smashed into
- * the ground in front (the big explosion), released | 140 over
+ * 26 roar: the target is torn up into the sky | sphere of rock | 44 the player springs on top | 56 the target falls
+ * into his hand | 66 point-blank blast: the sphere bursts, the target is blown away | it gets up, dazed, held there |
+ * 108 sprint at it | 145 the punch in its face (cutscene 150-196) | 206 the final blast: shot away along the ground
  * </pre>
- * The target is put every tick at ORIGIN (the player's model frame) with the player's body yaw; its clip
- * (rg_victim) moves its body from there, in step with the player's rg_combo.
  */
 public final class SlamSystem {
     public static final int NONE = 0, RUN = 1;
-    public static final int T_PUNCH = 15, T_KNEE1 = 42, T_KNEE2 = 48, T_BARRAGE0 = 58, T_BARRAGE1 = 80, T_UPPER = 85,
-            T_HOP = 87, T_CATCH = 100, T_SPIN_END = 118, T_SLAM = 122, T_END = 140;
-    public static final float MODEL_SCALE = 0.9375f;
+    public static final int T_ROAR = 26, T_RISE = 44, T_TOP = 52, T_CATCH = 56, T_BURST = 66, T_LAND = 78, T_STAND = 104,
+            T_RUSH = 108, T_ARRIVE = 122, T_PUNCH = 145, T_CUT0 = 150, T_CUT1 = 196, T_FINAL = 206, T_END = 240;
+    /** Sky point above the player (blocks), the top of the sphere. */
+    public static final double SKY = 9.0, TOP = 3.0;
     private static final boolean DEBUG = Boolean.getBoolean("bgcombat.autotest");
-
-    /** Target entity origin (x right, y forward, z up; rig units) at every tick up to the slam. */
-    static final float[] ORIGIN = {
-            0.000f, 1.000f, 0.000f, 0.000f, 1.000f, 0.000f, 0.000f, 1.000f, 0.000f, 0.000f, 1.000f, 0.000f,
-            0.000f, 1.000f, 0.000f, 0.000f, 1.000f, 0.000f, 0.000f, 1.000f, 0.000f, 0.000f, 1.000f, 0.000f,
-            0.000f, 1.000f, 0.000f, 0.000f, 1.000f, 0.000f, 0.000f, 1.000f, 0.000f, 0.000f, 1.000f, 0.000f,
-            0.000f, 1.000f, 0.000f, 0.000f, 1.000f, 0.000f, 0.000f, 1.000f, 0.000f, 0.000f, 1.100f, 0.030f,
-            0.000f, 1.122f, 0.007f, 0.000f, 1.183f, 0.000f, 0.000f, 1.205f, 0.000f, 0.000f, 1.180f, 0.000f,
-            0.000f, 1.180f, 0.000f, 0.000f, 1.180f, 0.000f, 0.000f, 1.180f, 0.000f, 0.000f, 1.180f, 0.000f,
-            0.000f, 1.180f, 0.000f, 0.000f, 1.180f, 0.000f, 0.000f, 1.180f, 0.000f, 0.000f, 1.180f, 0.000f,
-            0.000f, 1.180f, 0.000f, 0.000f, 1.180f, 0.000f, 0.000f, 1.180f, 0.000f, 0.000f, 1.180f, 0.000f,
-            0.000f, 1.180f, 0.000f, 0.000f, 1.180f, 0.000f, 0.000f, 1.180f, 0.000f, 0.000f, 1.180f, 0.000f,
-            0.000f, 1.180f, 0.000f, 0.000f, 1.180f, 0.000f, 0.000f, 1.180f, 0.000f, 0.000f, 1.180f, 0.000f,
-            0.000f, 1.180f, 0.000f, 0.000f, 1.180f, 0.000f, 0.000f, 1.280f, 0.060f, 0.000f, 1.255f, 0.030f,
-            0.000f, 1.230f, 0.000f, 0.000f, 1.205f, 0.000f, 0.000f, 1.180f, 0.000f, 0.000f, 1.180f, 0.000f,
-            0.000f, 1.280f, 0.060f, 0.000f, 1.255f, 0.030f, 0.000f, 1.230f, 0.000f, 0.000f, 1.205f, 0.000f,
-            0.000f, 1.180f, 0.000f, 0.000f, 1.180f, 0.000f, 0.000f, 1.180f, 0.000f, 0.000f, 1.180f, 0.000f,
-            0.000f, 1.180f, 0.000f, 0.000f, 1.180f, 0.000f, 0.000f, 1.225f, 0.000f, 0.000f, 1.214f, 0.000f,
-            0.000f, 1.248f, 0.000f, 0.000f, 1.225f, 0.000f, 0.000f, 1.248f, 0.000f, 0.000f, 1.225f, 0.000f,
-            0.000f, 1.248f, 0.000f, 0.000f, 1.225f, 0.000f, 0.000f, 1.248f, 0.000f, 0.000f, 1.225f, 0.000f,
-            0.000f, 1.248f, 0.000f, 0.000f, 1.225f, 0.000f, 0.000f, 1.248f, 0.000f, 0.000f, 1.225f, 0.000f,
-            0.000f, 1.248f, 0.000f, 0.000f, 1.225f, 0.000f, 0.000f, 1.248f, 0.000f, 0.000f, 1.225f, 0.000f,
-            0.000f, 1.248f, 0.000f, 0.000f, 1.225f, 0.000f, 0.000f, 1.248f, 0.000f, 0.000f, 1.225f, 0.000f,
-            0.000f, 1.248f, 0.000f, 0.000f, 1.225f, 0.000f, 0.000f, 1.202f, 0.000f, 0.000f, 1.191f, 0.000f,
-            0.000f, 1.180f, 0.000f, 0.000f, 1.000f, 0.036f, 0.000f, 1.012f, 0.763f, 0.000f, 1.024f, 1.392f,
-            0.000f, 1.036f, 1.925f, 0.000f, 1.048f, 2.361f, 0.000f, 1.060f, 2.700f, 0.000f, 1.072f, 2.942f,
-            0.000f, 1.084f, 3.088f, 0.000f, 1.096f, 3.136f, 0.000f, 1.108f, 3.088f, 0.000f, 1.120f, 2.942f,
-            0.000f, 1.132f, 2.700f, 0.099f, 0.891f, 2.290f, 0.387f, 0.392f, 1.655f, 0.759f, 0.393f, 0.916f,
-            1.248f, 0.859f, 0.745f, 1.247f, 1.241f, 1.066f, 1.238f, 1.439f, 1.366f, 0.737f, 1.826f, 1.548f,
-            0.092f, 1.976f, 1.553f, -0.595f, 1.882f, 1.500f, -1.204f, 1.554f, 1.465f, -1.798f, 0.831f, 1.473f,
-            -1.966f, -0.241f, 1.534f, -1.497f, -1.297f, 1.555f, -0.446f, -1.930f, 1.517f, 0.843f, -1.792f, 1.452f,
-            1.803f, -0.820f, 1.474f, 1.884f, 0.613f, 1.547f, 0.910f, 1.759f, 1.541f, -0.658f, 1.868f, 1.459f,
-            -1.841f, 0.732f, 1.479f, -1.726f, -0.971f, 1.554f, -0.257f, -1.964f, 1.504f, 1.071f, -1.531f, 2.286f,
-            0.547f, -0.370f, 3.100f, 0.195f, 2.497f, 1.125f, -0.020f, 2.189f, 0.193f,
-    };
 
     private SlamSystem() {}
 
@@ -79,58 +44,70 @@ public final class SlamSystem {
         return T_END;
     }
 
-    public static boolean isBarrage(int t) {
-        return t >= T_BARRAGE0 && t <= T_BARRAGE1 && (t - T_BARRAGE0) % 2 == 0;
+    public static Vec3 fwd(float yaw) {
+        float r = yaw * Mth.DEG_TO_RAD;
+        return new Vec3(-Mth.sin(r), 0, Mth.cos(r));
     }
 
-    /** The target's place at (fractional) tick t, for a player at pos with body yaw yawDeg. */
-    public static Vec3 originAt(Vec3 pos, float yawDeg, float t) {
-        int n = ORIGIN.length / 3;
-        float c = Mth.clamp(t, 0f, n - 1f);
-        int i0 = (int) Math.floor(c), i1 = Math.min(n - 1, i0 + 1);
-        float f = c - i0;
-        double x = Mth.lerp(f, ORIGIN[i0 * 3], ORIGIN[i1 * 3]) * MODEL_SCALE;
-        double y = Mth.lerp(f, ORIGIN[i0 * 3 + 1], ORIGIN[i1 * 3 + 1]) * MODEL_SCALE;
-        double z = Mth.lerp(f, ORIGIN[i0 * 3 + 2], ORIGIN[i1 * 3 + 2]) * MODEL_SCALE;
-        float yaw = yawDeg * Mth.DEG_TO_RAD;
-        Vec3 fwd = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
-        Vec3 right = new Vec3(-Mth.cos(yaw), 0, -Mth.sin(yaw));
-        return pos.add(right.scale(x)).add(fwd.scale(y)).add(0, z, 0);
+    /**
+     * Where the target is from the roar to the burst (t in 26..66): torn up from start to the sky above a0, hanging
+     * there, falling into the hand of the player (now at attacker), held up by the collar.
+     */
+    public static Vec3 airPos(float t, Vec3 a0, Vec3 start, float yaw, Vec3 attacker) {
+        Vec3 f = fwd(yaw);
+        Vec3 sky = a0.add(f.scale(0.8)).add(0, SKY, 0);
+        Vec3 held = attacker.add(f.scale(0.85)).add(0, 0.35, 0);
+        if (t <= T_ROAR) return start;
+        if (t <= 36) {
+            float k = (t - T_ROAR) / 10f;
+            float e = 1 - (1 - k) * (1 - k);
+            return start.lerp(sky, e).add(0, Mth.sin(k * Mth.PI) * 2.0, 0);
+        }
+        if (t <= 46) return sky.add(0, -1.2 * (t - 36) / 10.0, 0);
+        if (t <= T_CATCH) {
+            float k = (t - 46) / 10f;
+            return sky.add(0, -1.2, 0).lerp(held, k * k);
+        }
+        return held;
     }
 
     // ================================================================== key press
 
-    /** Key C: only with a target right in front, close. */
+    /** Key C: a target in front within range, in sight. */
     public static void request(ServerPlayer player, int seq) {
         CombatConfig cfg = CombatConfig.get();
         CombatState s = CombatStates.get(player);
         long now = player.level().getGameTime();
         LivingEntity target = null;
         if (CombatSystem.canUseCombat(player, s) && now >= s.ability3ReadyAt && s.slamStep == NONE && s.pgStep == PursuitGrabSystem.NONE
-                && PlayerStateManager.canStartDash(s.type(), s.stateTicks, s.attack)) {
-            target = findTarget(player, cfg.slamGrabRange + 0.8); // latency slack
+                && PlayerStateManager.canStartDash(s.type(), s.stateTicks, s.attack) && player.onGround()) {
+            target = findTarget(player, cfg.slamRange + 1.0);
         }
         if (target == null) {
             NetworkManager.sendReject(player, seq);
             s.selfDirty = true;
-            if (DEBUG) BGCombat.LOGGER.info("[autotest] server rampage REFUSED (nobody right in front)");
+            if (DEBUG) BGCombat.LOGGER.info("[autotest] server descent REFUSED (nobody in front in range)");
             return;
         }
         s.lastSeq = seq;
         s.nextComboIndex = 0;
         s.bufferedM1 = false;
-        CombatState ts = CombatStates.get(target);
-        if (BlockSystem.blocks(target, ts, player.position())) {
-            NetworkManager.sendHit(player, target, BlockSystem.absorb(target, ts, 3, now), target.position().add(0, target.getBbHeight() * 0.6, 0));
-            s.ability3ReadyAt = now + cfg.slamCooldownTicks / 3;
-            NetworkManager.sendReject(player, seq);
-            s.selfDirty = true;
-            return;
-        }
         s.ability3ReadyAt = now + cfg.slamCooldownTicks;
         s.slamTarget = target.getId();
         s.slamStep = RUN;
         s.slamStepStart = now;
+        Vec3 to = new Vec3(target.getX() - player.getX(), 0, target.getZ() - player.getZ());
+        s.slamYaw = (float) (Mth.atan2(-to.x, to.z) * Mth.RAD_TO_DEG);
+        s.slamAx = player.getX();
+        s.slamAy = player.getY();
+        s.slamAz = player.getZ();
+        s.slamTx = target.getX();
+        s.slamTy = target.getY();
+        s.slamTz = target.getZ();
+        s.noFallUntilLanding = true;
+        player.setYRot(s.slamYaw);
+        player.setYHeadRot(s.slamYaw);
+        CombatState ts = CombatStates.get(target);
         ts.heldBy = player.getId();
         ts.suspendUntil = 0;
         ts.setType(CombatStateType.KNOCKDOWN, 400);
@@ -141,37 +118,43 @@ public final class SlamSystem {
         ts.bufferedM1 = false;
         ts.blockHeld = false;
         ts.noFallUntilLanding = true;
-        if (!(target instanceof Player)) target.setNoGravity(true);
-        AttackDefinition def = AttackDefinition.of(CombatAction.RG_COMBO);
+        AttackDefinition def = AttackDefinition.of(CombatAction.DD_COMBO);
         s.setType(CombatStateType.ATTACKING, def.totalTicks());
         s.attack = def;
         s.hitThisAttack.clear();
-        NetworkManager.sendAction(player, CombatAction.RG_COMBO, seq);
-        CombatSystem.playOnMob(target, CombatAction.RG_VICTIM);
-        NetworkManager.sendSlam(player, RUN, s.slamTarget);
-        hold(player, target, 0);
-        if (DEBUG) BGCombat.LOGGER.info("[autotest] server rampage START on {} at {} (player {})", target.getType().toShortString(), target.position(), player.position());
+        NetworkManager.sendAction(player, CombatAction.DD_COMBO, seq);
+        CombatSystem.playOnMob(target, CombatAction.STUN_DAZED);
+        send(player, s);
+        if (DEBUG) BGCombat.LOGGER.info("[autotest] server descent START on {} at {} (player {}) yaw={}", target.getType().toShortString(),
+                target.position(), player.position(), s.slamYaw);
     }
 
-    /** The nearest valid target right in front, in sight. */
+    private static void send(ServerPlayer player, CombatState s) {
+        NetworkManager.sendSlam(player, new NetworkManager.SlamMsg(player.getId(), s.slamStep, s.slamTarget,
+                s.slamAx, s.slamAy, s.slamAz, s.slamTx, s.slamTy, s.slamTz, s.slamYaw));
+    }
+
+    /** The target nearest the crosshair line, in front within range, in sight. */
     private static LivingEntity findTarget(ServerPlayer player, double reach) {
-        Vec3 fwd = Vec3.directionFromRotation(0, player.getYRot());
-        Vec3 c = player.position().add(0, 0.9, 0);
+        Vec3 look = Vec3.directionFromRotation(0, player.getYRot());
+        Vec3 eye = player.getEyePosition();
         LivingEntity best = null;
-        double bestD = Double.MAX_VALUE;
+        double bestScore = Double.MAX_VALUE;
         long now = player.level().getGameTime();
-        for (LivingEntity t : player.level().getEntitiesOfClass(LivingEntity.class, new AABB(c, c).inflate(reach + 1),
+        for (LivingEntity t : player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().inflate(reach + 1),
                 t -> t != player && HitboxSystem.isValidTarget(player, t))) {
             Vec3 to = new Vec3(t.getX() - player.getX(), 0, t.getZ() - player.getZ());
-            double d = to.length() - t.getBbWidth() * 0.5 - player.getBbWidth() * 0.5;
-            if (d > reach || Math.abs(t.getY() - player.getY()) > 1.8) continue;
-            if (to.length() > 0.3 && to.normalize().dot(fwd) < 0.5) continue;
+            double d = to.length();
+            if (d > reach || d < 0.3 || Math.abs(t.getY() - player.getY()) > 3.0) continue;
+            double dot = to.scale(1 / d).dot(look);
+            if (dot < 0.86) continue; // ~30 degrees
             CombatState ts = CombatStates.get(t);
             if (now < ts.invulnerableUntil || ts.heldBy >= 0) continue;
-            if (player.level().clip(new ClipContext(c, t.position().add(0, t.getBbHeight() * 0.5, 0), ClipContext.Block.COLLIDER,
+            if (player.level().clip(new ClipContext(eye, t.position().add(0, t.getBbHeight() * 0.5, 0), ClipContext.Block.COLLIDER,
                     ClipContext.Fluid.NONE, player)).getType() != HitResult.Type.MISS) continue;
-            if (d < bestD) {
-                bestD = d;
+            double score = d * (2.0 - dot);
+            if (score < bestScore) {
+                bestScore = score;
                 best = t;
             }
         }
@@ -185,55 +168,108 @@ public final class SlamSystem {
         long now = e.level().getGameTime();
         int t = (int) (now - s.slamStepStart);
         LivingEntity target = target(player, s);
-        boolean own = s.is(CombatStateType.ATTACKING) && s.attack != null && s.attack.action() == CombatAction.RG_COMBO;
-        if (!own || !CombatSystem.canUseCombat(player, s) || (s.slamTarget >= 0 && target == null)) {
+        boolean own = s.is(CombatStateType.ATTACKING) && s.attack != null && s.attack.action() == CombatAction.DD_COMBO;
+        if (!own || !player.isAlive() || (s.slamTarget >= 0 && target == null)) {
             end(player, s);
             return;
         }
-        if (target != null && t <= T_SLAM) {
-            if (t < T_SLAM) hold(player, target, t);
-            if (t == T_PUNCH) hit(player, target, cfg.slamPunchDamage, "punch");
-            else if (t == T_KNEE1 || t == T_KNEE2) hit(player, target, cfg.slamKneeDamage, "knee");
-            else if (isBarrage(t)) hit(player, target, cfg.slamBarrageDamage, null);
-            else if (t == T_UPPER) hit(player, target, cfg.slamUpperDamage, "uppercut");
-            else if (t == T_SLAM) slamImpact(player, s, target, cfg);
+        if (t < T_LAND + 10) player.fallDistance = 0;
+        if (target != null) {
+            CombatState ts = CombatStates.get(target);
+            Vec3 a0 = new Vec3(s.slamAx, s.slamAy, s.slamAz);
+            if (t < T_BURST) {
+                ts.setType(CombatStateType.KNOCKDOWN, 400);
+                target.fallDistance = 0;
+                if (t == T_ROAR) CombatSystem.playOnMob(target, CombatAction.DD_V_AIR);
+                if (!(target instanceof Player)) {
+                    target.setNoGravity(t >= T_ROAR);
+                    if (t >= T_ROAR) place(target, airPos(t, a0, new Vec3(s.slamTx, s.slamTy, s.slamTz), s.slamYaw, player.position()), s.slamYaw + 180f);
+                }
+            } else if (t == T_BURST) {
+                burst(player, s, target, cfg);
+            } else if (t >= T_STAND && t < T_FINAL) {
+                if (t == T_STAND) stand(player, s, target);
+                ts.setType(CombatStateType.KNOCKDOWN, 400);
+                target.fallDistance = 0;
+                if (!(target instanceof Player)) {
+                    Vec3 to = player.position().subtract(target.position());
+                    place(target, new Vec3(s.slamHx, s.slamHy, s.slamHz), (float) (Mth.atan2(-to.x, to.z) * Mth.RAD_TO_DEG));
+                }
+                if (t == T_PUNCH) {
+                    if (player.distanceTo(target) > cfg.slamPunchReach) {
+                        if (DEBUG) BGCombat.LOGGER.info("[autotest] server descent: too far for the punch ({}), over", player.distanceTo(target));
+                        end(player, s);
+                        return;
+                    }
+                    hit(player, target, cfg.slamPunchDamage);
+                    CombatSystem.playOnMob(target, CombatAction.DD_V_FACE);
+                    if (DEBUG) BGCombat.LOGGER.info("[autotest] server descent PUNCH on {} at {} hp={} (player {})", target.getType().toShortString(),
+                            target.position(), target.getHealth(), player.position());
+                }
+            } else if (t == T_FINAL) {
+                finalBlast(player, s, target, cfg);
+            }
         }
         if (t >= T_END) end(player, s);
     }
 
-    private static void hold(ServerPlayer player, LivingEntity target, int t) {
-        CombatState ts = CombatStates.get(target);
-        ts.setType(CombatStateType.KNOCKDOWN, 400);
-        target.fallDistance = 0;
-        if (target instanceof Player) return; // a held player is placed by its own client
-        Vec3 p = originAt(player.position(), player.yBodyRot, t);
+    private static void place(LivingEntity target, Vec3 p, float yaw) {
         target.setPos(p.x, p.y, p.z);
         target.setDeltaMovement(Vec3.ZERO);
         target.hurtMarked = true;
-        target.setYRot(player.yBodyRot);
-        target.setYHeadRot(player.yBodyRot);
-        target.yBodyRot = player.yBodyRot;
+        target.setYRot(yaw);
+        target.setYHeadRot(yaw);
+        target.yBodyRot = yaw;
     }
 
-    private static void hit(ServerPlayer player, LivingEntity target, float dmg, String what) {
+    private static void hit(ServerPlayer player, LivingEntity target, float dmg) {
         target.invulnerableTime = 0;
         target.hurt(ModDamageTypes.punch(player), dmg);
         target.invulnerableTime = 0;
-        if (DEBUG && what != null) BGCombat.LOGGER.info("[autotest] server rampage {} on {} at {} hp={}", what, target.getType().toShortString(), target.position(), target.getHealth());
     }
 
-    /** Smashed into the ground: released lying in the crater; everybody around is blown away. */
-    private static void slamImpact(ServerPlayer player, CombatState s, LivingEntity target, CombatConfig cfg) {
+    /** Point-blank blast on top of the sphere: the target is blown away along the facing. */
+    private static void burst(ServerPlayer player, CombatState s, LivingEntity target, CombatConfig cfg) {
         CombatState ts = CombatStates.get(target);
-        Vec3 fwd = Vec3.directionFromRotation(0, player.getYRot());
-        Vec3 crater = ground(player, originAt(player.position(), player.yBodyRot, T_SLAM));
-        if (!(target instanceof Player)) {
-            target.setPos(crater.x, crater.y, crater.z);
-            target.setNoGravity(false);
-        }
+        if (!(target instanceof Player)) target.setNoGravity(false);
         ts.heldBy = -1;
-        target.invulnerableTime = 0;
-        target.hurt(ModDamageTypes.punch(player), cfg.slamDamage);
+        hit(player, target, cfg.slamBurstDamage);
+        ts.setType(CombatStateType.KNOCKDOWN, 200);
+        ts.knockdownX = Double.NaN;
+        ts.knockdownZ = Double.NaN;
+        ts.fallOnLanding = true;
+        ts.fallTicks = 24;
+        ts.noFallUntilLanding = true;
+        LaunchSystem.launchAlong(player, target, ts, fwd(s.slamYaw), cfg.slamBurstSpeed, cfg.slamBurstDistance, 0.35);
+        CombatSystem.playOnMob(target, CombatAction.BLAST_FLYING);
+        NetworkManager.sendHit(player, target, HitKind.HIT, target.position().add(0, 1, 0), CombatAction.BLAST_FLYING);
+        if (DEBUG) BGCombat.LOGGER.info("[autotest] server descent BURST on {} at {} hp={}", target.getType().toShortString(), target.position(), target.getHealth());
+    }
+
+    /** It got up: dazed, held where it stands until the punch. */
+    private static void stand(ServerPlayer player, CombatState s, LivingEntity target) {
+        CombatState ts = CombatStates.get(target);
+        Vec3 g = ground(target, target.position());
+        s.slamHx = g.x;
+        s.slamHy = g.y;
+        s.slamHz = g.z;
+        ts.heldBy = player.getId();
+        ts.launchRemaining = 0;
+        ts.fallOnLanding = false;
+        ts.setType(CombatStateType.KNOCKDOWN, 400);
+        CombatSystem.playOnMob(target, CombatAction.STUN_DAZED);
+        s.slamStep = 2;
+        send(player, s); // the clients learn where it stands
+        if (DEBUG) BGCombat.LOGGER.info("[autotest] server descent STAND {} at {} (player {})", target.getType().toShortString(), g, player.position());
+    }
+
+    /** The final blast: shot away along the ground, everybody near the fist blown back. */
+    private static void finalBlast(ServerPlayer player, CombatState s, LivingEntity target, CombatConfig cfg) {
+        CombatState ts = CombatStates.get(target);
+        Vec3 dir = new Vec3(target.getX() - player.getX(), 0, target.getZ() - player.getZ());
+        dir = dir.lengthSqr() < 1e-4 ? fwd(s.slamYaw) : dir.normalize();
+        ts.heldBy = -1;
+        hit(player, target, cfg.slamDamage);
         double kb = 1.0 - Mth.clamp(target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0.0, 1.0);
         ts.setType(CombatStateType.KNOCKDOWN, 200);
         ts.knockdownX = Double.NaN;
@@ -241,38 +277,36 @@ public final class SlamSystem {
         ts.fallOnLanding = true;
         ts.fallTicks = cfg.slamGroundTicks;
         ts.noFallUntilLanding = true;
-        target.setDeltaMovement(fwd.x * 0.1 * kb, cfg.slamBounce * Math.max(0.5, kb), fwd.z * 0.1 * kb);
-        target.hurtMarked = true;
+        LaunchSystem.launchAlong(player, target, ts, dir, cfg.slamFinalSpeed * Math.max(0.4, kb), cfg.slamFinalDistance * Math.max(0.4, kb), 0.25);
         CombatSystem.playOnMob(target, CombatAction.BLAST_FLYING);
-        NetworkManager.sendHit(player, target, HitKind.HIT, crater.add(0, 0.4, 0), CombatAction.BLAST_FLYING);
-
+        NetworkManager.sendHit(player, target, HitKind.HIT, target.position().add(0, 1.4, 0), CombatAction.BLAST_FLYING);
         int around = 0;
+        Vec3 c = player.position().add(dir.scale(1.2)).add(0, 1.0, 0);
         double r = cfg.slamSplashRadius;
-        Vec3 c = crater.add(0, 0.6, 0);
         for (LivingEntity o : player.level().getEntitiesOfClass(LivingEntity.class, new AABB(c, c).inflate(r + 1),
                 o -> o != player && o != target && HitboxSystem.isValidTarget(player, o))) {
             Vec3 oc = o.position().add(0, o.getBbHeight() * 0.5, 0);
             if (oc.distanceTo(c) > r + o.getBbWidth() * 0.5) continue;
-            if (player.level().clip(new ClipContext(c, oc, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player)).getType() != HitResult.Type.MISS) continue;
             Vec3 away = new Vec3(o.getX() - c.x, 0, o.getZ() - c.z);
-            away = away.lengthSqr() < 1e-4 ? fwd : away.normalize();
+            away = away.lengthSqr() < 1e-4 ? dir : away.normalize();
             CombatSystem.stunHit(player, o, cfg.slamSplashDamage, 18, away, cfg.slamSplashKnockback, 0.5, CombatAction.STUN_GUT);
             around++;
         }
         s.slamTarget = -1;
-        NetworkManager.sendSlam(player, NONE, target.getId()); // = slammed: the clients let go
-        if (DEBUG) BGCombat.LOGGER.info("[autotest] server rampage SLAM on {} at {} hp={} around={}", target.getType().toShortString(),
+        s.slamStep = 3;
+        send(player, s);
+        if (DEBUG) BGCombat.LOGGER.info("[autotest] server descent FINAL on {} at {} hp={} around={}", target.getType().toShortString(),
                 target.position(), target.getHealth(), around);
     }
 
-    /** The ground right under p (up to 3 blocks down), or p. */
+    /** The ground right under p (up to 6 blocks down), or p. */
     public static Vec3 ground(Entity e, Vec3 p) {
         Vec3 from = p.add(0, 0.6, 0);
-        BlockHitResult hit = e.level().clip(new ClipContext(from, from.add(0, -3.6, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, e));
+        BlockHitResult hit = e.level().clip(new ClipContext(from, from.add(0, -6.6, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, e));
         return hit.getType() == HitResult.Type.MISS ? p : hit.getLocation();
     }
 
-    /** Ends the sequence cleanly (invalid target, interrupted, or over). */
+    /** Ends the sequence cleanly (invalid target, interrupted, too far, or over). */
     public static void end(ServerPlayer player, CombatState s) {
         LivingEntity target = target(player, s);
         if (target != null) {
@@ -286,15 +320,15 @@ public final class SlamSystem {
                 }
             }
         }
-        boolean ownAction = s.is(CombatStateType.ATTACKING) && s.attack != null && s.attack.action() == CombatAction.RG_COMBO;
+        boolean ownAction = s.is(CombatStateType.ATTACKING) && s.attack != null && s.attack.action() == CombatAction.DD_COMBO;
         s.slamStep = NONE;
         s.slamTarget = -1;
         if (ownAction) {
             s.setType(CombatStateType.IDLE, -1);
             s.selfDirty = true;
         }
-        NetworkManager.sendSlam(player, -1, -1);
-        if (DEBUG) BGCombat.LOGGER.info("[autotest] server rampage ended");
+        NetworkManager.sendSlam(player, new NetworkManager.SlamMsg(player.getId(), -1, -1, 0, 0, 0, 0, 0, 0, 0));
+        if (DEBUG) BGCombat.LOGGER.info("[autotest] server descent ended");
     }
 
     private static LivingEntity target(ServerPlayer player, CombatState s) {

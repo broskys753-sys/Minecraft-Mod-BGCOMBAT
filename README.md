@@ -34,7 +34,7 @@ Il jar è `build/libs/bgcombat-0.10.1-test.jar`. Per provare: `./gradlew runClie
 | M1 | Tasto sinistro (= "Attacco") | tieni premuto per concatenare la combo |
 | Abilità 1 | Z | Pugno Esplosivo |
 | Abilità 2 | X (due volte) | Inseguimento e Presa Esplosiva |
-| Abilità 3 | C | Furia Esplosiva |
+| Abilità 3 | C | Discesa Esplosiva (cinematica) |
 | Dash | Q | A/D schivata laterale bassa, S capriola indietro, W o nessuno: sprint in avanti di 12 blocchi che segue la visuale (cooldown avanti/indietro 5 s); cooldown in basso al centro |
 | Parata | F (tieni premuto) | avambracci incrociati a X; in modalità combattimento F non scambia più le mani |
 | Salto | Spazio | salto + 4° M1 (in aria) = calcio aereo con atterramento sul posto |
@@ -108,23 +108,22 @@ Cooldown 20 s (8 s se la grande esplosione non prende nessuno).
 
 Se non premi di nuovo in tempo, il nemico cade a terra e si rialza. Valori in config: `pg*`.
 
-### Abilità 3 – Furia Esplosiva (tasto C)
+### Abilità 3 – Discesa Esplosiva (tasto C, mossa cinematica)
 
-Copiata dal video di riferimento. Funziona solo con un nemico **davanti e vicino** (`slamGrabRange`); senza
-bersaglio il tasto non fa nulla. Una pressione, tutta la sequenza (~7 s):
+Ricreata dal video di riferimento, con esplosioni e fuoco al posto dell'energia viola. Serve un nemico **davanti**
+(entro ~30°) a **14 blocchi** al massimo, e devi essere a terra. Una pressione, circa 12 secondi:
 
-1. ti abbassi e carichi il pugno;
-2. **pugno allo stomaco**: il nemico si piega in due sul tuo pugno e resta piegato;
-3. **due ginocchiate** allo stomaco tenendolo per la testa;
-4. **raffica di pugni** con entrambe le mani;
-5. **montante**: il nemico vola in alto, tu salti dietro di lui;
-6. lo **afferri per il polso** mentre ricade e **giri velocissimo su te stesso** con il suo corpo in orizzontale
-   (vento e sassi a terra);
-7. lo **sbatti a terra** davanti a te: esplosione grande, chi è intorno (5 blocchi) viene colpito; il nemico resta a
-   terra e si rialza.
+1. ti carichi (aura di braci e piccole esplosioni), poi un **ruggito**: onda d'urto, il nemico viene strappato da
+   terra e tirato in cielo sopra di te;
+2. una **sfera di roccia** si alza attorno a te; ci salti sopra, il nemico ti cade in mano e lo **afferri per il collo**;
+3. **esplosione a bruciapelo**: la sfera salta in aria e il nemico viene sparato via; ricade, si rialza stordito;
+4. **scatti** verso di lui, carichi il pugno (fuoco che gira attorno alla mano) e lo colpisci **in faccia**;
+5. **scena animata** a schermo intero (sagoma bianca e una bestia infuocata alle spalle i cui occhi si accendono);
+6. **spinta finale**: flash bianco, grande esplosione, il nemico viene scagliato lontano lungo il terreno (rompe i muri);
+   chi è vicino al pugno viene colpito.
 
-Ogni colpo ha una piccola esplosione. Danni in config: `slamPunchDamage`, `slamKneeDamage`, `slamBarrageDamage`,
-`slamUpperDamage`, `slamDamage`, `slamSplash*`.
+Telecamera cinematica (solo per chi fa la mossa): bande nere, inquadrature che cambiano, HUD nascosto. Si disattiva
+con `slamCinematicCamera: false`. Valori in config: `slam*`.
 
 ### Stun delle M1
 

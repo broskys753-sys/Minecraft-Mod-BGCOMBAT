@@ -70,9 +70,10 @@ public enum CombatAction {
     /** Target: the flight after the throw. */
     PG_THROWN("pg_thrown"),
     // v0.11: ability 3, Explosive Slam
-    RG_COMBO("rg_combo"),
-    /** Target of the rampage (in step with rg_combo, up to the slam). */
-    RG_VICTIM("rg_victim");
+    DD_COMBO("dd_combo"),
+    /** Target of the descent: pulled up, hanging, caught (ticks 26-66); the punch in the face (145-206). */
+    DD_V_AIR("dd_v_air"),
+    DD_V_FACE("dd_v_face");
 
     private static final CombatAction[] VALUES = values();
 
@@ -88,7 +89,7 @@ public enum CombatAction {
     }
 
     public boolean isSlam() {
-        return this == RG_COMBO;
+        return this == DD_COMBO;
     }
 
     public boolean isPursuitGrab() {

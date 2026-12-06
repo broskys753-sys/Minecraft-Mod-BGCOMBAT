@@ -75,5 +75,7 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void onOverlays(RegisterGuiOverlaysEvent event) {
         event.registerAbove(VanillaGuiOverlay.CROSSHAIR.id(), "combat_hud", CombatHud::render);
+        // the Explosive Descent's cinematic: letterbox, flashes, cutscene (above everything; the rest is hidden then)
+        event.registerAboveAll("cinematic", CinematicCamera::render);
     }
 }

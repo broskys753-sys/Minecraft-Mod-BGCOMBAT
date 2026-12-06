@@ -444,32 +444,33 @@ public final class AutoTest {
             logHusk(mc, "pg end");
         });
         t += 185;
-        // ---- ability 3: Explosive Rampage - crouch, gut punch, knees, barrage, uppercut, catch, giant swing, slam;
+        // ---- ability 3: Explosive Descent (cinematic): pulled into the sky, rock sphere, caught, blast, sprint, punch,
+        // cutscene, final blast;
         // a second husk stands near the crater (the blast around it)
         at(t, () -> {
             mc.player.connection.sendCommand("clear @s");
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @e[type=minecraft:husk] %.3f %.3f %.3f 180 0", pg.x, pg.y, pg.z + 1.9));
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @e[type=minecraft:husk] %.3f %.3f %.3f 180 0", pg.x, pg.y, pg.z + 9.0));
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 10", pg.x, pg.y, pg.z));
         });
         at(t + 3, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
                 "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,Rotation:[180f,0f],Attributes:[{Name:\"generic.movement_speed\",Base:0.0d},{Name:\"generic.max_health\",Base:200.0d}],Health:200f}",
-                pg.x + 3.6, pg.y, pg.z + 2.6)));
+                pg.x + 7.0, pg.y, pg.z + 2.0)));
         at(t + 12, () -> {
             logHusk(mc, "slam press");
             KeyMapping.click(KeybindManager.ABILITY_3.getKey());
         });
-        for (int k = 2; k <= 160; k += 3) {
+        for (int k = 2; k <= 262; k += 4) {
             final int kk = k;
             at(t + 12 + k, () -> {
                 logHusk(mc, "slam t" + kk);
                 logLocal(mc, "slam t" + kk + " step=" + dev.bgcombat.client.ClientSlam.ownStep);
             });
         }
-        for (int k : new int[]{6, 14, 16, 18, 28, 43, 49, 60, 63, 72, 84, 87, 90, 94, 98, 101, 104, 107, 110, 113, 116, 119, 121, 123, 125, 130, 145}) {
+        for (int k : new int[]{10, 20, 28, 33, 38, 44, 50, 55, 60, 65, 68, 72, 80, 92, 104, 112, 118, 126, 140, 148, 160, 180, 194, 200, 208, 212, 220, 234, 250}) {
             final int kk = k;
             at(t + 12 + k, () -> shot(mc, "slam_t" + kk));
         }
-        t += 185;
+        t += 290;
         at(t, () -> {
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);

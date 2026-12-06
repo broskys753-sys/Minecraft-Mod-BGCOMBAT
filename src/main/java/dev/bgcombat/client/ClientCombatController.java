@@ -458,14 +458,14 @@ public final class ClientCombatController {
         }
     }
 
-    // ================================================================== ability 3: Explosive Rampage
+    // ================================================================== ability 3: Explosive Descent
     private void trySlam(LocalPlayer player, CombatConfig cfg) {
         if (ClientSlam.ownStep != dev.bgcombat.combat.SlamSystem.NONE || ClientPursuitGrab.ownStep != dev.bgcombat.combat.PursuitGrabSystem.NONE) return;
         if (clientTicks < ability3ReadyAt || !PlayerStateManager.canStartDash(type, stateTicks, attack)) return;
         if (player.isPassenger() || player.isFallFlying()) return;
-        // only with a target right in front, close (the server checks it again)
-        if (slamTarget(Minecraft.getInstance(), player, cfg) == null) return;
-        CombatAction action = CombatAction.RG_COMBO;
+        // only with a target in front within range, from the ground (the server checks it again)
+        if (!player.onGround() || slamTarget(Minecraft.getInstance(), player, cfg) == null) return;
+        CombatAction action = CombatAction.DD_COMBO;
         AttackDefinition def = AttackDefinition.of(action);
         setType(CombatStateType.ATTACKING, def.totalTicks());
         attack = def;
@@ -478,7 +478,7 @@ public final class ClientCombatController {
         slamTicks = 0;
         Vec3 v = player.getDeltaMovement();
         player.setDeltaMovement(0, Math.min(v.y, 0.0), 0);
-        // the clip starts with the server's answer (ClientSlam), in step with the target's
+        // the clip, the camera and the clock start with the server's answer (ClientSlam)
         NetworkManager.sendToServer(new NetworkManager.AbilityMsg(seq, 7));
     }
 
@@ -495,27 +495,26 @@ public final class ClientCombatController {
         }
     }
 
-    /** Rooted for the whole sequence (the hop is in the animation). */
+    /** The move's own movement (ClientSlam: onto the sphere, the sprint; rooted otherwise). */
     private void slamMovement(Minecraft mc, LocalPlayer player, CombatConfig cfg) {
         if (ClientSlam.ownStep == dev.bgcombat.combat.SlamSystem.NONE) return;
         slamTicks++;
-        Vec3 v = player.getDeltaMovement();
-        player.setDeltaMovement(0, Math.min(v.y, 0.0), 0);
-        player.setSprinting(false);
+        ClientSlam.ownMovement(player);
     }
 
-    /** A living target right in front, within the seize range. */
+    /** A living target in front (within ~30 degrees) within the Explosive Descent's range. */
     private static net.minecraft.world.entity.LivingEntity slamTarget(Minecraft mc, LocalPlayer player, CombatConfig cfg) {
-        float rad = player.getYRot() * Mth.DEG_TO_RAD;
-        Vec3 fwd = new Vec3(-Mth.sin(rad), 0, Mth.cos(rad));
-        net.minecraft.world.phys.AABB box = player.getBoundingBox().expandTowards(fwd.scale(cfg.slamGrabRange)).inflate(0.35, 0.3, 0.35);
-        for (net.minecraft.world.entity.LivingEntity e : mc.level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, box,
+        Vec3 fwd = Vec3.directionFromRotation(0, player.getYRot());
+        double reach = cfg.slamRange;
+        for (net.minecraft.world.entity.LivingEntity e : mc.level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class,
+                player.getBoundingBox().inflate(reach + 1),
                 e -> e != player && e.isAlive() && !e.isSpectator() && e.isAttackable()
                         && !(e instanceof net.minecraft.world.entity.decoration.ArmorStand)
                         && !(e instanceof net.minecraft.world.entity.player.Player p && p.isCreative()))) {
             Vec3 to = new Vec3(e.getX() - player.getX(), 0, e.getZ() - player.getZ());
             double d = to.length();
-            if (d > 1e-3 && to.scale(1 / d).dot(fwd) < 0.35) continue;
+            if (d > reach || d < 0.3 || Math.abs(e.getY() - player.getY()) > 3.0) continue;
+            if (to.scale(1 / d).dot(fwd) < 0.86) continue;
             return e;
         }
         return null;
@@ -637,7 +636,7 @@ public final class ClientCombatController {
             ability2ReadyAt = clientTicks;
             ClientPursuitGrab.setOwnStep(dev.bgcombat.combat.PursuitGrabSystem.NONE);
         }
-        if (predictedAction == CombatAction.RG_COMBO) {
+        if (predictedAction == CombatAction.DD_COMBO) {
             ability3ReadyAt = clientTicks;
             ClientSlam.setOwnStep(dev.bgcombat.combat.SlamSystem.NONE);
         }

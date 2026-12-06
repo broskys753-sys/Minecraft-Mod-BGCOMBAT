@@ -95,23 +95,28 @@ public final class CombatConfig {
     public float pgThrowLift = 0.25f;
     public int pgGroundTicks = 40;
 
-    // ---------------------------------------------------------------- ability 3: Explosive Rampage (key C)
-    public int slamCooldownTicks = 360;
-    /** The target must be right in front: how far (blocks, from the player's side to the target's side). */
-    public float slamGrabRange = 2.2f;
-    /** Damage: the gut punch, each knee, each punch of the barrage, the uppercut, the final slam. */
-    public float slamPunchDamage = 3.0f;
-    public float slamKneeDamage = 2.5f;
-    public float slamBarrageDamage = 0.6f;
-    public float slamUpperDamage = 3.0f;
-    public float slamDamage = 8.0f;
-    /** The final slam: how high the body bounces; the blast round the crater: radius, damage, push. */
-    public float slamBounce = 0.45f;
-    public float slamSplashRadius = 5.0f;
+    // ---------------------------------------------------------------- ability 3: Explosive Descent (key C, cinematic)
+    public int slamCooldownTicks = 600;
+    /** How far the target may be (blocks), in front (within ~30 degrees of the facing). */
+    public float slamRange = 14.0f;
+    /** The point-blank blast on top of the sphere: damage, how fast and far the body flies. */
+    public float slamBurstDamage = 6.0f;
+    public float slamBurstSpeed = 1.3f;
+    public float slamBurstDistance = 11.0f;
+    /** The punch in the face (the player must have reached it) and the final blast. */
+    public float slamPunchDamage = 4.0f;
+    public float slamPunchReach = 4.5f;
+    public float slamDamage = 12.0f;
+    public float slamFinalSpeed = 2.0f;
+    public float slamFinalDistance = 22.0f;
+    /** The final blast also hits everybody near the fist: radius, damage, push. */
+    public float slamSplashRadius = 4.0f;
     public float slamSplashDamage = 5.0f;
-    public float slamSplashKnockback = 1.0f;
-    /** Ground time of the slammed target. */
+    public float slamSplashKnockback = 1.2f;
+    /** Ground time of the target after the final blast. */
     public int slamGroundTicks = 50;
+    /** The attacker's cinematic camera (letterbox, shots, cutscene); false = the normal camera. */
+    public boolean slamCinematicCamera = true;
 
     // ---------------------------------------------------------------- forward dash punch
     /** Running into a target during the forward dash ends the dash with a quick explosive punch that stuns. */
@@ -240,7 +245,7 @@ public final class CombatConfig {
         active = cfg;
     }
 
-    private static final int CURRENT_VERSION = 17;
+    private static final int CURRENT_VERSION = 18;
 
     private void sanitize() {
         CombatConfig d = new CombatConfig();

@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "8";
+    private static final String VERSION = "9";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGCombat.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -93,10 +93,18 @@ public final class NetworkManager {
     }
 
     /** Explosive Pursuit & Grab step of an attacker (PursuitGrabSystem.POSE..THROW; 0 = thrown, -1 = over); target or -1. */
-    /** Explosive Slam step of an attacker (SlamSystem.TACKLE..SLAM, 0 = slammed, -1 = over); target or -1. */
-    public record SlamMsg(int attackerId, int step, int targetId) {
-        static void encode(SlamMsg m, FriendlyByteBuf b) { b.writeVarInt(m.attackerId); b.writeVarInt(m.step + 1); b.writeVarInt(m.targetId + 1); }
-        static SlamMsg decode(FriendlyByteBuf b) { return new SlamMsg(b.readVarInt(), b.readVarInt() - 1, b.readVarInt() - 1); }
+    /** Explosive Descent state of an attacker (1 = started, 2 = the target stands dazed, 3 = final blast, -1 = over),
+     *  its target (or -1), the anchors (player start, target start or where it stands) and the facing. */
+    public record SlamMsg(int attackerId, int step, int targetId, double ax, double ay, double az, double tx, double ty, double tz, float yaw) {
+        static void encode(SlamMsg m, FriendlyByteBuf b) {
+            b.writeVarInt(m.attackerId); b.writeVarInt(m.step + 1); b.writeVarInt(m.targetId + 1);
+            b.writeDouble(m.ax); b.writeDouble(m.ay); b.writeDouble(m.az); b.writeDouble(m.tx); b.writeDouble(m.ty); b.writeDouble(m.tz);
+            b.writeFloat(m.yaw);
+        }
+        static SlamMsg decode(FriendlyByteBuf b) {
+            return new SlamMsg(b.readVarInt(), b.readVarInt() - 1, b.readVarInt() - 1, b.readDouble(), b.readDouble(), b.readDouble(),
+                    b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat());
+        }
         static void handle(SlamMsg m, Supplier<NetworkEvent.Context> ctx) {
             DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgcombat.client.ClientSlam.onMessage(m));
         }
@@ -258,10 +266,9 @@ public final class NetworkManager {
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> e), msg);
     }
 
-    public static void sendSlam(ServerPlayer attacker, int step, int targetId) {
-        SlamMsg msg = new SlamMsg(attacker.getId(), step, targetId);
+    public static void sendSlam(ServerPlayer attacker, SlamMsg msg) {
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> attacker), msg);
-        if (targetId >= 0 && attacker.level().getEntity(targetId) instanceof ServerPlayer tp && tp != attacker) {
+        if (msg.targetId() >= 0 && attacker.level().getEntity(msg.targetId()) instanceof ServerPlayer tp && tp != attacker) {
             CHANNEL.send(PacketDistributor.PLAYER.with(() -> tp), msg);
         }
     }

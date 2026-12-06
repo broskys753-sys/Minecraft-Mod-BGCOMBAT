@@ -25,6 +25,12 @@ public class RockDebrisEntity extends Entity {
     public static final int SINK_TICKS = 20;
     /** Resting height (feet of the chunk) and height it rises from. */
     public double restY, fromY;
+    /** Ticks to rise (3 = out of the ground in a blink; more for the Explosive Descent's sphere). */
+    public int riseTicks = 3;
+    /** From this age on (if >= 0) it flies off with this velocity and gravity, then vanishes. */
+    public int flyAt = -1;
+    public double vx, vy, vz;
+    public boolean flying;
 
     public RockDebrisEntity(EntityType<?> type, Level level) {
         super(type, level);
@@ -34,8 +40,9 @@ public class RockDebrisEntity extends Entity {
 
     /** Height offset at a given age: rises out of the ground in 3 ticks (with a little overshoot), then sinks. */
     public double heightAt(float age) {
-        if (age < 3f) {
-            float k = age / 3f;
+        if (flying) return getY();
+        if (age < riseTicks) {
+            float k = age / riseTicks;
             return fromY + (restY - fromY) * k + Math.sin(k * Math.PI) * size * 0.35;
         }
         if (age < restTicks) return restY;
@@ -49,6 +56,17 @@ public class RockDebrisEntity extends Entity {
         this.xo = getX();
         this.zo = getZ();
         this.yo = getY();
+        if (flyAt >= 0 && tickCount >= flyAt) {
+            flying = true;
+            setPos(getX() + vx, getY() + vy, getZ() + vz);
+            vy -= 0.06;
+            vx *= 0.97;
+            vz *= 0.97;
+            tiltX += 17f;
+            tiltZ += 11f;
+            if (tickCount >= flyAt + 30) discard();
+            return;
+        }
         setPos(getX(), heightAt(tickCount), getZ());
         if (tickCount >= restTicks + SINK_TICKS) discard();
     }

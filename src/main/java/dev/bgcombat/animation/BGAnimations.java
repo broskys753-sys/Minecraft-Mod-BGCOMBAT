@@ -72,7 +72,8 @@ public final class BGAnimations {
             case PG_PROPEL, PG_PURSUIT, PG_BLASTED, PG_THROWN -> 0.03f;
             case PG_BLAST -> 0.06f;
             // the target follows the clip's clock
-            case RG_COMBO, RG_VICTIM -> 0.03f;
+            case DD_COMBO -> 0.06f;
+            case DD_V_AIR, DD_V_FACE -> 0.03f;
             case PG_GRAB_SPIN, PG_GRABBED, PG_THROW -> 0.0f; // the hand-foot link follows these clips' clocks
         };
     }

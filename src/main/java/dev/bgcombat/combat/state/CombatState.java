@@ -80,6 +80,9 @@ public final class CombatState {
     public int slamStep;
     public int slamTarget = -1;
     public long slamStepStart;
+    /** Explosive Descent anchors: the player's start, the target's start, where the target stands dazed; the facing. */
+    public double slamAx, slamAy, slamAz, slamTx, slamTy, slamTz, slamHx, slamHy, slamHz;
+    public float slamYaw;
     /** Held by somebody's grab (entity id of the holder), -1 = free. */
     public int heldBy = -1;
     /** No fall damage until the next landing. */

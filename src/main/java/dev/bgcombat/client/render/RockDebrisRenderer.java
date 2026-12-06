@@ -24,7 +24,7 @@ public class RockDebrisRenderer extends EntityRenderer<RockDebrisEntity> {
         if (e.state.getRenderShape() != RenderShape.MODEL) return;
         pose.pushPose();
         // smooth height between ticks
-        double y = e.heightAt(e.tickCount + partialTick) - e.getY();
+        double y = e.flying ? 0.0 : e.heightAt(e.tickCount + partialTick) - e.getY();
         pose.translate(0, y + e.size * 0.5, 0);
         pose.mulPose(Axis.YP.rotationDegrees(e.getYRot()));
         pose.mulPose(Axis.XP.rotationDegrees(e.tiltX));

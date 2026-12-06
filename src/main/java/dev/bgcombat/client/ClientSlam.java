@@ -2,13 +2,14 @@ package dev.bgcombat.client;
 
 import dev.bgcombat.BGCombat;
 import dev.bgcombat.client.animation.AnimationSystem;
-import dev.bgcombat.client.fx.EffectsManager;
 import dev.bgcombat.client.fx.ExplosionFx;
 import dev.bgcombat.combat.CombatAction;
 import dev.bgcombat.combat.SlamSystem;
+import dev.bgcombat.config.CombatConfig;
 import dev.bgcombat.network.NetworkManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -19,39 +20,45 @@ import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import yesman.epicfight.api.utils.math.OpenMatrix4f;
-import yesman.epicfight.world.capabilities.EpicFightCapabilities;
-import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 
 /**
- * Explosive Rampage on every client: the small explosions of every blow, the wind and rocks of the giant swing, the
- * local player's own state, and the target put every frame at SlamSystem.ORIGIN in front of its holder, with the
- * holder's model yaw (its rg_victim clip is authored in the holder's model frame).
+ * Explosive Descent on every client, on the move's clock (from the server's start message): the effects, the target
+ * put where the script wants it while it is carried (in the sky, in the hand, dazed in place), the local player's own
+ * movement (onto the sphere, the sprint) and its cinematic camera (CinematicCamera).
  */
 @Mod.EventBusSubscriber(modid = BGCombat.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class ClientSlam {
     private static final class Run {
         final long start;
         final int targetId;
-        Vec3 lastBody;
+        final Vec3 a0, t0;
+        final float yaw;
+        Vec3 hold;
+        Vec3 last;
 
-        Run(long start, int targetId) {
+        Run(long start, int targetId, Vec3 a0, Vec3 t0, float yaw) {
             this.start = start;
             this.targetId = targetId;
+            this.a0 = a0;
+            this.t0 = t0;
+            this.yaw = yaw;
         }
     }
 
     private static final Map<Integer, Run> RUNS = new HashMap<>();
-    private static final Map<Integer, Float> YAW_OFFSET = new HashMap<>();
     private static long ticks;
 
     public static int ownStep = SlamSystem.NONE;
 
     private ClientSlam() {}
+
+    public static long ticks() {
+        return ticks;
+    }
 
     public static void setOwnStep(int step) {
         ownStep = step;
@@ -62,7 +69,6 @@ public final class ClientSlam {
         ClientLevel level = mc.level;
         if (level == null) return;
         Entity attacker = level.getEntity(m.attackerId());
-        Entity target = m.targetId() >= 0 ? level.getEntity(m.targetId()) : null;
         boolean own = attacker != null && attacker == mc.player;
         int step = m.step();
         if (step < 0) {
@@ -70,29 +76,34 @@ public final class ClientSlam {
             if (own) {
                 setOwnStep(SlamSystem.NONE);
                 ClientCombatController.INSTANCE.onSlamStep(-1);
+                CinematicCamera.stop();
             }
             return;
         }
-        if (step == SlamSystem.NONE) {
-            // smashed into the ground: let go (on the crater, the server's position follows), the explosion
-            RUNS.remove(m.attackerId());
-            if (attacker instanceof LivingEntity a && target instanceof LivingEntity t) bind(a, t, SlamSystem.T_SLAM, 1.0f);
-            if (attacker instanceof LivingEntity a) {
-                Vec3 at = target != null ? target.position() : SlamSystem.originAt(a.position(), a.yBodyRot, SlamSystem.T_SLAM);
-                ExplosionFx.rampageSlam(level, at, Vec3.directionFromRotation(0, a.getYRot()));
+        if (step == SlamSystem.RUN) {
+            Run run = new Run(ticks, m.targetId(), new Vec3(m.ax(), m.ay(), m.az()), new Vec3(m.tx(), m.ty(), m.tz()), m.yaw());
+            RUNS.put(m.attackerId(), run);
+            if (own) {
+                LocalPlayer p = mc.player;
+                setOwnStep(SlamSystem.RUN);
+                face(p, m.yaw());
+                AnimationSystem.playAction(p, CombatAction.DD_COMBO);
+                ClientCombatController.INSTANCE.onSlamStep(SlamSystem.RUN);
+                if (CombatConfig.get().slamCinematicCamera) CinematicCamera.begin(ticks, m.attackerId(), m.targetId(), run.a0, m.yaw());
             }
-            if (target instanceof Player tp) AnimationSystem.playAction(tp, CombatAction.BLAST_FLYING);
             return;
         }
-        // everything starts now, on every client: the player's clip (the local player's too: not predicted, so
-        // that both bodies run on the same clock), the target's clip and its placement
-        RUNS.put(m.attackerId(), new Run(ticks, m.targetId()));
-        if (own) AnimationSystem.playAction(mc.player, CombatAction.RG_COMBO);
-        if (own) {
-            setOwnStep(step);
-            ClientCombatController.INSTANCE.onSlamStep(step);
-        }
-        if (target instanceof LivingEntity tl) AnimationSystem.playAction(tl, CombatAction.RG_VICTIM);
+        Run run = RUNS.get(m.attackerId());
+        if (run == null) return;
+        if (step == 2) run.hold = new Vec3(m.tx(), m.ty(), m.tz());
+    }
+
+    private static void face(LivingEntity e, float yaw) {
+        e.setYRot(yaw);
+        e.yRotO = yaw;
+        e.setYHeadRot(yaw);
+        e.yBodyRot = yaw;
+        e.yBodyRotO = yaw;
     }
 
     @SubscribeEvent
@@ -111,67 +122,77 @@ public final class ClientSlam {
             Map.Entry<Integer, Run> e = it.next();
             Run run = e.getValue();
             int t = (int) (ticks - run.start);
-            Entity te = run.targetId >= 0 ? level.getEntity(run.targetId) : null;
-            if (!(level.getEntity(e.getKey()) instanceof LivingEntity a) || !(te instanceof LivingEntity target) || t > SlamSystem.T_SLAM + 4) {
+            if (!(level.getEntity(e.getKey()) instanceof LivingEntity a) || t > SlamSystem.T_END + 5) {
                 it.remove();
                 continue;
             }
-            if (t <= SlamSystem.T_SLAM) bind(a, target, t, 1.0f);
+            LivingEntity target = run.targetId >= 0 && level.getEntity(run.targetId) instanceof LivingEntity l ? l : null;
+            if (target != null) {
+                bind(a, target, run, t, 1.0f);
+                if (target instanceof Player tp) victimAnims(tp, t);
+            }
             fx(level, a, target, run, t);
         }
     }
 
-    /** The small explosions of every blow, the wind and rocks of the giant swing. */
+    /** A player target's clips (mobs get theirs from the server). */
+    private static void victimAnims(Player tp, int t) {
+        if (t == SlamSystem.T_ROAR) AnimationSystem.playAction(tp, CombatAction.DD_V_AIR);
+        else if (t == SlamSystem.T_BURST || t == SlamSystem.T_FINAL) AnimationSystem.playAction(tp, CombatAction.BLAST_FLYING);
+        else if (t == SlamSystem.T_STAND) AnimationSystem.playAction(tp, CombatAction.STUN_DAZED);
+        else if (t == SlamSystem.T_PUNCH) AnimationSystem.playAction(tp, CombatAction.DD_V_FACE);
+    }
+
     private static void fx(ClientLevel level, LivingEntity a, LivingEntity target, Run run, int t) {
-        Vec3 dir = Vec3.directionFromRotation(0, a.yBodyRot);
-        Vec3 gut = a.position().add(dir.scale(0.85)).add(0, 0.95, 0);
-        if (t == SlamSystem.T_PUNCH) {
-            ExplosionFx.dashPunch(level, gut, dir);
-            EffectsManager.shake(gut, 0.6f, 6);
-        } else if (t == SlamSystem.T_KNEE1 || t == SlamSystem.T_KNEE2) {
-            ExplosionFx.small(level, gut.add(0, -0.15, 0), dir);
-            ExplosionFx.dashPunch(level, gut.add(0, -0.15, 0), dir);
-            EffectsManager.shake(gut, 0.5f, 5);
-        } else if (SlamSystem.isBarrage(t)) {
-            int i = (t - SlamSystem.T_BARRAGE0) / 2;
-            Vec3 right = new Vec3(-dir.z, 0, dir.x);
-            Vec3 p = gut.add(right.scale(i % 2 == 0 ? -0.18 : 0.18)).add(0, 0.05 * (i % 3), 0);
-            ExplosionFx.small(level, p, dir);
-        } else if (t == SlamSystem.T_UPPER) {
-            ExplosionFx.dashPunch(level, gut.add(0, 0.5, 0), new Vec3(dir.x * 0.3, 1, dir.z * 0.3).normalize());
-            ExplosionFx.small(level, gut.add(0, 0.6, 0), new Vec3(0, 1, 0));
-            EffectsManager.shake(gut, 0.8f, 8);
-        } else if (t == SlamSystem.T_CATCH) {
-            ExplosionFx.grabCatch(level, target.position().add(0, 0.6, 0));
+        Vec3 A = a.position();
+        Vec3 F = SlamSystem.fwd(run.yaw);
+        if (t < SlamSystem.T_ROAR) ExplosionFx.auraTick(level, A, t / (double) SlamSystem.T_ROAR, t);
+        else if (t == SlamSystem.T_ROAR) ExplosionFx.roar(level, A);
+        if (t == 28) ExplosionFx.rockSphere(level, run.a0.add(0, 1.0, 0), 2.0, run.a0.y, 6, SlamSystem.T_BURST - 28);
+        if (t >= 28 && t < SlamSystem.T_RISE) ExplosionFx.sphereSwirl(level, run.a0, 2.0, t);
+        if (target != null) {
+            Vec3 body = target.position().add(0, target.getBbHeight() * 0.5, 0);
+            if ((t > SlamSystem.T_ROAR && t <= 36) || (t > SlamSystem.T_BURST && t < 98 && t % 2 == 0) || (t > SlamSystem.T_FINAL && t < 230)) {
+                ExplosionFx.thrownTrail(level, body);
+            }
+            if (t == SlamSystem.T_CATCH) ExplosionFx.grabCatch(level, target.position().add(0, target.getBbHeight() * 0.85, 0));
+            if (t == SlamSystem.T_PUNCH) {
+                Vec3 face = target.position().add(0, target.getBbHeight() * 0.85, 0);
+                ExplosionFx.faceHit(level, face, face.subtract(A.add(0, 1.4, 0)).normalize());
+            }
         }
-        if (t > SlamSystem.T_CATCH && t <= SlamSystem.T_SPIN_END + 2) {
-            Vec3 body = target.position().add(0, 0.5, 0);
-            Vec3 prev = run.lastBody == null ? body : run.lastBody;
-            ExplosionFx.spinTick(level, a.position().add(0, 1.2, 0), body, prev, 0.3, t);
-            if (t % 3 == 0) ExplosionFx.rockRing(level, a.position(), 2.2 + 0.4 * level.random.nextDouble(), 3, 0.12f, 0.22f, 0);
-            run.lastBody = body;
+        if (t == SlamSystem.T_BURST) ExplosionFx.descentBurst(level, A.add(F.scale(0.9)).add(0, 1.4, 0), F);
+        if (t >= SlamSystem.T_RUSH && t < SlamSystem.T_ARRIVE) {
+            Vec3 v = run.last == null ? Vec3.ZERO : A.subtract(run.last);
+            ExplosionFx.pursuitTrail(level, A, v);
         }
+        if (t > SlamSystem.T_ARRIVE && t < SlamSystem.T_PUNCH) {
+            Vec3 fist = ClientFxJoints.joint(a, "Tool_R");
+            if (fist != null) ExplosionFx.charge(level, fist, t - SlamSystem.T_ARRIVE);
+        }
+        if (t == SlamSystem.T_FINAL) {
+            Vec3 fist = ClientFxJoints.joint(a, "Tool_R");
+            Vec3 dir = target != null ? new Vec3(target.getX() - A.x, 0, target.getZ() - A.z) : F;
+            dir = dir.lengthSqr() < 1e-4 ? F : dir.normalize();
+            ExplosionFx.mega(level, fist != null ? fist : A.add(dir.scale(0.8)).add(0, 1.4, 0), dir, A);
+        }
+        run.last = A;
     }
 
-    /** Before the entities are drawn: every held target at its place in front of its holder for this frame. */
-    @SubscribeEvent
-    public static void onRenderStage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY || RUNS.isEmpty()) return;
-        ClientLevel level = Minecraft.getInstance().level;
-        if (level == null) return;
-        float partial = event.getPartialTick();
-        for (Map.Entry<Integer, Run> e : RUNS.entrySet()) {
-            Run run = e.getValue();
-            if (!(level.getEntity(e.getKey()) instanceof LivingEntity a) || !(level.getEntity(run.targetId) instanceof LivingEntity t)) continue;
-            float tt = Math.min(SlamSystem.T_SLAM, (ticks - run.start) + partial);
-            bind(a, t, tt, partial);
+    /** The target where the script carries it: in the sky and in the hand (26-66), dazed in place (104-206). */
+    private static void bind(LivingEntity a, LivingEntity target, Run run, float tt, float partial) {
+        Vec3 ap = new Vec3(Mth.lerp(partial, a.xo, a.getX()), Mth.lerp(partial, a.yo, a.getY()), Mth.lerp(partial, a.zo, a.getZ()));
+        Vec3 p;
+        float yaw;
+        if (tt >= SlamSystem.T_ROAR && tt < SlamSystem.T_BURST) {
+            p = SlamSystem.airPos(tt, run.a0, run.t0, run.yaw, ap);
+            yaw = run.yaw + 180f;
+        } else if (tt >= SlamSystem.T_STAND && tt < SlamSystem.T_FINAL && run.hold != null) {
+            p = run.hold;
+            yaw = (float) (Mth.atan2(-(ap.x - p.x), ap.z - p.z) * Mth.RAD_TO_DEG);
+        } else {
+            return;
         }
-    }
-
-    private static void bind(LivingEntity a, LivingEntity target, float tt, float partial) {
-        Vec3 base = new Vec3(Mth.lerp(partial, a.xo, a.getX()), Mth.lerp(partial, a.yo, a.getY()), Mth.lerp(partial, a.zo, a.getZ()));
-        float bodyYaw = Mth.rotLerp(partial, a.yBodyRotO, a.yBodyRot);
-        Vec3 p = SlamSystem.originAt(base, bodyYaw, tt);
         target.setPos(p.x, p.y, p.z);
         target.xo = p.x;
         target.yo = p.y;
@@ -181,53 +202,70 @@ public final class ClientSlam {
         target.zOld = p.z;
         target.setDeltaMovement(Vec3.ZERO);
         target.fallDistance = 0;
-        LivingEntityPatch<?> ap = EpicFightCapabilities.getEntityPatch(a, LivingEntityPatch.class);
-        LivingEntityPatch<?> tp = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
-        float off = YAW_OFFSET.getOrDefault(target.getId(), 0f);
-        setYaw(target, tp, bodyYaw + off);
-        Float aAng = modelAngle(ap, partial), tAng = modelAngle(tp, partial);
-        if (aAng != null && tAng != null) {
-            float err = Mth.wrapDegrees(aAng - tAng);
-            if (Math.abs(err) > 0.2f) {
-                off = Mth.wrapDegrees(off + err);
-                YAW_OFFSET.put(target.getId(), off);
-                setYaw(target, tp, bodyYaw + off);
-            }
+        face(target, yaw);
+    }
+
+    /** Before the entities are drawn: the carried targets at their place for this frame. */
+    @SubscribeEvent
+    public static void onRenderStage(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY || RUNS.isEmpty()) return;
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) return;
+        float partial = event.getPartialTick();
+        for (Map.Entry<Integer, Run> e : RUNS.entrySet()) {
+            Run run = e.getValue();
+            if (!(level.getEntity(e.getKey()) instanceof LivingEntity a) || run.targetId < 0
+                    || !(level.getEntity(run.targetId) instanceof LivingEntity t)) continue;
+            bind(a, t, run, (ticks - run.start) + partial, partial);
         }
     }
 
-    private static void setYaw(LivingEntity target, LivingEntityPatch<?> tp, float yaw) {
-        target.setYRot(yaw);
-        target.yRotO = yaw;
-        target.yBodyRot = yaw;
-        target.yBodyRotO = yaw;
-        target.yHeadRot = yaw;
-        target.yHeadRotO = yaw;
-        if (tp != null) {
-            try {
-                tp.setYRot(yaw);
-                tp.setYRotO(yaw);
-            } catch (Throwable ignored) {
+    /**
+     * The local player's own movement on the clock: rooted, up onto the sphere (44-52) and standing there until the
+     * blast, falling back, the sprint at the dazed target (108-122), always facing where the move wants.
+     */
+    public static void ownMovement(LocalPlayer p) {
+        Run run = RUNS.get(p.getId());
+        if (run == null) return;
+        int t = (int) (ticks - run.start);
+        Vec3 v = p.getDeltaMovement();
+        p.setSprinting(false);
+        p.fallDistance = 0;
+        Minecraft mc = Minecraft.getInstance();
+        LivingEntity target = run.targetId >= 0 && mc.level.getEntity(run.targetId) instanceof LivingEntity l ? l : null;
+        if (t < SlamSystem.T_BURST) face(p, run.yaw);
+        if (t >= SlamSystem.T_RISE && t < SlamSystem.T_BURST) {
+            double goal = run.a0.y + SlamSystem.TOP;
+            double dy = goal - p.getY();
+            double vy = t < SlamSystem.T_TOP ? Mth.clamp(dy * 0.45 + 0.08, -0.2, 0.9) : Mth.clamp(dy * 0.6, -0.3, 0.3);
+            Vec3 h = new Vec3(run.a0.x - p.getX(), 0, run.a0.z - p.getZ()).scale(0.5);
+            p.setDeltaMovement(h.x, vy, h.z);
+            return;
+        }
+        if (t >= SlamSystem.T_RUSH && t < SlamSystem.T_ARRIVE && target != null) {
+            Vec3 tp = run.hold != null ? run.hold : target.position();
+            Vec3 d = new Vec3(tp.x - p.getX(), 0, tp.z - p.getZ());
+            double dist = d.length();
+            if (dist > 1e-3) {
+                Vec3 dir = d.scale(1 / dist);
+                face(p, (float) (Mth.atan2(-dir.x, dir.z) * Mth.RAD_TO_DEG));
+                double remaining = Math.max(0, dist - 1.25);
+                int left = Math.max(1, SlamSystem.T_ARRIVE - t);
+                double sp = Math.min(1.8, remaining / left * 1.15);
+                p.setDeltaMovement(dir.x * sp, Math.min(v.y, 0.0), dir.z * sp);
             }
+            return;
         }
-    }
-
-    private static Float modelAngle(LivingEntityPatch<?> patch, float partial) {
-        if (patch == null) return null;
-        try {
-            OpenMatrix4f mm = patch.getModelMatrix(partial);
-            Vec3 o = OpenMatrix4f.transform(mm, Vec3.ZERO);
-            Vec3 f = OpenMatrix4f.transform(mm, new Vec3(0, 0, 1)).subtract(o);
-            if (f.x * f.x + f.z * f.z < 1e-6) return null;
-            return (float) (Mth.atan2(f.z, f.x) * Mth.RAD_TO_DEG);
-        } catch (Throwable t) {
-            return null;
+        if (t >= SlamSystem.T_ARRIVE && target != null) {
+            Vec3 d = new Vec3(target.getX() - p.getX(), 0, target.getZ() - p.getZ());
+            if (d.lengthSqr() > 1e-4 && t < SlamSystem.T_FINAL) face(p, (float) (Mth.atan2(-d.x, d.z) * Mth.RAD_TO_DEG));
         }
+        p.setDeltaMovement(0, Math.min(v.y, 0.0), 0);
     }
 
     public static void clear() {
         RUNS.clear();
-        YAW_OFFSET.clear();
         ownStep = SlamSystem.NONE;
+        CinematicCamera.stop();
     }
 }
