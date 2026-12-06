@@ -79,7 +79,7 @@ public final class CombatConfig {
     public int fireDashMaxTicks = 16;
     public float fireDashReach = 1.8f;
     public float fireStrikeDamage = 5.0f;
-    public float fireStrikeKnockback = 0.9f;
+    public float fireStrikeKnockback = 0.45f;
     /** Ticks the struck target stays on the ground (Epic Fight knockdown, then it gets up). */
     public int fireKnockdownGroundTicks = 50;
     /** Final explosion: radius (blocks), damage, push, stun when not knocked down. */
