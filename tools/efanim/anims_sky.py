@@ -76,14 +76,24 @@ def sky_pursuit():
 
 
 def _spin_pose(k):
-    """Spinning on itself in the air: leaning back against the pull of the body it swings, right arm out in front
-    holding the foot (elbow almost straight), left arm out to the side for balance, legs spread and bent.
-    k (0..1) = how fast: the lean and the left arm grow with the speed."""
-    return G(Root=J(pitch=6 + 10 * k, roll=-3 * k), Torso=J(pitch=4 + 4 * k, yaw=-4), Chest=J(pitch=4 + 4 * k, yaw=-6),
-             Head=J(pitch=20, yaw=-4),
+    """Spinning on itself in the air like a hammer thrower: the whole body leans obliquely back and a little to the
+    side, against the pull of the body it swings (the lean grows with the speed), right arm out in front holding
+    the foot (elbow almost straight), left arm out to the side for balance, legs spread and bent. The head stays
+    straight, in line with the body (no looking around). k (0..1) = how fast."""
+    return G(Root=J(pitch=SPIN_LEAN(k), roll=SPIN_ROLL(k)), Torso=J(pitch=3 + 3 * k), Chest=J(pitch=3 + 3 * k),
+             Head=J(pitch=0, yaw=0, roll=0),
              Shoulder_R=J(pitch=8, yaw=14), Arm_R=J(pitch=62 + 6 * k, yaw=-14, roll=-6), Hand_R=J(flex=12),
              Arm_L=J(pitch=24 + 10 * k, yaw=10, roll=62 + 12 * k), Hand_L=J(flex=24),
-             Thigh_R=J(pitch=24, yaw=6, roll=-14 - 4 * k), Leg_R=J(flex=40), Thigh_L=J(pitch=-6, yaw=-6, roll=16 + 4 * k), Leg_L=J(flex=50))
+             Thigh_R=J(pitch=30 + 6 * k, yaw=6, roll=-14 - 4 * k), Leg_R=J(flex=44), Thigh_L=J(pitch=4 + 6 * k, yaw=-6, roll=16 + 4 * k), Leg_L=J(flex=54))
+
+
+def SPIN_LEAN(k):
+    """Root pitch while spinning: leaning back obliquely, 18 deg at the start, 36 at full speed."""
+    return 18 + 18 * k
+
+
+def SPIN_ROLL(k):
+    return -5 - 5 * k
 
 
 def sky_grab_spin():
@@ -95,7 +105,7 @@ def sky_grab_spin():
               Arm_L=J(pitch=-40, roll=30), Hand_L=J(flex=30),
               Thigh_R=J(pitch=10, roll=-8), Leg_R=J(flex=30), Thigh_L=J(pitch=-10, roll=8), Leg_L=J(flex=40))
     grip = reach.merged(Pose(Arm_R=J(pitch=112, yaw=-14, roll=-8), Hand_R=J(flex=8)))
-    tug = _spin_pose(0).merged(Pose(Root=J(pitch=14), Arm_R=J(pitch=70, yaw=-14, roll=-6), Hand_R=J(flex=22)))
+    tug = _spin_pose(0).merged(Pose(Arm_R=J(pitch=70, yaw=-14, roll=-6), Hand_R=J(flex=22)))
     keys = [(0.00, G(Root=J(pitch=-20), Arm_R=J(pitch=145, yaw=-12, roll=-8), Hand_R=J(flex=6), Arm_L=J(pitch=-50, roll=26),
                      Thigh_R=J(pitch=-10), Leg_R=J(flex=28), Thigh_L=J(pitch=4), Leg_L=J(flex=40)), None),
             (0.12, reach, None), (0.18, grip, "snap"), (CATCH, tug, None)]
@@ -103,7 +113,7 @@ def sky_grab_spin():
     for i in range(1, n + 1):
         t = i / 20.0
         k = min(1.0, t / 2.2)
-        p = _spin_pose(k).merged(Pose(Root=J(yaw=spin_angle(t), pitch=6 + 10 * k, roll=-3 * k)))
+        p = _spin_pose(k).merged(Pose(Root=J(yaw=spin_angle(t), pitch=SPIN_LEAN(k), roll=SPIN_ROLL(k))))
         keys.append((CATCH + t, p, None))
     return Clip("sky_grab_spin", CATCH + SPIN, keys, delays={}, grounded=False)
 
@@ -112,8 +122,8 @@ def sky_throw():
     """The spin brakes hard with the held body on the right (Root yaw -60, = where the spin ended), the arm is
     drawn back across, then the whole body whips round to the front and the arm flings out forward and up:
     the foot is let go at 0.20 s (tick 4); follow-through, then the body falls, arms up."""
-    brake = _spin_pose(1).merged(Pose(Root=J(yaw=-60, pitch=10, roll=-2), Arm_R=J(pitch=50, yaw=-30, roll=-10), Hand_R=J(flex=30)))
-    wind = _spin_pose(1).merged(Pose(Root=J(yaw=-40, pitch=8, roll=-4), Torso=J(yaw=-10), Chest=J(yaw=-14),
+    brake = _spin_pose(1).merged(Pose(Root=J(yaw=-60, pitch=SPIN_LEAN(1), roll=SPIN_ROLL(1)), Arm_R=J(pitch=50, yaw=-30, roll=-10), Hand_R=J(flex=30)))
+    wind = _spin_pose(1).merged(Pose(Root=J(yaw=-40, pitch=20, roll=-6), Torso=J(yaw=-10), Chest=J(yaw=-14),
                                      Arm_R=J(pitch=40, yaw=-40, roll=-14), Hand_R=J(flex=34)))
     fling = G(Root=J(yaw=14, pitch=-10, roll=2), Torso=J(pitch=-4, yaw=8), Chest=J(pitch=-4, yaw=12), Head=J(pitch=-6),
               Shoulder_R=J(pitch=18, yaw=26), Arm_R=J(pitch=118, yaw=-40, roll=-4), Hand_R=J(flex=0),

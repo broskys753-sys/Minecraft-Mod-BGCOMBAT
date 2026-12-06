@@ -156,6 +156,7 @@ public final class ClientSkyGrab {
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
+        restoreHeads(); // safety: never let a borrowed look angle reach the game logic
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         if (level == null) {
@@ -205,18 +206,50 @@ public final class ClientSkyGrab {
         });
     }
 
-    /** Before the entities are drawn: every held target exactly on its holder's hand for this frame. */
+    /** Spinning players whose head look was neutralised for this frame: entity -> {xRot, xRotO, yHeadRot, yHeadRotO}. */
+    private static final Map<LivingEntity, float[]> HEADS = new HashMap<>();
+
+    /**
+     * Before the entities are drawn: every held target exactly on its holder's hand for this frame, and the
+     * holder's head straight, in line with the spinning body (Epic Fight turns the head toward where the player
+     * looks: during the spin that would twist it round). The camera is already placed for this frame, so the
+     * look angles are only borrowed while the entities are drawn, then put back.
+     */
     @SubscribeEvent
     public static void onRenderStage(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY || LINKS.isEmpty()) return;
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
+            restoreHeads();
+            return;
+        }
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY) return;
+        restoreHeads();
+        if (LINKS.isEmpty()) return;
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return;
         float partial = event.getPartialTick();
         for (Map.Entry<Integer, Link> e : LINKS.entrySet()) {
             if (level.getEntity(e.getKey()) instanceof LivingEntity a && level.getEntity(e.getValue().targetId) instanceof LivingEntity t) {
                 bind(a, t, partial);
+                HEADS.put(a, new float[]{a.getXRot(), a.xRotO, a.yHeadRot, a.yHeadRotO});
+                a.setXRot(0f);
+                a.xRotO = 0f;
+                a.yHeadRot = a.yBodyRot;
+                a.yHeadRotO = a.yBodyRotO;
             }
         }
+    }
+
+    private static void restoreHeads() {
+        if (HEADS.isEmpty()) return;
+        for (Map.Entry<LivingEntity, float[]> e : HEADS.entrySet()) {
+            LivingEntity a = e.getKey();
+            float[] v = e.getValue();
+            a.setXRot(v[0]);
+            a.xRotO = v[1];
+            a.yHeadRot = v[2];
+            a.yHeadRotO = v[3];
+        }
+        HEADS.clear();
     }
 
     /** Puts the target's origin (= its grabbed ankle) on the attacker's right hand; returns the hand. */
