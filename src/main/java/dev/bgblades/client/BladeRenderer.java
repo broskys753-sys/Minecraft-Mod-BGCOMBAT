@@ -43,9 +43,9 @@ public final class BladeRenderer {
     private static final ResourceLocation BLADE = new ResourceLocation(BGBlades.MOD_ID, "textures/entity/blade.png");
     private static final ResourceLocation HORN = new ResourceLocation(BGBlades.MOD_ID, "textures/entity/horn.png");
     /** Blade length (blocks), from the elbow. */
-    private static final double LENGTH = 1.06;
+    private static final double LENGTH = 0.72;
     /** Half the blade's width: half the forearm (2 px) + 2 px each side = 4 px. */
-    private static final double HALF_WIDTH = 4.0 / 16.0 * 0.9375;
+    private static final double HALF_WIDTH = 3.0 / 16.0 * 0.9375;
     private static final double THICK = 0.022;
 
     /** Head frame of Epic Fight's biped, found once: which local axis is up, which is forward (index 0..2, sign). */
