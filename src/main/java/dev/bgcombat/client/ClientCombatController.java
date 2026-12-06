@@ -42,9 +42,10 @@ public final class ClientCombatController {
     private long blockAllowedAt;
     private long abilityReadyAt;
     private long ability2ReadyAt;
-    /** Fire dash (Fire Explosion Combo): ticks rushed, strike requested. */
-    private int fireDashTicks;
-    private boolean strikeRequested;
+    /** Explosive Pursuit & Grab: ticks into the own step, grab requested, the spin's advance direction. */
+    private int pgTicks;
+    private boolean grabRequested;
+    private Vec3 pgAdvance = Vec3.ZERO;
     private int hoverTicks;
     private float guard = -1;
 
@@ -166,7 +167,7 @@ public final class ClientCombatController {
         if (!isBlockingVisual() && guard < cfg.guardMax) guard = Math.min(cfg.guardMax, guard + cfg.guardRegenPerSecond / 20f);
 
         applyMovement(player, cfg);
-        fireMovement(mc, player, cfg);
+        pgMovement(mc, player, cfg);
 
         if (!active) {
             sendBlock(false);
@@ -202,7 +203,7 @@ public final class ClientCombatController {
             if (!inGui) tryExplosivePunch(player, cfg);
         }
         while (KeybindManager.ABILITY_2.consumeClick()) {
-            if (!inGui) tryFireCombo(player, cfg);
+            if (!inGui) tryPursuitGrab(player, cfg);
         }
 
         // M1: press is buffered (InteractionKeyMappingTriggered), holding the key keeps the combo going
@@ -333,88 +334,116 @@ public final class ClientCombatController {
         EffectsManager.onAction(player, action);
     }
 
-    // ================================================================== ability 2: Fire Explosion Combo
-    /** X: starts the combo (the server runs the steps; this client predicts the first one). */
-    private void tryFireCombo(LocalPlayer player, CombatConfig cfg) {
-        if (ClientFireCombo.ownStep != dev.bgcombat.combat.FireComboSystem.NONE) return;
+    // ================================================================== ability 2: Explosive Pursuit & Grab
+    /** X: the first activation, or the second one while the blasted target hangs in the air. */
+    private void tryPursuitGrab(LocalPlayer player, CombatConfig cfg) {
+        if (ClientPursuitGrab.windowOpen()) {
+            // second press: the server answers with the PURSUIT step (or a reject)
+            seq++;
+            NetworkManager.sendToServer(new NetworkManager.AbilityMsg(seq, 3));
+            return;
+        }
+        if (ClientPursuitGrab.ownStep != dev.bgcombat.combat.PursuitGrabSystem.NONE) return;
         if (clientTicks < ability2ReadyAt || !PlayerStateManager.canStartDash(type, stateTicks, attack)) return;
-        CombatAction action = CombatAction.FIRE_CHARGE;
+        CombatAction action = CombatAction.PG_POSE;
         AttackDefinition def = AttackDefinition.of(action);
         setType(CombatStateType.ATTACKING, def.totalTicks());
         attack = def;
         nextComboIndex = 0;
-        ability2ReadyAt = clientTicks + cfg.fireComboCooldownTicks;
+        ability2ReadyAt = clientTicks + cfg.pgCooldownTicks;
         seq++;
         predictedSeq = seq;
         predictedAction = action;
-        ClientFireCombo.setOwnStep(dev.bgcombat.combat.FireComboSystem.CHARGE, -1);
+        ClientPursuitGrab.setOwnStep(dev.bgcombat.combat.PursuitGrabSystem.POSE);
+        pgTicks = 0;
         NetworkManager.sendToServer(new NetworkManager.AbilityMsg(seq, 3));
         AnimationSystem.playAction(player, action);
     }
 
-    /** Server: the combo moved to a step (-1: over). */
-    public void onFireStep(int step) {
+    /** Server: the sequence moved to a step (-1: over). */
+    public void onPgStep(int step) {
         Minecraft mc = Minecraft.getInstance();
-        if (step == dev.bgcombat.combat.FireComboSystem.NONE || step < 0) {
-            if (type == CombatStateType.ATTACKING && attack != null && attack.action().isFireCombo()) {
+        pgTicks = 0;
+        if (step < 0) {
+            if (type == CombatStateType.ATTACKING && attack != null && attack.action().isPursuitGrab()) {
                 setType(CombatStateType.IDLE, -1);
                 if (mc.player != null) AnimationSystem.stopAction(mc.player);
             }
             return;
         }
         CombatAction action = switch (step) {
-            case dev.bgcombat.combat.FireComboSystem.CHARGE -> CombatAction.FIRE_CHARGE;
-            case dev.bgcombat.combat.FireComboSystem.BURST -> CombatAction.FIRE_BURST;
-            case dev.bgcombat.combat.FireComboSystem.DASH -> CombatAction.FIRE_DASH;
-            case dev.bgcombat.combat.FireComboSystem.STRIKE -> CombatAction.FIRE_STRIKE;
-            case dev.bgcombat.combat.FireComboSystem.FINAL_CHARGE -> CombatAction.FIRE_FINAL_CHARGE;
-            default -> CombatAction.FIRE_FINAL_RELEASE;
+            case dev.bgcombat.combat.PursuitGrabSystem.POSE -> CombatAction.PG_POSE;
+            case dev.bgcombat.combat.PursuitGrabSystem.PROPEL -> CombatAction.PG_PROPEL;
+            case dev.bgcombat.combat.PursuitGrabSystem.BLAST -> CombatAction.PG_BLAST;
+            case dev.bgcombat.combat.PursuitGrabSystem.PURSUIT -> CombatAction.PG_PURSUIT;
+            case dev.bgcombat.combat.PursuitGrabSystem.HOLD -> CombatAction.PG_GRAB_SPIN;
+            case dev.bgcombat.combat.PursuitGrabSystem.THROW -> CombatAction.PG_THROW;
+            default -> null;
         };
+        if (action == null) return;
         AttackDefinition def = AttackDefinition.of(action);
         setType(CombatStateType.ATTACKING, def.totalTicks());
         attack = def;
         predictedAction = action;
-        if (step == dev.bgcombat.combat.FireComboSystem.DASH) {
-            fireDashTicks = 0;
-            strikeRequested = false;
+        if (step == dev.bgcombat.combat.PursuitGrabSystem.PURSUIT) grabRequested = false;
+        if (step == dev.bgcombat.combat.PursuitGrabSystem.HOLD && mc.player != null) {
+            pgAdvance = Vec3.directionFromRotation(0, mc.player.getYRot());
         }
     }
 
-    /** Rooted while charging and exploding; the fire dash steers to the target and asks for the strike on contact. */
-    private void fireMovement(Minecraft mc, LocalPlayer player, CombatConfig cfg) {
-        int step = ClientFireCombo.ownStep;
-        if (step == dev.bgcombat.combat.FireComboSystem.NONE) return;
+    /** Movement of each step: rooted in the poses, the rush steered by the camera, the homing pursuit, the
+     *  advance while spinning. */
+    private void pgMovement(Minecraft mc, LocalPlayer player, CombatConfig cfg) {
+        int step = ClientPursuitGrab.ownStep;
+        if (step == dev.bgcombat.combat.PursuitGrabSystem.NONE || step == dev.bgcombat.combat.PursuitGrabSystem.WINDOW) return;
+        pgTicks++;
         Vec3 v = player.getDeltaMovement();
-        if (step != dev.bgcombat.combat.FireComboSystem.DASH) {
-            player.setDeltaMovement(0, Math.min(v.y, 0.0), 0);
-            return;
+        switch (step) {
+            case dev.bgcombat.combat.PursuitGrabSystem.PROPEL -> {
+                if (pgTicks <= cfg.pgPropelTicks) {
+                    // the explosion behind: ~8 blocks, the camera steers
+                    double sp = cfg.pgPropelDistance / Math.max(1, cfg.pgPropelTicks);
+                    if (pgTicks > cfg.pgPropelTicks - 2) sp *= 0.45;
+                    Vec3 dir = Vec3.directionFromRotation(0, player.getYRot());
+                    player.setDeltaMovement(dir.x * sp, Math.min(v.y, 0.0), dir.z * sp);
+                }
+            }
+            case dev.bgcombat.combat.PursuitGrabSystem.PURSUIT -> {
+                net.minecraft.world.entity.Entity target = mc.level.getEntity(ClientPursuitGrab.ownTarget);
+                if (target == null || pgTicks > cfg.pgPursuitMaxTicks + 8) return;
+                double dx = target.getX() - player.getX(), dz = target.getZ() - player.getZ();
+                if (dx * dx + dz * dz > 0.04) {
+                    float yaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90f;
+                    player.setYRot(Mth.approachDegrees(player.getYRot(), yaw, 30f));
+                    player.setYBodyRot(player.getYRot());
+                }
+                Vec3 fwd = Vec3.directionFromRotation(0, player.getYRot());
+                Vec3 hand = player.position().add(0, 0.9, 0).add(fwd.scale(0.6));
+                Vec3 to = target.position().subtract(hand); // its CURRENT position
+                double d = to.length();
+                if (grabRequested) {
+                    player.setDeltaMovement(0, Math.min(v.y, 0.0), 0);
+                } else if (d <= cfg.pgGrabReach) {
+                    grabRequested = true;
+                    NetworkManager.sendToServer(new NetworkManager.AbilityMsg(seq, 5));
+                    player.setDeltaMovement(0, Math.min(v.y, 0.0), 0);
+                } else if (pgTicks > 2) {
+                    Vec3 vel = to.scale(Math.min(cfg.pgPursuitSpeed, d) / d);
+                    player.setDeltaMovement(vel.x, Math.max(vel.y, Math.min(v.y, 0.0)), vel.z);
+                }
+                player.fallDistance = 0;
+            }
+            case dev.bgcombat.combat.PursuitGrabSystem.HOLD -> {
+                // spinning on itself while advancing
+                player.setDeltaMovement(pgAdvance.x * cfg.pgSpinAdvance, v.y, pgAdvance.z * cfg.pgSpinAdvance);
+            }
+            default -> player.setDeltaMovement(0, Math.min(v.y, 0.0), 0); // POSE, BLAST, THROW: rooted
         }
-        net.minecraft.world.entity.Entity target = mc.level.getEntity(ClientFireCombo.ownTarget);
-        fireDashTicks++;
-        if (target == null || fireDashTicks > cfg.fireDashMaxTicks + 8) return;
-        double dx = target.getX() - player.getX(), dz = target.getZ() - player.getZ();
-        double d = Math.sqrt(dx * dx + dz * dz);
-        if (d > 0.05) {
-            float yaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90f;
-            player.setYRot(Mth.approachDegrees(player.getYRot(), yaw, 30f));
-            player.setYBodyRot(player.getYRot());
-        }
-        if (strikeRequested) {
-            player.setDeltaMovement(0, Math.min(v.y, 0.0), 0);
-        } else if (d <= cfg.fireDashReach) {
-            strikeRequested = true;
-            NetworkManager.sendToServer(new NetworkManager.AbilityMsg(seq, 6));
-            player.setDeltaMovement(0, Math.min(v.y, 0.0), 0);
-        } else if (fireDashTicks > 2) {
-            double sp = Math.min(cfg.fireDashSpeed, d - cfg.fireDashReach * 0.7);
-            player.setDeltaMovement(dx / d * sp, Math.min(v.y, 0.0), dz / d * sp);
-        }
-        player.fallDistance = 0;
     }
 
     public float ability2CooldownFraction() {
         long remaining = ability2ReadyAt - clientTicks;
-        int total = Math.max(1, CombatConfig.get().fireComboCooldownTicks);
+        int total = Math.max(1, CombatConfig.get().pgCooldownTicks);
         return remaining <= 0 ? 0f : Math.min(1f, remaining / (float) total);
     }
 
@@ -513,9 +542,9 @@ public final class ClientCombatController {
     public void onReject(Minecraft mc, int rejectedSeq) {
         if (rejectedSeq != predictedSeq || mc.player == null) return;
         if (predictedAction == CombatAction.ABILITY_EXPLOSIVE_PUNCH) abilityReadyAt = clientTicks; // not used after all
-        if (predictedAction == CombatAction.FIRE_CHARGE) {
+        if (predictedAction == CombatAction.PG_POSE) {
             ability2ReadyAt = clientTicks;
-            ClientFireCombo.setOwnStep(dev.bgcombat.combat.FireComboSystem.NONE, -1);
+            ClientPursuitGrab.setOwnStep(dev.bgcombat.combat.PursuitGrabSystem.NONE);
         }
         if (type == CombatStateType.ATTACKING || type == CombatStateType.DASHING) {
             if (type == CombatStateType.DASHING) {

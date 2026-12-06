@@ -66,13 +66,17 @@ public final class CombatState {
     public java.util.UUID launchedBy;
     /** Game time from which the Explosive Punch is ready again. */
     public long abilityReadyAt;
-    /** Ability 2 (Fire Explosion Combo): cooldown, current step (FireComboSystem.*), main target (entity id), step start. */
+    /** Ability 2 (Explosive Pursuit & Grab): cooldown, step (PursuitGrabSystem.*), the target (entity id), step start. */
     public long ability2ReadyAt;
-    public int fireStep;
-    public int fireTarget = -1;
-    public long fireStepStart;
-    /** Entities already hit by each damaging step of the current combo (no repeated damage). */
-    public final IntSet fireHit = new IntOpenHashSet();
+    public int pgStep;
+    public int pgTarget = -1;
+    public long pgStepStart;
+    /** Horizontal direction of the spin's advance (set at the grab). */
+    public double pgAdvX, pgAdvZ;
+    /** Hanging stunned in the air (blasted, waiting for the second press) until this game time; height above ground. */
+    public long suspendUntil;
+    /** Held by somebody's grab (entity id of the holder), -1 = free. */
+    public int heldBy = -1;
     /** No fall damage until the next landing. */
     public boolean noFallUntilLanding;
     /** Alternates the hit reaction animation. */

@@ -393,38 +393,46 @@ public final class AutoTest {
             });
         }
         t += 110;
-        // ---- ability 2: Fire Explosion Combo - charge, burst + pillar, fire dash + strike, final charge, final explosion
-        final Vec3 fire = arena.add(14, 0, 0);
+        // ---- ability 2: Explosive Pursuit & Grab - pose, explosion behind (8 blocks), big explosion (the husk hangs
+        // in the air), X again: pursuit, grab by the foot, 3 s spin advancing, throw toward the look into a wall
+        final Vec3 pg = arena.add(14, 0, -6);
         at(t, () -> {
             mc.player.connection.sendCommand("clear @s");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air",
-                    Mth.floor(fire.x) - 6, Mth.floor(fire.y), Mth.floor(fire.z) - 4, Mth.floor(fire.x) + 6, Mth.floor(fire.y) + 24, Mth.floor(fire.z) + 14));
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @e[type=minecraft:husk] %.3f %.3f %.3f 180 0", fire.x, fire.y, fire.z + 5.0));
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
-                    "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,Tags:[\"fire2\"],Rotation:[180f,0f],Attributes:[{Name:\"generic.movement_speed\",Base:0.0d},{Name:\"generic.max_health\",Base:200.0d}],Health:200f}",
-                    fire.x + 2.5, fire.y, fire.z + 8.0));
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 12", fire.x, fire.y, fire.z));
+                    Mth.floor(pg.x) - 6, Mth.floor(pg.y), Mth.floor(pg.z) - 3, Mth.floor(pg.x) + 6, Mth.floor(pg.y) + 12, Mth.floor(pg.z) + 34));
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:stone",
+                    Mth.floor(pg.x) - 3, Mth.floor(pg.y), Mth.floor(pg.z) + 33, Mth.floor(pg.x) + 3, Mth.floor(pg.y) + 6, Mth.floor(pg.z) + 33));
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @e[type=minecraft:husk] %.3f %.3f %.3f 180 0", pg.x, pg.y, pg.z + 11.0));
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 10", pg.x, pg.y, pg.z));
         });
         at(t + 8, () -> {
-            logHusk(mc, "fire press");
+            logHusk(mc, "pg press");
             KeyMapping.click(KeybindManager.ABILITY_2.getKey());
         });
-        for (int k = 4; k <= 110; k += 6) {
+        at(t + 8 + 44, () -> {
+            logHusk(mc, "pg second press");
+            KeyMapping.click(KeybindManager.ABILITY_2.getKey());
+        });
+        for (int k = 4; k <= 150; k += 4) {
             final int kk = k;
             at(t + 8 + k, () -> {
-                logHusk(mc, "fire t" + kk);
-                logLocal(mc, "fire t" + kk + " step=" + dev.bgcombat.client.ClientFireCombo.ownStep);
+                logHusk(mc, "pg t" + kk);
+                logLocal(mc, "pg t" + kk + " step=" + dev.bgcombat.client.ClientPursuitGrab.ownStep);
             });
         }
-        for (int k : new int[]{4, 10, 14, 20, 22, 26, 30, 34, 38, 42, 46, 52, 58, 64, 70, 74, 76, 78, 82, 88, 100}) {
+        for (int k : new int[]{6, 12, 16, 20, 24, 28, 31, 34, 40, 46, 48, 52, 56, 60, 70, 85, 100, 115, 122, 125, 128, 132, 140}) {
             final int kk = k;
-            at(t + 8 + k, () -> shot(mc, "fire_t" + kk));
+            at(t + 8 + k, () -> shot(mc, "pg_t" + kk));
         }
-        at(t + 8 + 120, () -> {
-            logHusk(mc, "fire end");
-            mc.player.connection.sendCommand("kill @e[type=minecraft:husk,tag=fire2]");
+        at(t + 8 + 165, () -> {
+            int left = 0;
+            for (int dx = -3; dx <= 3; dx++) for (int dy = 0; dy <= 6; dy++) {
+                if (!mc.level.getBlockState(net.minecraft.core.BlockPos.containing(pg.x + dx, pg.y + dy, pg.z + 33)).isAir()) left++;
+            }
+            BGCombat.LOGGER.info("[autotest] pg wall: {} of 49 blocks left", left);
+            logHusk(mc, "pg end");
         });
-        t += 140;
+        t += 185;
         at(t, () -> {
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);

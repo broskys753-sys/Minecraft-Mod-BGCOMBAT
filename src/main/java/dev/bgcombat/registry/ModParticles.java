@@ -27,7 +27,7 @@ public final class ModParticles {
 
     public static final RegistryObject<SimpleParticleType> WIND_RING = REGISTER.register("wind_ring", () -> new SimpleParticleType(true));
 
-    /** White-blue energy of the Fire Combo's final explosion. */
+    /** White-blue energy (the big explosion of Pursuit & Grab). */
     public static final RegistryObject<SimpleParticleType> ENERGY_FLASH = REGISTER.register("energy_flash", () -> new SimpleParticleType(true));
     public static final RegistryObject<SimpleParticleType> ENERGY_SPARK = REGISTER.register("energy_spark", () -> new SimpleParticleType(true));
 

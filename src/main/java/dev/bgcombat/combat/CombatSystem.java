@@ -95,11 +95,11 @@ public final class CombatSystem {
         if (s != null) tickEntity(entity, s);
     }
 
-    /** No fall damage while flagged (fire pillar lift, knockdowns of the Fire Combo). */
+    /** No fall damage while flagged (Pursuit & Grab: blasted, held, thrown). */
     @SubscribeEvent
     public void onFall(net.minecraftforge.event.entity.living.LivingFallEvent event) {
         CombatState s = CombatStates.getOrNull(event.getEntity());
-        if (s != null && s.noFallUntilLanding) event.setCanceled(true);
+        if (s != null && (s.noFallUntilLanding || s.heldBy >= 0)) event.setCanceled(true);
     }
 
     /** Stunned entities cannot jump (players are handled on their own client). */
@@ -196,7 +196,7 @@ public final class CombatSystem {
             }
         }
 
-        FireComboSystem.tick(entity, s, cfg);
+        PursuitGrabSystem.tick(entity, s, cfg);
         M1System.tickBuffer(entity, s);
         BlockSystem.tick(entity, s, now);
         tickReactions(entity, s, cfg);

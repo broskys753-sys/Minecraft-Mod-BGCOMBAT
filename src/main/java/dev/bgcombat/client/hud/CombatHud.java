@@ -71,10 +71,10 @@ public final class CombatHud {
             g.drawString(font, key, ax + as / 2 - font.width(key) / 2, ay + 7, 0xFFFFFFFF, true);
         }
 
-        // ability 2 (Fire Explosion Combo): a square slot right of the dashes
+        // ability 2 (Explosive Pursuit & Grab): a square slot right of the dashes; flashes while X can start the pursuit
         int bx = x0 + total + GAP + 2, by = ay;
         float bcd = c.ability2CooldownFraction();
-        boolean window = false;
+        boolean window = dev.bgcombat.client.ClientPursuitGrab.windowOpen();
         g.fill(bx - 1, by - 1, bx + as + 1, by + as + 1, window && (System.currentTimeMillis() / 120) % 2 == 0 ? 0xFFFFFFFF : BACK);
         String key2 = dev.bgcombat.client.KeybindManager.ABILITY_2.getTranslatedKeyMessage().getString().toUpperCase(Locale.ROOT);
         if (key2.length() > 2) key2 = key2.substring(0, 2);

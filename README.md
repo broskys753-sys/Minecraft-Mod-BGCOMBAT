@@ -25,7 +25,7 @@ Va installata sia sul client sia sul server, insieme a Epic Fight e GeckoLib.
 **Actions**, aprila e scarica **bgcombat-jar**.
 
 **In locale:** apri `build.gradle` in IntelliJ IDEA (JDK 17) oppure esegui `./gradlew build`.
-Il jar è `build/libs/bgcombat-0.9.0-test.jar`. Per provare: `./gradlew runClient`.
+Il jar è `build/libs/bgcombat-0.10.0-test.jar`. Per provare: `./gradlew runClient`.
 
 ## Comandi
 
@@ -33,7 +33,7 @@ Il jar è `build/libs/bgcombat-0.9.0-test.jar`. Per provare: `./gradlew runClien
 |---|---|---|
 | M1 | Tasto sinistro (= "Attacco") | tieni premuto per concatenare la combo |
 | Abilità 1 | Z | Pugno Esplosivo |
-| Abilità 2 | X | Combo Esplosiva di Fuoco |
+| Abilità 2 | X (due volte) | Inseguimento e Presa Esplosiva |
 | Dash | Q | A/D schivata laterale bassa, S capriola indietro, W o nessuno: sprint in avanti di 12 blocchi che segue la visuale (cooldown avanti/indietro 5 s); cooldown in basso al centro |
 | Parata | F (tieni premuto) | avambracci incrociati a X; in modalità combattimento F non scambia più le mani |
 | Salto | Spazio | salto + 4° M1 (in aria) = calcio aereo con atterramento sul posto |
@@ -79,26 +79,32 @@ sinistra delle barre dei dash.
   `explosivePunchBlastBreaksBlocks: false` lo disattiva, `explosivePunchBlastDepth` cambia la profondità.
 - Chi si trova sulla traiettoria del corpo in volo viene travolto: 4 danni, spinto e stordito.
 
-### Abilità 2 – Combo Esplosiva di Fuoco (tasto X)
+### Abilità 2 – Inseguimento e Presa Esplosiva (tasto X, due attivazioni)
 
-Cooldown 20 s (8 s se la prima esplosione non prende nessuno). Una sequenza di fasi, ognuna parte solo se la
-precedente è riuscita; per tutta la sequenza i comandi sono bloccati, alla fine torni libero.
+Cooldown 20 s (8 s se la grande esplosione non prende nessuno).
 
-1. **Carica** (0,8 s): posizione da combattimento, braccia ai lati, i pugni prendono fuoco e le fiamme crescono.
-2. **Prima esplosione**: le braccia si abbattono giù e in avanti: lampo, onda d'urto e un'ondata di fuoco davanti
-   (fino a 6 blocchi, a cono). Ogni nemico preso subisce danno, resta stordito e viene avvolto da una **colonna di
-   fuoco** alta ~7 blocchi (fumo nero, braci, fiamme che gli girano attorno), sollevato e dimenandosi.
-3. **Scatto di fuoco**: piccola esplosione alla partenza e scatto rapidissimo verso il nemico principale, con una
-   lunga scia di fuoco lungo il percorso reale che si dissolve da sola.
-4. **Abbattimento**: arrivato addosso lo colpisce: vola via e cade a terra (atterramento vero di Epic Fight), poi
-   si rialza.
-5. **Carica finale** (1,2 s): ti raccogli in una posizione compatta, anelli di fuoco ruotano intorno a te, cerchi
-   di fuoco a terra, braci risucchiate, anelli di pressione: sempre più forte.
-6. **Esplosione finale**: il corpo si apre di scatto: lampo, palla di fuoco, onda d'urto a terra, scie rosse,
-   braci, fumo e polvere, poi una seconda esplosione di energia bianco-azzurra. Tutti i nemici nel raggio (6
-   blocchi, configurabile) subiscono danno e vengono scaraventati a terra.
+**Prima pressione**
+1. **Posa**: ti fermi, allarghi le braccia e le porti indietro dietro al busto (non a croce), petto aperto, busto
+   in avanti, gambe salde; calore e scintille alle mani.
+2. **Propulsione**: un'esplosione DIETRO di te (lampo, onda d'urto, fuoco soffiato all'indietro, fumo, polvere) ti
+   spinge in avanti di ~8 blocchi con una scia; la visuale guida la direzione.
+3. **Seconda posa e grande esplosione**: freni, incroci le mani davanti al petto e spingi avanti entrambe le
+   braccia: un'esplosione molto più potente davanti a te (fino a 5,5 blocchi): lampi, onde d'urto in avanti,
+   getto di fuoco, energia bianco-azzurra.
+4. Il nemico colpito subisce danno, è stordito, viene scaraventato via e **resta sospeso in aria a ~1 blocco da
+   terra**, stordito (fumo e braci), mentre il riquadro X lampeggia.
 
-Valori in config: `fireCombo*`, `fireBurst*`, `fireDash*`, `fireStrike*`, `fireFinal*`.
+**Seconda pressione** (finché il nemico è sospeso, 2,5 s)
+5. **Inseguimento**: ti abbassi e un'altra esplosione dietro ti catapulta verso la posizione ATTUALE del nemico.
+6. **Presa**: la mano destra afferra il suo piede; da lì il piede resta attaccato alla mano animata (letta da
+   Epic Fight a ogni fotogramma), per tutta la rotazione.
+7. **Rotazione 3 s avanzando**: giri su te stesso (testa dritta, corpo inclinato indietro) continuando ad
+   avanzare (~7 blocchi); il nemico gira con te, aperto verso l'esterno, braccia e gamba che si agitano; scie
+   circolari, scintille, anelli d'aria e scia lungo il percorso.
+8. **Lancio**: frenata, carica, braccio teso: il piede viene lasciato e il nemico parte nella direzione in cui
+   guardi in quel momento; sfonda i muri (regole del Pugno Esplosivo), atterra, resta a terra, si rialza.
+
+Se non premi di nuovo in tempo, il nemico cade a terra e si rialza. Valori in config: `pg*`.
 
 ### Stun delle M1
 

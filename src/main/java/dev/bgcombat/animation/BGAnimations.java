@@ -68,9 +68,10 @@ public final class BGAnimations {
             case BLAST_FLYING -> 0.03f;
             case STUN_HEAD_R, STUN_HEAD_L, STUN_BODY, STUN_GUT, STUN_DAZED -> 0.03f;
             case DASH_PUNCH -> 0.04f;
-            case FIRE_CHARGE -> 0.08f;
-            case FIRE_BURST, FIRE_DASH, FIRE_FINAL_CHARGE -> 0.05f;
-            case FIRE_STRIKE, FIRE_FINAL_RELEASE, FIRE_PILLAR_REACT -> 0.03f;
+            case PG_POSE -> 0.08f;
+            case PG_PROPEL, PG_PURSUIT, PG_BLASTED, PG_THROWN -> 0.03f;
+            case PG_BLAST -> 0.06f;
+            case PG_GRAB_SPIN, PG_GRABBED, PG_THROW -> 0.0f; // the hand-foot link follows these clips' clocks
         };
     }
 

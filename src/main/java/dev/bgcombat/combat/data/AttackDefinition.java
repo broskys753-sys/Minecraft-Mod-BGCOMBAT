@@ -52,9 +52,9 @@ public record AttackDefinition(
             return new AttackDefinition(action, -1, new HitWindow[]{new HitWindow(s, s + a, cfg.explosivePunchDamage)},
                     s + a + cfg.explosivePunchRecovery, cfg.explosivePunchHitboxScale);
         }
-        if (action.isFireCombo()) {
-            // phases driven by FireComboSystem (its own hit detection): they last until the system moves on
-            return new AttackDefinition(action, -1, new HitWindow[0], dev.bgcombat.combat.FireComboSystem.stepTicks(action) + 6, 1.0f);
+        if (action.isPursuitGrab()) {
+            // steps driven by PursuitGrabSystem (its own hit detection): they last until the system moves on
+            return new AttackDefinition(action, -1, new HitWindow[0], dev.bgcombat.combat.PursuitGrabSystem.stepTicks(action) + 6, 1.0f);
         }
         if (action == CombatAction.DASH_PUNCH) {
             int s = cfg.dashPunchStartup, a = cfg.dashPunchActive;

@@ -50,21 +50,25 @@ public enum CombatAction {
     STUN_DAZED("stun_dazed"),
     /** Forward dash into a target: a quick explosive right straight that stuns. */
     DASH_PUNCH("dash_punch"),
-    // v0.9: ability 2, Fire Explosion Combo
-    /** Energy charged in both fists. */
-    FIRE_CHARGE("fire_charge"),
-    /** Both arms slammed down and forward: first explosion + fire pillar on the targets. */
-    FIRE_BURST("fire_burst"),
-    /** Fire-propelled rush to the target (ends in the strike: DASH_PUNCH clip). */
-    FIRE_DASH("fire_dash"),
-    /** The strike at the end of the rush (knockdown). */
-    FIRE_STRIKE("dash_punch"),
-    /** Compact crouch, fire rings round the body. */
-    FIRE_FINAL_CHARGE("fire_final_charge"),
-    /** The whole body bursts open: the final explosion. */
-    FIRE_FINAL_RELEASE("fire_final_release"),
-    /** Target: caught in the fire pillar. */
-    FIRE_PILLAR_REACT("fire_pillar_react");
+    // v0.10: ability 2, Explosive Pursuit & Grab
+    /** Arms spread and drawn back behind the torso. */
+    PG_POSE("pg_pose1"),
+    /** Explosion behind: shot ~8 blocks forward. */
+    PG_PROPEL("pg_propel"),
+    /** Brake, hands crossed, both arms thrust forward: the big explosion. */
+    PG_BLAST("pg_blast"),
+    /** Second press: catapulted at the target. */
+    PG_PURSUIT("pg_pursuit"),
+    /** Catch the foot, then 3 s spinning while advancing. */
+    PG_GRAB_SPIN("pg_grab_spin"),
+    /** Brake, wind, fling toward the look. */
+    PG_THROW("pg_throw"),
+    /** Target: blown away, then hanging stunned in the air. */
+    PG_BLASTED("pg_blasted"),
+    /** Target: hanging by the right foot, swung round. */
+    PG_GRABBED("pg_grabbed"),
+    /** Target: the flight after the throw. */
+    PG_THROWN("pg_thrown");
 
     private static final CombatAction[] VALUES = values();
 
@@ -76,12 +80,12 @@ public enum CombatAction {
 
     public boolean isAttack() {
         return ordinal() <= M1_4_AIR_KICK.ordinal() || this == ABILITY_EXPLOSIVE_PUNCH || this == DASH_PUNCH
-                || isFireCombo();
+                || isPursuitGrab();
     }
 
-    public boolean isFireCombo() {
-        return this == FIRE_CHARGE || this == FIRE_BURST || this == FIRE_DASH || this == FIRE_STRIKE
-                || this == FIRE_FINAL_CHARGE || this == FIRE_FINAL_RELEASE;
+    public boolean isPursuitGrab() {
+        return this == PG_POSE || this == PG_PROPEL || this == PG_BLAST || this == PG_PURSUIT
+                || this == PG_GRAB_SPIN || this == PG_THROW;
     }
 
     public boolean isAbility() {

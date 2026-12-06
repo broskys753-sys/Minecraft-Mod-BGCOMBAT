@@ -63,30 +63,37 @@ public final class CombatConfig {
     /** Whoever the launched body crashes into on its way is bowled over too. */
     public float explosivePunchCollateralDamage = 4.0f;
 
-    // ---------------------------------------------------------------- ability 2: Fire Explosion Combo (key X)
-    public int fireComboCooldownTicks = 400;
-    /** Cooldown when the first explosion hits nobody (the combo stops there). */
-    public int fireComboMissCooldownTicks = 160;
-    /** First explosion: reach in front of the player (blocks), cone half-angle (deg), damage, stun (ticks). */
-    public float fireBurstRange = 6.0f;
-    public float fireBurstAngle = 55.0f;
-    public float fireBurstDamage = 5.0f;
-    public int fireBurstStunTicks = 50;
-    /** Upward push of the fire pillar on the targets. */
-    public float firePillarLift = 0.5f;
-    /** Fire dash: speed (blocks/tick), longest rush (ticks), reach to strike; the strike's damage and push. */
-    public float fireDashSpeed = 1.4f;
-    public int fireDashMaxTicks = 16;
-    public float fireDashReach = 1.8f;
-    public float fireStrikeDamage = 5.0f;
-    public float fireStrikeKnockback = 0.45f;
-    /** Ticks the struck target stays on the ground (Epic Fight knockdown, then it gets up). */
-    public int fireKnockdownGroundTicks = 50;
-    /** Final explosion: radius (blocks), damage, push, stun when not knocked down. */
-    public float fireFinalRadius = 6.0f;
-    public float fireFinalDamage = 9.0f;
-    public float fireFinalKnockback = 1.3f;
-    public int fireFinalStunTicks = 40;
+    // ---------------------------------------------------------------- ability 2: Explosive Pursuit & Grab (key X)
+    public int pgCooldownTicks = 400;
+    /** Cooldown when the big explosion hits nobody (no second press). */
+    public int pgMissCooldownTicks = 160;
+    /** First press: the explosion behind pushes the player this far (blocks) in this many ticks. */
+    public float pgPropelDistance = 8.0f;
+    public int pgPropelTicks = 9;
+    /** The big explosion: reach (blocks), cone half-angle (deg), damage. */
+    public float pgBlastRange = 5.5f;
+    public float pgBlastAngle = 50.0f;
+    public float pgBlastDamage = 7.0f;
+    /** The blasted target is thrown this far (blocks), then hangs stunned in the air this high above the ground. */
+    public float pgBlastThrowDistance = 6.0f;
+    public float pgBlastThrowSpeed = 1.1f;
+    public float pgSuspendHeight = 1.0f;
+    /** Ticks after the big explosion in which the second press starts the pursuit (the target hangs meanwhile). */
+    public int pgWindowTicks = 50;
+    /** Pursuit: speed (blocks/tick), longest flight (ticks), hand-to-foot distance that counts as reached / that
+     *  the server still accepts. */
+    public float pgPursuitSpeed = 1.5f;
+    public int pgPursuitMaxTicks = 16;
+    public float pgGrabReach = 1.4f;
+    public float pgServerReach = 4.5f;
+    /** Forward speed while spinning (blocks/tick): 0.12 = ~7 blocks in the 3 s. */
+    public float pgSpinAdvance = 0.12f;
+    /** Throw: damage, distance along the look direction, speed, extra upward speed; ground time after landing. */
+    public float pgThrowDamage = 6.0f;
+    public float pgThrowDistance = 18.0f;
+    public float pgThrowSpeed = 1.5f;
+    public float pgThrowLift = 0.25f;
+    public int pgGroundTicks = 40;
 
     // ---------------------------------------------------------------- forward dash punch
     /** Running into a target during the forward dash ends the dash with a quick explosive punch that stuns. */
@@ -215,7 +222,7 @@ public final class CombatConfig {
         active = cfg;
     }
 
-    private static final int CURRENT_VERSION = 12;
+    private static final int CURRENT_VERSION = 13;
 
     private void sanitize() {
         CombatConfig d = new CombatConfig();
