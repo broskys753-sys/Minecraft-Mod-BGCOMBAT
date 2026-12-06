@@ -50,6 +50,12 @@ public final class ClientSlam {
     private static long ticks;
 
     public static int ownStep = SlamSystem.NONE;
+    /** When the local player pressed the key (its own clip started then, before the server's answer). */
+    private static long ownPressTick = -100000L;
+
+    public static void markPress() {
+        ownPressTick = ticks;
+    }
 
     private ClientSlam() {}
 
@@ -74,8 +80,9 @@ public final class ClientSlam {
             return;
         }
         if (step == SlamSystem.NONE) {
-            // smashed into the ground: let go, the explosion where the body hit
+            // smashed into the ground: let go (on the crater, the server's position follows), the explosion
             RUNS.remove(m.attackerId());
+            if (attacker instanceof LivingEntity a && target instanceof LivingEntity t) bind(a, t, SlamSystem.T_SLAM, 1.0f);
             if (attacker instanceof LivingEntity a) {
                 Vec3 at = target != null ? target.position() : SlamSystem.originAt(a.position(), a.yBodyRot, SlamSystem.T_SLAM);
                 ExplosionFx.rampageSlam(level, at, Vec3.directionFromRotation(0, a.getYRot()));
@@ -83,7 +90,8 @@ public final class ClientSlam {
             if (target instanceof Player tp) AnimationSystem.playAction(tp, CombatAction.BLAST_FLYING);
             return;
         }
-        RUNS.put(m.attackerId(), new Run(ticks, m.targetId()));
+        long start = own && ticks - ownPressTick <= 20 ? ownPressTick : ticks;
+        RUNS.put(m.attackerId(), new Run(start, m.targetId()));
         if (own) {
             setOwnStep(step);
             ClientCombatController.INSTANCE.onSlamStep(step);
@@ -112,7 +120,7 @@ public final class ClientSlam {
                 it.remove();
                 continue;
             }
-            if (t < SlamSystem.T_SLAM) bind(a, target, t, 1.0f);
+            if (t <= SlamSystem.T_SLAM) bind(a, target, t, 1.0f);
             fx(level, a, target, run, t);
         }
     }
@@ -159,8 +167,7 @@ public final class ClientSlam {
         for (Map.Entry<Integer, Run> e : RUNS.entrySet()) {
             Run run = e.getValue();
             if (!(level.getEntity(e.getKey()) instanceof LivingEntity a) || !(level.getEntity(run.targetId) instanceof LivingEntity t)) continue;
-            float tt = (ticks - 1 - run.start) + partial;
-            if (tt >= SlamSystem.T_SLAM) continue;
+            float tt = Math.min(SlamSystem.T_SLAM, (ticks - run.start) + partial);
             bind(a, t, tt, partial);
         }
     }

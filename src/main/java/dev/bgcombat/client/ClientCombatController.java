@@ -475,6 +475,7 @@ public final class ClientCombatController {
         predictedSeq = seq;
         predictedAction = action;
         ClientSlam.setOwnStep(dev.bgcombat.combat.SlamSystem.RUN);
+        ClientSlam.markPress();
         slamTicks = 0;
         Vec3 v = player.getDeltaMovement();
         player.setDeltaMovement(0, Math.min(v.y, 0.0), 0);
