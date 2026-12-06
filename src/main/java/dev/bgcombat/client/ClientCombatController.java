@@ -402,8 +402,8 @@ public final class ClientCombatController {
             case dev.bgcombat.combat.PursuitGrabSystem.PROPEL -> {
                 if (pgTicks <= cfg.pgPropelTicks) {
                     // the explosion behind: ~8 blocks, the camera steers
-                    double sp = cfg.pgPropelDistance / Math.max(1, cfg.pgPropelTicks);
-                    if (pgTicks > cfg.pgPropelTicks - 2) sp *= 0.45;
+                    double sp = cfg.pgPropelDistance / Math.max(1.0, cfg.pgPropelTicks - 0.6);
+                    if (pgTicks == cfg.pgPropelTicks) sp *= 0.4;
                     Vec3 dir = Vec3.directionFromRotation(0, player.getYRot());
                     player.setDeltaMovement(dir.x * sp, Math.min(v.y, 0.0), dir.z * sp);
                 }

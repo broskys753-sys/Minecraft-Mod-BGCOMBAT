@@ -348,7 +348,7 @@ public final class ExplosionFx {
             double a = i * Math.PI * 2 / 12;
             Vec3 out = new Vec3(Math.cos(a), 0, Math.sin(a));
             add(level, ModParticles.DUST_PUFF.get(), feet.add(out.scale(0.4)).add(0, 0.1, 0), out.scale(0.3).add(dir.scale(-0.15)));
-            if (i % 3 == 0) add(level, ModParticles.BLAST_SMOKE.get(), back.add(out.scale(0.3)), dir.scale(-0.12).add(0, 0.04, 0));
+            if (i % 3 == 0 && strength >= 1f) add(level, ModParticles.BLAST_SMOKE.get(), feet.add(out.scale(0.6)).add(0, 0.2, 0), out.scale(0.2).add(0, 0.03, 0));
         }
         sound(level, back, SoundEvents.GENERIC_EXPLODE, 1.3f * strength, 1.0f);
         sound(level, back, SoundEvents.FIRECHARGE_USE, 1.2f, 0.6f);
