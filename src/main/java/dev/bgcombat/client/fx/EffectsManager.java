@@ -43,7 +43,7 @@ public final class EffectsManager {
     private record Pending(Entity owner, int[] ticksLeft, Runnable run) {}
 
     /** Kind of explosion at an impact. */
-    private enum Blast { SMALL, DASH, BIG, GROUND, MEGA, SKY }
+    private enum Blast { SMALL, DASH, BIG, GROUND, MEGA }
 
     /** Striking point at an impact tick, in blocks relative to the attacker: right, forward, up. */
     private record Impact(int tick, double right, double forward, double up, Blast blast) {}
@@ -60,7 +60,6 @@ public final class EffectsManager {
             case M1_3 -> new Impact[]{new Impact(cfg.m1Startup[2], -0.28, 0.9, 0.85, Blast.SMALL)};  // left roundhouse kick, foot
             case M1_4 -> new Impact[]{new Impact(cfg.m1Startup[3], -0.26, 1.35, 0.74, Blast.BIG)};
             case M1_4_AIR_KICK -> new Impact[]{new Impact(cfg.airKickStartup, 0.14, 0.9, 0.1, Blast.GROUND)};
-            case SKY_UPPERCUT -> new Impact[]{new Impact(cfg.skyGrabStartup, -0.3, 0.45, 1.85, Blast.SKY)}; // the fist going up
             case DASH_PUNCH -> new Impact[]{new Impact(cfg.dashPunchStartup, -0.37, 1.45, 0.67, Blast.DASH)}; // lunging right straight
             case ABILITY_EXPLOSIVE_PUNCH -> new Impact[]{new Impact(cfg.explosivePunchStartup, -0.45, 1.45, 0.62, Blast.MEGA)};
             case AIR_M1_1, AIR_M1_2, AIR_M1_3 -> new Impact[]{new Impact(cfg.m1Startup[action.comboIndex()], 0.0, 1.2, 1.0, Blast.SMALL)};
@@ -131,7 +130,6 @@ public final class EffectsManager {
                         case BIG -> ExplosionFx.big(l, at, dir);
                         case GROUND -> ExplosionFx.ground(l, at);
                         case MEGA -> ExplosionFx.mega(l, at, dir, entity.position());
-                        case SKY -> ExplosionFx.skyUppercut(l, at, entity.position().add(dir.scale(1.0)));
                     }
                 }));
             }

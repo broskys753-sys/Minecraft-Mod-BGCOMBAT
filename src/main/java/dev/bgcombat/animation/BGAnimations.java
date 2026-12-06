@@ -34,13 +34,19 @@ public final class BGAnimations {
     }
 
     private static void build(AnimationBuilder builder) {
+        java.util.Map<String, AnimationAccessor<StaticAnimation>> byName = new java.util.HashMap<>();
         for (CombatAction action : CombatAction.values()) {
             if (action.animation == null) continue; // an Epic Fight animation, used by reference
+            if (byName.containsKey(action.animation)) { // two actions sharing one clip: registered once
+                BY_ACTION.put(action, byName.get(action.animation));
+                continue;
+            }
             boolean repeat = action == CombatAction.BLOCK_HOLD || action == CombatAction.COMBAT_STANCE;
             float transition = transitionFor(action);
             AnimationAccessor<StaticAnimation> accessor = builder.nextAccessor("combat/" + action.animation,
                     acc -> new StaticAnimation(transition, repeat, acc, Armatures.BIPED));
             BY_ACTION.put(action, accessor);
+            byName.put(action.animation, accessor);
         }
         IDLE = builder.nextAccessor("combat/bg_idle", acc -> new StaticAnimation(0.25F, true, acc, Armatures.BIPED));
         WALK = builder.nextAccessor("combat/bg_walk", acc -> new MovementAnimation(0.2F, true, acc, Armatures.BIPED));
@@ -62,9 +68,9 @@ public final class BGAnimations {
             case BLAST_FLYING -> 0.03f;
             case STUN_HEAD_R, STUN_HEAD_L, STUN_BODY, STUN_GUT, STUN_DAZED -> 0.03f;
             case DASH_PUNCH -> 0.04f;
-            case SKY_UPPERCUT -> 0.07f;
-            case SKY_PURSUIT, SKY_LAUNCHED, SKY_THROWN -> 0.04f;
-            case SKY_GRAB_SPIN, SKY_GRABBED, SKY_THROW -> 0.0f; // the hand-foot link follows these clips' clocks
+            case FIRE_CHARGE -> 0.08f;
+            case FIRE_BURST, FIRE_DASH, FIRE_FINAL_CHARGE -> 0.05f;
+            case FIRE_STRIKE, FIRE_FINAL_RELEASE, FIRE_PILLAR_REACT -> 0.03f;
         };
     }
 

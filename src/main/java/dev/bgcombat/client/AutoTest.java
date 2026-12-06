@@ -393,48 +393,38 @@ public final class AutoTest {
             });
         }
         t += 110;
-        // ---- ability 2: Explosive Sky Grab - uppercut, X again in the air, grab, 3 s spin, throw into a tall wall
-        final Vec3 sky = arena.add(14, 0, 0);
+        // ---- ability 2: Fire Explosion Combo - charge, burst + pillar, fire dash + strike, final charge, final explosion
+        final Vec3 fire = arena.add(14, 0, 0);
         at(t, () -> {
             mc.player.connection.sendCommand("clear @s");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air",
-                    Mth.floor(sky.x) - 4, Mth.floor(sky.y), Mth.floor(sky.z) - 3, Mth.floor(sky.x) + 4, Mth.floor(sky.y) + 24, Mth.floor(sky.z) + 9));
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:stone",
-                    Mth.floor(sky.x) - 2, Mth.floor(sky.y), Mth.floor(sky.z) + 10, Mth.floor(sky.x) + 2, Mth.floor(sky.y) + 22, Mth.floor(sky.z) + 10));
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @e[type=minecraft:husk] %.3f %.3f %.3f 180 0", sky.x, sky.y, sky.z + 2.2));
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 12", sky.x, sky.y, sky.z));
+                    Mth.floor(fire.x) - 6, Mth.floor(fire.y), Mth.floor(fire.z) - 4, Mth.floor(fire.x) + 6, Mth.floor(fire.y) + 24, Mth.floor(fire.z) + 14));
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @e[type=minecraft:husk] %.3f %.3f %.3f 180 0", fire.x, fire.y, fire.z + 5.0));
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
+                    "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,Tags:[\"fire2\"],Rotation:[180f,0f],Attributes:[{Name:\"generic.movement_speed\",Base:0.0d},{Name:\"generic.max_health\",Base:200.0d}],Health:200f}",
+                    fire.x + 2.5, fire.y, fire.z + 8.0));
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 12", fire.x, fire.y, fire.z));
         });
         at(t + 8, () -> {
-            logHusk(mc, "sky press");
+            logHusk(mc, "fire press");
             KeyMapping.click(KeybindManager.ABILITY_2.getKey());
         });
-        at(t + 8 + 24, () -> {
-            logHusk(mc, "sky pursuit press");
-            KeyMapping.click(KeybindManager.ABILITY_2.getKey());
-        });
-        for (int k = 10; k <= 160; k += 5) {
+        for (int k = 4; k <= 110; k += 6) {
             final int kk = k;
             at(t + 8 + k, () -> {
-                logHusk(mc, "sky t" + kk);
-                Vec3 ef = dev.bgcombat.client.ClientSkyGrab.handWorld(mc.player, 1f);
-                BGCombat.LOGGER.info("[autotest] sky t{} phase={} hand={} footDist={}", kk, dev.bgcombat.client.ClientSkyGrab.ownPhase, ef,
-                        mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(30)).stream()
-                                .map(h -> String.format(java.util.Locale.ROOT, "%.2f", h.position().distanceTo(ef))).toList());
+                logHusk(mc, "fire t" + kk);
+                logLocal(mc, "fire t" + kk + " step=" + dev.bgcombat.client.ClientFireCombo.ownStep);
             });
         }
-        for (int k : new int[]{11, 14, 20, 26, 30, 34, 38, 45, 60, 75, 90, 100, 104, 108, 110, 113, 116, 120, 128, 140, 160}) {
+        for (int k : new int[]{4, 10, 14, 20, 22, 26, 30, 34, 38, 42, 46, 52, 58, 64, 70, 74, 76, 78, 82, 88, 100}) {
             final int kk = k;
-            at(t + 8 + k, () -> shot(mc, "sky_t" + kk));
+            at(t + 8 + k, () -> shot(mc, "fire_t" + kk));
         }
-        at(t + 8 + 175, () -> {
-            int left = 0;
-            for (int dx = -2; dx <= 2; dx++) for (int dy = 0; dy <= 22; dy++) {
-                if (!mc.level.getBlockState(net.minecraft.core.BlockPos.containing(sky.x + dx, sky.y + dy, sky.z + 10)).isAir()) left++;
-            }
-            BGCombat.LOGGER.info("[autotest] sky wall: {} of 115 blocks left", left);
-            logHusk(mc, "sky end");
+        at(t + 8 + 120, () -> {
+            logHusk(mc, "fire end");
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk,tag=fire2]");
         });
-        t += 190;
+        t += 140;
         at(t, () -> {
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);

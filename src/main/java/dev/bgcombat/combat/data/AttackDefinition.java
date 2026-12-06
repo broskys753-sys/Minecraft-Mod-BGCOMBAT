@@ -52,19 +52,9 @@ public record AttackDefinition(
             return new AttackDefinition(action, -1, new HitWindow[]{new HitWindow(s, s + a, cfg.explosivePunchDamage)},
                     s + a + cfg.explosivePunchRecovery, cfg.explosivePunchHitboxScale);
         }
-        if (action == CombatAction.SKY_UPPERCUT) {
-            int s = cfg.skyGrabStartup, a = cfg.skyGrabActive;
-            return new AttackDefinition(action, -1, new HitWindow[]{new HitWindow(s, s + a, cfg.skyGrabUppercutDamage)},
-                    s + a + cfg.skyGrabRecovery, cfg.skyGrabHitboxScale);
-        }
-        if (action == CombatAction.SKY_PURSUIT || action == CombatAction.SKY_GRAB_SPIN || action == CombatAction.SKY_THROW) {
-            // phases driven by SkyGrabSystem: no hitbox, they last until the system moves on
-            int total = switch (action) {
-                case SKY_PURSUIT -> cfg.skyGrabPursuitMaxTicks + 8;
-                case SKY_GRAB_SPIN -> dev.bgcombat.combat.SkyGrabSystem.HOLD_TICKS + 4;
-                default -> 16;
-            };
-            return new AttackDefinition(action, -1, new HitWindow[0], total, 1.0f);
+        if (action.isFireCombo()) {
+            // phases driven by FireComboSystem (its own hit detection): they last until the system moves on
+            return new AttackDefinition(action, -1, new HitWindow[0], dev.bgcombat.combat.FireComboSystem.stepTicks(action) + 6, 1.0f);
         }
         if (action == CombatAction.DASH_PUNCH) {
             int s = cfg.dashPunchStartup, a = cfg.dashPunchActive;

@@ -50,21 +50,21 @@ public enum CombatAction {
     STUN_DAZED("stun_dazed"),
     /** Forward dash into a target: a quick explosive right straight that stuns. */
     DASH_PUNCH("dash_punch"),
-    // v0.8: ability 2, Explosive Sky Grab
-    /** Explosive rising uppercut: the target goes ~15 blocks straight up. */
-    SKY_UPPERCUT("sky_uppercut"),
-    /** Second explosion under the feet: flight up to the target. */
-    SKY_PURSUIT("sky_pursuit"),
-    /** Catch the foot, then 3 s spinning on itself. */
-    SKY_GRAB_SPIN("sky_grab_spin"),
-    /** Brake, wind, fling: the target is let go toward where the player looks. */
-    SKY_THROW("sky_throw"),
-    /** Target: thrown straight up by the uppercut. */
-    SKY_LAUNCHED("sky_launched"),
-    /** Target: hanging by the right foot, swung round. */
-    SKY_GRABBED("sky_grabbed"),
-    /** Target: flying after the throw. */
-    SKY_THROWN("sky_thrown");
+    // v0.9: ability 2, Fire Explosion Combo
+    /** Energy charged in both fists. */
+    FIRE_CHARGE("fire_charge"),
+    /** Both arms slammed down and forward: first explosion + fire pillar on the targets. */
+    FIRE_BURST("fire_burst"),
+    /** Fire-propelled rush to the target (ends in the strike: DASH_PUNCH clip). */
+    FIRE_DASH("fire_dash"),
+    /** The strike at the end of the rush (knockdown). */
+    FIRE_STRIKE("dash_punch"),
+    /** Compact crouch, fire rings round the body. */
+    FIRE_FINAL_CHARGE("fire_final_charge"),
+    /** The whole body bursts open: the final explosion. */
+    FIRE_FINAL_RELEASE("fire_final_release"),
+    /** Target: caught in the fire pillar. */
+    FIRE_PILLAR_REACT("fire_pillar_react");
 
     private static final CombatAction[] VALUES = values();
 
@@ -76,7 +76,12 @@ public enum CombatAction {
 
     public boolean isAttack() {
         return ordinal() <= M1_4_AIR_KICK.ordinal() || this == ABILITY_EXPLOSIVE_PUNCH || this == DASH_PUNCH
-                || this == SKY_UPPERCUT || this == SKY_PURSUIT || this == SKY_GRAB_SPIN || this == SKY_THROW;
+                || isFireCombo();
+    }
+
+    public boolean isFireCombo() {
+        return this == FIRE_CHARGE || this == FIRE_BURST || this == FIRE_DASH || this == FIRE_STRIKE
+                || this == FIRE_FINAL_CHARGE || this == FIRE_FINAL_RELEASE;
     }
 
     public boolean isAbility() {

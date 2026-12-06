@@ -78,7 +78,7 @@ public final class ClientEvents {
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         CombatConfig.restoreLocal();
         ClientNetworkHandler.clear();
-        ClientSkyGrab.clear();
+        ClientFireCombo.clear();
         AnimationSystem.clear();
         EffectsManager.clear();
         ClientCombatController.INSTANCE.reset();

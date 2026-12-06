@@ -73,6 +73,9 @@ public final class ClientNetworkHandler {
         HitKind kind = HitKind.byId(m.kind());
         EffectsManager.onHit(attacker, target, kind, new Vec3(m.x(), m.y(), m.z()));
         if (target != null && m.reaction() == CombatAction.STUN_DAZED.ordinal()) EffectsManager.dazed(target, CombatConfig.get().dashPunchStunTicks);
+        if (target != null && m.reaction() == CombatAction.FIRE_PILLAR_REACT.ordinal()) {
+            dev.bgcombat.client.fx.ExplosionFx.firePillar((net.minecraft.client.multiplayer.ClientLevel) target.level(), target);
+        }
         // Reaction animations are ours for players; Epic Fight plays its own hit animations on mobs (and the
         // flying-kick knockdown of humanoid mobs is played by the server through Epic Fight, see CombatSystem).
         if (target instanceof Player player) {

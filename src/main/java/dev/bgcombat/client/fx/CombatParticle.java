@@ -25,6 +25,9 @@ public class CombatParticle extends TextureSheetParticle {
         BIG_FIRE(18, 0.60f, 1.8f, -0.03f, 0.80f, 1f, 1f, 1f, 0.95f, true, 0.08f),
         BLAST_SMOKE(30, 0.42f, 2.6f, -0.012f, 0.90f, 1f, 1f, 1f, 0.75f, false, 0.04f),
         BLAST_EMBER(16, 0.07f, -0.5f, 0.60f, 0.94f, 1f, 1f, 1f, 1.0f, true, 0f),
+        // the white-blue energy of the Fire Combo's final explosion (flash/spark textures tinted)
+        ENERGY_FLASH(9, 2.30f, 0.6f, 0.00f, 0.50f, 0.62f, 0.84f, 1.00f, 0.9f, true, 0.03f),
+        ENERGY_SPARK(14, 0.13f, -0.4f, 0.00f, 0.90f, 0.62f, 0.86f, 1.00f, 1.0f, true, 0f),
         // ground dust of the dashes: lit by the world (not glowing), tinted with the ground colour by DustFx
         DUST(26, 0.30f, 2.2f, -0.004f, 0.84f, 1f, 1f, 1f, 0.70f, false, 0.03f);
 

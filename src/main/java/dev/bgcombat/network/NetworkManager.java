@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "5";
+    private static final String VERSION = "6";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGCombat.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -71,8 +71,8 @@ public final class NetworkManager {
             if (p == null) return;
             if (m.ability == 1) dev.bgcombat.combat.AbilitySystem.requestExplosivePunch(p, m.seq);
             else if (m.ability == 2) DashSystem.requestPunch(p, m.seq); // forward dash into a target
-            else if (m.ability == 3) dev.bgcombat.combat.SkyGrabSystem.request(p, m.seq);   // X: uppercut / pursuit
-            else if (m.ability == 5) dev.bgcombat.combat.SkyGrabSystem.requestGrab(p, m.seq); // the hand reached the foot
+            else if (m.ability == 3) dev.bgcombat.combat.FireComboSystem.request(p, m.seq);       // X: Fire Explosion Combo
+            else if (m.ability == 6) dev.bgcombat.combat.FireComboSystem.requestStrike(p, m.seq); // the fire dash reached the target
         }
     }
 
@@ -91,12 +91,12 @@ public final class NetworkManager {
         }
     }
 
-    /** Explosive Sky Grab phase of an attacker (SkyGrabSystem.WINDOW/PURSUIT/HOLD/THROW, 0 = thrown, -1 = aborted). */
-    public record SkyGrabMsg(int attackerId, int targetId, int phase) {
-        static void encode(SkyGrabMsg m, FriendlyByteBuf b) { b.writeVarInt(m.attackerId); b.writeVarInt(m.targetId + 1); b.writeVarInt(m.phase + 1); }
-        static SkyGrabMsg decode(FriendlyByteBuf b) { return new SkyGrabMsg(b.readVarInt(), b.readVarInt() - 1, b.readVarInt() - 1); }
-        static void handle(SkyGrabMsg m, Supplier<NetworkEvent.Context> ctx) {
-            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgcombat.client.ClientSkyGrab.onMessage(m));
+    /** Fire Explosion Combo step of an attacker (FireComboSystem.CHARGE..FINAL, -1 = over); target = main target or -1. */
+    public record FireMsg(int attackerId, int step, int targetId) {
+        static void encode(FireMsg m, FriendlyByteBuf b) { b.writeVarInt(m.attackerId); b.writeVarInt(m.step + 1); b.writeVarInt(m.targetId + 1); }
+        static FireMsg decode(FriendlyByteBuf b) { return new FireMsg(b.readVarInt(), b.readVarInt() - 1, b.readVarInt() - 1); }
+        static void handle(FireMsg m, Supplier<NetworkEvent.Context> ctx) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgcombat.client.ClientFireCombo.onMessage(m));
         }
     }
 
@@ -192,7 +192,7 @@ public final class NetworkManager {
         CHANNEL.messageBuilder(ConfigMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(ConfigMsg::encode).decoder(ConfigMsg::decode).consumerMainThread(ConfigMsg::handle).add();
         CHANNEL.messageBuilder(AbilityMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(AbilityMsg::encode).decoder(AbilityMsg::decode).consumerMainThread(AbilityMsg::handle).add();
         CHANNEL.messageBuilder(WallImpactMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(WallImpactMsg::encode).decoder(WallImpactMsg::decode).consumerMainThread(WallImpactMsg::handle).add();
-        CHANNEL.messageBuilder(SkyGrabMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(SkyGrabMsg::encode).decoder(SkyGrabMsg::decode).consumerMainThread(SkyGrabMsg::handle).add();
+        CHANNEL.messageBuilder(FireMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(FireMsg::encode).decoder(FireMsg::decode).consumerMainThread(FireMsg::handle).add();
     }
 
     // ================================================================== senders
@@ -246,11 +246,8 @@ public final class NetworkManager {
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> e), msg);
     }
 
-    /** To everybody who sees the attacker or the target (and to both of them). */
-    public static void sendSkyGrab(ServerPlayer attacker, LivingEntity target, int phase) {
-        SkyGrabMsg msg = new SkyGrabMsg(attacker.getId(), target == null ? -1 : target.getId(), phase);
-        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> attacker), msg);
-        if (target instanceof ServerPlayer tp && tp != attacker) CHANNEL.send(PacketDistributor.PLAYER.with(() -> tp), msg);
+    public static void sendFire(ServerPlayer attacker, int step, int targetId) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> attacker), new FireMsg(attacker.getId(), step, targetId));
     }
 
     public static void sendConfig(ServerPlayer player) {

@@ -63,34 +63,30 @@ public final class CombatConfig {
     /** Whoever the launched body crashes into on its way is bowled over too. */
     public float explosivePunchCollateralDamage = 4.0f;
 
-    // ---------------------------------------------------------------- ability 2: Explosive Sky Grab (key X)
-    public int skyGrabCooldownTicks = 360;
-    /** Cooldown when the uppercut misses (no second phase). */
-    public int skyGrabMissCooldownTicks = 140;
-    public int skyGrabStartup = 10;
-    public int skyGrabActive = 3;
-    public int skyGrabRecovery = 12;
-    public float skyGrabUppercutDamage = 6.0f;
-    public float skyGrabHitboxScale = 1.4f;
-    /** Upward speed given by the uppercut (1.7 = about 15 blocks up). */
-    public float skyGrabLaunchVelocity = 1.7f;
-    /** Ticks after the uppercut hit in which X starts the pursuit. */
-    public int skyGrabPursuitWindowTicks = 40;
-    /** Flight speed of the pursuit (blocks/tick) and how long it may take to reach the target. */
-    public float skyGrabPursuitSpeed = 1.6f;
-    public int skyGrabPursuitMaxTicks = 22;
-    /** Hand-to-foot distance that counts as reached (client) / that the server still accepts. */
-    public float skyGrabReach = 1.5f;
-    public float skyGrabServerReach = 4.5f;
-    /** Descent while spinning (blocks/tick): 0 = the player stays suspended in the air. */
-    public float skyGrabSpinDescent = 0.0f;
-    public float skyGrabThrowDamage = 6.0f;
-    /** Throw: distance pushed along the look direction, speed (blocks/tick), extra upward speed. */
-    public float skyGrabThrowDistance = 20.0f;
-    public float skyGrabThrowSpeed = 1.5f;
-    public float skyGrabThrowLift = 0.15f;
-    /** Ticks on the ground after landing from the throw (then it gets up). */
-    public int skyGrabGroundTicks = 40;
+    // ---------------------------------------------------------------- ability 2: Fire Explosion Combo (key X)
+    public int fireComboCooldownTicks = 400;
+    /** Cooldown when the first explosion hits nobody (the combo stops there). */
+    public int fireComboMissCooldownTicks = 160;
+    /** First explosion: reach in front of the player (blocks), cone half-angle (deg), damage, stun (ticks). */
+    public float fireBurstRange = 6.0f;
+    public float fireBurstAngle = 55.0f;
+    public float fireBurstDamage = 5.0f;
+    public int fireBurstStunTicks = 50;
+    /** Upward push of the fire pillar on the targets. */
+    public float firePillarLift = 0.5f;
+    /** Fire dash: speed (blocks/tick), longest rush (ticks), reach to strike; the strike's damage and push. */
+    public float fireDashSpeed = 1.4f;
+    public int fireDashMaxTicks = 16;
+    public float fireDashReach = 1.8f;
+    public float fireStrikeDamage = 5.0f;
+    public float fireStrikeKnockback = 0.9f;
+    /** Ticks the struck target stays on the ground (Epic Fight knockdown, then it gets up). */
+    public int fireKnockdownGroundTicks = 50;
+    /** Final explosion: radius (blocks), damage, push, stun when not knocked down. */
+    public float fireFinalRadius = 6.0f;
+    public float fireFinalDamage = 9.0f;
+    public float fireFinalKnockback = 1.3f;
+    public int fireFinalStunTicks = 40;
 
     // ---------------------------------------------------------------- forward dash punch
     /** Running into a target during the forward dash ends the dash with a quick explosive punch that stuns. */
@@ -219,7 +215,7 @@ public final class CombatConfig {
         active = cfg;
     }
 
-    private static final int CURRENT_VERSION = 11;
+    private static final int CURRENT_VERSION = 12;
 
     private void sanitize() {
         CombatConfig d = new CombatConfig();
@@ -234,7 +230,6 @@ public final class CombatConfig {
             airKickStartup = d.airKickStartup;
             airKickActive = d.airKickActive;
             airKickRecovery = d.airKickRecovery;
-            if (configVersion < 11) skyGrabSpinDescent = d.skyGrabSpinDescent; // v0.8.1: suspended while spinning
             if (configVersion < 9) {
                 // v0.7: stronger Explosive Punch, longer M1 stun
                 m1Hitstun = d.m1Hitstun;
