@@ -32,8 +32,9 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  * exactly the joint matrices the body mesh is skinned with this frame (same pose, same head look, same model
  * transform): they move with the arms and the head, never on their own.
  * <ul>
- *   <li>a blade through each forearm, from the elbow down past the hand to about the feet (arms hanging), half a
- *   pixel wider than the arm on each side, edges sticking out above and below the forearm;</li>
+ *   <li>a black 3D blade through each forearm (hexagonal section: honed edges, bevels, flat), from a spike behind
+ *   the elbow down past the hand to about the feet (arms hanging), half a pixel wider than the arm on each side,
+ *   edges sticking out above and below the forearm;</li>
  *   <li>two demon horns out of the forehead, curving up and back.</li>
  * </ul>
  * Everything is in Epic Fight's model space (1 unit = 16 px; +Y up, +X the body's right, -Z forward).
@@ -41,11 +42,16 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 public final class BladeRenderer {
     private static final ResourceLocation BLADE = new ResourceLocation(BGBlades.MOD_ID, "textures/entity/blade.png");
     private static final ResourceLocation HORN = new ResourceLocation(BGBlades.MOD_ID, "textures/entity/horn.png");
-    /** Blade length from the elbow (model units). */
-    static final double LENGTH = 1.12;
+    /** Blade length from the elbow forward, past the hand (model units; about the feet with the arm hanging). */
+    static final double FRONT = 1.18;
+    /** How far the blade spikes out behind the elbow (model units). */
+    static final double TAIL = 0.34;
+    /** Overall length, for the effects. */
+    static final double LENGTH = FRONT;
     /** Half the blade's width: half the forearm (2 px) + 0.5 px each side. */
     private static final double HALF_WIDTH = 2.5 / 16.0;
-    private static final double THICK = 0.024;
+    /** Half the blade's thickness at its flat (the bevels run from here out to the edges). */
+    private static final double HALF_THICK = 0.042;
 
     private static final Vec3 UP0 = new Vec3(0, 1, 0);
 
@@ -165,25 +171,60 @@ public final class BladeRenderer {
         return new Vec3[]{elbow, a, w, n};
     }
 
+    /** Cross-section of the blade (w = across to the edges, n = thickness): a flat hexagon - two honed edges, bevels, a flat face. */
+    private static final double[][] SECTION = {{1, 0}, {0.5, 1}, {-0.5, 1}, {-1, 0}, {-0.5, -1}, {0.5, -1}};
+    /**
+     * Stations along the forearm axis from the elbow: {distance (model units), width scale, thickness scale}.
+     * A short spike out behind the elbow, the full blade through the forearm and on past the hand, then an ogive
+     * tip closing to a point.
+     */
+    private static final double[][] STATIONS = {
+            {-TAIL, 0, 0},
+            {-TAIL + 0.07, 0.55, 0.6},
+            {-TAIL + 0.16, 1, 1},
+            {FRONT * 0.70, 1, 1},
+            {FRONT * 0.86, 0.78, 0.8},
+            {FRONT * 0.95, 0.42, 0.5},
+            {FRONT, 0, 0},
+    };
+
+    /** A real 3D blade along the forearm: faceted hexagonal section, shaded by the light like the body. */
     private static void blade(VertexConsumer vc, PoseStack.Pose ps, Vec3[] b, float ext, int light) {
         Vec3 o = b[0], a = b[1], w = b[2], n = b[3];
-        double len = LENGTH * ext;
-        float v0 = 1f - ext;
-        for (int face = -1; face <= 1; face += 2) {
-            Vec3 off = n.scale(THICK * 0.5 * face);
-            Vec3 p0 = o.add(off).add(w.scale(-HALF_WIDTH));
-            Vec3 p1 = o.add(off).add(w.scale(HALF_WIDTH));
-            Vec3 p2 = p1.add(a.scale(len));
-            Vec3 p3 = p0.add(a.scale(len));
-            quad(vc, ps, p0, p1, p2, p3, 0f, v0, 1f, 1f, n.scale(face), light);
+        int m = SECTION.length;
+        double span = TAIL + FRONT;
+        for (int i = 0; i + 1 < STATIONS.length; i++) {
+            double[] s0 = STATIONS[i], s1 = STATIONS[i + 1];
+            Vec3 c0 = o.add(a.scale(s0[0] * ext)), c1 = o.add(a.scale(s1[0] * ext));
+            float v0 = (float) ((s0[0] + TAIL) / span), v1 = (float) ((s1[0] + TAIL) / span);
+            for (int k = 0; k < m; k++) {
+                double[] pa = SECTION[k], pb = SECTION[(k + 1) % m];
+                Vec3 a0 = c0.add(w.scale(pa[0] * HALF_WIDTH * s0[1])).add(n.scale(pa[1] * HALF_THICK * s0[2]));
+                Vec3 b0 = c0.add(w.scale(pb[0] * HALF_WIDTH * s0[1])).add(n.scale(pb[1] * HALF_THICK * s0[2]));
+                Vec3 b1 = c1.add(w.scale(pb[0] * HALF_WIDTH * s1[1])).add(n.scale(pb[1] * HALF_THICK * s1[2]));
+                Vec3 a1 = c1.add(w.scale(pa[0] * HALF_WIDTH * s1[1])).add(n.scale(pa[1] * HALF_THICK * s1[2]));
+                // outward normal of this facet in the section plane
+                double ew = (pb[0] - pa[0]) * HALF_WIDTH, en = (pb[1] - pa[1]) * HALF_THICK;
+                double nw = en, nn = -ew;
+                if (nw * (pa[0] + pb[0]) + nn * (pa[1] + pb[1]) < 0) {
+                    nw = -nw;
+                    nn = -nn;
+                }
+                Vec3 nrm = w.scale(nw).add(n.scale(nn)).normalize();
+                float ua = (float) ((1 - pa[0]) * 0.5), ub = (float) ((1 - pb[0]) * 0.5);
+                quadUv(vc, ps, a0, b0, b1, a1, ua, ub, v0, v1, nrm, light);
+            }
         }
-        // the spine and the edge: thin strips so the blade is never invisible edge-on
-        for (int edge = -1; edge <= 1; edge += 2) {
-            Vec3 e0 = o.add(w.scale(HALF_WIDTH * 0.97 * edge));
-            Vec3 q0 = e0.add(n.scale(-THICK * 0.5)), q1 = e0.add(n.scale(THICK * 0.5));
-            Vec3 q2 = q1.add(a.scale(len * 0.9)), q3 = q0.add(a.scale(len * 0.9));
-            quad(vc, ps, q0, q1, q2, q3, edge < 0 ? 0.02f : 0.96f, v0, edge < 0 ? 0.04f : 0.98f, v0 + (1f - v0) * 0.9f, w.scale(edge), light);
-        }
+    }
+
+    private static void quadUv(VertexConsumer vc, PoseStack.Pose ps, Vec3 p0, Vec3 p1, Vec3 p2, Vec3 p3,
+                               float ua, float ub, float v0, float v1, Vec3 n, int light) {
+        Matrix4f m = ps.pose();
+        Matrix3f nm = ps.normal();
+        vert(vc, m, nm, p0, ua, v0, n, light);
+        vert(vc, m, nm, p1, ub, v0, n, light);
+        vert(vc, m, nm, p2, ub, v1, n, light);
+        vert(vc, m, nm, p3, ua, v1, n, light);
     }
 
     private static void horns(VertexConsumer vc, PoseStack.Pose ps, Armature armature, OpenMatrix4f[] poses, float ext,
