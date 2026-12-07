@@ -118,7 +118,7 @@ public final class CombatSystem {
         Player player = event.getEntity();
         if (player.level().isClientSide) return;
         CombatState s = CombatStates.getOrNull(player);
-        if (s != null && (s.type().isIncapacitated() || canUseCombat(player, s))) event.setCanceled(true);
+        if (s != null && (s.type().isIncapacitated() || canUseCombat(player, s) || ImpaleSystem.isBusy(player))) event.setCanceled(true);
     }
 
     /** Vanilla damage: stunned mobs can't hit, dash invulnerability, frontal blocking of non-M1 damage. */
@@ -159,6 +159,7 @@ public final class CombatSystem {
         if (!s.combatMode || !player.isAlive() || player.isSpectator() || player.isSleeping()) return false;
         if (CombatHooks.isEpicFightBattleMode(player)) return false;
         if (LimbSystem.cannotFight(player)) return false; // down, regenerating, or no arms left
+        if (ImpaleSystem.isBusy(player)) return false;      // in the middle of the impale
         return !CombatConfig.get().requireEmptyHand || player.getMainHandItem().isEmpty();
     }
 

@@ -25,6 +25,7 @@ public final class CombatHooks {
             return clientMovementLock.test(entity);
         }
         if (dev.bgblades.combat.LimbSystem.isDowned(entity) || dev.bgblades.combat.LimbSystem.isRegenerating(entity)) return true;
+        if (dev.bgblades.combat.ImpaleSystem.isBusy(entity) || dev.bgblades.combat.ImpaleSystem.isHeld(entity)) return true;
         CombatState s = CombatStates.getOrNull(entity);
         return s != null && s.type().isIncapacitated();
     }

@@ -71,7 +71,12 @@ public enum CombatAction {
     /** Regeneration standing / lying, and getting up after it. */
     REGEN("regen"),
     REGEN_DOWNED("regen_downed"),
-    REGEN_GETUP("regen_getup");
+    REGEN_GETUP("regen_getup"),
+    /** Ability 1 - Impale: the thrust, holding the target up on the blade, the throw; and the target hanging on it. */
+    IMPALE_STAB("impale_stab"),
+    IMPALE_HOLD("impale_hold"),
+    IMPALE_THROW("impale_throw"),
+    IMPALED("impaled");
 
     private static final CombatAction[] VALUES = values();
 

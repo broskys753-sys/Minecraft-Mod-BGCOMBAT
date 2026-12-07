@@ -80,7 +80,7 @@ public final class ClientNetworkHandler {
             CombatAction reaction = switch (kind) {
                 case HIT -> m.reaction() >= 0 && CombatAction.byId(m.reaction()) != null
                         ? CombatAction.byId(m.reaction()) : EffectsManager.nextHitReaction(player);
-                case FINISHER -> landed == CombatAction.M1_4 ? CombatAction.BLAST_FLYING // thrown away out of control
+                case FINISHER -> landed == CombatAction.M1_4 || landed == CombatAction.IMPALE_THROW ? CombatAction.BLAST_FLYING // thrown away out of control
                         : CombatAction.KNOCKBACK; // the fall is sent by the server on landing
                 case KNOCKDOWN -> CombatAction.KNOCKDOWN_FALL;
                 case BLOCKED -> CombatAction.BLOCK_IMPACT;

@@ -30,6 +30,7 @@ public final class ClientEvents {
             AnimationSystem.tick(mc);
             EffectsManager.tick();
             ClientLimbs.tick(mc);
+            ClientImpale.tick(mc);
             dev.bgblades.client.fx.SeveredLimbs.tick(mc);
         }
     }

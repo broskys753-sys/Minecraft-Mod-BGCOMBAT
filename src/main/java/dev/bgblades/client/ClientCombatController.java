@@ -175,11 +175,25 @@ public final class ClientCombatController {
             sendBlock(false);
             // drain our own keys so they do not fire later
             while (KeybindManager.DASH.consumeClick()) { }
+            while (KeybindManager.ABILITY_1.consumeClick()) { }
             return;
         }
 
         // block key F also swaps hands in vanilla: swallow the swap while in combat mode
         while (mc.options.keySwapOffhand.consumeClick()) { }
+
+        // in the middle of the impale: nothing else
+        if (ClientImpale.isBusy(player)) {
+            while (KeybindManager.DASH.consumeClick()) { }
+            while (KeybindManager.ABILITY_1.consumeClick()) { }
+            m1BufferAge = -1;
+            sendBlock(false);
+            if (type == CombatStateType.BLOCKING) setType(CombatStateType.IDLE, -1);
+            return;
+        }
+        while (KeybindManager.ABILITY_1.consumeClick()) {
+            if (!inGui) tryImpale(player);
+        }
 
         boolean blockDown = !inGui && KeybindManager.BLOCK.isDown();
         sendBlock(blockDown);
@@ -365,6 +379,15 @@ public final class ClientCombatController {
         stepTicks = 0;
         AnimationSystem.playAction(player, action);
         EffectsManager.onAction(player, action);
+    }
+
+    /** Ability 1 - impale: asked to the server (it checks the reach and runs the whole thing). */
+    private void tryImpale(LocalPlayer player) {
+        if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;
+        if (ClientImpale.cooldownLeft() > 0) return;
+        if (ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_R, 0f) != dev.bgblades.combat.LimbSystem.INTACT) return;
+        seq++;
+        NetworkManager.sendToServer(new NetworkManager.AbilityMsg(0, seq));
     }
 
     /** A/D → side dash, S → back dash, otherwise (W or nothing) → forward dash. */

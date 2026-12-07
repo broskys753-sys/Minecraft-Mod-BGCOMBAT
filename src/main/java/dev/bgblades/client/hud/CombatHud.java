@@ -54,6 +54,21 @@ public final class CombatHud {
             }
         }
 
+        // ability 1 (Z): a square slot right of the dashes, the seconds left while it recharges
+        int ax = x0 + total + GAP + 2, asz = 16, ay = barY - 10;
+        float acd = dev.bgblades.client.ClientImpale.cooldownFraction();
+        g.fill(ax - 1, ay - 1, ax + asz + 1, ay + asz + 1, BACK);
+        if (acd > 0f) {
+            int fh = Math.round(asz * (1f - acd));
+            if (fh > 0) g.fill(ax, ay + asz - fh, ax + asz, ay + asz, CHARGING);
+            String s = String.valueOf((dev.bgblades.client.ClientImpale.cooldownLeft() + 19) / 20);
+            g.drawString(font, s, ax + asz / 2 - font.width(s) / 2, ay + 4, 0xFFFFFFFF, true);
+        } else {
+            g.fill(ax, ay, ax + asz, ay + asz, 0xFF8A0A12);
+            g.fill(ax, ay, ax + asz, ay + 1, 0xFFE0404A);
+            g.drawString(font, "Z", ax + asz / 2 - font.width("Z") / 2, ay + 4, 0xFFFFFFFF, true);
+        }
+
         float guard = c.guard() / CombatConfig.get().guardMax;
         int gy = barY + SLOT_H + 4;
         g.fill(x0 - 1, gy - 1, x0 + total + 1, gy + 3 + 1, BACK);

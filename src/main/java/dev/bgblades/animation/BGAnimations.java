@@ -41,7 +41,7 @@ public final class BGAnimations {
                 BY_ACTION.put(action, byName.get(action.animation));
                 continue;
             }
-            boolean repeat = action == CombatAction.BLOCK_HOLD || action == CombatAction.COMBAT_STANCE || action == CombatAction.DOWNED;
+            boolean repeat = action == CombatAction.BLOCK_HOLD || action == CombatAction.COMBAT_STANCE || action == CombatAction.DOWNED || action == CombatAction.IMPALED;
             float transition = transitionFor(action);
             AnimationAccessor<StaticAnimation> accessor = builder.nextAccessor("combat/" + action.animation,
                     acc -> new StaticAnimation(transition, repeat, acc, Armatures.BIPED));
@@ -75,6 +75,9 @@ public final class BGAnimations {
             case DOWNED -> 0.15f;
             case REGEN, REGEN_DOWNED -> 0.12f;
             case REGEN_GETUP -> 0.08f;
+            case IMPALE_STAB -> 0.04f;
+            case IMPALE_HOLD, IMPALE_THROW -> 0.05f;
+            case IMPALED -> 0.06f;
         };
     }
 

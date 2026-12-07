@@ -123,6 +123,30 @@ public final class CombatConfig {
     /** Regeneration (key R, not while transformed): ticks to grow the limbs back, then to get up if down. */
     public int regenTicks = 50;
     public int regenGetupTicks = 24;
+
+    // Ability 1 - Impale (Z): thrust with the right blade, the target run through and lifted half a block, held
+    // stunned on the blade, then flung off to the right.
+    public int impaleCooldownTicks = 240;
+    /** Tick of the thrust (the blade reaches the target) and how far it reaches (blocks). */
+    public int impaleStartup = 6;
+    public float impaleRange = 2.6f;
+    public float impaleDamage = 4.0f;
+    /** Held on the blade: how long, how high it is lifted, how far in front of the attacker. */
+    public int impaleHoldTicks = 40;
+    public float impaleLift = 0.5f;
+    public float impaleHoldDistance = 1.35f;
+    /** Bleeding while it hangs there. */
+    public float impaleBleedDamage = 0.5f;
+    public int impaleBleedInterval = 10;
+    /** The throw: tick the target leaves the blade, length of the throw, damage and speed (to the right). */
+    public int impaleThrowRelease = 5;
+    public int impaleThrowTicks = 16;
+    public float impaleThrowDamage = 3.0f;
+    public float impaleThrowHorizontal = 1.25f;
+    public float impaleThrowVertical = 0.45f;
+    /** Missed thrust: recovery ticks. Blocked: guard lost. */
+    public int impaleMissRecovery = 10;
+    public float impaleGuardDamage = 40f;
     public int dashInvulnerableTicks = 0;
     public int dashAttackCancelTick = 3;
 

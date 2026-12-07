@@ -358,6 +358,26 @@ public final class AutoTest {
             });
         }
         t += 70;
+        // ability 1 - impale (Z) on the husk, seen from the side: run through, lifted, held, flung to the right
+        at(t, () -> {
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @e[type=minecraft:husk] %.3f %.3f %.3f 180 0", arena.x, arena.y, arena.z + 1.9));
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", arena.x, arena.y, arena.z));
+        });
+        at(t + 12, () -> camAt(mc, arena.add(-4.2, 0.2, 1.0), arena.add(0, 1.3, 1.0)));
+        at(t + 16, () -> {
+            logHusk(mc, "impale press");
+            KeyMapping.click(KeybindManager.ABILITY_1.getKey());
+        });
+        for (int k : new int[]{4, 7, 10, 14, 24, 36, 46, 49, 51, 54, 58, 66}) {
+            final int kk = k;
+            at(t + 16 + k, () -> {
+                logLocal(mc, "impale t" + kk + " pitch=" + mc.player.getXRot() + " busy=" + ClientImpale.isBusy(mc.player));
+                logHusk(mc, "impale t" + kk);
+                shot(mc, "impale_t" + kk);
+            });
+        }
+        at(t + 16 + 70, () -> camReset(mc));
+        t += 16 + 75;
         // back to normal (V): the blades and horns sink back in, seen from the front
         at(t, () -> {
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 10", arena.x, arena.y, arena.z));

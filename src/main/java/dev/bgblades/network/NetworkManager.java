@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "3";
+    private static final String VERSION = "4";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGBlades.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -159,6 +159,34 @@ public final class NetworkManager {
         }
     }
 
+    /** An ability key (index: 0 = ability 1). */
+    public record AbilityMsg(int ability, int seq) {
+        static void encode(AbilityMsg m, FriendlyByteBuf b) { b.writeVarInt(m.ability); b.writeVarInt(m.seq); }
+        static AbilityMsg decode(FriendlyByteBuf b) { return new AbilityMsg(b.readVarInt(), b.readVarInt()); }
+        static void handle(AbilityMsg m, Supplier<NetworkEvent.Context> ctx) {
+            ServerPlayer p = ctx.get().getSender();
+            if (p != null && m.ability == 0) dev.bgblades.combat.ImpaleSystem.request(p, m.seq);
+        }
+    }
+
+    /** The impale of an attacker: phase (ImpaleSystem.STAB/HIT/THROW/MISS/END), its target, the cooldown left. */
+    public record ImpaleMsg(int attackerId, int targetId, int phase, int cooldown) {
+        static void encode(ImpaleMsg m, FriendlyByteBuf b) {
+            b.writeVarInt(m.attackerId); b.writeVarInt(m.targetId + 1); b.writeByte(m.phase); b.writeVarInt(m.cooldown);
+        }
+        static ImpaleMsg decode(FriendlyByteBuf b) {
+            return new ImpaleMsg(b.readVarInt(), b.readVarInt() - 1, b.readByte(), b.readVarInt());
+        }
+        static void handle(ImpaleMsg m, Supplier<NetworkEvent.Context> ctx) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.ClientImpale.onMessage(m));
+        }
+    }
+
+    public static void sendImpale(LivingEntity attacker, LivingEntity target, int phase, int cooldown) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> attacker),
+                new ImpaleMsg(attacker.getId(), target == null ? -1 : target.getId(), phase, cooldown));
+    }
+
     /** Key R: regenerate. */
     public record RegenMsg(int seq) {
         static void encode(RegenMsg m, FriendlyByteBuf b) { b.writeVarInt(m.seq); }
@@ -201,6 +229,8 @@ public final class NetworkManager {
         CHANNEL.messageBuilder(ConfigMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(ConfigMsg::encode).decoder(ConfigMsg::decode).consumerMainThread(ConfigMsg::handle).add();
         CHANNEL.messageBuilder(LimbMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(LimbMsg::encode).decoder(LimbMsg::decode).consumerMainThread(LimbMsg::handle).add();
         CHANNEL.messageBuilder(RegenMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(RegenMsg::encode).decoder(RegenMsg::decode).consumerMainThread(RegenMsg::handle).add();
+        CHANNEL.messageBuilder(AbilityMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(AbilityMsg::encode).decoder(AbilityMsg::decode).consumerMainThread(AbilityMsg::handle).add();
+        CHANNEL.messageBuilder(ImpaleMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(ImpaleMsg::encode).decoder(ImpaleMsg::decode).consumerMainThread(ImpaleMsg::handle).add();
     }
 
     // ================================================================== senders
