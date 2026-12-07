@@ -185,6 +185,11 @@ public final class ClientCombatController {
         while (KeybindManager.DASH.consumeClick()) {
             if (!inGui) tryDash(player, cfg);
         }
+        // forward dash into a target: the dash ends in a lunging blade slash (validated by the server)
+        if (type == CombatStateType.DASHING && dashDir == DashDirection.FORWARD && cfg.dashSlashEnabled && stateTicks >= 1
+                && dashSlashTarget(mc, player, cfg) != null) {
+            startDashSlash(player);
+        }
 
         // M1: press is buffered (InteractionKeyMappingTriggered), holding the key keeps the combo going
         if (!inGui && mc.options.keyAttack.isDown() && m1BufferAge < 0
@@ -310,6 +315,47 @@ public final class ClientCombatController {
         NetworkManager.sendToServer(new NetworkManager.DashMsg(seq, dir.ordinal()));
         AnimationSystem.playAction(player, dir.action);
         EffectsManager.onAction(player, dir.action);
+    }
+
+    /** The nearest living target right in front of the dashing player (within dashSlashTriggerRange), or null. */
+    private static net.minecraft.world.entity.LivingEntity dashSlashTarget(Minecraft mc, LocalPlayer player, CombatConfig cfg) {
+        float rad = player.getYRot() * Mth.DEG_TO_RAD;
+        Vec3 fwd = new Vec3(-Mth.sin(rad), 0, Mth.cos(rad));
+        net.minecraft.world.phys.AABB box = player.getBoundingBox().expandTowards(fwd.scale(cfg.dashSlashTriggerRange)).inflate(0.25, 0.1, 0.25);
+        net.minecraft.world.entity.LivingEntity best = null;
+        double bestD = Double.MAX_VALUE;
+        for (net.minecraft.world.entity.LivingEntity e : mc.level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, box,
+                e -> e != player && e.isAlive() && !e.isSpectator() && e.isAttackable()
+                        && !(e instanceof net.minecraft.world.entity.decoration.ArmorStand)
+                        && !(e instanceof net.minecraft.world.entity.player.Player p && p.isCreative()))) {
+            Vec3 to = new Vec3(e.getX() - player.getX(), 0, e.getZ() - player.getZ());
+            double d = to.length();
+            if (d > 1e-3 && to.scale(1 / d).dot(fwd) < 0.35) continue; // not in front
+            if (d < bestD) {
+                bestD = d;
+                best = e;
+            }
+        }
+        return best;
+    }
+
+    private void startDashSlash(LocalPlayer player) {
+        CombatAction action = CombatAction.DASH_SLASH;
+        AttackDefinition def = AttackDefinition.of(action);
+        setType(CombatStateType.ATTACKING, def.totalTicks());
+        attack = def;
+        nextComboIndex = 0;
+        m1BufferAge = -1;
+        seq++;
+        predictedSeq = seq;
+        predictedAction = action;
+        NetworkManager.sendToServer(new NetworkManager.DashMsg(seq, NetworkManager.DASH_SLASH_CODE));
+        // the run stops on the target: the body plants and cuts
+        Vec3 v = player.getDeltaMovement();
+        player.setDeltaMovement(v.x * 0.15, v.y, v.z * 0.15);
+        stepTicks = 0;
+        AnimationSystem.playAction(player, action);
+        EffectsManager.onAction(player, action);
     }
 
     /** A/D → side dash, S → back dash, otherwise (W or nothing) → forward dash. */

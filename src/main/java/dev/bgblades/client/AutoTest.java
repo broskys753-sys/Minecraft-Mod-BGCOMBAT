@@ -311,6 +311,27 @@ public final class AutoTest {
             }
             t += r.equals("ground") ? 150 : 100; // after the 4th M1 the husk lies down ~2.3 s
         }
+        // forward dash into the husk: the dash ends in the dash slash, the husk is stunned (dizzy)
+        at(t, () -> {
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air",
+                    Mth.floor(arena.x) - 2, Mth.floor(arena.y), Mth.floor(arena.z) + 5, Mth.floor(arena.x) + 2, Mth.floor(arena.y) + 3, Mth.floor(arena.z) + 9));
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @e[type=minecraft:husk] %.3f %.3f %.3f 180 0", arena.x, arena.y, arena.z + 7));
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 15", arena.x, arena.y, arena.z));
+        });
+        at(t + 6, () -> {
+            logHusk(mc, "dashslash press");
+            KeyMapping.click(KeybindManager.DASH.getKey());
+        });
+        for (int k : new int[]{3, 5, 6, 7, 8, 10, 13, 18, 26, 36}) {
+            final int kk = k;
+            at(t + 6 + k, () -> {
+                logLocal(mc, "dashslash t" + kk);
+                logHusk(mc, "dashslash t" + kk);
+                shot(mc, "dashslash_t" + kk);
+            });
+        }
+        t += 70;
         // back to normal (V): the blades and horns sink back in, seen from the front
         at(t, () -> {
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 10", arena.x, arena.y, arena.z));

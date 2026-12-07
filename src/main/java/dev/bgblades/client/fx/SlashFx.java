@@ -69,7 +69,7 @@ public final class SlashFx {
             case M1_3 -> new float[]{4f, 8f, 7f, 11.5f};
             case AIR_M1_3 -> new float[]{4f, 8f, -1, -1};
             case M1_4 -> new float[]{10f, 16f, 10f, 16f};
-            case M1_4_AIR_KICK -> new float[]{7f, 13f, 7f, 13f};
+            case DASH_SLASH -> new float[]{2.5f, 7.5f, -1, -1};
             default -> null;
         };
     }

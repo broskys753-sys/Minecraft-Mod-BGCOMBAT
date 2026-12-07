@@ -89,6 +89,16 @@ public final class CombatConfig {
     public int dashCooldownBack = 100;
     public int dashCooldownSide = 30;
     public boolean dashSharedCooldown = false;
+    /** Running into a target during the forward dash ends the dash with a lunging blade slash that leaves it dizzy. */
+    public boolean dashSlashEnabled = true;
+    public float dashSlashDamage = 3.0f;
+    public int dashSlashStunTicks = 30;
+    public int dashSlashStartup = 4;
+    public int dashSlashActive = 3;
+    public int dashSlashRecovery = 9;
+    public float dashSlashHitboxScale = 1.3f;
+    /** A target this close in front (blocks) during the forward dash triggers the slash. */
+    public float dashSlashTriggerRange = 1.6f;
     public int dashInvulnerableTicks = 0;
     public int dashAttackCancelTick = 3;
 

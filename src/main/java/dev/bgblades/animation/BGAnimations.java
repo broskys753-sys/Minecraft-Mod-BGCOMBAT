@@ -68,6 +68,7 @@ public final class BGAnimations {
             case STUN_HEAD_R, STUN_HEAD_L, STUN_BODY, STUN_GUT, STUN_DAZED -> 0.03f;
             case TRANSFORM -> 0.12f;
             case RETRACT -> 0.08f;
+            case DASH_SLASH -> 0.04f;
         };
     }
 

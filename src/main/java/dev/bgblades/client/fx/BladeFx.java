@@ -57,6 +57,14 @@ public final class BladeFx {
             }
             case 2 -> sound(level, at, SoundEvents.TRIDENT_THROW, 0.8f, 1.4f + r.nextFloat() * 0.1f);
             case 3 -> sound(level, at, SoundEvents.TRIDENT_THROW, 0.85f, 1.12f + r.nextFloat() * 0.1f);
+            case 5 -> { // the heel drop: just the whoosh of the leg
+                sound(level, at, SoundEvents.PLAYER_ATTACK_SWEEP, 0.9f, 0.8f);
+                return;
+            }
+            case 6 -> {
+                sound(level, at, SoundEvents.PLAYER_ATTACK_SWEEP, 0.9f, 1.0f);
+                sound(level, at, SoundEvents.TRIDENT_THROW, 0.7f, 1.3f);
+            }
             default -> {
                 sound(level, at, SoundEvents.TRIDENT_RIPTIDE_1, 0.8f, 1.35f);
                 sound(level, at, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.65f);
@@ -137,12 +145,28 @@ public final class BladeFx {
                 }
             }
             case M1_4_AIR_KICK -> {
-                cut(level, at, attacker, true);
-                SlashFx.mark(attacker, at, 70, 2.4, 0.16, true);
-                SlashFx.mark(attacker, at, -70, 2.4, 0.16, true);
-                sound(level, at, SoundEvents.TRIDENT_HIT, 1.0f, 0.8f);
-                sound(level, at, dev.bgblades.registry.ModSounds.LAND_HEAVY.get(), 0.9f, 0.8f);
-                if (target != null) EffectsManager.groundFracture(level, target);
+                // the heel drop: no blade, no explosion - the kick and the ground breaking under the target
+                add(level, ModParticles.IMPACT_PUFF.get(), at, Vec3.ZERO);
+                for (int i = 0; i < 6; i++) add(level, ModParticles.IMPACT_SPARK.get(), at.add(sphere(r, 0.15)), sphere(r, 0.3));
+                sound(level, at, SoundEvents.PLAYER_ATTACK_STRONG, 1.0f, 0.7f);
+                sound(level, at, dev.bgblades.registry.ModSounds.LAND_HEAVY.get(), 1.0f, 0.8f);
+                if (target != null) {
+                    EffectsManager.groundFracture(level, target);
+                    Vec3 c = target.position().add(0, 0.1, 0);
+                    for (int i = 0; i < 14; i++) {
+                        double a = i * Math.PI * 2 / 14;
+                        Vec3 d = new Vec3(Math.cos(a), 0, Math.sin(a));
+                        add(level, ModParticles.DUST_PUFF.get(), c.add(d.scale(0.4)), d.scale(0.14).add(0, 0.03, 0));
+                    }
+                }
+                EffectsManager.shake(at, 0.8f, 8);
+            }
+            case DASH_SLASH -> {
+                cut(level, at, attacker, false);
+                SlashFx.mark(attacker, at, 30, 2.0, 0.13, false);
+                for (int i = 0; i < 8; i++) add(level, ModParticles.EMBER.get(), at.add(sphere(r, 0.2)), sphere(r, 0.3));
+                sound(level, at, SoundEvents.TRIDENT_HIT, 0.9f, 1.15f);
+                sound(level, at, SoundEvents.PLAYER_ATTACK_CRIT, 0.8f, 1.1f);
             }
             default -> cut(level, at, attacker, false);
         }

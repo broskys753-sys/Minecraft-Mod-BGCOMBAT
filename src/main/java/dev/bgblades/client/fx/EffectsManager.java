@@ -127,7 +127,8 @@ public final class EffectsManager {
             case M1_3 -> new int[][]{{5, 2}, {8, 3}};
             case AIR_M1_3 -> new int[][]{{5, 2}};
             case M1_4 -> new int[][]{{11, 4}};
-            case M1_4_AIR_KICK -> new int[][]{{8, 4}};
+            case M1_4_AIR_KICK -> new int[][]{{8, 5}};
+            case DASH_SLASH -> new int[][]{{4, 6}};
             default -> new int[0][];
         };
     }

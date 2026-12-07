@@ -49,7 +49,9 @@ public enum CombatAction {
     /** The transformation: the blades burst out of the forearms, the horns out of the forehead (key V). */
     TRANSFORM("bl_transform"),
     /** Back to normal: the blades and horns sink back in. */
-    RETRACT("bl_retract");
+    RETRACT("bl_retract"),
+    /** Forward dash run into a target: the dash ends in a lunging blade slash that leaves it dizzy. */
+    DASH_SLASH("dash_slash");
 
     private static final CombatAction[] VALUES = values();
 
@@ -60,7 +62,7 @@ public enum CombatAction {
     }
 
     public boolean isAttack() {
-        return ordinal() <= M1_4_AIR_KICK.ordinal();
+        return ordinal() <= M1_4_AIR_KICK.ordinal() || this == DASH_SLASH;
     }
 
     public boolean isTransform() {
@@ -82,6 +84,7 @@ public enum CombatAction {
             case M1_1, AIR_M1_1 -> STUN_HEAD_R; // right blade, cutting across from the target's left
             case M1_2, AIR_M1_2 -> STUN_HEAD_L; // left blade, the other way
             case M1_3 -> window == 0 ? STUN_BODY : STUN_GUT; // the X: first cut rocks the body, the second folds it
+            case DASH_SLASH -> STUN_DAZED;
             default -> STUN_GUT;
         };
     }

@@ -44,6 +44,9 @@ public final class NetworkManager {
 
     private NetworkManager() {}
 
+    /** DashMsg.dir value asking for the dash slash (the forward dash ran into a target). */
+    public static final int DASH_SLASH_CODE = 99;
+
     // ================================================================== messages
     public record M1Msg(int seq, boolean airborne, boolean jumpHeld) {
         static void encode(M1Msg m, FriendlyByteBuf b) { b.writeVarInt(m.seq); b.writeBoolean(m.airborne); b.writeBoolean(m.jumpHeld); }
@@ -59,7 +62,9 @@ public final class NetworkManager {
         static DashMsg decode(FriendlyByteBuf b) { return new DashMsg(b.readVarInt(), b.readByte()); }
         static void handle(DashMsg m, Supplier<NetworkEvent.Context> ctx) {
             ServerPlayer p = ctx.get().getSender();
-            if (p != null) DashSystem.request(p, m.seq, DashDirection.byId(m.dir));
+            if (p == null) return;
+            if (m.dir == DASH_SLASH_CODE) DashSystem.requestSlash(p, m.seq); // forward dash into a target
+            else DashSystem.request(p, m.seq, DashDirection.byId(m.dir));
         }
     }
 

@@ -357,7 +357,7 @@ public final class CombatSystem {
                 // a normal hit stuns: the target plays the stun animation of this hit (head, ribs, stomach, dizzy)
                 kind = HitKind.HIT;
                 reaction = action.stunReaction(window);
-                ts.setType(CombatStateType.HITSTUN, cfg.m1Hitstun);
+                ts.setType(CombatStateType.HITSTUN, action == CombatAction.DASH_SLASH ? cfg.dashSlashStunTicks : cfg.m1Hitstun);
                 ts.blockHeld = false;
                 boolean aerial = !target.onGround() || action.name().startsWith("AIR_");
                 if (aerial) {
@@ -368,7 +368,7 @@ public final class CombatSystem {
                     target.hurtMarked = true;
                     pushAway(attacker, target, cfg.m1SmallPush * 0.5 * kbScale, 0.12);
                 } else {
-                    pushAway(attacker, target, cfg.m1SmallPush * kbScale, 0.0);
+                    pushAway(attacker, target, (action == CombatAction.DASH_SLASH ? 0.34 : cfg.m1SmallPush) * kbScale, 0.0);
                 }
                 playReaction(target, reaction);
             }
