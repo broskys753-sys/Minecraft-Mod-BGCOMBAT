@@ -408,6 +408,7 @@ public final class AutoTest {
                 var sp = srv.getPlayerList().getPlayers().get(0);
                 dev.bgblades.combat.ImpaleSystem.resetCooldown(sp);
             });
+            ClientImpale.resetCooldown();
         });
         at(t + 12, () -> camAt(mc, arena.add(-4.6, 0.4, 1.4), arena.add(0, 1.2, 1.4)));
         at(t + 16, () -> {

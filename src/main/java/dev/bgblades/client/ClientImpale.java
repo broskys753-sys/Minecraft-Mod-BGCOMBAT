@@ -63,6 +63,11 @@ public final class ClientImpale {
         return false;
     }
 
+    /** Test hook: the ability ready again at once (the server's cooldown is reset apart). */
+    public static void resetCooldown() {
+        readyAt = 0;
+    }
+
     public static int cooldownLeft() {
         return (int) Math.max(0, readyAt - ticks);
     }
