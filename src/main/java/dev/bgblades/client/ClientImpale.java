@@ -28,7 +28,11 @@ import java.util.Map;
  * off when it is flung), the attacker's eyes locked on the target's, the local locks, the cooldown for the HUD.
  * The animations come with the server's action messages.
  */
+@net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = dev.bgblades.BGBlades.MOD_ID, value = net.minecraftforge.api.distmarker.Dist.CLIENT)
 public final class ClientImpale {
+    /** The local player's view, frozen while it impales (the pitch follows the target's eyes while it hangs). */
+    private static boolean viewLocked;
+    private static float lockYaw, lockPitch;
     private static final class State {
         int phase;
         int targetId = -1;
@@ -73,10 +77,16 @@ public final class ClientImpale {
         Entity target = m.targetId() >= 0 ? level.getEntity(m.targetId()) : null;
         if (attacker == mc.player) {
             readyAt = ticks + m.cooldown();
-            if (m.phase() == ImpaleSystem.STAB) cooldownTotal = Math.max(1, m.cooldown());
+            if (m.phase() == ImpaleSystem.STAB) {
+                cooldownTotal = Math.max(1, m.cooldown());
+                viewLocked = true;
+                lockYaw = mc.player.getYRot();
+                lockPitch = mc.player.getXRot();
+            }
         }
         if (m.phase() == ImpaleSystem.END) {
             STATES.remove(m.attackerId());
+            if (attacker == mc.player) viewLocked = false;
             return;
         }
         State s = STATES.computeIfAbsent(m.attackerId(), k -> new State());
@@ -173,10 +183,28 @@ public final class ClientImpale {
     private static void lookAt(LocalPlayer p, LivingEntity t) {
         Vec3 d = t.getEyePosition().subtract(p.getEyePosition());
         float pitch = (float) -(Mth.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)) * Mth.RAD_TO_DEG);
-        p.setXRot(Mth.lerp(0.5f, p.getXRot(), pitch));
+        lockPitch = Mth.lerp(0.5f, lockPitch, pitch);
+    }
+
+    /** Every frame, after the mouse turned the player: back to the locked view (the mouse cannot move it). */
+    @net.minecraftforge.eventbus.api.SubscribeEvent
+    public static void onRenderTick(net.minecraftforge.event.TickEvent.RenderTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.START || !viewLocked) return;
+        LocalPlayer p = Minecraft.getInstance().player;
+        if (p == null || !isBusy(p)) {
+            viewLocked = false;
+            return;
+        }
+        p.setYRot(lockYaw);
+        p.yRotO = lockYaw;
+        p.setYHeadRot(lockYaw);
+        p.yHeadRotO = lockYaw;
+        p.setXRot(lockPitch);
+        p.xRotO = lockPitch;
     }
 
     public static void clear() {
+        viewLocked = false;
         STATES.clear();
     }
 }

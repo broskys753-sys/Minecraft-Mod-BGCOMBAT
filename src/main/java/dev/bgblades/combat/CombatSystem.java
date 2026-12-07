@@ -220,10 +220,7 @@ public final class CombatSystem {
             s.hoverTicks--;
             if (!(entity instanceof Player)) {
                 Vec3 v = entity.getDeltaMovement();
-                if (v.y < -0.04) {
-                    entity.setDeltaMovement(v.x, -0.04, v.z);
-                    entity.hurtMarked = true;
-                }
+                if (v.y < -0.04) setVelocity(entity, new Vec3(v.x, -0.04, v.z));
             }
         }
         if (s.knockdownOnLand) {
@@ -373,8 +370,7 @@ public final class CombatSystem {
                     ts.hoverTicks = cfg.airHoverTicks;
                     ts.selfDirty = true;
                     Vec3 v = target.getDeltaMovement();
-                    target.setDeltaMovement(v.x * 0.3, Math.max(v.y, 0.12), v.z * 0.3);
-                    target.hurtMarked = true;
+                    setVelocity(target, new Vec3(v.x * 0.3, Math.max(v.y, 0.12), v.z * 0.3));
                     pushAway(attacker, target, cfg.m1SmallPush * 0.5 * kbScale, 0.12);
                 } else {
                     pushAway(attacker, target, (action == CombatAction.DASH_SLASH ? 0.34 : cfg.m1SmallPush) * kbScale, 0.0);
@@ -387,6 +383,7 @@ public final class CombatSystem {
                     action, target.getType().toShortString(), kind, damage, CombatStates.get(attacker).stateTicks,
                     target.position(), target.getDeltaMovement(), ts.type());
         }
+        if (target instanceof Mob mob && ts.type().isIncapacitated()) MobControl.hold(mob); // no punches while stunned
         NetworkManager.sendHit(attacker, target, kind, hitPos, reaction, action, window);
     }
 
@@ -416,8 +413,7 @@ public final class CombatSystem {
         ts.setType(CombatStateType.HITSTUN, stunTicks);
         ts.bufferedM1 = false;
         ts.blockHeld = false;
-        target.setDeltaMovement(dir.x * horizontal * kbScale, vertical, dir.z * horizontal * kbScale);
-        target.hurtMarked = true;
+        setVelocity(target, new Vec3(dir.x * horizontal * kbScale, vertical, dir.z * horizontal * kbScale));
         playReaction(target, reaction);
         if (DEBUG_HITS) dev.bgblades.BGBlades.LOGGER.info("[autotest] server stunHit {} on {} dmg={} pos={}", reaction,
                 target.getType().toShortString(), damage, target.position());
@@ -438,8 +434,7 @@ public final class CombatSystem {
         ts.blockHeld = false;
         Vec3 v = target.getDeltaMovement();
         double y = target.onGround() ? Math.min(v.y, 0.0) : Math.min(v.y, cfg.airKickSlamSpeed);
-        target.setDeltaMovement(0.0, y, 0.0);
-        target.hurtMarked = true;
+        setVelocity(target, new Vec3(0.0, y, 0.0));
         if (target instanceof Mob mob) mob.getNavigation().stop();
         playKnockdown(target);
     }
@@ -476,7 +471,19 @@ public final class CombatSystem {
         Vec3 dir = new Vec3(-Mth.sin(rad), 0, Mth.cos(rad));
         Vec3 v = target.getDeltaMovement();
         double y = vertical != 0.0 ? vertical : Math.min(v.y, 0.0);
-        target.setDeltaMovement(dir.x * horizontal, y, dir.z * horizontal);
-        target.hurtMarked = true;
+        setVelocity(target, new Vec3(dir.x * horizontal, y, dir.z * horizontal));
+    }
+
+    /**
+     * Sets a target's speed. Mobs fly it under MobControl with their AI off (Epic Fight's attack animations would
+     * cancel it, and a mob with no AI does not move by itself).
+     */
+    static void setVelocity(LivingEntity target, Vec3 v) {
+        if (target instanceof Mob mob) {
+            MobControl.launch(mob, v);
+        } else {
+            target.setDeltaMovement(v);
+            target.hurtMarked = true;
+        }
     }
 }

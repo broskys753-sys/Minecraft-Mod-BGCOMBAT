@@ -266,6 +266,9 @@ public final class AutoTest {
         final Vec3 huskAt = arena.add(0, 0, 2.2);
         at(t, () -> {
             mc.player.connection.sendCommand("difficulty normal");
+            // survival: the husk really fights back (in creative it would not attack at all)
+            mc.player.connection.sendCommand("gamemode survival");
+            mc.player.connection.sendCommand("effect give @s minecraft:resistance 600 4 true");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 15", arena.x, arena.y, arena.z));
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
                     "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,Rotation:[180f,0f],Attributes:[{Name:\"generic.movement_speed\",Base:0.0d},{Name:\"generic.max_health\",Base:200.0d}],Health:200f}",
@@ -374,6 +377,12 @@ public final class AutoTest {
             logHusk(mc, "impale press");
             KeyMapping.click(KeybindManager.ABILITY_1.getKey());
         });
+        // the mouse must not turn the view during the ability
+        at(t + 16 + 20, () -> {
+            logLocal(mc, "impale mouse before yaw=" + mc.player.getYRot());
+            mc.player.turn(400.0, 0.0);
+        });
+        at(t + 16 + 22, () -> logLocal(mc, "impale mouse after yaw=" + mc.player.getYRot()));
         for (int k : new int[]{4, 7, 10, 14, 24, 36, 46, 49, 51, 54, 58, 66}) {
             final int kk = k;
             at(t + 16 + k, () -> {
