@@ -41,12 +41,14 @@ public final class CombatConfig {
 
     // M1 (blade demon): right blade slash, left blade slash, cross slash (two cuts: t5 and t8), execution slash
     // (index 0..3). The animations are timed on these defaults: each cut lands on the first tick of its window.
-    public int[] m1Startup = {4, 4, 5, 11};
+    // The windows open one tick after the blade reaches the target in the clip: Epic Fight's cross-fade into the
+    // clip and the forearm lagging behind the shoulder put the visible impact there.
+    public int[] m1Startup = {5, 5, 6, 12};
     public int[] m1Active = {3, 3, 2, 4};
-    public int[] m1Recovery = {5, 5, 6, 13};
+    public int[] m1Recovery = {4, 4, 5, 12};
     public float[] m1Damage = {2.5f, 2.5f, 2.0f, 5.0f};
     /** 3rd M1 (cross slash): tick of the second cut (the left blade) and its damage (0 = single hit). */
-    public int m1DoubleSecondHitTick = 8;
+    public int m1DoubleSecondHitTick = 9;
     public float m1DoubleSecondDamage = 2.0f;
     public int m1Hitstun = 16;
     public int comboResetTicks = 20;
@@ -60,9 +62,9 @@ public final class CombatConfig {
     /** ...and it falls to the ground where it lands, lies there and gets up (Epic Fight knockdown, 2.3 s). */
     public int blastKnockdownTicks = 46;
     /** Jump + 4th M1: front flip heel drop. The target drops where it is hit and stays down (Epic Fight knockdown, 2.3 s). */
-    public int airKickStartup = 8;
+    public int airKickStartup = 9;
     public int airKickActive = 3;
-    public int airKickRecovery = 10;
+    public int airKickRecovery = 9;
     public float airKickDamage = 3.0f;
     public int airKickKnockdownTicks = 46;
     public float airKickSlamSpeed = -1.0f;

@@ -64,12 +64,12 @@ public final class SlashFx {
     /** When each blade of this attack is cutting: {right from, right to, left from, left to} in ticks after the start. */
     private static float[] windows(CombatAction a) {
         return switch (a) {
-            case M1_1, AIR_M1_1 -> new float[]{1.5f, 7f, -1, -1};
-            case M1_2, AIR_M1_2 -> new float[]{-1, -1, 1.5f, 7f};
-            case M1_3 -> new float[]{3f, 7f, 6f, 10.5f};
-            case AIR_M1_3 -> new float[]{3f, 7f, -1, -1};
-            case M1_4 -> new float[]{9f, 15f, 9f, 15f};
-            case M1_4_AIR_KICK -> new float[]{6f, 12f, 6f, 12f};
+            case M1_1, AIR_M1_1 -> new float[]{2.5f, 8f, -1, -1};
+            case M1_2, AIR_M1_2 -> new float[]{-1, -1, 2.5f, 8f};
+            case M1_3 -> new float[]{4f, 8f, 7f, 11.5f};
+            case AIR_M1_3 -> new float[]{4f, 8f, -1, -1};
+            case M1_4 -> new float[]{10f, 16f, 10f, 16f};
+            case M1_4_AIR_KICK -> new float[]{7f, 13f, 7f, 13f};
             default -> null;
         };
     }

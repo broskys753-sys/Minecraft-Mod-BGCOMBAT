@@ -122,12 +122,12 @@ public final class EffectsManager {
     /** Ticks after the start at which each cut of an attack swings, and which cut (for its sound). */
     private static int[][] swingCuts(CombatAction a) {
         return switch (a) {
-            case M1_1, AIR_M1_1 -> new int[][]{{3, 0}};
-            case M1_2, AIR_M1_2 -> new int[][]{{3, 1}};
-            case M1_3 -> new int[][]{{4, 2}, {7, 3}};
-            case AIR_M1_3 -> new int[][]{{4, 2}};
-            case M1_4 -> new int[][]{{10, 4}};
-            case M1_4_AIR_KICK -> new int[][]{{7, 4}};
+            case M1_1, AIR_M1_1 -> new int[][]{{4, 0}};
+            case M1_2, AIR_M1_2 -> new int[][]{{4, 1}};
+            case M1_3 -> new int[][]{{5, 2}, {8, 3}};
+            case AIR_M1_3 -> new int[][]{{5, 2}};
+            case M1_4 -> new int[][]{{11, 4}};
+            case M1_4_AIR_KICK -> new int[][]{{8, 4}};
             default -> new int[0][];
         };
     }

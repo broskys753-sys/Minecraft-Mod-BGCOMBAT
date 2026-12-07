@@ -283,7 +283,7 @@ public final class AutoTest {
                     logHusk(mc, r + " press " + nm);
                     ClientCombatController.INSTANCE.interceptAttack();
                 });
-                int[] shotsAt = nm.equals("m1_3") ? new int[]{3, 5, 6, 8, 9, 12} : last ? new int[]{3, 7, 9, 10, 11, 12, 14, 18} : new int[]{2, 3, 4, 6};
+                int[] shotsAt = nm.equals("m1_3") ? new int[]{4, 6, 7, 9, 10, 12} : last ? new int[]{3, 8, 10, 11, 12, 13, 15, 19} : new int[]{3, 4, 5, 7};
                 for (int k : shotsAt) {
                     final int kk = k;
                     at(at0 + k, () -> shot(mc, "combo_" + r + "_" + nm + "_t" + kk));

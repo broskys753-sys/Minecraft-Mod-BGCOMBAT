@@ -56,8 +56,8 @@ public final class BGAnimations {
     /** Cross-fade time (seconds) from whatever was playing into this animation. */
     private static float transitionFor(CombatAction action) {
         return switch (action) {
-            case M1_1, M1_2, M1_3, AIR_M1_1, AIR_M1_2, AIR_M1_3 -> 0.06f;
-            case M1_4, M1_4_AIR_KICK -> 0.07f;
+            case M1_1, M1_2, M1_3, AIR_M1_1, AIR_M1_2, AIR_M1_3 -> 0.03f;
+            case M1_4, M1_4_AIR_KICK -> 0.04f;
             case DASH_FORWARD, DASH_BACK, DASH_LEFT, DASH_RIGHT -> 0.05f;
             case BLOCK_START -> 0.08f;
             case BLOCK_HOLD -> 0.05f;
