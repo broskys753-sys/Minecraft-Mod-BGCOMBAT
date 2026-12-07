@@ -184,7 +184,7 @@ public final class BladeFx {
         }
         for (int i = 0; i < 10; i++) add(level, ModParticles.DARK_SHARD.get(), c.add(sphere(r, 0.3)), sphere(r, 0.25).add(0, 0.2, 0));
         bleed(level, c.add(0, 0.3, 0), 4);
-        BloodStains.pool(level, target.position(), 1.0 + r.nextDouble() * 0.4); // where the body crashed down
+        BloodStains.pool(level, target.position(), 1.5 + r.nextDouble() * 0.5); // where the body crashed down
         EffectsManager.shake(c, 0.8f, 8);
     }
 
@@ -233,7 +233,7 @@ public final class BladeFx {
         for (int i = 0; i < 4; i++) add(level, ModParticles.BLOOD_MIST.get(), elbow.add(axis.scale(r.nextDouble())), sphere(r, 0.04));
         add(level, ModParticles.BLADE_FLASH.get(), elbow.add(axis.scale(0.5)), Vec3.ZERO);
         BloodStains.splatter(level, elbow.add(axis.scale(0.5)), sphere(r, 1.0).normalize(), 6, 3.0);
-        BloodStains.pool(level, e.position(), 0.7 + r.nextDouble() * 0.4);
+        BloodStains.pool(level, e.position(), 1.1 + r.nextDouble() * 0.5);
         sound(level, elbow, SoundEvents.TRIDENT_RETURN, 0.9f, 0.6f + r.nextFloat() * 0.1f);
         sound(level, elbow, SoundEvents.PLAYER_HURT_SWEET_BERRY_BUSH, 0.8f, 0.7f);
     }

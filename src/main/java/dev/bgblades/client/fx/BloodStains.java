@@ -80,7 +80,7 @@ public final class BloodStains {
         if (row == SPECKS || size < 0.25) {
             for (Stain s : STAINS) {
                 if (s.normal.equals(n) && s.pos.distanceToSqr(hit) < s.size * s.size * 0.1) {
-                    s.size = Math.min(1.1, s.size + 0.025);
+                    s.size = Math.min(1.6, s.size + 0.03);
                     return;
                 }
             }
@@ -143,14 +143,14 @@ public final class BloodStains {
             double size, stretch = 1.0;
             if (slant > 0.55) {
                 row = STREAK;
-                size = 0.45 + r.nextDouble() * 0.5;
+                size = 0.6 + r.nextDouble() * 0.7;
                 stretch = 1.6 + slant * 1.4;
             } else if (dist < reach * 0.45) {
                 row = r.nextInt(3) == 0 ? POOL : SPLAT;
-                size = 0.5 + r.nextDouble() * 0.5;
+                size = 0.7 + r.nextDouble() * 0.8;
             } else {
                 row = r.nextBoolean() ? SPECKS : SPLAT;
-                size = 0.3 + r.nextDouble() * 0.35;
+                size = 0.4 + r.nextDouble() * 0.5;
             }
             add(level, at, face, d, row, size, stretch);
         }
