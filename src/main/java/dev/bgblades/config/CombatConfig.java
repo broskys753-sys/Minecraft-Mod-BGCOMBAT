@@ -39,23 +39,22 @@ public final class CombatConfig {
     public boolean useEpicFightReactions = true;
     public boolean combatModeDefaultOn = false;
 
-    // M1 (v0.5.0 test combo): right hook with a side lean, left hook, crossed arms into a left roundhouse kick,
-    // charged lunging straight with the big explosion (index 0..3). The animations are timed on these defaults: each hit lands on the first tick of
-    // its window.
-    public int[] m1Startup = {4, 4, 5, 8};
-    public int[] m1Active = {3, 3, 3, 4};
-    public int[] m1Recovery = {5, 5, 4, 12};
-    public float[] m1Damage = {2.5f, 2.5f, 3.0f, 4.5f};
-    /** 3rd M1: tick of a second hit (0 = single hit; 8 = the hook + knee of v0.4.4), and its damage. */
-    public int m1DoubleSecondHitTick = 0;
+    // M1 (blade demon): right blade slash, left blade slash, cross slash (two cuts: t5 and t8), execution slash
+    // (index 0..3). The animations are timed on these defaults: each cut lands on the first tick of its window.
+    public int[] m1Startup = {4, 4, 5, 11};
+    public int[] m1Active = {3, 3, 2, 4};
+    public int[] m1Recovery = {5, 5, 6, 13};
+    public float[] m1Damage = {2.5f, 2.5f, 2.0f, 5.0f};
+    /** 3rd M1 (cross slash): tick of the second cut (the left blade) and its damage (0 = single hit). */
+    public int m1DoubleSecondHitTick = 8;
     public float m1DoubleSecondDamage = 2.0f;
     public int m1Hitstun = 16;
     public int comboResetTicks = 20;
     public int comboEndlagTicks = 12;
     public float m1StepForward = 0.12f;
     public float m1SmallPush = 0.18f;
-    /** 4th M1: the explosion blows the target away (no block is broken). */
-    public float blastKnockbackHorizontal = 1.3f;
+    /** 4th M1 (execution slash): the target is thrown several blocks away, out of control. */
+    public float blastKnockbackHorizontal = 1.45f;
     public float blastKnockbackVertical = 0.45f;
     public int blastHitstun = 20;
     /** ...and it falls to the ground where it lands, lies there and gets up (Epic Fight knockdown, 2.3 s). */
@@ -142,7 +141,7 @@ public final class CombatConfig {
         active = cfg;
     }
 
-    private static final int CURRENT_VERSION = 1;
+    private static final int CURRENT_VERSION = 2;
 
     private void sanitize() {
         CombatConfig d = new CombatConfig();

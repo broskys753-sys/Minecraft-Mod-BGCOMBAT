@@ -9,7 +9,9 @@ public enum HitKind {
     BLOCKED,
     GUARD_BREAK,
     /** Explosive Punch: blown ~10 blocks away (through walls), falls on landing. */
-    MEGA_BLAST;
+    MEGA_BLAST,
+    /** A body thrown by the execution slash hits the ground (impact effects only). */
+    GROUND_SLAM;
 
     private static final HitKind[] VALUES = values();
 

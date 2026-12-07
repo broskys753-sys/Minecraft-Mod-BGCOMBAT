@@ -20,6 +20,9 @@ public final class ModParticles {
     public static final RegistryObject<SimpleParticleType> BLOOD_DROP = REGISTER.register("blood_drop", () -> new SimpleParticleType(true));
     public static final RegistryObject<SimpleParticleType> BLOOD_MIST = REGISTER.register("blood_mist", () -> new SimpleParticleType(true));
     public static final RegistryObject<SimpleParticleType> BLADE_FLASH = REGISTER.register("blade_flash", () -> new SimpleParticleType(true));
+    /** Dark red sparks off the cuts, black shards scattering from the heavy ones. */
+    public static final RegistryObject<SimpleParticleType> EMBER = REGISTER.register("ember", () -> new SimpleParticleType(true));
+    public static final RegistryObject<SimpleParticleType> DARK_SHARD = REGISTER.register("dark_shard", () -> new SimpleParticleType(true));
 
     public static final RegistryObject<SimpleParticleType> WIND_RING = REGISTER.register("wind_ring", () -> new SimpleParticleType(true));
 

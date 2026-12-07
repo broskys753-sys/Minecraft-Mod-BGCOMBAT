@@ -73,10 +73,15 @@ public enum CombatAction {
 
     /** The stun animation the target of this attack plays (a normal hit). */
     public CombatAction stunReaction() {
+        return stunReaction(0);
+    }
+
+    /** The stun animation for the given cut of this attack (the cross slash cuts twice: two different reactions). */
+    public CombatAction stunReaction(int window) {
         return switch (this) {
-            case M1_1, AIR_M1_1 -> STUN_HEAD_R; // right hook
-            case M1_2, AIR_M1_2 -> STUN_HEAD_L; // left hook
-            case M1_3 -> STUN_BODY;             // left roundhouse kick in the ribs
+            case M1_1, AIR_M1_1 -> STUN_HEAD_R; // right blade, cutting across from the target's left
+            case M1_2, AIR_M1_2 -> STUN_HEAD_L; // left blade, the other way
+            case M1_3 -> window == 0 ? STUN_BODY : STUN_GUT; // the X: first cut rocks the body, the second folds it
             default -> STUN_GUT;
         };
     }

@@ -52,6 +52,8 @@ public final class ClientSetup {
         event.registerSpriteSet(ModParticles.BLOOD_DROP.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.BLOOD_DROP));
         event.registerSpriteSet(ModParticles.BLOOD_MIST.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.BLOOD_MIST));
         event.registerSpriteSet(ModParticles.BLADE_FLASH.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.BLADE_FLASH));
+        event.registerSpriteSet(ModParticles.EMBER.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.EMBER));
+        event.registerSpriteSet(ModParticles.DARK_SHARD.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.DARK_SHARD));
         event.registerSpriteSet(ModParticles.DUST_PUFF.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.DUST));
     }
 

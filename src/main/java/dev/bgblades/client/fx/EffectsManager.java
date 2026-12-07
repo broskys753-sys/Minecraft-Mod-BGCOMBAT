@@ -84,15 +84,15 @@ public final class EffectsManager {
         Vec3 pos = entity.position();
         cancelPending(entity);
         if (action.isAttack()) {
-            BladeFx.swing(level, entity, action);
-            boolean heavy = action.isFinisher();
-            sound(pos, heavy ? ModSounds.SWING_HEAVY.get() : ModSounds.SWING_LIGHT.get(), heavy ? 0.9f : 0.6f, 0.9f + level.random.nextFloat() * 0.2f);
-            Vec3 fwd = forward(entity.getYRot());
-            Vec3 chest = pos.add(0, entity.getBbHeight() * 0.62, 0).add(fwd.scale(0.9));
-            for (int i = 0; i < (heavy ? 5 : 3); i++) {
-                level.addParticle(ModParticles.SWING_STREAK.get(),
-                        chest.x + (level.random.nextDouble() - 0.5) * 0.4, chest.y + (level.random.nextDouble() - 0.5) * 0.3,
-                        chest.z + (level.random.nextDouble() - 0.5) * 0.4, fwd.x * 0.25, 0.0, fwd.z * 0.25);
+            // the blades leave black trails through their cuts; each cut has its own whoosh, on the frame it swings
+            SlashFx.arm(entity, action);
+            for (int[] cut : swingCuts(action)) {
+                int tick = cut[0], kind = cut[1];
+                laterOwned(entity, tick, () -> {
+                    ClientLevel lv = level();
+                    if (lv == null || entity.isRemoved()) return;
+                    BladeFx.swing(lv, entity, action, kind);
+                });
             }
         } else if (action.isDash()) {
             DashDirection dir = switch (action) {
@@ -119,12 +119,46 @@ public final class EffectsManager {
         }
     }
 
+    /** Ticks after the start at which each cut of an attack swings, and which cut (for its sound). */
+    private static int[][] swingCuts(CombatAction a) {
+        return switch (a) {
+            case M1_1, AIR_M1_1 -> new int[][]{{3, 0}};
+            case M1_2, AIR_M1_2 -> new int[][]{{3, 1}};
+            case M1_3 -> new int[][]{{4, 2}, {7, 3}};
+            case AIR_M1_3 -> new int[][]{{4, 2}};
+            case M1_4 -> new int[][]{{10, 4}};
+            case M1_4_AIR_KICK -> new int[][]{{7, 4}};
+            default -> new int[0][];
+        };
+    }
+
+    /** Runs an effect later unless the owner is hit or starts something else first. */
+    private static void laterOwned(Entity owner, int ticks, Runnable run) {
+        PENDING.add(new Pending(owner, new int[]{ticks}, run));
+    }
+
     public static void onHit(Entity attacker, Entity target, HitKind kind, Vec3 pos) {
+        onHit(attacker, target, kind, pos, null, 0);
+    }
+
+    public static void onHit(Entity attacker, Entity target, HitKind kind, Vec3 pos, CombatAction action, int window) {
         ClientLevel level = level();
         if (level == null) return;
         RandomSource r = level.random;
-        if (target != null) cancelPending(target); // a hit interrupts the target's own attack (and its blast)
+        if (target != null && kind != HitKind.GROUND_SLAM) {
+            cancelPending(target); // a hit interrupts the target's own attack
+            SlashFx.disarm(target);
+        }
+        if (action != null && action.isAttack() && (kind == HitKind.HIT || kind == HitKind.FINISHER || kind == HitKind.KNOCKDOWN)) {
+            BladeFx.landed(level, attacker, target, pos, action, window);
+            return;
+        }
         switch (kind) {
+            case GROUND_SLAM -> {
+                if (target != null) BladeFx.groundSlam(level, target);
+                if (target != null) groundFracture(level, target);
+                sound(pos, ModSounds.LAND_HEAVY.get(), 1.0f, 0.75f);
+            }
             case HIT -> {
                 BladeFx.cut(level, pos, attacker, false);
                 SoundEvent s = switch (r.nextInt(3)) {
@@ -177,7 +211,7 @@ public final class EffectsManager {
      * swaps the blocks for a fake "fracture" block in the client world only and restores them): nothing is
      * broken. Run on every client that receives the hit, so everybody sees it.
      */
-    private static void groundFracture(ClientLevel level, Entity target) {
+    static void groundFracture(ClientLevel level, Entity target) {
         Vec3 c = target.position();
         // the block under the feet (the slam starts from the ground block, not from the air above it)
         Vec3 ground = new Vec3(c.x, c.y - 0.5, c.z);
@@ -266,6 +300,7 @@ public final class EffectsManager {
     }
 
     public static void clear() {
+        SlashFx.clear();
         DAZED.clear();
         TRAILS.clear();
         PENDING.clear();

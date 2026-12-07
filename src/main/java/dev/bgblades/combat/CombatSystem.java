@@ -241,6 +241,8 @@ public final class CombatSystem {
             s.setType(CombatStateType.KNOCKDOWN, s.fallTicks > 0 ? s.fallTicks : CombatConfig.get().blastKnockdownTicks);
             if (entity instanceof Player) NetworkManager.sendAction(entity, CombatAction.KNOCKDOWN_FALL, -1);
             else playKnockdown(entity);
+            // the body hitting the ground: dust, cracks and a thud for everybody around
+            NetworkManager.sendHit(null, entity, HitKind.GROUND_SLAM, entity.position(), null);
         }
         if (s.is(CombatStateType.KNOCKDOWN) && !(entity instanceof Player)) {
             // lying on the ground: no sliding (neither from velocity nor from the root motion of the knockdown
@@ -293,6 +295,11 @@ public final class CombatSystem {
     // ================================================================== hits
 
     public static void applyHit(LivingEntity attacker, LivingEntity target, AttackDefinition def, float damage) {
+        applyHit(attacker, target, def, damage, 0);
+    }
+
+    /** One cut landing (window = which cut of the attack: the cross slash has two). */
+    public static void applyHit(LivingEntity attacker, LivingEntity target, AttackDefinition def, float damage, int window) {
         CombatConfig cfg = CombatConfig.get();
         CombatState ts = CombatStates.get(target);
         long now = target.level().getGameTime();
@@ -308,14 +315,14 @@ public final class CombatSystem {
                 target.hurt(ModDamageTypes.punch(attacker), damage * cfg.blockChipDamage);
             }
             pushAway(attacker, target, 0.12, 0.0);
-            NetworkManager.sendHit(attacker, target, kind, hitPos);
+            NetworkManager.sendHit(attacker, target, kind, hitPos, null, action, window);
             return;
         }
 
         target.invulnerableTime = 0; // vanilla i-frames would eat fast combos
         boolean damaged = target.hurt(ModDamageTypes.punch(attacker), damage);
         if (!damaged || !target.isAlive()) {
-            if (damaged) NetworkManager.sendHit(attacker, target, action.isFinisher() ? HitKind.FINISHER : HitKind.HIT, hitPos);
+            if (damaged) NetworkManager.sendHit(attacker, target, action.isFinisher() ? HitKind.FINISHER : HitKind.HIT, hitPos, null, action, window);
             return;
         }
         ts.bufferedM1 = false;
@@ -325,9 +332,10 @@ public final class CombatSystem {
         CombatAction reaction = null;
         switch (action) {
             case M1_4 -> {
-                // charged straight: the explosion blows the target away (visual only on the client, no blocks broken)
-                // ...and falls: knocked down while flying, it lies where it lands (pinned from the landing on)
+                // execution slash: thrown several blocks back out of control (it flies, limbs loose), slammed into the
+                // ground where it lands, lies there, then gets up (pinned from the landing on)
                 kind = HitKind.FINISHER;
+                reaction = CombatAction.BLAST_FLYING;
                 ts.setType(CombatStateType.KNOCKDOWN, cfg.blastKnockdownTicks);
                 ts.knockdownX = Double.NaN;
                 ts.knockdownZ = Double.NaN;
@@ -338,6 +346,7 @@ public final class CombatSystem {
                 ts.fallOnLanding = true; // the knockdown animation starts on landing: its root motion would stop the flight
                 ts.fallTicks = cfg.blastKnockdownTicks;
                 pushAway(attacker, target, cfg.blastKnockbackHorizontal * kbScale, cfg.blastKnockbackVertical);
+                playReaction(target, CombatAction.BLAST_FLYING);
             }
             case M1_4_AIR_KICK -> {
                 // flying kick: the target goes down WHERE IT IS (no horizontal knockback), lies, then gets up
@@ -347,7 +356,7 @@ public final class CombatSystem {
             default -> {
                 // a normal hit stuns: the target plays the stun animation of this hit (head, ribs, stomach, dizzy)
                 kind = HitKind.HIT;
-                reaction = action.stunReaction();
+                reaction = action.stunReaction(window);
                 ts.setType(CombatStateType.HITSTUN, cfg.m1Hitstun);
                 ts.blockHeld = false;
                 boolean aerial = !target.onGround() || action.name().startsWith("AIR_");
@@ -369,7 +378,7 @@ public final class CombatSystem {
                     action, target.getType().toShortString(), kind, damage, CombatStates.get(attacker).stateTicks,
                     target.position(), target.getDeltaMovement(), ts.type());
         }
-        NetworkManager.sendHit(attacker, target, kind, hitPos, reaction);
+        NetworkManager.sendHit(attacker, target, kind, hitPos, reaction, action, window);
     }
 
     /**

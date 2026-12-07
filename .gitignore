@@ -7,3 +7,4 @@ run/
 .vscode/
 classes/
 remappedSrc/
+__pycache__/

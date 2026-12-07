@@ -45,31 +45,122 @@ public final class BladeFx {
         }
     }
 
-    /**
-     * The swing of a blade attack: a fan of pale streaks along the arc the blades cut through in front of the
-     * body (a short sweep for the light hits, a wide one for the finisher).
-     */
-    public static void swing(ClientLevel level, Entity e, CombatAction action) {
+    /** The whoosh of one cut, on the frame it swings (kind: 0 right slash, 1 left, 2/3 the two cuts of the X, 4 the execution). */
+    public static void swing(ClientLevel level, Entity e, CombatAction action, int kind) {
+        RandomSource r = level.random;
+        Vec3 at = e.position().add(0, e.getBbHeight() * 0.6, 0);
+        switch (kind) {
+            case 0 -> sound(level, at, SoundEvents.PLAYER_ATTACK_SWEEP, 0.7f, 1.5f + r.nextFloat() * 0.1f);
+            case 1 -> {
+                sound(level, at, SoundEvents.PLAYER_ATTACK_SWEEP, 0.75f, 1.25f + r.nextFloat() * 0.1f);
+                sound(level, at, SoundEvents.TRIDENT_THROW, 0.45f, 1.6f);
+            }
+            case 2 -> sound(level, at, SoundEvents.TRIDENT_THROW, 0.8f, 1.4f + r.nextFloat() * 0.1f);
+            case 3 -> sound(level, at, SoundEvents.TRIDENT_THROW, 0.85f, 1.12f + r.nextFloat() * 0.1f);
+            default -> {
+                sound(level, at, SoundEvents.TRIDENT_RIPTIDE_1, 0.8f, 1.35f);
+                sound(level, at, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.65f);
+            }
+        }
+        // a few dark red sparks thrown off the arc in front of the body
         float yaw = e.getYRot() * Mth.DEG_TO_RAD;
         Vec3 fwd = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
-        Vec3 right = new Vec3(-Mth.cos(yaw), 0, -Mth.sin(yaw));
-        boolean heavy = action.isFinisher();
-        // the arc: from one side across the front to the other (direction alternates with the hand)
-        int side = switch (action) {
-            case M1_2, AIR_M1_2 -> -1;
-            default -> 1;
-        };
-        double h = e.getBbHeight() * (action == CombatAction.M1_3 ? 0.45 : 0.62);
-        int n = heavy ? 11 : 7;
-        double span = heavy ? 2.4 : 1.7;
+        int n = kind == 4 ? 10 : 4;
         for (int i = 0; i < n; i++) {
-            double a = -span / 2 + span * i / (n - 1);
-            Vec3 dir = fwd.scale(Math.cos(a)).add(right.scale(Math.sin(a) * side));
-            Vec3 p = e.position().add(0, h + (heavy ? 0.4 * (i / (double) n - 0.5) : 0), 0).add(dir.scale(1.35));
-            Vec3 tangent = right.scale(-Math.cos(a) * side).add(fwd.scale(Math.sin(a))).scale(0.18);
-            add(level, ModParticles.SWING_STREAK.get(), p, tangent);
+            Vec3 p = at.add(fwd.scale(1.0 + r.nextDouble() * 0.6)).add(sphere(r, 0.6));
+            add(level, ModParticles.EMBER.get(), p, sphere(r, 0.12).add(fwd.scale(0.1)));
         }
-        sound(level, e.position(), SoundEvents.PLAYER_ATTACK_SWEEP, heavy ? 0.9f : 0.6f, heavy ? 0.7f : 1.2f + level.random.nextFloat() * 0.2f);
+    }
+
+    /**
+     * A cut that landed: each M1 has its own mark and sound.
+     * 1st: a level black slash, metallic and sharp. 2nd: the other way, a little bigger, a different ring.
+     * 3rd: "/" on the first cut, "\" on the second - an X - with a crimson flash where they cross.
+     * 4th: a big black X with crimson edges, black shards blown out, a much heavier sound and a shake.
+     */
+    public static void landed(ClientLevel level, Entity attacker, Entity target, Vec3 at, CombatAction action, int window) {
+        RandomSource r = level.random;
+        switch (action) {
+            case M1_1, AIR_M1_1 -> {
+                cut(level, at, attacker, false);
+                SlashFx.mark(attacker, at, -8, 1.5, 0.09, false);
+                sound(level, at, SoundEvents.TRIDENT_HIT, 0.8f, 1.45f + r.nextFloat() * 0.1f);
+                sound(level, at, SoundEvents.PLAYER_ATTACK_STRONG, 0.6f, 1.2f);
+            }
+            case M1_2, AIR_M1_2 -> {
+                cut(level, at, attacker, false);
+                SlashFx.mark(attacker, at, 10, 1.7, 0.11, false);
+                sound(level, at, SoundEvents.TRIDENT_HIT, 0.85f, 1.2f + r.nextFloat() * 0.1f);
+                sound(level, at, SoundEvents.CHAIN_BREAK, 0.7f, 1.6f);
+            }
+            case M1_3, AIR_M1_3 -> {
+                cut(level, at, attacker, false);
+                if (window == 0) {
+                    SlashFx.mark(attacker, at, 48, 1.8, 0.11, false);
+                    sound(level, at, SoundEvents.TRIDENT_HIT, 0.85f, 1.32f);
+                } else {
+                    SlashFx.mark(attacker, at, -48, 1.8, 0.11, false);
+                    add(level, ModParticles.BLADE_FLASH.get(), at, Vec3.ZERO);
+                    for (int i = 0; i < 10; i++) add(level, ModParticles.DARK_SHARD.get(), at.add(sphere(r, 0.1)), sphere(r, 0.3));
+                    sound(level, at, SoundEvents.TRIDENT_HIT, 0.9f, 1.02f);
+                    sound(level, at, SoundEvents.PLAYER_ATTACK_CRIT, 0.8f, 1.25f);
+                }
+            }
+            case M1_4 -> {
+                cut(level, at, attacker, true);
+                SlashFx.mark(attacker, at, 40, 3.0, 0.2, true);
+                SlashFx.mark(attacker, at, -40, 3.0, 0.2, true);
+                add(level, ModParticles.BLADE_FLASH.get(), at, Vec3.ZERO);
+                Vec3 away = attacker != null ? at.subtract(attacker.position().add(0, at.y - attacker.getY(), 0)) : new Vec3(0, 0, 1);
+                away = away.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : away.normalize();
+                for (int i = 0; i < 34; i++) {
+                    Vec3 v = sphere(r, 0.45).add(away.scale(0.35 * r.nextDouble()));
+                    add(level, ModParticles.DARK_SHARD.get(), at.add(sphere(r, 0.2)), v);
+                }
+                for (int i = 0; i < 18; i++) add(level, ModParticles.EMBER.get(), at.add(sphere(r, 0.3)), sphere(r, 0.4));
+                sound(level, at, SoundEvents.GENERIC_EXPLODE, 0.55f, 1.7f);
+                sound(level, at, SoundEvents.TRIDENT_HIT, 1.0f, 0.7f);
+                sound(level, at, SoundEvents.PLAYER_ATTACK_CRIT, 1.0f, 0.75f);
+                sound(level, at, dev.bgblades.registry.ModSounds.HIT_FINISHER.get(), 1.0f, 0.9f);
+                EffectsManager.shake(at, 1.1f, 10);
+                if (target != null) {
+                    // blood and black dust trailing behind the body thrown away
+                    for (int k = 1; k <= 10; k += 2) {
+                        EffectsManager.later(k, () -> {
+                            ClientLevel lv = net.minecraft.client.Minecraft.getInstance().level;
+                            if (target.isRemoved() || lv == null) return;
+                            Vec3 c = target.position().add(0, target.getBbHeight() * 0.5, 0);
+                            bleed(lv, c, 3);
+                            add(lv, ModParticles.DARK_SHARD.get(), c, sphere(lv.random, 0.05));
+                        });
+                    }
+                }
+            }
+            case M1_4_AIR_KICK -> {
+                cut(level, at, attacker, true);
+                SlashFx.mark(attacker, at, 70, 2.4, 0.16, true);
+                SlashFx.mark(attacker, at, -70, 2.4, 0.16, true);
+                sound(level, at, SoundEvents.TRIDENT_HIT, 1.0f, 0.8f);
+                sound(level, at, dev.bgblades.registry.ModSounds.LAND_HEAVY.get(), 0.9f, 0.8f);
+                if (target != null) EffectsManager.groundFracture(level, target);
+            }
+            default -> cut(level, at, attacker, false);
+        }
+    }
+
+    /** A body thrown by the execution slash hits the ground: a dust ring, black shards, a shake. */
+    public static void groundSlam(ClientLevel level, Entity target) {
+        RandomSource r = level.random;
+        Vec3 c = target.position().add(0, 0.1, 0);
+        add(level, ModParticles.WIND_RING.get(), c, new Vec3(0, 3.0, 0));
+        for (int i = 0; i < 18; i++) {
+            double a = i * Math.PI * 2 / 18;
+            Vec3 d = new Vec3(Math.cos(a), 0, Math.sin(a));
+            add(level, ModParticles.DUST_PUFF.get(), c.add(d.scale(0.4)), d.scale(0.16 + r.nextDouble() * 0.06).add(0, 0.03, 0));
+        }
+        for (int i = 0; i < 10; i++) add(level, ModParticles.DARK_SHARD.get(), c.add(sphere(r, 0.3)), sphere(r, 0.25).add(0, 0.2, 0));
+        bleed(level, c.add(0, 0.3, 0), 4);
+        EffectsManager.shake(c, 0.8f, 8);
     }
 
     /** A blade cuts into a body: blood sprays away from the attacker, steel sparks, a short crimson flash. */

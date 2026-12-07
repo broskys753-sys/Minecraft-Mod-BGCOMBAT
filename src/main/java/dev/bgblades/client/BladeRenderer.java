@@ -3,6 +3,7 @@ package dev.bgblades.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.bgblades.BGBlades;
+import dev.bgblades.client.fx.SlashFx;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -10,6 +11,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
@@ -137,9 +139,15 @@ public final class BladeRenderer {
 
         if (blades > 0.01f) {
             VertexConsumer vb = buffer.getBuffer(RenderType.entityCutoutNoCull(BLADE));
+            OpenMatrix4f model = patch.getModelMatrix(partial);
+            Vec3 base = new Vec3(Mth.lerp(partial, e.xo, e.getX()), Mth.lerp(partial, e.yo, e.getY()), Mth.lerp(partial, e.zo, e.getZ()));
             for (boolean right : new boolean[]{true, false}) {
                 Vec3[] b = bladeFrame(armature, poses, right, fwd0);
-                if (b != null) blade(vb, ps, b, blades, light);
+                if (b == null) continue;
+                blade(vb, ps, b, blades, light);
+                // the cutting part of the blade, for the trail of the swing (world space)
+                Vec3 inner = b[0].add(b[1].scale(FRONT * 0.30 * blades)), outer = b[0].add(b[1].scale(FRONT * blades));
+                SlashFx.sample(e, right, toWorld(model, base, inner), toWorld(model, base, outer), partial);
             }
         }
         Minecraft mc = Minecraft.getInstance();
@@ -293,6 +301,12 @@ public final class BladeRenderer {
     private static void vert(VertexConsumer vc, Matrix4f m, Matrix3f nm, Vec3 p, float u, float v, Vec3 n, int light) {
         vc.vertex(m, (float) p.x, (float) p.y, (float) p.z).color(255, 255, 255, 255).uv(u, v)
                 .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(nm, (float) n.x, (float) n.y, (float) n.z).endVertex();
+    }
+
+    /** Model space -> world: Epic Fight's model matrix, then its 180-degree turn, at the entity's position. */
+    private static Vec3 toWorld(OpenMatrix4f model, Vec3 base, Vec3 p) {
+        Vec3 m = OpenMatrix4f.transform(model, p);
+        return base.add(-m.x, m.y, -m.z);
     }
 
     // ================================================================== for the effects (world space)

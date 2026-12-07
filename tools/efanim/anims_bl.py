@@ -71,79 +71,216 @@ def bl_retract():
     return Clip("bl_retract", s(12), keys, delays=SOFT_DELAYS)
 
 
-# =========================================================================== M1: right forearm sweep
-def R_SLASH_LOAD(k=1.0):
-    """The right arm drawn out to the right, the forearm folded back: the blade laid along it, pointing back."""
-    return STANCE().merged(Pose(Root=J(yaw=-24 * k, pos=(0.01, -0.01, -0.10)), Torso=J(yaw=-8 * k), Chest=J(yaw=-14 * k), Head=J(yaw=36 * k),
-                                Shoulder_R=J(yaw=-10 * k), Arm_R=J(pitch=72, yaw=46 * k, roll=-38), Hand_R=J(flex=86),
-                                Arm_L=J(pitch=56, yaw=10, roll=14), Hand_L=J(flex=90)))
+# =========================================================================== M1 building blocks
+# Overlapping action for the slashes: the hips lead, the chest follows, the shoulder, the arm and finally the
+# forearm (the blade) arrive last - the whip that makes a cut look heavy instead of an arm waved on its own.
+SLASH_DELAYS = {
+    "Root": 0.0, "Thigh_R": 0.0, "Thigh_L": 0.0, "Leg_R": 0.005, "Leg_L": 0.005,
+    "Torso": 0.010, "Chest": 0.020, "Head": 0.028,
+    "Shoulder_R": 0.024, "Shoulder_L": 0.024, "Arm_R": 0.030, "Arm_L": 0.030,
+    "Hand_R": 0.038, "Hand_L": 0.038, "Tool_R": 0.040, "Tool_L": 0.040,
+}
 
 
-def R_SLASH(k=1.0):
-    """The sweep at its middle: the arm straight, across the front, the hips turned into it."""
-    return STANCE().merged(Pose(Root=J(yaw=30 * k, pos=(-0.01, 0.07, -0.10)), Torso=J(yaw=10 * k), Chest=J(yaw=18 * k), Head=J(yaw=-44 * k),
-                                Shoulder_R=J(pitch=8, yaw=16), Arm_R=J(pitch=90, yaw=-46 * k, roll=-10), Hand_R=J(flex=12),
-                                Arm_L=J(pitch=-14, yaw=4, roll=16), Hand_L=J(flex=50),
-                                Thigh_R=J(pitch=8, yaw=-14, roll=-8), Leg_R=J(flex=28), Thigh_L=J(pitch=30, yaw=-26, roll=10), Leg_L=J(flex=40)))
+def BODY(turn=0.0, lean=0.0, crouch=0.0, shift=0.0, step=0.0, tilt=0.0, weight=None):
+    """The whole body for a cut, in one call.
+    turn  : degrees the shoulders face left (+) / right (-) of the target; shared by hips, waist and chest
+    lean  : forward lean of the spine (degrees, + = forward)
+    crouch: how low the hips sink (blocks)
+    shift : weight across, + = over the right foot, - = over the left
+    step  : hips driven forward (blocks)
+    tilt  : side bend of the chest (+ = top to the right)
+    The head keeps looking at the target (cancels most of the turn and of the lean), the knees bend with the
+    crouch, more on the leg that carries the weight; the feet pivot with the hips.
+    """
+    r = shift if weight is None else weight
+    root_yaw, torso_yaw, chest_yaw = turn * 0.45, turn * 0.22, turn * 0.33
+    kr = 1.0 + max(0.0, r) * 6.0   # loaded leg bends more
+    kl = 1.0 + max(0.0, -r) * 6.0
+    base_knee = 30 + crouch * 210
+    return Pose(
+        Root=J(pitch=-lean * 0.45, yaw=root_yaw, roll=-shift * 60, pos=(shift, step, -0.06 - crouch)),
+        Torso=J(pitch=-lean * 0.25, yaw=torso_yaw, roll=tilt * 0.4),
+        Chest=J(pitch=-lean * 0.30, yaw=chest_yaw, roll=tilt * 0.6),
+        Head=J(pitch=lean * 0.85 + 6, yaw=-turn * 0.82, roll=-tilt * 0.5),
+        # the hips turn over the planted feet: the legs counter-rotate
+        Thigh_R=J(pitch=16 + crouch * 90 * kr, yaw=12 - root_yaw * 0.7, roll=-10 + shift * 40), Leg_R=J(flex=base_knee * kr),
+        Thigh_L=J(pitch=24 + crouch * 90 * kl, yaw=-12 - root_yaw * 0.7, roll=10 + shift * 40), Leg_L=J(flex=(base_knee + 6) * kl),
+    )
 
 
-def R_SLASH_END(k=1.0):
-    return R_SLASH(k).merged(Pose(Root=J(yaw=38 * k), Arm_R=J(pitch=84, yaw=-82 * k, roll=-14), Hand_R=J(flex=34)))
+def ARMS(**joints):
+    return Pose(**joints)
+
+
+def at(body, arms):
+    return STANCE().merged(body).merged(arms)
+
+
+# a free arm held as a guard in front of the chest, the blade along the forearm pointing forward-down
+GUARD_R = dict(Shoulder_R=J(), Arm_R=J(pitch=50, yaw=6, roll=-18), Hand_R=J(flex=80))
+GUARD_L = dict(Shoulder_L=J(), Arm_L=J(pitch=56, yaw=-10, roll=16), Hand_L=J(flex=74))
+
+
+# =========================================================================== M1 1: right blade slash (impact t4)
+# right arm drawn back with the shoulder, chest turned right, weight on the right foot -> a fast horizontal cut
+# right to left at chest height, the hips first, the blade last -> follow-through far left, weight onto the left
+# foot -> back to the stance.
+def r_slash_load(k=1.0):
+    return at(BODY(turn=-44 * k, lean=4, crouch=0.10, shift=0.05, tilt=-4),
+              ARMS(Shoulder_R=J(pitch=-6, yaw=-16 * k), Arm_R=J(pitch=86, yaw=-74 * k, roll=-34), Hand_R=J(flex=84, yaw=-30),
+                   Shoulder_L=J(yaw=6), Arm_L=J(pitch=70, yaw=-24, roll=12), Hand_L=J(flex=96)))
+
+
+def r_slash_whip(k=1.0):
+    """Halfway: the hips already square, the elbow leading, the forearm still trailing behind."""
+    return at(BODY(turn=-4 * k, lean=8, crouch=0.12, shift=0.0, step=0.04),
+              ARMS(Shoulder_R=J(yaw=4), Arm_R=J(pitch=90, yaw=-30 * k, roll=-20), Hand_R=J(flex=58, yaw=-20),
+                   Arm_L=J(pitch=40, yaw=-18, roll=18), Hand_L=J(flex=80)))
+
+
+def r_slash_hit(k=1.0):
+    """Impact: the arm straight across the front at chest height, the blade flat and level, the left arm thrown back."""
+    return at(BODY(turn=34 * k, lean=10, crouch=0.11, shift=-0.035, step=0.09, tilt=3),
+              ARMS(Shoulder_R=J(pitch=4, yaw=16 * k), Arm_R=J(pitch=92, yaw=22 * k, roll=-12), Hand_R=J(flex=10, yaw=-12),
+                   Shoulder_L=J(yaw=-8), Arm_L=J(pitch=-18, yaw=-16, roll=34), Hand_L=J(flex=56)))
+
+
+def r_slash_follow(k=1.0):
+    """Follow-through: the cut carries on far to the left, the body overshoots and the weight lands on the left foot."""
+    return at(BODY(turn=58 * k, lean=8, crouch=0.13, shift=-0.05, step=0.10, tilt=5),
+              ARMS(Shoulder_R=J(pitch=6, yaw=22 * k), Arm_R=J(pitch=84, yaw=84 * k, roll=-16), Hand_R=J(flex=30, yaw=-8),
+                   Shoulder_L=J(yaw=-10), Arm_L=J(pitch=-24, yaw=-12, roll=40), Hand_L=J(flex=50)))
+
+
+def r_slash_settle(k=1.0):
+    return at(BODY(turn=40 * k, lean=4, crouch=0.10, shift=-0.03, step=0.06),
+              ARMS(Shoulder_R=J(yaw=10), Arm_R=J(pitch=70, yaw=56 * k, roll=-18), Hand_R=J(flex=52), **GUARD_L))
 
 
 def m1_1():
-    keys = [(0.0, STANCE(), None), (s(2), R_SLASH_LOAD(), "slow"), (s(4), R_SLASH(), "snap"), (s(6), R_SLASH_END(), None),
-            (s(9), R_SLASH_END(0.8), None), (s(12), STANCE(), "slow")]
-    return Clip("m1_1", s(12), keys, delays=DELAYS)
+    keys = [(0.0, STANCE(), None),
+            (s(2), r_slash_load(), "slow"),
+            (s(3), r_slash_whip(), "snap"),
+            (s(4), r_slash_hit(), "snap"),
+            (s(6), r_slash_follow(), None),
+            (s(8), r_slash_settle(), "slow"),
+            (s(12), STANCE(), "slow")]
+    return Clip("m1_1", s(12), keys, delays=SLASH_DELAYS)
 
 
+# =========================================================================== M1 2: left blade slash (impact t4)
+# the mirror of the first, a little bigger and harder: the weight swaps to the other foot, the chest turns clearly
+# left on the load and right on the cut.
 def m1_2():
-    keys = [(t, p.mirrored(), sh) for t, p, sh in m1_1().keys]
-    keys[0] = (0.0, STANCE(), None)
-    keys[-1] = (s(12), STANCE(), "slow")
-    return Clip("m1_2", s(12), keys, delays=DELAYS)
+    k = 1.12
+    keys = [(0.0, STANCE(), None),
+            (s(2), r_slash_load(k).mirrored(), "slow"),
+            (s(3), r_slash_whip(k).mirrored(), "snap"),
+            (s(4), r_slash_hit(k).mirrored(), "snap"),
+            (s(6), r_slash_follow(k).mirrored(), None),
+            (s(8), r_slash_settle(k).mirrored(), "slow"),
+            (s(12), STANCE(), "slow")]
+    return Clip("m1_2", s(12), keys, delays=SLASH_DELAYS)
 
 
-# =========================================================================== M1 3: X from high up
-def X_HIGH():
-    return STANCE().merged(Pose(Root=J(yaw=0, pitch=6, pos=(0, -0.02, -0.04)), Torso=J(pitch=4), Chest=J(pitch=8, yaw=0), Head=J(pitch=-8, yaw=0),
-                                Shoulder_R=J(pitch=-10), Shoulder_L=J(pitch=-10),
-                                Arm_R=J(pitch=158, yaw=-6, roll=-30), Hand_R=J(flex=50), Arm_L=J(pitch=158, yaw=6, roll=30), Hand_L=J(flex=50),
-                                Thigh_R=J(pitch=12, yaw=12, roll=-12), Leg_R=J(flex=24), Thigh_L=J(pitch=18, yaw=-12, roll=12), Leg_L=J(flex=28)))
+# =========================================================================== M1 3: cross slash (impacts t5 and t8)
+# both arms back and up, the chest wound up -> the right blade cuts down diagonally (high right -> low left) ->
+# the left one, already raised, cuts down the other way (high left -> low right): the two cuts cross in an X in
+# front of the body; the chest turns with each.
+def x_load():
+    return at(BODY(turn=-24, lean=-6, crouch=0.07, shift=0.03, tilt=-6),
+              ARMS(Shoulder_R=J(pitch=-12, yaw=-10), Arm_R=J(pitch=164, yaw=-34, roll=-28), Hand_R=J(flex=52, yaw=-20),
+                   Shoulder_L=J(pitch=-6, yaw=10), Arm_L=J(pitch=118, yaw=56, roll=26), Hand_L=J(flex=88)))
 
 
-def X_LOW(k=1.0):
-    return STANCE().merged(Pose(Root=J(yaw=0, pitch=-16 * k, pos=(0, 0.08, -0.16)), Torso=J(pitch=-6), Chest=J(pitch=-8, yaw=0), Head=J(pitch=20, yaw=0),
-                                Shoulder_R=J(pitch=12), Shoulder_L=J(pitch=12),
-                                Arm_R=J(pitch=58 - 14 * (k - 1), yaw=-40, roll=-6), Hand_R=J(flex=8),
-                                Arm_L=J(pitch=58 - 14 * (k - 1), yaw=40, roll=6), Hand_L=J(flex=8),
-                                Thigh_R=J(pitch=36, yaw=10, roll=-12), Leg_R=J(flex=56), Thigh_L=J(pitch=14, yaw=-10, roll=12), Leg_L=J(flex=30)))
+def x_cut1():
+    """First cut lands: the right blade driven down across the body to the left hip; left arm rising high."""
+    return at(BODY(turn=26, lean=14, crouch=0.13, shift=-0.03, step=0.07, tilt=6),
+              ARMS(Shoulder_R=J(pitch=10, yaw=14), Arm_R=J(pitch=50, yaw=44, roll=-8), Hand_R=J(flex=12, yaw=-10),
+                   Shoulder_L=J(pitch=-10, yaw=4), Arm_L=J(pitch=148, yaw=40, roll=24), Hand_L=J(flex=58)))
+
+
+def x_cut1_follow():
+    return at(BODY(turn=32, lean=14, crouch=0.14, shift=-0.035, step=0.08, tilt=6),
+              ARMS(Shoulder_R=J(pitch=10, yaw=16), Arm_R=J(pitch=34, yaw=58, roll=-8), Hand_R=J(flex=22),
+                   Shoulder_L=J(pitch=-14, yaw=0), Arm_L=J(pitch=166, yaw=30, roll=22), Hand_L=J(flex=50, yaw=20)))
+
+
+def x_cut2():
+    """Second cut lands: the left blade down across to the right hip, crossing the first; right arm pulled back."""
+    return at(BODY(turn=-28, lean=16, crouch=0.15, shift=0.035, step=0.12, tilt=-6),
+              ARMS(Shoulder_L=J(pitch=10, yaw=-14), Arm_L=J(pitch=40, yaw=-44, roll=8), Hand_L=J(flex=12, yaw=10),
+                   Shoulder_R=J(yaw=-10), Arm_R=J(pitch=14, yaw=-30, roll=-30), Hand_R=J(flex=64)))
+
+
+def x_cut2_follow():
+    return at(BODY(turn=-36, lean=14, crouch=0.15, shift=0.04, step=0.12, tilt=-6),
+              ARMS(Shoulder_L=J(pitch=10, yaw=-16), Arm_L=J(pitch=32, yaw=-60, roll=8), Hand_L=J(flex=24),
+                   Shoulder_R=J(yaw=-12), Arm_R=J(pitch=6, yaw=-34, roll=-34), Hand_R=J(flex=70)))
 
 
 def m1_3():
-    keys = [(0.0, STANCE(), None), (s(3), X_HIGH(), "slow"), (s(5), X_LOW(1.0), "snap"), (s(7), X_LOW(1.3), None),
-            (s(10), X_LOW(1.2), None), (s(12), STANCE(), "slow")]
-    return Clip("m1_3", s(12), keys, delays=DELAYS)
+    keys = [(0.0, STANCE(), None),
+            (s(3), x_load(), "slow"),
+            (s(4), x_load().merged(Pose(Arm_R=J(pitch=150, yaw=-20, roll=-24))), "snap"),
+            (s(5), x_cut1(), "snap"),
+            (s(6), x_cut1_follow(), None),
+            (s(7), x_cut1_follow().merged(Pose(Arm_L=J(pitch=160, yaw=16, roll=20))), None),
+            (s(8), x_cut2(), "snap"),
+            (s(10), x_cut2_follow(), None),
+            (s(12), x_cut2_follow().merged(BODY(turn=-20, lean=8, crouch=0.10, shift=0.02, step=0.08)), "slow"),
+            (s(16), STANCE(), "slow")]
+    return Clip("m1_3", s(16), keys, delays=SLASH_DELAYS)
 
 
-# =========================================================================== M1 4: crossed, flung wide open (finisher)
-def CROSS(k=1.0):
-    return STANCE().merged(Pose(Root=J(yaw=0, pitch=-14 * k, pos=(0, -0.02, -0.20 * k)), Torso=J(pitch=-8), Chest=J(pitch=-8, yaw=0), Head=J(pitch=24, yaw=0),
-                                Arm_R=J(pitch=74, yaw=-70, roll=-4), Hand_R=J(flex=104), Arm_L=J(pitch=70, yaw=70, roll=4), Hand_L=J(flex=104),
-                                Thigh_R=J(pitch=50 * k, yaw=10, roll=-12), Leg_R=J(flex=84 * k), Thigh_L=J(pitch=44 * k, yaw=-10, roll=12), Leg_L=J(flex=76 * k)))
+# =========================================================================== M1 4: execution slash (impact t11)
+# the combo stops for a beat: the hips drop, the knees bend, both arms go back and the chest winds far to the
+# right, coiled -> the hips fire, the whole body spins through and both blades cross down in front in a double
+# diagonal X -> held a moment, crossed and low -> back up into the stance slowly.
+def exe_dip():
+    return at(BODY(turn=-14, lean=6, crouch=0.20, shift=0.0),
+              ARMS(Arm_R=J(pitch=30, yaw=-20, roll=-30), Hand_R=J(flex=70), Arm_L=J(pitch=30, yaw=20, roll=30), Hand_L=J(flex=70)))
 
 
-def OPEN(k=1.0):
-    return STANCE().merged(Pose(Root=J(yaw=0, pitch=2, pos=(0, 0.16 * k, -0.06)), Torso=J(pitch=2), Chest=J(pitch=8, yaw=0), Head=J(pitch=-2, yaw=0),
-                                Shoulder_R=J(yaw=-14), Shoulder_L=J(yaw=14),
-                                Arm_R=J(pitch=86, yaw=72 * k, roll=-18), Hand_R=J(flex=4), Arm_L=J(pitch=86, yaw=-72 * k, roll=18), Hand_L=J(flex=4),
-                                Thigh_R=J(pitch=4, yaw=-6, roll=-6), Leg_R=J(flex=16), Thigh_L=J(pitch=40, yaw=-10, roll=10), Leg_L=J(flex=46)))
+def exe_coil(k=1.0):
+    """Coiled: very low, chest wound far right, both arms back and high behind the shoulders, the blades pointing back."""
+    return at(BODY(turn=-62 * k, lean=10, crouch=0.28 * k, shift=0.06, tilt=-8),
+              ARMS(Shoulder_R=J(pitch=-14, yaw=-18), Arm_R=J(pitch=128, yaw=-64, roll=-46), Hand_R=J(flex=96, yaw=-30),
+                   Shoulder_L=J(pitch=-14, yaw=8), Arm_L=J(pitch=134, yaw=30, roll=40), Hand_L=J(flex=96, yaw=30)))
+
+
+def exe_whip():
+    return at(BODY(turn=-10, lean=16, crouch=0.22, shift=0.0, step=0.10),
+              ARMS(Shoulder_R=J(yaw=0), Arm_R=J(pitch=130, yaw=-18, roll=-30), Hand_R=J(flex=50),
+                   Shoulder_L=J(yaw=0), Arm_L=J(pitch=130, yaw=18, roll=30), Hand_L=J(flex=50)))
+
+
+def exe_hit():
+    """Impact: spun through, a big step in, both blades crossed down in front - the X."""
+    return at(BODY(turn=40, lean=22, crouch=0.18, shift=-0.04, step=0.26, tilt=4),
+              ARMS(Shoulder_R=J(pitch=14, yaw=18), Arm_R=J(pitch=62, yaw=46, roll=-6), Hand_R=J(flex=6, yaw=-14),
+                   Shoulder_L=J(pitch=14, yaw=-18), Arm_L=J(pitch=56, yaw=-40, roll=6), Hand_L=J(flex=6, yaw=14)))
+
+
+def exe_follow():
+    return at(BODY(turn=54, lean=24, crouch=0.20, shift=-0.05, step=0.30, tilt=5),
+              ARMS(Shoulder_R=J(pitch=16, yaw=22), Arm_R=J(pitch=56, yaw=70, roll=-6), Hand_R=J(flex=16),
+                   Shoulder_L=J(pitch=16, yaw=-22), Arm_L=J(pitch=52, yaw=-64, roll=6), Hand_L=J(flex=16)))
 
 
 def m1_4():
-    keys = [(0.0, STANCE(), None), (s(3), CROSS(0.8), "slow"), (s(7), CROSS(1.05), "slow"), (s(8), OPEN(1.0), "snap"), (s(11), OPEN(1.15), None),
-            (s(16), OPEN(0.9), None), (s(24), STANCE(), "slow")]
-    return Clip("m1_4", s(24), keys, delays=DELAYS)
+    keys = [(0.0, STANCE(), None),
+            (s(3), exe_dip(), "slow"),
+            (s(7), exe_coil(1.0), "slow"),
+            (s(9), exe_coil(1.06), "slow"),   # held, coiled
+            (s(10), exe_whip(), "snap"),
+            (s(11), exe_hit(), "snap"),
+            (s(13), exe_follow(), None),
+            (s(17), exe_follow().merged(BODY(turn=48, lean=20, crouch=0.18, shift=-0.04, step=0.28)), None),  # hold
+            (s(23), at(BODY(turn=16, lean=6, crouch=0.12, shift=-0.01, step=0.12), ARMS(**GUARD_R, **GUARD_L)), "slow"),
+            (s(28), STANCE(), "slow")]
+    return Clip("m1_4", s(28), keys, delays=SLASH_DELAYS)
 
 
 # =========================================================================== aerial
@@ -152,7 +289,7 @@ AIR_LEGS = Pose(Thigh_R=J(pitch=46, yaw=-6, roll=-6), Leg_R=J(flex=70), Thigh_L=
 
 def _air(clip, name, length):
     keys = [(t, p.merged(AIR_LEGS), sh) for t, p, sh in clip.keys if t <= length + 1e-6]
-    return Clip(name, length, keys, delays=DELAYS, grounded=False)
+    return Clip(name, length, keys, delays=SLASH_DELAYS, grounded=False)
 
 
 def air_m1_1():
@@ -164,17 +301,19 @@ def air_m1_2():
 
 
 def air_m1_3():
-    return _air(m1_3(), "air_m1_3", s(10))
+    return _air(m1_3(), "air_m1_3", s(9))
 
 
 def m1_4_air_kick():
-    """Both blades chopped down from overhead, the body folding over them."""
-    up = X_HIGH().merged(Pose(Root=J(pitch=16), Arm_R=J(pitch=172, roll=-14), Arm_L=J(pitch=172, roll=14))).merged(AIR_LEGS)
-    down = X_LOW(1.3).merged(Pose(Root=J(pitch=-34, pos=(0, 0.06, 0)), Arm_R=J(pitch=40, yaw=-14), Arm_L=J(pitch=40, yaw=14),
-                                  Thigh_R=J(pitch=70), Leg_R=J(flex=100), Thigh_L=J(pitch=60), Leg_L=J(flex=100)))
-    keys = [(0.0, STANCE().merged(AIR_LEGS), None), (s(4), up, "slow"), (s(7), up.merged(Pose(Root=J(pitch=20))), None), (s(8), down, "snap"),
+    """Both blades raised overhead, then chopped straight down in front, the body folding over them."""
+    up = at(BODY(lean=-14, crouch=0.0), ARMS(Shoulder_R=J(pitch=-10), Arm_R=J(pitch=172, yaw=-10, roll=-14), Hand_R=J(flex=40),
+                                             Shoulder_L=J(pitch=-10), Arm_L=J(pitch=172, yaw=10, roll=14), Hand_L=J(flex=40))).merged(AIR_LEGS)
+    down = at(BODY(lean=34, crouch=0.05), ARMS(Shoulder_R=J(pitch=12), Arm_R=J(pitch=44, yaw=14, roll=-6), Hand_R=J(flex=8),
+                                               Shoulder_L=J(pitch=12), Arm_L=J(pitch=44, yaw=-14, roll=6), Hand_L=J(flex=8))).merged(
+        Pose(Thigh_R=J(pitch=70), Leg_R=J(flex=100), Thigh_L=J(pitch=60), Leg_L=J(flex=100)))
+    keys = [(0.0, STANCE().merged(AIR_LEGS), None), (s(4), up, "slow"), (s(7), up.merged(Pose(Root=J(pitch=12))), None), (s(8), down, "snap"),
             (s(12), down, None), (s(21), STANCE(), "slow")]
-    return Clip("m1_4_air_kick", s(21), keys, delays=DELAYS, grounded=False)
+    return Clip("m1_4_air_kick", s(21), keys, delays=SLASH_DELAYS, grounded=False)
 
 
 BLADES = [bl_transform, bl_retract, m1_1, m1_2, m1_3, m1_4, air_m1_1, air_m1_2, air_m1_3, m1_4_air_kick]

@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "1";
+    private static final String VERSION = "2";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGBlades.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -98,13 +98,16 @@ public final class NetworkManager {
     }
 
     /** reaction: the CombatAction the target plays (stun animations), -1 = by kind. */
-    public record HitMsg(int attackerId, int targetId, int kind, double x, double y, double z, int reaction) {
+    /** A hit: kind, the reaction the target plays, and which attack (and which cut of it) landed, for the effects. */
+    public record HitMsg(int attackerId, int targetId, int kind, double x, double y, double z, int reaction, int action, int window) {
         static void encode(HitMsg m, FriendlyByteBuf b) {
             b.writeVarInt(m.attackerId); b.writeVarInt(m.targetId); b.writeByte(m.kind);
             b.writeDouble(m.x); b.writeDouble(m.y); b.writeDouble(m.z); b.writeVarInt(m.reaction + 1);
+            b.writeVarInt(m.action + 1); b.writeByte(m.window);
         }
         static HitMsg decode(FriendlyByteBuf b) {
-            return new HitMsg(b.readVarInt(), b.readVarInt(), b.readByte(), b.readDouble(), b.readDouble(), b.readDouble(), b.readVarInt() - 1);
+            return new HitMsg(b.readVarInt(), b.readVarInt(), b.readByte(), b.readDouble(), b.readDouble(), b.readDouble(), b.readVarInt() - 1,
+                    b.readVarInt() - 1, b.readByte());
         }
         static void handle(HitMsg m, Supplier<NetworkEvent.Context> ctx) {
             DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.ClientNetworkHandler.onHit(m));
@@ -173,8 +176,13 @@ public final class NetworkManager {
     }
 
     public static void sendHit(LivingEntity attacker, LivingEntity target, HitKind kind, Vec3 pos, CombatAction reaction) {
+        sendHit(attacker, target, kind, pos, reaction, null, 0);
+    }
+
+    public static void sendHit(LivingEntity attacker, LivingEntity target, HitKind kind, Vec3 pos, CombatAction reaction,
+                               CombatAction action, int window) {
         HitMsg msg = new HitMsg(attacker == null ? -1 : attacker.getId(), target.getId(), kind.ordinal(), pos.x, pos.y, pos.z,
-                reaction == null ? -1 : reaction.ordinal());
+                reaction == null ? -1 : reaction.ordinal(), action == null ? -1 : action.ordinal(), window);
         CHANNEL.send(audience(target), msg);
         // an attacker player that does not track the target (rare: far hitbox) still needs the feedback
         if (attacker instanceof ServerPlayer ap && ap != target) CHANNEL.send(PacketDistributor.PLAYER.with(() -> ap), msg);
