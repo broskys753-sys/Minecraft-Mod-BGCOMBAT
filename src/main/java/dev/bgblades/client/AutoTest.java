@@ -410,7 +410,7 @@ public final class AutoTest {
             });
             ClientImpale.resetCooldown();
         });
-        at(t + 12, () -> camAt(mc, arena.add(-4.6, 0.4, 1.4), arena.add(0, 1.2, 1.4)));
+        at(t + 12, () -> camAt(mc, arena.add(0.6, 2.4, -4.2), arena.add(0, 0.9, 1.8)));
         at(t + 16, () -> {
             logHusk(mc, "final press");
             KeyMapping.click(KeybindManager.ABILITY_1.getKey());
@@ -424,7 +424,10 @@ public final class AutoTest {
             });
         }
         // the halves on the ground, seen from above
-        at(t + 16 + 104, () -> camAt(mc, arena.add(0.01, 7.0, 1.4), arena.add(0, 0, 1.4)));
+        at(t + 16 + 104, () -> {
+            camAt(mc, arena.add(0.6, 6.0, -5.0), arena.add(0, 0, 2.0));
+            dev.bgblades.client.fx.TornHalves.log();
+        });
         at(t + 16 + 108, () -> shot(mc, "final_ground"));
         at(t + 16 + 112, () -> {
             camReset(mc);

@@ -89,10 +89,10 @@ public final class TornHalves {
         float yaw = e.yBodyRot * Mth.DEG_TO_RAD;
         Vec3 waist = e.position().add(0, e.getBbHeight() * 0.42, 0);
         var rnd = level.random;
-        Half top = new Half(waist, topDir.scale(0.42).add(0, 0.38, 0),
+        Half top = new Half(waist, topDir.scale(0.4).add(0, 0.26, 0),
                 new Vector3f((float) rnd.nextGaussian() * 0.25f, (float) rnd.nextGaussian() * 0.15f, (float) rnd.nextGaussian() * 0.25f),
                 skin, true, player, armW, cut.clone());
-        Half legs = new Half(waist, legsDir.scale(0.32).add(0, 0.25, 0),
+        Half legs = new Half(waist, legsDir.scale(0.3).add(0, 0.18, 0),
                 new Vector3f((float) rnd.nextGaussian() * 0.3f, (float) rnd.nextGaussian() * 0.15f, (float) rnd.nextGaussian() * 0.3f),
                 skin, false, player, armW, cut.clone());
         for (Half h : new Half[]{top, legs}) {
@@ -282,6 +282,12 @@ public final class TornHalves {
         vc.vertex(m, x1, y1, z1).color(1f, 1f, 1f, 1f).uv(u1, v0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(n, nx, ny, nz).endVertex();
         vc.vertex(m, x2, y2, z2).color(1f, 1f, 1f, 1f).uv(u1, v1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(n, nx, ny, nz).endVertex();
         vc.vertex(m, x3, y3, z3).color(1f, 1f, 1f, 1f).uv(u0, v1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(n, nx, ny, nz).endVertex();
+    }
+
+    /** Test log: where the halves are. */
+    public static void log() {
+        for (Half h : HALVES)
+            BGBlades.LOGGER.info("[autotest] torn half top={} pos={} landed={} rest={}", h.top, h.pos, h.landed, h.restTicks);
     }
 
     public static void clear() {
