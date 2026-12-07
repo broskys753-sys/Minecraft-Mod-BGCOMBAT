@@ -378,9 +378,9 @@ public final class AutoTest {
                     "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],Attributes:[{Name:\"generic.max_health\",Base:200.0d}],Health:200f}",
                     victimAt.x, victimAt.y, victimAt.z));
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 10", victimAt.x, victimAt.y, victimAt.z - 3.5));
-            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
         });
-        int[][] huskCuts = {{0, 1}, {1, 2}, {2, 1}};
+        at(t + 10, () -> camAt(mc, victimAt.add(2.6, 0, -2.2), victimAt.add(0, 1.0, 0)));
+        int[][] huskCuts = {{0, 1}, {1, 2}, {2, 1}, {3, 2}};
         for (int i = 0; i < huskCuts.length; i++) {
             final int limb = huskCuts[i][0], to = huskCuts[i][1], ti = i;
             at(t + 20 + i * 30, () -> serverRun(mc, server -> server.overworld().getEntities(net.minecraft.world.entity.EntityType.HUSK, e -> true)
@@ -390,8 +390,12 @@ public final class AutoTest {
                 at(t + 20 + i * 30 + k, () -> shot(mc, "limb_husk" + ti + "_t" + kk));
             }
         }
-        t += 20 + 3 * 30 + 10;
+        t += 20 + 4 * 30 + 20;
         // the player loses the left arm (blood on the screen), transforms, and fights with one arm
+        at(t - 4, () -> {
+            camReset(mc);
+            mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+        });
         at(t, () -> {
             mc.options.hideGui = false;
             serverRun(mc, server -> dev.bgblades.combat.LimbSystem.forceCut(server.getPlayerList().getPlayer(mc.player.getUUID()), 1, (byte) 2));
@@ -403,11 +407,17 @@ public final class AutoTest {
             logLocal(mc, "limbs oneArmRight=" + ClientLimbs.oneArmRight(mc.player));
         });
         at(t + 16, () -> KeyMapping.click(KeybindManager.TRANSFORM.getKey()));
+        at(t + 40, () -> camAt(mc, mc.player.position().add(-2.4, 0, 1.6), mc.player.position().add(0, 1.1, 0)));
+        at(t + 44, () -> shot(mc, "limb_player_onearm_transformed"));
         t += 16 + 50;
         at(t, () -> {
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @e[type=minecraft:husk] %.3f %.3f %.3f 180 0", victimAt.x, victimAt.y, victimAt.z));
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
+                    "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],Attributes:[{Name:\"generic.max_health\",Base:200.0d}],Health:200f}",
+                    victimAt.x, victimAt.y, victimAt.z));
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 15", victimAt.x, victimAt.y, victimAt.z - 2.2));
         });
+        at(t + 3, () -> camAt(mc, victimAt.add(4.2, 0, -1.1), victimAt.add(0, 1.0, -1.1)));
         t += 10;
         int[] oaPresses = {0, 9, 18, 34};
         String[] oaNames = {"oa_m1_1", "oa_m1_2", "oa_m1_3", "oa_m1_4"};
@@ -426,9 +436,13 @@ public final class AutoTest {
         t += 34 + 40;
         at(t, () -> KeyMapping.click(KeybindManager.TRANSFORM.getKey())); // back to normal
         t += 40;
-        // then both legs: down on the ground, bleeding
+        // then both legs: down on the ground, bleeding (the husk out of the way, a camera on the side)
+        at(t - 8, () -> {
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 10", arena.x - 6, arena.y, arena.z - 6));
+        });
+        at(t - 3, () -> camAt(mc, mc.player.position().add(2.6, 0.4, 2.4), mc.player.position().add(0, 0.6, 0)));
         at(t, () -> {
-            mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
             serverRun(mc, server -> dev.bgblades.combat.LimbSystem.forceCut(server.getPlayerList().getPlayer(mc.player.getUUID()), 2, (byte) 1));
         });
         at(t + 15, () -> serverRun(mc, server -> dev.bgblades.combat.LimbSystem.forceCut(server.getPlayerList().getPlayer(mc.player.getUUID()), 3, (byte) 2)));
@@ -448,6 +462,10 @@ public final class AutoTest {
         at(t + 80, () -> logLocal(mc, "limbs after regen downed=" + ClientLimbs.isDowned(mc.player) + " anyCut=" + ClientLimbs.anyCut(mc.player)
                 + " height=" + mc.player.getBbHeight()));
         t += 85;
+        at(t - 3, () -> {
+            camReset(mc);
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        });
         at(t - 2, () -> mc.options.hideGui = true);
         at(t, () -> {
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
@@ -480,6 +498,27 @@ public final class AutoTest {
             BGBlades.LOGGER.info("[autotest] done, closing");
             mc.stop();
         });
+    }
+
+    /** A free camera for the shots: looks from 'from' at 'at' (the player is drawn like any other entity). */
+    private static void camAt(Minecraft mc, Vec3 from, Vec3 at) {
+        net.minecraft.world.entity.decoration.ArmorStand cam = new net.minecraft.world.entity.decoration.ArmorStand(mc.level, from.x, from.y, from.z);
+        Vec3 d = at.subtract(from.add(0, cam.getEyeHeight(), 0));
+        float yaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90f;
+        float pitch = (float) -(Mth.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)) * Mth.RAD_TO_DEG);
+        cam.setYRot(yaw);
+        cam.setXRot(pitch);
+        cam.yRotO = yaw;
+        cam.xRotO = pitch;
+        cam.setYHeadRot(yaw);
+        cam.yHeadRotO = yaw;
+        cam.setInvisible(true);
+        mc.options.setCameraType(CameraType.FIRST_PERSON);
+        mc.setCameraEntity(cam);
+    }
+
+    private static void camReset(Minecraft mc) {
+        mc.setCameraEntity(mc.player);
     }
 
     /** Runs on the integrated server's thread. */
