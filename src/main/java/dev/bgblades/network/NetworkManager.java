@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "2";
+    private static final String VERSION = "3";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGBlades.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -140,6 +140,45 @@ public final class NetworkManager {
         }
     }
 
+    /**
+     * The limbs of an entity: cut state of the 4 limbs (0 whole, 1 from the elbow / knee down, 2 whole limb), down on
+     * the ground, regeneration progress; plus, when a limb was just cut, which one and where it flies (dir).
+     */
+    public record LimbMsg(int entityId, byte[] cut, boolean downed, int regenLeft, int regenTotal, int severed, byte severedTo,
+                          float dirX, float dirZ) {
+        static void encode(LimbMsg m, FriendlyByteBuf b) {
+            b.writeVarInt(m.entityId); b.writeByteArray(m.cut); b.writeBoolean(m.downed); b.writeVarInt(m.regenLeft);
+            b.writeVarInt(m.regenTotal); b.writeByte(m.severed); b.writeByte(m.severedTo); b.writeFloat(m.dirX); b.writeFloat(m.dirZ);
+        }
+        static LimbMsg decode(FriendlyByteBuf b) {
+            return new LimbMsg(b.readVarInt(), b.readByteArray(8), b.readBoolean(), b.readVarInt(), b.readVarInt(), b.readByte(), b.readByte(),
+                    b.readFloat(), b.readFloat());
+        }
+        static void handle(LimbMsg m, Supplier<NetworkEvent.Context> ctx) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.ClientLimbs.onMessage(m));
+        }
+    }
+
+    /** Key R: regenerate. */
+    public record RegenMsg(int seq) {
+        static void encode(RegenMsg m, FriendlyByteBuf b) { b.writeVarInt(m.seq); }
+        static RegenMsg decode(FriendlyByteBuf b) { return new RegenMsg(b.readVarInt()); }
+        static void handle(RegenMsg m, Supplier<NetworkEvent.Context> ctx) {
+            ServerPlayer p = ctx.get().getSender();
+            if (p != null) dev.bgblades.combat.LimbSystem.requestRegen(p);
+        }
+    }
+
+    public static void sendLimbs(LivingEntity e, dev.bgblades.combat.LimbSystem.Limbs l, int severed, byte to, Vec3 dir) {
+        LimbMsg msg = new LimbMsg(e.getId(), l.cut.clone(), l.downed, l.regenLeft, l.regenTotal, severed, to, (float) dir.x, (float) dir.z);
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> e), msg);
+    }
+
+    public static void sendLimbsTo(ServerPlayer viewer, LivingEntity e, dev.bgblades.combat.LimbSystem.Limbs l) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> viewer),
+                new LimbMsg(e.getId(), l.cut.clone(), l.downed, l.regenLeft, l.regenTotal, -1, (byte) 0, 0f, 0f));
+    }
+
     public record ConfigMsg(CombatConfig config) {
         static void encode(ConfigMsg m, FriendlyByteBuf b) { m.config.write(b); }
         static ConfigMsg decode(FriendlyByteBuf b) { return new ConfigMsg(CombatConfig.read(b)); }
@@ -160,6 +199,8 @@ public final class NetworkManager {
         CHANNEL.messageBuilder(FlagsMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(FlagsMsg::encode).decoder(FlagsMsg::decode).consumerMainThread(FlagsMsg::handle).add();
         CHANNEL.messageBuilder(SelfStateMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(SelfStateMsg::encode).decoder(SelfStateMsg::decode).consumerMainThread(SelfStateMsg::handle).add();
         CHANNEL.messageBuilder(ConfigMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(ConfigMsg::encode).decoder(ConfigMsg::decode).consumerMainThread(ConfigMsg::handle).add();
+        CHANNEL.messageBuilder(LimbMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(LimbMsg::encode).decoder(LimbMsg::decode).consumerMainThread(LimbMsg::handle).add();
+        CHANNEL.messageBuilder(RegenMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(RegenMsg::encode).decoder(RegenMsg::decode).consumerMainThread(RegenMsg::handle).add();
     }
 
     // ================================================================== senders

@@ -74,6 +74,21 @@ public final class BladeRenderer {
             } else {
                 BGBlades.LOGGER.warn("Blade demon: no Epic Fight player renderer to attach the blades to ({})", r);
             }
+            // stumps and regrowing limbs on every humanoid Epic Fight draws
+            int n = 0;
+            for (EntityType<?> type : net.minecraftforge.registries.ForgeRegistries.ENTITY_TYPES.getValues()) {
+                PatchedEntityRenderer pr;
+                try {
+                    pr = event.get(type);
+                } catch (Throwable t) {
+                    continue;
+                }
+                if (pr instanceof PatchedLivingEntityRenderer living) {
+                    living.addCustomLayer(new LimbLayer());
+                    n++;
+                }
+            }
+            BGBlades.LOGGER.info("Limbs: layer attached to {} Epic Fight renderers", n);
         }
     }
 
@@ -142,6 +157,9 @@ public final class BladeRenderer {
             OpenMatrix4f model = patch.getModelMatrix(partial);
             Vec3 base = new Vec3(Mth.lerp(partial, e.xo, e.getX()), Mth.lerp(partial, e.yo, e.getY()), Mth.lerp(partial, e.zo, e.getZ()));
             for (boolean right : new boolean[]{true, false}) {
+                // no blade where the forearm was cut off
+                if (ClientLimbs.shownCut(e, right ? dev.bgblades.combat.LimbSystem.ARM_R : dev.bgblades.combat.LimbSystem.ARM_L, partial)
+                        != dev.bgblades.combat.LimbSystem.INTACT) continue;
                 Vec3[] b = bladeFrame(armature, poses, right, fwd0);
                 if (b == null) continue;
                 blade(vb, ps, b, blades, light);

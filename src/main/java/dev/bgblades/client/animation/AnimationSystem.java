@@ -70,7 +70,19 @@ public final class AnimationSystem {
         return BGAnimations.get(action);
     }
 
+    /** The action this entity is showing (ours), or null. */
+    public static CombatAction current(LivingEntity entity) {
+        return CURRENT.get(entity);
+    }
+
+    public static int age(LivingEntity entity) {
+        return AGE.getOrDefault(entity, 0);
+    }
+
     public static void playAction(LivingEntity entity, CombatAction action) {
+        // one arm left: the one-arm M1 set
+        Boolean rightArm = dev.bgblades.client.ClientLimbs.oneArmRight(entity);
+        if (rightArm != null) action = action.oneArm(rightArm);
         ClientAnimator animator = animator(entity);
         AssetAccessor<? extends StaticAnimation> anim = resolve(action);
         if (animator == null || anim == null) return;

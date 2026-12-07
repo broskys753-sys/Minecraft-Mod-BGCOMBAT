@@ -77,6 +77,13 @@ public final class SlashFx {
     /** An attack started: its blades leave trails during their cuts. */
     public static void arm(Entity e, CombatAction action) {
         float[] w = windows(action);
+        Boolean oneArm = dev.bgblades.client.ClientLimbs.oneArmRight(e);
+        if (oneArm != null && action.comboIndex() >= 0 && action != CombatAction.M1_4_AIR_KICK) {
+            // one arm left: only its blade cuts (the 4th is a kick)
+            if (action == CombatAction.M1_4) return;
+            float a = action == CombatAction.M1_3 ? 3.5f : 2.5f, b = action == CombatAction.M1_3 ? 9f : 8f;
+            w = oneArm ? new float[]{a, b, -1, -1} : new float[]{-1, -1, a, b};
+        }
         if (w == null) return;
         float t = now(0f);
         Trail[] tr = TRAILS.computeIfAbsent(e.getId(), k -> new Trail[]{new Trail(), new Trail()});

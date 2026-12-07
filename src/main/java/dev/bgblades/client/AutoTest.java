@@ -369,6 +369,85 @@ public final class AutoTest {
             at(t + 10 + k, () -> shot(mc, "retract_t" + kk));
         }
         t += 40;
+        // ---------------------------------------------------------------- limbs
+        // a husk loses its right forearm, then its whole left arm, then a leg from the knee down (seen from the front)
+        final Vec3 victimAt = arena.add(4, 0, 3);
+        at(t, () -> {
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
+                    "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],Attributes:[{Name:\"generic.max_health\",Base:200.0d}],Health:200f}",
+                    victimAt.x, victimAt.y, victimAt.z));
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 10", victimAt.x, victimAt.y, victimAt.z - 3.5));
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        });
+        int[][] huskCuts = {{0, 1}, {1, 2}, {2, 1}};
+        for (int i = 0; i < huskCuts.length; i++) {
+            final int limb = huskCuts[i][0], to = huskCuts[i][1], ti = i;
+            at(t + 20 + i * 30, () -> serverRun(mc, server -> server.overworld().getEntities(net.minecraft.world.entity.EntityType.HUSK, e -> true)
+                    .forEach(h -> dev.bgblades.combat.LimbSystem.forceCut(h, limb, (byte) to))));
+            for (int k : new int[]{2, 6, 14, 26}) {
+                final int kk = k;
+                at(t + 20 + i * 30 + k, () -> shot(mc, "limb_husk" + ti + "_t" + kk));
+            }
+        }
+        t += 20 + 3 * 30 + 10;
+        // the player loses the left arm (blood on the screen), transforms, and fights with one arm
+        at(t, () -> {
+            mc.options.hideGui = false;
+            serverRun(mc, server -> dev.bgblades.combat.LimbSystem.forceCut(server.getPlayerList().getPlayer(mc.player.getUUID()), 1, (byte) 2));
+        });
+        at(t + 3, () -> shot(mc, "limb_player_arm_t3"));
+        at(t + 12, () -> {
+            shot(mc, "limb_player_arm_t12");
+            mc.options.hideGui = true;
+            logLocal(mc, "limbs oneArmRight=" + ClientLimbs.oneArmRight(mc.player));
+        });
+        at(t + 16, () -> KeyMapping.click(KeybindManager.TRANSFORM.getKey()));
+        t += 16 + 50;
+        at(t, () -> {
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @e[type=minecraft:husk] %.3f %.3f %.3f 180 0", victimAt.x, victimAt.y, victimAt.z));
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 15", victimAt.x, victimAt.y, victimAt.z - 2.2));
+        });
+        t += 10;
+        int[] oaPresses = {0, 9, 18, 34};
+        String[] oaNames = {"oa_m1_1", "oa_m1_2", "oa_m1_3", "oa_m1_4"};
+        for (int i = 0; i < 4; i++) {
+            final int p0 = t + oaPresses[i];
+            final String nm = oaNames[i];
+            at(p0, () -> {
+                logHusk(mc, "onearm press " + nm);
+                ClientCombatController.INSTANCE.interceptAttack();
+            });
+            for (int k : i == 3 ? new int[]{5, 9, 11, 12, 14} : new int[]{2, 4, 5, 7}) {
+                final int kk = k;
+                at(p0 + k, () -> shot(mc, "limb_" + nm + "_t" + kk));
+            }
+        }
+        t += 34 + 40;
+        at(t, () -> KeyMapping.click(KeybindManager.TRANSFORM.getKey())); // back to normal
+        t += 40;
+        // then both legs: down on the ground, bleeding
+        at(t, () -> {
+            mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            serverRun(mc, server -> dev.bgblades.combat.LimbSystem.forceCut(server.getPlayerList().getPlayer(mc.player.getUUID()), 2, (byte) 1));
+        });
+        at(t + 15, () -> serverRun(mc, server -> dev.bgblades.combat.LimbSystem.forceCut(server.getPlayerList().getPlayer(mc.player.getUUID()), 3, (byte) 2)));
+        for (int k : new int[]{4, 17, 21, 25, 30, 45}) {
+            final int kk = k;
+            at(t + k, () -> shot(mc, "limb_legs_t" + kk));
+        }
+        at(t + 46, () -> logLocal(mc, "limbs downed=" + ClientLimbs.isDowned(mc.player) + " height=" + mc.player.getBbHeight()
+                + " health=" + mc.player.getHealth()));
+        t += 50;
+        // regeneration (H): the limbs grow back - red muscle, pale steaming limb - then up from the ground
+        at(t, () -> KeyMapping.click(KeybindManager.REGEN.getKey()));
+        for (int k : new int[]{4, 10, 18, 24, 30, 36, 44, 50, 56, 62, 68, 76}) {
+            final int kk = k;
+            at(t + k, () -> shot(mc, "limb_regen_t" + kk));
+        }
+        at(t + 80, () -> logLocal(mc, "limbs after regen downed=" + ClientLimbs.isDowned(mc.player) + " anyCut=" + ClientLimbs.anyCut(mc.player)
+                + " height=" + mc.player.getBbHeight()));
+        t += 85;
         at(t - 2, () -> mc.options.hideGui = true);
         at(t, () -> {
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
@@ -400,6 +479,18 @@ public final class AutoTest {
         at(t, () -> {
             BGBlades.LOGGER.info("[autotest] done, closing");
             mc.stop();
+        });
+    }
+
+    /** Runs on the integrated server's thread. */
+    private static void serverRun(Minecraft mc, java.util.function.Consumer<net.minecraft.server.MinecraftServer> run) {
+        var server = mc.getSingleplayerServer();
+        if (server != null) server.execute(() -> {
+            try {
+                run.accept(server);
+            } catch (Throwable e) {
+                BGBlades.LOGGER.error("[autotest] server task failed", e);
+            }
         });
     }
 

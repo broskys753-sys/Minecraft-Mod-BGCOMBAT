@@ -8,6 +8,7 @@ placed a little before the active tick and the fist lands on it.
 from author import Pose, J, Clip
 import anims_m1
 import anims_bl
+import anims_limbs
 from anims_base import GUARD, GUARD_UPPER, GUARD_LOWER
 
 # lag (seconds) of each joint behind the key timing: the body "unwinds" from the ground up
@@ -234,7 +235,7 @@ def combat_stance():
     return Clip("combat_stance", 2.4, keys, loop=True, grounded=False)
 
 
-ALL = anims_bl.BLADES + anims_m1.DASHES + [anims_m1.blast_flying] + anims_m1.STUNS + [
+ALL = anims_bl.BLADES + anims_limbs.LIMBS + anims_m1.DASHES + [anims_m1.blast_flying] + anims_m1.STUNS + [
        block_start, block_hold, block_impact, guard_break,  # block: the v0.3.0 one (anims.py), as asked
        hit_react_1, hit_react_2, knockback, knockdown_getup, combat_stance]
 

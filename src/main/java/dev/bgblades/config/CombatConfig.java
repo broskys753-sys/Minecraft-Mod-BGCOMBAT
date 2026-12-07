@@ -99,6 +99,30 @@ public final class CombatConfig {
     public float dashSlashHitboxScale = 1.3f;
     /** A target this close in front (blocks) during the forward dash triggers the slash. */
     public float dashSlashTriggerRange = 1.6f;
+
+    // Limbs: every arm and leg of players and humanoid mobs has its own health. A limb at 0 is cut - from the
+    // elbow / knee down first, the rest later (a heavy hit can take it all at once). Which limb a hit goes to
+    // depends on where the attacker aims: to the right or left of the target's middle, high (arms) or low (legs).
+    public boolean limbsEnabled = true;
+    public float limbHpArm = 10.0f;
+    public float limbHpLeg = 12.0f;
+    /** Share of a combat hit's damage that goes to the limb (1 = all of it); finishers count more. */
+    public float limbDamageFactor = 1.0f;
+    public float limbFinisherFactor = 1.8f;
+    /** Share for vanilla melee hits (mobs, swords...). */
+    public float limbVanillaFactor = 0.6f;
+    /** Chance that a heavy hit takes a whole limb at once (otherwise from the elbow / knee down). */
+    public float limbHeavyWholeChance = 0.5f;
+    /** Movement lost per leg cut from the knee down / whole (multiplier, summed). */
+    public float legSlowHalf = 0.2f;
+    public float legSlowGone = 0.33f;
+    /** Both legs cut: down on the ground, bleeding this much every bleedInterval ticks until death. */
+    public float bleedDamageMob = 1.0f;
+    public float bleedDamagePlayer = 0.5f;
+    public int bleedInterval = 20;
+    /** Regeneration (key R, not while transformed): ticks to grow the limbs back, then to get up if down. */
+    public int regenTicks = 50;
+    public int regenGetupTicks = 24;
     public int dashInvulnerableTicks = 0;
     public int dashAttackCancelTick = 3;
 

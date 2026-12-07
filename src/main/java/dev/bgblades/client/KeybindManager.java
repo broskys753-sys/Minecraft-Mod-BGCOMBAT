@@ -22,5 +22,9 @@ public final class KeybindManager {
     public static final KeyMapping TRANSFORM = new KeyMapping("key.bgblades.transform", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, CATEGORY);
 
+    /** Regeneration: the cut limbs grow back (H; not while transformed). */
+    public static final KeyMapping REGEN = new KeyMapping("key.bgblades.regen", KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, CATEGORY);
+
     private KeybindManager() {}
 }

@@ -56,7 +56,7 @@ public final class M1System {
         if (now > s.lastAttackTime) s.nextComboIndex = 0;
         int index = s.nextComboIndex;
         CombatAction action = CombatAction.attackFor(index, airborne, jumpHeld);
-        AttackDefinition def = AttackDefinition.of(action);
+        AttackDefinition def = AttackDefinition.of(action, LimbSystem.remainingArm(player) >= 0);
         s.setType(CombatStateType.ATTACKING, def.totalTicks());
         s.attack = def;
         s.hitThisAttack.clear();

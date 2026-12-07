@@ -29,6 +29,8 @@ public final class ClientEvents {
         } else if (mc.level != null && !mc.isPaused()) {
             AnimationSystem.tick(mc);
             EffectsManager.tick();
+            ClientLimbs.tick(mc);
+            dev.bgblades.client.fx.SeveredLimbs.tick(mc);
         }
     }
 

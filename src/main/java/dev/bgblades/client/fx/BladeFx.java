@@ -21,7 +21,7 @@ public final class BladeFx {
         return new Vec3((r.nextDouble() - 0.5) * 2 * s, (r.nextDouble() - 0.5) * 2 * s, (r.nextDouble() - 0.5) * 2 * s);
     }
 
-    private static void add(ClientLevel level, ParticleOptions p, Vec3 at, Vec3 v) {
+    public static void add(ClientLevel level, ParticleOptions p, Vec3 at, Vec3 v) {
         level.addParticle(p, true, at.x, at.y, at.z, v.x, v.y, v.z);
     }
 
@@ -88,6 +88,26 @@ public final class BladeFx {
      */
     public static void landed(ClientLevel level, Entity attacker, Entity target, Vec3 at, CombatAction action, int window) {
         RandomSource r = level.random;
+        Boolean oneArm = dev.bgblades.client.ClientLimbs.oneArmRight(attacker);
+        if (oneArm != null && (action == CombatAction.M1_3 || action == CombatAction.M1_4)) {
+            if (action == CombatAction.M1_3) {
+                // the thrust: one short straight cut, blood blown out the back
+                cut(level, at, attacker, false);
+                SlashFx.mark(attacker, at, 0, 0.9, 0.12, false);
+                sound(level, at, SoundEvents.TRIDENT_HIT, 0.9f, 1.1f);
+                sound(level, at, SoundEvents.PLAYER_ATTACK_CRIT, 0.8f, 1.2f);
+            } else {
+                // the kick: a heavy thud that sends it flying
+                add(level, ModParticles.IMPACT_PUFF.get(), at, Vec3.ZERO);
+                for (int i = 0; i < 8; i++) add(level, ModParticles.IMPACT_SPARK.get(), at.add(sphere(r, 0.15)), sphere(r, 0.35));
+                bleed(level, at, 4);
+                sound(level, at, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.0f, 0.7f);
+                sound(level, at, SoundEvents.PLAYER_ATTACK_STRONG, 1.0f, 0.6f);
+                sound(level, at, dev.bgblades.registry.ModSounds.HIT_FINISHER.get(), 0.9f, 1.0f);
+                EffectsManager.shake(at, 0.9f, 8);
+            }
+            return;
+        }
         switch (action) {
             case M1_1, AIR_M1_1 -> {
                 cut(level, at, attacker, false);

@@ -125,10 +125,19 @@ public final class ClientCombatController {
         while (KeybindManager.TRANSFORM.consumeClick()) {
             if (!inGui) toggleTransform(player, cfg);
         }
+        while (KeybindManager.REGEN.consumeClick()) {
+            if (inGui || !ClientLimbs.anyCut(player) || ClientLimbs.isRegenerating(player)) continue;
+            if (combatModeEnabled) {
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.bgblades.regen_transformed"), true);
+            } else {
+                NetworkManager.sendToServer(new NetworkManager.RegenMsg(seq));
+            }
+        }
 
         boolean wasActive = active;
         active = combatModeEnabled && player.isAlive() && !player.isSpectator()
                 && !CombatHooks.isEpicFightBattleMode(player)
+                && !ClientLimbs.cannotFight(player) // down, regenerating, or no arms left
                 && (!cfg.requireEmptyHand || player.getMainHandItem().isEmpty());
         if (!active && wasActive) {
             if (type == CombatStateType.BLOCKING) setType(CombatStateType.IDLE, -1);
@@ -225,7 +234,7 @@ public final class ClientCombatController {
         boolean jumpHeld = mc.options.keyJump.isDown();
         int index = nextComboIndex;
         CombatAction action = CombatAction.attackFor(index, airborne, jumpHeld);
-        AttackDefinition def = AttackDefinition.of(action);
+        AttackDefinition def = AttackDefinition.of(action, ClientLimbs.oneArmRight(player) != null);
         setType(CombatStateType.ATTACKING, def.totalTicks());
         attack = def;
         nextComboIndex = (index + 1) % 4;
@@ -426,7 +435,7 @@ public final class ClientCombatController {
         if (player == null) return;
         if (actionSeq >= 0 && actionSeq == predictedSeq) {
             if (action != predictedAction && action.isAttack()) {
-                attack = AttackDefinition.of(action);
+                attack = AttackDefinition.of(action, ClientLimbs.oneArmRight(player) != null);
                 predictedAction = action;
                 AnimationSystem.playAction(player, action);
             }

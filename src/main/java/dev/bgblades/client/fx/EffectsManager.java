@@ -87,7 +87,8 @@ public final class EffectsManager {
             // the blades leave black trails through their cuts; each cut has its own whoosh, on the frame it swings
             SlashFx.arm(entity, action);
             for (int[] cut : swingCuts(action)) {
-                int tick = cut[0], kind = cut[1];
+                int tick = cut[0];
+                int kind = action == CombatAction.M1_4 && dev.bgblades.client.ClientLimbs.oneArmRight(entity) != null ? 5 : cut[1]; // one arm: a kick
                 laterOwned(entity, tick, () -> {
                     ClientLevel lv = level();
                     if (lv == null || entity.isRemoved()) return;
@@ -304,6 +305,8 @@ public final class EffectsManager {
         SlashFx.clear();
         BloodStains.clear();
         BloodScreen.clear();
+        SeveredLimbs.clear();
+        dev.bgblades.client.ClientLimbs.clear();
         DAZED.clear();
         TRAILS.clear();
         PENDING.clear();

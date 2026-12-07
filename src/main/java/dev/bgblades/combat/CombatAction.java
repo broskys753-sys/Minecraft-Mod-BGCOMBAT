@@ -51,7 +51,27 @@ public enum CombatAction {
     /** Back to normal: the blades and horns sink back in. */
     RETRACT("bl_retract"),
     /** Forward dash run into a target: the dash ends in a lunging blade slash that leaves it dizzy. */
-    DASH_SLASH("dash_slash");
+    DASH_SLASH("dash_slash"),
+    // one arm left: the M1 set changes (the clips for the right arm; "_l" = the mirror, left arm left)
+    /** One arm: low right -> high left with the remaining arm. */
+    OA_M1_1("oa_m1_1"),
+    /** One arm: right -> left. */
+    OA_M1_2("oa_m1_2"),
+    /** One arm: a lunging thrust. */
+    OA_M1_3("oa_m1_3"),
+    /** One arm: a kick that sends the target flying. */
+    OA_M1_4("oa_m1_4"),
+    OA_M1_1_L("oa_m1_1_l"),
+    OA_M1_2_L("oa_m1_2_l"),
+    OA_M1_3_L("oa_m1_3_l"),
+    OA_M1_4_L("oa_m1_4_l"),
+    /** Both legs cut: falling down, then lying there (loop). */
+    DOWNED_FALL("downed_fall"),
+    DOWNED("downed"),
+    /** Regeneration standing / lying, and getting up after it. */
+    REGEN("regen"),
+    REGEN_DOWNED("regen_downed"),
+    REGEN_GETUP("regen_getup");
 
     private static final CombatAction[] VALUES = values();
 
@@ -105,6 +125,17 @@ public enum CombatAction {
             case M1_3, AIR_M1_3 -> 2;
             case M1_4, M1_4_AIR_KICK -> 3;
             default -> -1;
+        };
+    }
+
+    /** The one-arm version of a ground M1 (rightArm = the arm left is the right one), or the action itself. */
+    public CombatAction oneArm(boolean rightArm) {
+        return switch (this) {
+            case M1_1 -> rightArm ? OA_M1_1 : OA_M1_1_L;
+            case M1_2 -> rightArm ? OA_M1_2 : OA_M1_2_L;
+            case M1_3 -> rightArm ? OA_M1_3 : OA_M1_3_L;
+            case M1_4 -> rightArm ? OA_M1_4 : OA_M1_4_L;
+            default -> this;
         };
     }
 

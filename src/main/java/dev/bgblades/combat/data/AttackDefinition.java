@@ -46,6 +46,11 @@ public record AttackDefinition(
     }
 
     public static AttackDefinition of(CombatAction action) {
+        return of(action, false);
+    }
+
+    /** oneArm: the attacker has one arm left - its 3rd M1 is a single thrust (one window). */
+    public static AttackDefinition of(CombatAction action, boolean oneArm) {
         CombatConfig cfg = CombatConfig.get();
         if (action.isTransform()) {
             int t = action == CombatAction.TRANSFORM ? cfg.transformTicks : cfg.retractTicks;
@@ -65,7 +70,7 @@ public record AttackDefinition(
         }
         int s = cfg.m1Startup[i], a = cfg.m1Active[i];
         HitWindow first = new HitWindow(s, s + a, cfg.m1Damage[i]);
-        if (action == CombatAction.M1_3 && cfg.m1DoubleSecondHitTick > 0) {
+        if (action == CombatAction.M1_3 && cfg.m1DoubleSecondHitTick > 0 && !oneArm) {
             // right + left in one input: the second punch has its own window and its own damage
             int s2 = Math.max(s + a, cfg.m1DoubleSecondHitTick);
             HitWindow second = new HitWindow(s2, s2 + a, cfg.m1DoubleSecondDamage);

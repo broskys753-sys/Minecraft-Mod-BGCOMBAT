@@ -15,6 +15,8 @@ public final class CombatHooks {
     public static Predicate<LivingEntity> clientMovementLock = e -> false;
     /** Set by the client: Battlegrounds mode is on for this player (local toggle / server flags for others). */
     public static Predicate<Player> clientBattlegroundsMode = p -> false;
+    /** Set by the client: this entity is down on the ground (both legs cut), as the client knows it. */
+    public static Predicate<LivingEntity> clientDowned = e -> false;
 
     private CombatHooks() {}
 
@@ -22,6 +24,7 @@ public final class CombatHooks {
         if (entity.level().isClientSide) {
             return clientMovementLock.test(entity);
         }
+        if (dev.bgblades.combat.LimbSystem.isDowned(entity) || dev.bgblades.combat.LimbSystem.isRegenerating(entity)) return true;
         CombatState s = CombatStates.getOrNull(entity);
         return s != null && s.type().isIncapacitated();
     }

@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "bgblades:punch"
+    "bgblades:punch",
+    "bgblades:bleed"
   ]
 }

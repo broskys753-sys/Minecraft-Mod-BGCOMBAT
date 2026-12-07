@@ -158,6 +158,7 @@ public final class CombatSystem {
     public static boolean canUseCombat(Player player, CombatState s) {
         if (!s.combatMode || !player.isAlive() || player.isSpectator() || player.isSleeping()) return false;
         if (CombatHooks.isEpicFightBattleMode(player)) return false;
+        if (LimbSystem.cannotFight(player)) return false; // down, regenerating, or no arms left
         return !CombatConfig.get().requireEmptyHand || player.getMainHandItem().isEmpty();
     }
 
@@ -326,6 +327,13 @@ public final class CombatSystem {
             return;
         }
         ts.bufferedM1 = false;
+        // part of the damage goes to the limb the attacker aimed at (it may be cut off)
+        LimbSystem.onCombatHit(attacker, target, damage, action.isFinisher());
+        if (LimbSystem.isDowned(target)) {
+            // already on the ground: no reaction, no knockback - just the cut
+            NetworkManager.sendHit(attacker, target, HitKind.HIT, hitPos, null, action, window);
+            return;
+        }
         double kbScale = 1.0 - Mth.clamp(target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0.0, 1.0);
 
         HitKind kind;
@@ -445,7 +453,7 @@ public final class CombatSystem {
     }
 
     /** Humanoid mobs: the stun animation of the hit, through Epic Fight's server (players: client side). */
-    private static void playReaction(LivingEntity target, CombatAction reaction) {
+    public static void playReaction(LivingEntity target, CombatAction reaction) {
         if (target instanceof Player || reaction == null) return;
         LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
         var anim = dev.bgblades.animation.BGAnimations.get(reaction);
