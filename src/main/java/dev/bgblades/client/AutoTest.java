@@ -186,7 +186,14 @@ public final class AutoTest {
                 at(t + 6 + k, () -> shot(mc, "transform_" + c + "_t" + kk));
             }
             at(t + 6 + 52, () -> logLocal(mc, "transformed=" + ClientCombatController.INSTANCE.isTransformed()));
-            if (c.equals("back")) at(t + 6 + 40, () -> shot(mc, "stains_after_transform"));
+            if (c.equals("back")) {
+                at(t + 6 + 40, () -> shot(mc, "stains_after_transform"));
+                // the blood on the screen (a GUI overlay: shown only with the GUI on)
+                at(t + 6 + 11, () -> mc.options.hideGui = false);
+                at(t + 6 + 14, () -> shot(mc, "bloodscreen_t14"));
+                at(t + 6 + 30, () -> shot(mc, "bloodscreen_t30"));
+                at(t + 6 + 31, () -> mc.options.hideGui = true);
+            }
             if (c.equals("front")) {
                 at(t + 6 + 60, () -> KeyMapping.click(KeybindManager.TRANSFORM.getKey())); // back to normal, then again from behind
                 t += 90;
