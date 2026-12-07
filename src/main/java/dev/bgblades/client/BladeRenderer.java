@@ -174,18 +174,23 @@ public final class BladeRenderer {
     /** Cross-section of the blade (w = across to the edges, n = thickness): a flat hexagon - two honed edges, bevels, a flat face. */
     private static final double[][] SECTION = {{1, 0}, {0.5, 1}, {-0.5, 1}, {-1, 0}, {-0.5, -1}, {0.5, -1}};
     /**
-     * Stations along the forearm axis from the elbow: {distance (model units), width scale, thickness scale}.
-     * A short spike out behind the elbow, the full blade through the forearm and on past the hand, then an ogive
-     * tip closing to a point.
+     * Stations along the forearm axis from the elbow: {distance (model units), width (0..1 of the full blade),
+     * thickness scale, anchored}. Anchored stations keep the back edge (-w) straight and narrow from the front edge
+     * only - the old blade's tanto tip: the front edge steps in a little along the blade, then a steep clip runs
+     * down to a point on the straight back edge. The spike behind the elbow is symmetric.
      */
     private static final double[][] STATIONS = {
-            {-TAIL, 0, 0},
-            {-TAIL + 0.07, 0.55, 0.6},
-            {-TAIL + 0.16, 1, 1},
-            {FRONT * 0.70, 1, 1},
-            {FRONT * 0.86, 0.78, 0.8},
-            {FRONT * 0.95, 0.42, 0.5},
-            {FRONT, 0, 0},
+            {-TAIL, 0, 0, 0},
+            {-TAIL + 0.07, 0.55, 0.6, 0},
+            {-TAIL + 0.16, 1, 1, 0},
+            {FRONT * 0.40, 1, 1, 1},
+            {FRONT * 0.56, 15 / 16.0, 1, 1},
+            {FRONT * 0.73, 14 / 16.0, 1, 1},
+            {FRONT * 0.88, 13 / 16.0, 0.95, 1},
+            {FRONT * 0.92, 9 / 16.0, 0.8, 1},
+            {FRONT * 0.955, 5 / 16.0, 0.6, 1},
+            {FRONT * 0.985, 2 / 16.0, 0.35, 1},
+            {FRONT, 0, 0.1, 1},
     };
 
     /** A real 3D blade along the forearm: faceted hexagonal section, shaded by the light like the body. */
@@ -199,12 +204,11 @@ public final class BladeRenderer {
             float v0 = (float) ((s0[0] + TAIL) / span), v1 = (float) ((s1[0] + TAIL) / span);
             for (int k = 0; k < m; k++) {
                 double[] pa = SECTION[k], pb = SECTION[(k + 1) % m];
-                Vec3 a0 = c0.add(w.scale(pa[0] * HALF_WIDTH * s0[1])).add(n.scale(pa[1] * HALF_THICK * s0[2]));
-                Vec3 b0 = c0.add(w.scale(pb[0] * HALF_WIDTH * s0[1])).add(n.scale(pb[1] * HALF_THICK * s0[2]));
-                Vec3 b1 = c1.add(w.scale(pb[0] * HALF_WIDTH * s1[1])).add(n.scale(pb[1] * HALF_THICK * s1[2]));
-                Vec3 a1 = c1.add(w.scale(pa[0] * HALF_WIDTH * s1[1])).add(n.scale(pa[1] * HALF_THICK * s1[2]));
+                Vec3 a0 = sect(c0, w, n, s0, pa), b0 = sect(c0, w, n, s0, pb);
+                Vec3 b1 = sect(c1, w, n, s1, pb), a1 = sect(c1, w, n, s1, pa);
                 // outward normal of this facet in the section plane
-                double ew = (pb[0] - pa[0]) * HALF_WIDTH, en = (pb[1] - pa[1]) * HALF_THICK;
+                double hw = HALF_WIDTH * Math.max(0.1, (s0[1] + s1[1]) * 0.5), ht = HALF_THICK * Math.max(0.1, (s0[2] + s1[2]) * 0.5);
+                double ew = (pb[0] - pa[0]) * hw, en = (pb[1] - pa[1]) * ht;
                 double nw = en, nn = -ew;
                 if (nw * (pa[0] + pb[0]) + nn * (pa[1] + pb[1]) < 0) {
                     nw = -nw;
@@ -215,6 +219,13 @@ public final class BladeRenderer {
                 quadUv(vc, ps, a0, b0, b1, a1, ua, ub, v0, v1, nrm, light);
             }
         }
+    }
+
+    /** A section point at a station: width scale st[1], thickness st[2], back edge held at -w when anchored. */
+    private static Vec3 sect(Vec3 c, Vec3 w, Vec3 n, double[] st, double[] p) {
+        double half = HALF_WIDTH * st[1];
+        double centre = st[3] > 0 ? -HALF_WIDTH + half : 0;
+        return c.add(w.scale(centre + p[0] * half)).add(n.scale(p[1] * HALF_THICK * st[2]));
     }
 
     private static void quadUv(VertexConsumer vc, PoseStack.Pose ps, Vec3 p0, Vec3 p1, Vec3 p2, Vec3 p3,
