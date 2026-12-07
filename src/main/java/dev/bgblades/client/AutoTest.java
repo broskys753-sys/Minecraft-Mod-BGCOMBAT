@@ -513,6 +513,10 @@ public final class AutoTest {
         cam.setYHeadRot(yaw);
         cam.yHeadRotO = yaw;
         cam.setInvisible(true);
+        cam.setOldPosAndRot(); // the camera interpolates from the previous position: no jump from 0,0,0
+        cam.xOld = from.x;
+        cam.yOld = from.y;
+        cam.zOld = from.z;
         mc.options.setCameraType(CameraType.FIRST_PERSON);
         mc.setCameraEntity(cam);
     }
