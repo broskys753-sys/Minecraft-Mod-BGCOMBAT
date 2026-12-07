@@ -70,4 +70,24 @@ def impaled():
     return Clip("impaled", s(8), keys, loop=True, delays=SOFT_DELAYS, grounded=False)
 
 
-IMPALE = [impale_stab, impale_hold, impale_throw, impaled]
+def _both(load=0.0, out=0.0, lean=0.0, flex=0):
+    """Both blades in the body in front: 'load' turns the forearms in, 'out' tears them apart outward."""
+    yaw = load * 12 - out
+    return at(BODY(turn=0, lean=lean, crouch=0.14, step=0.22),
+              ARMS(Shoulder_R=J(pitch=-4, yaw=6 - out * 0.15), Arm_R=J(pitch=100 - out * 0.08, yaw=yaw, roll=-6), Hand_R=J(flex=flex),
+                   Shoulder_L=J(pitch=-4, yaw=-6 + out * 0.15), Arm_L=J(pitch=100 - out * 0.08, yaw=-yaw, roll=6), Hand_L=J(flex=flex)))
+
+
+def impale_final():
+    """28 ticks, the lethal impale: still lifted, the left blade driven in under the right (in at t4), both pulled in
+    (t8), then the arms flung apart outward tearing the body in two (t10), held open, back to the stance."""
+    loadl = at(BODY(turn=24, lean=-6, crouch=0.13, step=0.24),
+               ARMS(Shoulder_R=J(pitch=-8, yaw=16), Arm_R=J(pitch=104, yaw=4, roll=-8), Hand_R=J(flex=2),
+                    Shoulder_L=J(pitch=-12, yaw=14), Arm_L=J(pitch=10, yaw=26, roll=20), Hand_L=J(flex=110)))
+    keys = [(0.0, _lifted(), None), (s(2), loadl, "slow"), (s(4), _both(lean=6), "snap"), (s(7), _both(lean=4, flex=4), None),
+            (s(9), _both(load=1.0, lean=2, flex=10), "slow"), (s(10), _both(out=78, lean=-6), "snap"),
+            (s(14), _both(out=96, lean=-8), None), (s(20), _both(out=90, lean=-4), None), (s(28), STANCE(), "slow")]
+    return Clip("impale_final", s(28), keys, delays=SLASH_DELAYS)
+
+
+IMPALE = [impale_stab, impale_hold, impale_throw, impaled, impale_final]

@@ -147,6 +147,15 @@ public final class CombatConfig {
     /** Missed thrust: recovery ticks. Blocked: guard lost. */
     public int impaleMissRecovery = 10;
     public float impaleGuardDamage = 40f;
+    /**
+     * The final: when the whole impale would kill the target, it hangs only this long, the left blade goes in
+     * (impale_final), and at impaleFinalTear the arms fling apart and tear it in two; the move ends at
+     * impaleFinalTicks.
+     */
+    public boolean impaleFinalEnabled = true;
+    public int impaleFinalHoldTicks = 10;
+    public int impaleFinalTear = 10;
+    public int impaleFinalTicks = 28;
     public int dashInvulnerableTicks = 0;
     public int dashAttackCancelTick = 3;
 

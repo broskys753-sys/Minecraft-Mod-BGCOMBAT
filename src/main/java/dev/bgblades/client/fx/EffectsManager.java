@@ -306,6 +306,7 @@ public final class EffectsManager {
         BloodStains.clear();
         BloodScreen.clear();
         SeveredLimbs.clear();
+        TornHalves.clear();
         dev.bgblades.client.ClientLimbs.clear();
         dev.bgblades.client.ClientImpale.clear();
         DAZED.clear();

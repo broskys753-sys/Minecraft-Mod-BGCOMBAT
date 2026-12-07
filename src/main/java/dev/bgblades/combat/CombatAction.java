@@ -76,6 +76,8 @@ public enum CombatAction {
     IMPALE_STAB("impale_stab"),
     IMPALE_HOLD("impale_hold"),
     IMPALE_THROW("impale_throw"),
+    /** The final: the left blade in too, then the arms flung apart tearing the target in two. */
+    IMPALE_FINAL("impale_final"),
     IMPALED("impaled");
 
     private static final CombatAction[] VALUES = values();

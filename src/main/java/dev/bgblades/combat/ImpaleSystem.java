@@ -34,13 +34,17 @@ import java.util.WeakHashMap;
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID)
 public final class ImpaleSystem {
     /** Phases sent to the clients. */
-    public static final int STAB = 0, HIT = 1, THROW = 2, MISS = 3, END = 4;
+    public static final int STAB = 0, HIT = 1, THROW = 2, MISS = 3, END = 4,
+    /** The "final": the impale would kill - second blade in (FINAL), then torn in half (TEAR). */
+    FINAL = 5, TEAR = 6;
 
     private static final class Impale {
         final LivingEntity attacker;
         LivingEntity target;
         int phase = STAB;
         int ticks;
+        /** The whole impale would kill the target: the final (torn in half) instead of the throw. */
+        boolean lethal;
 
         Impale(LivingEntity attacker) {
             this.attacker = attacker;
@@ -50,6 +54,11 @@ public final class ImpaleSystem {
     private static final Map<LivingEntity, Impale> ACTIVE = new WeakHashMap<>();
     private static final Map<LivingEntity, Impale> HELD = new WeakHashMap<>();
     private static final Map<LivingEntity, Long> READY_AT = new WeakHashMap<>();
+
+    /** Test hook: the ability ready again at once. */
+    public static void resetCooldown(LivingEntity e) {
+        READY_AT.remove(e);
+    }
     private ImpaleSystem() {}
 
     public static boolean isBusy(LivingEntity e) {
@@ -131,9 +140,17 @@ public final class ImpaleSystem {
                 }
                 holdTarget(im, t, cfg);
                 // blood keeps running: a little damage while it hangs there
-                if (im.ticks % Math.max(1, cfg.impaleBleedInterval) == 0) {
+                if (!im.lethal && im.ticks % Math.max(1, cfg.impaleBleedInterval) == 0) {
                     t.invulnerableTime = 0;
                     t.hurt(ModDamageTypes.bleed(t), cfg.impaleBleedDamage);
+                }
+                if (im.lethal && im.ticks >= cfg.impaleFinalHoldTicks) {
+                    // the final: the left blade goes in too
+                    im.phase = FINAL;
+                    im.ticks = 0;
+                    NetworkManager.sendAction(a, CombatAction.IMPALE_FINAL, -1);
+                    NetworkManager.sendImpale(a, t, FINAL, cooldownLeft(a));
+                    return;
                 }
                 if (im.ticks >= cfg.impaleHoldTicks) {
                     im.phase = THROW;
@@ -147,6 +164,16 @@ public final class ImpaleSystem {
                 if (t != null && t.isAlive() && im.ticks < cfg.impaleThrowRelease) holdTarget(im, t, cfg);
                 if (im.ticks == cfg.impaleThrowRelease && t != null && t.isAlive()) fling(im, t, cfg);
                 if (im.ticks >= cfg.impaleThrowTicks) finish(im, false);
+            }
+            case FINAL -> {
+                LivingEntity t = im.target;
+                if (t == null || t.isRemoved()) {
+                    finish(im, false);
+                    return;
+                }
+                if (im.ticks < cfg.impaleFinalTear) holdTarget(im, t, cfg);
+                if (im.ticks == cfg.impaleFinalTear) tear(im, t);
+                if (im.ticks >= cfg.impaleFinalTicks) finish(im, false);
             }
             case MISS -> {
                 if (im.ticks >= cfg.impaleMissRecovery) finish(im, false);
@@ -193,8 +220,14 @@ public final class ImpaleSystem {
         im.phase = HIT;
         im.ticks = 0;
         HELD.put(t, im);
+        // would the whole impale (thrust, bleeding, throw) kill it? Then the final, with the left blade too
+        float total = cfg.impaleDamage + (cfg.impaleHoldTicks / Math.max(1, cfg.impaleBleedInterval)) * cfg.impaleBleedDamage + cfg.impaleThrowDamage;
+        LimbSystem.Limbs al = LimbSystem.get(a);
+        boolean leftBlade = al == null || al.cut[LimbSystem.ARM_L] == LimbSystem.INTACT;
+        im.lethal = cfg.impaleFinalEnabled && leftBlade && t.getHealth() <= total;
         t.invulnerableTime = 0;
-        t.hurt(ModDamageTypes.punch(a), cfg.impaleDamage);
+        float first = im.lethal ? Math.min(cfg.impaleDamage, Math.max(0f, t.getHealth() - 1f)) : cfg.impaleDamage;
+        if (first > 0) t.hurt(ModDamageTypes.punch(a), first);
         if (!t.isAlive()) {
             finish(im, true);
             return;
@@ -266,6 +299,18 @@ public final class ImpaleSystem {
         CombatSystem.playReaction(t, CombatAction.BLAST_FLYING);
         NetworkManager.sendHit(a, t, HitKind.FINISHER, t.position().add(0, t.getBbHeight() * 0.55, 0), CombatAction.BLAST_FLYING,
                 CombatAction.IMPALE_THROW, 0);
+    }
+
+    /** The final: arms flung apart, the body torn in two (top flies right, legs left) - dead. */
+    private static void tear(Impale im, LivingEntity t) {
+        LivingEntity a = im.attacker;
+        HELD.remove(t);
+        t.setNoGravity(false);
+        // the clients replace the body with its two halves before it dies
+        NetworkManager.sendImpale(a, t, TEAR, cooldownLeft(a));
+        t.invulnerableTime = 0;
+        t.hurt(ModDamageTypes.punch(a), 10000f);
+        if (t.isAlive()) t.hurt(t.damageSources().genericKill(), Float.MAX_VALUE);
     }
 
     private static void finish(Impale im, boolean dropped) {

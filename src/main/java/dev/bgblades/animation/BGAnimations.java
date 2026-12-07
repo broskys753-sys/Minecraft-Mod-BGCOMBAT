@@ -77,6 +77,7 @@ public final class BGAnimations {
             case REGEN_GETUP -> 0.08f;
             case IMPALE_STAB -> 0.04f;
             case IMPALE_HOLD, IMPALE_THROW -> 0.05f;
+            case IMPALE_FINAL -> 0.04f;
             case IMPALED -> 0.06f;
         };
     }

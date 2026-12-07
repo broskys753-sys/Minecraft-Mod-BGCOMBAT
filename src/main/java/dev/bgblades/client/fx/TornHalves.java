@@ -1,0 +1,290 @@
+package dev.bgblades.client.fx;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.bgblades.BGBlades;
+import dev.bgblades.client.ClientLimbs;
+import dev.bgblades.combat.LimbSystem;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+
+/**
+ * A body torn in two by the impale's final: the top half (torso, arms, head) and the bottom half (legs), each
+ * flying its own way spinning and bleeding, lying on the ground several seconds, then sinking away. Built from
+ * the body's own skin (vanilla humanoid layout), missing limbs left out; the torn ends are raw flesh.
+ */
+@Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
+public final class TornHalves {
+    private static final ResourceLocation CAP = new ResourceLocation(BGBlades.MOD_ID, "textures/entity/flesh_cap.png");
+    private static final int LIFE = 260, SINK = 40;
+
+    private static final class Half {
+        Vec3 pos, prevPos, vel;
+        final Quaternionf rot = new Quaternionf(), prevRot = new Quaternionf();
+        final Vector3f spin;
+        final ResourceLocation skin;
+        final boolean top, player;
+        final int armW;
+        final byte[] cut;
+        int age, restTicks;
+        boolean landed;
+        /** Height of the piece's centre above its origin (the tear, at the waist), px: to rest on the ground. */
+        final float restLift;
+
+        Half(Vec3 pos, Vec3 vel, Vector3f spin, ResourceLocation skin, boolean top, boolean player, int armW, byte[] cut) {
+            this.pos = pos; this.prevPos = pos; this.vel = vel; this.spin = spin; this.skin = skin;
+            this.top = top; this.player = player; this.armW = armW; this.cut = cut;
+            this.restLift = top ? 0.25f : 0.13f;
+        }
+    }
+
+    private static final List<Half> HALVES = new ArrayList<>();
+
+    private TornHalves() {}
+
+    /** The body of e torn at the waist: top half flies along 'topDir', legs along 'legsDir'. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void spawn(ClientLevel level, LivingEntity e, Vec3 topDir, Vec3 legsDir) {
+        ResourceLocation skin;
+        try {
+            EntityRenderer r = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(e);
+            skin = r.getTextureLocation(e);
+        } catch (Throwable t) {
+            return;
+        }
+        boolean player = e instanceof Player;
+        int armW = e instanceof AbstractClientPlayer acp && "slim".equals(acp.getModelName()) ? 3 : 4;
+        byte[] cut = new byte[4];
+        ClientLimbs.View v = ClientLimbs.view(e);
+        if (v != null) System.arraycopy(v.cut, 0, cut, 0, 4);
+        float yaw = e.yBodyRot * Mth.DEG_TO_RAD;
+        Vec3 waist = e.position().add(0, e.getBbHeight() * 0.42, 0);
+        var rnd = level.random;
+        Half top = new Half(waist, topDir.scale(0.42).add(0, 0.38, 0),
+                new Vector3f((float) rnd.nextGaussian() * 0.25f, (float) rnd.nextGaussian() * 0.15f, (float) rnd.nextGaussian() * 0.25f),
+                skin, true, player, armW, cut.clone());
+        Half legs = new Half(waist, legsDir.scale(0.32).add(0, 0.25, 0),
+                new Vector3f((float) rnd.nextGaussian() * 0.3f, (float) rnd.nextGaussian() * 0.15f, (float) rnd.nextGaussian() * 0.3f),
+                skin, false, player, armW, cut.clone());
+        for (Half h : new Half[]{top, legs}) {
+            h.rot.rotateY(-yaw + Mth.PI);
+            h.prevRot.set(h.rot);
+            HALVES.add(h);
+        }
+        while (HALVES.size() > 20) HALVES.remove(0);
+    }
+
+    private static boolean solid(ClientLevel level, Vec3 at) {
+        BlockPos bp = BlockPos.containing(at);
+        BlockState st = level.getBlockState(bp);
+        VoxelShape shape = st.getCollisionShape(level, bp);
+        if (shape.isEmpty()) return false;
+        double y = at.y - bp.getY();
+        return y <= shape.max(Direction.Axis.Y) && y >= shape.min(Direction.Axis.Y);
+    }
+
+    public static void tick(Minecraft mc) {
+        ClientLevel level = mc.level;
+        if (level == null) {
+            HALVES.clear();
+            return;
+        }
+        Iterator<Half> it = HALVES.iterator();
+        while (it.hasNext()) {
+            Half h = it.next();
+            h.age++;
+            h.prevPos = h.pos;
+            h.prevRot.set(h.rot);
+            if (h.age > LIFE) {
+                it.remove();
+                continue;
+            }
+            if (h.age > LIFE - SINK) {
+                h.pos = h.pos.add(0, -0.008, 0);
+                continue;
+            }
+            Vec3 tear = h.pos; // the torn end keeps pouring
+            if (h.restTicks > 0) {
+                h.restTicks++;
+                if (h.restTicks < 100 && h.restTicks % 4 == 0) BladeFx.bleed(level, tear, 1);
+                continue;
+            }
+            Vec3 v = h.vel.add(0, -0.05, 0);
+            Vec3 next = h.pos.add(v);
+            if (solid(level, new Vec3(next.x, h.pos.y, h.pos.z))) {
+                v = new Vec3(-v.x * 0.3, v.y, v.z);
+                next = new Vec3(h.pos.x, next.y, next.z);
+            }
+            if (solid(level, new Vec3(next.x, h.pos.y, next.z))) {
+                v = new Vec3(v.x, v.y, -v.z * 0.3);
+                next = new Vec3(next.x, next.y, h.pos.z);
+            }
+            Vec3 below = next.add(0, -h.restLift, 0);
+            if (v.y < 0 && solid(level, below)) {
+                BlockPos bp = BlockPos.containing(below);
+                double topY = bp.getY() + level.getBlockState(bp).getCollisionShape(level, bp).max(Direction.Axis.Y);
+                next = new Vec3(next.x, topY + h.restLift, next.z);
+                if (!h.landed) {
+                    h.landed = true;
+                    BloodStains.pool(level, next, 1.0 + level.random.nextDouble() * 0.5);
+                    level.playLocalSound(next.x, next.y, next.z, SoundEvents.SLIME_SQUISH, SoundSource.NEUTRAL, 1.0f, 0.5f, false);
+                }
+                v = new Vec3(v.x * 0.45, -v.y * 0.2, v.z * 0.45);
+                h.spin.mul(0.4f);
+                if (Math.abs(v.y) < 0.06 && v.horizontalDistanceSqr() < 0.002) {
+                    v = Vec3.ZERO;
+                    h.restTicks = 1;
+                    // at rest: lying on its back / its side
+                    float yaw = level.random.nextFloat() * Mth.TWO_PI;
+                    h.rot.identity().rotateY(yaw).rotateX(Mth.HALF_PI); // on its back
+                    h.prevRot.set(h.rot);
+                }
+            } else if (!h.landed) {
+                BladeFx.bleed(level, tear, 2);
+            }
+            h.pos = next;
+            h.vel = v;
+            if (h.restTicks == 0) h.rot.rotateXYZ(h.spin.x, h.spin.y, h.spin.z);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRender(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || HALVES.isEmpty()) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        float partial = event.getPartialTick();
+        Vec3 cam = event.getCamera().getPosition();
+        PoseStack stack = event.getPoseStack();
+        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        for (Half h : HALVES) {
+            Vec3 at = h.prevPos.lerp(h.pos, partial);
+            int light = LevelRenderer.getLightColor(mc.level, BlockPos.containing(at.add(0, 0.3, 0)));
+            stack.pushPose();
+            stack.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
+            stack.mulPose(new Quaternionf(h.prevRot).slerp(h.rot, partial));
+            // one buffer at a time: asking for the next one ends the previous
+            draw(buffers.getBuffer(RenderType.entityCutoutNoCull(h.skin)), stack.last(), h, light, false);
+            draw(buffers.getBuffer(RenderType.entityCutoutNoCull(CAP)), stack.last(), h, light, true);
+            stack.popPose();
+        }
+        buffers.endBatch();
+    }
+
+    /**
+     * Origin = the tear (the waist), +Y up the body, -Z its front, in pixels / 16. Top: torso (8x12x4) above the
+     * origin, head (8x8x8) on it, arms (w x 12 x 4) at the shoulders. Bottom: the legs (4x12x4) under it.
+     */
+    private static void draw(VertexConsumer vc, PoseStack.Pose ps, Half h, int light, boolean flesh) {
+        boolean pl = h.player;
+        if (h.top) {
+            if (!flesh) {
+                box(vc, ps, 0, 6, 0, 8, 12, 4, 16, 16, 0, 12, true, false, light);   // torso
+                box(vc, ps, 0, 16, 0, 8, 8, 8, 0, 0, 0, 8, true, true, light);      // head
+                arm(vc, ps, h, LimbSystem.ARM_R, pl ? 40 : 40, 16, light);
+                arm(vc, ps, h, LimbSystem.ARM_L, pl ? 32 : 40, pl ? 48 : 16, light);
+            } else {
+                cap(vc, ps, 0, 0, 0, 8, 4, -1, light);                          // the torn waist
+                for (int limb = 0; limb < 2; limb++) {
+                    if (h.cut[limb] == LimbSystem.INTACT) continue;
+                    float x = (limb == LimbSystem.ARM_R ? 1 : -1) * (4 + h.armW / 2f);
+                    float y = h.cut[limb] == LimbSystem.HALF ? 6 : 12;
+                    cap(vc, ps, x, y, 0, h.armW, 4, -1, light);
+                }
+            }
+        } else {
+            for (int limb = 2; limb < 4; limb++) {
+                byte c = h.cut[limb];
+                if (c == LimbSystem.GONE) continue;
+                boolean right = limb == LimbSystem.LEG_R;
+                float x = right ? 2 : -2; // the body's right is +x here (front faces +Z of the rotation)
+                int u = right || !pl ? 0 : 16, v = right || !pl ? 16 : 48;
+                int y1 = c == LimbSystem.HALF ? 6 : 12;
+                if (!flesh) box(vc, ps, x, -y1 / 2f, 0, 4, y1, 4, u, v, 0, y1, false, c == LimbSystem.INTACT, light);
+                else {
+                    cap(vc, ps, x, 0, 0, 4, 4, 1, light);              // the torn top of the legs
+                    if (c == LimbSystem.HALF) cap(vc, ps, x, -6, 0, 4, 4, -1, light);
+                }
+            }
+        }
+    }
+
+    private static void arm(VertexConsumer vc, PoseStack.Pose ps, Half h, int limb, int u, int v, int light) {
+        byte c = h.cut[limb];
+        if (c == LimbSystem.GONE) return;
+        int w = h.armW;
+        float x = (limb == LimbSystem.ARM_R ? 1 : -1) * (4 + w / 2f);
+        int y1 = c == LimbSystem.HALF ? 6 : 12;
+        // hanging from the shoulder (top at y 12)
+        box(vc, ps, x, 12 - y1 / 2f, 0, w, y1, 4, u, v, 0, y1, true, c == LimbSystem.INTACT, light);
+    }
+
+    /**
+     * A box of w x hh x d px centred on (cx, cy, cz) px, with vanilla box UV at (u, v) for a full box of height
+     * (y0..y1 = the rows of the side texture used, from the top).
+     */
+    private static void box(VertexConsumer vc, PoseStack.Pose ps, float cx, float cy, float cz, int w, int hh, int d, int u, int v,
+                            int y0, int y1, boolean topFace, boolean bottomFace, int light) {
+        float s = 1f / 16f, tw = 64f, th = 64f;
+        float x0 = (cx - w / 2f) * s, x1 = (cx + w / 2f) * s, yb = (cy - hh / 2f) * s, yt = (cy + hh / 2f) * s, z0 = (cz - d / 2f) * s, z1 = (cz + d / 2f) * s;
+        float vt = (v + d + y0) / th, vb = (v + d + y1) / th;
+        // -x, front (-z), +x, back (+z)
+        face(vc, ps, x0, yt, z0, x0, yt, z1, x0, yb, z1, x0, yb, z0, u / tw, vt, (u + d) / tw, vb, -1, 0, 0, light);
+        face(vc, ps, x1, yt, z0, x0, yt, z0, x0, yb, z0, x1, yb, z0, (u + d) / tw, vt, (u + d + w) / tw, vb, 0, 0, -1, light);
+        face(vc, ps, x1, yt, z1, x1, yt, z0, x1, yb, z0, x1, yb, z1, (u + d + w) / tw, vt, (u + 2 * d + w) / tw, vb, 1, 0, 0, light);
+        face(vc, ps, x0, yt, z1, x1, yt, z1, x1, yb, z1, x0, yb, z1, (u + 2 * d + w) / tw, vt, (u + 2 * d + 2 * w) / tw, vb, 0, 0, 1, light);
+        if (topFace) face(vc, ps, x0, yt, z0, x1, yt, z0, x1, yt, z1, x0, yt, z1, (u + d) / tw, v / th, (u + d + w) / tw, (v + d) / th, 0, 1, 0, light);
+        if (bottomFace) face(vc, ps, x0, yb, z1, x1, yb, z1, x1, yb, z0, x0, yb, z0, (u + d + w) / tw, v / th, (u + d + 2 * w) / tw, (v + d) / th, 0, -1, 0, light);
+    }
+
+    /** Raw flesh across a cut: a w x d px square at (cx, cy, cz) px facing up (ny = 1) or down (ny = -1). */
+    private static void cap(VertexConsumer vc, PoseStack.Pose ps, float cx, float cy, float cz, int w, int d, int ny, int light) {
+        float s = 1f / 16f;
+        float x0 = (cx - w / 2f) * s, x1 = (cx + w / 2f) * s, y = cy * s + ny * 0.002f, z0 = (cz - d / 2f) * s, z1 = (cz + d / 2f) * s;
+        face(vc, ps, x0, y, z0, x1, y, z0, x1, y, z1, x0, y, z1, 0f, 0f, 1f, 1f, 0, ny, 0, light);
+    }
+
+    private static void face(VertexConsumer vc, PoseStack.Pose ps, float x0, float y0, float z0, float x1, float y1, float z1,
+                             float x2, float y2, float z2, float x3, float y3, float z3, float u0, float v0, float u1, float v1,
+                             float nx, float ny, float nz, int light) {
+        Matrix4f m = ps.pose();
+        Matrix3f n = ps.normal();
+        vc.vertex(m, x0, y0, z0).color(1f, 1f, 1f, 1f).uv(u0, v0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(n, nx, ny, nz).endVertex();
+        vc.vertex(m, x1, y1, z1).color(1f, 1f, 1f, 1f).uv(u1, v0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(n, nx, ny, nz).endVertex();
+        vc.vertex(m, x2, y2, z2).color(1f, 1f, 1f, 1f).uv(u1, v1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(n, nx, ny, nz).endVertex();
+        vc.vertex(m, x3, y3, z3).color(1f, 1f, 1f, 1f).uv(u0, v1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(n, nx, ny, nz).endVertex();
+    }
+
+    public static void clear() {
+        HALVES.clear();
+    }
+}

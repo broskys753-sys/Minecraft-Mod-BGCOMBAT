@@ -32,6 +32,7 @@ public final class ClientEvents {
             ClientLimbs.tick(mc);
             ClientImpale.tick(mc);
             dev.bgblades.client.fx.SeveredLimbs.tick(mc);
+            dev.bgblades.client.fx.TornHalves.tick(mc);
         }
     }
 

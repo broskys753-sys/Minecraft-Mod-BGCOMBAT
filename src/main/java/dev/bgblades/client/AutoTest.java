@@ -396,6 +396,40 @@ public final class AutoTest {
             mc.player.connection.sendCommand("gamemode creative");
         });
         t += 16 + 75;
+        // the lethal impale ("final"): a weak husk is run through by both blades and torn in two
+        at(t, () -> {
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
+                    "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,Rotation:[180f,0f],Health:6f}",
+                    arena.x, arena.y, arena.z + 1.9));
+            mc.player.connection.sendCommand("gamemode survival");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", arena.x, arena.y, arena.z));
+            serverRun(mc, srv -> {
+                var sp = srv.getPlayerList().getPlayers().get(0);
+                dev.bgblades.combat.ImpaleSystem.resetCooldown(sp);
+            });
+        });
+        at(t + 12, () -> camAt(mc, arena.add(-4.6, 0.4, 1.4), arena.add(0, 1.2, 1.4)));
+        at(t + 16, () -> {
+            logHusk(mc, "final press");
+            KeyMapping.click(KeybindManager.ABILITY_1.getKey());
+        });
+        for (int k : new int[]{8, 14, 17, 19, 21, 23, 25, 27, 29, 32, 36, 42, 52, 70, 100}) {
+            final int kk = k;
+            at(t + 16 + k, () -> {
+                logLocal(mc, "final t" + kk + " busy=" + ClientImpale.isBusy(mc.player));
+                logHusk(mc, "final t" + kk);
+                shot(mc, "final_t" + kk);
+            });
+        }
+        // the halves on the ground, seen from above
+        at(t + 16 + 104, () -> camAt(mc, arena.add(0.01, 7.0, 1.4), arena.add(0, 0, 1.4)));
+        at(t + 16 + 108, () -> shot(mc, "final_ground"));
+        at(t + 16 + 112, () -> {
+            camReset(mc);
+            mc.player.connection.sendCommand("gamemode creative");
+        });
+        t += 16 + 116;
         // back to normal (V): the blades and horns sink back in, seen from the front
         at(t, () -> {
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 10", arena.x, arena.y, arena.z));
