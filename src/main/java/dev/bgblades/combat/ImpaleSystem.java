@@ -51,12 +51,11 @@ public final class ImpaleSystem {
     private static final Map<LivingEntity, Impale> HELD = new WeakHashMap<>();
     private static final Map<LivingEntity, Long> READY_AT = new WeakHashMap<>();
     /**
-     * Mobs whose AI is switched off while they hang on the blade and fly off it (Epic Fight's attack goals would
-     * keep punching and its attack animations pin the body in place, eating the throw): their NoAI before.
+     * Mobs whose AI is switched off while they hang on the blade (Epic Fight's attack goals would keep punching, and
+     * an attack animation running at the throw pins the body in place): their NoAI before. It comes back right
+     * before the throw - a NoAI mob does not move at all, it could not fly off.
      */
     private static final Map<Mob, Boolean> AI_OFF = new WeakHashMap<>();
-    /** Mobs flung off the blade: ticks in the air, the AI comes back when they land. */
-    private static final Map<Mob, Integer> FLYING = new WeakHashMap<>();
 
     private ImpaleSystem() {}
 
@@ -100,13 +99,6 @@ public final class ImpaleSystem {
     public static void onTick(LivingEvent.LivingTickEvent event) {
         LivingEntity e = event.getEntity();
         if (e.level().isClientSide) return;
-        if (e instanceof Mob mob && FLYING.containsKey(mob)) {
-            int air = FLYING.merge(mob, 1, Integer::sum);
-            if ((air > 3 && mob.onGround()) || air > 100 || !mob.isAlive()) {
-                FLYING.remove(mob);
-                restoreAi(mob);
-            }
-        }
         Impale im = ACTIVE.get(e);
         if (im == null) return;
         CombatConfig cfg = CombatConfig.get();
@@ -262,6 +254,7 @@ public final class ImpaleSystem {
         LivingEntity a = im.attacker;
         HELD.remove(t);
         t.setNoGravity(false);
+        if (t instanceof Mob mob) restoreAi(mob); // before the push: with no AI it would not move
         float rad = a.getYRot() * Mth.DEG_TO_RAD;
         Vec3 fwd = new Vec3(-Mth.sin(rad), 0, Mth.cos(rad));
         Vec3 right = new Vec3(-Mth.cos(rad), 0, -Mth.sin(rad));
@@ -283,7 +276,6 @@ public final class ImpaleSystem {
         t.hurtMarked = true;
         if (t instanceof ServerPlayer sp) sp.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(sp));
         CombatSystem.playReaction(t, CombatAction.BLAST_FLYING);
-        if (t instanceof Mob mob) FLYING.put(mob, 0); // its AI comes back when it lands
         NetworkManager.sendHit(a, t, HitKind.FINISHER, t.position().add(0, t.getBbHeight() * 0.55, 0), CombatAction.BLAST_FLYING,
                 CombatAction.IMPALE_THROW, 0);
     }
@@ -294,7 +286,7 @@ public final class ImpaleSystem {
         if (t != null && HELD.get(t) == im) {
             HELD.remove(t);
             t.setNoGravity(false);
-            if (t instanceof Mob mob && !FLYING.containsKey(mob)) restoreAi(mob);
+            if (t instanceof Mob mob) restoreAi(mob);
             if (dropped && t.isAlive()) {
                 // let go: it falls off the blade, still dazed a moment
                 CombatState ts = CombatStates.get(t);
