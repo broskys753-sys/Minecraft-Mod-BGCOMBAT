@@ -19,7 +19,7 @@ public class CombatParticle extends TextureSheetParticle {
         BLOCK_SPARK(7, 0.07f, -0.5f, 0.30f, 0.82f, 0.55f, 0.85f, 1.00f, 1.0f, true, 0f),
         SWING_STREAK(4, 0.12f, 0.6f, 0.00f, 0.70f, 1.00f, 1.00f, 1.00f, 0.7f, true, 0f),
         // blood (the dust puff texture tinted): drops fall, the mist hangs a moment; the crimson flash
-        BLOOD_DROP(24, 0.06f, -0.3f, 1.0f, 0.96f, 0.52f, 0.02f, 0.03f, 1.0f, false, 0f),
+        BLOOD_DROP(40, 0.06f, -0.3f, 1.0f, 0.96f, 0.52f, 0.02f, 0.03f, 1.0f, false, 0f),
         BLOOD_MIST(16, 0.26f, 1.7f, 0.01f, 0.85f, 0.42f, 0.01f, 0.03f, 0.65f, false, 0.03f),
         BLADE_FLASH(5, 1.10f, 0.7f, 0.00f, 0.50f, 1.00f, 0.22f, 0.20f, 0.85f, true, 0.04f),
         EMBER(9, 0.07f, -0.6f, 0.10f, 0.86f, 0.62f, 0.03f, 0.05f, 1.0f, true, 0.1f),
@@ -72,6 +72,12 @@ public class CombatParticle extends TextureSheetParticle {
     @Override
     public void tick() {
         super.tick();
+        if (style == Style.BLOOD_DROP && !this.removed && this.onGround) {
+            // the drop hit the ground: it leaves a stain there for a few seconds
+            BloodStains.drop(this.level, this.x, this.y, this.z);
+            this.remove();
+            return;
+        }
         if (!this.removed) this.setSpriteFromAge(sprites);
         this.oRoll = this.roll;
         this.roll += spinSpeed;

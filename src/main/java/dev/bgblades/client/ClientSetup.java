@@ -67,5 +67,6 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void onOverlays(RegisterGuiOverlaysEvent event) {
         event.registerAbove(VanillaGuiOverlay.CROSSHAIR.id(), "combat_hud", CombatHud::render);
+        event.registerAbove(VanillaGuiOverlay.VIGNETTE.id(), "blood_screen", dev.bgblades.client.fx.BloodScreen::render);
     }
 }

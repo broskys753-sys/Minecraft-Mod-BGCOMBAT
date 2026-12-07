@@ -186,6 +186,7 @@ public final class AutoTest {
                 at(t + 6 + k, () -> shot(mc, "transform_" + c + "_t" + kk));
             }
             at(t + 6 + 52, () -> logLocal(mc, "transformed=" + ClientCombatController.INSTANCE.isTransformed()));
+            if (c.equals("back")) at(t + 6 + 40, () -> shot(mc, "stains_after_transform"));
             if (c.equals("front")) {
                 at(t + 6 + 60, () -> KeyMapping.click(KeybindManager.TRANSFORM.getKey())); // back to normal, then again from behind
                 t += 90;
@@ -338,7 +339,7 @@ public final class AutoTest {
             mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
         });
         at(t + 10, () -> KeyMapping.click(KeybindManager.TRANSFORM.getKey()));
-        for (int k : new int[]{2, 5, 8, 12, 16}) {
+        for (int k : new int[]{2, 5, 8, 11, 14, 17, 20, 26}) {
             final int kk = k;
             at(t + 10 + k, () -> shot(mc, "retract_t" + kk));
         }

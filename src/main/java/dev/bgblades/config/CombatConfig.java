@@ -26,7 +26,7 @@ public final class CombatConfig {
     /** Ticks of the transformation (the blades burst out); nothing else can be done meanwhile. */
     public int transformTicks = 30;
     /** Ticks for the blades to sink back in. */
-    public int retractTicks = 12;
+    public int retractTicks = 26;
 
     /** Bumped when the default frame data changes with new animations: older files get the new M1 timings. */
     public int configVersion = 0;
@@ -153,7 +153,7 @@ public final class CombatConfig {
         active = cfg;
     }
 
-    private static final int CURRENT_VERSION = 2;
+    private static final int CURRENT_VERSION = 3;
 
     private void sanitize() {
         CombatConfig d = new CombatConfig();
@@ -168,6 +168,7 @@ public final class CombatConfig {
             airKickStartup = d.airKickStartup;
             airKickActive = d.airKickActive;
             airKickRecovery = d.airKickRecovery;
+            retractTicks = d.retractTicks; // the sheathing animation
             configVersion = CURRENT_VERSION;
         }
         if (m1Startup == null || m1Startup.length != 4) m1Startup = d.m1Startup;

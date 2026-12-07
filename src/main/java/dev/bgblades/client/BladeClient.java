@@ -32,6 +32,8 @@ public final class BladeClient {
     public static final int T_BLADES = 11, T_HORNS = 17, T_BURST = 19;
     /** Ticks the blades take to slide out, the horns to grow. */
     public static final int GROW_BLADES = 4, GROW_HORNS = 5;
+    /** bl_retract: the blades slide back into the forearms over [5, 14], the horns sink back over [13, 20]. */
+    public static final int R_BLADES_FROM = 5, R_BLADES_TO = 14, R_HORNS_FROM = 13, R_HORNS_TO = 20;
 
     private static final class State {
         boolean on;
@@ -82,21 +84,23 @@ public final class BladeClient {
 
     /** How far the blades are out (0..1) at this frame. */
     public static float blades(Entity e, float partial) {
-        return extent(e, partial, T_BLADES, GROW_BLADES);
+        return extent(e, partial, T_BLADES, GROW_BLADES, R_BLADES_FROM, R_BLADES_TO);
     }
 
     /** How far the horns are out (0..1) at this frame. */
     public static float horns(Entity e, float partial) {
-        return extent(e, partial, T_HORNS, GROW_HORNS);
+        return extent(e, partial, T_HORNS, GROW_HORNS, R_HORNS_FROM, R_HORNS_TO);
     }
 
-    private static float extent(Entity e, float partial, int at, int grow) {
+    private static float extent(Entity e, float partial, int at, int grow, int backFrom, int backTo) {
         State s = STATES.get(e.getId());
         if (s == null) return 0f;
         float t = (ticks - s.since) + partial;
         if (s.on) return Mth.clamp((t - at) / grow, 0f, 1f);
-        int back = Math.max(2, CombatConfig.get().retractTicks);
-        return 1f - Mth.clamp(t / back, 0f, 1f);
+        if (!s.animated) return 0f;
+        // sinking back in, slowly at first and then sucked in
+        float k = Mth.clamp((t - backFrom) / (float) (backTo - backFrom), 0f, 1f);
+        return 1f - k * k * (3 - 2 * k);
     }
 
     @SubscribeEvent
@@ -121,27 +125,53 @@ public final class BladeClient {
             }
             long t = ticks - s.since;
             if (!s.on) {
+                if (s.animated) retractFx(level, e, (int) t);
                 if (t > CombatConfig.get().retractTicks + 2) it.remove();
                 continue;
             }
             if (s.animated) {
+                boolean local = e == mc.player;
                 if (t == T_BLADES) {
                     BladeFx.bladeBurst(level, e, true);
                     BladeFx.bladeBurst(level, e, false);
+                    if (local) dev.bgblades.client.fx.BloodScreen.splash(1.0f);
                 } else if (t == T_HORNS) {
                     BladeFx.hornBurst(level, e);
+                    if (local) dev.bgblades.client.fx.BloodScreen.splash(0.7f);
                 } else if (t == T_BURST) {
                     BladeFx.transformBurst(level, e);
-                } else if (t > T_BLADES && t < T_BLADES + 14 && t % 2 == 0) {
-                    // blood still running down the fresh blades
-                    Vec3 tip = BladeRenderer.bladeTip(e, level.random.nextBoolean());
-                    if (tip != null) BladeFx.bleed(level, tip, 1);
+                } else if (t > T_BLADES && t < T_BLADES + 24) {
+                    // blood pouring out of the torn forearms and down the fresh blades, onto the ground
+                    boolean right = level.random.nextBoolean();
+                    Vec3 tip = BladeRenderer.bladeTip(e, right);
+                    if (tip != null) BladeFx.bleed(level, tip, t < T_BLADES + 10 ? 3 : 1);
+                    Vec3 elbow = ClientFxJoints.joint(e, right ? "Hand_R" : "Hand_L");
+                    if (elbow != null && t % 2 == 0) BladeFx.spray(level, elbow, BladeFx.sphere(level.random, 1.0).normalize(), 3, 0.12);
                 }
             }
             if (t > T_BLADES + 20 && level.random.nextInt(30) == 0) {
                 Vec3 tip = BladeRenderer.bladeTip(e, level.random.nextBoolean());
                 if (tip != null) BladeFx.drip(level, tip);
             }
+        }
+    }
+
+    /** The blades and horns sinking back in: blood squeezed out of the forearms and the forehead. */
+    private static void retractFx(ClientLevel level, LivingEntity e, int t) {
+        if (t >= R_BLADES_FROM && t <= R_BLADES_TO) {
+            for (boolean right : new boolean[]{true, false}) {
+                Vec3 elbow = ClientFxJoints.joint(e, right ? "Hand_R" : "Hand_L");
+                Vec3 hand = ClientFxJoints.joint(e, right ? "Tool_R" : "Tool_L");
+                if (elbow == null || hand == null) continue;
+                Vec3 p = elbow.add(hand.subtract(elbow).scale(level.random.nextDouble()));
+                BladeFx.bleed(level, p, 2);
+            }
+            if (t == R_BLADES_FROM) BladeFx.sheatheSound(level, e, false);
+        }
+        if (t >= R_HORNS_FROM && t <= R_HORNS_TO && t % 2 == 1) {
+            Vec3 head = ClientFxJoints.joint(e, "Head");
+            if (head != null) BladeFx.bleed(level, head.add(0, 0.42, 0), 2);
+            if (t == R_HORNS_FROM) BladeFx.sheatheSound(level, e, true);
         }
     }
 

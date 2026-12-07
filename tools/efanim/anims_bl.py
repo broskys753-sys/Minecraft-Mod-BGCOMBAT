@@ -66,9 +66,33 @@ def bl_transform():
     return Clip("bl_transform", s(30), keys, delays=SOFT_DELAYS)
 
 
+def _sheathe(k=1.0, shake=0.0):
+    """Forearms raised in front of the face, fists clenched and turned in, the body tense: pulling the blades in."""
+    return G(Root=J(pitch=-6 * k, roll=1.2 * shake, pos=(0, 0, -0.08 * k)), Torso=J(pitch=-4 * k), Chest=J(pitch=-6 * k, roll=-1.2 * shake),
+             Head=J(pitch=-14 * k + 2 * shake),
+             Shoulder_R=J(pitch=6 * k, yaw=4), Shoulder_L=J(pitch=6 * k, yaw=-4),
+             Arm_R=J(pitch=64 * k, yaw=26 * k, roll=-10), Hand_R=J(flex=128 * k),
+             Arm_L=J(pitch=64 * k, yaw=-26 * k, roll=10), Hand_L=J(flex=128 * k),
+             Thigh_R=J(pitch=18 * k, yaw=10, roll=-10), Leg_R=J(flex=30 * k + 12), Thigh_L=J(pitch=18 * k, yaw=-10, roll=10), Leg_L=J(flex=30 * k + 12))
+
+
+def _bow(shake=0.0):
+    """Head bowed, shaking it: the horns sinking back in."""
+    return _sheathe(0.7).merged(Pose(Head=J(pitch=-30, yaw=8 * shake, roll=6 * shake), Chest=J(pitch=-10),
+                                     Arm_R=J(pitch=30, yaw=10, roll=-14), Hand_R=J(flex=60), Arm_L=J(pitch=30, yaw=-10, roll=14), Hand_L=J(flex=60)))
+
+
 def bl_retract():
-    keys = [(0.0, STANCE(), None), (s(4), _hunch(0.6), None), (s(7), _hunch(0.7, 1), None), (s(12), RELAXED(), "slow")]
-    return Clip("bl_retract", s(12), keys, delays=SOFT_DELAYS)
+    """26 ticks: arms up in front of the face (t4) - the blades slide back into the forearms, trembling (t5-14) -
+    the head bows and shakes, the horns sink back (t13-20) - a breath out, relaxed (t26)."""
+    keys = [(0.0, STANCE(), None), (s(4), _sheathe(1.0), "slow")]
+    for i, tk in enumerate(range(6, 14, 2)):
+        keys.append((s(tk), _sheathe(1.0 + 0.04 * (i % 2), 1 if i % 2 else -1), None))
+    keys += [(s(14), _sheathe(0.9), None),
+             (s(16), _bow(1), None), (s(18), _bow(-1), None), (s(20), _bow(0.5), None),
+             (s(23), G(Chest=J(pitch=4), Head=J(pitch=8), Root=J(pos=(0, 0, -0.02))), "slow"),
+             (s(26), RELAXED(), "slow")]
+    return Clip("bl_retract", s(26), keys, delays=SOFT_DELAYS)
 
 
 # =========================================================================== M1 building blocks
@@ -123,40 +147,39 @@ GUARD_L = dict(Shoulder_L=J(), Arm_L=J(pitch=56, yaw=-10, roll=16), Hand_L=J(fle
 
 
 # =========================================================================== M1 1: right blade slash (impact t4)
-# the blade starts close to the body and cuts OUTWARD: the right forearm folded across the chest (the blade lying
-# along it, by the left shoulder), the chest coiled to the left, weight on the left foot -> the arm unfolds and
-# whips out to the right at chest height, hips first, blade last -> follow-through far out to the right, weight
-# onto the right foot -> back to the stance.
+# an oblique cut: the right blade raised high on the right, the chest wound right, weight on the right foot -> it
+# comes down diagonally across the body to low on the left, hips first, blade last -> follow-through low left,
+# weight onto the left foot -> back to the stance.
 def r_slash_load(k=1.0):
-    return at(BODY(turn=32 * k, lean=6, crouch=0.10, shift=-0.035, tilt=3),
-              ARMS(Shoulder_R=J(pitch=4, yaw=14 * k), Arm_R=J(pitch=80, yaw=64 * k, roll=-8), Hand_R=J(flex=114),
-                   Shoulder_L=J(yaw=-6), Arm_L=J(pitch=24, yaw=18, roll=22), Hand_L=J(flex=84)))
+    return at(BODY(turn=-30 * k, lean=-4, crouch=0.08, shift=0.035, tilt=-5),
+              ARMS(Shoulder_R=J(pitch=-12, yaw=-12 * k), Arm_R=J(pitch=160, yaw=-30 * k, roll=-30), Hand_R=J(flex=52),
+                   Shoulder_L=J(yaw=6), Arm_L=J(pitch=50, yaw=-10, roll=14), Hand_L=J(flex=92)))
 
 
 def r_slash_whip(k=1.0):
-    """Halfway: the hips already turning out, the elbow leading, the forearm still folded behind it."""
-    return at(BODY(turn=2 * k, lean=8, crouch=0.12, shift=0.0, step=0.04),
-              ARMS(Shoulder_R=J(yaw=2), Arm_R=J(pitch=88, yaw=20 * k, roll=-12), Hand_R=J(flex=72),
-                   Arm_L=J(pitch=40, yaw=-10, roll=16), Hand_L=J(flex=90)))
+    """Halfway: the hips already turning, the elbow coming down first, the blade still high behind it."""
+    return at(BODY(turn=0, lean=6, crouch=0.11, shift=0.0, step=0.04),
+              ARMS(Shoulder_R=J(pitch=-4, yaw=0), Arm_R=J(pitch=126, yaw=-6 * k, roll=-22), Hand_R=J(flex=44),
+                   Arm_L=J(pitch=34, yaw=-4, roll=18), Hand_L=J(flex=86)))
 
 
 def r_slash_hit(k=1.0):
-    """Impact: the arm straight out to the front-right at chest height, the blade level; the left arm tucked in."""
-    return at(BODY(turn=-34 * k, lean=10, crouch=0.11, shift=0.035, step=0.09, tilt=-3),
-              ARMS(Shoulder_R=J(pitch=2, yaw=-12 * k), Arm_R=J(pitch=90, yaw=-30 * k, roll=-16), Hand_R=J(flex=10),
-                   Shoulder_L=J(yaw=8), Arm_L=J(pitch=52, yaw=-30, roll=10), Hand_L=J(flex=96)))
+    """Impact: the blade driven down across the front towards the left hip; the left arm pulled back."""
+    return at(BODY(turn=30 * k, lean=14, crouch=0.13, shift=-0.035, step=0.09, tilt=5),
+              ARMS(Shoulder_R=J(pitch=10, yaw=14 * k), Arm_R=J(pitch=62, yaw=36 * k, roll=-10), Hand_R=J(flex=10),
+                   Shoulder_L=J(yaw=-8), Arm_L=J(pitch=-16, yaw=14, roll=32), Hand_L=J(flex=56)))
 
 
 def r_slash_follow(k=1.0):
-    """Follow-through: the cut carries on far out to the right, the body overshoots onto the right foot."""
-    return at(BODY(turn=-46 * k, lean=8, crouch=0.13, shift=0.05, step=0.10, tilt=-5),
-              ARMS(Shoulder_R=J(pitch=4, yaw=-18 * k), Arm_R=J(pitch=86, yaw=-42 * k, roll=-24), Hand_R=J(flex=22),
-                   Shoulder_L=J(yaw=10), Arm_L=J(pitch=56, yaw=-34, roll=10), Hand_L=J(flex=96)))
+    """Follow-through: the cut carries on low to the left, the body folding a little over it."""
+    return at(BODY(turn=40 * k, lean=16, crouch=0.14, shift=-0.05, step=0.10, tilt=6),
+              ARMS(Shoulder_R=J(pitch=12, yaw=18 * k), Arm_R=J(pitch=40, yaw=54 * k, roll=-10), Hand_R=J(flex=22),
+                   Shoulder_L=J(yaw=-10), Arm_L=J(pitch=-20, yaw=12, roll=36), Hand_L=J(flex=52)))
 
 
 def r_slash_settle(k=1.0):
-    return at(BODY(turn=-30 * k, lean=4, crouch=0.10, shift=0.03, step=0.06),
-              ARMS(Shoulder_R=J(yaw=-8), Arm_R=J(pitch=70, yaw=-42 * k, roll=-20), Hand_R=J(flex=50), **GUARD_L))
+    return at(BODY(turn=24 * k, lean=6, crouch=0.10, shift=-0.03, step=0.06),
+              ARMS(Shoulder_R=J(yaw=8), Arm_R=J(pitch=52, yaw=30 * k, roll=-16), Hand_R=J(flex=50), **GUARD_L))
 
 
 def m1_1():

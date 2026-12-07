@@ -91,13 +91,13 @@ public final class BladeFx {
         switch (action) {
             case M1_1, AIR_M1_1 -> {
                 cut(level, at, attacker, false);
-                SlashFx.mark(attacker, at, -8, 1.5, 0.09, false);
+                SlashFx.mark(attacker, at, 40, 1.6, 0.09, false);
                 sound(level, at, SoundEvents.TRIDENT_HIT, 0.8f, 1.45f + r.nextFloat() * 0.1f);
                 sound(level, at, SoundEvents.PLAYER_ATTACK_STRONG, 0.6f, 1.2f);
             }
             case M1_2, AIR_M1_2 -> {
                 cut(level, at, attacker, false);
-                SlashFx.mark(attacker, at, 10, 1.7, 0.11, false);
+                SlashFx.mark(attacker, at, -40, 1.8, 0.11, false);
                 sound(level, at, SoundEvents.TRIDENT_HIT, 0.85f, 1.2f + r.nextFloat() * 0.1f);
                 sound(level, at, SoundEvents.CHAIN_BREAK, 0.7f, 1.6f);
             }
@@ -202,6 +202,17 @@ public final class BladeFx {
         }
     }
 
+    /** The wet sound of the blades / horns sinking back in. */
+    public static void sheatheSound(ClientLevel level, Entity e, boolean horns) {
+        Vec3 at = e.position().add(0, e.getBbHeight() * (horns ? 0.9 : 0.6), 0);
+        if (horns) {
+            sound(level, at, SoundEvents.BONE_BLOCK_BREAK, 0.8f, 0.5f);
+        } else {
+            sound(level, at, SoundEvents.TRIDENT_RETURN, 0.8f, 0.5f);
+            sound(level, at, SoundEvents.HONEY_BLOCK_SLIDE, 0.9f, 0.6f);
+        }
+    }
+
     /** One blade bursting out of a forearm (elbow to hand): blood squirting, steel sparks, a crimson flash. */
     public static void bladeBurst(ClientLevel level, net.minecraft.world.entity.LivingEntity e, boolean right) {
         Vec3 elbow = ClientFxJoints.joint(e, right ? "Hand_R" : "Hand_L");
@@ -209,12 +220,14 @@ public final class BladeFx {
         if (elbow == null || hand == null) return;
         RandomSource r = level.random;
         Vec3 axis = hand.subtract(elbow);
-        for (int i = 0; i < 6; i++) {
-            Vec3 p = elbow.add(axis.scale(i / 5.0));
+        for (int i = 0; i < 8; i++) {
+            Vec3 p = elbow.add(axis.scale(i / 7.0));
             Vec3 out = sphere(r, 1.0).normalize();
-            spray(level, p, out, 3, 0.18);
+            spray(level, p, out, 7, 0.24);  // the forearm torn open all along the blade: a burst of blood
+            bleed(level, p, 3);
             add(level, ModParticles.IMPACT_SPARK.get(), p, out.scale(0.3));
         }
+        for (int i = 0; i < 4; i++) add(level, ModParticles.BLOOD_MIST.get(), elbow.add(axis.scale(r.nextDouble())), sphere(r, 0.04));
         add(level, ModParticles.BLADE_FLASH.get(), elbow.add(axis.scale(0.5)), Vec3.ZERO);
         sound(level, elbow, SoundEvents.TRIDENT_RETURN, 0.9f, 0.6f + r.nextFloat() * 0.1f);
         sound(level, elbow, SoundEvents.PLAYER_HURT_SWEET_BERRY_BUSH, 0.8f, 0.7f);
@@ -228,8 +241,9 @@ public final class BladeFx {
         float yaw = e.getYRot() * Mth.DEG_TO_RAD;
         Vec3 fwd = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
         Vec3 brow = head.add(0, 0.42, 0).add(fwd.scale(0.2));
-        spray(level, brow, new Vec3(0, 1, 0).add(fwd.scale(0.4)).normalize(), 10, 0.16);
-        bleed(level, brow, 5);
+        spray(level, brow, new Vec3(0, 1, 0).add(fwd.scale(0.4)).normalize(), 18, 0.18);
+        bleed(level, brow, 8);
+        spray(level, brow, fwd, 8, 0.12); // running down the face
         for (int i = 0; i < 6; i++) add(level, ModParticles.IMPACT_SPARK.get(), brow, sphere(r, 0.25).add(0, 0.15, 0));
         sound(level, brow, SoundEvents.BONE_BLOCK_BREAK, 1.0f, 0.6f);
     }

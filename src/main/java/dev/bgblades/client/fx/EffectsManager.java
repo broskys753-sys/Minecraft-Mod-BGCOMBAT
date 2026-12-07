@@ -302,6 +302,8 @@ public final class EffectsManager {
 
     public static void clear() {
         SlashFx.clear();
+        BloodStains.clear();
+        BloodScreen.clear();
         DAZED.clear();
         TRAILS.clear();
         PENDING.clear();
