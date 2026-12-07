@@ -71,12 +71,31 @@ public class CombatParticle extends TextureSheetParticle {
 
     @Override
     public void tick() {
+        double mx = this.xd, mz = this.zd;
         super.tick();
-        if (style == Style.BLOOD_DROP && !this.removed && this.onGround) {
-            // the drop hit the ground: it leaves a stain there for a few seconds
-            BloodStains.drop(this.level, this.x, this.y, this.z);
-            this.remove();
-            return;
+        if (style == Style.BLOOD_DROP && !this.removed) {
+            if (this.onGround) {
+                // the drop hit the ground: it leaves a stain there for a few seconds
+                BloodStains.drop(this.level, this.x, this.y, this.z);
+                this.remove();
+                return;
+            }
+            // flying sideways into a wall (the move zeroed that motion): a stain on the wall
+            boolean hitX = Math.abs(mx) > 0.01 && this.xd == 0.0, hitZ = Math.abs(mz) > 0.01 && this.zd == 0.0;
+            if (hitX || hitZ) {
+                net.minecraft.core.Direction face;
+                net.minecraft.world.phys.Vec3 at;
+                if (hitX) {
+                    face = mx > 0 ? net.minecraft.core.Direction.WEST : net.minecraft.core.Direction.EAST;
+                    at = new net.minecraft.world.phys.Vec3(this.x + Math.signum(mx) * 0.1, this.y + 0.1, this.z);
+                } else {
+                    face = mz > 0 ? net.minecraft.core.Direction.NORTH : net.minecraft.core.Direction.SOUTH;
+                    at = new net.minecraft.world.phys.Vec3(this.x, this.y + 0.1, this.z + Math.signum(mz) * 0.1);
+                }
+                BloodStains.dropOnWall(this.level, at, face, new net.minecraft.world.phys.Vec3(mx, this.yd, mz));
+                this.remove();
+                return;
+            }
         }
         if (!this.removed) this.setSpriteFromAge(sprites);
         this.oRoll = this.roll;

@@ -279,6 +279,11 @@ public final class AutoTest {
             at(t, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
                     "tp @e[type=minecraft:husk] %.3f %.3f %.3f 180 0", huskAt.x, huskAt.y, huskAt.z)));
             at(t + 2, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 15", arena.x, arena.y, arena.z)));
+            if (r.equals("jump")) {
+                // a wall right behind the target: the blood of the cuts splashes on it
+                at(t + 3, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:smooth_stone",
+                        Mth.floor(huskAt.x) - 2, Mth.floor(huskAt.y), Mth.floor(huskAt.z) + 2, Mth.floor(huskAt.x) + 2, Mth.floor(huskAt.y) + 2, Mth.floor(huskAt.z) + 2)));
+            }
             t += 30;
             int[] presses = {0, 9, 18, 32};
             String[] names = {"m1_1", "m1_2", "m1_3", r.equals("jump") ? "air_kick" : "kick"};
@@ -317,7 +322,20 @@ public final class AutoTest {
                 final int kk = k;
                 at(t + k, () -> shot(mc, "combo_" + r + "_after_t" + kk));
             }
-            t += r.equals("ground") ? 150 : 100; // after the 4th M1 the husk lies down ~2.3 s
+            if (r.equals("jump")) {
+                final int tw = t + 95;
+                at(tw, () -> {
+                    mc.options.setCameraType(CameraType.FIRST_PERSON);
+                    mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 25", huskAt.x + 0.5, huskAt.y, huskAt.z - 2.5));
+                });
+                at(tw + 4, () -> shot(mc, "stains_wall"));
+                at(tw + 6, () -> {
+                    mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                    mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air",
+                            Mth.floor(huskAt.x) - 2, Mth.floor(huskAt.y), Mth.floor(huskAt.z) + 2, Mth.floor(huskAt.x) + 2, Mth.floor(huskAt.y) + 2, Mth.floor(huskAt.z) + 2));
+                });
+            }
+            t += r.equals("ground") ? 150 : 110; // after the 4th M1 the husk lies down ~2.3 s
         }
         // forward dash into the husk: the dash ends in the dash slash, the husk is stunned (dizzy)
         at(t, () -> {

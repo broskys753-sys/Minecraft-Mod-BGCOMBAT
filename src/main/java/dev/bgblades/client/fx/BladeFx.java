@@ -184,6 +184,7 @@ public final class BladeFx {
         }
         for (int i = 0; i < 10; i++) add(level, ModParticles.DARK_SHARD.get(), c.add(sphere(r, 0.3)), sphere(r, 0.25).add(0, 0.2, 0));
         bleed(level, c.add(0, 0.3, 0), 4);
+        BloodStains.pool(level, target.position(), 1.0 + r.nextDouble() * 0.4); // where the body crashed down
         EffectsManager.shake(c, 0.8f, 8);
     }
 
@@ -194,6 +195,8 @@ public final class BladeFx {
         dir = dir.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : dir.normalize();
         spray(level, at, dir, heavy ? 26 : 12, heavy ? 0.32 : 0.22);
         bleed(level, at, heavy ? 8 : 4);
+        // blood thrown onto the ground and the walls around: splats, streaks, specks
+        BloodStains.splatter(level, at, dir, heavy ? 12 : 5, heavy ? 4.5 : 3.0);
         for (int i = 0; i < (heavy ? 10 : 5); i++) add(level, ModParticles.IMPACT_SPARK.get(), at.add(sphere(r, 0.15)), sphere(r, 0.35));
         add(level, ModParticles.BLADE_FLASH.get(), at, Vec3.ZERO);
         if (heavy) {
@@ -229,6 +232,8 @@ public final class BladeFx {
         }
         for (int i = 0; i < 4; i++) add(level, ModParticles.BLOOD_MIST.get(), elbow.add(axis.scale(r.nextDouble())), sphere(r, 0.04));
         add(level, ModParticles.BLADE_FLASH.get(), elbow.add(axis.scale(0.5)), Vec3.ZERO);
+        BloodStains.splatter(level, elbow.add(axis.scale(0.5)), sphere(r, 1.0).normalize(), 6, 3.0);
+        BloodStains.pool(level, e.position(), 0.7 + r.nextDouble() * 0.4);
         sound(level, elbow, SoundEvents.TRIDENT_RETURN, 0.9f, 0.6f + r.nextFloat() * 0.1f);
         sound(level, elbow, SoundEvents.PLAYER_HURT_SWEET_BERRY_BUSH, 0.8f, 0.7f);
     }
