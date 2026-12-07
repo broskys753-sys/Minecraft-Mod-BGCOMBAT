@@ -360,7 +360,13 @@ public final class AutoTest {
         t += 70;
         // ability 1 - impale (Z) on the husk, seen from the side: run through, lifted, held, flung to the right
         at(t, () -> {
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @e[type=minecraft:husk] %.3f %.3f %.3f 180 0", arena.x, arena.y, arena.z + 1.9));
+            // survival: the husk really goes for the player (in creative it would not attack at all)
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
+                    "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,Rotation:[180f,0f],Attributes:[{Name:\"generic.max_health\",Base:200.0d}],Health:200f}",
+                    arena.x, arena.y, arena.z + 1.9));
+            mc.player.connection.sendCommand("gamemode survival");
+            mc.player.connection.sendCommand("effect give @s minecraft:resistance 30 4 true");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", arena.x, arena.y, arena.z));
         });
         at(t + 12, () -> camAt(mc, arena.add(-4.2, 0.2, 1.0), arena.add(0, 1.3, 1.0)));
@@ -376,7 +382,10 @@ public final class AutoTest {
                 shot(mc, "impale_t" + kk);
             });
         }
-        at(t + 16 + 70, () -> camReset(mc));
+        at(t + 16 + 70, () -> {
+            camReset(mc);
+            mc.player.connection.sendCommand("gamemode creative");
+        });
         t += 16 + 75;
         // back to normal (V): the blades and horns sink back in, seen from the front
         at(t, () -> {

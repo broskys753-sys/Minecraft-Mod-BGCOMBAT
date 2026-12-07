@@ -10,6 +10,7 @@ import dev.bgblades.registry.ModDamageTypes;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
@@ -49,6 +50,13 @@ public final class ImpaleSystem {
     private static final Map<LivingEntity, Impale> ACTIVE = new WeakHashMap<>();
     private static final Map<LivingEntity, Impale> HELD = new WeakHashMap<>();
     private static final Map<LivingEntity, Long> READY_AT = new WeakHashMap<>();
+    /**
+     * Mobs whose AI is switched off while they hang on the blade and fly off it (Epic Fight's attack goals would
+     * keep punching and its attack animations pin the body in place, eating the throw): their NoAI before.
+     */
+    private static final Map<Mob, Boolean> AI_OFF = new WeakHashMap<>();
+    /** Mobs flung off the blade: ticks in the air, the AI comes back when they land. */
+    private static final Map<Mob, Integer> FLYING = new WeakHashMap<>();
 
     private ImpaleSystem() {}
 
@@ -92,6 +100,13 @@ public final class ImpaleSystem {
     public static void onTick(LivingEvent.LivingTickEvent event) {
         LivingEntity e = event.getEntity();
         if (e.level().isClientSide) return;
+        if (e instanceof Mob mob && FLYING.containsKey(mob)) {
+            int air = FLYING.merge(mob, 1, Integer::sum);
+            if ((air > 3 && mob.onGround()) || air > 100 || !mob.isAlive()) {
+                FLYING.remove(mob);
+                restoreAi(mob);
+            }
+        }
         Impale im = ACTIVE.get(e);
         if (im == null) return;
         CombatConfig cfg = CombatConfig.get();
@@ -207,6 +222,12 @@ public final class ImpaleSystem {
         ts.attack = null;
         ts.selfDirty = true;
         t.setNoGravity(true);
+        if (t instanceof Mob mob) {
+            // no AI on the blade: no punches, no Epic Fight attack animations holding it in place
+            AI_OFF.putIfAbsent(mob, mob.isNoAi());
+            mob.setNoAi(true);
+            mob.getNavigation().stop();
+        }
         holdTarget(im, t, cfg);
         CombatSystem.playReaction(t, CombatAction.IMPALED);
         NetworkManager.sendAction(a, CombatAction.IMPALE_HOLD, -1);
@@ -262,6 +283,7 @@ public final class ImpaleSystem {
         t.hurtMarked = true;
         if (t instanceof ServerPlayer sp) sp.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(sp));
         CombatSystem.playReaction(t, CombatAction.BLAST_FLYING);
+        if (t instanceof Mob mob) FLYING.put(mob, 0); // its AI comes back when it lands
         NetworkManager.sendHit(a, t, HitKind.FINISHER, t.position().add(0, t.getBbHeight() * 0.55, 0), CombatAction.BLAST_FLYING,
                 CombatAction.IMPALE_THROW, 0);
     }
@@ -272,6 +294,7 @@ public final class ImpaleSystem {
         if (t != null && HELD.get(t) == im) {
             HELD.remove(t);
             t.setNoGravity(false);
+            if (t instanceof Mob mob && !FLYING.containsKey(mob)) restoreAi(mob);
             if (dropped && t.isAlive()) {
                 // let go: it falls off the blade, still dazed a moment
                 CombatState ts = CombatStates.get(t);
@@ -280,6 +303,13 @@ public final class ImpaleSystem {
             }
         }
         NetworkManager.sendImpale(im.attacker, t, END, cooldownLeft(im.attacker));
+    }
+
+    /** Gives a mob its AI back (unless it lies there without legs: that keeps it off). */
+    private static void restoreAi(Mob mob) {
+        Boolean before = AI_OFF.remove(mob);
+        if (before == null) return;
+        if (!LimbSystem.isDowned(mob)) mob.setNoAi(before);
     }
 
     /** Held on the blade: it cannot hit anybody. */
