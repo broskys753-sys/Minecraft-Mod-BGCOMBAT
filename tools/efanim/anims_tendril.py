@@ -93,8 +93,8 @@ def tendril_yank():
 
 
 def tendril_kick():
-    """40 ticks, slow motion (a quarter of the speed): the right knee drawn up (t0-12), the foot driven straight
-    into the body (lands at t16), the leg held out while the arms are flung out to the sides tearing its arms off
+    """31 ticks, slow motion: the right knee snapped up (t0-5), the foot driven straight
+    into the body (lands at t7), the leg held out while the arms are flung out to the sides tearing its arms off
     with the filaments, then slowly back to the stance."""
     chamber = Pose(Thigh_R=J(pitch=104, yaw=-4, roll=-4), Leg_R=J(flex=122), Thigh_L=J(pitch=8, roll=4), Leg_L=J(flex=26),
                    Root=J(pitch=10, pos=(0, -0.02, -0.06)))
@@ -103,13 +103,13 @@ def tendril_kick():
     out = lambda spread, pitch: ARMS(Shoulder_R=J(pitch=-4, yaw=-10), Arm_R=J(pitch=pitch, yaw=-spread, roll=-30), Hand_R=J(flex=30),
                                      Shoulder_L=J(pitch=-4, yaw=10), Arm_L=J(pitch=pitch, yaw=spread, roll=30), Hand_L=J(flex=30))
     keys = [(0.0, _pulled(lean=-10, crouch=0.15), None),
-            (s(12), _pulled(lean=-12, crouch=0.1, legs=chamber), "slow"),
-            (s(16), _pulled(lean=-16, crouch=0.08, open_=30, legs=strike), "snap"),
-            (s(22), at(BODY(turn=0, lean=-16, crouch=0.08), out(70, 70)).merged(strike), None),
-            (s(30), at(BODY(turn=0, lean=-14, crouch=0.08), out(88, 64)).merged(strike), None),
-            (s(40), at(BODY(turn=0, lean=-4, crouch=0.13), out(60, 50)).merged(
+            (s(5), _pulled(lean=-12, crouch=0.1, legs=chamber), None),
+            (s(7), _pulled(lean=-16, crouch=0.08, open_=30, legs=strike), "snap"),
+            (s(13), at(BODY(turn=0, lean=-16, crouch=0.08), out(70, 70)).merged(strike), None),
+            (s(21), at(BODY(turn=0, lean=-14, crouch=0.08), out(88, 64)).merged(strike), None),
+            (s(31), at(BODY(turn=0, lean=-4, crouch=0.13), out(60, 50)).merged(
                 Pose(Thigh_R=J(pitch=40, roll=-6), Leg_R=J(flex=60), Thigh_L=J(pitch=12, roll=6), Leg_L=J(flex=30))), "slow")]
-    return Clip("tendril_kick", s(40), keys, delays=SOFT_DELAYS)
+    return Clip("tendril_kick", s(31), keys, delays=SOFT_DELAYS)
 
 
 def _folded(k):

@@ -191,8 +191,8 @@ public final class CombatConfig {
     public boolean tendrilFinalEnabled = true;
     public int tendrilFinalStun = 4;
     public int tendrilYankTicks = 7;
-    public int tendrilKickTicks = 40;
-    public int tendrilKickContact = 16;
+    public int tendrilKickTicks = 31;
+    public int tendrilKickContact = 7;
     public float tendrilFinalSlow = 0.25f;
     public double tendrilKickHorizontal = 1.3;
     public double tendrilKickVertical = 0.35;
@@ -250,11 +250,16 @@ public final class CombatConfig {
         active = cfg;
     }
 
-    private static final int CURRENT_VERSION = 3;
+    private static final int CURRENT_VERSION = 4;
 
     private void sanitize() {
         CombatConfig d = new CombatConfig();
-        if (configVersion < CURRENT_VERSION) {
+        if (configVersion < 4) {
+            // a faster kick in the tendrils' final: the foot lands earlier in the animation
+            tendrilKickTicks = d.tendrilKickTicks;
+            tendrilKickContact = d.tendrilKickContact;
+        }
+        if (configVersion < 3) {
             // new M1 animations: their impact frames only match the new default timings
             m1Startup = d.m1Startup;
             m1Active = d.m1Active;
@@ -266,8 +271,8 @@ public final class CombatConfig {
             airKickActive = d.airKickActive;
             airKickRecovery = d.airKickRecovery;
             retractTicks = d.retractTicks; // the sheathing animation
-            configVersion = CURRENT_VERSION;
         }
+        configVersion = CURRENT_VERSION;
         if (m1Startup == null || m1Startup.length != 4) m1Startup = d.m1Startup;
         if (m1Active == null || m1Active.length != 4) m1Active = d.m1Active;
         if (m1Recovery == null || m1Recovery.length != 4) m1Recovery = d.m1Recovery;
