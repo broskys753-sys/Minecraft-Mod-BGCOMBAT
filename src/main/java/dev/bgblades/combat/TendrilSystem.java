@@ -281,7 +281,7 @@ public final class TendrilSystem {
         for (LivingEntity e : a.level().getEntitiesOfClass(LivingEntity.class, box, e -> e != a && e.isAlive() && !e.isSpectator()
                 && e.isAttackable() && !(e instanceof ArmorStand) && !(e instanceof Player p && p.isCreative())
                 && !HELD.containsKey(e) && !ImpaleSystem.isHeld(e))) {
-            Optional<Vec3> hit = e.getBoundingBox().inflate(0.35).clip(p0, p1);
+            Optional<Vec3> hit = e.getBoundingBox().inflate(0.6).clip(p0, p1); // forgiving: the filaments wave
             if (hit.isEmpty()) continue;
             double d = from + hit.get().distanceTo(p0);
             if (d < bestAt) {
