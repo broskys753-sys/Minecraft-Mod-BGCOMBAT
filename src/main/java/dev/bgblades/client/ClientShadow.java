@@ -60,6 +60,7 @@ public final class ClientShadow {
     private static long readyAt;
     private static int cooldownTotal = 1;
     private static boolean viewLocked;
+    private static boolean loggedError, loggedDraw;
 
     private ClientShadow() {}
 
@@ -338,11 +339,19 @@ public final class ClientShadow {
                     drew = true;
                 } catch (Throwable ex) {
                     // never break the world rendering
+                    if (!loggedError) {
+                        loggedError = true;
+                        BGBlades.LOGGER.warn("Shadow copies: could not draw", ex);
+                    }
                 }
                 stack.popPose();
             }
         }
         if (drew) buffers.endBatch();
+        if (drew && !loggedDraw) {
+            loggedDraw = true;
+            BGBlades.LOGGER.info("Shadow copies drawn");
+        }
     }
 
     /** Hands out the real buffers, painting everything black; text (the name tag) is not drawn. */
