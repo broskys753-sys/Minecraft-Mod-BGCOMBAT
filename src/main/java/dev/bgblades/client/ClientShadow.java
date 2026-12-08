@@ -16,7 +16,6 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvent;
@@ -304,8 +303,8 @@ public final class ClientShadow {
 
     // ================================================================== the black copies
     /**
-     * The copies are the attacker himself, drawn again where each one stands, turned to face the target, every
-     * vertex coloured black (no name tag).
+     * The copies: the attacker's own body (his player model and skin) drawn again where each one stands, black,
+     * facing the target - crouched ready, then flattened forward with the arms swept back while it dashes.
      */
     @SubscribeEvent
     public static void onRender(RenderLevelStageEvent event) {
@@ -317,34 +316,40 @@ public final class ClientShadow {
         Vec3 cam = event.getCamera().getPosition();
         PoseStack stack = event.getPoseStack();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        MultiBufferSource dark = new Dark(buffers);
         boolean drew = false;
         for (Map.Entry<Integer, State> en : STATES.entrySet()) {
             State s = en.getValue();
-            if (!s.clones || !(level.getEntity(en.getKey()) instanceof LivingEntity a)) continue;
-            @SuppressWarnings("unchecked")
-            EntityRenderer<Entity> r = (EntityRenderer<Entity>) mc.getEntityRenderDispatcher().getRenderer(a);
-            float bodyYaw = Mth.lerp(partial, a.yBodyRotO, a.yBodyRot);
+            if (!s.clones || !(level.getEntity(en.getKey()) instanceof net.minecraft.client.player.AbstractClientPlayer a)) continue;
+            boolean slim = "slim".equals(a.getModelName());
+            net.minecraft.resources.ResourceLocation skin = a.getSkinTextureLocation();
             for (int i = 0; i < 2; i++) {
                 if (i == 0 ? s.goneA : s.goneB) continue;
+                long start = i == 0 ? s.dashA : s.dashB;
+                boolean dashing = start >= 0;
                 Vec3 p = clonePos(s, i, partial);
                 Vec3 to = s.base.subtract(p);
                 float yaw = (float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90f;
-                stack.pushPose();
-                stack.translate(p.x - cam.x, p.y - cam.y, p.z - cam.z);
-                // the renderer turns the body by the attacker's own facing: add the difference to face the target
-                stack.mulPose(Axis.YP.rotationDegrees(bodyYaw - yaw));
                 try {
-                    r.render(a, yaw, partial, stack, dark, LevelRenderer.getLightColor(level, BlockPos.containing(p.add(0, 1, 0))));
+                    net.minecraft.client.model.PlayerModel<net.minecraft.client.player.AbstractClientPlayer> model = new net.minecraft.client.model.PlayerModel<>(
+                            mc.getEntityModels().bakeLayer(slim ? net.minecraft.client.model.geom.ModelLayers.PLAYER_SLIM
+                                    : net.minecraft.client.model.geom.ModelLayers.PLAYER), slim);
+                    pose(model, dashing, ticks + partial + i * 7);
+                    stack.pushPose();
+                    stack.translate(p.x - cam.x, p.y - cam.y, p.z - cam.z);
+                    stack.mulPose(Axis.YP.rotationDegrees(180f - yaw));
+                    stack.scale(-1f, -1f, 1f);
+                    stack.translate(0, -1.501, 0);
+                    int light = LevelRenderer.getLightColor(level, BlockPos.containing(p.add(0, 1, 0)));
+                    VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(skin));
+                    model.renderToBuffer(stack, vc, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, 0.05f, 0.04f, 0.07f, 0.93f);
+                    stack.popPose();
                     drew = true;
                 } catch (Throwable ex) {
-                    // never break the world rendering
                     if (!loggedError) {
                         loggedError = true;
                         BGBlades.LOGGER.warn("Shadow copies: could not draw", ex);
                     }
                 }
-                stack.popPose();
             }
         }
         if (drew) buffers.endBatch();
@@ -354,51 +359,45 @@ public final class ClientShadow {
         }
     }
 
-    /** Hands out the real buffers, painting everything black; text (the name tag) is not drawn. */
-    private static final class Dark implements MultiBufferSource {
-        private final MultiBufferSource inner;
-
-        Dark(MultiBufferSource inner) {
-            this.inner = inner;
+    /** Crouched ready (breathing a little), or flat out forward with the arms swept back (dashing). */
+    private static void pose(net.minecraft.client.model.PlayerModel<?> m, boolean dashing, float t) {
+        float br = Mth.sin(t * 0.25f) * 0.04f;
+        // the vanilla crouch, then our own angles
+        m.body.xRot = dashing ? 0.95f : 0.5f + br;
+        m.body.y = dashing ? 4.6f : 3.2f;
+        m.head.y = dashing ? 5.6f : 4.2f;
+        m.head.xRot = dashing ? -0.9f : -0.35f;
+        m.rightArm.y = dashing ? 6.6f : 5.2f;
+        m.leftArm.y = dashing ? 6.6f : 5.2f;
+        m.rightLeg.y = 12.2f;
+        m.leftLeg.y = 12.2f;
+        m.rightLeg.z = 4.0f;
+        m.leftLeg.z = 4.0f;
+        if (dashing) {
+            m.rightArm.xRot = 1.9f;
+            m.leftArm.xRot = 1.9f;
+            m.rightArm.zRot = 0.25f;
+            m.leftArm.zRot = -0.25f;
+            m.rightLeg.xRot = -0.9f;
+            m.leftLeg.xRot = 0.7f;
+        } else {
+            // blades low and crossed in front, one foot back
+            m.rightArm.xRot = -0.55f + br;
+            m.leftArm.xRot = -0.6f - br;
+            m.rightArm.yRot = -0.35f;
+            m.leftArm.yRot = 0.35f;
+            m.rightArm.zRot = 0.1f;
+            m.leftArm.zRot = -0.1f;
+            m.rightLeg.xRot = -0.35f;
+            m.leftLeg.xRot = 0.25f;
         }
-
-        @Override
-        public VertexConsumer getBuffer(RenderType type) {
-            String n = type.toString();
-            if (n.contains("text") || n.contains("Text")) return NOOP;
-            return new Black(inner.getBuffer(type));
-        }
+        m.hat.copyFrom(m.head);
+        m.jacket.copyFrom(m.body);
+        m.rightSleeve.copyFrom(m.rightArm);
+        m.leftSleeve.copyFrom(m.leftArm);
+        m.rightPants.copyFrom(m.rightLeg);
+        m.leftPants.copyFrom(m.leftLeg);
     }
-
-    private static final class Black implements VertexConsumer {
-        private final VertexConsumer d;
-
-        Black(VertexConsumer d) {
-            this.d = d;
-        }
-
-        @Override public VertexConsumer vertex(double x, double y, double z) { d.vertex(x, y, z); return this; }
-        @Override public VertexConsumer color(int r, int g, int b, int a) { d.color(10, 8, 14, a); return this; }
-        @Override public VertexConsumer uv(float u, float v) { d.uv(u, v); return this; }
-        @Override public VertexConsumer overlayCoords(int u, int v) { d.overlayCoords(u, v); return this; }
-        @Override public VertexConsumer uv2(int u, int v) { d.uv2(u, v); return this; }
-        @Override public VertexConsumer normal(float x, float y, float z) { d.normal(x, y, z); return this; }
-        @Override public void endVertex() { d.endVertex(); }
-        @Override public void defaultColor(int r, int g, int b, int a) { d.defaultColor(10, 8, 14, a); }
-        @Override public void unsetDefaultColor() { d.unsetDefaultColor(); }
-    }
-
-    private static final VertexConsumer NOOP = new VertexConsumer() {
-        @Override public VertexConsumer vertex(double x, double y, double z) { return this; }
-        @Override public VertexConsumer color(int r, int g, int b, int a) { return this; }
-        @Override public VertexConsumer uv(float u, float v) { return this; }
-        @Override public VertexConsumer overlayCoords(int u, int v) { return this; }
-        @Override public VertexConsumer uv2(int u, int v) { return this; }
-        @Override public VertexConsumer normal(float x, float y, float z) { return this; }
-        @Override public void endVertex() { }
-        @Override public void defaultColor(int r, int g, int b, int a) { }
-        @Override public void unsetDefaultColor() { }
-    };
 
     public static void clear() {
         STATES.clear();
