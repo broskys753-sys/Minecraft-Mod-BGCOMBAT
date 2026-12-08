@@ -191,28 +191,31 @@ public final class CombatConfig {
     public boolean tendrilFinalEnabled = true;
 
     /**
-     * Ability 3 - Rising slash (key C, the blade demon): an upward cut (lands at risingStartup) throws the body high
-     * (risingHeight blocks in risingLiftTicks); the player leaps after it, behind it and a little above
-     * (risingLeapTicks); both blades bring it straight down (risingSlamAt after the launch), it hits the ground in
-     * risingFallTicks: risingSlamDamage, knocked down, the ground breaks and everything round is shoved away.
+     * Ability 3 - Choke (key C, the blade demon): the left blade drawn back into the forearm, a filament shot from
+     * the left hand (out at chokeStartup, chokeSpeed blocks a tick, up to chokeRange). Caught: stunned
+     * (chokeStun ticks), jerked in (chokeYankTicks) and held up by the throat half a block off the ground for
+     * chokeHoldTicks; then chokeStabs stabs of the right blade (every chokeStabEvery ticks, chokeStabDamage each),
+     * then thrown away with the left hand; the left blade comes back out.
      */
-    public int risingCooldownTicks = 240;
-    public int risingStartup = 6;
-    public int risingActive = 3;
-    public int risingMissRecovery = 12;
-    public double risingRange = 2.9;
-    public float risingUpDamage = 4.0f;
-    public double risingHeight = 5.0;
-    public int risingLiftTicks = 8;
-    public int risingLeapStart = 2;
-    public int risingLeapTicks = 7;
-    public int risingSlamAt = 13;
-    public int risingFallTicks = 3;
-    public float risingSlamDamage = 8.0f;
-    public int risingKnockdownTicks = 40;
-    public double risingShockRadius = 3.5;
-    public float risingShockDamage = 3.0f;
-    public int risingEnd = 30;
+    public int chokeCooldownTicks = 300;
+    public int chokeStartup = 9;
+    public double chokeRange = 10.0;
+    public double chokeSpeed = 2.5;
+    public float chokeCatchDamage = 2.0f;
+    public int chokeStun = 4;
+    public int chokeYankTicks = 6;
+    public int chokeHoldTicks = 20;
+    public int chokeStabs = 4;
+    public int chokeStabEvery = 6;
+    /** In the stab animation the blade goes in at this tick of each stab. */
+    public int chokeStabHit = 3;
+    public float chokeStabDamage = 2.5f;
+    public int chokeThrowRelease = 4;
+    public float chokeThrowDamage = 2.0f;
+    public double chokeThrowHorizontal = 1.15;
+    public double chokeThrowVertical = 0.45;
+    public int chokeRearmTicks = 16;
+    public int chokeMissRecovery = 10;
 
     // ------------------------------------------------------------------ Malakor (poison kama)
     /** The transformation: 0.9 s pulling the kama off the back + 1.5 s spinning them while the poison runs over. */

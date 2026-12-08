@@ -50,7 +50,7 @@ import java.util.Map;
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
 public final class ClientTendrils {
-    private static final ResourceLocation TEX = new ResourceLocation(BGBlades.MOD_ID, "textures/entity/tendril.png");
+    static final ResourceLocation TEX = new ResourceLocation(BGBlades.MOD_ID, "textures/entity/tendril.png");
 
     private static final class State {
         int phase;
@@ -502,7 +502,7 @@ public final class ClientTendrils {
 
     // ================================================================== the filaments
     /** Where a hand is now: from the blade layer this frame, otherwise worked out from the body. */
-    private static Vec3 hand(LivingEntity a, boolean right, float partial) {
+    static Vec3 hand(LivingEntity a, boolean right, float partial) {
         Vec3[] h = HANDS.get(a.getId());
         Long f = HANDS_FRAME.get(a.getId());
         if (h != null && h[right ? 0 : 1] != null && f != null && f >= frame - 1) return h[right ? 0 : 1];
@@ -615,7 +615,7 @@ public final class ClientTendrils {
      * One filament from the hand h to the claw at tip: a black tube waving like a whip (an S along it, its two
      * ends held still), red veins, a grey rim, then the grey-white hooked claw with its back spike.
      */
-    private static void filament(VertexConsumer vc, PoseStack.Pose ps, ClientLevel level, Vec3 h, Vec3 tip, float slack, float time,
+    static void filament(VertexConsumer vc, PoseStack.Pose ps, ClientLevel level, Vec3 h, Vec3 tip, float slack, float time,
                                  float seed, boolean stuck) {
         Vec3 axis = tip.subtract(h);
         double len = axis.length();

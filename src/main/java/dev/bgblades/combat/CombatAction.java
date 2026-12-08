@@ -90,11 +90,15 @@ public enum CombatAction {
     TENDRIL_YANK("tendril_yank"),
     TENDRIL_KICK("tendril_kick"),
     TENDRIL_KICKED("tendril_kicked"),
-    /** Ability 3 - Rising slash: the upward cut that throws the body up; the leap after it (tucked); both blades
-     *  brought down onto it and the landing. */
-    RISING_UP("rising_up"),
-    RISING_LEAP("rising_leap"),
-    RISING_SLAM("rising_slam"),
+    /** Ability 3 - Choke: the left blade drawn in and the filament shot from the left hand; the jerk back; holding
+     *  it up by the throat (loop); the right blade stabbing 4 times; the throw with the left hand; the left blade
+     *  coming back out. */
+    CHOKE_SHOOT("choke_shoot"),
+    CHOKE_YANK("choke_yank"),
+    CHOKE_HOLD("choke_hold"),
+    CHOKE_STABS("choke_stabs"),
+    CHOKE_THROW("choke_throw"),
+    CHOKE_REARM("choke_rearm"),
     // ---------------------------------------------------------------- Malakor (two poison kama)
     /** The kama pulled off the back (0.9 s), spun while the poison covers them (1.5 s), into the hunched stance. */
     MK_TRANSFORM("mk_transform"),

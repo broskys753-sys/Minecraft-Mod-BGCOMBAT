@@ -210,7 +210,7 @@ public final class EffectsManager {
                 if (kind == HitKind.KNOCKDOWN) {
                     sound(pos, ModSounds.LAND_HEAVY.get(), 0.9f, 0.8f);
                     // the tendril slam breaks the ground itself, where the server put the body
-                    if (target != null && action != CombatAction.TENDRIL_SLAM && action != CombatAction.RISING_SLAM) groundFracture(level, target);
+                    if (target != null && action != CombatAction.TENDRIL_SLAM) groundFracture(level, target);
                 }
             }
             case BLOCKED -> {
@@ -333,7 +333,7 @@ public final class EffectsManager {
         dev.bgblades.client.ClientLimbs.clear();
         dev.bgblades.client.ClientImpale.clear();
         dev.bgblades.client.ClientTendrils.clear();
-        dev.bgblades.client.ClientRising.clear();
+        dev.bgblades.client.ClientChoke.clear();
         DAZED.clear();
         TRAILS.clear();
         PENDING.clear();

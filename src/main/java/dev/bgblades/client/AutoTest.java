@@ -546,38 +546,37 @@ public final class AutoTest {
             mc.player.connection.sendCommand("gamemode creative");
         });
         t += 16 + 94;
-        // ability 3 - the rising slash: the husk thrown up, the leap behind it, the slam into the ground
+        // ability 3 - the choke: the filament from the left hand, the jerk, held by the throat, 4 stabs, the throw
         at(t, () -> {
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
             mc.player.connection.sendCommand("kill @e[type=minecraft:item]");
             mc.player.connection.sendCommand("gamemode survival");
             mc.player.connection.sendCommand("clear @s");
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 10", arena.x, arena.y, arena.z));
-            mc.player.connection.sendCommand("execute at @s run summon minecraft:husk ~ ~ ~2 {PersistenceRequired:1b,Rotation:[180f,0f],"
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", arena.x, arena.y, arena.z));
+            mc.player.connection.sendCommand("execute at @s run summon minecraft:husk ~ ~ ~7 {PersistenceRequired:1b,Rotation:[180f,0f],"
                     + "Attributes:[{Name:\"generic.max_health\",Base:200.0d}],Health:200f}");
-            mc.player.connection.sendCommand("execute at @s run summon minecraft:husk ~2.5 ~ ~3 {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f]}");
-            serverRun(mc, srv -> dev.bgblades.combat.RisingSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
-            ClientRising.resetCooldown();
+            serverRun(mc, srv -> dev.bgblades.combat.ChokeSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
+            ClientChoke.resetCooldown();
         });
-        at(t + 8, () -> camAt(mc, arena.add(-7.5, 3.0, 2.0), arena.add(0, 2.5, 2.0)));
+        at(t + 8, () -> camAt(mc, arena.add(-4.2, 1.6, 1.6), arena.add(0, 1.3, 1.6)));
         at(t + 14, () -> {
-            logHusk(mc, "rising press");
+            logHusk(mc, "choke press");
             KeyMapping.click(KeybindManager.ABILITY_3.getKey());
         });
-        for (int k : new int[]{3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 22, 23, 24, 26, 30, 36, 46}) {
+        for (int k : new int[]{4, 8, 10, 12, 15, 18, 21, 26, 34, 40, 45, 49, 52, 58, 64, 68, 72, 78, 84, 92}) {
             final int kk = k;
             at(t + 14 + k, () -> {
-                logLocal(mc, "rising t" + kk + " busy=" + ClientRising.isBusy(mc.player));
-                logHusk(mc, "rising t" + kk);
-                shot(mc, "rising_t" + kk);
+                logLocal(mc, "choke t" + kk + " busy=" + ClientChoke.isBusy(mc.player) + " leftBlade=" + ClientChoke.leftBlade(mc.player, 0f));
+                logHusk(mc, "choke t" + kk);
+                shot(mc, "choke_t" + kk);
             });
         }
-        at(t + 14 + 60, () -> {
+        at(t + 14 + 100, () -> {
             camReset(mc);
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
             mc.player.connection.sendCommand("gamemode creative");
         });
-        t += 14 + 64;
+        t += 14 + 104;
         // back to normal (V): the blades and horns sink back in, seen from the front
         at(t, () -> {
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 10", arena.x, arena.y, arena.z));

@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "7";
+    private static final String VERSION = "8";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGBlades.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -199,7 +199,7 @@ public final class NetworkManager {
             }
             if (p != null && m.ability == 0) dev.bgblades.combat.ImpaleSystem.request(p, m.seq);
             if (p != null && m.ability == 1) dev.bgblades.combat.TendrilSystem.request(p, m.seq);
-            if (p != null && m.ability == 2) dev.bgblades.combat.RisingSystem.request(p, m.seq);
+            if (p != null && m.ability == 2) dev.bgblades.combat.ChokeSystem.request(p, m.seq);
         }
     }
 
@@ -231,24 +231,24 @@ public final class NetworkManager {
         }
     }
 
-    /** Ability 3 - rising slash: phase (RisingSystem.*), target, cooldown left, a position and the attacker's way (flat). */
-    public record RisingMsg(int attackerId, int targetId, int phase, int cooldown, double x, double y, double z, float dx, float dz) {
-        static void encode(RisingMsg m, FriendlyByteBuf b) {
+    /** Ability 3 - choke: phase (ChokeSystem.*), target, cooldown left, a vector (the filament's way, or a position), a value. */
+    public record ChokeMsg(int attackerId, int targetId, int phase, int cooldown, float dx, float dy, float dz, float value) {
+        static void encode(ChokeMsg m, FriendlyByteBuf b) {
             b.writeVarInt(m.attackerId); b.writeVarInt(m.targetId + 1); b.writeByte(m.phase); b.writeVarInt(m.cooldown);
-            b.writeDouble(m.x); b.writeDouble(m.y); b.writeDouble(m.z); b.writeFloat(m.dx); b.writeFloat(m.dz);
+            b.writeFloat(m.dx); b.writeFloat(m.dy); b.writeFloat(m.dz); b.writeFloat(m.value);
         }
-        static RisingMsg decode(FriendlyByteBuf b) {
-            return new RisingMsg(b.readVarInt(), b.readVarInt() - 1, b.readByte(), b.readVarInt(), b.readDouble(), b.readDouble(), b.readDouble(),
-                    b.readFloat(), b.readFloat());
+        static ChokeMsg decode(FriendlyByteBuf b) {
+            return new ChokeMsg(b.readVarInt(), b.readVarInt() - 1, b.readByte(), b.readVarInt(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat());
         }
-        static void handle(RisingMsg m, Supplier<NetworkEvent.Context> ctx) {
-            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.ClientRising.onMessage(m));
+        static void handle(ChokeMsg m, Supplier<NetworkEvent.Context> ctx) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.ClientChoke.onMessage(m));
         }
     }
 
-    public static void sendRising(LivingEntity attacker, LivingEntity target, int phase, int cooldown, Vec3 pos, Vec3 dir) {
+    public static void sendChoke(LivingEntity attacker, LivingEntity target, int phase, int cooldown, Vec3 dir, float value) {
+        Vec3 d = dir == null ? Vec3.ZERO : dir;
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> attacker),
-                new RisingMsg(attacker.getId(), target == null ? -1 : target.getId(), phase, cooldown, pos.x, pos.y, pos.z, (float) dir.x, (float) dir.z));
+                new ChokeMsg(attacker.getId(), target == null ? -1 : target.getId(), phase, cooldown, (float) d.x, (float) d.y, (float) d.z, value));
     }
 
     public static void sendTendril(LivingEntity attacker, LivingEntity target, int phase, int cooldown, Vec3 dir, float length) {
@@ -307,7 +307,7 @@ public final class NetworkManager {
         CHANNEL.messageBuilder(ImpaleMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(ImpaleMsg::encode).decoder(ImpaleMsg::decode).consumerMainThread(ImpaleMsg::handle).add();
         CHANNEL.messageBuilder(CharacterMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(CharacterMsg::encode).decoder(CharacterMsg::decode).consumerMainThread(CharacterMsg::handle).add();
         CHANNEL.messageBuilder(SelectCharacterMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(SelectCharacterMsg::encode).decoder(SelectCharacterMsg::decode).consumerMainThread(SelectCharacterMsg::handle).add();
-        CHANNEL.messageBuilder(RisingMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(RisingMsg::encode).decoder(RisingMsg::decode).consumerMainThread(RisingMsg::handle).add();
+        CHANNEL.messageBuilder(ChokeMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(ChokeMsg::encode).decoder(ChokeMsg::decode).consumerMainThread(ChokeMsg::handle).add();
         CHANNEL.messageBuilder(TendrilMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(TendrilMsg::encode).decoder(TendrilMsg::decode).consumerMainThread(TendrilMsg::handle).add();
     }
 

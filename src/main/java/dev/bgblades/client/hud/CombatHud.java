@@ -87,12 +87,12 @@ public final class CombatHud {
         }
         // ability 3 (C), next to it
         int cx3 = bx + asz + 4;
-        float ccd = dev.bgblades.client.ClientRising.cooldownFraction();
+        float ccd = dev.bgblades.client.ClientChoke.cooldownFraction();
         g.fill(cx3 - 1, ay - 1, cx3 + asz + 1, ay + asz + 1, BACK);
         if (ccd > 0f) {
             int fh = Math.round(asz * (1f - ccd));
             if (fh > 0) g.fill(cx3, ay + asz - fh, cx3 + asz, ay + asz, CHARGING);
-            String s3 = String.valueOf((dev.bgblades.client.ClientRising.cooldownLeft() + 19) / 20);
+            String s3 = String.valueOf((dev.bgblades.client.ClientChoke.cooldownLeft() + 19) / 20);
             g.drawString(font, s3, cx3 + asz / 2 - font.width(s3) / 2, ay + 4, 0xFFFFFFFF, true);
         } else {
             g.fill(cx3, ay, cx3 + asz, ay + asz, 0xFF101014);
