@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "6";
+    private static final String VERSION = "7";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGBlades.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -199,6 +199,7 @@ public final class NetworkManager {
             }
             if (p != null && m.ability == 0) dev.bgblades.combat.ImpaleSystem.request(p, m.seq);
             if (p != null && m.ability == 1) dev.bgblades.combat.TendrilSystem.request(p, m.seq);
+            if (p != null && m.ability == 2) dev.bgblades.combat.ShadowSystem.request(p, m.seq);
         }
     }
 
@@ -228,6 +229,26 @@ public final class NetworkManager {
         static void handle(TendrilMsg m, Supplier<NetworkEvent.Context> ctx) {
             DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.ClientTendrils.onMessage(m));
         }
+    }
+
+    /** Ability 3 - shadow: phase (ShadowSystem.*), target, cooldown left, a position (the target's) and the way (flat). */
+    public record ShadowMsg(int attackerId, int targetId, int phase, int cooldown, double x, double y, double z, float dx, float dz) {
+        static void encode(ShadowMsg m, FriendlyByteBuf b) {
+            b.writeVarInt(m.attackerId); b.writeVarInt(m.targetId + 1); b.writeByte(m.phase); b.writeVarInt(m.cooldown);
+            b.writeDouble(m.x); b.writeDouble(m.y); b.writeDouble(m.z); b.writeFloat(m.dx); b.writeFloat(m.dz);
+        }
+        static ShadowMsg decode(FriendlyByteBuf b) {
+            return new ShadowMsg(b.readVarInt(), b.readVarInt() - 1, b.readByte(), b.readVarInt(), b.readDouble(), b.readDouble(), b.readDouble(),
+                    b.readFloat(), b.readFloat());
+        }
+        static void handle(ShadowMsg m, Supplier<NetworkEvent.Context> ctx) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.ClientShadow.onMessage(m));
+        }
+    }
+
+    public static void sendShadow(LivingEntity attacker, LivingEntity target, int phase, int cooldown, Vec3 pos, Vec3 dir) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> attacker),
+                new ShadowMsg(attacker.getId(), target == null ? -1 : target.getId(), phase, cooldown, pos.x, pos.y, pos.z, (float) dir.x, (float) dir.z));
     }
 
     public static void sendTendril(LivingEntity attacker, LivingEntity target, int phase, int cooldown, Vec3 dir, float length) {
@@ -286,6 +307,7 @@ public final class NetworkManager {
         CHANNEL.messageBuilder(ImpaleMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(ImpaleMsg::encode).decoder(ImpaleMsg::decode).consumerMainThread(ImpaleMsg::handle).add();
         CHANNEL.messageBuilder(CharacterMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(CharacterMsg::encode).decoder(CharacterMsg::decode).consumerMainThread(CharacterMsg::handle).add();
         CHANNEL.messageBuilder(SelectCharacterMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(SelectCharacterMsg::encode).decoder(SelectCharacterMsg::decode).consumerMainThread(SelectCharacterMsg::handle).add();
+        CHANNEL.messageBuilder(ShadowMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(ShadowMsg::encode).decoder(ShadowMsg::decode).consumerMainThread(ShadowMsg::handle).add();
         CHANNEL.messageBuilder(TendrilMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(TendrilMsg::encode).decoder(TendrilMsg::decode).consumerMainThread(TendrilMsg::handle).add();
     }
 

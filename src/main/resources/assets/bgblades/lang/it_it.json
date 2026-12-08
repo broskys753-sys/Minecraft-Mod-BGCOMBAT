@@ -25,5 +25,6 @@
   "key.bgblades.character": "Cambia personaggio",
   "message.bgblades.character": "Personaggio: %s",
   "message.bgblades.character_transformed": "Torna normale (V) prima di cambiare personaggio",
-  "message.bgblades.character_unknown": "Personaggio sconosciuto (blades, malakor)"
+  "message.bgblades.character_unknown": "Personaggio sconosciuto (blades, malakor)",
+  "key.bgblades.ability_3": "Abilità 3: Ombra"
 }

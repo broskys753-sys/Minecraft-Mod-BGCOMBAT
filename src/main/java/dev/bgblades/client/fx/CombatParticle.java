@@ -28,6 +28,8 @@ public class CombatParticle extends TextureSheetParticle {
         POISON_DROP(30, 0.05f, -0.3f, 0.9f, 0.96f, 0.30f, 1.00f, 0.10f, 1.0f, true, 0f),
         POISON_MIST(18, 0.24f, 1.6f, -0.004f, 0.86f, 0.22f, 0.85f, 0.08f, 0.55f, true, 0.03f),
         POISON_GLINT(7, 0.07f, -0.5f, 0.00f, 0.70f, 0.75f, 1.00f, 0.55f, 1.0f, true, 0.2f),
+        // the shadow ability: black smoke puffs (the rush trail, the aura, the copies)
+        SHADOW_TRAIL(16, 0.30f, 1.4f, -0.006f, 0.86f, 0.03f, 0.02f, 0.04f, 0.85f, false, 0.04f),
         // ground dust of the dashes: lit by the world (not glowing), tinted with the ground colour by DustFx
         DUST(26, 0.30f, 2.2f, -0.004f, 0.84f, 1f, 1f, 1f, 0.70f, false, 0.03f);
 

@@ -119,7 +119,7 @@ public final class CombatSystem {
         if (player.level().isClientSide) return;
         CombatState s = CombatStates.getOrNull(player);
         if (s != null && (s.type().isIncapacitated() || canUseCombat(player, s) || ImpaleSystem.isBusy(player)
-                || TendrilSystem.isBusy(player))) event.setCanceled(true);
+                || TendrilSystem.isBusy(player) || ShadowSystem.isBusy(player))) event.setCanceled(true);
     }
 
     /** Vanilla damage: stunned mobs can't hit, dash invulnerability, frontal blocking of non-M1 damage. */
@@ -162,6 +162,7 @@ public final class CombatSystem {
         if (LimbSystem.cannotFight(player)) return false; // down, regenerating, or no arms left
         if (ImpaleSystem.isBusy(player)) return false;      // in the middle of the impale
         if (TendrilSystem.isBusy(player)) return false;     // or of the tendrils
+        if (ShadowSystem.isBusy(player)) return false;      // or of the shadow
         return !CombatConfig.get().requireEmptyHand || player.getMainHandItem().isEmpty();
     }
 

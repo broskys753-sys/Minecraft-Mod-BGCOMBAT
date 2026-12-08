@@ -190,6 +190,30 @@ public final class CombatConfig {
      */
     public boolean tendrilFinalEnabled = true;
 
+    /**
+     * Ability 3 - Shadow (key C, the blade demon): a set (shadowWindup), then a rush along the view at
+     * shadowRushSpeed blocks a tick for up to shadowRushTicks, trailing black. Running into somebody: a blink to
+     * shadowBehind blocks behind it, it is stunned in a black aura; two black copies of the player appear at its
+     * sides (tick shadowClonesAt of the hold) and strike one after the other (shadowCloneAAt, shadowCloneBAt), then
+     * the player himself flashes in (shadowFinalAt) and cuts an X that throws it away.
+     */
+    public int shadowCooldownTicks = 400;
+    public int shadowWindup = 6;
+    public int shadowRushTicks = 60;
+    public double shadowRushSpeed = 0.85;
+    public double shadowBehind = 7.0;
+    public double shadowCloneSide = 3.2;
+    public int shadowClonesAt = 8;
+    public int shadowCloneAAt = 20;
+    public int shadowCloneBAt = 30;
+    /** A copy takes this many ticks to reach the target. */
+    public int shadowCloneDash = 3;
+    public float shadowCloneDamage = 3.0f;
+    public int shadowFinalAt = 42;
+    public int shadowFinalDash = 3;
+    public float shadowFinalDamage = 6.0f;
+    public int shadowEnd = 60;
+
     // ------------------------------------------------------------------ Malakor (poison kama)
     /** The transformation: 0.9 s pulling the kama off the back + 1.5 s spinning them while the poison runs over. */
     public int mkTransformTicks = 48;

@@ -28,7 +28,8 @@ public final class ClientSetup {
     public static void onClientSetup(FMLClientSetupEvent event) {
         CombatHooks.clientMovementLock = e -> (e == Minecraft.getInstance().player
                 && ClientCombatController.INSTANCE.isMovementLocked()) || ClientLimbs.isDowned(e) || ClientLimbs.isRegenerating(e)
-                || ClientImpale.isBusy(e) || ClientImpale.isHeld(e) || ClientTendrils.isBusy(e) || ClientTendrils.isHeld(e);
+                || ClientImpale.isBusy(e) || ClientImpale.isHeld(e) || ClientTendrils.isBusy(e) || ClientTendrils.isHeld(e)
+                || ClientShadow.isBusy(e) || ClientShadow.isHeld(e);
         ClientLimbs.init();
         CombatHooks.clientBattlegroundsMode = p -> p == Minecraft.getInstance().player
                 ? ClientCombatController.INSTANCE.isCombatModeEnabled()
@@ -44,6 +45,7 @@ public final class ClientSetup {
         event.register(KeybindManager.ABILITY_1);
         event.register(KeybindManager.ABILITY_2);
         event.register(KeybindManager.CHARACTER);
+        event.register(KeybindManager.ABILITY_3);
         event.register(KeybindManager.TRANSFORM);
     }
 
@@ -59,6 +61,7 @@ public final class ClientSetup {
         event.registerSpriteSet(ModParticles.POISON_DROP.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.POISON_DROP));
         event.registerSpriteSet(ModParticles.POISON_MIST.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.POISON_MIST));
         event.registerSpriteSet(ModParticles.POISON_GLINT.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.POISON_GLINT));
+        event.registerSpriteSet(ModParticles.SHADOW_TRAIL.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.SHADOW_TRAIL));
         event.registerSpriteSet(ModParticles.BLOOD_MIST.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.BLOOD_MIST));
         event.registerSpriteSet(ModParticles.BLADE_FLASH.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.BLADE_FLASH));
         event.registerSpriteSet(ModParticles.EMBER.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.EMBER));

@@ -90,6 +90,12 @@ public enum CombatAction {
     TENDRIL_YANK("tendril_yank"),
     TENDRIL_KICK("tendril_kick"),
     TENDRIL_KICKED("tendril_kicked"),
+    /** Ability 3 - Shadow: the set before the rush; the rush (loop); waiting behind the target while the copies
+     *  strike (loop, the copies show it too); the flash-in X cut. */
+    SHADOW_READY("shadow_ready"),
+    SHADOW_RUSH("shadow_rush"),
+    SHADOW_WAIT("shadow_wait"),
+    SHADOW_X("shadow_x"),
     // ---------------------------------------------------------------- Malakor (two poison kama)
     /** The kama pulled off the back (0.9 s), spun while the poison covers them (1.5 s), into the hunched stance. */
     MK_TRANSFORM("mk_transform"),

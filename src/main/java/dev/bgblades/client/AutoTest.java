@@ -546,6 +546,38 @@ public final class AutoTest {
             mc.player.connection.sendCommand("gamemode creative");
         });
         t += 16 + 94;
+        // ability 3 - the shadow: the rush into a husk, the blink behind it, the two black copies, the X
+        at(t, () -> {
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            mc.player.connection.sendCommand("kill @e[type=minecraft:item]");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
+                    "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,Rotation:[180f,0f],Attributes:[{Name:\"generic.max_health\",Base:200.0d}],Health:200f}",
+                    arena.x, arena.y, arena.z + 8.0));
+            mc.player.connection.sendCommand("gamemode survival");
+            mc.player.connection.sendCommand("clear @s");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 10", arena.x, arena.y, arena.z));
+            camReset(mc);
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            serverRun(mc, srv -> dev.bgblades.combat.ShadowSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
+            ClientShadow.resetCooldown();
+        });
+        at(t + 14, () -> {
+            logHusk(mc, "shadow press");
+            KeyMapping.click(KeybindManager.ABILITY_3.getKey());
+        });
+        for (int k : new int[]{4, 9, 12, 15, 18, 22, 27, 32, 36, 38, 40, 44, 48, 50, 54, 58, 60, 62, 64, 68, 78}) {
+            final int kk = k;
+            at(t + 14 + k, () -> {
+                logLocal(mc, "shadow t" + kk + " busy=" + ClientShadow.isBusy(mc.player));
+                logHusk(mc, "shadow t" + kk);
+                shot(mc, "shadow_t" + kk);
+            });
+        }
+        at(t + 14 + 90, () -> {
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            mc.player.connection.sendCommand("gamemode creative");
+        });
+        t += 14 + 94;
         // back to normal (V): the blades and horns sink back in, seen from the front
         at(t, () -> {
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 10", arena.x, arena.y, arena.z));
