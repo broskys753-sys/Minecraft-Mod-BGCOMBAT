@@ -268,6 +268,7 @@ public final class AutoTest {
             mc.player.connection.sendCommand("difficulty normal");
             // survival: the husk really fights back (in creative it would not attack at all)
             mc.player.connection.sendCommand("gamemode survival");
+            mc.player.connection.sendCommand("clear @s");
             mc.player.connection.sendCommand("effect give @s minecraft:resistance 600 4 true");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 15", arena.x, arena.y, arena.z));
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
@@ -369,6 +370,7 @@ public final class AutoTest {
                     "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,Rotation:[180f,0f],Attributes:[{Name:\"generic.max_health\",Base:200.0d}],Health:200f}",
                     arena.x, arena.y, arena.z + 1.9));
             mc.player.connection.sendCommand("gamemode survival");
+            mc.player.connection.sendCommand("clear @s");
             mc.player.connection.sendCommand("effect give @s minecraft:resistance 30 4 true");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", arena.x, arena.y, arena.z));
         });
@@ -403,6 +405,7 @@ public final class AutoTest {
                     "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,Rotation:[180f,0f],Health:6f}",
                     arena.x, arena.y, arena.z + 1.9));
             mc.player.connection.sendCommand("gamemode survival");
+            mc.player.connection.sendCommand("clear @s");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", arena.x, arena.y, arena.z));
             serverRun(mc, srv -> {
                 var sp = srv.getPlayerList().getPlayers().get(0);
@@ -440,6 +443,7 @@ public final class AutoTest {
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
                     "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,Rotation:[180f,0f]}", arena.x, arena.y, arena.z + 6.0));
             mc.player.connection.sendCommand("gamemode survival");
+            mc.player.connection.sendCommand("clear @s");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", arena.x, arena.y, arena.z));
             mc.player.connection.sendCommand("effect give @s minecraft:resistance 60 4 true");
         });
@@ -476,6 +480,7 @@ public final class AutoTest {
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
                     "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,Rotation:[180f,0f]}", arena.x, arena.y, arena.z + 6.0));
             mc.player.connection.sendCommand("gamemode survival");
+            mc.player.connection.sendCommand("clear @s");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", arena.x, arena.y, arena.z));
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:oak_planks",
                     (int) Math.floor(arena.x) - 3, (int) Math.floor(arena.y), (int) Math.floor(arena.z) - 8,
