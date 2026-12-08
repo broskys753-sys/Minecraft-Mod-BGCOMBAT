@@ -563,7 +563,7 @@ public final class AutoTest {
             logHusk(mc, "choke press");
             KeyMapping.click(KeybindManager.ABILITY_3.getKey());
         });
-        for (int k : new int[]{4, 8, 10, 12, 15, 18, 21, 26, 34, 40, 45, 49, 52, 58, 64, 68, 72, 78, 84, 92}) {
+        for (int k : new int[]{4, 10, 18, 26, 40, 45, 47, 48, 54, 56, 57, 63, 66, 72, 75, 82, 90, 104}) {
             final int kk = k;
             at(t + 14 + k, () -> {
                 logLocal(mc, "choke t" + kk + " busy=" + ClientChoke.isBusy(mc.player) + " leftBlade=" + ClientChoke.leftBlade(mc.player, 0f));
@@ -571,12 +571,12 @@ public final class AutoTest {
                 shot(mc, "choke_t" + kk);
             });
         }
-        at(t + 14 + 100, () -> {
+        at(t + 14 + 112, () -> {
             camReset(mc);
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
             mc.player.connection.sendCommand("gamemode creative");
         });
-        t += 14 + 104;
+        t += 14 + 116;
         // back to normal (V): the blades and horns sink back in, seen from the front
         at(t, () -> {
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 10", arena.x, arena.y, arena.z));

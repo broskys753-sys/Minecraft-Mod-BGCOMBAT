@@ -206,9 +206,9 @@ public final class CombatConfig {
     public int chokeYankTicks = 6;
     public int chokeHoldTicks = 20;
     public int chokeStabs = 4;
-    public int chokeStabEvery = 6;
+    public int chokeStabEvery = 9;
     /** In the stab animation the blade goes in at this tick of each stab. */
-    public int chokeStabHit = 3;
+    public int chokeStabHit = 4;
     public float chokeStabDamage = 2.5f;
     public int chokeThrowRelease = 4;
     public float chokeThrowDamage = 2.0f;
@@ -297,10 +297,15 @@ public final class CombatConfig {
         active = cfg;
     }
 
-    private static final int CURRENT_VERSION = 4;
+    private static final int CURRENT_VERSION = 5;
 
     private void sanitize() {
         CombatConfig d = new CombatConfig();
+        if (configVersion < 5) {
+            // the choke's stabs slower, timed to the new animation
+            chokeStabEvery = d.chokeStabEvery;
+            chokeStabHit = d.chokeStabHit;
+        }
         if (configVersion < 4) {
             // a faster kick in the tendrils' final: the foot lands earlier in the animation
             tendrilKickTicks = d.tendrilKickTicks;
