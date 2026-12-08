@@ -156,6 +156,27 @@ public final class CombatConfig {
     public int impaleFinalHoldTicks = 10;
     public int impaleFinalTear = 10;
     public int impaleFinalTicks = 28;
+
+    /**
+     * Ability 2 - Tendrils (key X): black filaments shot out of both forearms along the look, tendrilSpeed blocks a
+     * tick, up to tendrilRange. A body they reach is pierced (tendrilDamage) and stunned; if it is nearer than the
+     * range it is pushed out to it (tendrilPushSpeed blocks a tick); held there tendrilHoldTicks; then the attacker
+     * turns round and swings it over its head, along a half circle of radius tendrilRange round itself, in
+     * tendrilSlamTicks, and slams it into the ground in front of it (tendrilSlamDamage, knocked down).
+     */
+    public int tendrilCooldownTicks = 300;
+    public int tendrilStartup = 5;
+    public double tendrilRange = 10.0;
+    public double tendrilSpeed = 2.2;
+    public float tendrilDamage = 3.0f;
+    public double tendrilPushSpeed = 1.3;
+    public int tendrilHoldTicks = 15;
+    public int tendrilSlamTicks = 16;
+    public float tendrilSlamDamage = 8.0f;
+    public int tendrilKnockdownTicks = 40;
+    public int tendrilRetractTicks = 8;
+    public int tendrilRecovery = 6;
+    public float tendrilGuardDamage = 30f;
     public int dashInvulnerableTicks = 0;
     public int dashAttackCancelTick = 3;
 

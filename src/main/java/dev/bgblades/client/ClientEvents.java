@@ -31,6 +31,7 @@ public final class ClientEvents {
             EffectsManager.tick();
             ClientLimbs.tick(mc);
             ClientImpale.tick(mc);
+            ClientTendrils.tick(mc);
             dev.bgblades.client.fx.SeveredLimbs.tick(mc);
             dev.bgblades.client.fx.TornHalves.tick(mc);
         }

@@ -118,7 +118,8 @@ public final class CombatSystem {
         Player player = event.getEntity();
         if (player.level().isClientSide) return;
         CombatState s = CombatStates.getOrNull(player);
-        if (s != null && (s.type().isIncapacitated() || canUseCombat(player, s) || ImpaleSystem.isBusy(player))) event.setCanceled(true);
+        if (s != null && (s.type().isIncapacitated() || canUseCombat(player, s) || ImpaleSystem.isBusy(player)
+                || TendrilSystem.isBusy(player))) event.setCanceled(true);
     }
 
     /** Vanilla damage: stunned mobs can't hit, dash invulnerability, frontal blocking of non-M1 damage. */
@@ -160,6 +161,7 @@ public final class CombatSystem {
         if (CombatHooks.isEpicFightBattleMode(player)) return false;
         if (LimbSystem.cannotFight(player)) return false; // down, regenerating, or no arms left
         if (ImpaleSystem.isBusy(player)) return false;      // in the middle of the impale
+        if (TendrilSystem.isBusy(player)) return false;     // or of the tendrils
         return !CombatConfig.get().requireEmptyHand || player.getMainHandItem().isEmpty();
     }
 
@@ -458,7 +460,7 @@ public final class CombatSystem {
         }
     }
 
-    private static void playKnockdown(LivingEntity target) {
+    public static void playKnockdown(LivingEntity target) {
         if (target instanceof Player) return;
         LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
         if (patch != null && patch.getArmature() instanceof HumanoidArmature) {

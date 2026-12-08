@@ -176,6 +176,7 @@ public final class ClientCombatController {
             // drain our own keys so they do not fire later
             while (KeybindManager.DASH.consumeClick()) { }
             while (KeybindManager.ABILITY_1.consumeClick()) { }
+            while (KeybindManager.ABILITY_2.consumeClick()) { }
             return;
         }
 
@@ -183,9 +184,10 @@ public final class ClientCombatController {
         while (mc.options.keySwapOffhand.consumeClick()) { }
 
         // in the middle of the impale: nothing else
-        if (ClientImpale.isBusy(player)) {
+        if (ClientImpale.isBusy(player) || ClientTendrils.isBusy(player)) {
             while (KeybindManager.DASH.consumeClick()) { }
             while (KeybindManager.ABILITY_1.consumeClick()) { }
+            while (KeybindManager.ABILITY_2.consumeClick()) { }
             m1BufferAge = -1;
             sendBlock(false);
             if (type == CombatStateType.BLOCKING) setType(CombatStateType.IDLE, -1);
@@ -193,6 +195,9 @@ public final class ClientCombatController {
         }
         while (KeybindManager.ABILITY_1.consumeClick()) {
             if (!inGui) tryImpale(player);
+        }
+        while (KeybindManager.ABILITY_2.consumeClick()) {
+            if (!inGui) tryTendrils(player);
         }
 
         boolean blockDown = !inGui && KeybindManager.BLOCK.isDown();
@@ -388,6 +393,16 @@ public final class ClientCombatController {
         if (ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_R, 0f) != dev.bgblades.combat.LimbSystem.INTACT) return;
         seq++;
         NetworkManager.sendToServer(new NetworkManager.AbilityMsg(0, seq));
+    }
+
+    /** Ability 2 - tendrils: asked to the server (it shoots them and runs the whole thing). */
+    private void tryTendrils(LocalPlayer player) {
+        if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;
+        if (ClientTendrils.cooldownLeft() > 0) return;
+        if (ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_R, 0f) != dev.bgblades.combat.LimbSystem.INTACT
+                && ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_L, 0f) != dev.bgblades.combat.LimbSystem.INTACT) return;
+        seq++;
+        NetworkManager.sendToServer(new NetworkManager.AbilityMsg(1, seq));
     }
 
     /** A/D → side dash, S → back dash, otherwise (W or nothing) → forward dash. */

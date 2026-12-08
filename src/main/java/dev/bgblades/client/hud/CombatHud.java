@@ -68,6 +68,20 @@ public final class CombatHud {
             g.fill(ax, ay, ax + asz, ay + 1, 0xFFE0404A);
             g.drawString(font, "Z", ax + asz / 2 - font.width("Z") / 2, ay + 4, 0xFFFFFFFF, true);
         }
+        // ability 2 (X), next to it
+        int bx = ax + asz + 4;
+        float bcd = dev.bgblades.client.ClientTendrils.cooldownFraction();
+        g.fill(bx - 1, ay - 1, bx + asz + 1, ay + asz + 1, BACK);
+        if (bcd > 0f) {
+            int fh = Math.round(asz * (1f - bcd));
+            if (fh > 0) g.fill(bx, ay + asz - fh, bx + asz, ay + asz, CHARGING);
+            String s2 = String.valueOf((dev.bgblades.client.ClientTendrils.cooldownLeft() + 19) / 20);
+            g.drawString(font, s2, bx + asz / 2 - font.width(s2) / 2, ay + 4, 0xFFFFFFFF, true);
+        } else {
+            g.fill(bx, ay, bx + asz, ay + asz, 0xFF2A2A30);
+            g.fill(bx, ay, bx + asz, ay + 1, 0xFF9A9AA4);
+            g.drawString(font, "X", bx + asz / 2 - font.width("X") / 2, ay + 4, 0xFFFFFFFF, true);
+        }
 
         float guard = c.guard() / CombatConfig.get().guardMax;
         int gy = barY + SLOT_H + 4;

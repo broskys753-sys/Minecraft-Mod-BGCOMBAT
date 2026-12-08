@@ -78,7 +78,14 @@ public enum CombatAction {
     IMPALE_THROW("impale_throw"),
     /** The final: the left blade in too, then the arms flung apart tearing the target in two. */
     IMPALE_FINAL("impale_final"),
-    IMPALED("impaled");
+    IMPALED("impaled"),
+    /** Ability 2 - Tendrils: arms thrust out and the filaments shot (cast), held out (hold, loop), the swing over
+     * the head turning round and the slam (slam), the arms back (retract); the target pierced and convulsing (loop). */
+    TENDRIL_CAST("tendril_cast"),
+    TENDRIL_HOLD("tendril_hold"),
+    TENDRIL_SLAM("tendril_slam"),
+    TENDRIL_RETRACT("tendril_retract"),
+    TENDRIL_STUNNED("tendril_stunned");
 
     private static final CombatAction[] VALUES = values();
 

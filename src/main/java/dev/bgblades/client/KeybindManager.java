@@ -25,6 +25,9 @@ public final class KeybindManager {
     /** Ability 1 - Impale (Z). */
     public static final KeyMapping ABILITY_1 = new KeyMapping("key.bgblades.ability_1", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, CATEGORY);
+    /** Ability 2 - Tendrils (X). */
+    public static final KeyMapping ABILITY_2 = new KeyMapping("key.bgblades.ability_2", KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, CATEGORY);
     /** Regeneration: the cut limbs grow back (H; not while transformed). */
     public static final KeyMapping REGEN = new KeyMapping("key.bgblades.regen", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, CATEGORY);

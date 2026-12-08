@@ -434,6 +434,40 @@ public final class AutoTest {
             mc.player.connection.sendCommand("gamemode creative");
         });
         t += 16 + 116;
+        // ability 2 - the tendrils: a husk 6 blocks away is pierced, pushed out to 10, swung over and slammed down
+        at(t, () -> {
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
+                    "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,Rotation:[180f,0f]}", arena.x, arena.y, arena.z + 6.0));
+            mc.player.connection.sendCommand("gamemode survival");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", arena.x, arena.y, arena.z));
+            mc.player.connection.sendCommand("effect give @s minecraft:resistance 60 4 true");
+        });
+        at(t + 12, () -> camAt(mc, arena.add(-21.0, 5.0, 0.5), arena.add(0, 3.5, 0.5)));
+        at(t + 16, () -> {
+            logHusk(mc, "tendril press");
+            KeyMapping.click(KeybindManager.ABILITY_2.getKey());
+        });
+        for (int k : new int[]{4, 7, 9, 12, 16, 26, 30, 33, 36, 39, 42, 45, 50, 58, 70}) {
+            final int kk = k;
+            at(t + 16 + k, () -> {
+                logLocal(mc, "tendril t" + kk + " yaw=" + mc.player.getYRot() + " pitch=" + mc.player.getXRot() + " busy=" + ClientTendrils.isBusy(mc.player));
+                logHusk(mc, "tendril t" + kk);
+                shot(mc, "tendril_t" + kk);
+            });
+        }
+        // the filaments up close, from behind the player while it holds the husk
+        at(t + 16 + 18, () -> camAt(mc, arena.add(1.6, 2.6, -2.4), arena.add(0, 1.2, 4.0)));
+        at(t + 16 + 21, () -> shot(mc, "tendril_close"));
+        at(t + 16 + 22, () -> camAt(mc, arena.add(-3.5, 1.8, 7.5), arena.add(0, 1.2, 10.0)));
+        at(t + 16 + 24, () -> shot(mc, "tendril_tips"));
+        at(t + 16 + 25, () -> camAt(mc, arena.add(-21.0, 5.0, 0.5), arena.add(0, 3.5, 0.5)));
+        at(t + 16 + 74, () -> {
+            camReset(mc);
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            mc.player.connection.sendCommand("gamemode creative");
+        });
+        t += 16 + 78;
         // back to normal (V): the blades and horns sink back in, seen from the front
         at(t, () -> {
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 10", arena.x, arena.y, arena.z));

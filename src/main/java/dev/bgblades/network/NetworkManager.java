@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "4";
+    private static final String VERSION = "5";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGBlades.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -166,6 +166,7 @@ public final class NetworkManager {
         static void handle(AbilityMsg m, Supplier<NetworkEvent.Context> ctx) {
             ServerPlayer p = ctx.get().getSender();
             if (p != null && m.ability == 0) dev.bgblades.combat.ImpaleSystem.request(p, m.seq);
+            if (p != null && m.ability == 1) dev.bgblades.combat.TendrilSystem.request(p, m.seq);
         }
     }
 
@@ -180,6 +181,26 @@ public final class NetworkManager {
         static void handle(ImpaleMsg m, Supplier<NetworkEvent.Context> ctx) {
             DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.ClientImpale.onMessage(m));
         }
+    }
+
+    /** The tendrils of an attacker: phase (TendrilSystem.CAST/MISS/PIERCE/SLAM/IMPACT/END), its target, the cooldown
+     *  left, a direction (cast: the look; pierced and after: the flat way to the target) and a length / radius. */
+    public record TendrilMsg(int attackerId, int targetId, int phase, int cooldown, float dx, float dy, float dz, float length) {
+        static void encode(TendrilMsg m, FriendlyByteBuf b) {
+            b.writeVarInt(m.attackerId); b.writeVarInt(m.targetId + 1); b.writeByte(m.phase); b.writeVarInt(m.cooldown);
+            b.writeFloat(m.dx); b.writeFloat(m.dy); b.writeFloat(m.dz); b.writeFloat(m.length);
+        }
+        static TendrilMsg decode(FriendlyByteBuf b) {
+            return new TendrilMsg(b.readVarInt(), b.readVarInt() - 1, b.readByte(), b.readVarInt(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat());
+        }
+        static void handle(TendrilMsg m, Supplier<NetworkEvent.Context> ctx) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.ClientTendrils.onMessage(m));
+        }
+    }
+
+    public static void sendTendril(LivingEntity attacker, LivingEntity target, int phase, int cooldown, Vec3 dir, float length) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> attacker),
+                new TendrilMsg(attacker.getId(), target == null ? -1 : target.getId(), phase, cooldown, (float) dir.x, (float) dir.y, (float) dir.z, length));
     }
 
     public static void sendImpale(LivingEntity attacker, LivingEntity target, int phase, int cooldown) {
@@ -231,6 +252,7 @@ public final class NetworkManager {
         CHANNEL.messageBuilder(RegenMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(RegenMsg::encode).decoder(RegenMsg::decode).consumerMainThread(RegenMsg::handle).add();
         CHANNEL.messageBuilder(AbilityMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(AbilityMsg::encode).decoder(AbilityMsg::decode).consumerMainThread(AbilityMsg::handle).add();
         CHANNEL.messageBuilder(ImpaleMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(ImpaleMsg::encode).decoder(ImpaleMsg::decode).consumerMainThread(ImpaleMsg::handle).add();
+        CHANNEL.messageBuilder(TendrilMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(TendrilMsg::encode).decoder(TendrilMsg::decode).consumerMainThread(TendrilMsg::handle).add();
     }
 
     // ================================================================== senders

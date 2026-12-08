@@ -28,7 +28,7 @@ public final class ClientSetup {
     public static void onClientSetup(FMLClientSetupEvent event) {
         CombatHooks.clientMovementLock = e -> (e == Minecraft.getInstance().player
                 && ClientCombatController.INSTANCE.isMovementLocked()) || ClientLimbs.isDowned(e) || ClientLimbs.isRegenerating(e)
-                || ClientImpale.isBusy(e) || ClientImpale.isHeld(e);
+                || ClientImpale.isBusy(e) || ClientImpale.isHeld(e) || ClientTendrils.isBusy(e) || ClientTendrils.isHeld(e);
         ClientLimbs.init();
         CombatHooks.clientBattlegroundsMode = p -> p == Minecraft.getInstance().player
                 ? ClientCombatController.INSTANCE.isCombatModeEnabled()
@@ -42,6 +42,7 @@ public final class ClientSetup {
         event.register(KeybindManager.BLOCK);
         event.register(KeybindManager.REGEN);
         event.register(KeybindManager.ABILITY_1);
+        event.register(KeybindManager.ABILITY_2);
         event.register(KeybindManager.TRANSFORM);
     }
 

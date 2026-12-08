@@ -309,6 +309,7 @@ public final class EffectsManager {
         TornHalves.clear();
         dev.bgblades.client.ClientLimbs.clear();
         dev.bgblades.client.ClientImpale.clear();
+        dev.bgblades.client.ClientTendrils.clear();
         DAZED.clear();
         TRAILS.clear();
         PENDING.clear();

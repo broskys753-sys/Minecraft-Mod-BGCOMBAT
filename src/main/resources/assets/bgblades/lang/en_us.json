@@ -20,5 +20,6 @@
   "death.attack.bgblades.bleed.player": "%1$s bled out fighting %2$s",
   "key.bgblades.regen": "Regeneration",
   "message.bgblades.regen_transformed": "Turn the transformation off (V) to regenerate",
-  "key.bgblades.ability_1": "Ability 1: Impale"
+  "key.bgblades.ability_1": "Ability 1: Impale",
+  "key.bgblades.ability_2": "Ability 2: Tendrils"
 }

@@ -41,7 +41,8 @@ public final class BGAnimations {
                 BY_ACTION.put(action, byName.get(action.animation));
                 continue;
             }
-            boolean repeat = action == CombatAction.BLOCK_HOLD || action == CombatAction.COMBAT_STANCE || action == CombatAction.DOWNED || action == CombatAction.IMPALED;
+            boolean repeat = action == CombatAction.BLOCK_HOLD || action == CombatAction.COMBAT_STANCE || action == CombatAction.DOWNED || action == CombatAction.IMPALED
+                    || action == CombatAction.TENDRIL_HOLD || action == CombatAction.TENDRIL_STUNNED;
             float transition = transitionFor(action);
             AnimationAccessor<StaticAnimation> accessor = builder.nextAccessor("combat/" + action.animation,
                     acc -> new StaticAnimation(transition, repeat, acc, Armatures.BIPED));
@@ -79,6 +80,8 @@ public final class BGAnimations {
             case IMPALE_HOLD, IMPALE_THROW -> 0.05f;
             case IMPALE_FINAL -> 0.04f;
             case IMPALED -> 0.06f;
+            case TENDRIL_CAST, TENDRIL_SLAM -> 0.04f;
+            case TENDRIL_HOLD, TENDRIL_RETRACT, TENDRIL_STUNNED -> 0.06f;
         };
     }
 

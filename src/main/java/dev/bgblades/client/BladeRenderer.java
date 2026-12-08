@@ -148,6 +148,15 @@ public final class BladeRenderer {
         if (blades <= 0.01f && horns <= 0.01f) return;
         Armature armature = patch.getArmature();
         if (armature == null) return;
+        // the hands, for the tendrils (ability 2)
+        if (ClientTendrils.isBusy(e)) {
+            OpenMatrix4f model0 = patch.getModelMatrix(partial);
+            Vec3 base0 = new Vec3(Mth.lerp(partial, e.xo, e.getX()), Mth.lerp(partial, e.yo, e.getY()), Mth.lerp(partial, e.zo, e.getZ()));
+            for (boolean right : new boolean[]{true, false}) {
+                OpenMatrix4f hm = jointMatrix(armature, poses, right ? "Tool_R" : "Tool_L");
+                if (hm != null) ClientTendrils.recordHand(e, right, toWorld(model0, base0, pos(hm)));
+            }
+        }
         Vec3 right0 = restRight(armature);
         Vec3 fwd0 = UP0.cross(right0).normalize(); // -Z for the biped
         PoseStack.Pose ps = poseStack.last();
