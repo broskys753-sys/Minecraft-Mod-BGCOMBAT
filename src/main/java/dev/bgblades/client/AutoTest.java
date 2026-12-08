@@ -546,47 +546,38 @@ public final class AutoTest {
             mc.player.connection.sendCommand("gamemode creative");
         });
         t += 16 + 94;
-        // ability 3 - the shadow: the rush into a husk, the blink behind it, the two black copies, the X
+        // ability 3 - the rising slash: the husk thrown up, the leap behind it, the slam into the ground
         at(t, () -> {
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
             mc.player.connection.sendCommand("kill @e[type=minecraft:item]");
             mc.player.connection.sendCommand("gamemode survival");
             mc.player.connection.sendCommand("clear @s");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 10", arena.x, arena.y, arena.z));
-            // right ahead of where the player actually is
-            mc.player.connection.sendCommand("execute at @s run summon minecraft:husk ~ ~ ~8 {PersistenceRequired:1b,Rotation:[180f,0f],"
+            mc.player.connection.sendCommand("execute at @s run summon minecraft:husk ~ ~ ~2 {PersistenceRequired:1b,Rotation:[180f,0f],"
                     + "Attributes:[{Name:\"generic.max_health\",Base:200.0d}],Health:200f}");
-            camReset(mc);
-            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-            serverRun(mc, srv -> dev.bgblades.combat.ShadowSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
-            ClientShadow.resetCooldown();
+            mc.player.connection.sendCommand("execute at @s run summon minecraft:husk ~2.5 ~ ~3 {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f]}");
+            serverRun(mc, srv -> dev.bgblades.combat.RisingSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
+            ClientRising.resetCooldown();
         });
+        at(t + 8, () -> camAt(mc, arena.add(-7.5, 3.0, 2.0), arena.add(0, 2.5, 2.0)));
         at(t + 14, () -> {
-            logHusk(mc, "shadow press");
+            logHusk(mc, "rising press");
             KeyMapping.click(KeybindManager.ABILITY_3.getKey());
         });
-        for (int k : new int[]{4, 9, 12, 15, 18, 22, 27, 32, 36, 38, 40, 43, 46, 48, 50, 54, 58, 60, 62, 64, 68, 78}) {
+        for (int k : new int[]{3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 22, 23, 24, 26, 30, 36, 46}) {
             final int kk = k;
             at(t + 14 + k, () -> {
-                logLocal(mc, "shadow t" + kk + " busy=" + ClientShadow.isBusy(mc.player));
-                logHusk(mc, "shadow t" + kk);
-                shot(mc, "shadow_t" + kk);
+                logLocal(mc, "rising t" + kk + " busy=" + ClientRising.isBusy(mc.player));
+                logHusk(mc, "rising t" + kk);
+                shot(mc, "rising_t" + kk);
             });
         }
-        // after the blink (the rest is the server's): a free camera on the side, then in front of the husk
-        final Vec3[] shadowAt = new Vec3[1];
-        at(t + 14 + 20, () -> {
-            shadowAt[0] = mc.player.position();
-            camAt(mc, shadowAt[0].add(8.5, 3.0, -3.5), shadowAt[0].add(0, 1.0, -3.5));
-        });
-        at(t + 14 + 41, () -> camAt(mc, shadowAt[0].add(2.5, 1.2, -11.5), shadowAt[0].add(0, 1.0, -7.0)));
-        at(t + 14 + 55, () -> camAt(mc, shadowAt[0].add(8.5, 3.0, -3.5), shadowAt[0].add(0, 1.0, -4.5)));
-        at(t + 14 + 90, () -> {
+        at(t + 14 + 60, () -> {
             camReset(mc);
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
             mc.player.connection.sendCommand("gamemode creative");
         });
-        t += 14 + 94;
+        t += 14 + 64;
         // back to normal (V): the blades and horns sink back in, seen from the front
         at(t, () -> {
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 10", arena.x, arena.y, arena.z));

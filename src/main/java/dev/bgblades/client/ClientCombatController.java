@@ -193,7 +193,7 @@ public final class ClientCombatController {
         while (mc.options.keySwapOffhand.consumeClick()) { }
 
         // in the middle of the impale: nothing else
-        if (ClientImpale.isBusy(player) || ClientTendrils.isBusy(player) || ClientShadow.isBusy(player)) {
+        if (ClientImpale.isBusy(player) || ClientTendrils.isBusy(player) || ClientRising.isBusy(player)) {
             while (KeybindManager.DASH.consumeClick()) { }
             while (KeybindManager.ABILITY_1.consumeClick()) { }
             while (KeybindManager.ABILITY_2.consumeClick()) { }
@@ -210,7 +210,7 @@ public final class ClientCombatController {
             if (!inGui) tryTendrils(player);
         }
         while (KeybindManager.ABILITY_3.consumeClick()) {
-            if (!inGui) tryShadow(player);
+            if (!inGui) tryRising(player);
         }
 
         boolean blockDown = !inGui && KeybindManager.BLOCK.isDown();
@@ -413,11 +413,11 @@ public final class ClientCombatController {
         NetworkManager.sendToServer(new NetworkManager.AbilityMsg(0, seq));
     }
 
-    /** Ability 3 - shadow: asked to the server (it runs the whole thing; the rush is driven here, ClientShadow). */
-    private void tryShadow(LocalPlayer player) {
+    /** Ability 3 - shadow: asked to the server (it runs the whole thing; the rush is driven here, ClientRising). */
+    private void tryRising(LocalPlayer player) {
         if (ClientCharacters.of(player) != dev.bgblades.combat.CharacterType.BLADES) return;
         if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;
-        if (ClientShadow.cooldownLeft() > 0) return;
+        if (ClientRising.cooldownLeft() > 0) return;
         seq++;
         NetworkManager.sendToServer(new NetworkManager.AbilityMsg(2, seq));
     }

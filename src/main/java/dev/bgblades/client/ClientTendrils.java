@@ -378,7 +378,7 @@ public final class ClientTendrils {
     }
 
     /** A cloud of dust and smoke from a hit on the ground: a ring rolling out, columns rising, debris. */
-    private static void smoke(ClientLevel level, Vec3 feet, float k) {
+    public static void smoke(ClientLevel level, Vec3 feet, float k) {
         var r = level.random;
         net.minecraft.core.BlockPos below = net.minecraft.core.BlockPos.containing(feet.x, feet.y - 0.5, feet.z);
         var ground = level.getBlockState(below);
