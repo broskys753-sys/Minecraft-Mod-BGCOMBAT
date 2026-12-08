@@ -177,6 +177,10 @@ public final class CombatConfig {
     public int tendrilRetractTicks = 8;
     public int tendrilRecovery = 6;
     public float tendrilGuardDamage = 30f;
+    /** A wall or a building in the way of the swing is smashed through (blocks up to that hardness; obsidian is 50). */
+    public boolean tendrilBreakBlocks = true;
+    public float tendrilBreakMaxHardness = 10f;
+    public int tendrilBreakBudget = 60;
     public int dashInvulnerableTicks = 0;
     public int dashAttackCancelTick = 3;
 

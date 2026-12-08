@@ -38,7 +38,9 @@ import java.util.WeakHashMap;
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID)
 public final class TendrilSystem {
     /** Phases sent to the clients. */
-    public static final int CAST = 0, MISS = 1, PIERCE = 2, SLAM = 3, IMPACT = 4, END = 5;
+    public static final int CAST = 0, MISS = 1, PIERCE = 2, SLAM = 3, IMPACT = 4, END = 5,
+    /** Smashed through a wall on the way (position, number of blocks): effects only. */
+    SMASH = 6;
 
     private static final class Tendril {
         final LivingEntity attacker;
@@ -53,6 +55,7 @@ public final class TendrilSystem {
         double radius, goal, height;
         boolean pushed;
         int heldTicks;
+        int broken;
 
         Tendril(LivingEntity attacker) {
             this.attacker = attacker;
@@ -172,10 +175,13 @@ public final class TendrilSystem {
                 }
                 float u = Math.min(1f, td.ticks / (float) Math.max(1, cfg.tendrilSlamTicks));
                 Vec3 at = arc(td, u);
-                if (u > 0.12f && !fits(t, at)) {
-                    // something in the way (a ceiling, a wall): it is slammed into that
-                    impact(td, t, cfg);
-                    return;
+                if (!fits(t, at)) {
+                    // something in the way (a wall, a building, a ceiling): smashed through if it can be,
+                    // otherwise the body is slammed into it (near the end that is the ground itself)
+                    if (u > 0.85f || !smash(td, t, at, cfg)) {
+                        impact(td, t, cfg);
+                        return;
+                    }
                 }
                 place(t, at, a);
                 if (u >= 1f) impact(td, t, cfg);
@@ -290,6 +296,34 @@ public final class TendrilSystem {
         NetworkManager.sendTendril(a, t, PIERCE, cooldownLeft(a), td.flat, (float) td.goal);
     }
 
+    /**
+     * The blocks the body would go through at 'at' are broken (dropping nothing), if all of them can be: not too
+     * hard, the attacker allowed to break them, within the budget of the swing. False if it has to stop there.
+     */
+    private static boolean smash(Tendril td, LivingEntity t, Vec3 at, CombatConfig cfg) {
+        if (!cfg.tendrilBreakBlocks || !(td.attacker instanceof ServerPlayer sp) || !sp.mayBuild()) return false;
+        if (!(t.level() instanceof net.minecraft.server.level.ServerLevel level)) return false;
+        AABB box = t.getBoundingBox().move(at.subtract(t.position())).inflate(0.35);
+        java.util.List<net.minecraft.core.BlockPos> hit = new java.util.ArrayList<>();
+        for (net.minecraft.core.BlockPos p : net.minecraft.core.BlockPos.betweenClosed(
+                Mth.floor(box.minX), Mth.floor(box.minY), Mth.floor(box.minZ), Mth.floor(box.maxX), Mth.floor(box.maxY), Mth.floor(box.maxZ))) {
+            var st = level.getBlockState(p);
+            if (st.isAir() || st.getCollisionShape(level, p).isEmpty()) continue;
+            float hard = st.getDestroySpeed(level, p);
+            if (hard < 0 || hard > cfg.tendrilBreakMaxHardness || !level.mayInteract(sp, p)) return false;
+            hit.add(p.immutable());
+        }
+        if (hit.isEmpty()) return true;
+        if (td.broken + hit.size() > cfg.tendrilBreakBudget) return false;
+        for (net.minecraft.core.BlockPos p : hit) {
+            if (net.minecraftforge.common.ForgeHooks.onBlockBreakEvent(level, sp.gameMode.getGameModeForPlayer(), sp, p) < 0) return false;
+        }
+        for (net.minecraft.core.BlockPos p : hit) level.destroyBlock(p, false, sp);
+        td.broken += hit.size();
+        NetworkManager.sendTendril(td.attacker, t, SMASH, cooldownLeft(td.attacker), at, hit.size());
+        return fits(t, at);
+    }
+
     private static boolean fits(LivingEntity t, Vec3 at) {
         AABB box = t.getBoundingBox().move(at.subtract(t.position())).deflate(0.05);
         return t.level().noCollision(t, box);
@@ -322,7 +356,7 @@ public final class TendrilSystem {
         if (down.getType() != HitResult.Type.MISS && fits(t, down.getLocation())) place(t, down.getLocation(), a);
         td.phase = IMPACT;
         td.ticks = 0;
-        NetworkManager.sendTendril(a, t, IMPACT, cooldownLeft(a), td.flat, (float) td.radius);
+        NetworkManager.sendTendril(a, t, IMPACT, cooldownLeft(a), t.position(), (float) td.radius);
         NetworkManager.sendAction(a, CombatAction.TENDRIL_RETRACT, -1);
         t.invulnerableTime = 0;
         t.hurt(ModDamageTypes.punch(a), cfg.tendrilSlamDamage);

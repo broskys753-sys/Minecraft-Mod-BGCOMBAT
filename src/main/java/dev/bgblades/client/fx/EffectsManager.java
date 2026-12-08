@@ -60,6 +60,23 @@ public final class EffectsManager {
         }
     }
 
+    /** Shakes the local camera hard, whatever the distance (the one who slammed it, the one slammed). */
+    public static void shakeHard(float amp, int ticks) {
+        if (amp >= shakeAmp * shakeTicks / Math.max(1f, shakeTotal)) {
+            shakeAmp = amp;
+            shakeTicks = shakeTotal = ticks;
+        }
+    }
+
+    /** Epic Fight's ground fracture round a point on the ground (feet level), of the given radius. */
+    public static void groundFractureAt(ClientLevel level, Vec3 feet, double radius) {
+        try {
+            yesman.epicfight.api.utils.LevelUtil.circleSlamFracture(null, level, new Vec3(feet.x, feet.y - 0.5, feet.z), radius, false, false);
+        } catch (Throwable t) {
+            // an Epic Fight version without the fracture
+        }
+    }
+
     /** Current shake offsets (pitch, yaw, roll) in degrees, for the camera event. */
     public static float[] cameraShake(float partialTick) {
         if (shakeTicks <= 0) return null;
@@ -187,7 +204,8 @@ public final class EffectsManager {
                 }
                 if (kind == HitKind.KNOCKDOWN) {
                     sound(pos, ModSounds.LAND_HEAVY.get(), 0.9f, 0.8f);
-                    if (target != null) groundFracture(level, target);
+                    // the tendril slam breaks the ground itself, where the server put the body
+                    if (target != null && action != CombatAction.TENDRIL_SLAM) groundFracture(level, target);
                 }
             }
             case BLOCKED -> {

@@ -462,12 +462,45 @@ public final class AutoTest {
         at(t + 16 + 22, () -> camAt(mc, arena.add(-3.5, 1.8, 7.5), arena.add(0, 1.2, 10.0)));
         at(t + 16 + 24, () -> shot(mc, "tendril_tips"));
         at(t + 16 + 25, () -> camAt(mc, arena.add(-21.0, 5.0, 0.5), arena.add(0, 3.5, 0.5)));
+        at(t + 16 + 44, () -> camAt(mc, arena.add(-5.0, 3.0, -6.0), arena.add(0, 0, -11.5)));
+        at(t + 16 + 47, () -> shot(mc, "tendril_ground"));
+        at(t + 16 + 49, () -> camAt(mc, arena.add(-21.0, 5.0, 0.5), arena.add(0, 3.5, 0.5)));
         at(t + 16 + 74, () -> {
             camReset(mc);
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
             mc.player.connection.sendCommand("gamemode creative");
         });
         t += 16 + 78;
+        // the tendrils again, a plank wall behind the player in the way of the swing: smashed through
+        at(t, () -> {
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
+                    "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,Rotation:[180f,0f]}", arena.x, arena.y, arena.z + 6.0));
+            mc.player.connection.sendCommand("gamemode survival");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", arena.x, arena.y, arena.z));
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:oak_planks",
+                    (int) Math.floor(arena.x) - 3, (int) Math.floor(arena.y), (int) Math.floor(arena.z) - 8,
+                    (int) Math.floor(arena.x) + 3, (int) Math.floor(arena.y) + 9, (int) Math.floor(arena.z) - 8));
+            serverRun(mc, srv -> dev.bgblades.combat.TendrilSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
+            ClientTendrils.resetCooldown();
+        });
+        at(t + 12, () -> camAt(mc, arena.add(-21.0, 5.0, -1.0), arena.add(0, 3.5, -1.0)));
+        at(t + 16, () -> KeyMapping.click(KeybindManager.ABILITY_2.getKey()));
+        for (int k : new int[]{36, 39, 41, 43, 46, 52}) {
+            final int kk = k;
+            at(t + 16 + k, () -> {
+                logHusk(mc, "wall t" + kk);
+                shot(mc, "tendril_wall_t" + kk);
+            });
+        }
+        at(t + 16 + 60, () -> {
+            camReset(mc);
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air",
+                    (int) Math.floor(arena.x) - 3, (int) Math.floor(arena.y), (int) Math.floor(arena.z) - 8,
+                    (int) Math.floor(arena.x) + 3, (int) Math.floor(arena.y) + 9, (int) Math.floor(arena.z) - 8));
+            mc.player.connection.sendCommand("gamemode creative");
+        });
+        t += 16 + 64;
         // back to normal (V): the blades and horns sink back in, seen from the front
         at(t, () -> {
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 10", arena.x, arena.y, arena.z));

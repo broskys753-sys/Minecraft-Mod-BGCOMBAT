@@ -65,6 +65,8 @@ public final class ClientTendrils {
         float radius;
         /** Torn out of the body: where the tips were. */
         final Vec3[] tipAt = new Vec3[2];
+        /** Where the body hit the ground (from the server: the client's copy of it may still be in the air). */
+        Vec3 impactAt;
         float seed;
     }
 
@@ -137,6 +139,10 @@ public final class ClientTendrils {
             if (attacker == mc.player) viewLocked = false;
             return;
         }
+        if (m.phase() == TendrilSystem.SMASH) {
+            smashed(mc, level, new Vec3(m.dx(), m.dy(), m.dz()), (int) m.length(), target);
+            return;
+        }
         State s = STATES.computeIfAbsent(m.attackerId(), k -> new State());
         if (m.phase() == TendrilSystem.IMPACT && attacker instanceof LivingEntity a) {
             for (int side = 0; side < 2; side++) s.tipAt[side] = attached(a, target, side == 0, 1f);
@@ -153,10 +159,11 @@ public final class ClientTendrils {
                 s.targetId = -1;
             }
             case TendrilSystem.MISS -> s.length = m.length();
-            case TendrilSystem.PIERCE, TendrilSystem.SLAM, TendrilSystem.IMPACT -> {
+            case TendrilSystem.PIERCE, TendrilSystem.SLAM -> {
                 if (d.lengthSqr() > 1e-6) s.flat = d.normalize();
                 s.radius = m.length();
             }
+            case TendrilSystem.IMPACT -> s.impactAt = d;
             default -> {
             }
         }
@@ -201,17 +208,68 @@ public final class ClientTendrils {
     }
 
     private static void slammed(Minecraft mc, ClientLevel level, LivingEntity a, LivingEntity t, State s) {
-        Vec3 at = t.position().add(0, 0.2, 0);
+        Vec3 feet = s.impactAt != null ? s.impactAt : t.position();
+        Vec3 at = feet.add(0, 0.2, 0);
+        // the ground breaks (Epic Fight's fracture), wide
+        EffectsManager.groundFractureAt(level, feet, 3.4);
         BladeFx.bleed(level, at.add(0, 0.4, 0), 14);
         for (int i = 0; i < 5; i++) BladeFx.spray(level, at.add(0, 0.3, 0), BladeFx.sphere(level.random, 1.0).add(0, 0.8, 0).normalize(), 8, 0.32);
-        BloodStains.pool(level, t.position().add(0, 0.05, 0), 1.5);
+        BloodStains.pool(level, feet.add(0, 0.05, 0), 1.5);
         BloodStains.splatter(level, at.add(0, 0.5, 0), s.flat.scale(-1), 8, 4.0);
-        sound(level, at, SoundEvents.GENERIC_EXPLODE, 0.7f, 0.7f);
+        smoke(level, feet, 1.0f);
+        sound(level, at, SoundEvents.GENERIC_EXPLODE, 0.9f, 0.6f);
         sound(level, at, SoundEvents.SLIME_SQUISH, 1.0f, 0.5f);
         sound(level, at, SoundEvents.ANVIL_LAND, 0.4f, 0.5f);
-        EffectsManager.shake(at, 1.0f, 12);
+        sound(level, at, SoundEvents.DRAGON_FIREBALL_EXPLODE, 0.35f, 0.6f);
+        // the camera jolts: hard for the one who slammed it and the one slammed, by distance for the others
+        if (a == mc.player) EffectsManager.shakeHard(2.6f, 18);
+        else if (t == mc.player) EffectsManager.shakeHard(3.2f, 20);
+        else EffectsManager.shake(at, 2.4f, 16);
         if (t == mc.player) BloodScreen.splash(0.9f);
         else if (a == mc.player) BloodScreen.splash(0.3f);
+    }
+
+    /** Through a wall on the way: rubble dust, smoke, a crash, a jolt. */
+    private static void smashed(Minecraft mc, ClientLevel level, Vec3 at, int blocks, Entity t) {
+        smoke(level, at, Math.min(1f, 0.35f + blocks * 0.08f));
+        sound(level, at, SoundEvents.GENERIC_EXPLODE, 0.6f, 0.9f);
+        sound(level, at, SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, 0.8f, 0.7f);
+        if (t == mc.player) EffectsManager.shakeHard(1.6f, 10);
+        else EffectsManager.shake(at, 1.4f, 10);
+        if (t instanceof LivingEntity lt) BladeFx.bleed(level, at.add(0, lt.getBbHeight() * 0.5, 0), 4);
+    }
+
+    /** A cloud of dust and smoke from a hit on the ground: a ring rolling out, columns rising, debris. */
+    private static void smoke(ClientLevel level, Vec3 feet, float k) {
+        var r = level.random;
+        net.minecraft.core.BlockPos below = net.minecraft.core.BlockPos.containing(feet.x, feet.y - 0.5, feet.z);
+        var ground = level.getBlockState(below);
+        int ring = (int) (56 * k);
+        for (int i = 0; i < ring; i++) {
+            double ang = r.nextDouble() * Math.PI * 2, sp = 0.18 + r.nextDouble() * 0.22;
+            Vec3 dir = new Vec3(Math.cos(ang), 0, Math.sin(ang));
+            Vec3 p = feet.add(dir.scale(0.4 + r.nextDouble() * 0.6)).add(0, 0.1 + r.nextDouble() * 0.3, 0);
+            level.addParticle(i % 3 == 0 ? net.minecraft.core.particles.ParticleTypes.POOF : net.minecraft.core.particles.ParticleTypes.CLOUD,
+                    p.x, p.y, p.z, dir.x * sp, 0.02 + r.nextDouble() * 0.05, dir.z * sp);
+        }
+        int columns = (int) (14 * k);
+        for (int i = 0; i < columns; i++) {
+            Vec3 p = feet.add(BladeFx.sphere(r, 1.6)).add(0, 0.2, 0);
+            level.addAlwaysVisibleParticle(net.minecraft.core.particles.ParticleTypes.CAMPFIRE_COSY_SMOKE, true,
+                    p.x, p.y, p.z, (r.nextDouble() - 0.5) * 0.03, 0.04 + r.nextDouble() * 0.05, (r.nextDouble() - 0.5) * 0.03);
+        }
+        for (int i = 0; i < (int) (24 * k); i++) {
+            Vec3 p = feet.add(BladeFx.sphere(r, 1.0)).add(0, 0.3, 0);
+            level.addParticle(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, p.x, p.y, p.z,
+                    (r.nextDouble() - 0.5) * 0.15, 0.05 + r.nextDouble() * 0.1, (r.nextDouble() - 0.5) * 0.15);
+        }
+        if (!ground.isAir()) {
+            var dust = new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, ground);
+            for (int i = 0; i < (int) (40 * k); i++) {
+                Vec3 v = BladeFx.sphere(r, 1.0);
+                level.addParticle(dust, feet.x + v.x, feet.y + 0.1, feet.z + v.z, v.x * 0.4, 0.2 + r.nextDouble() * 0.4, v.z * 0.4);
+            }
+        }
     }
 
     // ================================================================== tick
