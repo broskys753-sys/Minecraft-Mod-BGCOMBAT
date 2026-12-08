@@ -559,6 +559,7 @@ public final class AutoTest {
             ClientChoke.resetCooldown();
         });
         at(t + 8, () -> camAt(mc, arena.add(-4.2, 1.6, 1.6), arena.add(0, 1.3, 1.6)));
+        at(t + 14 + 42, () -> camAt(mc, arena.add(-2.6, 2.2, 3.4), arena.add(0, 1.5, 0.6)));
         at(t + 14, () -> {
             logHusk(mc, "choke press");
             KeyMapping.click(KeybindManager.ABILITY_3.getKey());
