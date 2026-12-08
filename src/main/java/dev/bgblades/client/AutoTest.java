@@ -550,12 +550,12 @@ public final class AutoTest {
         at(t, () -> {
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
             mc.player.connection.sendCommand("kill @e[type=minecraft:item]");
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
-                    "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,Rotation:[180f,0f],Attributes:[{Name:\"generic.max_health\",Base:200.0d}],Health:200f}",
-                    arena.x, arena.y, arena.z + 8.0));
             mc.player.connection.sendCommand("gamemode survival");
             mc.player.connection.sendCommand("clear @s");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 10", arena.x, arena.y, arena.z));
+            // right ahead of where the player actually is
+            mc.player.connection.sendCommand("execute at @s run summon minecraft:husk ~ ~ ~8 {PersistenceRequired:1b,Rotation:[180f,0f],"
+                    + "Attributes:[{Name:\"generic.max_health\",Base:200.0d}],Health:200f}");
             camReset(mc);
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             serverRun(mc, srv -> dev.bgblades.combat.ShadowSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));

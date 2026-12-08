@@ -134,7 +134,7 @@ public final class ShadowSystem {
     private static LivingEntity contact(LivingEntity a) {
         float yaw = a.getYRot() * Mth.DEG_TO_RAD;
         Vec3 fwd = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
-        AABB box = a.getBoundingBox().inflate(0.6, 0.2, 0.6).expandTowards(fwd.scale(0.9));
+        AABB box = a.getBoundingBox().inflate(0.9, 0.3, 0.9).expandTowards(fwd.scale(1.0));
         LivingEntity best = null;
         double bestD = Double.MAX_VALUE;
         for (LivingEntity e : a.level().getEntitiesOfClass(LivingEntity.class, box, e -> e != a && e.isAlive() && !e.isSpectator()
