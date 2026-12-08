@@ -565,7 +565,7 @@ public final class AutoTest {
             logHusk(mc, "shadow press");
             KeyMapping.click(KeybindManager.ABILITY_3.getKey());
         });
-        for (int k : new int[]{4, 9, 12, 15, 18, 22, 27, 32, 36, 38, 40, 44, 48, 50, 54, 58, 60, 62, 64, 68, 78}) {
+        for (int k : new int[]{4, 9, 12, 15, 18, 22, 27, 32, 36, 38, 40, 43, 46, 48, 50, 54, 58, 60, 62, 64, 68, 78}) {
             final int kk = k;
             at(t + 14 + k, () -> {
                 logLocal(mc, "shadow t" + kk + " busy=" + ClientShadow.isBusy(mc.player));
@@ -573,7 +573,16 @@ public final class AutoTest {
                 shot(mc, "shadow_t" + kk);
             });
         }
+        // after the blink (the rest is the server's): a free camera on the side, then in front of the husk
+        final Vec3[] shadowAt = new Vec3[1];
+        at(t + 14 + 20, () -> {
+            shadowAt[0] = mc.player.position();
+            camAt(mc, shadowAt[0].add(8.5, 3.0, -3.5), shadowAt[0].add(0, 1.0, -3.5));
+        });
+        at(t + 14 + 41, () -> camAt(mc, shadowAt[0].add(2.5, 1.2, -11.5), shadowAt[0].add(0, 1.0, -7.0)));
+        at(t + 14 + 55, () -> camAt(mc, shadowAt[0].add(8.5, 3.0, -3.5), shadowAt[0].add(0, 1.0, -4.5)));
         at(t + 14 + 90, () -> {
+            camReset(mc);
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
             mc.player.connection.sendCommand("gamemode creative");
         });
