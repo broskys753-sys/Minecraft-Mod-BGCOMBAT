@@ -291,7 +291,7 @@ public final class ClientTendrils {
             // the target faces the attacker: its left arm is on the attacker's right
             int limb = side == 0 ? LimbSystem.ARM_L : LimbSystem.ARM_R;
             Vec3 way = side == 0 ? right : right.scale(-1);
-            Vec3 vel = way.scale(0.36).add(s.flat.scale(0.1)).add(0, 0.24, 0);
+            Vec3 vel = way.scale(0.5).add(s.flat.scale(0.08)).add(0, 0.26, 0);
             if (ClientLimbs.shownCut(t, limb, 1f) == LimbSystem.INTACT) {
                 TAKEN.put(t.getId() * 4 + limb, ticks);
                 s.arms[side] = dev.bgblades.client.fx.SeveredLimbs.fling(level, t, limb, vel, slowTicks, cfg.tendrilFinalSlow);
@@ -335,8 +335,9 @@ public final class ClientTendrils {
         float k = Mth.clamp((ticks - cinemaStart + partial) / (float) Math.max(1, cfg.tendrilKickTicks), 0f, 1f);
         Vec3 right = new Vec3(-cinemaFlat.z, 0, cinemaFlat.x);
         // a slow drift forward and down while it plays
-        Vec3 eye = cinemaBase.add(right.scale(5.2 - 0.6 * k)).add(cinemaFlat.scale(0.9 + 0.9 * k)).add(0, 2.5 - 0.4 * k, 0);
-        Vec3 look = cinemaBase.add(cinemaFlat.scale(1.9 + 0.5 * k)).add(0, 1.0, 0);
+        // on the right and a little ahead, so the arms flying off to either side are both in the picture
+        Vec3 eye = cinemaBase.add(right.scale(4.8 - 0.5 * k)).add(cinemaFlat.scale(3.0 + 0.6 * k)).add(0, 3.0 - 0.4 * k, 0);
+        Vec3 look = cinemaBase.add(cinemaFlat.scale(1.4 + 0.5 * k)).add(0, 0.9, 0);
         Vec3 d = look.subtract(eye);
         float yaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90f;
         float pitch = (float) -(Mth.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)) * Mth.RAD_TO_DEG);
