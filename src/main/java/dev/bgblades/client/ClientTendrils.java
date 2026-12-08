@@ -125,6 +125,7 @@ public final class ClientTendrils {
         if (level == null) return;
         Entity attacker = level.getEntity(m.attackerId());
         Entity target = m.targetId() >= 0 ? level.getEntity(m.targetId()) : null;
+        BGBlades.LOGGER.debug("[tendril] phase {} attacker {} target {} d=({}, {}, {}) len {}", m.phase(), attacker, target, m.dx(), m.dy(), m.dz(), m.length());
         if (attacker == mc.player) {
             readyAt = ticks + m.cooldown();
             if (m.phase() == TendrilSystem.CAST) {
