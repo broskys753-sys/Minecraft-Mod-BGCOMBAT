@@ -77,6 +77,23 @@ public final class BladeClient {
         }
     }
 
+    /** Ticks since this entity transformed (on) or went back (off), -1 if neither is known; on = which. */
+    public static float age(Entity e, float partial) {
+        State s = STATES.get(e.getId());
+        return s == null ? -1f : (ticks - s.since) + partial;
+    }
+
+    public static boolean stateOn(Entity e) {
+        State s = STATES.get(e.getId());
+        return s != null && s.on;
+    }
+
+    /** Was the change seen happening (an animation), or was it already so when it came into view? */
+    public static boolean animated(Entity e) {
+        State s = STATES.get(e.getId());
+        return s != null && s.animated;
+    }
+
     public static boolean isTransformed(Entity e) {
         State s = STATES.get(e.getId());
         return s != null && s.on;
@@ -124,6 +141,12 @@ public final class BladeClient {
                 continue;
             }
             long t = ticks - s.since;
+            if (ClientCharacters.isMalakor(e)) {
+                // Malakor: his own effects (the poison), no blood bursts
+                KamaRenderer.tickFx(level, e, s.on, s.animated, (int) t);
+                if (!s.on && t > Math.max(CombatConfig.get().retractTicks, CombatConfig.get().mkSheatheTicks) + 2) it.remove();
+                continue;
+            }
             if (!s.on) {
                 if (s.animated) retractFx(level, e, (int) t);
                 if (t > CombatConfig.get().retractTicks + 2) it.remove();

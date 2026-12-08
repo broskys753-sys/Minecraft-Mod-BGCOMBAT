@@ -26,6 +26,10 @@ public final class BGAnimations {
     /** Walk/run are MovementAnimations: Epic Fight scales their speed with the real movement speed. */
     public static AnimationAccessor<MovementAnimation> WALK;
     public static AnimationAccessor<MovementAnimation> RUN;
+    /** Malakor's (transformed): hunched and shivering, kama out in front. */
+    public static AnimationAccessor<StaticAnimation> MK_IDLE;
+    public static AnimationAccessor<MovementAnimation> MK_WALK;
+    public static AnimationAccessor<MovementAnimation> MK_RUN;
 
     private BGAnimations() {}
 
@@ -52,6 +56,9 @@ public final class BGAnimations {
         IDLE = builder.nextAccessor("combat/bg_idle", acc -> new StaticAnimation(0.25F, true, acc, Armatures.BIPED));
         WALK = builder.nextAccessor("combat/bg_walk", acc -> new MovementAnimation(0.2F, true, acc, Armatures.BIPED));
         RUN = builder.nextAccessor("combat/bg_run", acc -> new MovementAnimation(0.2F, true, acc, Armatures.BIPED));
+        MK_IDLE = builder.nextAccessor("combat/mk_idle", acc -> new StaticAnimation(0.2F, true, acc, Armatures.BIPED));
+        MK_WALK = builder.nextAccessor("combat/mk_walk", acc -> new MovementAnimation(0.2F, true, acc, Armatures.BIPED));
+        MK_RUN = builder.nextAccessor("combat/mk_run", acc -> new MovementAnimation(0.2F, true, acc, Armatures.BIPED));
     }
 
     /** Cross-fade time (seconds) from whatever was playing into this animation. */
@@ -70,6 +77,11 @@ public final class BGAnimations {
             case TRANSFORM -> 0.12f;
             case RETRACT -> 0.08f;
             case DASH_SLASH -> 0.04f;
+            case MK_TRANSFORM -> 0.1f;
+            case MK_SHEATHE -> 0.08f;
+            case MK_M1_1, MK_M1_2, MK_M1_3 -> 0.03f;
+            case MK_M1_4, MK_DASH_X -> 0.04f;
+            case MK_DASH -> 0.05f;
             case OA_M1_1, OA_M1_2, OA_M1_3, OA_M1_1_L, OA_M1_2_L, OA_M1_3_L -> 0.03f;
             case OA_M1_4, OA_M1_4_L -> 0.04f;
             case DOWNED_FALL -> 0.05f;

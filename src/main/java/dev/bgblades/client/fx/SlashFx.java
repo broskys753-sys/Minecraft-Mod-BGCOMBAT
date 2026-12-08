@@ -51,6 +51,8 @@ public final class SlashFx {
         final ArrayDeque<Sample> samples = new ArrayDeque<>();
         float from = Float.MAX_VALUE, to = -1f, life = 3.5f;
         boolean heavy;
+        /** Malakor's kama: a toxic green trail instead of black and crimson. */
+        boolean poison;
     }
 
     /** entity id -> {right trail, left trail} */
@@ -70,6 +72,11 @@ public final class SlashFx {
             case AIR_M1_3 -> new float[]{4f, 8f, -1, -1};
             case M1_4 -> new float[]{10f, 16f, 10f, 16f};
             case DASH_SLASH -> new float[]{2.5f, 7.5f, -1, -1};
+            case MK_M1_1 -> new float[]{2.5f, 7.5f, -1, -1};
+            case MK_M1_2 -> new float[]{-1, -1, 2.5f, 7.5f};
+            case MK_M1_3 -> new float[]{1.5f, 6f, -1, -1};
+            case MK_M1_4 -> new float[]{3.5f, 9.5f, -1, -1};
+            case MK_DASH_X -> new float[]{1.5f, 6f, 1.5f, 6f};
             default -> null;
         };
     }
@@ -95,6 +102,7 @@ public final class SlashFx {
             tr[side].to = t + b;
             tr[side].heavy = heavy;
             tr[side].life = heavy ? 6f : 3.5f;
+            tr[side].poison = action.isMalakorAttack();
         }
     }
 
@@ -118,7 +126,7 @@ public final class SlashFx {
     }
 
     // ================================================================== slash marks
-    private record Mark(Vec3 centre, Vec3 dir, Vec3 side, double length, double width, float born, float life, boolean heavy) {}
+    private record Mark(Vec3 centre, Vec3 dir, Vec3 side, double length, double width, float born, float life, boolean heavy, boolean poison) {}
 
     private static final List<Mark> MARKS = new ArrayList<>();
 
@@ -129,6 +137,13 @@ public final class SlashFx {
      *              as the attacker sees it), -45 = "\"
      */
     public static void mark(Entity attacker, Vec3 at, double angle, double length, double width, boolean heavy) {
+        boolean poison = attacker != null && dev.bgblades.client.ClientCharacters.isMalakor(attacker);
+        mark(attacker, at, angle, length, width, heavy, heavy ? 9f : 6f, poison, 0.35);
+    }
+
+    /** A cut in the air: life in ticks, poison = toxic green, inset = how far toward the attacker from 'at'. */
+    public static void mark(Entity attacker, Vec3 at, double angle, double length, double width, boolean heavy, float life,
+                            boolean poison, double inset) {
         Vec3 face;
         if (attacker != null) {
             Vec3 d = at.subtract(attacker.position().add(0, at.y - attacker.getY(), 0));
@@ -142,8 +157,8 @@ public final class SlashFx {
         Vec3 dir = rightOfAttacker.scale(Math.cos(a)).add(up.scale(Math.sin(a))).normalize();
         Vec3 side = dir.cross(face).normalize();
         // slightly in front of the body, toward the attacker
-        Vec3 c = at.subtract(face.scale(0.35));
-        MARKS.add(new Mark(c, dir, side, length, width, now(0f), heavy ? 9f : 6f, heavy));
+        Vec3 c = at.subtract(face.scale(inset));
+        MARKS.add(new Mark(c, dir, side, length, width, now(0f), life, heavy, poison));
     }
 
     // ================================================================== drawing
@@ -212,8 +227,10 @@ public final class SlashFx {
             Vec3 out = rim ? s.outer.add(span.scale(t.heavy ? 0.22 : 0.12)) : s.outer;
             if (prev != null) {
                 if (rim) {
-                    float r = 0.62f, g = 0.03f, b = 0.06f, al = t.heavy ? 0.8f : 0.6f;
+                    float r = t.poison ? 0.32f : 0.62f, g = t.poison ? 1.0f : 0.03f, b = t.poison ? 0.10f : 0.06f, al = t.heavy ? 0.8f : 0.6f;
                     quad(vc, ps, cam, pi, po, out, in, r, g, b, prevA * al, a * al);
+                } else if (t.poison) {
+                    quad(vc, ps, cam, pi, po, out, in, 0.05f, 0.30f, 0.03f, prevA * 0.9f, a * 0.9f);
                 } else {
                     quad(vc, ps, cam, pi, po, out, in, 0.015f, 0.012f, 0.02f, prevA * 0.92f, a * 0.92f);
                 }
@@ -251,8 +268,12 @@ public final class SlashFx {
         Vec3 c = mk.centre.subtract(cam);
         Vec3 d = mk.dir.scale(len * 0.5), s = mk.side.scale(wid * 0.5);
         float r, g, b, a;
-        if (rim) {
+        if (rim && mk.poison) {
+            r = 0.34f; g = 1.0f; b = 0.12f; a = (mk.heavy ? 0.9f : 0.7f) * fade;
+        } else if (rim) {
             r = 0.70f; g = 0.04f; b = 0.07f; a = (mk.heavy ? 0.85f : 0.65f) * fade;
+        } else if (mk.poison) {
+            r = 0.08f; g = 0.45f; b = 0.04f; a = 0.95f * fade;
         } else {
             r = 0.01f; g = 0.01f; b = 0.015f; a = 0.95f * fade;
         }

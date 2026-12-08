@@ -80,6 +80,8 @@ public final class AnimationSystem {
     }
 
     public static void playAction(LivingEntity entity, CombatAction action) {
+        // the character's own version (Malakor's transformation, kama cuts, dash)
+        action = action.forCharacter(dev.bgblades.client.ClientCharacters.of(entity));
         // one arm left: the one-arm M1 set
         Boolean rightArm = dev.bgblades.client.ClientLimbs.oneArmRight(entity);
         if (rightArm != null) action = action.oneArm(rightArm);
@@ -125,24 +127,33 @@ public final class AnimationSystem {
      * walk/run with the movement speed. When the mode is off the previous living motions are restored.
      * Checked every tick because Epic Fight re-sends living motions when the held item changes.
      */
+    private static boolean ours(AssetAccessor<? extends StaticAnimation> a) {
+        return a == BGAnimations.IDLE || a == BGAnimations.WALK || a == BGAnimations.RUN
+                || a == BGAnimations.MK_IDLE || a == BGAnimations.MK_WALK || a == BGAnimations.MK_RUN;
+    }
+
     private static void tickLocomotion(Player p, boolean wanted) {
         ClientAnimator animator = animator(p);
         if (animator == null || BGAnimations.IDLE == null) return;
         if (wanted) {
-            if (animator.getLivingMotion(LivingMotions.IDLE) != BGAnimations.IDLE
-                    || animator.getLivingMotion(LivingMotions.WALK) != BGAnimations.WALK
-                    || animator.getLivingMotion(LivingMotions.RUN) != BGAnimations.RUN) {
+            boolean mk = dev.bgblades.client.ClientCharacters.isMalakor(p) && BGAnimations.MK_IDLE != null;
+            AssetAccessor<? extends StaticAnimation> idle = mk ? BGAnimations.MK_IDLE : BGAnimations.IDLE;
+            AssetAccessor<? extends StaticAnimation> walk = mk ? BGAnimations.MK_WALK : BGAnimations.WALK;
+            AssetAccessor<? extends StaticAnimation> run = mk ? BGAnimations.MK_RUN : BGAnimations.RUN;
+            if (animator.getLivingMotion(LivingMotions.IDLE) != idle
+                    || animator.getLivingMotion(LivingMotions.WALK) != walk
+                    || animator.getLivingMotion(LivingMotions.RUN) != run) {
                 if (!SAVED_LOCOMOTION.containsKey(p)) {
                     Map<LivingMotion, AssetAccessor<? extends StaticAnimation>> saved = new HashMap<>();
                     for (LivingMotion m : new LivingMotion[]{LivingMotions.IDLE, LivingMotions.WALK, LivingMotions.RUN}) {
                         AssetAccessor<? extends StaticAnimation> a = animator.getLivingMotion(m);
-                        if (a != null && a != BGAnimations.IDLE && a != BGAnimations.WALK && a != BGAnimations.RUN) saved.put(m, a);
+                        if (a != null && !ours(a)) saved.put(m, a);
                     }
                     SAVED_LOCOMOTION.put(p, saved);
                 }
-                animator.addLivingAnimation(LivingMotions.IDLE, BGAnimations.IDLE);
-                animator.addLivingAnimation(LivingMotions.WALK, BGAnimations.WALK);
-                animator.addLivingAnimation(LivingMotions.RUN, BGAnimations.RUN);
+                animator.addLivingAnimation(LivingMotions.IDLE, idle);
+                animator.addLivingAnimation(LivingMotions.WALK, walk);
+                animator.addLivingAnimation(LivingMotions.RUN, run);
             }
         } else {
             Map<LivingMotion, AssetAccessor<? extends StaticAnimation>> saved = SAVED_LOCOMOTION.remove(p);

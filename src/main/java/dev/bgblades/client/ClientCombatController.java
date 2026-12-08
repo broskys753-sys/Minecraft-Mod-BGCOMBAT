@@ -125,6 +125,14 @@ public final class ClientCombatController {
         while (KeybindManager.TRANSFORM.consumeClick()) {
             if (!inGui) toggleTransform(player, cfg);
         }
+        while (KeybindManager.CHARACTER.consumeClick()) {
+            if (inGui) continue;
+            if (combatModeEnabled) {
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.bgblades.character_transformed"), true);
+            } else {
+                NetworkManager.sendToServer(new NetworkManager.SelectCharacterMsg(ClientCharacters.of(player).next().ordinal()));
+            }
+        }
         while (KeybindManager.REGEN.consumeClick()) {
             if (inGui || !ClientLimbs.anyCut(player) || ClientLimbs.isRegenerating(player)) continue;
             if (combatModeEnabled) {
@@ -215,7 +223,8 @@ public final class ClientCombatController {
         }
         // forward dash into a target: the dash ends in a lunging blade slash (validated by the server)
         if (type == CombatStateType.DASHING && dashDir == DashDirection.FORWARD && cfg.dashSlashEnabled && stateTicks >= 1
-                && dashSlashTarget(mc, player, cfg) != null) {
+                && (dashSlashTarget(mc, player, cfg) != null
+                    || (ClientCharacters.isMalakor(player) && stateTicks >= cfg.mkDashCutAt))) {
             startDashSlash(player);
         }
 
@@ -252,7 +261,7 @@ public final class ClientCombatController {
         boolean airborne = !player.onGround() && !player.isInWater();
         boolean jumpHeld = mc.options.keyJump.isDown();
         int index = nextComboIndex;
-        CombatAction action = CombatAction.attackFor(index, airborne, jumpHeld);
+        CombatAction action = CombatAction.attackFor(index, airborne, jumpHeld).forCharacter(ClientCharacters.of(player));
         AttackDefinition def = AttackDefinition.of(action, ClientLimbs.oneArmRight(player) != null);
         setType(CombatStateType.ATTACKING, def.totalTicks());
         attack = def;
@@ -295,7 +304,7 @@ public final class ClientCombatController {
                     || type == CombatStateType.DASHING) return;
             combatModeEnabled = true;
             syncCombatMode();
-            AttackDefinition def = AttackDefinition.of(CombatAction.TRANSFORM);
+            AttackDefinition def = AttackDefinition.of(CombatAction.TRANSFORM.forCharacter(ClientCharacters.of(player)));
             setType(CombatStateType.ATTACKING, def.totalTicks());
             attack = def;
             nextComboIndex = 0;
@@ -307,7 +316,8 @@ public final class ClientCombatController {
             AnimationSystem.playAction(player, CombatAction.TRANSFORM);
             BladeClient.onLocalTransform(player, true);
         } else {
-            if (type == CombatStateType.ATTACKING && attack != null && attack.action() == CombatAction.TRANSFORM) return;
+            if (type == CombatStateType.ATTACKING && attack != null
+                    && (attack.action() == CombatAction.TRANSFORM || attack.action() == CombatAction.MK_TRANSFORM)) return;
             combatModeEnabled = false;
             syncCombatMode();
             if (type == CombatStateType.ATTACKING || type == CombatStateType.BLOCKING) setType(CombatStateType.IDLE, -1);
@@ -339,10 +349,11 @@ public final class ClientCombatController {
         m1BufferAge = -1;
         seq++;
         predictedSeq = seq;
-        predictedAction = dir.action;
+        CombatAction dashAction = dir.action.forCharacter(ClientCharacters.of(player));
+        predictedAction = dashAction;
         NetworkManager.sendToServer(new NetworkManager.DashMsg(seq, dir.ordinal()));
-        AnimationSystem.playAction(player, dir.action);
-        EffectsManager.onAction(player, dir.action);
+        AnimationSystem.playAction(player, dashAction);
+        EffectsManager.onAction(player, dashAction);
     }
 
     /** The nearest living target right in front of the dashing player (within dashSlashTriggerRange), or null. */
@@ -368,7 +379,7 @@ public final class ClientCombatController {
     }
 
     private void startDashSlash(LocalPlayer player) {
-        CombatAction action = CombatAction.DASH_SLASH;
+        CombatAction action = CombatAction.DASH_SLASH.forCharacter(ClientCharacters.of(player));
         AttackDefinition def = AttackDefinition.of(action);
         setType(CombatStateType.ATTACKING, def.totalTicks());
         attack = def;
@@ -378,9 +389,10 @@ public final class ClientCombatController {
         predictedSeq = seq;
         predictedAction = action;
         NetworkManager.sendToServer(new NetworkManager.DashMsg(seq, NetworkManager.DASH_SLASH_CODE));
-        // the run stops on the target: the body plants and cuts
+        // the run stops on the target: the body plants and cuts (Malakor's X cut keeps some of the rush)
         Vec3 v = player.getDeltaMovement();
-        player.setDeltaMovement(v.x * 0.15, v.y, v.z * 0.15);
+        double keep = action == CombatAction.MK_DASH_X ? 0.55 : 0.15;
+        player.setDeltaMovement(v.x * keep, v.y, v.z * keep);
         stepTicks = 0;
         AnimationSystem.playAction(player, action);
         EffectsManager.onAction(player, action);
@@ -388,6 +400,7 @@ public final class ClientCombatController {
 
     /** Ability 1 - impale: asked to the server (it checks the reach and runs the whole thing). */
     private void tryImpale(LocalPlayer player) {
+        if (ClientCharacters.of(player) != dev.bgblades.combat.CharacterType.BLADES) return;
         if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;
         if (ClientImpale.cooldownLeft() > 0) return;
         if (ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_R, 0f) != dev.bgblades.combat.LimbSystem.INTACT) return;
@@ -397,6 +410,7 @@ public final class ClientCombatController {
 
     /** Ability 2 - tendrils: asked to the server (it shoots them and runs the whole thing). */
     private void tryTendrils(LocalPlayer player) {
+        if (ClientCharacters.of(player) != dev.bgblades.combat.CharacterType.BLADES) return;
         if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;
         if (ClientTendrils.cooldownLeft() > 0) return;
         if (ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_R, 0f) != dev.bgblades.combat.LimbSystem.INTACT

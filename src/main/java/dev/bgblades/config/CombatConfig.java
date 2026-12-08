@@ -189,6 +189,26 @@ public final class CombatConfig {
      * tendrilFinalSlow is how slow the slow motion is (0.25 = four times slower).
      */
     public boolean tendrilFinalEnabled = true;
+
+    // ------------------------------------------------------------------ Malakor (poison kama)
+    /** The transformation: 0.9 s pulling the kama off the back + 1.5 s spinning them while the poison runs over. */
+    public int mkTransformTicks = 48;
+    public int mkSheatheTicks = 24;
+    /** The 4 kama M1s: each cut lands one tick after the kama reaches its target in the animation. */
+    public int[] mkM1Startup = {5, 5, 4, 6};
+    public int[] mkM1Active = {2, 2, 2, 3};
+    public int[] mkM1Recovery = {6, 6, 6, 10};
+    public float[] mkM1Damage = {2.5f, 2.5f, 3.0f, 4.0f};
+    /** Every Malakor cut that lands poisons: Poison I for this long (ticks). */
+    public int mkPoisonTicks = 50;
+    public int mkPoisonAmplifier = 0;
+    /** The forward dash turns into the X cut after this many ticks (or as soon as it reaches somebody). */
+    public int mkDashCutAt = 9;
+    public int mkDashXStartup = 4;
+    public int mkDashXActive = 3;
+    public int mkDashXRecovery = 5;
+    public float mkDashXDamage = 4.0f;
+    public float mkDashXHitboxScale = 1.5f;
     public int tendrilFinalStun = 4;
     public int tendrilYankTicks = 7;
     public int tendrilKickTicks = 31;
@@ -273,6 +293,10 @@ public final class CombatConfig {
             retractTicks = d.retractTicks; // the sheathing animation
         }
         configVersion = CURRENT_VERSION;
+        if (mkM1Startup == null || mkM1Startup.length != 4) mkM1Startup = d.mkM1Startup;
+        if (mkM1Active == null || mkM1Active.length != 4) mkM1Active = d.mkM1Active;
+        if (mkM1Recovery == null || mkM1Recovery.length != 4) mkM1Recovery = d.mkM1Recovery;
+        if (mkM1Damage == null || mkM1Damage.length != 4) mkM1Damage = d.mkM1Damage;
         if (m1Startup == null || m1Startup.length != 4) m1Startup = d.m1Startup;
         if (m1Active == null || m1Active.length != 4) m1Active = d.m1Active;
         if (m1Recovery == null || m1Recovery.length != 4) m1Recovery = d.m1Recovery;

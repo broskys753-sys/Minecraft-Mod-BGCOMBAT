@@ -107,30 +107,30 @@ public final class BladeRenderer {
     }
 
     // ================================================================== joints (model space)
-    private static OpenMatrix4f jointMatrix(Armature armature, OpenMatrix4f[] poses, String name) {
+    static OpenMatrix4f jointMatrix(Armature armature, OpenMatrix4f[] poses, String name) {
         Joint j = armature.searchJointByName(name);
         if (j == null || j.getId() < 0 || j.getId() >= poses.length) return null;
         return poses[j.getId()];
     }
 
     /** The joint's rotation since the bind pose (current * inverse(bind)), for turning rest directions. */
-    private static OpenMatrix4f delta(Armature armature, OpenMatrix4f[] poses, String name) {
+    static OpenMatrix4f delta(Armature armature, OpenMatrix4f[] poses, String name) {
         Joint j = armature.searchJointByName(name);
         if (j == null || j.getId() < 0 || j.getId() >= poses.length) return null;
         return OpenMatrix4f.mul(poses[j.getId()], j.getToOrigin(), null);
     }
 
-    private static Vec3 pos(OpenMatrix4f m) {
+    static Vec3 pos(OpenMatrix4f m) {
         return OpenMatrix4f.transform(m, Vec3.ZERO);
     }
 
-    private static Vec3 dir(OpenMatrix4f m, Vec3 d) {
+    static Vec3 dir(OpenMatrix4f m, Vec3 d) {
         Vec3 v = OpenMatrix4f.transform(m, d).subtract(OpenMatrix4f.transform(m, Vec3.ZERO));
         return v.lengthSqr() < 1e-10 ? null : v.normalize();
     }
 
     /** The body's right at rest, from the bind positions of the shoulders (+X for Epic Fight's biped). */
-    private static Vec3 restRight(Armature armature) {
+    static Vec3 restRight(Armature armature) {
         Joint r = armature.searchJointByName("Arm_R"), l = armature.searchJointByName("Arm_L");
         if (r != null && l != null) {
             Vec3 pr = pos(OpenMatrix4f.invert(r.getToOrigin(), null)), pl = pos(OpenMatrix4f.invert(l.getToOrigin(), null));
@@ -144,6 +144,12 @@ public final class BladeRenderer {
     private static void draw(LivingEntityPatch<?> patch, LivingEntity e, PoseStack poseStack, MultiBufferSource buffer,
                              int light, OpenMatrix4f[] poses, float partial) {
         if (e.isInvisible() || poses == null) return;
+        if (ClientCharacters.isMalakor(e)) {
+            // Malakor: no blades nor horns - his two kama, on his back or in his hands
+            Armature am = patch.getArmature();
+            if (am != null) KamaRenderer.draw(patch, e, poseStack, buffer, light, poses, partial, am);
+            return;
+        }
         float blades = BladeClient.blades(e, partial), horns = BladeClient.horns(e, partial);
         if (blades <= 0.01f && horns <= 0.01f) return;
         Armature armature = patch.getArmature();
@@ -331,7 +337,7 @@ public final class BladeRenderer {
     }
 
     /** Model space -> world: Epic Fight's model matrix, then its 180-degree turn, at the entity's position. */
-    private static Vec3 toWorld(OpenMatrix4f model, Vec3 base, Vec3 p) {
+    static Vec3 toWorld(OpenMatrix4f model, Vec3 base, Vec3 p) {
         Vec3 m = OpenMatrix4f.transform(model, p);
         return base.add(-m.x, m.y, -m.z);
     }

@@ -682,6 +682,106 @@ public final class AutoTest {
         t += 40;
         at(t, () -> shot(mc, "local_idle_end"));
         t += 5;
+        // ---------------------------------------------------------------- Malakor
+        final Vec3 mk = new Vec3(base.x + 8, base.y, base.z + 20);
+        at(t, () -> {
+            if (ClientCombatController.INSTANCE.isTransformed()) KeyMapping.click(KeybindManager.TRANSFORM.getKey());
+            mc.options.hideGui = false;
+        });
+        t += 40;
+        at(t, () -> {
+            mc.player.connection.sendCommand("bgblades character malakor");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", mk.x, mk.y, mk.z));
+            mc.player.connection.sendCommand("gamemode creative");
+        });
+        // the kama on the back, from behind and from the side
+        at(t + 8, () -> {
+            logLocal(mc, "mk character=" + ClientCharacters.of(mc.player) + " transformed=" + ClientCombatController.INSTANCE.isTransformed());
+            camAt(mc, mk.add(1.2, 0.6, -2.6), mk.add(0, 1.3, 0));
+        });
+        at(t + 11, () -> shot(mc, "mk_back"));
+        at(t + 12, () -> camAt(mc, mk.add(2.8, 0.4, 0.3), mk.add(0, 1.1, 0)));
+        at(t + 15, () -> shot(mc, "mk_side"));
+        // the transformation, three quarters front
+        at(t + 16, () -> camAt(mc, mk.add(2.4, 0.5, 2.6), mk.add(0, 1.1, 0)));
+        at(t + 20, () -> KeyMapping.click(KeybindManager.TRANSFORM.getKey()));
+        for (int k : new int[]{3, 8, 12, 15, 17, 19, 22, 25, 28, 32, 36, 40, 44, 48, 52, 60, 70, 80}) {
+            final int kk = k;
+            at(t + 20 + k, () -> shot(mc, "mk_tr_t" + kk));
+        }
+        at(t + 20 + 85, () -> camAt(mc, mk.add(1.2, 0.6, -2.6), mk.add(0, 1.3, 0)));
+        at(t + 20 + 88, () -> shot(mc, "mk_idle_back"));
+        t += 20 + 92;
+        // the 4 kama M1s on a vindicator (not undead: poison works on it), each one poisons
+        at(t, () -> {
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
+                    "summon minecraft:vindicator %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],Attributes:[{Name:\"generic.max_health\",Base:200.0d}],Health:200f}",
+                    mk.x, mk.y, mk.z + 2.0));
+            camAt(mc, mk.add(3.4, 0.6, 1.0), mk.add(0, 1.1, 1.0));
+        });
+        int[] m1At = {10, 30, 50, 70};
+        for (int i = 0; i < 4; i++) {
+            final int ii = i;
+            at(t + m1At[i], () -> {
+                serverRun(mc, srv -> srv.overworld().getEntities(net.minecraft.world.entity.EntityType.VINDICATOR, e -> true)
+                        .forEach(v -> ((net.minecraft.world.entity.LivingEntity) v).removeAllEffects()));
+                ClientCombatController.INSTANCE.interceptAttack();
+            });
+            for (int k : new int[]{2, 3, 4, 5, 7}) {
+                final int kk = k;
+                at(t + m1At[i] + k, () -> shot(mc, "mk_m1_" + (ii + 1) + "_t" + kk));
+            }
+            at(t + m1At[i] + 12, () -> serverRun(mc, srv -> srv.overworld().getEntities(net.minecraft.world.entity.EntityType.VINDICATOR, e -> true)
+                    .forEach(v -> BGBlades.LOGGER.info("[autotest] mk m1 {} vindicator poisoned={} health={}", ii + 1,
+                            ((net.minecraft.world.entity.LivingEntity) v).hasEffect(net.minecraft.world.effect.MobEffects.POISON),
+                            ((net.minecraft.world.entity.LivingEntity) v).getHealth()))));
+        }
+        t += 120;
+        // the forward dash: the run with arms crossed, the X cut and its green X
+        at(t, () -> {
+            serverRun(mc, srv -> srv.overworld().getEntities(net.minecraft.world.entity.EntityType.VINDICATOR, e -> true)
+                    .forEach(v -> ((net.minecraft.world.entity.LivingEntity) v).removeAllEffects()));
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @e[type=minecraft:vindicator] %.3f %.3f %.3f 180 0", mk.x, mk.y, mk.z + 7.5));
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 10", mk.x, mk.y, mk.z));
+            camAt(mc, mk.add(5.0, 1.2, 4.0), mk.add(0, 1.0, 4.5));
+        });
+        at(t + 10, () -> KeyMapping.click(KeybindManager.DASH.getKey()));
+        for (int k : new int[]{2, 5, 8, 10, 11, 12, 13, 14, 16, 18, 22}) {
+            final int kk = k;
+            at(t + 10 + k, () -> {
+                logLocal(mc, "mk dash t" + kk);
+                shot(mc, "mk_dash_t" + kk);
+            });
+        }
+        at(t + 10 + 26, () -> serverRun(mc, srv -> srv.overworld().getEntities(net.minecraft.world.entity.EntityType.VINDICATOR, e -> true)
+                .forEach(v -> BGBlades.LOGGER.info("[autotest] mk dash vindicator poisoned={} health={} pos={}",
+                        ((net.minecraft.world.entity.LivingEntity) v).hasEffect(net.minecraft.world.effect.MobEffects.POISON),
+                        ((net.minecraft.world.entity.LivingEntity) v).getHealth(), v.position()))));
+        t += 45;
+        // running with the kama, then back to normal (the kama go back on the back)
+        at(t, () -> {
+            camReset(mc);
+            mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            mc.player.connection.sendCommand("kill @e[type=minecraft:vindicator]");
+        });
+        at(t + 2, () -> {
+            mc.options.keyUp.setDown(true);
+            mc.options.keySprint.setDown(true);
+        });
+        for (int k : new int[]{14, 16, 18}) {
+            final int kk = k;
+            at(t + k, () -> shot(mc, "mk_run_t" + kk));
+        }
+        at(t + 22, () -> {
+            mc.options.keyUp.setDown(false);
+            mc.options.keySprint.setDown(false);
+        });
+        at(t + 40, () -> KeyMapping.click(KeybindManager.TRANSFORM.getKey()));
+        for (int k : new int[]{4, 10, 14, 20, 30}) {
+            final int kk = k;
+            at(t + 40 + k, () -> shot(mc, "mk_sheathe_t" + kk));
+        }
+        t += 80;
         at(t, () -> {
             BGBlades.LOGGER.info("[autotest] done, closing");
             mc.stop();

@@ -21,5 +21,9 @@
   "key.bgblades.regen": "Regeneration",
   "message.bgblades.regen_transformed": "Turn the transformation off (V) to regenerate",
   "key.bgblades.ability_1": "Ability 1: Impale",
-  "key.bgblades.ability_2": "Ability 2: Tendrils"
+  "key.bgblades.ability_2": "Ability 2: Tendrils",
+  "key.bgblades.character": "Next character",
+  "message.bgblades.character": "Character: %s",
+  "message.bgblades.character_transformed": "Go back to normal (V) before changing character",
+  "message.bgblades.character_unknown": "Unknown character (blades, malakor)"
 }

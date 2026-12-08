@@ -47,6 +47,10 @@ public final class BladeFx {
 
     /** The whoosh of one cut, on the frame it swings (kind: 0 right slash, 1 left, 2/3 the two cuts of the X, 4 the execution). */
     public static void swing(ClientLevel level, Entity e, CombatAction action, int kind) {
+        if (kind >= 10) {
+            MalakorFx.swing(level, e, action, kind);
+            return;
+        }
         RandomSource r = level.random;
         Vec3 at = e.position().add(0, e.getBbHeight() * 0.6, 0);
         switch (kind) {
@@ -87,6 +91,10 @@ public final class BladeFx {
      * 4th: a big black X with crimson edges, black shards blown out, a much heavier sound and a shake.
      */
     public static void landed(ClientLevel level, Entity attacker, Entity target, Vec3 at, CombatAction action, int window) {
+        if (action.isMalakorAttack()) {
+            MalakorFx.landed(level, attacker, target, at, action);
+            return;
+        }
         RandomSource r = level.random;
         Boolean oneArm = dev.bgblades.client.ClientLimbs.oneArmRight(attacker);
         if (oneArm != null && (action == CombatAction.M1_3 || action == CombatAction.M1_4)) {

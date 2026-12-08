@@ -89,7 +89,24 @@ public enum CombatAction {
     /** The final: the arms jerked back pulling the body in; the slow-motion kick; the body folding round the foot. */
     TENDRIL_YANK("tendril_yank"),
     TENDRIL_KICK("tendril_kick"),
-    TENDRIL_KICKED("tendril_kicked");
+    TENDRIL_KICKED("tendril_kicked"),
+    // ---------------------------------------------------------------- Malakor (two poison kama)
+    /** The kama pulled off the back (0.9 s), spun while the poison covers them (1.5 s), into the hunched stance. */
+    MK_TRANSFORM("mk_transform"),
+    /** The kama put back on the back. */
+    MK_SHEATHE("mk_sheathe"),
+    /** Right kama: high right -> low left. */
+    MK_M1_1("mk_m1_1"),
+    /** Left kama: high left -> low right. */
+    MK_M1_2("mk_m1_2"),
+    /** Right kama: a fast cut straight up. */
+    MK_M1_3("mk_m1_3"),
+    /** Right kama: flat at head height, left -> right; the finisher. */
+    MK_M1_4("mk_m1_4"),
+    /** The forward dash: hunched, arms crossed. */
+    MK_DASH("mk_dash"),
+    /** The end of the forward dash: both kama cut an X. */
+    MK_DASH_X("mk_dash_x");
 
     private static final CombatAction[] VALUES = values();
 
@@ -100,11 +117,35 @@ public enum CombatAction {
     }
 
     public boolean isAttack() {
-        return ordinal() <= M1_4_AIR_KICK.ordinal() || this == DASH_SLASH;
+        return ordinal() <= M1_4_AIR_KICK.ordinal() || this == DASH_SLASH || isMalakorAttack();
     }
 
     public boolean isTransform() {
-        return this == TRANSFORM || this == RETRACT;
+        return this == TRANSFORM || this == RETRACT || this == MK_TRANSFORM || this == MK_SHEATHE;
+    }
+
+    /** Malakor's cuts: they poison what they hit. */
+    public boolean isMalakorAttack() {
+        return this == MK_M1_1 || this == MK_M1_2 || this == MK_M1_3 || this == MK_M1_4 || this == MK_DASH_X;
+    }
+
+    /**
+     * The version of an action for a character: Malakor has his own transformation, M1s (no aerial set, the 4th
+     * is always the flat cut), forward dash and dash cut. Everything else is shared.
+     */
+    public CombatAction forCharacter(CharacterType c) {
+        if (c != CharacterType.MALAKOR) return this;
+        return switch (this) {
+            case M1_1, AIR_M1_1 -> MK_M1_1;
+            case M1_2, AIR_M1_2 -> MK_M1_2;
+            case M1_3, AIR_M1_3 -> MK_M1_3;
+            case M1_4, M1_4_AIR_KICK -> MK_M1_4;
+            case TRANSFORM -> MK_TRANSFORM;
+            case RETRACT -> MK_SHEATHE;
+            case DASH_FORWARD -> MK_DASH;
+            case DASH_SLASH -> MK_DASH_X;
+            default -> this;
+        };
     }
 
     public boolean isStun() {
@@ -122,26 +163,29 @@ public enum CombatAction {
             case M1_1, AIR_M1_1 -> STUN_HEAD_R; // right blade, cutting across from the target's left
             case M1_2, AIR_M1_2 -> STUN_HEAD_L; // left blade, the other way
             case M1_3 -> window == 0 ? STUN_BODY : STUN_GUT; // the X: first cut rocks the body, the second folds it
-            case DASH_SLASH -> STUN_DAZED;
+            case DASH_SLASH, MK_DASH_X -> STUN_DAZED;
+            case MK_M1_1 -> STUN_HEAD_R;
+            case MK_M1_2 -> STUN_HEAD_L;
+            case MK_M1_3 -> STUN_GUT;
             default -> STUN_GUT;
         };
     }
 
     public boolean isDash() {
-        return this == DASH_FORWARD || this == DASH_BACK || this == DASH_RIGHT || this == DASH_LEFT;
+        return this == DASH_FORWARD || this == DASH_BACK || this == DASH_RIGHT || this == DASH_LEFT || this == MK_DASH;
     }
 
     public boolean isFinisher() {
-        return this == M1_4 || this == M1_4_AIR_KICK;
+        return this == M1_4 || this == M1_4_AIR_KICK || this == MK_M1_4;
     }
 
     /** 0..3 position in the combo for attacks, -1 otherwise. */
     public int comboIndex() {
         return switch (this) {
-            case M1_1, AIR_M1_1 -> 0;
-            case M1_2, AIR_M1_2 -> 1;
-            case M1_3, AIR_M1_3 -> 2;
-            case M1_4, M1_4_AIR_KICK -> 3;
+            case M1_1, AIR_M1_1, MK_M1_1 -> 0;
+            case M1_2, AIR_M1_2, MK_M1_2 -> 1;
+            case M1_3, AIR_M1_3, MK_M1_3 -> 2;
+            case M1_4, M1_4_AIR_KICK, MK_M1_4 -> 3;
             default -> -1;
         };
     }

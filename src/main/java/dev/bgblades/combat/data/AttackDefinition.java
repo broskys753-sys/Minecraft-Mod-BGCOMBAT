@@ -53,13 +53,28 @@ public record AttackDefinition(
     public static AttackDefinition of(CombatAction action, boolean oneArm) {
         CombatConfig cfg = CombatConfig.get();
         if (action.isTransform()) {
-            int t = action == CombatAction.TRANSFORM ? cfg.transformTicks : cfg.retractTicks;
+            int t = switch (action) {
+                case TRANSFORM -> cfg.transformTicks;
+                case MK_TRANSFORM -> cfg.mkTransformTicks;
+                case MK_SHEATHE -> cfg.mkSheatheTicks;
+                default -> cfg.retractTicks;
+            };
             return new AttackDefinition(action, -1, new HitWindow[0], t, 1.0f);
         }
         if (action == CombatAction.DASH_SLASH) {
             int s = cfg.dashSlashStartup, a = cfg.dashSlashActive;
             return new AttackDefinition(action, -1, new HitWindow[]{new HitWindow(s, s + a, cfg.dashSlashDamage)},
                     s + a + cfg.dashSlashRecovery, cfg.dashSlashHitboxScale);
+        }
+        if (action == CombatAction.MK_DASH_X) {
+            int st = cfg.mkDashXStartup, a = cfg.mkDashXActive;
+            return new AttackDefinition(action, -1, new HitWindow[]{new HitWindow(st, st + a, cfg.mkDashXDamage)},
+                    st + a + cfg.mkDashXRecovery, cfg.mkDashXHitboxScale);
+        }
+        if (action.isMalakorAttack()) {
+            int i = action.comboIndex(), st = cfg.mkM1Startup[i], a = cfg.mkM1Active[i];
+            return new AttackDefinition(action, i, new HitWindow[]{new HitWindow(st, st + a, cfg.mkM1Damage[i])},
+                    st + a + cfg.mkM1Recovery[i], action.isFinisher() ? cfg.finisherHitboxScale * 1.1f : 1.1f);
         }
         int i = Math.max(0, action.comboIndex());
         float scale = action.isFinisher() ? cfg.finisherHitboxScale : 1f;

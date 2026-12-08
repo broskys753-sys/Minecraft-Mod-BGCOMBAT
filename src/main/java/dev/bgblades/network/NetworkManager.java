@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "5";
+    private static final String VERSION = "6";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGBlades.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -84,6 +84,33 @@ public final class NetworkManager {
             ServerPlayer p = ctx.get().getSender();
             if (p != null) CombatSystem.setCombatMode(p, m.enabled);
         }
+    }
+
+    /** Server -> clients: the character a player plays. */
+    public record CharacterMsg(int entityId, int character) {
+        static void encode(CharacterMsg m, FriendlyByteBuf b) { b.writeVarInt(m.entityId); b.writeVarInt(m.character); }
+        static CharacterMsg decode(FriendlyByteBuf b) { return new CharacterMsg(b.readVarInt(), b.readVarInt()); }
+        static void handle(CharacterMsg m, Supplier<NetworkEvent.Context> ctx) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.ClientCharacters.set(m.entityId, dev.bgblades.combat.CharacterType.byId(m.character)));
+        }
+    }
+
+    /** Client -> server: play this character (key K). */
+    public record SelectCharacterMsg(int character) {
+        static void encode(SelectCharacterMsg m, FriendlyByteBuf b) { b.writeVarInt(m.character); }
+        static SelectCharacterMsg decode(FriendlyByteBuf b) { return new SelectCharacterMsg(b.readVarInt()); }
+        static void handle(SelectCharacterMsg m, Supplier<NetworkEvent.Context> ctx) {
+            ServerPlayer p = ctx.get().getSender();
+            if (p != null) dev.bgblades.combat.CharacterSystem.select(p, dev.bgblades.combat.CharacterType.byId(m.character));
+        }
+    }
+
+    public static void sendCharacter(ServerPlayer player, dev.bgblades.combat.CharacterType c) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player), new CharacterMsg(player.getId(), c.ordinal()));
+    }
+
+    public static void sendCharacterTo(ServerPlayer receiver, net.minecraft.world.entity.Entity of, dev.bgblades.combat.CharacterType c) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> receiver), new CharacterMsg(of.getId(), c.ordinal()));
     }
 
     public record ActionMsg(int entityId, int action, int seq) {
@@ -165,6 +192,11 @@ public final class NetworkManager {
         static AbilityMsg decode(FriendlyByteBuf b) { return new AbilityMsg(b.readVarInt(), b.readVarInt()); }
         static void handle(AbilityMsg m, Supplier<NetworkEvent.Context> ctx) {
             ServerPlayer p = ctx.get().getSender();
+            // the abilities belong to the blade demon
+            if (p != null && dev.bgblades.combat.CharacterSystem.of(p) != dev.bgblades.combat.CharacterType.BLADES) {
+                sendReject(p, m.seq);
+                return;
+            }
             if (p != null && m.ability == 0) dev.bgblades.combat.ImpaleSystem.request(p, m.seq);
             if (p != null && m.ability == 1) dev.bgblades.combat.TendrilSystem.request(p, m.seq);
         }
@@ -252,6 +284,8 @@ public final class NetworkManager {
         CHANNEL.messageBuilder(RegenMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(RegenMsg::encode).decoder(RegenMsg::decode).consumerMainThread(RegenMsg::handle).add();
         CHANNEL.messageBuilder(AbilityMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(AbilityMsg::encode).decoder(AbilityMsg::decode).consumerMainThread(AbilityMsg::handle).add();
         CHANNEL.messageBuilder(ImpaleMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(ImpaleMsg::encode).decoder(ImpaleMsg::decode).consumerMainThread(ImpaleMsg::handle).add();
+        CHANNEL.messageBuilder(CharacterMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(CharacterMsg::encode).decoder(CharacterMsg::decode).consumerMainThread(CharacterMsg::handle).add();
+        CHANNEL.messageBuilder(SelectCharacterMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(SelectCharacterMsg::encode).decoder(SelectCharacterMsg::decode).consumerMainThread(SelectCharacterMsg::handle).add();
         CHANNEL.messageBuilder(TendrilMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(TendrilMsg::encode).decoder(TendrilMsg::decode).consumerMainThread(TendrilMsg::handle).add();
     }
 

@@ -54,8 +54,11 @@ public final class CombatHud {
             }
         }
 
-        // ability 1 (Z): a square slot right of the dashes, the seconds left while it recharges
+        // ability 1 (Z): a square slot right of the dashes, the seconds left while it recharges (the blade demon's)
         int ax = x0 + total + GAP + 2, asz = 16, ay = barY - 10;
+        boolean abilities = dev.bgblades.client.ClientCharacters.of(net.minecraft.client.Minecraft.getInstance().player)
+                == dev.bgblades.combat.CharacterType.BLADES;
+        if (abilities) {
         float acd = dev.bgblades.client.ClientImpale.cooldownFraction();
         g.fill(ax - 1, ay - 1, ax + asz + 1, ay + asz + 1, BACK);
         if (acd > 0f) {
@@ -81,6 +84,7 @@ public final class CombatHud {
             g.fill(bx, ay, bx + asz, ay + asz, 0xFF2A2A30);
             g.fill(bx, ay, bx + asz, ay + 1, 0xFF9A9AA4);
             g.drawString(font, "X", bx + asz / 2 - font.width("X") / 2, ay + 4, 0xFFFFFFFF, true);
+        }
         }
 
         float guard = c.guard() / CombatConfig.get().guardMax;

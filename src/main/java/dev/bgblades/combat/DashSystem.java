@@ -44,7 +44,7 @@ public final class DashSystem {
         s.dashStartedAt = now;
         s.bufferedM1 = false;
         player.fallDistance = 0;
-        NetworkManager.sendAction(player, dir.action, seq);
+        NetworkManager.sendAction(player, dir.action.forCharacter(CharacterSystem.of(player)), seq);
     }
 
     /**
@@ -63,13 +63,14 @@ public final class DashSystem {
             s.selfDirty = true;
             return;
         }
-        AttackDefinition def = AttackDefinition.of(CombatAction.DASH_SLASH);
+        CombatAction action = CombatAction.DASH_SLASH.forCharacter(CharacterSystem.of(player));
+        AttackDefinition def = AttackDefinition.of(action);
         s.setType(CombatStateType.ATTACKING, def.totalTicks());
         s.attack = def;
         s.hitThisAttack.clear();
         s.bufferedM1 = false;
         s.nextComboIndex = 0;
         s.lastSeq = seq;
-        NetworkManager.sendAction(player, CombatAction.DASH_SLASH, seq);
+        NetworkManager.sendAction(player, action, seq);
     }
 }

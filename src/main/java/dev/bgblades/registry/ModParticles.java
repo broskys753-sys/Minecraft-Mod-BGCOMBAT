@@ -18,6 +18,9 @@ public final class ModParticles {
 
     // the blade demon: blood, a crimson flash
     public static final RegistryObject<SimpleParticleType> BLOOD_DROP = REGISTER.register("blood_drop", () -> new SimpleParticleType(true));
+    public static final RegistryObject<SimpleParticleType> POISON_DROP = REGISTER.register("poison_drop", () -> new SimpleParticleType(true));
+    public static final RegistryObject<SimpleParticleType> POISON_MIST = REGISTER.register("poison_mist", () -> new SimpleParticleType(true));
+    public static final RegistryObject<SimpleParticleType> POISON_GLINT = REGISTER.register("poison_glint", () -> new SimpleParticleType(true));
     public static final RegistryObject<SimpleParticleType> BLOOD_MIST = REGISTER.register("blood_mist", () -> new SimpleParticleType(true));
     public static final RegistryObject<SimpleParticleType> BLADE_FLASH = REGISTER.register("blade_flash", () -> new SimpleParticleType(true));
     /** Dark red sparks off the cuts, black shards scattering from the heavy ones. */

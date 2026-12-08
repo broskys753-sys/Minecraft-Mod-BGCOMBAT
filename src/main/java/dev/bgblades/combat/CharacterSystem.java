@@ -1,0 +1,108 @@
+package dev.bgblades.combat;
+
+import com.mojang.brigadier.arguments.StringArgumentType;
+import dev.bgblades.BGBlades;
+import dev.bgblades.combat.state.CombatState;
+import dev.bgblades.combat.state.CombatStates;
+import dev.bgblades.network.NetworkManager;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.Arrays;
+
+/**
+ * Which character each player plays, on the server: kept in the player's saved data (it survives relogs and
+ * deaths), told to the player and to everybody who sees it. Changed with the key K or /bgblades character, only
+ * while not transformed.
+ */
+@Mod.EventBusSubscriber(modid = BGBlades.MOD_ID)
+public final class CharacterSystem {
+    private static final String KEY = "bgblades_character";
+
+    private CharacterSystem() {}
+
+    public static CharacterType of(Entity e) {
+        if (!(e instanceof LivingEntity le)) return CharacterType.BLADES;
+        CombatState s = CombatStates.getOrNull(le);
+        return s == null ? CharacterType.BLADES : s.character;
+    }
+
+    /** Asks to play this character: refused while transformed. */
+    public static boolean select(ServerPlayer player, CharacterType c) {
+        CombatState s = CombatStates.get(player);
+        if (s.combatMode) {
+            player.displayClientMessage(Component.translatable("message.bgblades.character_transformed"), true);
+            NetworkManager.sendCharacterTo(player, player, s.character);
+            return false;
+        }
+        s.character = c;
+        player.getPersistentData().putString(KEY, c.name());
+        NetworkManager.sendCharacter(player, c);
+        player.displayClientMessage(Component.translatable("message.bgblades.character", c.displayName), true);
+        return true;
+    }
+
+    private static CharacterType saved(Player p) {
+        CharacterType c = CharacterType.byName(p.getPersistentData().getString(KEY));
+        return c == null ? CharacterType.BLADES : c;
+    }
+
+    @SubscribeEvent
+    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p) {
+            CombatState s = CombatStates.get(p);
+            s.character = saved(p);
+            NetworkManager.sendCharacter(p, s.character);
+        }
+    }
+
+    /** Respawned or back from the End: the saved data is copied over, the character too. */
+    @SubscribeEvent
+    public static void onClone(PlayerEvent.Clone event) {
+        String c = event.getOriginal().getPersistentData().getString(KEY);
+        if (!c.isEmpty()) event.getEntity().getPersistentData().putString(KEY, c);
+    }
+
+    @SubscribeEvent
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p) {
+            CombatState s = CombatStates.get(p);
+            s.character = saved(p);
+            NetworkManager.sendCharacter(p, s.character);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onStartTracking(PlayerEvent.StartTracking event) {
+        if (event.getTarget() instanceof Player target && event.getEntity() instanceof ServerPlayer viewer) {
+            NetworkManager.sendCharacterTo(viewer, target, of(target));
+        }
+    }
+
+    @SubscribeEvent
+    public static void onCommands(RegisterCommandsEvent event) {
+        event.getDispatcher().register(Commands.literal("bgblades")
+                .then(Commands.literal("character")
+                        .then(Commands.argument("name", StringArgumentType.word())
+                                .suggests((ctx, b) -> SharedSuggestionProvider.suggest(
+                                        Arrays.stream(CharacterType.values()).map(c -> c.name().toLowerCase(java.util.Locale.ROOT)), b))
+                                .executes(ctx -> {
+                                    ServerPlayer p = ctx.getSource().getPlayerOrException();
+                                    CharacterType c = CharacterType.byName(StringArgumentType.getString(ctx, "name"));
+                                    if (c == null) {
+                                        ctx.getSource().sendFailure(Component.translatable("message.bgblades.character_unknown"));
+                                        return 0;
+                                    }
+                                    return select(p, c) ? 1 : 0;
+                                }))));
+    }
+}

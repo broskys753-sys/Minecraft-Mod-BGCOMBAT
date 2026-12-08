@@ -24,6 +24,10 @@ public class CombatParticle extends TextureSheetParticle {
         BLADE_FLASH(5, 1.10f, 0.7f, 0.00f, 0.50f, 1.00f, 0.22f, 0.20f, 0.85f, true, 0.04f),
         EMBER(9, 0.07f, -0.6f, 0.10f, 0.86f, 0.62f, 0.03f, 0.05f, 1.0f, true, 0.1f),
         DARK_SHARD(12, 0.10f, -0.4f, 0.25f, 0.88f, 0.03f, 0.03f, 0.04f, 0.95f, false, 0.2f),
+        // Malakor's poison: drops that fall off the kama (glowing toxic green), a green mist, sparkles on the points
+        POISON_DROP(30, 0.05f, -0.3f, 0.9f, 0.96f, 0.30f, 1.00f, 0.10f, 1.0f, true, 0f),
+        POISON_MIST(18, 0.24f, 1.6f, -0.004f, 0.86f, 0.22f, 0.85f, 0.08f, 0.55f, true, 0.03f),
+        POISON_GLINT(7, 0.07f, -0.5f, 0.00f, 0.70f, 0.75f, 1.00f, 0.55f, 1.0f, true, 0.2f),
         // ground dust of the dashes: lit by the world (not glowing), tinted with the ground colour by DustFx
         DUST(26, 0.30f, 2.2f, -0.004f, 0.84f, 1f, 1f, 1f, 0.70f, false, 0.03f);
 
@@ -67,6 +71,7 @@ public class CombatParticle extends TextureSheetParticle {
             this.setColor(style.r * shade, style.g, style.b);
             this.hasPhysics = style == Style.BLOOD_DROP;
         }
+        if (style == Style.POISON_DROP) this.hasPhysics = true;
     }
 
     @Override
@@ -101,7 +106,11 @@ public class CombatParticle extends TextureSheetParticle {
         this.oRoll = this.roll;
         this.roll += spinSpeed;
         float t = (float) this.age / (float) this.lifetime;
-        if (style == Style.BLOOD_DROP) {
+        if (style == Style.POISON_DROP && this.onGround) {
+            this.remove();
+            return;
+        }
+        if (style == Style.BLOOD_DROP || style == Style.POISON_DROP) {
             this.setAlpha(style.a * (t < 0.7f ? 1f : (1f - t) / 0.3f));
         } else if (style == Style.DUST) {
             this.setAlpha(style.a * Math.min(1f, t * 8f) * (1f - t) * (1f - t)); // puffs up, then fades slowly

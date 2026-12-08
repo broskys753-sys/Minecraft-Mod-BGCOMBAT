@@ -25,6 +25,9 @@ public final class KeybindManager {
     /** Ability 1 - Impale (Z). */
     public static final KeyMapping ABILITY_1 = new KeyMapping("key.bgblades.ability_1", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, CATEGORY);
+    /** Next character (K), only while not transformed. */
+    public static final KeyMapping CHARACTER = new KeyMapping("key.bgblades.character", KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, CATEGORY);
     /** Ability 2 - Tendrils (X). */
     public static final KeyMapping ABILITY_2 = new KeyMapping("key.bgblades.ability_2", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, CATEGORY);

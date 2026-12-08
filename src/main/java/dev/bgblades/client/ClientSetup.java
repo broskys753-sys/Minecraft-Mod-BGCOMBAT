@@ -43,6 +43,7 @@ public final class ClientSetup {
         event.register(KeybindManager.REGEN);
         event.register(KeybindManager.ABILITY_1);
         event.register(KeybindManager.ABILITY_2);
+        event.register(KeybindManager.CHARACTER);
         event.register(KeybindManager.TRANSFORM);
     }
 
@@ -55,6 +56,9 @@ public final class ClientSetup {
         event.registerSpriteSet(ModParticles.SWING_STREAK.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.SWING_STREAK));
         event.registerSpriteSet(ModParticles.WIND_RING.get(), BlastRingParticle.Provider::new);
         event.registerSpriteSet(ModParticles.BLOOD_DROP.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.BLOOD_DROP));
+        event.registerSpriteSet(ModParticles.POISON_DROP.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.POISON_DROP));
+        event.registerSpriteSet(ModParticles.POISON_MIST.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.POISON_MIST));
+        event.registerSpriteSet(ModParticles.POISON_GLINT.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.POISON_GLINT));
         event.registerSpriteSet(ModParticles.BLOOD_MIST.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.BLOOD_MIST));
         event.registerSpriteSet(ModParticles.BLADE_FLASH.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.BLADE_FLASH));
         event.registerSpriteSet(ModParticles.EMBER.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.EMBER));

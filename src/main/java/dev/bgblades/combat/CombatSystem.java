@@ -327,6 +327,11 @@ public final class CombatSystem {
             return;
         }
         ts.bufferedM1 = false;
+        // Malakor's kama are poisoned: every cut that lands poisons (once per cut: the hit set of the attack)
+        if (action.isMalakorAttack()) {
+            target.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.POISON,
+                    cfg.mkPoisonTicks, cfg.mkPoisonAmplifier), attacker);
+        }
         // part of the damage goes to the limb the attacker aimed at (it may be cut off)
         LimbSystem.onCombatHit(attacker, target, damage, action.isFinisher());
         if (LimbSystem.isDowned(target)) {
@@ -339,7 +344,7 @@ public final class CombatSystem {
         HitKind kind;
         CombatAction reaction = null;
         switch (action) {
-            case M1_4 -> {
+            case M1_4, MK_M1_4 -> {
                 // execution slash: thrown several blocks back out of control (it flies, limbs loose), slammed into the
                 // ground where it lands, lies there, then gets up (pinned from the landing on)
                 kind = HitKind.FINISHER;
@@ -365,7 +370,7 @@ public final class CombatSystem {
                 // a normal hit stuns: the target plays the stun animation of this hit (head, ribs, stomach, dizzy)
                 kind = HitKind.HIT;
                 reaction = action.stunReaction(window);
-                ts.setType(CombatStateType.HITSTUN, action == CombatAction.DASH_SLASH ? cfg.dashSlashStunTicks : cfg.m1Hitstun);
+                ts.setType(CombatStateType.HITSTUN, action == CombatAction.DASH_SLASH || action == CombatAction.MK_DASH_X ? cfg.dashSlashStunTicks : cfg.m1Hitstun);
                 ts.blockHeld = false;
                 boolean aerial = !target.onGround() || action.name().startsWith("AIR_");
                 if (aerial) {
@@ -375,7 +380,7 @@ public final class CombatSystem {
                     setVelocity(target, new Vec3(v.x * 0.3, Math.max(v.y, 0.12), v.z * 0.3));
                     pushAway(attacker, target, cfg.m1SmallPush * 0.5 * kbScale, 0.12);
                 } else {
-                    pushAway(attacker, target, (action == CombatAction.DASH_SLASH ? 0.34 : cfg.m1SmallPush) * kbScale, 0.0);
+                    pushAway(attacker, target, (action == CombatAction.DASH_SLASH || action == CombatAction.MK_DASH_X ? 0.34 : cfg.m1SmallPush) * kbScale, 0.0);
                 }
                 playReaction(target, reaction);
             }
