@@ -297,11 +297,12 @@ public final class ChokeSystem {
         }
         if (k == releaseAt) fling(c, cfg);
         if (k == rearmAt) {
+            // the blade back out: from here the REARM phase counts its own ticks and ends it
             c.phase = REARM;
+            c.ticks = 0;
             NetworkManager.sendAction(a, CombatAction.CHOKE_REARM, -1);
             NetworkManager.sendChoke(a, t, REARM, cooldownLeft(a), c.fwd, 0f);
         }
-        if (k >= rearmAt + cfg.chokeRearmTicks) finish(c);
     }
 
     /** The right blade in: damage, the body jerks. */
