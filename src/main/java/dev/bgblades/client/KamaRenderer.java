@@ -46,8 +46,8 @@ public final class KamaRenderer {
     private static final float SPIN_TURNS = 5f;
 
     // the shape (model units)
-    private static final double GRIP_BACK = 0.10, HANDLE_TOP = 0.40, HANDLE_R = 0.026;
-    private static final double BLADE_AT = 0.37, BLADE_LEN = 0.52, BLADE_HOOK = 0.17, BLADE_W = 0.12, BLADE_T = 0.017;
+    private static final double GRIP_BACK = 0.12, HANDLE_TOP = 0.52, HANDLE_R = 0.03;
+    private static final double BLADE_AT = 0.49, BLADE_LEN = 0.72, BLADE_HOOK = 0.24, BLADE_W = 0.15, BLADE_T = 0.02;
     private static final int BLADE_SEGS = 10;
 
     private static final Vec3 UP0 = new Vec3(0, 1, 0);

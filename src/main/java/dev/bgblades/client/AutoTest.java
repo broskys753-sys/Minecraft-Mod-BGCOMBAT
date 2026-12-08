@@ -686,7 +686,7 @@ public final class AutoTest {
         final Vec3 mk = new Vec3(base.x + 8, base.y, base.z + 20);
         at(t, () -> {
             if (ClientCombatController.INSTANCE.isTransformed()) KeyMapping.click(KeybindManager.TRANSFORM.getKey());
-            mc.options.hideGui = false;
+            mc.options.hideGui = true;
         });
         t += 40;
         at(t, () -> {
@@ -743,7 +743,9 @@ public final class AutoTest {
                     .forEach(v -> ((net.minecraft.world.entity.LivingEntity) v).removeAllEffects()));
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @e[type=minecraft:vindicator] %.3f %.3f %.3f 180 0", mk.x, mk.y, mk.z + 7.5));
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 10", mk.x, mk.y, mk.z));
-            camAt(mc, mk.add(5.0, 1.2, 4.0), mk.add(0, 1.0, 4.5));
+            // the game camera (with a free camera the client does not send its moves: the server would not see the dash)
+            camReset(mc);
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
         });
         at(t + 10, () -> KeyMapping.click(KeybindManager.DASH.getKey()));
         for (int k : new int[]{2, 5, 8, 10, 11, 12, 13, 14, 16, 18, 22}) {
