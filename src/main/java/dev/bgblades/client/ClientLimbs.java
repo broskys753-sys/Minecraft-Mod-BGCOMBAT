@@ -146,7 +146,9 @@ public final class ClientLimbs {
         if (m.severed() >= 0) {
             v.lastCutAt = ticks;
             LimbFx.sever(level, e, m.severed(), m.severedTo(), before[m.severed()], new Vec3(m.dirX(), 0, m.dirZ()));
-            SeveredLimbs.spawn(level, e, m.severed(), before[m.severed()], m.severedTo(), new Vec3(m.dirX(), 0, m.dirZ()));
+            // limbs the tendrils tore off are already flying (they fly them themselves)
+            if (!ClientTendrils.tookLimb(e, m.severed()))
+                SeveredLimbs.spawn(level, e, m.severed(), before[m.severed()], m.severedTo(), new Vec3(m.dirX(), 0, m.dirZ()));
         }
         if (v.regenLeft > 0 && !wasRegen) {
             // the regeneration starts: what is cut now grows back

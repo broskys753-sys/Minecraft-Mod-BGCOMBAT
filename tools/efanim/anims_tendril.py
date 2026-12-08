@@ -4,7 +4,7 @@ the player turns round (slam, 16 ticks to the impact) - and the arms back (retra
 Conventions (see anims_bl): Arm pitch 90 = straight forward, 180 = straight up; Root pitch + = leaning back.
 """
 import math
-from author import J, Clip
+from author import Pose, J, Clip
 from anims_m1 import G, SOFT_DELAYS
 from anims_bl import STANCE, BODY, ARMS, at, SLASH_DELAYS, s
 
@@ -77,4 +77,53 @@ def tendril_stunned():
     return Clip("tendril_stunned", s(6), keys, loop=True, delays=SOFT_DELAYS, grounded=False)
 
 
-TENDRIL = [tendril_cast, tendril_hold, tendril_slam, tendril_retract, tendril_stunned]
+def _pulled(lean=-12.0, open_=24.0, flex=118, crouch=0.16, step=-0.06, legs=None):
+    """The arms jerked back: elbows driven behind the body, fists by the ribs, the arms a little open."""
+    p = at(BODY(turn=0, lean=lean, crouch=crouch, step=step),
+           ARMS(Shoulder_R=J(pitch=-16, yaw=-8), Arm_R=J(pitch=-28, yaw=-open_, roll=-22), Hand_R=J(flex=flex),
+                Shoulder_L=J(pitch=-16, yaw=8), Arm_L=J(pitch=-28, yaw=open_, roll=22), Hand_L=J(flex=flex)))
+    return p.merged(legs) if legs is not None else p
+
+
+def tendril_yank():
+    """7 ticks: from the arms held out, a hard jerk back (t2) pulling the body in, leaning back into it."""
+    keys = [(0.0, _out(lean=-2), None), (s(1), _out(pitch=84, lean=2, crouch=0.16), "slow"),
+            (s(2.5), _pulled(lean=-14), "snap"), (s(7), _pulled(lean=-10, crouch=0.15), None)]
+    return Clip("tendril_yank", s(7), keys, delays=SLASH_DELAYS)
+
+
+def tendril_kick():
+    """40 ticks, slow motion (a quarter of the speed): the right knee drawn up (t0-12), the foot driven straight
+    into the body (lands at t16), the leg held out while the arms are flung out to the sides tearing its arms off
+    with the filaments, then slowly back to the stance."""
+    chamber = Pose(Thigh_R=J(pitch=104, yaw=-4, roll=-4), Leg_R=J(flex=122), Thigh_L=J(pitch=8, roll=4), Leg_L=J(flex=26),
+                   Root=J(pitch=10, pos=(0, -0.02, -0.06)))
+    strike = Pose(Thigh_R=J(pitch=92, yaw=-2, roll=-2), Leg_R=J(flex=4), Thigh_L=J(pitch=-6, roll=4), Leg_L=J(flex=18),
+                  Root=J(pitch=18, pos=(0, -0.02, 0.04)))
+    out = lambda spread, pitch: ARMS(Shoulder_R=J(pitch=-4, yaw=-10), Arm_R=J(pitch=pitch, yaw=-spread, roll=-30), Hand_R=J(flex=30),
+                                     Shoulder_L=J(pitch=-4, yaw=10), Arm_L=J(pitch=pitch, yaw=spread, roll=30), Hand_L=J(flex=30))
+    keys = [(0.0, _pulled(lean=-10, crouch=0.15), None),
+            (s(12), _pulled(lean=-12, crouch=0.1, legs=chamber), "slow"),
+            (s(16), _pulled(lean=-16, crouch=0.08, open_=30, legs=strike), "snap"),
+            (s(22), at(BODY(turn=0, lean=-16, crouch=0.08), out(70, 70)).merged(strike), None),
+            (s(30), at(BODY(turn=0, lean=-14, crouch=0.08), out(88, 64)).merged(strike), None),
+            (s(40), at(BODY(turn=0, lean=-4, crouch=0.13), out(60, 50)).merged(
+                Pose(Thigh_R=J(pitch=40, roll=-6), Leg_R=J(flex=60), Thigh_L=J(pitch=12, roll=6), Leg_L=J(flex=30))), "slow")]
+    return Clip("tendril_kick", s(40), keys, delays=SOFT_DELAYS)
+
+
+def _folded(k):
+    """Kicked in the stomach: folded forward round the foot, head down, legs trailing (k 0..1)."""
+    return G(Root=J(pitch=-14 * k), Torso=J(pitch=-22 * k), Chest=J(pitch=-20 * k), Head=J(pitch=-12 * k),
+             Shoulder_R=J(), Arm_R=J(pitch=30 * k, yaw=10), Hand_R=J(flex=30),
+             Shoulder_L=J(), Arm_L=J(pitch=30 * k, yaw=-10), Hand_L=J(flex=30),
+             Thigh_R=J(pitch=40 * k + 6, roll=-4), Leg_R=J(flex=20 + 30 * k), Thigh_L=J(pitch=50 * k + 4, roll=4), Leg_L=J(flex=24 + 30 * k))
+
+
+def tendril_kicked():
+    """The target round the kick, in slow motion (24 ticks): folding forward over the foot."""
+    keys = [(0.0, _folded(0.15), None), (s(6), _folded(0.8), "snap"), (s(24), _folded(1.0), None)]
+    return Clip("tendril_kicked", s(24), keys, delays=SOFT_DELAYS, grounded=False)
+
+
+TENDRIL = [tendril_cast, tendril_hold, tendril_slam, tendril_retract, tendril_stunned, tendril_yank, tendril_kick, tendril_kicked]

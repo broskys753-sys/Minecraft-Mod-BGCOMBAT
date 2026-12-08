@@ -514,6 +514,38 @@ public final class AutoTest {
             mc.player.connection.sendCommand("gamemode creative");
         });
         t += 16 + 64;
+        // the tendrils' final: a weak husk is pulled in, kicked in slow motion (camera on the right), arms ripped off
+        at(t, () -> {
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
+                    "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,Rotation:[180f,0f],Health:6f}", arena.x, arena.y, arena.z + 6.0));
+            mc.player.connection.sendCommand("gamemode survival");
+            mc.player.connection.sendCommand("clear @s");
+            mc.player.connection.sendCommand("kill @e[type=minecraft:item]");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", arena.x, arena.y, arena.z));
+            serverRun(mc, srv -> dev.bgblades.combat.TendrilSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
+            ClientTendrils.resetCooldown();
+        });
+        at(t + 12, () -> camAt(mc, arena.add(-7.0, 2.5, 3.0), arena.add(0, 1.2, 3.0)));
+        at(t + 16, () -> {
+            logHusk(mc, "tfinal press");
+            KeyMapping.click(KeybindManager.ABILITY_2.getKey());
+        });
+        for (int k : new int[]{10, 14, 17, 22, 28, 33, 36, 40, 46, 52, 58, 62, 68, 80}) {
+            final int kk = k;
+            at(t + 16 + k, () -> {
+                logLocal(mc, "tfinal t" + kk + " cinema=" + ClientTendrils.inCinematic() + " gui=" + !mc.options.hideGui
+                        + " cam=" + mc.getCameraEntity().getClass().getSimpleName());
+                logHusk(mc, "tfinal t" + kk);
+                shot(mc, "tfinal_t" + kk);
+            });
+        }
+        at(t + 16 + 90, () -> {
+            camReset(mc);
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            mc.player.connection.sendCommand("gamemode creative");
+        });
+        t += 16 + 94;
         // back to normal (V): the blades and horns sink back in, seen from the front
         at(t, () -> {
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 10", arena.x, arena.y, arena.z));

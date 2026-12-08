@@ -58,6 +58,9 @@ public final class SeveredLimbs {
         final int u, v, w, kind;       // skin UV of the limb box, its width in pixels, which part
         int age, restTicks;
         boolean landed;
+        /** Slow motion: for its first slowTicks ticks it moves at 'slow' of its speed. */
+        int slowTicks;
+        float slow = 1f;
 
         Piece(Vec3 pos, Vec3 vel, Vector3f spin, ResourceLocation skin, int u, int v, int w, int kind) {
             this.pos = pos; this.prevPos = pos; this.vel = vel; this.spin = spin; this.skin = skin;
@@ -72,6 +75,22 @@ public final class SeveredLimbs {
     /** The limb just cut flies off (from = what was left of it before, to = what is left now). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void spawn(ClientLevel level, LivingEntity e, int limb, byte from, byte to, Vec3 dir) {
+        make(level, e, limb, from, to, dir, null);
+    }
+
+    /**
+     * A whole limb torn off and flung with the given velocity, in slow motion (speed 'slow') for its first
+     * slowTicks ticks. Returns where it is (by partial tick), for whatever pulls it (the tendrils), or null.
+     */
+    public static java.util.function.Function<Float, Vec3> fling(ClientLevel level, LivingEntity e, int limb, Vec3 vel, int slowTicks, float slow) {
+        Piece p = make(level, e, limb, LimbSystem.INTACT, LimbSystem.GONE, Vec3.ZERO, vel);
+        if (p == null) return null;
+        p.slowTicks = slowTicks;
+        p.slow = slow;
+        return partial -> p.prevPos.lerp(p.pos, partial);
+    }
+
+    private static Piece make(ClientLevel level, LivingEntity e, int limb, byte from, byte to, Vec3 dir, Vec3 forcedVel) {
         int kind = from == LimbSystem.INTACT ? (to == LimbSystem.GONE ? WHOLE : LOWER) : UPPER;
         boolean arm = limb < 2, right = limb % 2 == 0;
         ResourceLocation skin;
@@ -79,7 +98,7 @@ public final class SeveredLimbs {
             EntityRenderer r = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(e);
             skin = r.getTextureLocation(e);
         } catch (Throwable t) {
-            return;
+            return null;
         }
         boolean player = e instanceof Player;
         int w = 4;
@@ -103,13 +122,15 @@ public final class SeveredLimbs {
         RandomSource r = level.random;
         float yaw = e.getYRot() * Mth.DEG_TO_RAD;
         Vec3 sideDir = new Vec3(-Mth.cos(yaw), 0, -Mth.sin(yaw)).scale(right ? 1 : -1);
-        Vec3 vel = dir.scale(0.18 + r.nextDouble() * 0.1).add(sideDir.scale(0.12)).add(0, 0.22 + r.nextDouble() * 0.12, 0);
+        Vec3 vel = forcedVel != null ? forcedVel
+                : dir.scale(0.18 + r.nextDouble() * 0.1).add(sideDir.scale(0.12)).add(0, 0.22 + r.nextDouble() * 0.12, 0);
         Vector3f spin = new Vector3f((float) (r.nextGaussian() * 0.35), (float) (r.nextGaussian() * 0.2), (float) (r.nextGaussian() * 0.35));
         Piece p = new Piece(at, vel, spin, skin, u, v, w, kind);
         p.rot.rotateY(-yaw);
         p.prevRot.set(p.rot);
         if (PIECES.size() >= MAX) PIECES.remove(0);
         PIECES.add(p);
+        return p;
     }
 
     private static boolean solid(ClientLevel level, Vec3 at) {
@@ -146,8 +167,9 @@ public final class SeveredLimbs {
                 if (p.restTicks < 60 && p.restTicks % 6 == 0) BladeFx.bleed(level, p.pos, 1);
                 continue;
             }
-            Vec3 v = p.vel.add(0, -0.045, 0);
-            Vec3 next = p.pos.add(v);
+            float dt = p.age <= p.slowTicks ? p.slow : 1f;
+            Vec3 v = p.vel.add(0, -0.045 * dt, 0);
+            Vec3 next = p.pos.add(v.scale(dt));
             // walls
             if (solid(level, new Vec3(next.x, p.pos.y, p.pos.z))) {
                 v = new Vec3(-v.x * 0.3, v.y, v.z);
@@ -183,7 +205,7 @@ public final class SeveredLimbs {
             }
             p.pos = next;
             p.vel = v;
-            if (p.restTicks == 0) p.rot.rotateXYZ(p.spin.x, p.spin.y, p.spin.z);
+            if (p.restTicks == 0) p.rot.rotateXYZ(p.spin.x * dt, p.spin.y * dt, p.spin.z * dt);
         }
     }
 

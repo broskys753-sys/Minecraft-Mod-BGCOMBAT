@@ -181,6 +181,21 @@ public final class CombatConfig {
     public boolean tendrilBreakBlocks = true;
     public float tendrilBreakMaxHardness = 10f;
     public int tendrilBreakBudget = 60;
+    /**
+     * The tendrils' final: when the move would kill (tendrilDamage + tendrilSlamDamage >= its health), after the
+     * pierce (tendrilFinalStun ticks) the arms are jerked back pulling the body in (tendrilYankTicks), then a
+     * kick in slow motion seen from a camera on the right (tendrilKickTicks long, the foot lands at
+     * tendrilKickContact): the filaments rip its arms off, one each way, and it is sent flying, dead when it lands.
+     * tendrilFinalSlow is how slow the slow motion is (0.25 = four times slower).
+     */
+    public boolean tendrilFinalEnabled = true;
+    public int tendrilFinalStun = 4;
+    public int tendrilYankTicks = 7;
+    public int tendrilKickTicks = 40;
+    public int tendrilKickContact = 16;
+    public float tendrilFinalSlow = 0.25f;
+    public double tendrilKickHorizontal = 1.3;
+    public double tendrilKickVertical = 0.35;
     public int dashInvulnerableTicks = 0;
     public int dashAttackCancelTick = 3;
 

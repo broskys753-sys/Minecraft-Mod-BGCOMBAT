@@ -40,7 +40,10 @@ public final class TendrilSystem {
     /** Phases sent to the clients. */
     public static final int CAST = 0, MISS = 1, PIERCE = 2, SLAM = 3, IMPACT = 4, END = 5,
     /** Smashed through a wall on the way (position, number of blocks): effects only. */
-    SMASH = 6;
+    SMASH = 6,
+    /** The final: jerked in (YANK), the slow-motion kick (KICK), the arms ripped off (TEAR), back to normal speed,
+     *  flying (RELEASE). */
+    YANK = 7, KICK = 8, TEAR = 9, RELEASE = 10;
 
     private static final class Tendril {
         final LivingEntity attacker;
@@ -56,6 +59,9 @@ public final class TendrilSystem {
         boolean pushed;
         int heldTicks;
         int broken;
+        /** The move would kill: the final instead of the slam. */
+        boolean lethal;
+        double yankFrom;
 
         Tendril(LivingEntity attacker) {
             this.attacker = attacker;
@@ -144,6 +150,17 @@ public final class TendrilSystem {
                     finish(td, true);
                     return;
                 }
+                if (td.lethal) {
+                    place(t, a.position().add(td.flat.scale(td.radius)).add(0, td.height, 0), a);
+                    if (td.ticks >= cfg.tendrilFinalStun) {
+                        td.phase = YANK;
+                        td.ticks = 0;
+                        td.yankFrom = td.radius;
+                        NetworkManager.sendAction(a, CombatAction.TENDRIL_YANK, -1);
+                        NetworkManager.sendTendril(a, t, YANK, cooldownLeft(a), td.flat, (float) td.radius);
+                    }
+                    return;
+                }
                 if (!td.pushed) {
                     // pushed out along the filaments until it is at the full range (or a wall stops it)
                     double next = Math.min(td.goal, td.radius + cfg.tendrilPushSpeed);
@@ -186,6 +203,47 @@ public final class TendrilSystem {
                 }
                 place(t, at, a);
                 if (u >= 1f) impact(td, t, cfg);
+            }
+            case YANK -> {
+                LivingEntity t = td.target;
+                if (t == null || !t.isAlive() || t.isRemoved()) {
+                    finish(td, true);
+                    return;
+                }
+                // pulled in hard: slow off, fast at the end, a little off the ground
+                float u = Math.min(1f, td.ticks / (float) Math.max(1, cfg.tendrilYankTicks));
+                double r = td.yankFrom + (KICK_REACH - td.yankFrom) * u * u;
+                Vec3 at = a.position().add(td.flat.scale(r)).add(0, td.height * (1 - u) + 0.25 * Math.sin(Math.PI * u), 0);
+                if (fits(t, at)) place(t, at, a);
+                td.radius = r;
+                if (u >= 1f) {
+                    td.phase = KICK;
+                    td.ticks = 0;
+                    NetworkManager.sendAction(a, CombatAction.TENDRIL_KICK, -1);
+                    NetworkManager.sendTendril(a, t, KICK, cooldownLeft(a), td.flat, (float) td.radius);
+                }
+            }
+            case KICK, TEAR -> {
+                LivingEntity t = td.target;
+                if (t == null || t.isRemoved()) {
+                    finish(td, false);
+                    return;
+                }
+                // slow motion: the body barely moves - before the foot lands it hangs there, after it drifts away
+                int after = td.ticks - cfg.tendrilKickContact;
+                double r = KICK_REACH + (after > 0 ? 0.07 * after : 0);
+                double up = after > 0 ? 0.022 * after : 0;
+                Vec3 at = a.position().add(td.flat.scale(r)).add(0, up, 0);
+                if (fits(t, at)) place(t, at, a);
+                if (td.ticks == cfg.tendrilKickContact) rip(td, t);
+                if (td.ticks >= cfg.tendrilKickTicks) release(td, t, cfg);
+            }
+            case RELEASE -> {
+                LivingEntity t = td.target;
+                // dead once it is down (or after a while)
+                if (t != null && t.isAlive() && ((td.ticks > 3 && t.onGround()) || td.ticks > 40)) kill(td, t);
+                boolean done = t == null || !t.isAlive();
+                if (done && td.ticks >= cfg.tendrilRetractTicks + cfg.tendrilRecovery) finish(td, false);
             }
             case IMPACT -> {
                 if (td.ticks >= cfg.tendrilRetractTicks + cfg.tendrilRecovery) finish(td, false);
@@ -276,8 +334,11 @@ public final class TendrilSystem {
         td.goal = Math.max(d, cfg.tendrilRange);
         td.height = t.getY() - a.getY();
         td.pushed = td.radius >= td.goal - 1e-3;
+        // would the whole move (pierce + slam) kill it? Then the final instead of the slam
+        td.lethal = cfg.tendrilFinalEnabled && t.getHealth() <= cfg.tendrilDamage + cfg.tendrilSlamDamage;
         t.invulnerableTime = 0;
-        t.hurt(ModDamageTypes.punch(a), cfg.tendrilDamage);
+        float first = td.lethal ? Math.min(cfg.tendrilDamage, Math.max(0f, t.getHealth() - 1f)) : cfg.tendrilDamage;
+        if (first > 0) t.hurt(ModDamageTypes.punch(a), first);
         if (!t.isAlive()) {
             finish(td, true);
             return;
@@ -323,6 +384,53 @@ public final class TendrilSystem {
         td.broken += hit.size();
         NetworkManager.sendTendril(td.attacker, t, SMASH, cooldownLeft(td.attacker), at, hit.size());
         return fits(t, at);
+    }
+
+    /** How far in front the body is pulled to, for the kick. */
+    private static final double KICK_REACH = 1.45;
+
+    /** The foot lands: the filaments rip both arms off (one flies each way), the body folds round the kick. */
+    private static void rip(Tendril td, LivingEntity t) {
+        LivingEntity a = td.attacker;
+        td.phase = TEAR;
+        // the clients take the arms (they fly them along the filaments) before the cut reaches them
+        NetworkManager.sendTendril(a, t, TEAR, cooldownLeft(a), td.flat, (float) td.radius);
+        LimbSystem.forceCut(t, LimbSystem.ARM_R, LimbSystem.GONE);
+        LimbSystem.forceCut(t, LimbSystem.ARM_L, LimbSystem.GONE);
+        CombatSystem.playReaction(t, CombatAction.TENDRIL_KICKED);
+    }
+
+    /** Back to normal speed: it flies off the foot, knocked down; it dies when it lands. */
+    private static void release(Tendril td, LivingEntity t, CombatConfig cfg) {
+        LivingEntity a = td.attacker;
+        td.phase = RELEASE;
+        td.ticks = 0;
+        HELD.remove(t);
+        t.setNoGravity(false);
+        NetworkManager.sendTendril(a, t, RELEASE, cooldownLeft(a), td.flat, (float) td.radius);
+        NetworkManager.sendAction(a, CombatAction.TENDRIL_RETRACT, -1);
+        if (!t.isAlive()) return;
+        CombatState ts = CombatStates.get(t);
+        ts.setType(CombatStateType.KNOCKDOWN, 60);
+        ts.knockdownX = Double.NaN;
+        ts.knockdownZ = Double.NaN;
+        ts.knockdownOnLand = false;
+        ts.hoverTicks = 0;
+        ts.fallOnLanding = true;
+        ts.fallTicks = 60;
+        ts.selfDirty = true;
+        Vec3 vel = td.flat.scale(cfg.tendrilKickHorizontal).add(0, cfg.tendrilKickVertical, 0);
+        CombatSystem.setVelocity(t, vel);
+        if (t instanceof ServerPlayer sp) sp.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(sp));
+        CombatSystem.playReaction(t, CombatAction.BLAST_FLYING);
+        NetworkManager.sendHit(a, t, HitKind.FINISHER, t.position().add(0, t.getBbHeight() * 0.55, 0), CombatAction.BLAST_FLYING,
+                CombatAction.TENDRIL_KICK, 0);
+    }
+
+    private static void kill(Tendril td, LivingEntity t) {
+        t.invulnerableTime = 0;
+        t.hurt(ModDamageTypes.punch(td.attacker), 10000f);
+        if (t.isAlive()) t.hurt(t.damageSources().genericKill(), Float.MAX_VALUE);
     }
 
     private static boolean fits(LivingEntity t, Vec3 at) {

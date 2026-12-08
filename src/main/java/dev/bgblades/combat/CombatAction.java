@@ -85,7 +85,11 @@ public enum CombatAction {
     TENDRIL_HOLD("tendril_hold"),
     TENDRIL_SLAM("tendril_slam"),
     TENDRIL_RETRACT("tendril_retract"),
-    TENDRIL_STUNNED("tendril_stunned");
+    TENDRIL_STUNNED("tendril_stunned"),
+    /** The final: the arms jerked back pulling the body in; the slow-motion kick; the body folding round the foot. */
+    TENDRIL_YANK("tendril_yank"),
+    TENDRIL_KICK("tendril_kick"),
+    TENDRIL_KICKED("tendril_kicked");
 
     private static final CombatAction[] VALUES = values();
 

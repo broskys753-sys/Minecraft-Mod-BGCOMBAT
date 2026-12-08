@@ -82,6 +82,8 @@ public final class BGAnimations {
             case IMPALED -> 0.06f;
             case TENDRIL_CAST, TENDRIL_SLAM -> 0.04f;
             case TENDRIL_HOLD, TENDRIL_RETRACT, TENDRIL_STUNNED -> 0.06f;
+            case TENDRIL_YANK -> 0.03f;
+            case TENDRIL_KICK, TENDRIL_KICKED -> 0.05f;
         };
     }
 

@@ -65,12 +65,35 @@ public final class ClientTendrils {
         float radius;
         /** Torn out of the body: where the tips were. */
         final Vec3[] tipAt = new Vec3[2];
+        /** The final: the two torn-off arms flying (side 0 = the one the right filament carries). */
+        final java.util.function.Function<Float, Vec3>[] arms = newArms();
         /** Where the body hit the ground (from the server: the client's copy of it may still be in the air). */
         Vec3 impactAt;
         float seed;
     }
 
+    @SuppressWarnings("unchecked")
+    private static java.util.function.Function<Float, Vec3>[] newArms() {
+        return new java.util.function.Function[2];
+    }
+
     private static final Map<Integer, State> STATES = new HashMap<>();
+    /** Limbs the tendrils tore off and fly themselves: entity id * 4 + limb -> client tick. */
+    private static final Map<Integer, Long> TAKEN = new HashMap<>();
+
+    // the slow-motion shot of the final's kick (the local attacker only)
+    private static net.minecraft.world.entity.decoration.ArmorStand cinemaCam;
+    private static Entity cinemaPrev;
+    private static net.minecraft.client.CameraType cinemaPrevType;
+    private static boolean cinemaPrevHideGui;
+    private static Vec3 cinemaBase, cinemaFlat;
+    private static long cinemaStart;
+
+    /** The limb flies with the tendrils already: no second one from the cut. */
+    public static boolean tookLimb(Entity e, int limb) {
+        Long at = TAKEN.remove(e.getId() * 4 + limb);
+        return at != null && ticks - at < 40;
+    }
     /** entity id -> {right hand, left hand} this frame (from the blade layer), and the frame they were seen in. */
     private static final Map<Integer, Vec3[]> HANDS = new HashMap<>();
     private static final Map<Integer, Long> HANDS_FRAME = new HashMap<>();
@@ -91,7 +114,8 @@ public final class ClientTendrils {
     public static boolean isHeld(Entity e) {
         if (e == null) return false;
         for (State s : STATES.values())
-            if (s.targetId == e.getId() && (s.phase == TendrilSystem.PIERCE || s.phase == TendrilSystem.SLAM)) return true;
+            if (s.targetId == e.getId() && (s.phase == TendrilSystem.PIERCE || s.phase == TendrilSystem.SLAM || s.phase == TendrilSystem.YANK
+                    || s.phase == TendrilSystem.KICK || s.phase == TendrilSystem.TEAR)) return true;
         return false;
     }
 
@@ -137,7 +161,10 @@ public final class ClientTendrils {
         }
         if (m.phase() == TendrilSystem.END) {
             STATES.remove(m.attackerId());
-            if (attacker == mc.player) viewLocked = false;
+            if (attacker == mc.player) {
+                viewLocked = false;
+                cinemaStop(mc);
+            }
             return;
         }
         if (m.phase() == TendrilSystem.SMASH) {
@@ -160,9 +187,15 @@ public final class ClientTendrils {
                 s.targetId = -1;
             }
             case TendrilSystem.MISS -> s.length = m.length();
-            case TendrilSystem.PIERCE, TendrilSystem.SLAM -> {
+            case TendrilSystem.PIERCE, TendrilSystem.SLAM, TendrilSystem.YANK, TendrilSystem.KICK, TendrilSystem.TEAR -> {
                 if (d.lengthSqr() > 1e-6) s.flat = d.normalize();
                 s.radius = m.length();
+            }
+            case TendrilSystem.RELEASE -> {
+                for (int side = 0; side < 2; side++) {
+                    s.tipAt[side] = s.arms[side] != null ? s.arms[side].apply(1f)
+                            : (attacker instanceof LivingEntity a0 ? attached(a0, target, side == 0, 1f) : null);
+                }
             }
             case TendrilSystem.IMPACT -> s.impactAt = d;
             default -> {
@@ -185,6 +218,22 @@ public final class ClientTendrils {
             }
             case TendrilSystem.IMPACT -> {
                 if (target instanceof LivingEntity t) slammed(mc, level, a, t, s);
+            }
+            case TendrilSystem.YANK -> {
+                sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.4f);
+                sound(level, a.position(), SoundEvents.SLIME_SQUISH, 0.9f, 0.6f);
+                if (target instanceof LivingEntity t) BladeFx.spray(level, t.position().add(0, t.getBbHeight() * 0.6, 0), s.flat.scale(-1).add(0, 0.2, 0).normalize(), 14, 0.25);
+            }
+            case TendrilSystem.KICK -> {
+                if (a == mc.player) cinemaStart(mc, a, s.flat);
+                sound(level, a.position(), SoundEvents.PLAYER_ATTACK_STRONG, 0.8f, 0.5f);
+            }
+            case TendrilSystem.TEAR -> {
+                if (target instanceof LivingEntity t) tornArms(mc, level, a, t, s);
+            }
+            case TendrilSystem.RELEASE -> {
+                if (a == mc.player) cinemaStop(mc);
+                sound(level, a.position(), SoundEvents.SLIME_SQUISH_SMALL, 0.9f, 0.6f);
             }
             default -> {
             }
@@ -228,6 +277,93 @@ public final class ClientTendrils {
         else EffectsManager.shake(at, 2.4f, 16);
         if (t == mc.player) BloodScreen.splash(0.9f);
         else if (a == mc.player) BloodScreen.splash(0.3f);
+    }
+
+    /**
+     * The kick lands (slow motion): the filaments tear both arms off - the right filament carries the arm on the
+     * attacker's right away to the right, the left one the other to the left - blood out of both shoulders.
+     */
+    private static void tornArms(Minecraft mc, ClientLevel level, LivingEntity a, LivingEntity t, State s) {
+        CombatConfig cfg = CombatConfig.get();
+        Vec3 right = new Vec3(-s.flat.z, 0, s.flat.x);
+        int slowTicks = Math.max(1, cfg.tendrilKickTicks - cfg.tendrilKickContact);
+        for (int side = 0; side < 2; side++) {
+            // the target faces the attacker: its left arm is on the attacker's right
+            int limb = side == 0 ? LimbSystem.ARM_L : LimbSystem.ARM_R;
+            Vec3 way = side == 0 ? right : right.scale(-1);
+            Vec3 vel = way.scale(0.36).add(s.flat.scale(0.1)).add(0, 0.24, 0);
+            if (ClientLimbs.shownCut(t, limb, 1f) == LimbSystem.INTACT) {
+                TAKEN.put(t.getId() * 4 + limb, ticks);
+                s.arms[side] = dev.bgblades.client.fx.SeveredLimbs.fling(level, t, limb, vel, slowTicks, cfg.tendrilFinalSlow);
+            }
+            Vec3 shoulder = t.position().add(0, t.getBbHeight() * 0.72, 0).add(way.scale(0.3));
+            BladeFx.spray(level, shoulder, way.add(0, 0.3, 0).normalize(), 18, 0.12);
+            BladeFx.bleed(level, shoulder, 6);
+            for (int i = 0; i < 6; i++) BladeFx.add(level, ModParticles.BLOOD_MIST.get(), shoulder.add(BladeFx.sphere(level.random, 0.2)), way.scale(0.02));
+            BloodStains.splatter(level, shoulder, way, 6, 3.0);
+        }
+        Vec3 chest = t.position().add(0, t.getBbHeight() * 0.55, 0);
+        sound(level, chest, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.0f, 0.45f);
+        sound(level, chest, SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, 0.8f, 0.45f);
+        sound(level, chest, SoundEvents.SLIME_SQUISH, 1.0f, 0.35f);
+        sound(level, chest, SoundEvents.GENERIC_EXPLODE, 0.4f, 0.5f);
+        if (t instanceof Player) AnimationSystem.playAction(t, CombatAction.TENDRIL_KICKED);
+        if (a == mc.player) EffectsManager.shakeHard(1.2f, 12);
+        if (t == mc.player) BloodScreen.splash(1.0f);
+    }
+
+    /** The slow-motion shot: the camera on the attacker's right, a little up, the whole scene in view. */
+    private static void cinemaStart(Minecraft mc, LivingEntity a, Vec3 flat) {
+        if (cinemaCam != null || mc.level == null) return;
+        cinemaPrev = mc.getCameraEntity();
+        cinemaPrevType = mc.options.getCameraType();
+        cinemaPrevHideGui = mc.options.hideGui;
+        cinemaBase = a.position();
+        cinemaFlat = flat;
+        cinemaStart = ticks;
+        cinemaCam = new net.minecraft.world.entity.decoration.ArmorStand(mc.level, a.getX(), a.getY(), a.getZ());
+        cinemaCam.setInvisible(true);
+        cinemaPlace(0f);
+        mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+        mc.options.hideGui = true;
+        mc.setCameraEntity(cinemaCam);
+    }
+
+    private static void cinemaPlace(float partial) {
+        if (cinemaCam == null) return;
+        CombatConfig cfg = CombatConfig.get();
+        float k = Mth.clamp((ticks - cinemaStart + partial) / (float) Math.max(1, cfg.tendrilKickTicks), 0f, 1f);
+        Vec3 right = new Vec3(-cinemaFlat.z, 0, cinemaFlat.x);
+        // a slow drift forward and down while it plays
+        Vec3 eye = cinemaBase.add(right.scale(5.2 - 0.6 * k)).add(cinemaFlat.scale(0.9 + 0.9 * k)).add(0, 2.5 - 0.4 * k, 0);
+        Vec3 look = cinemaBase.add(cinemaFlat.scale(1.9 + 0.5 * k)).add(0, 1.0, 0);
+        Vec3 d = look.subtract(eye);
+        float yaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90f;
+        float pitch = (float) -(Mth.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)) * Mth.RAD_TO_DEG);
+        double y = eye.y - cinemaCam.getEyeHeight();
+        cinemaCam.setPos(eye.x, y, eye.z);
+        cinemaCam.xo = cinemaCam.xOld = eye.x;
+        cinemaCam.yo = cinemaCam.yOld = y;
+        cinemaCam.zo = cinemaCam.zOld = eye.z;
+        cinemaCam.setYRot(yaw);
+        cinemaCam.yRotO = yaw;
+        cinemaCam.setYHeadRot(yaw);
+        cinemaCam.yHeadRotO = yaw;
+        cinemaCam.setXRot(pitch);
+        cinemaCam.xRotO = pitch;
+    }
+
+    private static void cinemaStop(Minecraft mc) {
+        if (cinemaCam == null) return;
+        if (mc.getCameraEntity() == cinemaCam) mc.setCameraEntity(cinemaPrev != null && !cinemaPrev.isRemoved() ? cinemaPrev : mc.player);
+        if (cinemaPrevType != null) mc.options.setCameraType(cinemaPrevType);
+        mc.options.hideGui = cinemaPrevHideGui;
+        cinemaCam = null;
+        cinemaPrev = null;
+    }
+
+    public static boolean inCinematic() {
+        return cinemaCam != null;
     }
 
     /** Through a wall on the way: rubble dust, smoke, a crash, a jolt. */
@@ -301,6 +437,12 @@ public final class ClientTendrils {
                 if (a == mc.player && s.phase == TendrilSystem.PIERCE) lookAt((LocalPlayer) a, t);
                 if (t instanceof Player && s.phase == TendrilSystem.PIERCE && age % 20 == 19) AnimationSystem.playAction(t, CombatAction.TENDRIL_STUNNED);
             }
+            if (te instanceof LivingEntity t && s.phase == TendrilSystem.TEAR && age % 3 == 0) {
+                for (int side = 0; side < 2; side++) {
+                    if (s.arms[side] != null) BladeFx.bleed(level, s.arms[side].apply(1f), 1);
+                }
+                BladeFx.bleed(level, t.position().add(0, t.getBbHeight() * 0.7, 0), 1);
+            }
             if (s.phase == TendrilSystem.IMPACT && age == 1) {
                 for (Vec3 p : s.tipAt) if (p != null) BladeFx.spray(level, p, new Vec3(0, 1, 0), 10, 0.25);
                 sound(level, a.position(), SoundEvents.SLIME_SQUISH_SMALL, 0.9f, 0.6f);
@@ -320,6 +462,11 @@ public final class ClientTendrils {
     public static void onRenderTick(TickEvent.RenderTickEvent event) {
         if (event.phase != TickEvent.Phase.START) return;
         frame++;
+        if (cinemaCam != null) {
+            Minecraft mc0 = Minecraft.getInstance();
+            if (mc0.player == null || !isBusy(mc0.player) || ticks - cinemaStart > 100) cinemaStop(mc0);
+            else cinemaPlace(event.renderTickTime);
+        }
         if (!viewLocked) return;
         LocalPlayer p = Minecraft.getInstance().player;
         if (p == null || !isBusy(p)) {
@@ -420,13 +567,21 @@ public final class ClientTendrils {
                         tip = h.add(s.dir.scale(s.length * k * k));
                         slack = 0.55f;
                     }
-                    case TendrilSystem.PIERCE, TendrilSystem.SLAM -> {
+                    case TendrilSystem.PIERCE, TendrilSystem.SLAM, TendrilSystem.YANK, TendrilSystem.KICK -> {
                         tip = attached(a, t, right, partial);
                         if (tip == null) continue;
                         stuck = true;
-                        slack = s.phase == TendrilSystem.PIERCE ? Math.max(0.16f, 0.5f - age * 0.06f) : 0.12f;
+                        slack = s.phase == TendrilSystem.PIERCE ? Math.max(0.16f, 0.5f - age * 0.06f)
+                                : s.phase == TendrilSystem.YANK ? 0.06f : s.phase == TendrilSystem.KICK ? 0.1f : 0.12f;
                     }
-                    case TendrilSystem.IMPACT -> {
+                    case TendrilSystem.TEAR -> {
+                        // carrying the torn-off arm away to its side
+                        tip = s.arms[side] != null ? s.arms[side].apply(partial) : attached(a, t, right, partial);
+                        if (tip == null) continue;
+                        stuck = true;
+                        slack = 0.22f;
+                    }
+                    case TendrilSystem.IMPACT, TendrilSystem.RELEASE -> {
                         Vec3 from = s.tipAt[side];
                         if (from == null) continue;
                         float k = Mth.clamp(1f - age / Math.max(1, cfg.tendrilRetractTicks), 0f, 1f);
@@ -438,7 +593,8 @@ public final class ClientTendrils {
                         continue;
                     }
                 }
-                filament(vc, ps, level, h, tip, slack, time, s.seed + side * 3.1f, stuck);
+                boolean slowMo = s.phase == TendrilSystem.KICK || s.phase == TendrilSystem.TEAR;
+                filament(vc, ps, level, h, tip, slack, slowMo ? time * cfg.tendrilFinalSlow : time, s.seed + side * 3.1f, stuck);
             }
         }
         stack.popPose();
@@ -602,6 +758,8 @@ public final class ClientTendrils {
     }
 
     public static void clear() {
+        cinemaStop(Minecraft.getInstance());
+        TAKEN.clear();
         viewLocked = false;
         STATES.clear();
         HANDS.clear();
