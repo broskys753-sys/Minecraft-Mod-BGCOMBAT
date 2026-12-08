@@ -177,8 +177,9 @@ public final class TendrilSystem {
                 Vec3 at = arc(td, u);
                 if (!fits(t, at)) {
                     // something in the way (a wall, a building, a ceiling): smashed through if it can be,
-                    // otherwise the body is slammed into it (near the end that is the ground itself)
-                    if (u > 0.85f || !smash(td, t, at, cfg)) {
+                    // otherwise the body is slammed into it
+                    boolean ground = at.y - a.getY() < 1.0; // down at the landing: that is the ground, not a wall
+                    if (ground || !smash(td, t, at, cfg)) {
                         impact(td, t, cfg);
                         return;
                     }

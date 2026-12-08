@@ -495,7 +495,7 @@ public final class AutoTest {
         });
         at(t + 12, () -> camAt(mc, arena.add(-21.0, 5.0, -1.0), arena.add(0, 3.5, -1.0)));
         at(t + 16, () -> KeyMapping.click(KeybindManager.ABILITY_2.getKey()));
-        for (int k : new int[]{36, 39, 41, 43, 46, 52}) {
+        for (int k : new int[]{36, 39, 40, 41, 42, 43, 46, 52}) {
             final int kk = k;
             at(t + 16 + k, () -> {
                 logHusk(mc, "wall t" + kk);
