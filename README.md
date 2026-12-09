@@ -26,12 +26,15 @@ premi di nuovo V (lame e spada della fronte rientrano). Il combattimento (M1, sc
 ## Abilità 3 — Corsa impalante (C)
 
 Il personaggio si abbassa in posizione (0,4 s) con la spada della fronte puntata in avanti, poi scatta a
-piena velocità nella direzione in cui guarda per 5 secondi, lasciando una scia nera. Quando la spada della
-fronte colpisce qualcuno, il bersaglio resta infilzato sulla lama, davanti al viso, e sanguina e subisce danni
-ogni tanto mentre il personaggio continua a correre fino alla fine dei 5 secondi. Allo scadere scrolla la testa
-e getta via il bersaglio in avanti. Ricarica 12 s.
+piena velocità (18 blocchi al secondo) nella direzione in cui guarda per 5 secondi: corre piegato in avanti a testa
+bassa, le braccia all'indietro con le lame che seguono, e lascia dietro di sé una scia nera continua. Si sterza
+con la visuale e salta da solo i blocchi che trova davanti. Quando la spada della fronte colpisce qualcuno, il
+bersaglio resta infilzato: la lama lo attraversa (la punta esce dalla schiena), sollevato da terra, piegato sulla
+spada con le mani attorno alla lama, scalcia debolmente e ha degli spasmi, sanguina e subisce danni ogni tanto,
+mentre il personaggio continua a correre fino alla fine dei 5 secondi. Allo scadere si ferma con una breve
+frenata, scrolla la testa a sinistra e a destra (il corpo infilzato segue la testa) e lo getta via. Ricarica 12 s.
 Config: `rushCooldownTicks`, `rushStanceTicks`, `rushRunTicks`, `rushSpeed`, `rushReach`, `rushCatchDamage`,
-`rushHoldDamage`, `rushHoldEvery`, `rushThrowDamage`.
+`rushHoldForward`, `rushHoldLift`, `rushHoldDamage`, `rushHoldEvery`, `rushThrowDamage`.
 
 ## M1 con le lame
 
