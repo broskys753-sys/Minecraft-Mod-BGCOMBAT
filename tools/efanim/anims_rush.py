@@ -5,6 +5,7 @@ Conventions (anims_bl): Arm pitch 90 = forward; Head yaw + = to the left.
 """
 from author import Pose, J, Clip
 from anims_bl import STANCE, BODY, ARMS, at, SLASH_DELAYS, s
+from anims_m1 import SOFT_DELAYS
 
 
 def _ready(k=1.0):
@@ -72,4 +73,76 @@ def rush_impaled():
     return Clip("rush_impaled", s(12), keys, loop=True, grounded=False)
 
 
-RUSH = [rush_stance, rush_shake, rush_run, rush_impaled]
+# ============================================================================ the final (the rush would kill)
+# after the throw: the left blade drawn into the forearm (rush_sheathe), the lightning dash to the body (rush_fdash),
+# held up by the throat with the left hand (rush_grab, loop), the right blade's rising cut through it from the crotch
+# to the head (rush_upcut, through it at t5), the left blade out again (rush_rearm).
+GUARD_R = dict(Shoulder_R=J(pitch=-4, yaw=-4), Arm_R=J(pitch=30, yaw=-14, roll=-14), Hand_R=J(flex=84))
+
+
+def _left(pitch, yaw, flex, shoulder=-6, body=None, right=None, roll=8):
+    b = body or BODY(turn=0, lean=6, crouch=0.14, step=0.12)
+    r = right or GUARD_R
+    return at(b, ARMS(Shoulder_L=J(pitch=shoulder, yaw=4), Arm_L=J(pitch=pitch, yaw=yaw, roll=roll), Hand_L=J(flex=flex), **r))
+
+
+def rush_sheathe():
+    """8 ticks: the left forearm raised in front with the fist clenched, the blade sliding into it (t1-6)."""
+    up = _left(78, -28, 124, body=BODY(turn=12, lean=6, crouch=0.15, step=0.06))
+    keys = [(0.0, _ready(1.0), None), (s(2), up, "slow"), (s(5), _left(82, -24, 132, body=BODY(turn=14, lean=8, crouch=0.15, step=0.06)), None),
+            (s(8), up, None)]
+    return Clip("rush_sheathe", s(8), keys, delays=SLASH_DELAYS)
+
+
+def _lunge():
+    """The dash: thrown low and forward, the left hand open and reaching for the throat, the right blade back."""
+    return _left(124, -6, 4, shoulder=-20, body=BODY(turn=-14, lean=26, crouch=0.24, step=0.32),
+                 right=dict(Shoulder_R=J(pitch=4, yaw=-10), Arm_R=J(pitch=-34, yaw=-18, roll=-16), Hand_R=J(flex=40))).merged(
+        Pose(Thigh_R=J(pitch=-30, roll=-6), Leg_R=J(flex=40), Thigh_L=J(pitch=58, roll=6), Leg_L=J(flex=70)))
+
+
+def rush_fdash():
+    """12 ticks: into the lunge in 2 ticks and held while the dash lasts."""
+    keys = [(0.0, _left(80, -24, 120, body=BODY(turn=12, lean=6, crouch=0.15, step=0.06)), None), (s(2), _lunge(), "snap"), (s(12), _lunge(), None)]
+    return Clip("rush_fdash", s(12), keys, delays=SLASH_DELAYS)
+
+
+def _hold(k=0.0, right=None, turn=-8.0, lean=4.0, crouch=0.12, flex=12):
+    """The left hand up in front at the throat (it is held half a block off the ground), gripping; the right arm
+    drawn back by the ribs, blade ready."""
+    return _left(116 + k, 2, flex, shoulder=-18, body=BODY(turn=turn, lean=lean + k * 0.5, crouch=crouch, step=0.16),
+                 right=right or dict(Shoulder_R=J(pitch=6, yaw=-10), Arm_R=J(pitch=4, yaw=-22, roll=-16), Hand_R=J(flex=114)))
+
+
+def rush_grab():
+    """1 s loop: holding it up by the throat, a slow strain."""
+    keys = [(0.0, _hold(0), None), (s(10), _hold(2), None), (s(20), _hold(0), None)]
+    return Clip("rush_grab", s(20), keys, loop=True, delays=SOFT_DELAYS)
+
+
+def rush_upcut():
+    """18 ticks: the right blade swung down and back by the hip, the body sunk low and wound to the right (t3);
+    then the whole body rising and turning into it, the blade sweeping up in front through the held body from the
+    crotch to the head (through it at t5) and on high over the head (t8), the left hand opening as it goes through."""
+    low = dict(Shoulder_R=J(pitch=8, yaw=-12), Arm_R=J(pitch=-34, yaw=-10, roll=-8), Hand_R=J(flex=16))
+    mid = dict(Shoulder_R=J(pitch=-6, yaw=14), Arm_R=J(pitch=96, yaw=16, roll=-6), Hand_R=J(flex=4))
+    high = dict(Shoulder_R=J(pitch=-14, yaw=10), Arm_R=J(pitch=166, yaw=12, roll=-4), Hand_R=J(flex=10))
+    load = _hold(0, right=low, turn=-26, lean=16, crouch=0.26)
+    cut = _hold(0, right=mid, turn=14, lean=4, crouch=0.14, flex=0)
+    over = _left(130, 18, 0, shoulder=-20, body=BODY(turn=22, lean=-12, crouch=0.04, step=0.2), right=high)
+    settle = _left(40, 20, 30, shoulder=-4, body=BODY(turn=16, lean=-6, crouch=0.08, step=0.16), right=high)
+    keys = [(0.0, _hold(0), None), (s(3), load, "slow"), (s(5), cut, "snap"), (s(8), over, "snap"), (s(12), settle, None),
+            (s(18), _left(30, 10, 40, body=BODY(turn=4, lean=4, crouch=0.13, step=0.08)), "slow")]
+    return Clip("rush_upcut", s(18), keys, delays=SLASH_DELAYS)
+
+
+def rush_rearm():
+    """16 ticks: the left forearm raised in front, fist clenched, the blade bursting back out of it (t4-10)."""
+    up = _left(80, -26, 120, body=BODY(turn=10, lean=4, crouch=0.15, step=0.08))
+    keys = [(0.0, _left(30, 10, 40, body=BODY(turn=4, lean=4, crouch=0.13, step=0.08)), None), (s(4), up, "slow"),
+            (s(7), _left(84, -22, 128, body=BODY(turn=12, lean=6, crouch=0.15, step=0.08)), "snap"),
+            (s(11), up, None), (s(16), STANCE(), None)]
+    return Clip("rush_rearm", s(16), keys, delays=SOFT_DELAYS)
+
+
+RUSH = [rush_stance, rush_shake, rush_run, rush_impaled, rush_sheathe, rush_fdash, rush_grab, rush_upcut, rush_rearm]

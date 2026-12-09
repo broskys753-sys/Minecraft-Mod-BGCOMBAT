@@ -53,6 +53,8 @@ public final class TornHalves {
         final Vector3f spin;
         final ResourceLocation skin;
         final boolean top, player;
+        /** Split down the middle instead (the rush's rising cut): 1 = the body's right half, -1 = its left, 0 = no. */
+        final int side;
         final int armW;
         final byte[] cut;
         int age, restTicks;
@@ -61,9 +63,13 @@ public final class TornHalves {
         final float restLift;
 
         Half(Vec3 pos, Vec3 vel, Vector3f spin, ResourceLocation skin, boolean top, boolean player, int armW, byte[] cut) {
+            this(pos, vel, spin, skin, top, player, armW, cut, 0);
+        }
+
+        Half(Vec3 pos, Vec3 vel, Vector3f spin, ResourceLocation skin, boolean top, boolean player, int armW, byte[] cut, int side) {
             this.pos = pos; this.prevPos = pos; this.vel = vel; this.spin = spin; this.skin = skin;
-            this.top = top; this.player = player; this.armW = armW; this.cut = cut;
-            this.restLift = top ? 0.25f : 0.13f;
+            this.top = top; this.player = player; this.armW = armW; this.cut = cut; this.side = side;
+            this.restLift = side != 0 ? 0.16f : top ? 0.25f : 0.13f;
         }
     }
 
@@ -96,6 +102,40 @@ public final class TornHalves {
                 new Vector3f((float) rnd.nextGaussian() * 0.3f, (float) rnd.nextGaussian() * 0.15f, (float) rnd.nextGaussian() * 0.3f),
                 skin, false, player, armW, cut.clone());
         for (Half h : new Half[]{top, legs}) {
+            h.rot.rotateY(-yaw + Mth.PI);
+            h.prevRot.set(h.rot);
+            HALVES.add(h);
+        }
+        while (HALVES.size() > 20) HALVES.remove(0);
+    }
+
+    /**
+     * The body of e cut in two from the crotch to the top of the head: its right half (right arm and leg) flies along
+     * 'rightDir', its left half along 'leftDir', each toppling away from the cut.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void spawnSplit(ClientLevel level, LivingEntity e, Vec3 rightDir, Vec3 leftDir) {
+        ResourceLocation skin;
+        try {
+            EntityRenderer r = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(e);
+            skin = r.getTextureLocation(e);
+        } catch (Throwable t) {
+            return;
+        }
+        boolean player = e instanceof Player;
+        int armW = e instanceof AbstractClientPlayer acp && "slim".equals(acp.getModelName()) ? 3 : 4;
+        byte[] cut = new byte[4];
+        ClientLimbs.View v = ClientLimbs.view(e);
+        if (v != null) System.arraycopy(v.cut, 0, cut, 0, 4);
+        float yaw = e.yBodyRot * Mth.DEG_TO_RAD;
+        Vec3 waist = e.position().add(0, 0.75, 0);
+        var rnd = level.random;
+        for (int side = -1; side <= 1; side += 2) {
+            Vec3 dir = side > 0 ? rightDir : leftDir;
+            // each half topples outwards: a roll about the body's front axis, away from the cut
+            Half h = new Half(waist, dir.scale(0.26).add(0, 0.22, 0),
+                    new Vector3f((float) rnd.nextGaussian() * 0.05f, (float) rnd.nextGaussian() * 0.06f, side * (0.16f + rnd.nextFloat() * 0.06f)),
+                    skin, true, player, armW, cut.clone(), side);
             h.rot.rotateY(-yaw + Mth.PI);
             h.prevRot.set(h.rot);
             HALVES.add(h);
@@ -206,6 +246,10 @@ public final class TornHalves {
      */
     private static void draw(VertexConsumer vc, PoseStack.Pose ps, Half h, int light, boolean flesh) {
         boolean pl = h.player;
+        if (h.side != 0) {
+            drawSplit(vc, ps, h, light, flesh);
+            return;
+        }
         if (h.top) {
             if (!flesh) {
                 box(vc, ps, 0, 6, 0, 8, 12, 4, 16, 16, 0, 12, true, false, light);   // torso
@@ -236,6 +280,62 @@ public final class TornHalves {
                 }
             }
         }
+    }
+
+    /**
+     * One half of a body cut down the middle. Origin = the waist at the cut, +x = the body's right. Head and torso are
+     * the half on this side (x 0..4 px, or -4..0), the arm and the leg of this side whole; the cut is raw flesh.
+     */
+    private static void drawSplit(VertexConsumer vc, PoseStack.Pose ps, Half h, int light, boolean flesh) {
+        boolean pl = h.player, right = h.side > 0;
+        if (!flesh) {
+            // the right half is the +x half of each box: local x 4..8 of the torso / head (from its -x edge)
+            part(vc, ps, -4, 6, 0, 8, 12, 4, 16, 16, right ? 4 : 0, right ? 8 : 4, light);   // torso
+            part(vc, ps, -4, 16, 0, 8, 8, 8, 0, 0, right ? 4 : 0, right ? 8 : 4, light);     // head
+            if (right) arm(vc, ps, h, LimbSystem.ARM_R, 40, 16, light);
+            else arm(vc, ps, h, LimbSystem.ARM_L, pl ? 32 : 40, pl ? 48 : 16, light);
+            int limb = right ? LimbSystem.LEG_R : LimbSystem.LEG_L;
+            byte c = h.cut[limb];
+            if (c != LimbSystem.GONE) {
+                int u = right || !pl ? 0 : 16, v = right || !pl ? 16 : 48;
+                int y1 = c == LimbSystem.HALF ? 6 : 12;
+                box(vc, ps, right ? 2 : -2, -y1 / 2f, 0, 4, y1, 4, u, v, 0, y1, false, c == LimbSystem.INTACT, light);
+            }
+        } else {
+            // the cut face, looking towards the other half
+            int nx = right ? -1 : 1;
+            capX(vc, ps, 0, 0, 12, 4, nx, light);     // torso
+            capX(vc, ps, 0, 12, 20, 8, nx, light);    // head
+            capX(vc, ps, 0, -12, 0, 4, nx, light);    // between the legs
+        }
+    }
+
+    /**
+     * The slice xa..xb (px from its -x edge) of a box w x hh x d px whose -x edge is at x0 and centre at (cy, cz) px,
+     * textured like the whole box (vanilla box UV at u, v): the slice's own share of the front, back, top and bottom,
+     * the side faces only where the slice reaches the box's sides.
+     */
+    private static void part(VertexConsumer vc, PoseStack.Pose ps, float x0px, float cy, float cz, int w, int hh, int d, int u, int v,
+                             int xa, int xb, int light) {
+        float s = 1f / 16f, tw = 64f, th = 64f;
+        float x0 = (x0px + xa) * s, x1 = (x0px + xb) * s, yb = (cy - hh / 2f) * s, yt = (cy + hh / 2f) * s, z0 = (cz - d / 2f) * s, z1 = (cz + d / 2f) * s;
+        float vt = (v + d) / th, vb = (v + d + hh) / th;
+        if (xa == 0) face(vc, ps, x0, yt, z0, x0, yt, z1, x0, yb, z1, x0, yb, z0, u / tw, vt, (u + d) / tw, vb, -1, 0, 0, light);
+        // front (-z): the texture runs from the +x side (left of the image) to the -x side
+        face(vc, ps, x1, yt, z0, x0, yt, z0, x0, yb, z0, x1, yb, z0, (u + d + w - xb) / tw, vt, (u + d + w - xa) / tw, vb, 0, 0, -1, light);
+        if (xb == w) face(vc, ps, x1, yt, z1, x1, yt, z0, x1, yb, z0, x1, yb, z1, (u + d + w) / tw, vt, (u + 2 * d + w) / tw, vb, 1, 0, 0, light);
+        // back (+z): from the -x side to the +x side
+        face(vc, ps, x0, yt, z1, x1, yt, z1, x1, yb, z1, x0, yb, z1, (u + 2 * d + w + xa) / tw, vt, (u + 2 * d + w + xb) / tw, vb, 0, 0, 1, light);
+        face(vc, ps, x0, yt, z0, x1, yt, z0, x1, yt, z1, x0, yt, z1, (u + d + xa) / tw, v / th, (u + d + xb) / tw, (v + d) / th, 0, 1, 0, light);
+        face(vc, ps, x0, yb, z1, x1, yb, z1, x1, yb, z0, x0, yb, z0, (u + d + w + xa) / tw, v / th, (u + d + w + xb) / tw, (v + d) / th, 0, -1, 0, light);
+    }
+
+    /** Raw flesh on a vertical cut at x (px): y0..y1, d deep, facing nx. */
+    private static void capX(VertexConsumer vc, PoseStack.Pose ps, float x, float y0, float y1, int d, int nx, int light) {
+        float s = 1f / 16f;
+        float xx = x * s + nx * 0.002f, ya = y0 * s, yb = y1 * s, z0 = -d / 2f * s, z1 = d / 2f * s;
+        if (nx > 0) face(vc, ps, xx, yb, z0, xx, yb, z1, xx, ya, z1, xx, ya, z0, 0f, 0f, 1f, 1f, nx, 0, 0, light);
+        else face(vc, ps, xx, yb, z1, xx, yb, z0, xx, ya, z0, xx, ya, z1, 0f, 0f, 1f, 1f, nx, 0, 0, light);
     }
 
     private static void arm(VertexConsumer vc, PoseStack.Pose ps, Half h, int limb, int u, int v, int light) {

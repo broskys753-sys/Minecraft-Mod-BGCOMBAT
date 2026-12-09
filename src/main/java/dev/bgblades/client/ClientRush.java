@@ -61,15 +61,42 @@ public final class ClientRush {
     public static boolean isHeld(Entity e) {
         if (e == null) return false;
         for (State s : STATES.values())
-            if (s.targetId == e.getId() && (s.phase == RushSystem.CATCH || s.phase == RushSystem.SHAKE)) return true;
+            if (s.targetId == e.getId() && (s.phase == RushSystem.CATCH || s.phase == RushSystem.SHAKE
+                    || s.phase == RushSystem.F_GRAB || s.phase == RushSystem.F_SLASH)) return true;
         return false;
+    }
+
+    /** The final's still parts (the blade drawn in, the hold, the cut, the blade out): the runner stands still. */
+    public static boolean isLocked(Entity e) {
+        if (e == null) return false;
+        State s = STATES.get(e.getId());
+        return s != null && s.phase >= RushSystem.F_SHEATHE && s.phase != RushSystem.F_DASH;
+    }
+
+    /** How far the left blade is out (0..1): drawn into the forearm for the final, out again at the end. */
+    public static float leftBlade(Entity e, float partial) {
+        State s = STATES.get(e.getId());
+        if (s == null) return 1f;
+        float age = ticks - s.since + partial;
+        return switch (s.phase) {
+            case RushSystem.F_SHEATHE -> 1f - Mth.clamp((age - 1f) / 5f, 0f, 1f);
+            case RushSystem.F_DASH, RushSystem.F_GRAB, RushSystem.F_SLASH, RushSystem.F_CUT -> 0f;
+            case RushSystem.F_REARM -> Mth.clamp((age - 4f) / 6f, 0f, 1f);
+            default -> 1f;
+        };
     }
 
     /** The local player is running (before and after the catch): the rush drives the movement. */
     public static boolean isRunning(Entity e) {
         if (e == null) return false;
         State s = STATES.get(e.getId());
-        return s != null && (s.phase == RushSystem.RUN || s.phase == RushSystem.CATCH);
+        return s != null && (s.phase == RushSystem.RUN || s.phase == RushSystem.CATCH || s.phase == RushSystem.F_DASH);
+    }
+
+    /** Test log: the rush phase this entity is in (-1 = none). */
+    public static int phaseOf(Entity e) {
+        State s = e == null ? null : STATES.get(e.getId());
+        return s == null ? -1 : s.phase;
     }
 
     public static void resetCooldown() {
@@ -150,6 +177,30 @@ public final class ClientRush {
                 // the feet dug in: the run stops in a short skid instead of sliding on
                 if (a == mc.player) a.setDeltaMovement(a.getDeltaMovement().multiply(0.25, 1, 0.25));
             }
+            case RushSystem.F_SHEATHE -> BladeFx.sheatheSound(level, a, false);
+            case RushSystem.F_DASH -> {
+                sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 1.4f);
+                sound(level, a.position(), SoundEvents.ENDER_DRAGON_FLAP, 0.6f, 1.8f);
+            }
+            case RushSystem.F_GRAB -> {
+                if (target instanceof LivingEntity t) {
+                    sound(level, chest(t), SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.0f, 0.6f);
+                    sound(level, chest(t), SoundEvents.PLAYER_HURT, 0.7f, 0.6f);
+                    BladeFx.bleed(level, chest(t), 4);
+                    if (t instanceof Player) AnimationSystem.playAction(t, CombatAction.IMPALED);
+                    if (t == mc.player) EffectsManager.shakeHard(0.4f, 5);
+                }
+                if (a == mc.player && target != null) faceTowards(mc.player, target);
+            }
+            case RushSystem.F_SLASH -> sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.45f);
+            case RushSystem.F_CUT -> {
+                if (target instanceof LivingEntity t) cutInTwo(mc, level, a, t);
+            }
+            case RushSystem.F_REARM -> {
+                sound(level, a.position(), SoundEvents.ARMOR_EQUIP_NETHERITE, 0.9f, 0.7f);
+                sound(level, a.position(), SoundEvents.SLIME_SQUISH_SMALL, 0.8f, 0.6f);
+                BladeFx.bleed(level, a.position().add(0, a.getBbHeight() * 0.6, 0), 3);
+            }
             case RushSystem.THROW -> {
                 sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.55f);
                 sound(level, a.position(), SoundEvents.PLAYER_ATTACK_STRONG, 0.8f, 0.7f);
@@ -187,6 +238,19 @@ public final class ClientRush {
                 if ((ticks - s.since) % 3 == 0) BladeFx.bleed(level, chest(t), 1);
                 if (t != mc.player) place(a, t, s, cfg);
             }
+            // the final: the dash to the body, held by the throat, standing still for the rest
+            if (te instanceof LivingEntity t && (s.phase == RushSystem.F_GRAB || s.phase == RushSystem.F_SLASH)) {
+                if (t != mc.player) placeNeck(a, t, cfg);
+                if ((ticks - s.since) % 5 == 0) BladeFx.bleed(level, chest(t), 1);
+            }
+            if (a == mc.player) {
+                if (s.phase == RushSystem.F_DASH && te instanceof LivingEntity t) dashTo(mc.player, t, cfg);
+                else if (isLocked(a)) {
+                    Vec3 v = a.getDeltaMovement();
+                    a.setDeltaMovement(0, Math.min(v.y, 0), 0);
+                }
+            }
+            if (s.phase == RushSystem.F_DASH) trail(level, a);
         }
     }
 
@@ -258,6 +322,90 @@ public final class ClientRush {
         t.yRotO = yaw;
         t.yBodyRot = t.yBodyRotO = yaw;
         t.yHeadRot = t.yHeadRotO = yaw;
+    }
+
+    /** Held by the throat, drawn on this client from the runner's own positions (no lag behind the hand). */
+    private static void placeNeck(LivingEntity a, LivingEntity t, CombatConfig cfg) {
+        Vec3 now = neckSpot(a.getX(), a.getY(), a.getZ(), a.getYRot(), cfg);
+        Vec3 then = neckSpot(a.xo, a.yo, a.zo, a.yRotO, cfg);
+        t.setPos(now.x, now.y, now.z);
+        t.xo = t.xOld = then.x;
+        t.yo = t.yOld = then.y;
+        t.zo = t.zOld = then.z;
+        t.setDeltaMovement(Vec3.ZERO);
+        float yaw = (float) (Mth.atan2(a.getZ() - now.z, a.getX() - now.x) * Mth.RAD_TO_DEG) - 90f;
+        t.setYRot(yaw);
+        t.yRotO = yaw;
+        t.yBodyRot = t.yBodyRotO = yaw;
+        t.yHeadRot = t.yHeadRotO = yaw;
+    }
+
+    private static Vec3 neckSpot(double x, double y, double z, float yaw, CombatConfig cfg) {
+        Vec3 f = facing(yaw), left = new Vec3(f.z, 0, -f.x);
+        return new Vec3(x, y, z).add(f.scale(cfg.rushFinalHoldForward)).add(left.scale(0.22)).add(0, cfg.rushFinalHoldLift, 0);
+    }
+
+    private static void faceTowards(LocalPlayer p, Entity t) {
+        float yaw = (float) (Mth.atan2(t.getZ() - p.getZ(), t.getX() - p.getX()) * Mth.RAD_TO_DEG) - 90f;
+        p.setYRot(yaw);
+        p.yRotO = yaw;
+        p.setYHeadRot(yaw);
+        p.yBodyRot = yaw;
+    }
+
+    /** The final's dash: straight at the body, turned to it, stopping a hand's reach short. */
+    private static void dashTo(LocalPlayer p, LivingEntity t, CombatConfig cfg) {
+        Vec3 to = new Vec3(t.getX() - p.getX(), 0, t.getZ() - p.getZ());
+        double d = to.length();
+        if (d > 1e-4) faceTowards(p, t);
+        double go = Math.max(0, Math.min(cfg.rushFinalDashSpeed, d - cfg.rushFinalHoldForward));
+        Vec3 v = d > 1e-4 ? to.scale(go / d) : Vec3.ZERO;
+        p.setDeltaMovement(v.x, p.getDeltaMovement().y, v.z);
+        if (p.horizontalCollision && p.onGround()) p.jumpFromGround();
+    }
+
+    /** The rising cut through the held body: it falls apart in two halves, left and right, in a burst of blood. */
+    private static void cutInTwo(Minecraft mc, ClientLevel level, LivingEntity a, LivingEntity t) {
+        float rad = a.getYRot() * Mth.DEG_TO_RAD;
+        Vec3 f = facing(a.getYRot());
+        Vec3 rightA = new Vec3(-Mth.cos(rad), 0, -Mth.sin(rad));
+        // facing the runner: its right half falls to the runner's left; both pushed a little away and up by the cut
+        Vec3 away = f.scale(0.35);
+        dev.bgblades.client.fx.TornHalves.spawnSplit(level, t, rightA.scale(-1).add(away), rightA.add(away));
+        ClientImpale.markTorn(t.getId());
+        net.minecraft.util.RandomSource rnd = level.random;
+        for (int i = 0; i <= 6; i++) {
+            Vec3 p = t.position().add(0, t.getBbHeight() * (0.1 + 0.9 * i / 6.0), 0);
+            BladeFx.spray(level, p, rightA.add(0, 0.3, 0).normalize(), 6, 0.3);
+            BladeFx.spray(level, p, rightA.scale(-1).add(0, 0.3, 0).normalize(), 6, 0.3);
+            BladeFx.bleed(level, p, 3);
+        }
+        Vec3 mid = t.position().add(0, t.getBbHeight() * 0.55, 0);
+        BladeFx.spray(level, mid, f.scale(-0.4).add(0, 1, 0).normalize(), 30, 0.45); // up along the swing
+        for (int i = 0; i < 12; i++) BladeFx.add(level, dev.bgblades.registry.ModParticles.BLOOD_MIST.get(), mid.add(BladeFx.sphere(rnd, 0.4)), BladeFx.sphere(rnd, 0.08));
+        BloodStains.splatter(level, mid, rightA, 8, 4.5);
+        BloodStains.splatter(level, mid, rightA.scale(-1), 8, 4.5);
+        BloodStains.pool(level, t.position().add(0, 0.05, 0), 1.6);
+        sound(level, mid, SoundEvents.SLIME_SQUISH, 1.2f, 0.4f);
+        sound(level, mid, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.5f);
+        sound(level, mid, SoundEvents.PLAYER_ATTACK_CRIT, 1.0f, 0.6f);
+        sound(level, mid, SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, 0.6f, 1.4f);
+        EffectsManager.shake(mid, 1.0f, 10);
+        if (t == mc.player) BloodScreen.splash(1.0f);
+        else if (a == mc.player) BloodScreen.splash(0.6f);
+    }
+
+    /** The final's still parts: the local runner's movement keys do nothing. */
+    @net.minecraftforge.eventbus.api.SubscribeEvent
+    public static void onInput(net.minecraftforge.client.event.MovementInputUpdateEvent event) {
+        if (!isLocked(event.getEntity()) && !(event.getEntity() != null && STATES.containsKey(event.getEntity().getId())
+                && STATES.get(event.getEntity().getId()).phase == RushSystem.F_DASH)) return;
+        net.minecraft.client.player.Input in = event.getInput();
+        in.forwardImpulse = 0;
+        in.leftImpulse = 0;
+        in.up = in.down = in.left = in.right = false;
+        in.jumping = false;
+        in.shiftKeyDown = false;
     }
 
     /** The local runner: full speed along the look until the rush ends; the blade reports what it runs into. */

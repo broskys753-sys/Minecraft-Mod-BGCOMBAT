@@ -96,6 +96,12 @@ public enum CombatAction {
     /** The goring sprint (loop, before and after the catch) and the body carried on the forehead blade (loop). */
     RUSH_RUN("rush_run"),
     RUSH_IMPALED("rush_impaled"),
+    /** The rush's final: the left blade drawn in, the dash, held by the throat (loop), the rising cut, the blade out. */
+    RUSH_SHEATHE("rush_sheathe"),
+    RUSH_FDASH("rush_fdash"),
+    RUSH_GRAB("rush_grab"),
+    RUSH_UPCUT("rush_upcut"),
+    RUSH_REARM("rush_rearm"),
     // ---------------------------------------------------------------- Malakor (two poison kama)
     /** The kama pulled off the back (0.9 s), spun while the poison covers them (1.5 s), into the hunched stance. */
     MK_TRANSFORM("mk_transform"),

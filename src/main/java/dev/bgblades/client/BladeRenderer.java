@@ -176,7 +176,8 @@ public final class BladeRenderer {
                         != dev.bgblades.combat.LimbSystem.INTACT) continue;
                 Vec3[] b = bladeFrame(armature, poses, right, fwd0);
                 if (b == null) continue;
-                float ext = blades;
+                // the left blade drawn back into the forearm for the rush's final
+                float ext = right ? blades : blades * ClientRush.leftBlade(e, partial);
                 if (ext <= 0.01f) continue;
                 blade(vb, ps, b, ext, light);
                 // the cutting part of the blade, for the trail of the swing (world space)

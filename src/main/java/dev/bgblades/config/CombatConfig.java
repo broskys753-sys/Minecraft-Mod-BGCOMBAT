@@ -213,6 +213,24 @@ public final class CombatConfig {
     public float rushThrowDamage = 2.0f;
     public double rushThrowForward = 1.0;
     public double rushThrowUp = 0.4;
+    /**
+     * The final, when the rush would kill: thrown rushFinalThrowForward, the left blade drawn in (rushFinalSheatheTicks),
+     * the dash to the body at rushFinalDashSpeed blocks a tick (grabbed within rushFinalGrabReach, or after
+     * rushFinalDashMax ticks), held up by the throat rushFinalHoldForward ahead and rushFinalHoldLift up for
+     * rushFinalHoldTicks, the rising cut (through it at rushFinalCutTick of rushFinalSlashTicks), the blade out again.
+     */
+    public boolean rushFinalEnabled = true;
+    public double rushFinalThrowForward = 0.75;
+    public int rushFinalSheatheTicks = 8;
+    public double rushFinalDashSpeed = 1.6;
+    public double rushFinalGrabReach = 1.7;
+    public int rushFinalDashMax = 12;
+    public double rushFinalHoldForward = 0.95;
+    public double rushFinalHoldLift = 0.5;
+    public int rushFinalHoldTicks = 14;
+    public int rushFinalCutTick = 5;
+    public int rushFinalSlashTicks = 18;
+    public int rushFinalRearmTicks = 16;
 
     // ------------------------------------------------------------------ Malakor (poison kama)
     /** The transformation: 0.9 s pulling the kama off the back + 1.5 s spinning them while the poison runs over. */

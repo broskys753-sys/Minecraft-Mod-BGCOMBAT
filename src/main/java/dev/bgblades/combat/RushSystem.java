@@ -32,14 +32,24 @@ import java.util.WeakHashMap;
 public final class RushSystem {
     /** Phases sent to the clients. */
     public static final int START = 0, RUN = 1, CATCH = 2, SHAKE = 3, THROW = 4, END = 5;
+    /**
+     * The final (the rush would kill): after the throw the left blade drawn in (F_SHEATHE), the dash to the body
+     * (F_DASH), held up by the throat (F_GRAB), the right blade's rising cut (F_SLASH; F_CUT = through it, cut in two),
+     * the left blade out again (F_REARM).
+     */
+    public static final int F_SHEATHE = 6, F_DASH = 7, F_GRAB = 8, F_SLASH = 9, F_CUT = 10, F_REARM = 11;
 
     private static final class Rush {
         final LivingEntity attacker;
         LivingEntity target;
         int phase = START;
         int ticks;
-        /** Ticks the body has been on the blade. */
+        /** Ticks the body has been on the blade (or held by the throat). */
         int heldTicks;
+        /** The whole rush would kill it: the final after the throw, and nothing before it may kill. */
+        boolean lethal;
+        /** Thrown off and waiting for the final. */
+        LivingEntity victim;
 
         Rush(LivingEntity attacker) {
             this.attacker = attacker;
@@ -128,7 +138,55 @@ public final class RushSystem {
             case SHAKE -> {
                 hold(c, cfg);
                 if (c.ticks == cfg.rushThrowTick && c.target != null) throwIt(c, cfg);
-                if (c.ticks >= cfg.rushShakeTicks) finish(c);
+                if (c.ticks >= cfg.rushShakeTicks) {
+                    if (alive(c.victim)) {
+                        c.phase = F_SHEATHE;
+                        c.ticks = 0;
+                        NetworkManager.sendAction(a, CombatAction.RUSH_SHEATHE, -1);
+                        NetworkManager.sendRush(a, c.victim, F_SHEATHE, cooldownLeft(a), facing(a), 0f);
+                    } else finish(c);
+                }
+            }
+            case F_SHEATHE -> {
+                if (!alive(c.victim)) finish(c);
+                else if (c.ticks >= cfg.rushFinalSheatheTicks) {
+                    c.phase = F_DASH;
+                    c.ticks = 0;
+                    NetworkManager.sendAction(a, CombatAction.RUSH_FDASH, -1);
+                    NetworkManager.sendRush(a, c.victim, F_DASH, cooldownLeft(a), facing(a), 0f);
+                }
+            }
+            case F_DASH -> {
+                LivingEntity v = c.victim;
+                if (!alive(v)) finish(c);
+                else {
+                    double dx = v.getX() - a.getX(), dz = v.getZ() - a.getZ();
+                    if (dx * dx + dz * dz <= cfg.rushFinalGrabReach * cfg.rushFinalGrabReach || c.ticks >= cfg.rushFinalDashMax) grab(c, cfg);
+                }
+            }
+            case F_GRAB -> {
+                holdNeck(c, cfg);
+                if (ACTIVE.get(a) != c) return;
+                if (c.target != null && c.ticks >= cfg.rushFinalHoldTicks) {
+                    c.phase = F_SLASH;
+                    c.ticks = 0;
+                    NetworkManager.sendAction(a, CombatAction.RUSH_UPCUT, -1);
+                    NetworkManager.sendRush(a, c.target, F_SLASH, cooldownLeft(a), facing(a), 0f);
+                }
+            }
+            case F_SLASH -> {
+                if (c.target != null) holdNeck(c, cfg);
+                if (ACTIVE.get(a) != c) return;
+                if (c.ticks == cfg.rushFinalCutTick && c.target != null) cutInTwo(c);
+                if (c.ticks >= cfg.rushFinalSlashTicks) {
+                    c.phase = F_REARM;
+                    c.ticks = 0;
+                    NetworkManager.sendAction(a, CombatAction.RUSH_REARM, -1);
+                    NetworkManager.sendRush(a, null, F_REARM, cooldownLeft(a), facing(a), 0f);
+                }
+            }
+            case F_REARM -> {
+                if (c.ticks >= cfg.rushFinalRearmTicks) finish(c);
             }
             default -> finish(c);
         }
@@ -154,8 +212,11 @@ public final class RushSystem {
         LivingEntity a = c.attacker;
         c.target = t;
         HELD.put(t, c);
+        // would the whole rush (the catch, the hurts on the blade still to come, the throw) kill it? then the final
+        int hurtsLeft = Math.max(0, cfg.rushRunTicks - c.ticks) / Math.max(1, cfg.rushHoldEvery);
+        c.lethal = cfg.rushFinalEnabled && t.getHealth() <= cfg.rushCatchDamage + cfg.rushHoldDamage * hurtsLeft + cfg.rushThrowDamage;
         t.invulnerableTime = 0;
-        t.hurt(ModDamageTypes.punch(a), cfg.rushCatchDamage);
+        hurt(c, t, cfg.rushCatchDamage);
         if (!t.isAlive()) {
             finish(c);
             return;
@@ -186,7 +247,7 @@ public final class RushSystem {
         c.heldTicks++;
         if (c.heldTicks % cfg.rushHoldEvery == 0) {
             t.invulnerableTime = 0;
-            t.hurt(ModDamageTypes.punch(a), cfg.rushHoldDamage);
+            hurt(c, t, cfg.rushHoldDamage);
         }
         // a mob's own hurt animation would take over: the skewered loop again just after each hurt, and at the end
         // of every second loop (12 ticks a loop) so it never drops
@@ -226,16 +287,87 @@ public final class RushSystem {
         ts.fallTicks = 60;
         ts.selfDirty = true;
         t.invulnerableTime = 0;
-        t.hurt(ModDamageTypes.punch(a), cfg.rushThrowDamage);
+        hurt(c, t, cfg.rushThrowDamage);
         if (!t.isAlive()) return;
         Vec3 way = facing(a);
-        CombatSystem.setVelocity(t, way.scale(cfg.rushThrowForward).add(0, cfg.rushThrowUp, 0));
+        // the final follows: thrown a little less far, to be fetched back by the throat
+        double far = c.lethal ? cfg.rushFinalThrowForward : cfg.rushThrowForward;
+        CombatSystem.setVelocity(t, way.scale(far).add(0, cfg.rushThrowUp, 0));
+        if (c.lethal) c.victim = t;
         if (t instanceof ServerPlayer sp) sp.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(sp));
         CombatSystem.playReaction(t, CombatAction.BLAST_FLYING);
         NetworkManager.sendHit(a, t, HitKind.FINISHER, t.position().add(0, t.getBbHeight() * 0.55, 0), CombatAction.BLAST_FLYING,
                 CombatAction.RUSH_SHAKE, 0);
         NetworkManager.sendRush(a, t, THROW, cooldownLeft(a), way, 0f);
         c.target = null;
+    }
+
+    private static boolean alive(LivingEntity e) {
+        return e != null && e.isAlive() && !e.isRemoved();
+    }
+
+    /** The rush's damage; when the final is coming, never the killing blow (that is the cut). */
+    private static void hurt(Rush c, LivingEntity t, float amount) {
+        if (c.lethal) amount = Math.min(amount, Math.max(0f, t.getHealth() - 1f));
+        if (amount > 0f) t.hurt(ModDamageTypes.punch(c.attacker), amount);
+    }
+
+    /** The dash has reached the body (or run out of time: the runner set down in front of it): held by the throat. */
+    private static void grab(Rush c, CombatConfig cfg) {
+        LivingEntity a = c.attacker, t = c.victim;
+        c.victim = null;
+        Vec3 to = new Vec3(t.getX() - a.getX(), 0, t.getZ() - a.getZ());
+        if (to.lengthSqr() > cfg.rushFinalGrabReach * cfg.rushFinalGrabReach && a instanceof ServerPlayer sp) {
+            Vec3 at = t.position().subtract(to.normalize().scale(0.95));
+            float yaw = (float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90f;
+            sp.connection.teleport(at.x, t.getY(), at.z, yaw, sp.getXRot());
+        }
+        c.phase = F_GRAB;
+        c.ticks = 0;
+        c.heldTicks = 0;
+        c.target = t;
+        HELD.put(t, c);
+        CombatState ts = CombatStates.get(t);
+        ts.setType(CombatStateType.HITSTUN, 20 * 10);
+        ts.fallOnLanding = false;
+        ts.knockdownOnLand = false;
+        ts.blockHeld = false;
+        ts.attack = null;
+        ts.selfDirty = true;
+        t.setNoGravity(true);
+        if (t instanceof Mob mob) MobControl.hold(mob);
+        CombatSystem.playReaction(t, CombatAction.IMPALED);
+        NetworkManager.sendAction(a, CombatAction.RUSH_GRAB, -1);
+        NetworkManager.sendRush(a, t, F_GRAB, cooldownLeft(a), facing(a), 0f);
+        holdNeck(c, cfg);
+    }
+
+    /** Held up by the throat in the left hand: in front and a little to the left, half a block off the ground. */
+    private static void holdNeck(Rush c, CombatConfig cfg) {
+        LivingEntity t = c.target;
+        if (t == null) return;
+        if (!t.isAlive() || t.isRemoved()) {
+            finish(c);
+            return;
+        }
+        LivingEntity a = c.attacker;
+        Vec3 f = facing(a), left = new Vec3(f.z, 0, -f.x);
+        setHeld(t, a.position().add(f.scale(cfg.rushFinalHoldForward)).add(left.scale(0.22)).add(0, cfg.rushFinalHoldLift, 0), a);
+        c.heldTicks++;
+        if (!(t instanceof Player) && c.heldTicks % 20 == 10) CombatSystem.playReaction(t, CombatAction.IMPALED);
+    }
+
+    /** The rising cut goes through it: cut in two from the crotch to the head - dead. */
+    private static void cutInTwo(Rush c) {
+        LivingEntity a = c.attacker, t = c.target;
+        HELD.remove(t);
+        c.target = null;
+        t.setNoGravity(false);
+        // the clients replace the body with its two halves before it dies
+        NetworkManager.sendRush(a, t, F_CUT, cooldownLeft(a), facing(a), 0f);
+        t.invulnerableTime = 0;
+        t.hurt(ModDamageTypes.punch(a), 10000f);
+        if (t.isAlive()) t.hurt(t.damageSources().genericKill(), Float.MAX_VALUE);
     }
 
     private static void finish(Rush c) {

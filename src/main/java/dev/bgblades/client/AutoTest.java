@@ -595,6 +595,42 @@ public final class AutoTest {
             mc.player.connection.sendCommand("gamemode creative");
         });
         t += 14 + 144;
+        // the rush's final: a husk the rush would kill (7 HP): thrown off, the left blade drawn in, the dash, held by
+        // the throat, the rising cut in two, the blade out again (the run cut to 2 s for the test)
+        at(t, () -> {
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            mc.player.connection.sendCommand("kill @e[type=minecraft:item]");
+            mc.player.connection.sendCommand("gamemode survival");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", arena.x, arena.y, arena.z));
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,Rotation:[180f,0f],"
+                    + "Attributes:[{Name:\"generic.max_health\",Base:7.0d}],Health:7f}", arena.x, arena.y, arena.z + 7));
+            serverRun(mc, srv -> {
+                dev.bgblades.combat.RushSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0));
+                dev.bgblades.config.CombatConfig.get().rushRunTicks = 40;
+            });
+            ClientRush.resetCooldown();
+        });
+        at(t + 8, () -> camFollow(mc, new Vec3(4.2, 0.9, 1.0)));
+        at(t + 14, () -> {
+            logHusk(mc, "rushfinal press");
+            KeyMapping.click(KeybindManager.ABILITY_3.getKey());
+        });
+        for (int k : new int[]{30, 50, 53, 56, 62, 66, 70, 72, 74, 78, 86, 88, 90, 91, 93, 97, 104, 110, 125}) {
+            final int kk = k;
+            at(t + 14 + k, () -> {
+                logLocal(mc, "rushfinal t" + kk + " phase=" + ClientRush.phaseOf(mc.player) + " leftBlade=" + ClientRush.leftBlade(mc.player, 0f));
+                logHusk(mc, "rushfinal t" + kk);
+                if (kk >= 91) dev.bgblades.client.fx.TornHalves.log();
+                shot(mc, "rushfinal_t" + kk);
+            });
+        }
+        at(t + 14 + 132, () -> {
+            camReset(mc);
+            serverRun(mc, srv -> dev.bgblades.config.CombatConfig.get().rushRunTicks = 100);
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            mc.player.connection.sendCommand("gamemode creative");
+        });
+        t += 14 + 136;
         // back to normal (V): the blades and horns sink back in, seen from the front
         at(t, () -> {
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 10", arena.x, arena.y, arena.z));

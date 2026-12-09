@@ -249,6 +249,11 @@ public final class ClientImpale {
         if (!TORN.isEmpty() && TORN.containsKey(event.getEntity().getId())) event.setCanceled(true);
     }
 
+    /** Another move cut this body in two: it is not drawn any more (its halves are). */
+    public static void markTorn(int entityId) {
+        TORN.put(entityId, ticks);
+    }
+
     public static boolean isTorn(Entity e) {
         return e != null && TORN.containsKey(e.getId());
     }
