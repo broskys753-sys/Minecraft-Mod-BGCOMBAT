@@ -33,6 +33,14 @@ bersaglio resta infilzato: la lama lo attraversa (la punta esce dalla schiena), 
 spada con le mani attorno alla lama, scalcia debolmente e ha degli spasmi, sanguina e subisce danni ogni tanto,
 mentre il personaggio continua a correre fino alla fine dei 5 secondi. Allo scadere si ferma con una breve
 frenata, scrolla la testa a sinistra e a destra (il corpo infilzato segue la testa) e lo getta via. Ricarica 12 s.
+
+**Final della corsa (se la mossa ucciderebbe il bersaglio):** i colpi prima non lo uccidono mai. Dopo averlo gettato
+via, il personaggio rinfodera la lama sinistra nell'avambraccio, con uno scatto velocissimo lo raggiunge dove è
+caduto e lo prende per il collo con la mano sinistra, sollevato di mezzo blocco (il bersaglio fa la stessa animazione
+della prima abilità, mentre il personaggio lo guarda di sbieco). Dopo un istante la lama destra parte bassa dietro il
+fianco e sale con un fendente dal basso verso l'alto che lo taglia in due dall'inguine alla testa: le due metà, destra
+e sinistra, volano via ai lati in un'esplosione di sangue e restano a terra qualche secondo. Infine la lama sinistra
+riesce dall'avambraccio. Config: `rushFinalEnabled`, `rushFinalDashSpeed`, `rushFinalHoldTicks`.
 Config: `rushCooldownTicks`, `rushStanceTicks`, `rushRunTicks`, `rushSpeed`, `rushReach`, `rushCatchDamage`,
 `rushHoldForward`, `rushHoldLift`, `rushHoldDamage`, `rushHoldEvery`, `rushThrowDamage`.
 
