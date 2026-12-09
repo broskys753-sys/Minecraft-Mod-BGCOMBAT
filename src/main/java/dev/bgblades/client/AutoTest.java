@@ -554,8 +554,9 @@ public final class AutoTest {
             mc.player.connection.sendCommand("gamemode survival");
             mc.player.connection.sendCommand("clear @s");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", arena.x, arena.y, arena.z));
-            mc.player.connection.sendCommand("execute at @s run summon minecraft:husk ~ ~ ~7 {PersistenceRequired:1b,Rotation:[180f,0f],"
-                    + "Attributes:[{Name:\"generic.max_health\",Base:200.0d}],Health:200f}");
+            // seven blocks ahead, on the way the player will run (the tp above has not moved him yet: absolute spot)
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,Rotation:[180f,0f],"
+                    + "Attributes:[{Name:\"generic.max_health\",Base:200.0d}],Health:200f}", arena.x, arena.y, arena.z + 7));
             serverRun(mc, srv -> dev.bgblades.combat.RushSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
             ClientRush.resetCooldown();
         });
