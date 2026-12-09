@@ -117,8 +117,9 @@ public final class CounterCinema {
             case 0 -> new Vec3[]{base.add(fwd.scale(0.4)).add(left.scale(3.1)).add(0, 0.3, 0), mid.add(0, 0.1, 0)};
             // 2: close on both faces, from the left
             case 1 -> new Vec3[]{mid.add(left.scale(1.25)).add(fwd.scale(-0.05)).add(0, 0.02, 0), mid};
-            // 3: close on the held face, from just beside the demon's head
-            case 2 -> new Vec3[]{face.add(left.scale(0.5)).add(fwd.scale(0.1)).add(0, 0.12, 0), targetFace};
+            // 3: close on the held face, from behind the demon's right shoulder (his head is turned to the left, the
+            // forehead blade with it: nothing in the way on this side)
+            case 2 -> new Vec3[]{targetFace.add(fwd.scale(-1.25)).add(left.scale(-0.85)).add(0, 0.05, 0), targetFace.add(0, -0.05, 0)};
             // 4: wide from the left, the head flying and the body falling
             default -> new Vec3[]{base.add(left.scale(4.4)).add(fwd.scale(1.5)).add(0, 1.4, 0), base.add(fwd.scale(1.4)).add(0, 0.7, 0)};
         };

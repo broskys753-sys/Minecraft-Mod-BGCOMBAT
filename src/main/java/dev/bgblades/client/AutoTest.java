@@ -706,13 +706,17 @@ public final class AutoTest {
         });
         at(t + 8, () -> camFollow(mc, new Vec3(4.0, 0.9, -1.0)));
         at(t + 14, () -> KeyMapping.click(KeybindManager.ABILITY_4.getKey()));
-        at(t + 14 + 12, () -> camReset(mc));
+        // the film draws over the hud (flash, bars, x-ray): the hud on for this one (the tests run with F1)
+        at(t + 14 + 12, () -> {
+            camReset(mc);
+            mc.options.hideGui = false;
+        });
         at(t + 14 + 13, () -> serverRun(mc, srv -> {
             net.minecraft.server.level.ServerPlayer sp = srv.getPlayerList().getPlayers().get(0);
             for (net.minecraft.world.entity.Entity h : sp.serverLevel().getEntities(net.minecraft.world.entity.EntityType.HUSK, e -> true))
                 ((net.minecraft.world.entity.monster.Husk) h).doHurtTarget(sp);
         }));
-        for (int k : new int[]{14, 15, 18, 26, 36, 44, 52, 58, 62, 66, 70, 74, 78, 82, 86, 89, 92, 94, 98, 106, 116, 128}) {
+        for (int k : new int[]{14, 15, 18, 26, 36, 44, 52, 58, 62, 64, 66, 70, 74, 78, 82, 86, 89, 92, 94, 98, 106, 116, 128}) {
             final int kk = k;
             at(t + 14 + k, () -> {
                 logLocal(mc, "cfinal t" + kk + " phase=" + ClientCounter.phaseOf(mc.player) + " rightBlade=" + ClientCounter.rightBlade(mc.player, 0f)
@@ -724,6 +728,7 @@ public final class AutoTest {
         }
         at(t + 14 + 134, () -> {
             camReset(mc);
+            mc.options.hideGui = true;
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
             mc.player.connection.sendCommand("gamemode creative");
         });
