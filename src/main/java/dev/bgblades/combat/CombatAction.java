@@ -102,6 +102,14 @@ public enum CombatAction {
     RUSH_GRAB("rush_grab"),
     RUSH_UPCUT("rush_upcut"),
     RUSH_REARM("rush_rearm"),
+    /** Ability 4 - counter attack: the right blade in, the waiting stance (loop), holding by the face (loop), the
+     *  blade bursting out and the throw, the blade back out (nobody struck); the one held by the face (loop). */
+    COUNTER_SHEATHE("counter_sheathe"),
+    COUNTER_STANCE("counter_stance"),
+    COUNTER_GRAB("counter_grab"),
+    COUNTER_BURST("counter_burst"),
+    COUNTER_REARM("counter_rearm"),
+    COUNTER_GRABBED("counter_grabbed"),
     // ---------------------------------------------------------------- Malakor (two poison kama)
     /** The kama pulled off the back (0.9 s), spun while the poison covers them (1.5 s), into the hunched stance. */
     MK_TRANSFORM("mk_transform"),

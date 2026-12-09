@@ -633,6 +633,60 @@ public final class AutoTest {
             mc.player.connection.sendCommand("gamemode creative");
         });
         t += 14 + 136;
+        // ability 4 - counter attack: a husk strikes the waiting demon from behind (a real mob blow, server side) ->
+        // in front of it at once, held by the face, the right blade bursting out, thrown away; then a counter that
+        // nobody answers (the blade back out)
+        at(t, () -> {
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            mc.player.connection.sendCommand("kill @e[type=minecraft:item]");
+            mc.player.connection.sendCommand("gamemode survival");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", arena.x, arena.y, arena.z));
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[0f,0f],"
+                    + "Attributes:[{Name:\"generic.max_health\",Base:200.0d}],Health:200f}", arena.x, arena.y, arena.z - 2.5));
+            serverRun(mc, srv -> dev.bgblades.combat.CounterSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
+            ClientCounter.resetCooldown();
+        });
+        at(t + 8, () -> camFollow(mc, new Vec3(4.0, 0.9, -1.0)));
+        at(t + 14, () -> {
+            logHusk(mc, "counter press");
+            KeyMapping.click(KeybindManager.ABILITY_4.getKey());
+        });
+        at(t + 14 + 13, () -> serverRun(mc, srv -> {
+            net.minecraft.server.level.ServerPlayer sp = srv.getPlayerList().getPlayers().get(0);
+            for (net.minecraft.world.entity.Entity h : sp.serverLevel().getEntities(net.minecraft.world.entity.EntityType.HUSK, e -> true)) {
+                float hp = sp.getHealth();
+                ((net.minecraft.world.entity.monster.Husk) h).doHurtTarget(sp);
+                BGBlades.LOGGER.info("[autotest] counter blow: player hp {} -> {} busy={} held={}", hp, sp.getHealth(),
+                        dev.bgblades.combat.CounterSystem.isBusy(sp), dev.bgblades.combat.CounterSystem.isHeld((net.minecraft.world.entity.LivingEntity) h));
+            }
+        }));
+        for (int k : new int[]{4, 10, 14, 15, 17, 22, 28, 32, 33, 34, 35, 37, 41, 46, 52, 60}) {
+            final int kk = k;
+            at(t + 14 + k, () -> {
+                logLocal(mc, "counter t" + kk + " phase=" + ClientCounter.phaseOf(mc.player) + " rightBlade=" + ClientCounter.rightBlade(mc.player, 0f)
+                        + " yaw=" + mc.player.getYRot());
+                logHusk(mc, "counter t" + kk);
+                shot(mc, "counter_t" + kk);
+            });
+        }
+        at(t + 14 + 66, () -> {
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            serverRun(mc, srv -> dev.bgblades.combat.CounterSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
+            ClientCounter.resetCooldown();
+        });
+        at(t + 14 + 70, () -> KeyMapping.click(KeybindManager.ABILITY_4.getKey()));
+        for (int k : new int[]{80, 96, 100, 104, 110}) {
+            final int kk = k;
+            at(t + 14 + k, () -> {
+                logLocal(mc, "counter idle t" + kk + " phase=" + ClientCounter.phaseOf(mc.player) + " rightBlade=" + ClientCounter.rightBlade(mc.player, 0f));
+                shot(mc, "counter_idle_t" + kk);
+            });
+        }
+        at(t + 14 + 116, () -> {
+            camReset(mc);
+            mc.player.connection.sendCommand("gamemode creative");
+        });
+        t += 14 + 120;
         // back to normal (V): the blades and horns sink back in, seen from the front
         at(t, () -> {
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 10", arena.x, arena.y, arena.z));

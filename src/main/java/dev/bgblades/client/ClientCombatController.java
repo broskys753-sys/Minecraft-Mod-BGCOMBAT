@@ -186,6 +186,7 @@ public final class ClientCombatController {
             while (KeybindManager.ABILITY_1.consumeClick()) { }
             while (KeybindManager.ABILITY_2.consumeClick()) { }
             while (KeybindManager.ABILITY_3.consumeClick()) { }
+            while (KeybindManager.ABILITY_4.consumeClick()) { }
             return;
         }
 
@@ -193,11 +194,12 @@ public final class ClientCombatController {
         while (mc.options.keySwapOffhand.consumeClick()) { }
 
         // in the middle of the impale: nothing else
-        if (ClientImpale.isBusy(player) || ClientTendrils.isBusy(player) || ClientRush.isBusy(player)) {
+        if (ClientImpale.isBusy(player) || ClientTendrils.isBusy(player) || ClientRush.isBusy(player) || ClientCounter.isBusy(player)) {
             while (KeybindManager.DASH.consumeClick()) { }
             while (KeybindManager.ABILITY_1.consumeClick()) { }
             while (KeybindManager.ABILITY_2.consumeClick()) { }
             while (KeybindManager.ABILITY_3.consumeClick()) { }
+            while (KeybindManager.ABILITY_4.consumeClick()) { }
             m1BufferAge = -1;
             sendBlock(false);
             if (type == CombatStateType.BLOCKING) setType(CombatStateType.IDLE, -1);
@@ -211,6 +213,9 @@ public final class ClientCombatController {
         }
         while (KeybindManager.ABILITY_3.consumeClick()) {
             if (!inGui) tryRush(player);
+        }
+        while (KeybindManager.ABILITY_4.consumeClick()) {
+            if (!inGui) tryCounter(player);
         }
 
         boolean blockDown = !inGui && KeybindManager.BLOCK.isDown();
@@ -420,6 +425,16 @@ public final class ClientCombatController {
         if (ClientRush.cooldownLeft() > 0) return;
         seq++;
         NetworkManager.sendToServer(new NetworkManager.AbilityMsg(2, seq));
+    }
+
+    /** Ability 4 - counter attack: asked to the server (it waits for the blow and runs the counter). */
+    private void tryCounter(LocalPlayer player) {
+        if (ClientCharacters.of(player) != dev.bgblades.combat.CharacterType.BLADES) return;
+        if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;
+        if (ClientCounter.cooldownLeft() > 0) return;
+        if (ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_R, 0f) != dev.bgblades.combat.LimbSystem.INTACT) return;
+        seq++;
+        NetworkManager.sendToServer(new NetworkManager.AbilityMsg(3, seq));
     }
 
     /** Ability 2 - tendrils: asked to the server (it shoots them and runs the whole thing). */

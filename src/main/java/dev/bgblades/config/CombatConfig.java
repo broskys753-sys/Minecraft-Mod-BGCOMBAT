@@ -232,6 +232,28 @@ public final class CombatConfig {
     public int rushFinalSlashTicks = 18;
     public int rushFinalRearmTicks = 16;
 
+    /**
+     * Ability 4 - counter attack: cooldown; the right blade drawn in (counterSheatheTicks); a blow within
+     * counterWindowTicks of the press from up to counterMaxRange away is countered: the attacker held by the face
+     * counterHoldForward ahead, counterHoldRight to the right, counterHoldLift up for counterHoldTicks, then the
+     * blade out (counterBurstTick of counterBurstTicks) and the throw; nobody struck: the blade back (counterRearmTicks).
+     */
+    public int counterCooldownTicks = 240;
+    public int counterSheatheTicks = 8;
+    public int counterWindowTicks = 25;
+    public double counterMaxRange = 16.0;
+    public double counterHoldForward = 0.7;
+    public double counterHoldRight = 0.22;
+    public double counterHoldLift = 0.5;
+    public int counterHoldTicks = 16;
+    public float counterGrabDamage = 1.0f;
+    public int counterBurstTick = 4;
+    public int counterBurstTicks = 16;
+    public float counterBurstDamage = 7.0f;
+    public double counterPushForward = 1.9;
+    public double counterPushUp = 0.45;
+    public int counterRearmTicks = 14;
+
     // ------------------------------------------------------------------ Malakor (poison kama)
     /** The transformation: 0.9 s pulling the kama off the back + 1.5 s spinning them while the poison runs over. */
     public int mkTransformTicks = 48;

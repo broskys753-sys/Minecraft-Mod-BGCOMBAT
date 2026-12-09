@@ -119,7 +119,7 @@ public final class CombatSystem {
         if (player.level().isClientSide) return;
         CombatState s = CombatStates.getOrNull(player);
         if (s != null && (s.type().isIncapacitated() || canUseCombat(player, s) || ImpaleSystem.isBusy(player)
-                || TendrilSystem.isBusy(player) || RushSystem.isBusy(player))) event.setCanceled(true);
+                || TendrilSystem.isBusy(player) || RushSystem.isBusy(player) || CounterSystem.isBusy(player))) event.setCanceled(true);
     }
 
     /** Vanilla damage: stunned mobs can't hit, dash invulnerability, frontal blocking of non-M1 damage. */
@@ -136,6 +136,11 @@ public final class CombatSystem {
                 event.setCanceled(true);
                 return;
             }
+        }
+        // waiting with the counter: the blow does not land, the counter goes off
+        if (source.getEntity() instanceof LivingEntity by && CounterSystem.tryCounter(entity, by)) {
+            event.setCanceled(true);
+            return;
         }
         CombatState s = CombatStates.getOrNull(entity);
         if (s == null) return;
@@ -163,6 +168,7 @@ public final class CombatSystem {
         if (ImpaleSystem.isBusy(player)) return false;      // in the middle of the impale
         if (TendrilSystem.isBusy(player)) return false;     // or of the tendrils
         if (RushSystem.isBusy(player)) return false;        // or of the impale rush
+        if (CounterSystem.isBusy(player)) return false;     // or of the counter
         return !CombatConfig.get().requireEmptyHand || player.getMainHandItem().isEmpty();
     }
 
@@ -307,6 +313,7 @@ public final class CombatSystem {
         long now = target.level().getGameTime();
         if (now < ts.invulnerableUntil) return;
         if (ts.is(CombatStateType.KNOCKDOWN)) return; // downed: cannot be comboed until back on its feet
+        if (CounterSystem.tryCounter(target, attacker)) return; // waiting with the counter: countered instead
         Vec3 hitPos = target.position().add(0, target.getBbHeight() * 0.6, 0);
         CombatAction action = def.action();
 
@@ -404,6 +411,7 @@ public final class CombatSystem {
         CombatState ts = CombatStates.get(target);
         long now = target.level().getGameTime();
         if (now < ts.invulnerableUntil || ts.is(CombatStateType.KNOCKDOWN)) return;
+        if (CounterSystem.tryCounter(target, attacker)) return;
         Vec3 hitPos = target.position().add(0, target.getBbHeight() * 0.6, 0);
         if (BlockSystem.blocks(target, ts, attacker.position())) {
             HitKind kind = BlockSystem.absorb(target, ts, 2, now);

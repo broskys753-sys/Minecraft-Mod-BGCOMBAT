@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "9";
+    private static final String VERSION = "10";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGBlades.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -200,6 +200,7 @@ public final class NetworkManager {
             if (p != null && m.ability == 0) dev.bgblades.combat.ImpaleSystem.request(p, m.seq);
             if (p != null && m.ability == 1) dev.bgblades.combat.TendrilSystem.request(p, m.seq);
             if (p != null && m.ability == 2) dev.bgblades.combat.RushSystem.request(p, m.seq);
+            if (p != null && m.ability == 3) dev.bgblades.combat.CounterSystem.request(p, m.seq);
         }
     }
 
@@ -257,6 +258,24 @@ public final class NetworkManager {
             ServerPlayer p = ctx.get().getSender();
             if (p != null) dev.bgblades.combat.RushSystem.hit(p, m.targetId);
         }
+    }
+
+    /** Ability 4 - counter attack: phase (CounterSystem.*), the one countered, the cooldown left. */
+    public record CounterMsg(int ownerId, int targetId, int phase, int cooldown) {
+        static void encode(CounterMsg m, FriendlyByteBuf b) {
+            b.writeVarInt(m.ownerId); b.writeVarInt(m.targetId + 1); b.writeByte(m.phase); b.writeVarInt(m.cooldown);
+        }
+        static CounterMsg decode(FriendlyByteBuf b) {
+            return new CounterMsg(b.readVarInt(), b.readVarInt() - 1, b.readByte(), b.readVarInt());
+        }
+        static void handle(CounterMsg m, Supplier<NetworkEvent.Context> ctx) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.ClientCounter.onMessage(m));
+        }
+    }
+
+    public static void sendCounter(LivingEntity owner, LivingEntity target, int phase, int cooldown) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> owner),
+                new CounterMsg(owner.getId(), target == null ? -1 : target.getId(), phase, cooldown));
     }
 
     public static void sendRush(LivingEntity attacker, LivingEntity target, int phase, int cooldown, Vec3 dir, float value) {
@@ -322,6 +341,7 @@ public final class NetworkManager {
         CHANNEL.messageBuilder(CharacterMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(CharacterMsg::encode).decoder(CharacterMsg::decode).consumerMainThread(CharacterMsg::handle).add();
         CHANNEL.messageBuilder(SelectCharacterMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(SelectCharacterMsg::encode).decoder(SelectCharacterMsg::decode).consumerMainThread(SelectCharacterMsg::handle).add();
         CHANNEL.messageBuilder(RushMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(RushMsg::encode).decoder(RushMsg::decode).consumerMainThread(RushMsg::handle).add();
+        CHANNEL.messageBuilder(CounterMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(CounterMsg::encode).decoder(CounterMsg::decode).consumerMainThread(CounterMsg::handle).add();
         CHANNEL.messageBuilder(RushHitMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(RushHitMsg::encode).decoder(RushHitMsg::decode).consumerMainThread(RushHitMsg::handle).add();
         CHANNEL.messageBuilder(TendrilMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(TendrilMsg::encode).decoder(TendrilMsg::decode).consumerMainThread(TendrilMsg::handle).add();
     }

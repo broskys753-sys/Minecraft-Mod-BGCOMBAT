@@ -28,6 +28,9 @@ public final class KeybindManager {
     /** Ability 3 - impale rush (C). */
     public static final KeyMapping ABILITY_3 = new KeyMapping("key.bgblades.ability_3", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, CATEGORY);
+    /** Ability 4 - counter attack (G). */
+    public static final KeyMapping ABILITY_4 = new KeyMapping("key.bgblades.ability_4", KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, CATEGORY);
     /** Next character (K), only while not transformed. */
     public static final KeyMapping CHARACTER = new KeyMapping("key.bgblades.character", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, CATEGORY);

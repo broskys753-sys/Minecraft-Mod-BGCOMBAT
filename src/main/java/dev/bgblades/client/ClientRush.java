@@ -192,7 +192,11 @@ public final class ClientRush {
                 }
                 if (a == mc.player && target != null) faceTowards(mc.player, target);
             }
-            case RushSystem.F_SLASH -> sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.45f);
+            case RushSystem.F_SLASH -> {
+                sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.45f);
+                // the right blade leaves its cut trail through the rising swing
+                dev.bgblades.client.fx.SlashFx.arm(a, CombatAction.RUSH_UPCUT);
+            }
             case RushSystem.F_CUT -> {
                 if (target instanceof LivingEntity t) cutInTwo(mc, level, a, t);
             }
@@ -264,18 +268,16 @@ public final class ClientRush {
      * of his body (thicker at the trunk), with a little dark smoke rising from it.
      */
     private static void trail(ClientLevel level, LivingEntity a) {
+        // the smoke ribbon (RushTrailFx) and, for body, a few black motes thrown off it
+        dev.bgblades.client.fx.RushTrailFx.push(a);
         Vec3 now = a.position(), was = new Vec3(a.xo, a.yo, a.zo);
-        double len = now.distanceTo(was);
-        int steps = Mth.clamp((int) Math.ceil(len / 0.18), 1, 8);
         double h = a.getBbHeight();
-        for (int i = 0; i < steps; i++) {
-            Vec3 p = was.lerp(now, (i + level.random.nextDouble()) / steps);
-            double y = h * (0.15 + 0.7 * level.random.nextDouble());
-            double jx = (level.random.nextDouble() - 0.5) * 0.35, jz = (level.random.nextDouble() - 0.5) * 0.35;
-            level.addParticle(INK, p.x + jx, p.y + y, p.z + jz, 0, 0, 0);
-            level.addParticle(INK_BIG, p.x - jx * 0.5, p.y + h * (0.4 + 0.25 * level.random.nextDouble()), p.z - jz * 0.5, 0, 0, 0);
+        for (int i = 0; i < 2; i++) {
+            Vec3 p = was.lerp(now, level.random.nextDouble());
+            level.addParticle(INK, p.x + (level.random.nextDouble() - 0.5) * 0.5, p.y + h * (0.1 + 0.8 * level.random.nextDouble()),
+                    p.z + (level.random.nextDouble() - 0.5) * 0.5, 0, 0.01, 0);
         }
-        if (level.random.nextInt(3) == 0) level.addParticle(ParticleTypes.LARGE_SMOKE, was.x, was.y + h * 0.5, was.z, 0, 0.02, 0);
+        if (level.random.nextInt(4) == 0) level.addParticle(ParticleTypes.LARGE_SMOKE, was.x, was.y + h * 0.5, was.z, 0, 0.03, 0);
     }
 
     /**
@@ -382,6 +384,22 @@ public final class ClientRush {
         }
         Vec3 mid = t.position().add(0, t.getBbHeight() * 0.55, 0);
         BladeFx.spray(level, mid, f.scale(-0.4).add(0, 1, 0).normalize(), 30, 0.45); // up along the swing
+        // the cut itself: a tall vertical slash through the body from the crotch to above the head, a thinner one
+        // just off it, a white flash at the heart of it, sparks thrown up along the swing and a ring of wind at the feet
+        double tall = t.getBbHeight() * 1.45;
+        dev.bgblades.client.fx.SlashFx.mark(a, mid.add(0, 0.12, 0), 90, tall, 0.34, true, 14f, false, 0.05);
+        dev.bgblades.client.fx.SlashFx.mark(a, mid.add(rightA.scale(0.12)).add(0, 0.3, 0), 84, tall * 0.8, 0.16, true, 10f, false, 0.25);
+        BladeFx.add(level, dev.bgblades.registry.ModParticles.BLADE_FLASH.get(), mid, Vec3.ZERO);
+        for (int i = 0; i < 14; i++) {
+            Vec3 at = t.position().add(0, t.getBbHeight() * rnd.nextDouble(), 0);
+            BladeFx.add(level, dev.bgblades.registry.ModParticles.IMPACT_SPARK.get(), at,
+                    new Vec3((rnd.nextDouble() - 0.5) * 0.3, 0.25 + rnd.nextDouble() * 0.35, (rnd.nextDouble() - 0.5) * 0.3));
+        }
+        BladeFx.add(level, dev.bgblades.registry.ModParticles.WIND_RING.get(), t.position().add(0, 0.1, 0), new Vec3(0, 2.2, 0)); // flat on the ground
+        for (int i = 0; i < 8; i++)
+            BladeFx.add(level, dev.bgblades.registry.ModParticles.DUST_PUFF.get(), t.position().add(BladeFx.sphere(rnd, 0.6)).add(0, 0.1, 0),
+                    BladeFx.sphere(rnd, 0.06).add(0, 0.02, 0));
+        sound(level, mid, SoundEvents.TRIDENT_RIPTIDE_1, 0.8f, 1.6f);
         for (int i = 0; i < 12; i++) BladeFx.add(level, dev.bgblades.registry.ModParticles.BLOOD_MIST.get(), mid.add(BladeFx.sphere(rnd, 0.4)), BladeFx.sphere(rnd, 0.08));
         BloodStains.splatter(level, mid, rightA, 8, 4.5);
         BloodStains.splatter(level, mid, rightA.scale(-1), 8, 4.5);
