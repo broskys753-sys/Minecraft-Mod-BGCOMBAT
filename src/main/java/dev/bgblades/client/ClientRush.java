@@ -192,6 +192,7 @@ public final class ClientRush {
         LocalPlayer p = mc.player;
         Vec3 f = facing(p.getYRot());
         p.setDeltaMovement(f.x * cfg.rushSpeed, p.getDeltaMovement().y, f.z * cfg.rushSpeed);
+        if (ticks < 400) BGBlades.LOGGER.info("[rushdbg] drive t={} reported={} pos={}", ticks, s.reported, a.position());
         if (s.reported) return;
         Vec3 from = a.position().add(0, a.getBbHeight() * 0.6, 0);
         Vec3 to = from.add(f.scale(cfg.rushReach));
@@ -208,7 +209,7 @@ public final class ClientRush {
                 best = e;
             }
         }
-        if (ticks % 4 == 0) BGBlades.LOGGER.info("[rushdbg] client from={} to={} best={}", from, to, best == null ? "none" : best.getId());
+        BGBlades.LOGGER.info("[rushdbg] client from={} to={} best={}", from, to, best == null ? "none" : best.getId());
         if (best != null) {
             s.reported = true;
             NetworkManager.sendToServer(new NetworkManager.RushHitMsg(best.getId(), 0));
