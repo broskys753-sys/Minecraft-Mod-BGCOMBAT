@@ -199,7 +199,9 @@ public final class ClientRush {
         double bestD = Double.MAX_VALUE;
         for (LivingEntity e : mc.level.getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(0.8),
                 e -> e != a && e.isAlive() && e.isAttackable() && !e.isSpectator())) {
-            if (!e.getBoundingBox().inflate(0.4).clip(from, to).isPresent()) continue;
+            AABB box = e.getBoundingBox().inflate(0.4);
+            // already inside (running into it) counts too: clip() alone misses a start point inside the box
+            if (!box.contains(from) && box.clip(from, to).isEmpty()) continue;
             double d = e.distanceTo(a);
             if (d < bestD) {
                 bestD = d;
