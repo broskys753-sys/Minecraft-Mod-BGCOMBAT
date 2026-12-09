@@ -19,8 +19,8 @@ Requisiti: Minecraft 1.20.1, Forge 47.x, Epic Fight 20.14.x, GeckoLib 4.4.x.
 
 Premi V: il personaggio si piega in due, poi spalanca le braccia e **le lame escono dagli avambracci**
 (dal gomito fin quasi ai piedi, sporgono di due pixel sopra e sotto il braccio) con sangue e scintille;
-poi butta indietro la testa e **due corna da demone escono dalla fronte**. Resta trasformato finché non
-premi di nuovo V (lame e corna rientrano). Il combattimento (M1, scatti, parata) è attivo solo da trasformato.
+poi butta indietro la testa e **una spada esce dalla fronte**, uguale a quelle delle braccia, puntata in avanti e un po' in alto. Resta trasformato finché non
+premi di nuovo V (lame e spada della fronte rientrano). Il combattimento (M1, scatti, parata) è attivo solo da trasformato.
 
 ## M1 con le lame
 

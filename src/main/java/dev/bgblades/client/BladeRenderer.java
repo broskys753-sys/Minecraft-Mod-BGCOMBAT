@@ -43,7 +43,6 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
  */
 public final class BladeRenderer {
     private static final ResourceLocation BLADE = new ResourceLocation(BGBlades.MOD_ID, "textures/entity/blade.png");
-    private static final ResourceLocation HORN = new ResourceLocation(BGBlades.MOD_ID, "textures/entity/horn.png");
     /** Blade length from the elbow forward, past the hand (model units; about the feet with the arm hanging). */
     static final double FRONT = 1.18;
     /** How far the blade spikes out behind the elbow (model units). */
@@ -189,8 +188,9 @@ public final class BladeRenderer {
         Minecraft mc = Minecraft.getInstance();
         boolean firstPerson = e == mc.player && !mc.gameRenderer.getMainCamera().isDetached();
         if (horns > 0.01f && !firstPerson) {
-            VertexConsumer vh = buffer.getBuffer(RenderType.entityCutoutNoCull(HORN));
-            horns(vh, ps, armature, poses, horns, light, right0, fwd0);
+            // a third blade, out of the forehead: the same blade as the forearms, growing forward and up
+            Vec3[] hb = headBladeFrame(armature, poses, right0, fwd0);
+            if (hb != null) blade(buffer.getBuffer(RenderType.entityCutoutNoCull(BLADE)), ps, hb, horns, light);
         }
     }
 
@@ -282,46 +282,24 @@ public final class BladeRenderer {
         vert(vc, m, nm, p3, ua, v1, n, light);
     }
 
-    private static void horns(VertexConsumer vc, PoseStack.Pose ps, Armature armature, OpenMatrix4f[] poses, float ext,
-                              int light, Vec3 right0, Vec3 fwd0) {
+    /**
+     * The forehead blade, in the same frame as the forearm blades: the base sits in the middle of the forehead (the
+     * head is 0.5 tall, its face 0.25 in front of the neck), the edges turn with the head, and the blade points forward
+     * and a little up. {base, axis, across-the-edges, thickness}, or null.
+     */
+    private static Vec3[] headBladeFrame(Armature armature, OpenMatrix4f[] poses, Vec3 right0, Vec3 fwd0) {
         OpenMatrix4f hm = jointMatrix(armature, poses, "Head"), d = delta(armature, poses, "Head");
-        if (hm == null || d == null) return;
+        if (hm == null || d == null) return null;
         Vec3 head = pos(hm);
         Vec3 U = dir(d, UP0), F = dir(d, fwd0), R = dir(d, right0);
-        if (U == null || F == null || R == null) return;
-        for (int side = -1; side <= 1; side += 2) {
-            // on the forehead (the head is 0.5 tall, its face 0.25 in front of the neck), either side of the centre
-            Vec3 base = head.add(U.scale(0.33)).add(F.scale(0.235)).add(R.scale(0.12 * side));
-            int segs = 7;
-            Vec3 prev = null;
-            double prevR = 0;
-            for (int k = 0; k <= segs; k++) {
-                double s = ext * k / (double) segs;
-                Vec3 p = base.add(U.scale(0.27 * s + 0.13 * s * s)).add(F.scale(0.12 * s - 0.32 * s * s)).add(R.scale(0.075 * s * side));
-                double r = 0.055 * (1 - s / Math.max(ext, 1e-3) * 0.85) * (0.6 + 0.4 * ext);
-                if (prev != null) tube(vc, ps, prev, p, prevR, r, R, (k - 1) / (float) segs, k / (float) segs, light);
-                prev = p;
-                prevR = r;
-            }
-        }
-    }
-
-    /** A square tube segment from a (half-size ra) to b (half-size rb). */
-    private static void tube(VertexConsumer vc, PoseStack.Pose ps, Vec3 a, Vec3 b, double ra, double rb, Vec3 ref, float v0, float v1, int light) {
-        Vec3 t = b.subtract(a);
-        if (t.lengthSqr() < 1e-10) return;
-        t = t.normalize();
-        Vec3 x = t.cross(ref);
-        if (x.lengthSqr() < 1e-6) x = t.cross(new Vec3(0, 1, 0));
-        x = x.normalize();
-        Vec3 y = t.cross(x).normalize();
-        Vec3[] da = {x.add(y), x.subtract(y), x.scale(-1).subtract(y), y.subtract(x)};
-        for (int i = 0; i < 4; i++) {
-            Vec3 c0 = da[i], c1 = da[(i + 1) % 4];
-            Vec3 n = c0.add(c1).normalize();
-            quad(vc, ps, a.add(c0.scale(ra)), a.add(c1.scale(ra)), b.add(c1.scale(rb)), b.add(c0.scale(rb)),
-                    i * 0.25f, v0, i * 0.25f + 0.25f, v1, n, light);
-        }
+        if (U == null || F == null || R == null) return null;
+        Vec3 base = head.add(U.scale(0.33)).add(F.scale(0.235));
+        Vec3 a = F.scale(0.88).add(U.scale(0.42)).normalize();
+        Vec3 w = R.subtract(a.scale(a.dot(R)));
+        if (w.lengthSqr() < 1e-6) return null;
+        w = w.normalize();
+        Vec3 n = a.cross(w).normalize();
+        return new Vec3[]{base, a, w, n};
     }
 
     private static void quad(VertexConsumer vc, PoseStack.Pose ps, Vec3 p0, Vec3 p1, Vec3 p2, Vec3 p3,
