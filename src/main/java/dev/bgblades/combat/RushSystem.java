@@ -135,7 +135,6 @@ public final class RushSystem {
     /** The client's blade has run into a body: the server checks it, then catches it. */
     public static void hit(ServerPlayer player, int targetId) {
         Rush c = ACTIVE.get(player);
-        BGBlades.LOGGER.info("[rushdbg] server hit target={} active={} phase={}", targetId, c != null, c == null ? -1 : c.phase);
         if (c == null || c.phase != RUN || c.target != null || targetId < 0) return;
         LivingEntity t = player.level().getEntity(targetId) instanceof LivingEntity le ? le : null;
         if (t == null || t == player || !t.isAlive() || t.isRemoved() || t.isSpectator() || !t.isAttackable()

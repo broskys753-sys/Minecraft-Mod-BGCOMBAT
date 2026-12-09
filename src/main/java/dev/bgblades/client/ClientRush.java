@@ -21,7 +21,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.common.Mod;
@@ -192,24 +191,24 @@ public final class ClientRush {
         LocalPlayer p = mc.player;
         Vec3 f = facing(p.getYRot());
         p.setDeltaMovement(f.x * cfg.rushSpeed, p.getDeltaMovement().y, f.z * cfg.rushSpeed);
-        if (ticks < 400) BGBlades.LOGGER.info("[rushdbg] drive t={} reported={} pos={}", ticks, s.reported, a.position());
         if (s.reported) return;
-        Vec3 from = a.position().add(0, a.getBbHeight() * 0.6, 0);
-        Vec3 to = from.add(f.scale(cfg.rushReach));
+        // a body within reach ahead, in a strip as wide as the blade's edge reaches: measured on the ground plane
+        // from the runner's feet (a body already overlapping him counts)
+        Vec3 from = a.position();
         LivingEntity best = null;
-        double bestD = Double.MAX_VALUE;
-        for (LivingEntity e : mc.level.getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(0.8),
+        double bestAlong = Double.MAX_VALUE;
+        for (LivingEntity e : mc.level.getEntitiesOfClass(LivingEntity.class, a.getBoundingBox().inflate(cfg.rushReach + 1.0),
                 e -> e != a && e.isAlive() && e.isAttackable() && !e.isSpectator())) {
-            AABB box = e.getBoundingBox().inflate(0.4);
-            // already inside (running into it) counts too: clip() alone misses a start point inside the box
-            if (!box.contains(from) && box.clip(from, to).isEmpty()) continue;
-            double d = e.distanceTo(a);
-            if (d < bestD) {
-                bestD = d;
+            Vec3 d = e.position().subtract(from);
+            double along = d.x * f.x + d.z * f.z;
+            double across = Math.abs(d.x * f.z - d.z * f.x);
+            double halfWidth = e.getBbWidth() * 0.5 + 0.5;
+            if (along < -halfWidth || along > cfg.rushReach + e.getBbWidth() * 0.5 || across > halfWidth) continue;
+            if (along < bestAlong) {
+                bestAlong = along;
                 best = e;
             }
         }
-        BGBlades.LOGGER.info("[rushdbg] client from={} to={} best={}", from, to, best == null ? "none" : best.getId());
         if (best != null) {
             s.reported = true;
             NetworkManager.sendToServer(new NetworkManager.RushHitMsg(best.getId(), 0));
