@@ -1,0 +1,218 @@
+package dev.bgblades.client;
+
+import dev.bgblades.BGBlades;
+import dev.bgblades.client.animation.AnimationSystem;
+import dev.bgblades.client.fx.BladeFx;
+import dev.bgblades.client.fx.BloodScreen;
+import dev.bgblades.client.fx.BloodStains;
+import dev.bgblades.client.fx.EffectsManager;
+import dev.bgblades.combat.CombatAction;
+import dev.bgblades.combat.RushSystem;
+import dev.bgblades.config.CombatConfig;
+import dev.bgblades.network.NetworkManager;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+
+/**
+ * Ability 3 - impale rush, on the clients: the stance, the rush along the look (the local player's movement, with
+ * vanilla physics), the black trail behind the runner, the catch and the blood, the body held on the blade (its
+ * impaled animation), and the throw. The local client also reports the catch: its blade meeting a body.
+ */
+@Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
+public final class ClientRush {
+    private static final class State {
+        int phase = RushSystem.START;
+        int targetId = -1;
+        /** The local runner has reported a body this rush (once: the server answers, or ignores it). */
+        boolean reported;
+        long since;
+        Vec3 fwd = new Vec3(0, 0, 1);
+    }
+
+    private static final Map<Integer, State> STATES = new HashMap<>();
+    private static long ticks;
+    private static long readyAt;
+    private static int cooldownTotal = 1;
+
+    private ClientRush() {}
+
+    /** Any part of the rush is on (the stance, the run, the catch, the throw). */
+    public static boolean isBusy(Entity e) {
+        return e != null && STATES.containsKey(e.getId());
+    }
+
+    /** The body held on the blade: nothing moves it but the blade. */
+    public static boolean isHeld(Entity e) {
+        if (e == null) return false;
+        for (State s : STATES.values())
+            if (s.targetId == e.getId() && (s.phase == RushSystem.CATCH || s.phase == RushSystem.SHAKE)) return true;
+        return false;
+    }
+
+    /** The local player is running: the rush drives the movement. */
+    public static boolean isRunning(Entity e) {
+        if (e == null) return false;
+        State s = STATES.get(e.getId());
+        return s != null && s.phase == RushSystem.RUN;
+    }
+
+    public static void resetCooldown() {
+        readyAt = 0;
+    }
+
+    public static int cooldownLeft() {
+        return (int) Math.max(0, readyAt - ticks);
+    }
+
+    public static float cooldownFraction() {
+        return Mth.clamp(cooldownLeft() / (float) Math.max(1, cooldownTotal), 0f, 1f);
+    }
+
+    private static void sound(ClientLevel level, Vec3 at, SoundEvent s, float vol, float pitch) {
+        level.playLocalSound(at.x, at.y, at.z, s, SoundSource.PLAYERS, vol, pitch, false);
+    }
+
+    /** The way the body faces, flat. */
+    private static Vec3 facing(float yawDeg) {
+        float yaw = yawDeg * Mth.DEG_TO_RAD;
+        return new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
+    }
+
+    private static Vec3 chest(Entity t) {
+        return t.position().add(0, t.getBbHeight() * 0.6, 0);
+    }
+
+    // ================================================================== messages
+    public static void onMessage(NetworkManager.RushMsg m) {
+        Minecraft mc = Minecraft.getInstance();
+        ClientLevel level = mc.level;
+        if (level == null) return;
+        Entity attacker = level.getEntity(m.attackerId());
+        Entity target = m.targetId() >= 0 ? level.getEntity(m.targetId()) : null;
+        if (attacker == mc.player) {
+            readyAt = ticks + m.cooldown();
+            if (m.phase() == RushSystem.START) cooldownTotal = Math.max(1, m.cooldown());
+        }
+        if (m.phase() == RushSystem.END) {
+            STATES.remove(m.attackerId());
+            return;
+        }
+        State s = STATES.computeIfAbsent(m.attackerId(), k -> new State());
+        s.phase = m.phase();
+        s.since = ticks;
+        if (m.phase() == RushSystem.START) {
+            s.fwd = new Vec3(m.dx(), m.dy(), m.dz());
+            s.targetId = -1;
+            s.reported = false;
+        }
+        if (target != null) s.targetId = target.getId();
+        if (!(attacker instanceof LivingEntity a)) return;
+        switch (m.phase()) {
+            case RushSystem.START -> {
+                sound(level, a.position(), SoundEvents.ARMOR_EQUIP_IRON, 0.8f, 0.6f);
+                sound(level, a.position(), SoundEvents.SLIME_SQUISH_SMALL, 0.8f, 0.6f);
+            }
+            case RushSystem.RUN -> sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.9f, 0.5f);
+            case RushSystem.CATCH -> {
+                if (target instanceof LivingEntity t) {
+                    Vec3 c = chest(t);
+                    BladeFx.spray(level, c, s.fwd.add(0, 0.2, 0).normalize(), 18, 0.28);
+                    BladeFx.bleed(level, c, 6);
+                    sound(level, c, SoundEvents.TRIDENT_HIT, 1.0f, 0.7f);
+                    sound(level, c, SoundEvents.SLIME_SQUISH, 0.8f, 0.6f);
+                    if (t instanceof Player) AnimationSystem.playAction(t, CombatAction.IMPALED);
+                    if (t == mc.player) BloodScreen.splash(0.5f);
+                }
+            }
+            case RushSystem.SHAKE -> sound(level, a.position(), SoundEvents.PLAYER_ATTACK_KNOCKBACK, 0.9f, 0.7f);
+            case RushSystem.THROW -> {
+                sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.55f);
+                sound(level, a.position(), SoundEvents.PLAYER_ATTACK_STRONG, 0.8f, 0.7f);
+                if (target instanceof LivingEntity t && t == mc.player) EffectsManager.shakeHard(0.6f, 6);
+            }
+            default -> {
+            }
+        }
+    }
+
+    // ================================================================== tick
+    public static void tick(Minecraft mc) {
+        ClientLevel level = mc.level;
+        if (level == null) {
+            clear();
+            return;
+        }
+        ticks++;
+        CombatConfig cfg = CombatConfig.get();
+        Iterator<Map.Entry<Integer, State>> it = STATES.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<Integer, State> en = it.next();
+            State s = en.getValue();
+            Entity ae = level.getEntity(en.getKey());
+            if (!(ae instanceof LivingEntity a) || ticks - s.since > 20L * (cfg.rushRunTicks + cfg.rushShakeTicks + 40)) {
+                it.remove();
+                continue;
+            }
+            if (s.phase == RushSystem.RUN) {
+                // the black trail behind the runner
+                Vec3 back = a.position().add(0, a.getBbHeight() * 0.5, 0).subtract(s.fwd.scale(0.4));
+                for (int i = 0; i < 2; i++)
+                    level.addParticle(ParticleTypes.SQUID_INK, back.x + (level.random.nextDouble() - 0.5) * 0.4, back.y + (level.random.nextDouble() - 0.5) * 0.6,
+                            back.z + (level.random.nextDouble() - 0.5) * 0.4, 0, 0.01, 0);
+                level.addParticle(ParticleTypes.SMOKE, back.x, back.y, back.z, 0, 0.02, 0);
+                if (a == mc.player) drive(mc, a, s, cfg);
+            }
+            Entity te = s.targetId >= 0 ? level.getEntity(s.targetId) : null;
+            if (te instanceof LivingEntity t && (s.phase == RushSystem.CATCH || s.phase == RushSystem.SHAKE)) {
+                if ((ticks - s.since) % 3 == 0) BladeFx.bleed(level, chest(t), 1);
+                if (t instanceof Player && (ticks - s.since) % 20 == 19) AnimationSystem.playAction(t, CombatAction.IMPALED);
+            }
+        }
+    }
+
+    /** The local runner: full speed along the look until the rush ends; the blade reports what it runs into. */
+    private static void drive(Minecraft mc, LivingEntity a, State s, CombatConfig cfg) {
+        LocalPlayer p = mc.player;
+        Vec3 f = facing(p.getYRot());
+        p.setDeltaMovement(f.x * cfg.rushSpeed, p.getDeltaMovement().y, f.z * cfg.rushSpeed);
+        if (s.reported) return;
+        Vec3 from = a.position().add(0, a.getBbHeight() * 0.6, 0);
+        Vec3 to = from.add(f.scale(cfg.rushReach));
+        LivingEntity best = null;
+        double bestD = Double.MAX_VALUE;
+        for (LivingEntity e : mc.level.getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(0.8),
+                e -> e != a && e.isAlive() && e.isAttackable() && !e.isSpectator())) {
+            if (!e.getBoundingBox().inflate(0.4).clip(from, to).isPresent()) continue;
+            double d = e.distanceTo(a);
+            if (d < bestD) {
+                bestD = d;
+                best = e;
+            }
+        }
+        if (best != null) {
+            s.reported = true;
+            NetworkManager.sendToServer(new NetworkManager.RushHitMsg(best.getId(), 0));
+        }
+    }
+
+    public static void clear() {
+        STATES.clear();
+    }
+}

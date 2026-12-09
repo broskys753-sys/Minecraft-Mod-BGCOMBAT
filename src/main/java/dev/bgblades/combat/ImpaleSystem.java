@@ -192,7 +192,7 @@ public final class ImpaleSystem {
         double bestD = Double.MAX_VALUE;
         for (LivingEntity e : a.level().getEntitiesOfClass(LivingEntity.class, box, e -> e != a && e.isAlive() && !e.isSpectator()
                 && e.isAttackable() && !(e instanceof ArmorStand) && !(e instanceof Player p && p.isCreative()) && !HELD.containsKey(e)
-                && !TendrilSystem.isHeld(e) && !ChokeSystem.isHeld(e))) {
+                && !TendrilSystem.isHeld(e) && !RushSystem.isHeld(e))) {
             Vec3 to = new Vec3(e.getX() - a.getX(), 0, e.getZ() - a.getZ());
             double d = to.length();
             if (d > cfg.impaleRange + e.getBbWidth() * 0.5) continue;

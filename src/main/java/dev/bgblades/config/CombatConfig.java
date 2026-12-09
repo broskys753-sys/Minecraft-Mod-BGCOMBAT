@@ -191,31 +191,28 @@ public final class CombatConfig {
     public boolean tendrilFinalEnabled = true;
 
     /**
-     * Ability 3 - Choke (key C, the blade demon): the left blade drawn back into the forearm, a filament shot from
-     * the left hand (out at chokeStartup, chokeSpeed blocks a tick, up to chokeRange). Caught: stunned
-     * (chokeStun ticks), jerked in (chokeYankTicks) and held up by the throat half a block off the ground for
-     * chokeHoldTicks; then chokeStabs stabs of the right blade (every chokeStabEvery ticks, chokeStabDamage each),
-     * then thrown away with the left hand; the left blade comes back out.
+     * Ability 3 - impale rush (key C, the blade demon): the stance (rushStanceTicks), then a rush along the look for
+     * rushRunTicks (5 s) at rushSpeed blocks a tick, leaving a black trail. The forehead blade that runs into a body
+     * within rushReach catches it (rushCatchDamage, rushCatchStun ticks of stun): it stays on the blade, held
+     * rushHoldForward ahead of the face, hurt rushHoldDamage every rushHoldEvery ticks, until the rush ends. Then
+     * the head is whipped (rushShakeTicks) and the body is thrown forward (rushThrowDamage).
      */
-    public int chokeCooldownTicks = 300;
-    public int chokeStartup = 9;
-    public double chokeRange = 10.0;
-    public double chokeSpeed = 2.5;
-    public float chokeCatchDamage = 2.0f;
-    public int chokeStun = 4;
-    public int chokeYankTicks = 6;
-    public int chokeHoldTicks = 20;
-    public int chokeStabs = 4;
-    public int chokeStabEvery = 9;
-    /** In the stab animation the blade goes in at this tick of each stab. */
-    public int chokeStabHit = 4;
-    public float chokeStabDamage = 2.5f;
-    public int chokeThrowRelease = 4;
-    public float chokeThrowDamage = 2.0f;
-    public double chokeThrowHorizontal = 1.15;
-    public double chokeThrowVertical = 0.45;
-    public int chokeRearmTicks = 16;
-    public int chokeMissRecovery = 10;
+    public int rushCooldownTicks = 240;
+    public int rushStanceTicks = 8;
+    public int rushRunTicks = 100;
+    public double rushSpeed = 0.9;
+    public double rushReach = 1.6;
+    public float rushCatchDamage = 2.0f;
+    public int rushCatchStun = 6;
+    public double rushHoldForward = 1.0;
+    public double rushHoldLift = 0.55;
+    public float rushHoldDamage = 1.0f;
+    public int rushHoldEvery = 20;
+    public int rushShakeTicks = 12;
+    public int rushThrowTick = 5;
+    public float rushThrowDamage = 2.0f;
+    public double rushThrowForward = 1.0;
+    public double rushThrowUp = 0.4;
 
     // ------------------------------------------------------------------ Malakor (poison kama)
     /** The transformation: 0.9 s pulling the kama off the back + 1.5 s spinning them while the poison runs over. */
@@ -297,15 +294,10 @@ public final class CombatConfig {
         active = cfg;
     }
 
-    private static final int CURRENT_VERSION = 5;
+    private static final int CURRENT_VERSION = 6;
 
     private void sanitize() {
         CombatConfig d = new CombatConfig();
-        if (configVersion < 5) {
-            // the choke's stabs slower, timed to the new animation
-            chokeStabEvery = d.chokeStabEvery;
-            chokeStabHit = d.chokeStabHit;
-        }
         if (configVersion < 4) {
             // a faster kick in the tendrils' final: the foot lands earlier in the animation
             tendrilKickTicks = d.tendrilKickTicks;

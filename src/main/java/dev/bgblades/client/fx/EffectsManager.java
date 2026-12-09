@@ -333,7 +333,7 @@ public final class EffectsManager {
         dev.bgblades.client.ClientLimbs.clear();
         dev.bgblades.client.ClientImpale.clear();
         dev.bgblades.client.ClientTendrils.clear();
-        dev.bgblades.client.ClientChoke.clear();
+        dev.bgblades.client.ClientRush.clear();
         DAZED.clear();
         TRAILS.clear();
         PENDING.clear();

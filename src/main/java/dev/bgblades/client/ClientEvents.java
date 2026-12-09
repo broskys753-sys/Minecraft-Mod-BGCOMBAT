@@ -32,7 +32,7 @@ public final class ClientEvents {
             ClientLimbs.tick(mc);
             ClientImpale.tick(mc);
             ClientTendrils.tick(mc);
-            ClientChoke.tick(mc);
+            ClientRush.tick(mc);
             dev.bgblades.client.fx.SeveredLimbs.tick(mc);
             dev.bgblades.client.fx.TornHalves.tick(mc);
         }

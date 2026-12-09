@@ -63,7 +63,7 @@ public final class MobControl {
             return;
         }
         CombatState s = CombatStates.getOrNull(mob);
-        boolean busy = (s != null && s.type().isIncapacitated()) || ImpaleSystem.isHeld(mob) || TendrilSystem.isHeld(mob) || ChokeSystem.isHeld(mob);
+        boolean busy = (s != null && s.type().isIncapacitated()) || ImpaleSystem.isHeld(mob) || TendrilSystem.isHeld(mob) || RushSystem.isHeld(mob);
         if (!busy) release(mob);
     }
 

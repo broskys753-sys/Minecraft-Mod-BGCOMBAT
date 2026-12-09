@@ -25,7 +25,7 @@ public final class KeybindManager {
     /** Ability 1 - Impale (Z). */
     public static final KeyMapping ABILITY_1 = new KeyMapping("key.bgblades.ability_1", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, CATEGORY);
-    /** Ability 3 - Choke (C). */
+    /** Ability 3 - impale rush (C). */
     public static final KeyMapping ABILITY_3 = new KeyMapping("key.bgblades.ability_3", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, CATEGORY);
     /** Next character (K), only while not transformed. */

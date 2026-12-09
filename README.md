@@ -14,6 +14,7 @@ Requisiti: Minecraft 1.20.1, Forge 47.x, Epic Fight 20.14.x, GeckoLib 4.4.x.
 | M1 (fendenti con le lame) | tasto attacco (sinistro) |
 | Scatto (dash) | Q (+ W/A/S/D per la direzione) |
 | Parata | F |
+| Abilità 3 (corsa impalante, solo lama) | C |
 
 ## Trasformazione (V)
 
@@ -21,6 +22,16 @@ Premi V: il personaggio si piega in due, poi spalanca le braccia e **le lame esc
 (dal gomito fin quasi ai piedi, sporgono di due pixel sopra e sotto il braccio) con sangue e scintille;
 poi butta indietro la testa e **una spada esce dalla fronte**, uguale a quelle delle braccia, puntata in avanti e un po' in alto. Resta trasformato finché non
 premi di nuovo V (lame e spada della fronte rientrano). Il combattimento (M1, scatti, parata) è attivo solo da trasformato.
+
+## Abilità 3 — Corsa impalante (C)
+
+Il personaggio si abbassa in posizione (0,4 s) con la spada della fronte puntata in avanti, poi scatta a
+piena velocità nella direzione in cui guarda per 5 secondi, lasciando una scia nera. Quando la spada della
+fronte colpisce qualcuno, il bersaglio resta infilzato sulla lama, davanti al viso, e sanguina e subisce danni
+ogni tanto mentre il personaggio continua a correre fino alla fine dei 5 secondi. Allo scadere scrolla la testa
+e getta via il bersaglio in avanti. Ricarica 12 s.
+Config: `rushCooldownTicks`, `rushStanceTicks`, `rushRunTicks`, `rushSpeed`, `rushReach`, `rushCatchDamage`,
+`rushHoldDamage`, `rushHoldEvery`, `rushThrowDamage`.
 
 ## M1 con le lame
 

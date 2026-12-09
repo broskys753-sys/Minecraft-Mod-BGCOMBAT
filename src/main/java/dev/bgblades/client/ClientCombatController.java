@@ -193,7 +193,7 @@ public final class ClientCombatController {
         while (mc.options.keySwapOffhand.consumeClick()) { }
 
         // in the middle of the impale: nothing else
-        if (ClientImpale.isBusy(player) || ClientTendrils.isBusy(player) || ClientChoke.isBusy(player)) {
+        if (ClientImpale.isBusy(player) || ClientTendrils.isBusy(player) || ClientRush.isBusy(player)) {
             while (KeybindManager.DASH.consumeClick()) { }
             while (KeybindManager.ABILITY_1.consumeClick()) { }
             while (KeybindManager.ABILITY_2.consumeClick()) { }
@@ -210,7 +210,7 @@ public final class ClientCombatController {
             if (!inGui) tryTendrils(player);
         }
         while (KeybindManager.ABILITY_3.consumeClick()) {
-            if (!inGui) tryChoke(player);
+            if (!inGui) tryRush(player);
         }
 
         boolean blockDown = !inGui && KeybindManager.BLOCK.isDown();
@@ -413,11 +413,11 @@ public final class ClientCombatController {
         NetworkManager.sendToServer(new NetworkManager.AbilityMsg(0, seq));
     }
 
-    /** Ability 3 - shadow: asked to the server (it runs the whole thing; the rush is driven here, ClientChoke). */
-    private void tryChoke(LocalPlayer player) {
+    /** Ability 3 - impale rush: asked to the server (it runs the stance, the catch and the throw; ClientRush drives the run). */
+    private void tryRush(LocalPlayer player) {
         if (ClientCharacters.of(player) != dev.bgblades.combat.CharacterType.BLADES) return;
         if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;
-        if (ClientChoke.cooldownLeft() > 0) return;
+        if (ClientRush.cooldownLeft() > 0) return;
         seq++;
         NetworkManager.sendToServer(new NetworkManager.AbilityMsg(2, seq));
     }
@@ -445,6 +445,8 @@ public final class ClientCombatController {
     private Vec3 knockdownPin;
 
     private void applyMovement(LocalPlayer player, CombatConfig cfg) {
+        // the impale rush: ClientRush runs the body along the look
+        if (ClientRush.isRunning(player)) return;
         if (type == CombatStateType.KNOCKDOWN) {
             // blown away (4th M1): fly first, the pin starts where we land
             // (still sliding = still being launched by the server: wait for it to stop)

@@ -154,7 +154,7 @@ public final class BladeRenderer {
         Armature armature = patch.getArmature();
         if (armature == null) return;
         // the hands, for the tendrils (ability 2)
-        if (ClientTendrils.isBusy(e) || ClientChoke.isBusy(e)) {
+        if (ClientTendrils.isBusy(e)) {
             OpenMatrix4f model0 = patch.getModelMatrix(partial);
             Vec3 base0 = new Vec3(Mth.lerp(partial, e.xo, e.getX()), Mth.lerp(partial, e.yo, e.getY()), Mth.lerp(partial, e.zo, e.getZ()));
             for (boolean right : new boolean[]{true, false}) {
@@ -176,8 +176,7 @@ public final class BladeRenderer {
                         != dev.bgblades.combat.LimbSystem.INTACT) continue;
                 Vec3[] b = bladeFrame(armature, poses, right, fwd0);
                 if (b == null) continue;
-                // the left blade drawn back into the forearm during the choke
-                float ext = right ? blades : blades * ClientChoke.leftBlade(e, partial);
+                float ext = blades;
                 if (ext <= 0.01f) continue;
                 blade(vb, ps, b, ext, light);
                 // the cutting part of the blade, for the trail of the swing (world space)
