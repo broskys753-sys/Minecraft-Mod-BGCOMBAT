@@ -38,6 +38,8 @@ public final class RushSystem {
         LivingEntity target;
         int phase = START;
         int ticks;
+        /** Ticks the body has been on the blade. */
+        int heldTicks;
 
         Rush(LivingEntity attacker) {
             this.attacker = attacker;
@@ -181,10 +183,15 @@ public final class RushSystem {
         LivingEntity a = c.attacker;
         Vec3 at = a.position().add(facing(a).scale(cfg.rushHoldForward)).add(0, cfg.rushHoldLift, 0);
         setHeld(t, at, a);
-        if (c.ticks > 0 && c.ticks % cfg.rushHoldEvery == 0) {
+        c.heldTicks++;
+        if (c.heldTicks % cfg.rushHoldEvery == 0) {
             t.invulnerableTime = 0;
             t.hurt(ModDamageTypes.punch(a), cfg.rushHoldDamage);
         }
+        // a mob's own hurt animation would take over: the skewered loop again just after each hurt, and at the end
+        // of every second loop (12 ticks a loop) so it never drops
+        if (!(t instanceof Player) && (c.heldTicks % cfg.rushHoldEvery == 1 || c.heldTicks % 24 == 0))
+            CombatSystem.playReaction(t, CombatAction.RUSH_IMPALED);
     }
 
     /** Puts the held body there (players too), facing the attacker. */

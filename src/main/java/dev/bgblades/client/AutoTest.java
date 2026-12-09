@@ -47,6 +47,9 @@ public final class AutoTest {
     private Vec3 base;
     private int moveTicks;
     private double moveSpeed;
+    /** A camera that follows the local player at this world offset (null = none), still sending his position. */
+    private Vec3 followOffset;
+    private net.minecraft.world.entity.decoration.ArmorStand followCam;
 
     private AutoTest() {}
 
@@ -80,6 +83,7 @@ public final class AutoTest {
                 steps.sort(java.util.Comparator.comparingInt(Step::at)); // stable: same-tick steps keep their order
             }
             tickDummyMovement(mc);
+            tickFollow(mc);
             while (stepIndex < steps.size() && steps.get(stepIndex).at <= ticksInWorld) {
                 steps.get(stepIndex++).run.run();
             }
@@ -560,15 +564,12 @@ public final class AutoTest {
             serverRun(mc, srv -> dev.bgblades.combat.RushSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
             ClientRush.resetCooldown();
         });
-        // the game camera (a free camera stops the player's movement packets: the server would never see the run)
-        at(t + 8, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+        // a camera that runs beside the player (and sends his movement: a free camera alone would hide the run from the server)
+        at(t + 8, () -> camFollow(mc, new Vec3(4.2, 0.9, 1.0)));
         at(t + 14, () -> {
             logHusk(mc, "rush press");
             KeyMapping.click(KeybindManager.ABILITY_3.getKey());
         });
-        // from the front for a while after the catch: the body on the forehead blade between the camera and the face
-        at(t + 14 + 31, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
-        at(t + 14 + 43, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
         // steering: the look turned 35 degrees, the run and the body on the blade follow it
         at(t + 14 + 50, () -> {
             mc.player.setYRot(mc.player.getYRot() + 35f);
@@ -589,6 +590,7 @@ public final class AutoTest {
             });
         }
         at(t + 14 + 140, () -> {
+            camReset(mc);
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
             mc.player.connection.sendCommand("gamemode creative");
         });
@@ -859,7 +861,38 @@ public final class AutoTest {
     }
 
     private static void camReset(Minecraft mc) {
+        INSTANCE.followOffset = null;
+        INSTANCE.followCam = null;
         mc.setCameraEntity(mc.player);
+    }
+
+    /**
+     * A camera beside the local player that keeps up with him (for the moves that run far). A camera entity stops the
+     * player's own movement packets, so they are sent here: the server keeps seeing him move.
+     */
+    private void camFollow(Minecraft mc, Vec3 offset) {
+        Vec3 p = mc.player.position();
+        camAt(mc, p.add(offset), p.add(0, 1.0, 0));
+        followCam = mc.getCameraEntity() instanceof net.minecraft.world.entity.decoration.ArmorStand as ? as : null;
+        followOffset = offset;
+    }
+
+    private void tickFollow(Minecraft mc) {
+        if (followOffset == null || followCam == null || mc.getCameraEntity() != followCam) return;
+        net.minecraft.client.player.LocalPlayer pl = mc.player;
+        pl.connection.send(new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.PosRot(
+                pl.getX(), pl.getY(), pl.getZ(), pl.getYRot(), pl.getXRot(), pl.onGround()));
+        float yr = pl.getYRot() * Mth.DEG_TO_RAD;
+        Vec3 look = pl.position().add(-Mth.sin(yr) * 0.6, 1.0, Mth.cos(yr) * 0.6);
+        Vec3 from = pl.position().add(followOffset);
+        followCam.setOldPosAndRot();
+        followCam.setPos(from.x, from.y, from.z);
+        Vec3 d = look.subtract(from.add(0, followCam.getEyeHeight(), 0));
+        float yaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90f;
+        float pitch = (float) -(Mth.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)) * Mth.RAD_TO_DEG);
+        followCam.setYRot(yaw);
+        followCam.setXRot(pitch);
+        followCam.setYHeadRot(yaw);
     }
 
     /** Runs on the integrated server's thread. */

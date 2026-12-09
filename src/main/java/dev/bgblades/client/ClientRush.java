@@ -179,12 +179,7 @@ public final class ClientRush {
                 continue;
             }
             if (s.phase == RushSystem.RUN || s.phase == RushSystem.CATCH) {
-                // the black trail behind the runner
-                Vec3 back = a.position().add(0, a.getBbHeight() * 0.5, 0).subtract(s.fwd.scale(0.4));
-                for (int i = 0; i < 2; i++)
-                    level.addParticle(ParticleTypes.SQUID_INK, back.x + (level.random.nextDouble() - 0.5) * 0.4, back.y + (level.random.nextDouble() - 0.5) * 0.6,
-                            back.z + (level.random.nextDouble() - 0.5) * 0.4, 0, 0.01, 0);
-                level.addParticle(ParticleTypes.SMOKE, back.x, back.y, back.z, 0, 0.02, 0);
+                trail(level, a);
                 if (a == mc.player) drive(mc, a, s, cfg);
             }
             Entity te = s.targetId >= 0 ? level.getEntity(s.targetId) : null;
@@ -193,6 +188,30 @@ public final class ClientRush {
                 if (t != mc.player) place(a, t, s, cfg);
             }
         }
+    }
+
+    private static final net.minecraft.core.particles.DustParticleOptions INK =
+            new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.02f, 0.02f, 0.025f), 1.6f);
+    private static final net.minecraft.core.particles.DustParticleOptions INK_BIG =
+            new net.minecraft.core.particles.DustParticleOptions(new org.joml.Vector3f(0.0f, 0.0f, 0.0f), 2.6f);
+
+    /**
+     * The black trail: a continuous streak of black dust filling the stretch the runner covered this tick, the height
+     * of his body (thicker at the trunk), with a little dark smoke rising from it.
+     */
+    private static void trail(ClientLevel level, LivingEntity a) {
+        Vec3 now = a.position(), was = new Vec3(a.xo, a.yo, a.zo);
+        double len = now.distanceTo(was);
+        int steps = Mth.clamp((int) Math.ceil(len / 0.18), 1, 8);
+        double h = a.getBbHeight();
+        for (int i = 0; i < steps; i++) {
+            Vec3 p = was.lerp(now, (i + level.random.nextDouble()) / steps);
+            double y = h * (0.15 + 0.7 * level.random.nextDouble());
+            double jx = (level.random.nextDouble() - 0.5) * 0.35, jz = (level.random.nextDouble() - 0.5) * 0.35;
+            level.addParticle(INK, p.x + jx, p.y + y, p.z + jz, 0, 0, 0);
+            level.addParticle(INK_BIG, p.x - jx * 0.5, p.y + h * (0.4 + 0.25 * level.random.nextDouble()), p.z - jz * 0.5, 0, 0, 0);
+        }
+        if (level.random.nextInt(3) == 0) level.addParticle(ParticleTypes.LARGE_SMOKE, was.x, was.y + h * 0.5, was.z, 0, 0.02, 0);
     }
 
     /**
