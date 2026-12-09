@@ -135,14 +135,14 @@ public final class RushSystem {
     /** The client's blade has run into a body: the server checks it, then catches it. */
     public static void hit(ServerPlayer player, int targetId) {
         Rush c = ACTIVE.get(player);
-        BGBlades.LOGGER.info("[rushdbg] server hit target={} active={} phase={} held={}", targetId, c != null, c == null ? -1 : c.phase, c != null && c.target != null);
         if (c == null || c.phase != RUN || c.target != null || targetId < 0) return;
         LivingEntity t = player.level().getEntity(targetId) instanceof LivingEntity le ? le : null;
         if (t == null || t == player || !t.isAlive() || t.isRemoved() || t.isSpectator() || !t.isAttackable()
                 || (t instanceof Player p && p.isCreative()) || HELD.containsKey(t)
                 || ImpaleSystem.isHeld(t) || TendrilSystem.isHeld(t)) return;
-        BGBlades.LOGGER.info("[rushdbg] server t={} dist={} alive={} held={}", t, t.distanceTo(player), t.isAlive(), HELD.containsKey(t));
-        if (t.distanceTo(player) > CombatConfig.get().rushReach + 1.5) return;
+        // the client's blade met it a few ticks ago: the server's view of the run lags, so a little further is let in
+        CombatConfig cfg = CombatConfig.get();
+        if (t.distanceTo(player) > cfg.rushReach + 1.5 + cfg.rushSpeed * 10) return;
         if (CombatStates.get(t).is(CombatStateType.BLOCKING) && BlockSystem.isInFront(t, player.position())) return;
         catchIt(c, t);
     }
