@@ -211,6 +211,7 @@ public final class ClientRush {
         }
         if (best != null) {
             s.reported = true;
+            BGBlades.LOGGER.info("[rushdbg] client sends hit on {} along={}", best.getId(), bestAlong);
             NetworkManager.sendToServer(new NetworkManager.RushHitMsg(best.getId(), 0));
         }
     }
