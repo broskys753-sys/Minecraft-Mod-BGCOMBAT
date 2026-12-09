@@ -114,9 +114,15 @@ def _hold(k=0.0, right=None, turn=-8.0, lean=4.0, crouch=0.12, flex=12):
                  right=right or dict(Shoulder_R=J(pitch=6, yaw=-10), Arm_R=J(pitch=4, yaw=-22, roll=-16), Hand_R=J(flex=114)))
 
 
+def _aside(p):
+    """The head turned to the right and up while it holds the body (a look down its nose): the forehead blade then
+    passes beside the held body instead of through its head."""
+    return p.merged(Pose(Head=J(pitch=16, yaw=-32, roll=-6)))
+
+
 def rush_grab():
     """1 s loop: holding it up by the throat, a slow strain."""
-    keys = [(0.0, _hold(0), None), (s(10), _hold(2), None), (s(20), _hold(0), None)]
+    keys = [(0.0, _aside(_hold(0)), None), (s(10), _aside(_hold(2)), None), (s(20), _aside(_hold(0)), None)]
     return Clip("rush_grab", s(20), keys, loop=True, delays=SOFT_DELAYS)
 
 
@@ -131,7 +137,7 @@ def rush_upcut():
     cut = _hold(0, right=mid, turn=14, lean=4, crouch=0.14, flex=0)
     over = _left(130, 18, 0, shoulder=-20, body=BODY(turn=22, lean=-12, crouch=0.04, step=0.2), right=high)
     settle = _left(40, 20, 30, shoulder=-4, body=BODY(turn=16, lean=-6, crouch=0.08, step=0.16), right=high)
-    keys = [(0.0, _hold(0), None), (s(3), load, "slow"), (s(5), cut, "snap"), (s(8), over, "snap"), (s(12), settle, None),
+    keys = [(0.0, _aside(_hold(0)), None), (s(3), _aside(load), "slow"), (s(5), _aside(cut), "snap"), (s(8), over, "snap"), (s(12), settle, None),
             (s(18), _left(30, 10, 40, body=BODY(turn=4, lean=4, crouch=0.13, step=0.08)), "slow")]
     return Clip("rush_upcut", s(18), keys, delays=SLASH_DELAYS)
 

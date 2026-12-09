@@ -611,11 +611,13 @@ public final class AutoTest {
             ClientRush.resetCooldown();
         });
         at(t + 8, () -> camFollow(mc, new Vec3(4.2, 0.9, 1.0)));
+        // the final from in front on the right: the held body on the left, the right blade's rising cut towards us
+        at(t + 14 + 60, () -> camFollow(mc, new Vec3(-3.0, 0.8, 3.4)));
         at(t + 14, () -> {
             logHusk(mc, "rushfinal press");
             KeyMapping.click(KeybindManager.ABILITY_3.getKey());
         });
-        for (int k : new int[]{30, 50, 53, 56, 62, 66, 70, 72, 74, 78, 86, 88, 90, 91, 93, 97, 104, 110, 125}) {
+        for (int k : new int[]{30, 50, 53, 56, 62, 66, 70, 74, 78, 86, 92, 98, 100, 102, 103, 104, 106, 110, 116, 125}) {
             final int kk = k;
             at(t + 14 + k, () -> {
                 logLocal(mc, "rushfinal t" + kk + " phase=" + ClientRush.phaseOf(mc.player) + " leftBlade=" + ClientRush.leftBlade(mc.player, 0f));
