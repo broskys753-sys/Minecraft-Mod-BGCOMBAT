@@ -184,6 +184,12 @@ public final class CounterCinema {
         if (cam != null) event.setCanceled(true);
     }
 
+    /** No name tags over their heads in the film. */
+    @SubscribeEvent
+    public static void onNameTag(net.minecraftforge.client.event.RenderNameTagEvent event) {
+        if (cam != null) event.setResult(net.minecraftforge.eventbus.api.Event.Result.DENY);
+    }
+
     @SubscribeEvent
     public static void onGui(RenderGuiEvent.Post event) {
         GuiGraphics g = event.getGuiGraphics();
