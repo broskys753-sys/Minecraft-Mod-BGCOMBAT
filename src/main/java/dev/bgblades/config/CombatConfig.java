@@ -204,8 +204,8 @@ public final class CombatConfig {
     public double rushReach = 1.6;
     public float rushCatchDamage = 2.0f;
     public int rushCatchStun = 6;
-    public double rushHoldForward = 1.2;
-    public double rushHoldLift = 0.3;
+    public double rushHoldForward = 1.5;
+    public double rushHoldLift = 0.35;
     public float rushHoldDamage = 1.0f;
     public int rushHoldEvery = 20;
     public int rushShakeTicks = 12;
@@ -294,11 +294,11 @@ public final class CombatConfig {
         active = cfg;
     }
 
-    private static final int CURRENT_VERSION = 7;
+    private static final int CURRENT_VERSION = 8;
 
     private void sanitize() {
         CombatConfig d = new CombatConfig();
-        if (configVersion < 7) {
+        if (configVersion < 8) {
             // the rush's body held lower and further out: the forehead blade points ahead in the goring sprint
             rushHoldForward = d.rushHoldForward;
             rushHoldLift = d.rushHoldLift;

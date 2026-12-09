@@ -185,7 +185,8 @@ public final class BladeRenderer {
             }
         }
         Minecraft mc = Minecraft.getInstance();
-        boolean firstPerson = e == mc.player && !mc.gameRenderer.getMainCamera().isDetached();
+        // hidden only from inside the head it grows from (the view entity, not always the player, in first person)
+        boolean firstPerson = e == mc.getCameraEntity() && !mc.gameRenderer.getMainCamera().isDetached();
         if (horns > 0.01f && !firstPerson) {
             // a third blade, out of the forehead: the same blade as the forearms, growing forward and up
             Vec3[] hb = headBladeFrame(armature, poses, right0, fwd0);
