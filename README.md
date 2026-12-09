@@ -40,7 +40,24 @@ caduto e lo prende per il collo con la mano sinistra, sollevato di mezzo blocco 
 della prima abilità, mentre il personaggio lo guarda di sbieco). Dopo un istante la lama destra parte bassa dietro il
 fianco e sale con un fendente dal basso verso l'alto che lo taglia in due dall'inguine alla testa: le due metà, destra
 e sinistra, volano via ai lati in un'esplosione di sangue e restano a terra qualche secondo. Infine la lama sinistra
-riesce dall'avambraccio. Config: `rushFinalEnabled`, `rushFinalDashSpeed`, `rushFinalHoldTicks`.
+riesce dall'avambraccio. Il taglio lascia una lunga linea rossa e nera verticale attraverso il corpo, un lampo
+bianco, scintille lanciate in alto lungo il fendente e un anello d'aria a terra; la lama destra lascia la sua scia
+per tutto il fendente. Config: `rushFinalEnabled`, `rushFinalDashSpeed`, `rushFinalHoldTicks`.
+
+La scia della corsa e dello scatto della final è un nastro di fumo nero: alto quanto il corpo dove è appena passato,
+sale, si allarga e svanisce in meno di un secondo, e il fumo si muove lungo il nastro.
+
+### Abilità 4 — Contrattacco (G)
+
+Il personaggio rinfodera la lama destra nell'avambraccio e si mette in guardia, fermo, la lama sinistra davanti e la
+mano destra aperta lungo il fianco. Se nell'arco di 1,25 s dalla pressione del tasto qualcuno lo colpisce (pugni,
+spade, mob, anche da dietro, fino a 16 blocchi), il colpo non gli fa nulla: si ritrova subito davanti
+all'attaccante, girato verso di lui, lo afferra per la faccia con la mano destra e lo solleva di mezzo blocco. Il
+bersaglio scalcia con le mani strette sull'avambraccio che lo tiene. Dopo un istante la lama destra esce di scatto
+dall'avambraccio attraverso la presa e il braccio lo spinge lontano (danno, lancio e atterramento), poi il
+personaggio scrolla la lama e torna in guardia. Se nessuno lo colpisce, allo scadere la lama destra riesce
+dall'avambraccio. Ricarica 12 s. Config: `counterWindowTicks`, `counterHoldTicks`, `counterBurstDamage`,
+`counterPushForward`, `counterCooldownTicks`.
 Config: `rushCooldownTicks`, `rushStanceTicks`, `rushRunTicks`, `rushSpeed`, `rushReach`, `rushCatchDamage`,
 `rushHoldForward`, `rushHoldLift`, `rushHoldDamage`, `rushHoldEvery`, `rushThrowDamage`.
 

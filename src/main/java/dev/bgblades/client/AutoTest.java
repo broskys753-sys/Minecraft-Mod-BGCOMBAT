@@ -649,6 +649,8 @@ public final class AutoTest {
             ClientCounter.resetCooldown();
         });
         at(t + 8, () -> camFollow(mc, new Vec3(4.0, 0.9, -1.0)));
+        // after the counter he faces -z: watched from in front on his left, the hand on the face
+        at(t + 14 + 14, () -> camFollow(mc, new Vec3(2.6, 0.9, -3.6)));
         at(t + 14, () -> {
             logHusk(mc, "counter press");
             KeyMapping.click(KeybindManager.ABILITY_4.getKey());
