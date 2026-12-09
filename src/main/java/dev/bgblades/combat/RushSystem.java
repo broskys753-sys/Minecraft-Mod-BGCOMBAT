@@ -213,7 +213,8 @@ public final class RushSystem {
         c.target = t;
         HELD.put(t, c);
         // would the whole rush (the catch, the hurts on the blade still to come, the throw) kill it? then the final
-        int hurtsLeft = Math.max(0, cfg.rushRunTicks - c.ticks) / Math.max(1, cfg.rushHoldEvery);
+        // (it stays on the blade for the rest of the run and the shake up to the throw, hurt every rushHoldEvery ticks)
+        int hurtsLeft = (Math.max(0, cfg.rushRunTicks - c.ticks) + cfg.rushThrowTick) / Math.max(1, cfg.rushHoldEvery);
         c.lethal = cfg.rushFinalEnabled && t.getHealth() <= cfg.rushCatchDamage + cfg.rushHoldDamage * hurtsLeft + cfg.rushThrowDamage;
         t.invulnerableTime = 0;
         hurt(c, t, cfg.rushCatchDamage);

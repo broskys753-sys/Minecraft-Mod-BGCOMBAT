@@ -595,7 +595,7 @@ public final class AutoTest {
             mc.player.connection.sendCommand("gamemode creative");
         });
         t += 14 + 144;
-        // the rush's final: a husk the rush would kill (7 HP): thrown off, the left blade drawn in, the dash, held by
+        // the rush's final: a husk the rush would kill (4 HP): thrown off, the left blade drawn in, the dash, held by
         // the throat, the rising cut in two, the blade out again (the run cut to 2 s for the test)
         at(t, () -> {
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
@@ -603,7 +603,7 @@ public final class AutoTest {
             mc.player.connection.sendCommand("gamemode survival");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", arena.x, arena.y, arena.z));
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,Rotation:[180f,0f],"
-                    + "Attributes:[{Name:\"generic.max_health\",Base:7.0d}],Health:7f}", arena.x, arena.y, arena.z + 7));
+                    + "Attributes:[{Name:\"generic.max_health\",Base:4.0d}],Health:4f}", arena.x, arena.y, arena.z + 7));
             serverRun(mc, srv -> {
                 dev.bgblades.combat.RushSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0));
                 dev.bgblades.config.CombatConfig.get().rushRunTicks = 40;
