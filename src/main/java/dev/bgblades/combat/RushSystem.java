@@ -135,7 +135,6 @@ public final class RushSystem {
     /** The client's blade has run into a body: the server checks it, then catches it. */
     public static void hit(ServerPlayer player, int targetId) {
         Rush c = ACTIVE.get(player);
-        BGBlades.LOGGER.info("[rushdbg] hit target={} c={} phase={}", targetId, c != null, c == null ? -1 : c.phase);
         if (c == null || c.phase != RUN || c.target != null || targetId < 0) return;
         LivingEntity t = player.level().getEntity(targetId) instanceof LivingEntity le ? le : null;
         if (t == null || t == player || !t.isAlive() || t.isRemoved() || t.isSpectator() || !t.isAttackable()
@@ -150,7 +149,6 @@ public final class RushSystem {
 
     private static void catchIt(Rush c, LivingEntity t) {
         CombatConfig cfg = CombatConfig.get();
-        BGBlades.LOGGER.info("[rushdbg] CATCH {} at {}", t, t.position());
         LivingEntity a = c.attacker;
         c.target = t;
         HELD.put(t, c);
@@ -168,7 +166,7 @@ public final class RushSystem {
         ts.selfDirty = true;
         t.setNoGravity(true);
         if (t instanceof Mob mob) MobControl.hold(mob);
-        CombatSystem.playReaction(t, CombatAction.IMPALED);
+        CombatSystem.playReaction(t, CombatAction.RUSH_IMPALED);
         NetworkManager.sendRush(a, t, CATCH, cooldownLeft(a), facing(a), 0f);
     }
 
@@ -182,7 +180,6 @@ public final class RushSystem {
         }
         LivingEntity a = c.attacker;
         Vec3 at = a.position().add(facing(a).scale(cfg.rushHoldForward)).add(0, cfg.rushHoldLift, 0);
-        if (c.ticks % 10 == 0) BGBlades.LOGGER.info("[rushdbg] HOLD t={} at={} body={}", c.ticks, at, t.position());
         setHeld(t, at, a);
         if (c.ticks > 0 && c.ticks % cfg.rushHoldEvery == 0) {
             t.invulnerableTime = 0;

@@ -111,6 +111,8 @@ public final class ClientRush {
         }
         if (m.phase() == RushSystem.END) {
             STATES.remove(m.attackerId());
+            // the goring sprint off (cut short: stunned, or the rush ended without the shake)
+            if (attacker instanceof LivingEntity a && AnimationSystem.current(a) == CombatAction.RUSH_RUN) AnimationSystem.stopAction(a);
             return;
         }
         State s = STATES.computeIfAbsent(m.attackerId(), k -> new State());
@@ -128,7 +130,10 @@ public final class ClientRush {
                 sound(level, a.position(), SoundEvents.ARMOR_EQUIP_IRON, 0.8f, 0.6f);
                 sound(level, a.position(), SoundEvents.SLIME_SQUISH_SMALL, 0.8f, 0.6f);
             }
-            case RushSystem.RUN -> sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.9f, 0.5f);
+            case RushSystem.RUN -> {
+                sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.9f, 0.5f);
+                if (a instanceof Player) AnimationSystem.playAction(a, CombatAction.RUSH_RUN);
+            }
             case RushSystem.CATCH -> {
                 if (target instanceof LivingEntity t) {
                     Vec3 c = chest(t);
@@ -136,11 +141,15 @@ public final class ClientRush {
                     BladeFx.bleed(level, c, 6);
                     sound(level, c, SoundEvents.TRIDENT_HIT, 1.0f, 0.7f);
                     sound(level, c, SoundEvents.SLIME_SQUISH, 0.8f, 0.6f);
-                    if (t instanceof Player) AnimationSystem.playAction(t, CombatAction.IMPALED);
+                    if (t instanceof Player) AnimationSystem.playAction(t, CombatAction.RUSH_IMPALED);
                     if (t == mc.player) BloodScreen.splash(0.5f);
                 }
             }
-            case RushSystem.SHAKE -> sound(level, a.position(), SoundEvents.PLAYER_ATTACK_KNOCKBACK, 0.9f, 0.7f);
+            case RushSystem.SHAKE -> {
+                sound(level, a.position(), SoundEvents.PLAYER_ATTACK_KNOCKBACK, 0.9f, 0.7f);
+                // the feet dug in: the run stops in a short skid instead of sliding on
+                if (a == mc.player) a.setDeltaMovement(a.getDeltaMovement().multiply(0.25, 1, 0.25));
+            }
             case RushSystem.THROW -> {
                 sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.55f);
                 sound(level, a.position(), SoundEvents.PLAYER_ATTACK_STRONG, 0.8f, 0.7f);
@@ -181,9 +190,55 @@ public final class ClientRush {
             Entity te = s.targetId >= 0 ? level.getEntity(s.targetId) : null;
             if (te instanceof LivingEntity t && (s.phase == RushSystem.CATCH || s.phase == RushSystem.SHAKE)) {
                 if ((ticks - s.since) % 3 == 0) BladeFx.bleed(level, chest(t), 1);
-                if (t instanceof Player && (ticks - s.since) % 20 == 19) AnimationSystem.playAction(t, CombatAction.IMPALED);
+                if (t != mc.player) place(a, t, s, cfg);
             }
         }
+    }
+
+    /**
+     * Head yaw (degrees, + = left) of rush_shake by tick: the body on the blade is swung with the head, and leaves it
+     * at the throw (t5).
+     */
+    private static final float[] SHAKE_YAW = {0f, 20f, 38f, -2f, -42f, -24f};
+
+    private static float shakeYaw(float t) {
+        if (t <= 0) return 0f;
+        if (t >= SHAKE_YAW.length - 1) return SHAKE_YAW[SHAKE_YAW.length - 1];
+        int i = (int) t;
+        return Mth.lerp(t - i, SHAKE_YAW[i], SHAKE_YAW[i + 1]);
+    }
+
+    /** Where the blade holds the body, for the runner at (x, z) facing yaw, tick t of the phase. */
+    private static Vec3 holdSpot(double x, double y, double z, float yaw, float shakeT, boolean shaking, CombatConfig cfg) {
+        Vec3 f = facing(yaw);
+        if (shaking) {
+            float hy = shakeYaw(shakeT) * Mth.DEG_TO_RAD;
+            Vec3 left = new Vec3(f.z, 0, -f.x); // facing (-sin, cos) -> left (cos, sin)
+            f = f.scale(Mth.cos(hy)).add(left.scale(Mth.sin(hy)));
+        }
+        return new Vec3(x, y, z).add(f.scale(cfg.rushHoldForward)).add(0, cfg.rushHoldLift, 0);
+    }
+
+    /**
+     * The body on the blade, placed on this client from the runner's own positions (this tick and the last, so it is
+     * drawn interpolated with him): the server's hold lags the runner by the ping, which would leave it behind the head.
+     */
+    private static void place(LivingEntity a, LivingEntity t, State s, CombatConfig cfg) {
+        boolean shaking = s.phase == RushSystem.SHAKE;
+        float st = ticks - s.since;
+        Vec3 now = holdSpot(a.getX(), a.getY(), a.getZ(), a.getYRot(), st, shaking, cfg);
+        Vec3 then = holdSpot(a.xo, a.yo, a.zo, a.yRotO, st - 1, shaking, cfg);
+        t.setPos(now.x, now.y, now.z);
+        t.xo = t.xOld = then.x;
+        t.yo = t.yOld = then.y;
+        t.zo = t.zOld = then.z;
+        t.setDeltaMovement(Vec3.ZERO);
+        // facing the runner
+        float yaw = (float) (Mth.atan2(a.getZ() - now.z, a.getX() - now.x) * Mth.RAD_TO_DEG) - 90f;
+        t.setYRot(yaw);
+        t.yRotO = yaw;
+        t.yBodyRot = t.yBodyRotO = yaw;
+        t.yHeadRot = t.yHeadRotO = yaw;
     }
 
     /** The local runner: full speed along the look until the rush ends; the blade reports what it runs into. */
@@ -191,6 +246,8 @@ public final class ClientRush {
         LocalPlayer p = mc.player;
         Vec3 f = facing(p.getYRot());
         p.setDeltaMovement(f.x * cfg.rushSpeed, p.getDeltaMovement().y, f.z * cfg.rushSpeed);
+        // a block in the way: hop it instead of grinding to a stop against it
+        if (p.horizontalCollision && p.onGround()) p.jumpFromGround();
         if (s.reported) return;
         // a body within reach ahead, in a strip as wide as the blade's edge reaches: measured on the ground plane
         // from the runner's feet (a body already overlapping him counts)

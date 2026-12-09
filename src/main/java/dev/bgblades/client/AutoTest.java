@@ -560,21 +560,35 @@ public final class AutoTest {
             serverRun(mc, srv -> dev.bgblades.combat.RushSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
             ClientRush.resetCooldown();
         });
-        at(t + 8, () -> camAt(mc, arena.add(2.6, 1.8, 3.2), arena.add(0, 1.4, 4.5)));
+        // the game camera (a free camera stops the player's movement packets: the server would never see the run)
+        at(t + 8, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
         at(t + 14, () -> {
             logHusk(mc, "rush press");
             KeyMapping.click(KeybindManager.ABILITY_3.getKey());
         });
-        for (int k : new int[]{4, 9, 14, 20, 30, 60, 100, 122, 126, 130, 134}) {
+        // from the front for a while after the catch: the body on the forehead blade between the camera and the face
+        at(t + 14 + 31, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+        at(t + 14 + 43, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+        // steering: the look turned 35 degrees, the run and the body on the blade follow it
+        at(t + 14 + 50, () -> {
+            mc.player.setYRot(mc.player.getYRot() + 35f);
+            logLocal(mc, "rush t50 turned +35");
+        });
+        for (int k : new int[]{4, 9, 14, 18, 22, 28, 34, 40, 48, 56, 70, 90, 104, 109, 111, 113, 115, 118, 124, 132}) {
             final int kk = k;
             at(t + 14 + k, () -> {
                 logLocal(mc, "rush t" + kk + " busy=" + ClientRush.isBusy(mc.player) + " running=" + ClientRush.isRunning(mc.player));
                 logHusk(mc, "rush t" + kk);
+                serverRun(mc, srv -> {
+                    net.minecraft.server.level.ServerPlayer sp = srv.getPlayerList().getPlayers().get(0);
+                    for (net.minecraft.world.entity.Entity h : sp.serverLevel().getEntities(net.minecraft.world.entity.EntityType.HUSK, e -> true))
+                            BGBlades.LOGGER.info("[autotest] rush t{} server: player={} husk={} held={}", kk, sp.position(), h.position(),
+                                    dev.bgblades.combat.RushSystem.isHeld((net.minecraft.world.entity.LivingEntity) h));
+                });
                 shot(mc, "rush_t" + kk);
             });
         }
         at(t + 14 + 140, () -> {
-            camReset(mc);
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
             mc.player.connection.sendCommand("gamemode creative");
         });

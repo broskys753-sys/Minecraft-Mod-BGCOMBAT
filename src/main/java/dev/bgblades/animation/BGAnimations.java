@@ -46,7 +46,8 @@ public final class BGAnimations {
                 continue;
             }
             boolean repeat = action == CombatAction.BLOCK_HOLD || action == CombatAction.COMBAT_STANCE || action == CombatAction.DOWNED || action == CombatAction.IMPALED
-                    || action == CombatAction.TENDRIL_HOLD || action == CombatAction.TENDRIL_STUNNED;
+                    || action == CombatAction.TENDRIL_HOLD || action == CombatAction.TENDRIL_STUNNED
+                    || action == CombatAction.RUSH_RUN || action == CombatAction.RUSH_IMPALED;
             float transition = transitionFor(action);
             AnimationAccessor<StaticAnimation> accessor = builder.nextAccessor("combat/" + action.animation,
                     acc -> new StaticAnimation(transition, repeat, acc, Armatures.BIPED));
@@ -79,6 +80,8 @@ public final class BGAnimations {
             case DASH_SLASH -> 0.04f;
             case RUSH_STANCE -> 0.08f;
             case RUSH_SHAKE -> 0.03f;
+            case RUSH_RUN -> 0.1f;
+            case RUSH_IMPALED -> 0.05f;
             case MK_TRANSFORM -> 0.1f;
             case MK_SHEATHE -> 0.08f;
             case MK_M1_1, MK_M1_2, MK_M1_3 -> 0.03f;

@@ -30,4 +30,46 @@ def rush_shake():
     return Clip("rush_shake", s(12), keys, delays=SLASH_DELAYS)
 
 
-RUSH = [rush_stance, rush_shake]
+def _run_pose(rt, rf, lt, lf, z, sway):
+    """The goring sprint: the trunk thrown far forward, the head down so the forehead blade points straight ahead,
+    both arms swept back with the forearm blades trailing behind; the legs in a long, fast stride."""
+    return Pose(Root=J(pitch=-16, yaw=sway * 5, pos=(0, 0.06, z - 0.12)),
+                Torso=J(pitch=-16, yaw=-sway * 3), Chest=J(pitch=-12, yaw=-sway * 5),
+                Head=J(pitch=14, yaw=sway * 2),
+                Shoulder_R=J(pitch=-4, yaw=-6), Arm_R=J(pitch=-52 + sway * 6, yaw=-14, roll=-22), Hand_R=J(flex=26),
+                Shoulder_L=J(pitch=-4, yaw=6), Arm_L=J(pitch=-52 - sway * 6, yaw=14, roll=22), Hand_L=J(flex=26),
+                Thigh_R=J(pitch=rt, roll=-2), Leg_R=J(flex=rf), Thigh_L=J(pitch=lt, roll=2), Leg_L=J(flex=lf))
+
+
+def rush_run():
+    """Loop, 6 ticks a stride pair: the goring sprint of the rush (before and after the catch)."""
+    half = [(0.0, _run_pose(62, 24, -34, 50, -0.01, 1.0)), (s(1), _run_pose(38, 54, -22, 96, -0.07, 0.6)),
+            (s(2), _run_pose(-8, 28, 40, 118, -0.02, -0.2))]
+    h = s(3)
+    keys = [(t, p, None) for t, p in half]
+    keys += [(t + h, p.mirrored(), None) for t, p in half]
+    keys.append((2 * h, half[0][1], None))
+    return Clip("rush_run", 2 * h, keys, loop=True)
+
+
+def _skewered(k, jolt=0.0):
+    """The body on the forehead blade: folded forward over it, both hands clutching the blade at the chest, the
+    head dropped, the legs dangling and kicking weakly; jolt = a spasm through the trunk."""
+    return Pose(Root=J(pitch=-14 - jolt * 6, roll=3 * k, pos=(0, 0, -0.02)),
+                Torso=J(pitch=-14 - jolt * 4, yaw=3 * k), Chest=J(pitch=-12 - jolt * 8, yaw=4 * k),
+                Head=J(pitch=-26 + jolt * 20, yaw=-8 * k, roll=6 * k),
+                Shoulder_R=J(pitch=10, yaw=10), Arm_R=J(pitch=58 + jolt * 10, yaw=30, roll=-8), Hand_R=J(flex=96),
+                Shoulder_L=J(pitch=10, yaw=-10), Arm_L=J(pitch=58 + jolt * 10, yaw=-30, roll=8), Hand_L=J(flex=96),
+                Thigh_R=J(pitch=34 + 26 * k, roll=-6), Leg_R=J(flex=44 + 20 * max(0, k)),
+                Thigh_L=J(pitch=34 - 26 * k, roll=6), Leg_L=J(flex=44 + 20 * max(0, -k)))
+
+
+def rush_impaled():
+    """Loop, 12 ticks: the body carried on the forehead blade - weak scissor kicks, a spasm every half loop."""
+    keys = [(0.0, _skewered(1, 1.0), None), (s(2), _skewered(0.4), None), (s(4), _skewered(-0.6), None),
+            (s(6), _skewered(-1, 1.0), None), (s(8), _skewered(-0.4), None), (s(10), _skewered(0.6), None),
+            (s(12), _skewered(1, 1.0), None)]
+    return Clip("rush_impaled", s(12), keys, loop=True, grounded=False)
+
+
+RUSH = [rush_stance, rush_shake, rush_run, rush_impaled]
