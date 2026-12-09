@@ -65,11 +65,11 @@ public final class ClientRush {
         return false;
     }
 
-    /** The local player is running: the rush drives the movement. */
+    /** The local player is running (before and after the catch): the rush drives the movement. */
     public static boolean isRunning(Entity e) {
         if (e == null) return false;
         State s = STATES.get(e.getId());
-        return s != null && s.phase == RushSystem.RUN;
+        return s != null && (s.phase == RushSystem.RUN || s.phase == RushSystem.CATCH);
     }
 
     public static void resetCooldown() {
@@ -169,7 +169,7 @@ public final class ClientRush {
                 it.remove();
                 continue;
             }
-            if (s.phase == RushSystem.RUN) {
+            if (s.phase == RushSystem.RUN || s.phase == RushSystem.CATCH) {
                 // the black trail behind the runner
                 Vec3 back = a.position().add(0, a.getBbHeight() * 0.5, 0).subtract(s.fwd.scale(0.4));
                 for (int i = 0; i < 2; i++)
