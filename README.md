@@ -55,9 +55,18 @@ spade, mob, anche da dietro, fino a 16 blocchi), il colpo non gli fa nulla: si r
 all'attaccante, girato verso di lui, lo afferra per la faccia con la mano destra e lo solleva di mezzo blocco. Il
 bersaglio scalcia con le mani strette sull'avambraccio che lo tiene. Dopo un istante la lama destra esce di scatto
 dall'avambraccio attraverso la presa e il braccio lo spinge lontano (danno, lancio e atterramento), poi il
-personaggio scrolla la lama e torna in guardia. Se nessuno lo colpisce, allo scadere la lama destra riesce
+personaggio scrolla la lama e torna in guardia. Il bersaglio resta sospeso per la faccia per quasi 2 secondi
+(1,7 s) prima che la lama esca. Se nessuno lo colpisce, allo scadere la lama destra riesce
 dall'avambraccio. Ricarica 12 s. Config: `counterWindowTicks`, `counterHoldTicks`, `counterBurstDamage`,
 `counterPushForward`, `counterCooldownTicks`.
+
+**Final del contrattacco (se la lama lo ucciderebbe):** diventa una cinematica per chi contrattacca. Appena il colpo
+viene parato lo schermo diventa bianco per un attimo, poi compaiono le bande nere da film e la visuale si sposta di
+profilo, a sinistra e dal basso, con i due contro il cielo. Dopo qualche istante la visuale va vicinissima ai volti
+dei due, poi sul volto del bersaglio tenuto per la faccia. A rallentatore la lama destra esce dalla mano e gli
+attraversa il cranio: lo si vede in una radiografia verde, con la lama che entra dalla faccia ed esce dalla nuca e
+l'osso che si crepa. Poi la testa salta via e il corpo senza testa crolla all'indietro, ripresi da lontano. Il
+bersaglio vede il lampo bianco. Config: `counterFinalEnabled`, `counterFinalCutTick`.
 Config: `rushCooldownTicks`, `rushStanceTicks`, `rushRunTicks`, `rushSpeed`, `rushReach`, `rushCatchDamage`,
 `rushHoldForward`, `rushHoldLift`, `rushHoldDamage`, `rushHoldEvery`, `rushThrowDamage`.
 

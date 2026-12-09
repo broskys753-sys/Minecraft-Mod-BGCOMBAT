@@ -110,6 +110,8 @@ public enum CombatAction {
     COUNTER_BURST("counter_burst"),
     COUNTER_REARM("counter_rearm"),
     COUNTER_GRABBED("counter_grabbed"),
+    /** The counter's final: the blade out through the skull, the arm flicked, back to the stance. */
+    COUNTER_FEND("counter_fend"),
     // ---------------------------------------------------------------- Malakor (two poison kama)
     /** The kama pulled off the back (0.9 s), spun while the poison covers them (1.5 s), into the hunched stance. */
     MK_TRANSFORM("mk_transform"),

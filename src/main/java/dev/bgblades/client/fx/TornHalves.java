@@ -69,7 +69,7 @@ public final class TornHalves {
         Half(Vec3 pos, Vec3 vel, Vector3f spin, ResourceLocation skin, boolean top, boolean player, int armW, byte[] cut, int side) {
             this.pos = pos; this.prevPos = pos; this.vel = vel; this.spin = spin; this.skin = skin;
             this.top = top; this.player = player; this.armW = armW; this.cut = cut; this.side = side;
-            this.restLift = side != 0 ? 0.16f : top ? 0.25f : 0.13f;
+            this.restLift = side == HEAD ? 0.25f : side != 0 ? 0.16f : top ? 0.25f : 0.13f;
         }
     }
 
@@ -106,6 +106,44 @@ public final class TornHalves {
             h.prevRot.set(h.rot);
             HALVES.add(h);
         }
+        while (HALVES.size() > 20) HALVES.remove(0);
+    }
+
+    /** Pieces that are not halves: a head off at the neck (origin = the head's centre), the body without it (origin = the waist). */
+    static final int HEAD = 2, HEADLESS = 3;
+
+    /**
+     * The head of e off at the neck: it pops up and away along 'pop', spinning; the body without it drops where it
+     * stood and topples over backwards ('back' = the way it falls).
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void spawnBeheaded(ClientLevel level, LivingEntity e, Vec3 pop, Vec3 back) {
+        ResourceLocation skin;
+        try {
+            EntityRenderer r = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(e);
+            skin = r.getTextureLocation(e);
+        } catch (Throwable t) {
+            return;
+        }
+        boolean player = e instanceof Player;
+        int armW = e instanceof AbstractClientPlayer acp && "slim".equals(acp.getModelName()) ? 3 : 4;
+        byte[] cut = new byte[4];
+        ClientLimbs.View v = ClientLimbs.view(e);
+        if (v != null) System.arraycopy(v.cut, 0, cut, 0, 4);
+        float yaw = e.yBodyRot * Mth.DEG_TO_RAD;
+        var rnd = level.random;
+        Half head = new Half(e.position().add(0, 1.75, 0), pop,
+                new Vector3f(-0.35f + (float) rnd.nextGaussian() * 0.05f, (float) rnd.nextGaussian() * 0.12f, (float) rnd.nextGaussian() * 0.08f),
+                skin, true, player, armW, cut.clone(), HEAD);
+        head.rot.rotateY(-yaw + Mth.PI);
+        head.prevRot.set(head.rot);
+        HALVES.add(head);
+        Half body = new Half(e.position().add(0, 0.75, 0), back.scale(0.08).add(0, -0.02, 0),
+                new Vector3f(0.075f, (float) rnd.nextGaussian() * 0.01f, (float) rnd.nextGaussian() * 0.01f),
+                skin, true, player, armW, cut.clone(), HEADLESS);
+        body.rot.rotateY(-yaw + Mth.PI);
+        body.prevRot.set(body.rot);
+        HALVES.add(body);
         while (HALVES.size() > 20) HALVES.remove(0);
     }
 
@@ -246,6 +284,29 @@ public final class TornHalves {
      */
     private static void draw(VertexConsumer vc, PoseStack.Pose ps, Half h, int light, boolean flesh) {
         boolean pl = h.player;
+        if (h.side == HEAD) {
+            if (!flesh) box(vc, ps, 0, 0, 0, 8, 8, 8, 0, 0, 0, 8, true, false, light);
+            else cap(vc, ps, 0, -4, 0, 8, 8, -1, light);                       // the neck, cut through
+            return;
+        }
+        if (h.side == HEADLESS) {
+            if (!flesh) {
+                box(vc, ps, 0, 6, 0, 8, 12, 4, 16, 16, 0, 12, false, true, light);  // torso, no head on it
+                arm(vc, ps, h, LimbSystem.ARM_R, 40, 16, light);
+                arm(vc, ps, h, LimbSystem.ARM_L, pl ? 32 : 40, pl ? 48 : 16, light);
+                for (int limb = 2; limb < 4; limb++) {
+                    byte c = h.cut[limb];
+                    if (c == LimbSystem.GONE) continue;
+                    boolean right = limb == LimbSystem.LEG_R;
+                    int u = right || !pl ? 0 : 16, v = right || !pl ? 16 : 48;
+                    int y1 = c == LimbSystem.HALF ? 6 : 12;
+                    box(vc, ps, right ? 2 : -2, -y1 / 2f, 0, 4, y1, 4, u, v, 0, y1, false, c == LimbSystem.INTACT, light);
+                }
+            } else {
+                cap(vc, ps, 0, 12, 0, 8, 4, 1, light);                         // the stump of the neck
+            }
+            return;
+        }
         if (h.side != 0) {
             drawSplit(vc, ps, h, light, flesh);
             return;

@@ -69,6 +69,15 @@ def counter_burst():
     return Clip("counter_burst", s(16), keys, delays=SLASH_DELAYS)
 
 
+def counter_fend():
+    """14 ticks: the final's end - the blade already out through the skull, the arm thrust up as the head goes
+    (t2), then the blade flicked down and out to the side (t7) and back to the stance."""
+    up = _aside(_right(164, 4, 0, shoulder=-24, body=BODY(turn=8, lean=-4, crouch=0.08, step=0.2), roll=-4))
+    flick = _right(36, -36, 24, shoulder=0, body=BODY(turn=-14, lean=6, crouch=0.18, step=0.16), roll=-34)
+    keys = [(0.0, _holding(0, flex=0), None), (s(2), up, "snap"), (s(7), flick, "snap"), (s(14), STANCE(), "slow")]
+    return Clip("counter_fend", s(14), keys, delays=SLASH_DELAYS)
+
+
 def counter_rearm():
     up = _right(80, 26, 120, body=BODY(turn=-10, lean=4, crouch=0.15, step=0.08))
     keys = [(0.0, _wait(0), None), (s(4), up, "slow"),
@@ -95,4 +104,4 @@ def counter_grabbed():
     return Clip("counter_grabbed", s(12), keys, loop=True, grounded=False)
 
 
-COUNTER = [counter_sheathe, counter_stance, counter_grab, counter_burst, counter_rearm, counter_grabbed]
+COUNTER = [counter_sheathe, counter_stance, counter_grab, counter_burst, counter_rearm, counter_grabbed, counter_fend]

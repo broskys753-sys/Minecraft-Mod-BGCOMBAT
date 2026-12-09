@@ -245,7 +245,7 @@ public final class CombatConfig {
     public double counterHoldForward = 0.7;
     public double counterHoldRight = 0.22;
     public double counterHoldLift = 0.5;
-    public int counterHoldTicks = 16;
+    public int counterHoldTicks = 34;
     public float counterGrabDamage = 1.0f;
     public int counterBurstTick = 4;
     public int counterBurstTicks = 16;
@@ -253,6 +253,15 @@ public final class CombatConfig {
     public double counterPushForward = 1.9;
     public double counterPushUp = 0.45;
     public int counterRearmTicks = 14;
+    /**
+     * The counter's final, when the burst would kill: a cinematic for the one who countered (a white flash, a low
+     * shot from the left, close on both faces, close on the held face, the blade bursting out through the skull in
+     * slow motion seen as an x-ray), the head flies off at counterFinalCutTick after the grab and the body drops;
+     * counterFinalEndTicks more to finish.
+     */
+    public boolean counterFinalEnabled = true;
+    public int counterFinalCutTick = 78;
+    public int counterFinalEndTicks = 30;
 
     // ------------------------------------------------------------------ Malakor (poison kama)
     /** The transformation: 0.9 s pulling the kama off the back + 1.5 s spinning them while the poison runs over. */
@@ -334,10 +343,14 @@ public final class CombatConfig {
         active = cfg;
     }
 
-    private static final int CURRENT_VERSION = 8;
+    private static final int CURRENT_VERSION = 9;
 
     private void sanitize() {
         CombatConfig d = new CombatConfig();
+        if (configVersion < 9) {
+            // the counter holds the body up by the face longer before the throw
+            counterHoldTicks = d.counterHoldTicks;
+        }
         if (configVersion < 8) {
             // the rush's body held lower and further out: the forehead blade points ahead in the goring sprint
             rushHoldForward = d.rushHoldForward;

@@ -691,6 +691,43 @@ public final class AutoTest {
             mc.player.connection.sendCommand("gamemode creative");
         });
         t += 14 + 120;
+        // the counter's final: a 6 HP husk strikes (the grab and the burst would kill it): the white flash, the film
+        // (low from the left, both faces, the held face, the x-ray of the blade through the skull), the head off
+        at(t, () -> {
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            mc.player.connection.sendCommand("kill @e[type=minecraft:item]");
+            mc.player.connection.sendCommand("clear @s");
+            mc.player.connection.sendCommand("gamemode survival");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", arena.x, arena.y, arena.z));
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[0f,0f],"
+                    + "Attributes:[{Name:\"generic.max_health\",Base:6.0d}],Health:6f}", arena.x, arena.y, arena.z - 2.5));
+            serverRun(mc, srv -> dev.bgblades.combat.CounterSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
+            ClientCounter.resetCooldown();
+        });
+        at(t + 8, () -> camFollow(mc, new Vec3(4.0, 0.9, -1.0)));
+        at(t + 14, () -> KeyMapping.click(KeybindManager.ABILITY_4.getKey()));
+        at(t + 14 + 12, () -> camReset(mc));
+        at(t + 14 + 13, () -> serverRun(mc, srv -> {
+            net.minecraft.server.level.ServerPlayer sp = srv.getPlayerList().getPlayers().get(0);
+            for (net.minecraft.world.entity.Entity h : sp.serverLevel().getEntities(net.minecraft.world.entity.EntityType.HUSK, e -> true))
+                ((net.minecraft.world.entity.monster.Husk) h).doHurtTarget(sp);
+        }));
+        for (int k : new int[]{14, 15, 18, 26, 36, 44, 52, 58, 62, 66, 70, 74, 78, 82, 86, 89, 92, 94, 98, 106, 116, 128}) {
+            final int kk = k;
+            at(t + 14 + k, () -> {
+                logLocal(mc, "cfinal t" + kk + " phase=" + ClientCounter.phaseOf(mc.player) + " rightBlade=" + ClientCounter.rightBlade(mc.player, 0f)
+                        + " " + CounterCinema.debug() + " camera=" + mc.getCameraEntity().getType().toShortString());
+                logHusk(mc, "cfinal t" + kk);
+                if (kk >= 92) dev.bgblades.client.fx.TornHalves.log();
+                shot(mc, "cfinal_t" + kk);
+            });
+        }
+        at(t + 14 + 134, () -> {
+            camReset(mc);
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            mc.player.connection.sendCommand("gamemode creative");
+        });
+        t += 14 + 138;
         // back to normal (V): the blades and horns sink back in, seen from the front
         at(t, () -> {
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 10", arena.x, arena.y, arena.z));

@@ -61,7 +61,8 @@ public final class ClientCounter {
     public static boolean isHeld(Entity e) {
         if (e == null) return false;
         for (State s : STATES.values())
-            if (s.targetId == e.getId() && (s.phase == CounterSystem.GRAB || s.phase == CounterSystem.BURST)) return true;
+            if (s.targetId == e.getId() && (s.phase == CounterSystem.GRAB || s.phase == CounterSystem.BURST
+                    || s.phase == CounterSystem.F_GRAB)) return true;
         return false;
     }
 
@@ -77,6 +78,8 @@ public final class ClientCounter {
             // out in a burst, in a tick and a half
             case CounterSystem.BURST -> Mth.clamp((age - (cfg.counterBurstTick - 1.2f)) / 1.5f, 0f, 1f);
             case CounterSystem.REARM -> Mth.clamp((age - 4f) / 5f, 0f, 1f);
+            // the final: out slowly through the skull while the x-ray plays, all the way out at the cut
+            case CounterSystem.F_GRAB -> 0.92f * Mth.clamp((age - CounterCinema.xrayStart()) / (cfg.counterFinalCutTick - CounterCinema.xrayStart()), 0f, 1f);
             default -> 1f;
         };
     }
@@ -129,7 +132,7 @@ public final class ClientCounter {
         }
         if (!(owner instanceof LivingEntity a)) return;
         State s = STATES.computeIfAbsent(m.ownerId(), k -> new State());
-        if (m.phase() != CounterSystem.PUSH) {
+        if (m.phase() != CounterSystem.PUSH && m.phase() != CounterSystem.F_CUT) {
             s.phase = m.phase();
             s.since = ticks;
         }
@@ -138,7 +141,13 @@ public final class ClientCounter {
         switch (m.phase()) {
             case CounterSystem.SHEATHE -> BladeFx.sheatheSound(level, a, false);
             case CounterSystem.STANCE -> sound(level, a.position(), SoundEvents.ARMOR_EQUIP_CHAIN, 0.6f, 0.6f);
-            case CounterSystem.GRAB -> {
+            case CounterSystem.GRAB, CounterSystem.F_GRAB -> {
+                if (target instanceof LivingEntity t && m.phase() == CounterSystem.F_GRAB) {
+                    // the final: the white flash for both of them, the film for the one who countered
+                    if (a == mc.player) faceTowards(mc.player, t);
+                    if (a == mc.player || t == mc.player) CounterCinema.begin(mc, a, t, a == mc.player);
+                    sound(level, head(t), SoundEvents.WARDEN_HEARTBEAT, 1.0f, 0.6f);
+                }
                 if (target instanceof LivingEntity t) {
                     Vec3 h = head(t);
                     // the counter going off: a white flash and sparks where the blow was caught, a ring of wind
@@ -164,6 +173,9 @@ public final class ClientCounter {
             }
             case CounterSystem.PUSH -> {
                 if (target instanceof LivingEntity t) burst(mc, level, a, t);
+            }
+            case CounterSystem.F_CUT -> {
+                if (target instanceof LivingEntity t) behead(mc, level, a, t);
             }
             case CounterSystem.REARM -> {
                 sound(level, a.position(), SoundEvents.ARMOR_EQUIP_NETHERITE, 0.8f, 0.8f);
@@ -195,6 +207,35 @@ public final class ClientCounter {
         else if (a == mc.player) BloodScreen.splash(0.4f);
     }
 
+    /** The final's cut: the skull split by the blade, the head flies off upward, the body drops and falls back. */
+    private static void behead(Minecraft mc, ClientLevel level, LivingEntity a, LivingEntity t) {
+        RandomSource rnd = level.random;
+        Vec3 f = facing(a.getYRot());
+        Vec3 h = head(t);
+        Vec3 neck = t.position().add(0, t.getBbHeight() * 0.75, 0);
+        dev.bgblades.client.fx.TornHalves.spawnBeheaded(level, t, f.scale(0.16).add(0, 0.42, 0), f);
+        ClientImpale.markTorn(t.getId());
+        CounterCinema.cut();
+        // the blood: a fountain out of the neck, a spray out of the back of the skull, mist
+        for (int i = 0; i < 4; i++) BladeFx.spray(level, neck, new Vec3(0, 1, 0).add(BladeFx.sphere(rnd, 0.25)).normalize(), 12, 0.45);
+        BladeFx.spray(level, h, f.add(0, 0.4, 0).normalize(), 24, 0.5);
+        for (int i = 0; i < 10; i++)
+            BladeFx.add(level, ModParticles.BLOOD_MIST.get(), h.add(BladeFx.sphere(rnd, 0.35)), BladeFx.sphere(rnd, 0.05).add(0, 0.03, 0));
+        // bone: a few pale shards
+        for (int i = 0; i < 10; i++)
+            BladeFx.add(level, ModParticles.IMPACT_SPARK.get(), h, f.scale(0.2).add(BladeFx.sphere(rnd, 0.25)).add(0, 0.15, 0));
+        BladeFx.add(level, ModParticles.BLADE_FLASH.get(), h, Vec3.ZERO);
+        dev.bgblades.client.fx.BloodStains.splatter(level, h, f, 10, 4.0);
+        dev.bgblades.client.fx.BloodStains.pool(level, t.position().add(0, 0.05, 0), 1.4);
+        sound(level, h, SoundEvents.SKELETON_HURT, 1.0f, 0.5f);
+        sound(level, h, SoundEvents.BONE_BLOCK_BREAK, 1.2f, 0.6f);
+        sound(level, h, SoundEvents.SLIME_SQUISH, 1.2f, 0.4f);
+        sound(level, h, SoundEvents.TRIDENT_HIT, 1.0f, 0.5f);
+        EffectsManager.shake(h, 1.0f, 10);
+        if (t == mc.player) BloodScreen.splash(1.0f);
+        else if (a == mc.player) BloodScreen.splash(0.5f);
+    }
+
     private static void faceTowards(LocalPlayer p, Entity t) {
         float yaw = (float) (Mth.atan2(t.getZ() - p.getZ(), t.getX() - p.getX()) * Mth.RAD_TO_DEG) - 90f;
         p.setYRot(yaw);
@@ -211,6 +252,7 @@ public final class ClientCounter {
             return;
         }
         ticks++;
+        CounterCinema.tick(mc);
         CombatConfig cfg = CombatConfig.get();
         Iterator<Map.Entry<Integer, State>> it = STATES.entrySet().iterator();
         while (it.hasNext()) {
@@ -222,7 +264,8 @@ public final class ClientCounter {
                 continue;
             }
             Entity te = s.targetId >= 0 ? level.getEntity(s.targetId) : null;
-            boolean holding = s.phase == CounterSystem.GRAB || (s.phase == CounterSystem.BURST && ticks - s.since < cfg.counterBurstTick);
+            boolean holding = s.phase == CounterSystem.GRAB || s.phase == CounterSystem.F_GRAB
+                    || (s.phase == CounterSystem.BURST && ticks - s.since < cfg.counterBurstTick);
             if (holding && te instanceof LivingEntity t) {
                 if (t != mc.player) place(a, t, cfg);
                 if ((ticks - s.since) % 6 == 0) BladeFx.bleed(level, head(t), 1);
@@ -276,5 +319,6 @@ public final class ClientCounter {
 
     public static void clear() {
         STATES.clear();
+        CounterCinema.clear();
     }
 }

@@ -33,6 +33,8 @@ import java.util.WeakHashMap;
 public final class CounterSystem {
     /** Phases sent to the clients. */
     public static final int SHEATHE = 0, STANCE = 1, GRAB = 2, BURST = 3, PUSH = 4, REARM = 5, END = 6;
+    /** The final (the burst would kill): held by the face through the cinematic (F_GRAB), the head off (F_CUT), the end (F_END). */
+    public static final int F_GRAB = 7, F_CUT = 8, F_END = 9;
 
     private static final class Counter {
         final LivingEntity owner;
@@ -40,6 +42,8 @@ public final class CounterSystem {
         int phase = SHEATHE;
         /** Ticks in this phase, and since the press. */
         int ticks, total;
+        /** The burst would kill: the final instead (nothing before the cut may kill it). */
+        boolean fin;
 
         Counter(LivingEntity owner) {
             this.owner = owner;
@@ -146,7 +150,9 @@ public final class CounterSystem {
             case GRAB -> {
                 hold(c, cfg);
                 if (ACTIVE.get(a) != c) return;
-                if (c.ticks >= cfg.counterHoldTicks) {
+                if (c.fin) {
+                    if (c.ticks >= cfg.counterFinalCutTick) behead(c);
+                } else if (c.ticks >= cfg.counterHoldTicks) {
                     c.phase = BURST;
                     c.ticks = 0;
                     NetworkManager.sendAction(a, CombatAction.COUNTER_BURST, -1);
@@ -161,6 +167,9 @@ public final class CounterSystem {
             }
             case REARM -> {
                 if (c.ticks >= cfg.counterRearmTicks) finish(c);
+            }
+            case F_END -> {
+                if (c.ticks >= cfg.counterFinalEndTicks) finish(c);
             }
             default -> finish(c);
         }
@@ -191,6 +200,8 @@ public final class CounterSystem {
         c.phase = GRAB;
         c.ticks = 0;
         c.target = t;
+        // would the grab and the burst kill it? then the final
+        c.fin = cfg.counterFinalEnabled && t.getHealth() <= cfg.counterGrabDamage + cfg.counterBurstDamage;
         HELD.put(t, c);
         CombatState ts = CombatStates.get(t);
         ts.setType(CombatStateType.HITSTUN, 20 * 10);
@@ -202,10 +213,11 @@ public final class CounterSystem {
         t.setNoGravity(true);
         if (t instanceof Mob mob) MobControl.hold(mob);
         t.invulnerableTime = 0;
-        t.hurt(ModDamageTypes.punch(a), cfg.counterGrabDamage);
+        float grabDamage = c.fin ? Math.min(cfg.counterGrabDamage, Math.max(0f, t.getHealth() - 1f)) : cfg.counterGrabDamage;
+        if (grabDamage > 0f) t.hurt(ModDamageTypes.punch(a), grabDamage);
         CombatSystem.playReaction(t, CombatAction.COUNTER_GRABBED);
         NetworkManager.sendAction(a, CombatAction.COUNTER_GRAB, -1);
-        NetworkManager.sendCounter(a, t, GRAB, cooldownLeft(a));
+        NetworkManager.sendCounter(a, t, c.fin ? F_GRAB : GRAB, cooldownLeft(a));
         hold(c, cfg);
     }
 
@@ -260,6 +272,22 @@ public final class CounterSystem {
         CombatSystem.playReaction(t, CombatAction.BLAST_FLYING);
         NetworkManager.sendHit(a, t, HitKind.FINISHER, t.position().add(0, t.getBbHeight() * 0.8, 0), CombatAction.BLAST_FLYING,
                 CombatAction.COUNTER_BURST, 0);
+    }
+
+    /** The final's cut: the blade through the skull, the head off - the clients put the head and the body down. */
+    private static void behead(Counter c) {
+        LivingEntity a = c.owner, t = c.target;
+        HELD.remove(t);
+        c.target = null;
+        t.setNoGravity(false);
+        NetworkManager.sendCounter(a, t, F_CUT, cooldownLeft(a));
+        t.invulnerableTime = 0;
+        t.hurt(ModDamageTypes.punch(a), 10000f);
+        if (t.isAlive()) t.hurt(t.damageSources().genericKill(), Float.MAX_VALUE);
+        c.phase = F_END;
+        c.ticks = 0;
+        NetworkManager.sendAction(a, CombatAction.COUNTER_FEND, -1);
+        NetworkManager.sendCounter(a, null, F_END, cooldownLeft(a));
     }
 
     private static void finish(Counter c) {
