@@ -208,6 +208,7 @@ public final class ClientRush {
                 best = e;
             }
         }
+        if (ticks % 4 == 0) BGBlades.LOGGER.info("[rushdbg] client from={} to={} best={}", from, to, best == null ? "none" : best.getId());
         if (best != null) {
             s.reported = true;
             NetworkManager.sendToServer(new NetworkManager.RushHitMsg(best.getId(), 0));
