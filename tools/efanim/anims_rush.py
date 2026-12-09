@@ -53,11 +53,11 @@ def rush_run():
 
 
 def _skewered(k, jolt=0.0):
-    """The body on the forehead blade: folded forward over it, both hands clutching the blade at the chest, the
+    """The body on the forehead blade: bent a little forward over it (not so far that it lies on the runner's head), both hands clutching the blade at the chest, the
     head dropped, the legs dangling and kicking weakly; jolt = a spasm through the trunk."""
-    return Pose(Root=J(pitch=-14 - jolt * 6, roll=3 * k, pos=(0, 0, -0.02)),
-                Torso=J(pitch=-14 - jolt * 4, yaw=3 * k), Chest=J(pitch=-12 - jolt * 8, yaw=4 * k),
-                Head=J(pitch=-26 + jolt * 20, yaw=-8 * k, roll=6 * k),
+    return Pose(Root=J(pitch=-4 - jolt * 4, roll=3 * k, pos=(0, 0, -0.02)),
+                Torso=J(pitch=-6 - jolt * 3, yaw=3 * k), Chest=J(pitch=-6 - jolt * 6, yaw=4 * k),
+                Head=J(pitch=-30 + jolt * 22, yaw=-8 * k, roll=6 * k),
                 Shoulder_R=J(pitch=10, yaw=10), Arm_R=J(pitch=58 + jolt * 10, yaw=30, roll=-8), Hand_R=J(flex=96),
                 Shoulder_L=J(pitch=10, yaw=-10), Arm_L=J(pitch=58 + jolt * 10, yaw=-30, roll=8), Hand_L=J(flex=96),
                 Thigh_R=J(pitch=34 + 26 * k, roll=-6), Leg_R=J(flex=44 + 20 * max(0, k)),
