@@ -844,16 +844,34 @@ public final class AutoTest {
         }
         at(t + 50, () -> logLocal(mc, "limbs after regen downed=" + ClientLimbs.isDowned(mc.player) + " anyCut=" + ClientLimbs.anyCut(mc.player)
                 + " height=" + mc.player.getBbHeight()));
-        // the health: no attack for 3 s -> back at 2 % a second (logged over 4 s)
-        for (int k : new int[]{52, 72, 92, 112, 132}) {
-            final int kk = k;
-            at(t + k, () -> logLocal(mc, "health regen t" + kk + " health=" + mc.player.getHealth() + "/" + mc.player.getMaxHealth()));
-        }
-        at(t + 134, () -> {
-            shot(mc, "health_bar");
+        // the health (survival, the game camera, the hud on): 8 damage -> the bar drops (the pale strip of what was
+        // lost); 3 s with no attack -> back at 2 % a second; the food held at 17 on the server, no food bar
+        at(t + 52, () -> {
+            camReset(mc);
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            mc.player.connection.sendCommand("gamemode survival");
             serverRun(mc, srv -> dev.bgblades.config.CombatConfig.get().limbRegenDelayTicks = 300);
         });
-        t += 140;
+        at(t + 56, () -> serverRun(mc, srv -> {
+            net.minecraft.server.level.ServerPlayer sp = srv.getPlayerList().getPlayers().get(0);
+            sp.invulnerableTime = 0;
+            sp.hurt(sp.damageSources().generic(), 8f);
+        }));
+        for (int k : new int[]{55, 57, 60, 70, 80, 90, 100, 110, 120, 130, 140}) {
+            final int kk = k;
+            at(t + k, () -> {
+                logLocal(mc, "health t" + kk + " client=" + mc.player.getHealth() + "/" + mc.player.getMaxHealth()
+                        + " food=" + mc.player.getFoodData().getFoodLevel());
+                serverRun(mc, srv -> {
+                    net.minecraft.server.level.ServerPlayer sp = srv.getPlayerList().getPlayers().get(0);
+                    BGBlades.LOGGER.info("[autotest] health t{} server={} food={} sat={} mode={}", kk, sp.getHealth(),
+                            sp.getFoodData().getFoodLevel(), sp.getFoodData().getSaturationLevel(), sp.gameMode.getGameModeForPlayer());
+                });
+                shot(mc, "health_t" + kk);
+            });
+        }
+        at(t + 142, () -> mc.player.connection.sendCommand("gamemode creative"));
+        t += 146;
         at(t - 3, () -> {
             camReset(mc);
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
