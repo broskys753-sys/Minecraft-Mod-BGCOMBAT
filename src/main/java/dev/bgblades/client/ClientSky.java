@@ -50,8 +50,8 @@ import java.util.Map;
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
 public final class ClientSky {
     private static final ResourceLocation SMOKE = new ResourceLocation(BGBlades.MOD_ID, "textures/entity/rush_trail.png");
-    private static final DustParticleOptions INK = new DustParticleOptions(new Vector3f(0.02f, 0.02f, 0.025f), 1.6f);
-    private static final DustParticleOptions INK_BIG = new DustParticleOptions(new Vector3f(0f, 0f, 0f), 2.6f);
+    private static final DustParticleOptions INK = new DustParticleOptions(new Vector3f(0.02f, 0.02f, 0.025f), 0.6f);
+    private static final DustParticleOptions INK_BIG = new DustParticleOptions(new Vector3f(0f, 0f, 0f), 0.9f);
 
     private static final class State {
         int phase = SkySystem.KICK;
@@ -311,7 +311,7 @@ public final class ClientSky {
     private static void stormMotes(ClientLevel level, LivingEntity a, float age, CombatConfig cfg) {
         RandomSource r = level.random;
         double turn = SkySystem.spinAngle(age, cfg);
-        for (int i = 0; i < 6; i++) {
+        for (int i = 0; i < 4; i++) {
             double ang = turn + r.nextDouble() * Math.PI * 2;
             double rad = 1.0 + r.nextDouble() * 1.8;
             double y = a.getY() - 0.4 + r.nextDouble() * 2.6;
@@ -319,7 +319,8 @@ public final class ClientSky {
             double cx = -Math.sin(-ang), cz = Math.cos(-ang);
             Vec3 at = new Vec3(a.getX() + cx * rad, y, a.getZ() + cz * rad);
             Vec3 tan = new Vec3(cz, 0, -cx).scale(0.35 + r.nextDouble() * 0.25);
-            level.addParticle(r.nextInt(3) == 0 ? INK_BIG : INK, at.x, at.y, at.z, tan.x, -0.01, tan.z);
+            if (i == 0) BladeFx.add(level, ModParticles.DARK_SHARD.get(), at, tan.scale(1.4));
+            else level.addParticle(r.nextInt(3) == 0 ? INK_BIG : INK, at.x, at.y, at.z, tan.x, -0.01, tan.z);
         }
         if (r.nextInt(2) == 0)
             level.addParticle(ParticleTypes.LARGE_SMOKE, a.getX() + r.nextGaussian() * 1.2, a.getY() + r.nextDouble() * 2, a.getZ() + r.nextGaussian() * 1.2, 0, 0.02, 0);
@@ -341,7 +342,7 @@ public final class ClientSky {
         Vec3 cam = event.getCamera().getPosition();
         PoseStack.Pose ps = event.getPoseStack().last();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        RenderType type = RenderType.entityTranslucentEmissive(SMOKE);
+        RenderType type = RenderType.entityTranslucent(SMOKE);
         VertexConsumer vc = null;
         for (Map.Entry<Integer, State> en : STATES.entrySet()) {
             State s = en.getValue();
@@ -410,7 +411,7 @@ public final class ClientSky {
     }
 
     private static void v(VertexConsumer vc, Matrix4f m, Matrix3f n, Vec3 p, float u, float vv, float a) {
-        vc.vertex(m, (float) p.x, (float) p.y, (float) p.z).color(1f, 1f, 1f, Mth.clamp(a, 0f, 1f)).uv(u, vv)
+        vc.vertex(m, (float) p.x, (float) p.y, (float) p.z).color(0.16f, 0.15f, 0.18f, Mth.clamp(a * 1.25f, 0f, 1f)).uv(u, vv)
                 .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(0xF000F0).normal(n, 0f, 1f, 0f).endVertex();
     }
 
