@@ -36,6 +36,7 @@ public final class ClientEvents {
             ClientSky.tick(mc);
             ClientCounter.tick(mc);
             ClientForest.tick(mc);
+            ClientFlurry.tick(mc);
             ClientSlash.tick(mc);
             dev.bgblades.client.fx.SeveredLimbs.tick(mc);
             dev.bgblades.client.fx.TornHalves.tick(mc);

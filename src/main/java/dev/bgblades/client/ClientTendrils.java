@@ -513,7 +513,7 @@ public final class ClientTendrils {
     }
 
     /** Where a tip sits in the body: in the chest, one either side. */
-    private static Vec3 attached(LivingEntity a, Entity t, boolean right, float partial) {
+    static Vec3 attached(LivingEntity a, Entity t, boolean right, float partial) {
         if (t == null) return null;
         Vec3 base = new Vec3(Mth.lerp(partial, t.xo, t.getX()), Mth.lerp(partial, t.yo, t.getY()), Mth.lerp(partial, t.zo, t.getZ()));
         Vec3 chest = base.add(0, t.getBbHeight() * 0.58, 0);

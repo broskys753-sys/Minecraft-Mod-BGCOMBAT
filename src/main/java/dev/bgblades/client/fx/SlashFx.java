@@ -79,6 +79,8 @@ public final class SlashFx {
             case MK_DASH_X -> new float[]{1.5f, 6f, 1.5f, 6f};
             case RUSH_UPCUT -> new float[]{2.5f, 9f, -1, -1};
             case COUNTER_BURST -> new float[]{3f, 8.5f, -1, -1};
+            case FL_COMBO -> new float[]{1f, 27f, 5f, 27f};
+            case FL_FINISH -> new float[]{4f, 9f, 4f, 9f};
             default -> null;
         };
     }
@@ -96,7 +98,8 @@ public final class SlashFx {
         if (w == null) return;
         float t = now(0f);
         Trail[] tr = TRAILS.computeIfAbsent(e.getId(), k -> new Trail[]{new Trail(), new Trail()});
-        boolean heavy = action.isFinisher() || action == CombatAction.RUSH_UPCUT || action == CombatAction.COUNTER_BURST;
+        boolean heavy = action.isFinisher() || action == CombatAction.RUSH_UPCUT || action == CombatAction.COUNTER_BURST
+                || action == CombatAction.FL_COMBO || action == CombatAction.FL_FINISH;
         for (int side = 0; side < 2; side++) {
             float a = w[side * 2], b = w[side * 2 + 1];
             if (a < 0) continue;

@@ -33,7 +33,13 @@ import java.util.WeakHashMap;
 public final class SkySystem {
     /** Phases sent to the clients. */
     public static final int KICK = 0, LAUNCH = 1, HANG = 2, LEAP = 3, SKEWER = 4, SPIN = 5, THROW = 6, IMPACT = 7, LAND = 8,
-            MISS = 9, END = 10;
+            MISS = 9, END = 10,
+    /**
+     * The final (the slam would kill, both legs whole): just after the throw, still in the air, two filaments shot
+     * into the falling body haul it back up to his feet (F_PULL), he draws his knees up (F_CHARGE) and drives both
+     * feet down into it (F_STOMP), and it hits the ground (F_IMPACT).
+     */
+            F_PULL = 11, F_CHARGE = 12, F_STOMP = 13, F_IMPACT = 14;
 
     private static final class Sky {
         final LivingEntity owner;
@@ -46,6 +52,10 @@ public final class SkySystem {
         /** He could fly before (creative): left as it was at the end. */
         boolean couldFly;
         boolean flightGiven;
+        /** The final: the body thrown, and where the filaments caught it. */
+        boolean fin;
+        LivingEntity finTarget;
+        Vec3 finFrom;
 
         Sky(LivingEntity owner) {
             this.owner = owner;
@@ -55,10 +65,16 @@ public final class SkySystem {
     /** A body flung at the ground: where it hits, the ground breaks. */
     private static final class Thrown {
         final LivingEntity by;
+        final boolean fin;
         int ticks;
 
         Thrown(LivingEntity by) {
+            this(by, false);
+        }
+
+        Thrown(LivingEntity by, boolean fin) {
             this.by = by;
+            this.fin = fin;
         }
     }
 
@@ -191,8 +207,10 @@ public final class SkySystem {
                 // straight up, fast at first and slowing to the top
                 c.air++;
                 setHeld(c.target, airSpot(c, cfg), a, false);
+                // into position under it, then a moment's wait
+                if (c.ticks == cfg.skyReadyTick) NetworkManager.sendAction(a, CombatAction.SKY_READY, -1);
                 if (c.ticks >= cfg.skyLeapDelay) {
-                    // almost at once, and fast: he hurls himself at it while it is still going up
+                    // then he hurls himself at it
                     giveFlight(c);
                     next(c, LEAP);
                     NetworkManager.sendAction(a, CombatAction.SKY_LEAP, -1);
@@ -240,7 +258,40 @@ public final class SkySystem {
                     if (c.ticks >= cfg.skySpinTicks) fling(c, cfg);
                 }
             }
-            case THROW -> {
+            case F_PULL -> {
+                LivingEntity t = c.target;
+                if (!alive(t)) {
+                    c.fin = false;
+                    next(c, THROW);
+                    return;
+                }
+                // hauled up on the filaments to just under his feet
+                float k = Mth.clamp(c.ticks / (float) cfg.skyFinalPullTicks, 0f, 1f);
+                k = k * k * (3f - 2f * k);
+                setHeld(t, c.finFrom.lerp(underFeet(a, t, 0), k), a.getYRot() + 180f);
+                if (c.ticks >= cfg.skyFinalPullTicks) {
+                    next(c, F_CHARGE);
+                    NetworkManager.sendAction(a, CombatAction.SKY_F_CHARGE, -1);
+                    NetworkManager.sendSky(a, t, F_CHARGE, cooldownLeft(a));
+                }
+            }
+            case F_CHARGE -> {
+                LivingEntity t = c.target;
+                if (!alive(t)) {
+                    c.fin = false;
+                    next(c, THROW);
+                    return;
+                }
+                // the knees drawn up: it comes up with the feet
+                float k = Mth.clamp(c.ticks / (float) cfg.skyFinalChargeTicks, 0f, 1f);
+                setHeld(t, underFeet(a, t, 0.55 * k), a.getYRot() + 180f);
+                if (c.ticks >= cfg.skyFinalChargeTicks) stomp(c, cfg);
+            }
+            case THROW, F_STOMP -> {
+                if (c.phase == THROW && c.fin && c.ticks >= cfg.skyFinalPullDelay) {
+                    finalPull(c, cfg);
+                    return;
+                }
                 // falling back down: done when he is on the ground again
                 if (a.onGround() && c.ticks > 3) {
                     next(c, LAND);
@@ -314,7 +365,7 @@ public final class SkySystem {
     }
 
     private static boolean isTaken(LivingEntity e) {
-        return HELD.containsKey(e) || ImpaleSystem.isHeld(e) || TendrilSystem.isHeld(e) || RushSystem.isHeld(e) || CounterSystem.isHeld(e) || ShadowSlashSystem.isHeld(e) || ForestSystem.isHeld(e);
+        return HELD.containsKey(e) || ImpaleSystem.isHeld(e) || TendrilSystem.isHeld(e) || RushSystem.isHeld(e) || CounterSystem.isHeld(e) || ShadowSlashSystem.isHeld(e) || ForestSystem.isHeld(e) || FlurrySystem.isHeld(e);
     }
 
     /** He reached it: run through on the right blade (if the leap fell short, he is set there). */
@@ -338,6 +389,10 @@ public final class SkySystem {
     /** Off the blade, flung at the ground the way he looks: hard and fast. */
     private static void fling(Sky c, CombatConfig cfg) {
         LivingEntity a = c.owner, t = c.target;
+        // the final: the slam would kill it, and he has both legs to stomp with
+        c.fin = cfg.skyFinal && LimbSystem.pairIntact(a, LimbSystem.LEG_R)
+                && t.getHealth() + t.getAbsorptionAmount() <= cfg.skySlamDamage;
+        c.finTarget = t;
         HELD.remove(t);
         c.target = null;
         t.setNoGravity(false);
@@ -363,6 +418,57 @@ public final class SkySystem {
         NetworkManager.sendSky(a, t, THROW, cooldownLeft(a));
     }
 
+    /** Just under his feet (a little ahead), raised by lift. */
+    private static Vec3 underFeet(LivingEntity a, LivingEntity t, double lift) {
+        return a.position().add(facing(a).scale(0.15)).add(0, -t.getBbHeight() - 0.15 + lift, 0);
+    }
+
+    /** The final: two filaments into the falling body, and it is hauled back up. */
+    private static void finalPull(Sky c, CombatConfig cfg) {
+        LivingEntity a = c.owner, t = c.finTarget;
+        if (!alive(t)) {
+            c.fin = false;
+            return;
+        }
+        THROWN.remove(t);
+        HELD.put(t, c);
+        c.target = t;
+        c.finFrom = t.position();
+        t.setNoGravity(true);
+        t.setDeltaMovement(Vec3.ZERO);
+        CombatState ts = CombatStates.get(t);
+        ts.setType(CombatStateType.HITSTUN, cfg.skyFinalPullTicks + cfg.skyFinalChargeTicks + 40);
+        ts.selfDirty = true;
+        next(c, F_PULL);
+        NetworkManager.sendAction(a, CombatAction.SKY_F_PULL, -1);
+        NetworkManager.sendSky(a, t, F_PULL, cooldownLeft(a));
+        CombatSystem.playAbilityReaction(t, CombatAction.SKY_F_STRUNG);
+    }
+
+    /** Both feet driven down into it: sent straight at the ground, hard. */
+    private static void stomp(Sky c, CombatConfig cfg) {
+        LivingEntity a = c.owner, t = c.target;
+        HELD.remove(t);
+        c.target = null;
+        t.setNoGravity(false);
+        CombatState ts = CombatStates.get(t);
+        ts.setType(CombatStateType.KNOCKDOWN, 80);
+        ts.knockdownX = Double.NaN;
+        ts.knockdownZ = Double.NaN;
+        ts.knockdownOnLand = false;
+        ts.hoverTicks = 0;
+        ts.fallOnLanding = true;
+        ts.fallTicks = 60;
+        ts.selfDirty = true;
+        CombatSystem.setVelocity(t, new Vec3(0, -cfg.skyFinalStompSpeed, 0));
+        if (t instanceof ServerPlayer sp) sp.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(sp));
+        CombatSystem.playAbilityReaction(t, CombatAction.BLAST_FLYING);
+        THROWN.put(t, new Thrown(a, true));
+        next(c, F_STOMP);
+        NetworkManager.sendAction(a, CombatAction.SKY_F_STOMP, -1);
+        NetworkManager.sendSky(a, t, F_STOMP, cooldownLeft(a));
+    }
+
     /** A body flung down: kept fast on the way, and where it hits the ground, the ground breaks. */
     private static void tickThrown(LivingEntity t, Thrown th, CombatConfig cfg) {
         th.ticks++;
@@ -370,13 +476,21 @@ public final class SkySystem {
         if (t.onGround() || t.verticalCollision || th.ticks > 60 || !t.isAlive()) {
             THROWN.remove(t);
             if (!t.isAlive()) return;
+            if (th.fin) {
+                // the final: smashed into the ground
+                NetworkManager.sendSky(th.by, t, F_IMPACT, cooldownLeft(th.by));
+                hurt(t, th.by, Math.max(cfg.skySlamDamage, t.getHealth() + t.getAbsorptionAmount() + 100f));
+                if (t.isAlive()) t.kill();
+                return;
+            }
             hurt(t, th.by, cfg.skySlamDamage);
             NetworkManager.sendSky(th.by, t, IMPACT, cooldownLeft(th.by));
             if (t.isAlive()) CombatSystem.playKnockdown(t);
         } else if (th.ticks < 30) {
             // nothing slows it down on the way
             Vec3 v = t.getDeltaMovement();
-            if (v.y > -cfg.skyThrowDown) t.setDeltaMovement(v.x, Math.min(v.y, -cfg.skyThrowDown * 0.9), v.z);
+            double down = th.fin ? cfg.skyFinalStompSpeed : cfg.skyThrowDown;
+            if (v.y > -down) t.setDeltaMovement(v.x, Math.min(v.y, -down * 0.9), v.z);
             t.hurtMarked = true;
         }
     }

@@ -57,6 +57,8 @@ public final class ClientSky {
         int phase = SkySystem.KICK;
         int targetId = -1;
         long since;
+        /** The final: when the filaments went in, when the stomp came. */
+        long finSince = -1, stompAt = -1;
         /** Where it was kicked up from, and when: its rise as the server runs it (the drawn body lags behind). */
         Vec3 launchFrom;
         long launchAt = -1;
@@ -77,8 +79,72 @@ public final class ClientSky {
     public static boolean isHeld(Entity e) {
         if (e == null) return false;
         for (State s : STATES.values())
-            if (s.targetId == e.getId() && s.phase >= SkySystem.LAUNCH && s.phase <= SkySystem.SPIN) return true;
+            if (s.targetId == e.getId() && ((s.phase >= SkySystem.LAUNCH && s.phase <= SkySystem.SPIN)
+                    || s.phase == SkySystem.F_PULL || s.phase == SkySystem.F_CHARGE)) return true;
         return false;
+    }
+
+    /** The final's filaments come out of his hands: the blade layer records where they are. */
+    public static boolean wantsHands(Entity e) {
+        State s = e == null ? null : STATES.get(e.getId());
+        return s != null && (s.phase == SkySystem.F_PULL || s.phase == SkySystem.F_CHARGE || s.phase == SkySystem.F_STOMP);
+    }
+
+    /** The final's two filaments: shot down into the body, hauling it up, taut while he coils, torn out by the stomp. */
+    @SubscribeEvent
+    public static void onRenderFilaments(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || STATES.isEmpty()) return;
+        Minecraft mc = Minecraft.getInstance();
+        ClientLevel level = mc.level;
+        if (level == null) return;
+        float partial = event.getPartialTick();
+        Vec3 cam = event.getCamera().getPosition();
+        PoseStack stack = event.getPoseStack();
+        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        RenderType type = RenderType.entityCutout(ClientTendrils.TEX);
+        VertexConsumer vc = null;
+        float time = ticks + partial;
+        for (Map.Entry<Integer, State> en : STATES.entrySet()) {
+            State s = en.getValue();
+            if (s.phase != SkySystem.F_PULL && s.phase != SkySystem.F_CHARGE && s.phase != SkySystem.F_STOMP) continue;
+            if (!(level.getEntity(en.getKey()) instanceof LivingEntity a)) continue;
+            Entity t = s.targetId >= 0 ? level.getEntity(s.targetId) : null;
+            if (t == null) continue;
+            if (vc == null) {
+                vc = buffers.getBuffer(type);
+                stack.pushPose();
+                stack.translate(-cam.x, -cam.y, -cam.z);
+            }
+            for (int side = 0; side < 2; side++) {
+                boolean right = side == 0;
+                Vec3 h = ClientTendrils.hand(a, right, partial);
+                Vec3 att = ClientTendrils.attached(a, t, right, partial);
+                if (att == null) continue;
+                Vec3 tip;
+                float slack;
+                boolean stuck = true;
+                if (s.phase == SkySystem.F_PULL) {
+                    float k = Mth.clamp((ticks - s.finSince + partial) / 2f, 0f, 1f);
+                    tip = h.add(att.subtract(h).scale(k));
+                    stuck = k >= 1f;
+                    slack = Math.max(0.08f, 0.4f - (ticks - s.finSince + partial) * 0.05f);
+                } else if (s.phase == SkySystem.F_CHARGE) {
+                    tip = att;
+                    slack = 0.05f;
+                } else {
+                    float k = 1f - (ticks - s.stompAt + partial) / 5f;
+                    if (k <= 0.02f) continue;
+                    tip = h.add(att.subtract(h).scale(k * k));
+                    slack = 0.35f;
+                    stuck = false;
+                }
+                ClientTendrils.filament(vc, stack.last(), level, h, tip, slack, time, en.getKey() * 0.37f + side * 3.1f, stuck);
+            }
+        }
+        if (vc != null) {
+            stack.popPose();
+            buffers.endBatch(type);
+        }
     }
 
     public static int phaseOf(Entity e) {
@@ -126,6 +192,10 @@ public final class ClientSky {
             if (target instanceof LivingEntity t) impact(mc, level, t);
             return;
         }
+        if (m.phase() == SkySystem.F_IMPACT) {
+            if (target instanceof LivingEntity t) finalImpact(mc, level, t);
+            return;
+        }
         if (m.phase() == SkySystem.END) {
             STATES.remove(m.ownerId());
             return;
@@ -159,6 +229,7 @@ public final class ClientSky {
                     EffectsManager.shake(hit, 0.5f, 5);
                 }
             }
+            case SkySystem.F_PULL, SkySystem.F_CHARGE -> p.setDeltaMovement(Vec3.ZERO);
             case SkySystem.HANG -> {
                 // into position under it: sunk low, the ground scuffed
                 Vec3 p = a.position();
@@ -207,8 +278,53 @@ public final class ClientSky {
                 sound(level, p, SoundEvents.GENERIC_SMALL_FALL, 1.0f, 0.7f);
             }
             case SkySystem.MISS -> sound(level, a.position(), SoundEvents.PLAYER_ATTACK_NODAMAGE, 0.8f, 0.8f);
+            case SkySystem.F_PULL -> {
+                // the filaments shot down into it, and it is yanked back up
+                s.finSince = ticks;
+                sound(level, a.position(), SoundEvents.FISHING_BOBBER_THROW, 1.0f, 0.5f);
+                sound(level, a.position(), SoundEvents.SLIME_SQUISH, 0.8f, 0.5f);
+                if (target instanceof LivingEntity t) BladeFx.spray(level, chest(t), new Vec3(0, 1, 0), 10, 0.3);
+            }
+            case SkySystem.F_CHARGE -> sound(level, a.position(), SoundEvents.CROSSBOW_LOADING_MIDDLE, 1.0f, 0.5f);
+            case SkySystem.F_STOMP -> {
+                s.stompAt = ticks;
+                Vec3 feet = a.position();
+                BladeFx.add(level, ModParticles.WIND_RING.get(), feet, new Vec3(0, -2.4, 0));
+                BladeFx.add(level, ModParticles.BLADE_FLASH.get(), feet, Vec3.ZERO);
+                if (target instanceof LivingEntity t) BladeFx.spray(level, chest(t), new Vec3(0, -1, 0), 16, 0.4);
+                sound(level, feet, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.4f, 0.4f);
+                sound(level, feet, SoundEvents.GENERIC_EXPLODE, 0.5f, 1.6f);
+                EffectsManager.shake(feet, 0.5f, 5);
+                // the kick throws him back up a little
+                if (a == mc.player) mc.player.setDeltaMovement(0, 0.45, 0);
+            }
             default -> { }
         }
+    }
+
+    /** The final's landing: a crater, the ground broken wide, blood everywhere, a hard shake. */
+    private static void finalImpact(Minecraft mc, ClientLevel level, LivingEntity t) {
+        RandomSource rnd = level.random;
+        Vec3 feet = ground(level, t.position());
+        t.setPos(t.getX(), feet.y, t.getZ());
+        EffectsManager.groundFractureAt(level, feet, 4.6);
+        BladeFx.add(level, ModParticles.WIND_RING.get(), feet.add(0, 0.1, 0), new Vec3(0, 4.6, 0));
+        BladeFx.add(level, ModParticles.WIND_RING.get(), feet.add(0, 0.3, 0), new Vec3(0, 2.6, 0));
+        for (int i = 0; i < 34; i++)
+            BladeFx.add(level, ModParticles.DUST_PUFF.get(), feet.add(BladeFx.sphere(rnd, 1.8)).add(0, 0.15, 0),
+                    BladeFx.sphere(rnd, 0.12).add(0, 0.06, 0));
+        Vec3 c = feet.add(0, 0.5, 0);
+        BladeFx.spray(level, c, new Vec3(0, 1, 0), 40, 0.6);
+        for (int i = 0; i < 6; i++) BladeFx.spray(level, c, BladeFx.sphere(rnd, 1).add(0, 0.5, 0).normalize(), 8, 0.5);
+        for (int i = 0; i < 12; i++)
+            BladeFx.add(level, ModParticles.BLOOD_MIST.get(), c.add(BladeFx.sphere(rnd, 0.6)), BladeFx.sphere(rnd, 0.06).add(0, 0.03, 0));
+        dev.bgblades.client.fx.BloodStains.pool(level, feet.add(0, 0.05, 0), 2.6);
+        sound(level, feet, SoundEvents.GENERIC_EXPLODE, 1.0f, 0.8f);
+        sound(level, feet, SoundEvents.ANVIL_LAND, 0.9f, 0.4f);
+        sound(level, feet, SoundEvents.PLAYER_BIG_FALL, 1.4f, 0.5f);
+        sound(level, feet, SoundEvents.SLIME_SQUISH, 1.2f, 0.4f);
+        EffectsManager.shake(feet, 1.0f, 10);
+        if (t == mc.player) BloodScreen.splash(1.0f);
     }
 
     /** Where it hits the ground: the ground breaks (Epic Fight's fracture), dust, blood, a small shake of the view. */
@@ -313,6 +429,11 @@ public final class ClientSky {
             }
             case SkySystem.SPIN -> p.setDeltaMovement(Vec3.ZERO);
             case SkySystem.KICK, SkySystem.LAUNCH, SkySystem.MISS, SkySystem.LAND -> {
+                // in the pose under it: turned to it
+                if (s.phase == SkySystem.LAUNCH && te != null) {
+                    Vec3 flat = new Vec3(te.getX() - p.getX(), 0, te.getZ() - p.getZ());
+                    if (flat.lengthSqr() > 1e-4) faceTowards(p, flat);
+                }
                 Vec3 v = p.getDeltaMovement();
                 p.setDeltaMovement(0, Math.min(v.y, 0), 0);
             }

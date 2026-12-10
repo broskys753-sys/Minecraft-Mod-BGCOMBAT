@@ -140,4 +140,58 @@ def sky_tumble():
     return Clip("sky_tumble", s(8), keys, loop=True, grounded=False)
 
 
-SKY = [sky_kick, sky_ready, sky_whirled, sky_leap, sky_skewer, sky_spin, sky_throw, sky_land, sky_tumble]
+# ---------------------------------------------------------------- the final (the slam would kill)
+def _hauling(k=0.0):
+    """Hanging in the air, both arms raised high over the head, fists clenched, hauling the filaments up."""
+    p = at(BODY(turn=0, lean=-6 - 4 * k, crouch=0.0, step=0.0),
+           ARMS(Shoulder_R=J(pitch=-14, yaw=-6), Arm_R=J(pitch=168 - 18 * k, yaw=-16, roll=-10), Hand_R=J(flex=40 + 30 * k),
+                Shoulder_L=J(pitch=-14, yaw=6), Arm_L=J(pitch=168 - 18 * k, yaw=16, roll=10), Hand_L=J(flex=40 + 30 * k)))
+    return p.merged(_legs(14, 24, 6, 18)).merged(Pose(Head=J(pitch=-34)))
+
+
+def sky_f_pull():
+    """10 ticks: the arms thrown up over the head - hauling it up by the filaments - and held up, pulling."""
+    keys = [(0.0, _hauling(0), None), (s(3), _hauling(1), "snap"), (s(6), _hauling(0.3), None), (s(10), _hauling(0.7), "slow")]
+    return Clip("sky_f_pull", s(10), keys, grounded=False, delays=SOFT_DELAYS)
+
+
+def _tucked(k=1.0):
+    """The knees drawn up to the chest, coiled to strike down; the arms still up, holding it by the filaments."""
+    p = _hauling(0.6).merged(Pose(Torso=J(pitch=10 * k), Chest=J(pitch=8 * k), Head=J(pitch=-44)))
+    return p.merged(_legs(40 + 75 * k, 40 + 85 * k, 38 + 74 * k, 42 + 82 * k, rroll=-10, lroll=10))
+
+
+def sky_f_charge():
+    keys = [(0.0, _hauling(0.6), None), (s(5), _tucked(1.0), "slow"), (s(8), _tucked(1.08), None)]
+    return Clip("sky_f_charge", s(8), keys, grounded=False, delays=SOFT_DELAYS)
+
+
+def _stomped():
+    """Both legs driven straight down together, the toes down; the arms flung up and out by the kick."""
+    p = at(BODY(turn=0, lean=-10, crouch=0.0, step=0.0),
+           ARMS(Shoulder_R=J(pitch=-10, yaw=-14), Arm_R=J(pitch=150, yaw=-60, roll=-20), Hand_R=J(flex=10),
+                Shoulder_L=J(pitch=-10, yaw=14), Arm_L=J(pitch=150, yaw=60, roll=20), Hand_L=J(flex=10)))
+    return p.merged(_legs(-6, 0, -4, 0, rroll=-2, lroll=2)).merged(Pose(Head=J(pitch=-40)))
+
+
+def sky_f_stomp():
+    keys = [(0.0, _tucked(1.08), None), (s(2), _stomped(), "snap"), (s(6), _stomped(), None), (s(14), _skewer(0), "slow")]
+    return Clip("sky_f_stomp", s(14), keys, grounded=False, delays=SLASH_DELAYS)
+
+
+def _strung(k=0.0):
+    """Hung up on the filaments like a broken puppet: twisted, one arm wrenched up and back, the other twisted down
+    behind, the head lolled over to the side, one knee jerked up, the other leg hanging crooked."""
+    return Pose(Root=J(pitch=8, yaw=14 + 6 * k, roll=-12 - 4 * k), Torso=J(pitch=-14, yaw=22, roll=10), Chest=J(pitch=-10, yaw=-16, roll=-8),
+                Head=J(pitch=-28, yaw=30, roll=34 + 6 * k),
+                Shoulder_R=J(pitch=-10), Arm_R=J(pitch=150 + 8 * k, yaw=-30, roll=-60), Hand_R=J(flex=100),
+                Shoulder_L=J(pitch=10), Arm_L=J(pitch=-40, yaw=50, roll=40), Hand_L=J(flex=12),
+                Thigh_R=J(pitch=70 + 6 * k, roll=-18), Leg_R=J(flex=110), Thigh_L=J(pitch=-12, roll=16), Leg_L=J(flex=36 - 6 * k))
+
+
+def sky_f_strung():
+    keys = [(0.0, _strung(0), None), (s(5), _strung(1), None), (s(10), _strung(0), None)]
+    return Clip("sky_f_strung", s(10), keys, loop=True, grounded=False, delays=SOFT_DELAYS)
+
+
+SKY = [sky_f_pull, sky_f_charge, sky_f_stomp, sky_f_strung, sky_kick, sky_ready, sky_whirled, sky_leap, sky_skewer, sky_spin, sky_throw, sky_land, sky_tumble]

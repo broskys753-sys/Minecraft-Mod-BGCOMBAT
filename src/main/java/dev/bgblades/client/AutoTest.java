@@ -517,6 +517,41 @@ public final class AutoTest {
             mc.player.connection.sendCommand("gamemode creative");
         });
         t += 16 + 134;
+        // ability 2's final: a husk the slam would kill - after the throw two filaments haul it back up to his feet
+        // (twisted like a puppet), the knees drawn up, both feet driven down into it, the crater
+        at(t, () -> {
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
+                    "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
+                            + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:16f}", arena.x, arena.y, arena.z + 2.5));
+            mc.player.connection.sendCommand("gamemode survival");
+            mc.player.connection.sendCommand("clear @s");
+            mc.player.connection.sendCommand("effect clear @s");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", arena.x, arena.y, arena.z));
+            serverRun(mc, srv -> dev.bgblades.combat.SkySystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
+            ClientSky.resetCooldown();
+        });
+        at(t + 10, () -> camFollow(mc, new Vec3(9.0, -1.5, 2.5)));
+        at(t + 16, () -> KeyMapping.click(KeybindManager.ABILITY_2.getKey()));
+        for (int k : new int[]{12, 16, 20, 26, 30, 78, 82, 85, 88, 92, 96, 99, 101, 103, 106, 110, 118}) {
+            final int kk = k;
+            at(t + 16 + k, () -> {
+                logLocal(mc, "skyfin t" + kk + " phase=" + ClientSky.phaseOf(mc.player) + " pos=" + mc.player.position());
+                serverRun(mc, srv -> {
+                    var sp = srv.getPlayerList().getPlayers().get(0);
+                    for (var h : sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, sp.getBoundingBox().inflate(40)))
+                        BGBlades.LOGGER.info("[autotest] skyfin t{} server: player={} husk={} hp={} alive={} phase={}", kk, sp.position(), h.position(),
+                                h.getHealth(), h.isAlive(), dev.bgblades.combat.SkySystem.phaseOf(sp));
+                });
+                shot(mc, "skyfin_t" + kk);
+            });
+        }
+        at(t + 16 + 140, () -> {
+            camReset(mc);
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            mc.player.connection.sendCommand("gamemode creative");
+        });
+        t += 16 + 144;
         // ability 3 - the impale rush: the stance, the run along the look, the husk caught on the forehead blade,
         // the run on, the head whipped and the body thrown off
         at(t, () -> {
@@ -600,8 +635,8 @@ public final class AutoTest {
             mc.player.connection.sendCommand("gamemode creative");
         });
         t += 14 + 136;
-        // ability 4 - garden of blades: four husks round him (one with little life: the rip tears it in two); the blades
-        // into the ground, the ring of cracks, blades bursting up through each husk, held up, ripped out, shattering
+        // ability 4 - blade flurry: a husk 7 blocks ahead (little enough life that the rising cut splits it): the
+        // filaments out, the bite, hauled in, the six cuts, the rising cut
         at(t, () -> {
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
             mc.player.connection.sendCommand("kill @e[type=minecraft:item]");
@@ -609,44 +644,33 @@ public final class AutoTest {
             mc.player.connection.sendCommand("effect clear @s");
             mc.player.connection.sendCommand("gamemode survival");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", arena.x, arena.y, arena.z));
-            double[][] at = {{3, 3, 200}, {-4, 2, 200}, {0.5, 6, 13}, {5, -3, 200}};
-            for (double[] h : at)
-                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,"
-                        + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:%.0ff}", arena.x + h[0], arena.y, arena.z + h[1], h[2]));
-            serverRun(mc, srv -> dev.bgblades.combat.ForestSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
-            ClientForest.resetCooldown();
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
+                    + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:18f}", arena.x, arena.y, arena.z + 7));
+            serverRun(mc, srv -> dev.bgblades.combat.FlurrySystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
+            ClientFlurry.resetCooldown();
         });
-        at(t + 10, () -> camFollow(mc, new Vec3(2.5, 4.0, -4.5)));
+        at(t + 10, () -> camFollow(mc, new Vec3(4.5, 2.2, 2.5)));
         at(t + 16, () -> KeyMapping.click(KeybindManager.ABILITY_4.getKey()));
-        for (int k : new int[]{4, 8, 10, 12, 14, 18, 24, 34, 90}) {
+        for (int k : new int[]{3, 5, 7, 9, 12, 15, 18, 21, 25, 29, 33, 37, 42, 46, 50, 54, 57, 60, 66, 74}) {
             final int kk = k;
             at(t + 16 + k, () -> {
-                logLocal(mc, "forest t" + kk + " busy=" + ClientForest.isBusy(mc.player) + " spikes=" + ClientForest.spikeCount()
-                        + " cd=" + ClientForest.cooldownLeft());
+                logLocal(mc, "flurry t" + kk + " phase=" + ClientFlurry.phaseOf(mc.player) + " cd=" + ClientFlurry.cooldownLeft());
                 serverRun(mc, srv -> {
                     var sp = srv.getPlayerList().getPlayers().get(0);
                     StringBuilder b = new StringBuilder();
                     for (var h : sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, sp.getBoundingBox().inflate(20)))
-                        b.append(String.format(java.util.Locale.ROOT, " [%.1f,%.1f,%.1f hp=%.0f held=%s]", h.getX(), h.getY(), h.getZ(), h.getHealth(),
-                                dev.bgblades.combat.ForestSystem.isHeld(h)));
-                    BGBlades.LOGGER.info("[autotest] forest t{} server: phase={} caught={}{}", kk, dev.bgblades.combat.ForestSystem.phaseOf(sp),
-                            dev.bgblades.combat.ForestSystem.caughtCount(sp), b);
+                        b.append(String.format(java.util.Locale.ROOT, " [%.1f,%.1f,%.1f hp=%.1f alive=%s]", h.getX(), h.getY(), h.getZ(), h.getHealth(), h.isAlive()));
+                    BGBlades.LOGGER.info("[autotest] flurry t{} server: phase={}{}", kk, dev.bgblades.combat.FlurrySystem.phaseOf(sp), b);
                 });
-                shot(mc, "forest_t" + kk);
+                shot(mc, "flurry_t" + kk);
             });
         }
-        // the weak one in front, close, from the side: run through, held, torn in two by the rip
-        at(t + 16 + 36, () -> camAt(mc, arena.add(-3.5, 1.2, 4.5), arena.add(0.5, 1.2, 6)));
-        for (int k : new int[]{40, 50, 56, 58, 60, 63, 67, 72}) {
-            final int kk = k;
-            at(t + 16 + k, () -> shot(mc, "forest_close_t" + kk));
-        }
-        at(t + 16 + 100, () -> {
+        at(t + 16 + 90, () -> {
             camReset(mc);
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
             mc.player.connection.sendCommand("gamemode creative");
         });
-        t += 16 + 104;
+        t += 16 + 94;
         // back to normal (V): the blades and horns sink back in, seen from the front
         at(t, () -> {
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 10", arena.x, arena.y, arena.z));

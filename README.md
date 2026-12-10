@@ -17,7 +17,7 @@ Requisiti: Minecraft 1.20.1, Forge 47.x, Epic Fight 20.14.x, GeckoLib 4.4.x.
 | Abilità 1 (fendente d'ombra, tieni premuto, solo lama) | Z |
 | Abilità 2 (infilzata nel cielo, solo lama) | X |
 | Abilità 3 (corsa impalante, solo lama) | C |
-| Abilità 4 (giardino di lame, solo lama) | G |
+| Abilità 4 (raffica di lame, solo lama) | G |
 
 ## Vita, fame e arti (PvP)
 
@@ -39,8 +39,8 @@ Requisiti: Minecraft 1.20.1, Forge 47.x, Epic Fight 20.14.x, GeckoLib 4.4.x.
 - **Mosse non parabili**: l'Infilzata nel cielo (abilità 2) e la Corsa impalante (abilità 3) non si possono parare.
 - **Blades senza arti**: con un braccio solo può fare il Fendente d'ombra (se manca il destro, alla fine stende il
   braccio sinistro) e la Corsa impalante, ma senza la final della Corsa. L'Infilzata nel cielo richiede tutte e due
-  le braccia. Senza nessun braccio può fare solo la Corsa impalante, senza final. Anche il Giardino di lame richiede
-  tutte e due le braccia.
+  le braccia. Senza nessun braccio può fare solo la Corsa impalante, senza final. Anche la Raffica di lame richiede
+  tutte e due le braccia. Con una gamba in meno niente final dell'Infilzata nel cielo.
 
 ## Trasformazione (V)
 
@@ -75,8 +75,9 @@ Durante la cinematica il bersaglio resta fermo. Config: `slashFinal`, `slashFina
 
 Il personaggio si abbassa, si torce e tira un calcio verso l'alto, a gamba tesa. Il primo corpo davanti a lui
 (entro 3 blocchi) viene scaraventato **10 blocchi in alto**: sale stordito, roteando su se stesso, e resta sospeso
-in cima. Quasi subito dopo il calcio, mentre il bersaglio sta ancora salendo, il personaggio **si scaglia contro
-di lui** a grande velocità e lo **infilza con la lama destra**, salendo con lui di **altri 5 blocchi**. Appena lo ha infilzato comincia a
+in cima. Subito dopo il calcio il personaggio **si mette in posa** sotto di lui (si abbassa e si carica, la lama
+destra tirata indietro, lo sguardo in alto), **aspetta 0,40 secondi** e poi **si lancia contro di lui** e lo
+**infilza con la lama destra**, salendo con lui di **altri 5 blocchi**. Appena lo ha infilzato comincia a
 **ruotare velocissimo sull'asse X**: capriole in avanti attorno ai fianchi, un giro ogni 0,2 s, e il bersaglio
 infilzato gira insieme a lui (davanti, sotto, dietro, sopra). Tutti e due sono avvolti in una **tormenta nera**:
 falci di fumo nero e schegge scure che girano sulla stessa ruota e nello stesso verso. Dopo 2 secondi di rotazione **scaglia il bersaglio verso terra**,
@@ -84,6 +85,14 @@ nella direzione in cui guarda, in modo violento e veloce: quando tocca terra il 
 di Epic Fight), con polvere, sangue e un **piccolo tremolio della telecamera**. Il personaggio ricade senza danni
 da caduta. Se il calcio non prende nessuno, la mossa finisce subito e la ricarica è un terzo. Non si può parare;
 serve stare a terra e avere tutte e due le braccia. Ricarica 15 s.
+
+**Final dell'Infilzata nel cielo (se lo schianto lo ucciderebbe):** quasi subito dopo averlo scagliato verso terra,
+ancora in aria, il personaggio spara **due filamenti** neri dagli avambracci che si piantano nel bersaglio e,
+**alzando le braccia**, lo **tira di nuovo su** fino alle proprie gambe. Il bersaglio resta stordito, contorto in una
+posa innaturale come un burattino appeso ai fili. Il personaggio **piega le ginocchia** al petto per caricare il
+colpo, poi **stende di scatto le gambe** e lo rimanda a terra con un doppio calcio: l'impatto apre un cratere di
+terreno rotto molto più grande, con sangue ovunque e un forte tremolio della telecamera. Serve avere entrambe le
+gambe. Config: `skyFinal`, `skyFinalPullTicks`, `skyFinalChargeTicks`, `skyFinalStompSpeed`.
 
 ## Abilità 3 — Corsa impalante (C)
 
@@ -109,19 +118,24 @@ per tutto il fendente. Config: `rushFinalEnabled`, `rushFinalDashSpeed`, `rushFi
 La scia della corsa e dello scatto della final è un nastro di fumo nero: alto quanto il corpo dove è appena passato,
 sale, si allarga e svanisce in meno di un secondo, e il fumo si muove lungo il nastro.
 
-### Abilità 4 — Giardino di lame (G)
+### Abilità 4 — Raffica di lame (G)
 
-Il personaggio fa un piccolo balzo con tutte e due le braccia alzate sopra la testa, poi si inginocchia e
-**pianta entrambe le lame nel terreno** davanti a sé. Il terreno si spacca sotto le lame e un **anello di crepe
-nere** corre sul terreno tutto intorno, allargandosi fino a **8 blocchi** in mezzo secondo. Mentre l'anello avanza,
-dal terreno **esplodono lame come le sue**, tutto intorno, e sotto ogni nemico che l'anello raggiunge spunta un
-fascio di lame enormi (una dritta e due di sbieco) che lo **trapassano dal basso** e lo sollevano di 1,6 blocchi:
-resta lì, infilzato e sanguinante, per un secondo e mezzo, mentre una foschia nera striscia a terra. Poi il
-personaggio **strappa le lame dal terreno** alzando le braccia a V: tutte le lame del giardino **si frantumano** in
-schegge nere, i corpi cadono a terra atterrati e quelli che lo strappo uccide vengono **squarciati in due**. Colpisce
-tutti i nemici intorno, non si può parare; serve stare a terra e avere entrambe le braccia. Per tutta la mossa il
-personaggio non si muove. Ricarica 18 s. Config: `forestRadius`, `forestHoldTicks`, `forestLift`,
-`forestImpaleDamage`, `forestBleedDamage`, `forestRipDamage`, `forestCooldownTicks`.
+Uno stile di spada rapidissimo, a raffica. Il personaggio spinge entrambe le braccia in avanti e dagli avambracci
+partono **due filamenti** neri verso il primo bersaglio davanti a sé (fino a 12 blocchi, in linea di vista). Gli
+artigli lo agganciano e con uno strattone delle braccia il personaggio **lo tira a sé**. Poi una **raffica di sei
+tagli** velocissimi, ognuno caricato e sferrato, con le lame che lasciano scie nere continue:
+1. dall'alto a destra in diagonale;
+2. dall'alto a sinistra in diagonale;
+3. orizzontale da destra;
+4. orizzontale da sinistra;
+5. un giro completo su se stesso con le lame aperte;
+6. le due lame incrociate in alto e strappate giù e in fuori a X.
+
+Per finire si abbassa e, rialzandosi di scatto, **strappa entrambe le lame verso l'alto** in un unico taglio che
+scaglia il bersaglio in aria e lontano. Se quest'ultimo taglio lo uccide, il bersaglio viene **aperto in due dal
+basso**. Se i filamenti non colpiscono nessuno tornano indietro e la ricarica è di un terzo. Non si può parare; serve
+avere entrambe le braccia. Ricarica 15 s. Config: `flurryRange`, `flurryCutDamage`, `flurryFinishDamage`,
+`flurryCooldownTicks`.
 
 ### Abilità 3 — dettagli
 Config: `rushCooldownTicks`, `rushStanceTicks`, `rushRunTicks`, `rushSpeed`, `rushReach`, `rushCatchDamage`,

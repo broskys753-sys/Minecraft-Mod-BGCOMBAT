@@ -193,7 +193,7 @@ public final class ClientCombatController {
         while (mc.options.keySwapOffhand.consumeClick()) { }
 
         // in the middle of the impale: nothing else
-        if (ClientImpale.isBusy(player) || ClientTendrils.isBusy(player) || ClientRush.isBusy(player) || ClientCounter.isBusy(player) || ClientForest.isBusy(player)
+        if (ClientImpale.isBusy(player) || ClientTendrils.isBusy(player) || ClientRush.isBusy(player) || ClientCounter.isBusy(player) || ClientForest.isBusy(player) || ClientFlurry.isBusy(player)
                 || ClientSlash.isBusy(player) || ClientSky.isBusy(player)) {
             while (KeybindManager.DASH.consumeClick()) { }
             while (KeybindManager.ABILITY_1.consumeClick()) { }
@@ -215,7 +215,7 @@ public final class ClientCombatController {
             if (!inGui) tryRush(player);
         }
         while (KeybindManager.ABILITY_4.consumeClick()) {
-            if (!inGui) tryForest(player);
+            if (!inGui) tryFlurry(player);
         }
 
         boolean blockDown = !inGui && KeybindManager.BLOCK.isDown();
@@ -428,11 +428,11 @@ public final class ClientCombatController {
         NetworkManager.sendToServer(new NetworkManager.AbilityMsg(2, seq));
     }
 
-    /** Ability 4 - garden of blades: asked to the server (it runs the whole thing). Both arms, on the ground. */
-    private void tryForest(LocalPlayer player) {
+    /** Ability 4 - blade flurry: asked to the server (it runs the whole thing). Both arms. */
+    private void tryFlurry(LocalPlayer player) {
         if (ClientCharacters.of(player) != dev.bgblades.combat.CharacterType.BLADES) return;
         if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;
-        if (ClientForest.cooldownLeft() > 0 || !player.onGround()) return;
+        if (ClientFlurry.cooldownLeft() > 0) return;
         if (ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_R, 0f) != dev.bgblades.combat.LimbSystem.INTACT
                 || ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_L, 0f) != dev.bgblades.combat.LimbSystem.INTACT) return;
         seq++;

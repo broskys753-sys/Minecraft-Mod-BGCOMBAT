@@ -29,7 +29,7 @@ public final class ClientSetup {
         CombatHooks.clientMovementLock = e -> (e == Minecraft.getInstance().player
                 && ClientCombatController.INSTANCE.isMovementLocked()) || ClientLimbs.isDowned(e)
                 || ClientImpale.isBusy(e) || ClientImpale.isHeld(e) || ClientTendrils.isBusy(e) || ClientTendrils.isHeld(e)
-                || ClientRush.isHeld(e) || ClientRush.isLocked(e) || ClientCounter.isHeld(e) || ClientCounter.isBusy(e) || ClientSlash.isStill(e) || ClientSlash.isDoomed(e) || ClientForest.isBusy(e) || ClientForest.isHeld(e)
+                || ClientRush.isHeld(e) || ClientRush.isLocked(e) || ClientCounter.isHeld(e) || ClientCounter.isBusy(e) || ClientSlash.isStill(e) || ClientSlash.isDoomed(e) || ClientForest.isBusy(e) || ClientForest.isHeld(e) || ClientFlurry.isBusy(e) || ClientFlurry.isHeld(e)
                 || ClientSky.isHeld(e);
         ClientLimbs.init();
         CombatHooks.clientBattlegroundsMode = p -> p == Minecraft.getInstance().player

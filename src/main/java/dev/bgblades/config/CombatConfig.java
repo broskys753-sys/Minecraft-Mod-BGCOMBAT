@@ -312,10 +312,17 @@ public final class CombatConfig {
     public int skyLaunchTicks = 14;
     public int skyHangTicks = 14;
     public double skyReach = 2.4;
-    /** Ticks after the kick lands before he leaps at it (it is still rising). */
-    public int skyLeapDelay = 3;
-    public int skyLeapMaxTicks = 10;
-    public double skyLeapSpeed = 2.8;
+    /** After the kick lands: into position at skyReadyTick, the leap at skyLeapDelay (0.40 s of the pose). */
+    public int skyReadyTick = 2;
+    public int skyLeapDelay = 11;
+    public int skyLeapMaxTicks = 14;
+    public double skyLeapSpeed = 1.6;
+    /** The final (the slam would kill): filaments haul it back up skyFinalPullDelay ticks after the throw. */
+    public boolean skyFinal = true;
+    public int skyFinalPullDelay = 3;
+    public int skyFinalPullTicks = 8;
+    public int skyFinalChargeTicks = 8;
+    public double skyFinalStompSpeed = 3.6;
     public float skySkewerDamage = 4.0f;
     public double skyRiseBlocks = 5.0;
     public int skyRiseTicks = 8;
@@ -331,7 +338,27 @@ public final class CombatConfig {
     public float skySlamDamage = 6.0f;
     public int skyLandTicks = 10;
 
-    // ability 4 - garden of blades (key G)
+    // ability 4 - blade flurry (key G)
+    public int flurryCooldownTicks = 300;
+    /** The filaments go out at this tick of fl_shoot, this fast (blocks a tick), this far, this close to the aim. */
+    public int flurryShootTick = 3;
+    public double flurryShootSpeed = 2.5;
+    public double flurryRange = 12.0;
+    public double flurryAimDot = 0.8;
+    public int flurryMissTicks = 10;
+    /** Hauled in over this many ticks, to this far in front of him. */
+    public int flurryPullTicks = 6;
+    public double flurryHoldForward = 1.6;
+    public float flurryLatchDamage = 2.0f;
+    /** Each of the six cuts. */
+    public float flurryCutDamage = 2.0f;
+    /** The rising cut (a kill splits it in two), at this tick of fl_finish; it throws it up and away. */
+    public float flurryFinishDamage = 6.0f;
+    public int flurryFinishHitTick = 6;
+    public double flurryLaunchUp = 1.1;
+    public double flurryLaunchBack = 0.9;
+
+    // ability 4 (old) - garden of blades (no key starts it now)
     public int forestCooldownTicks = 360;
     /** The blades go into the ground at this tick of forest_plunge. */
     public int forestPlungeHitTick = 8;
@@ -430,10 +457,16 @@ public final class CombatConfig {
         active = cfg;
     }
 
-    private static final int CURRENT_VERSION = 13;
+    private static final int CURRENT_VERSION = 14;
 
     private void sanitize() {
         CombatConfig d = new CombatConfig();
+        if (configVersion < 14) {
+            // sky skewer: a pose and 0.40 s after the kick, then the leap at a normal speed
+            skyLeapDelay = d.skyLeapDelay;
+            skyLeapMaxTicks = d.skyLeapMaxTicks;
+            skyLeapSpeed = d.skyLeapSpeed;
+        }
         if (configVersion < 13) {
             // sky skewer: the leap almost at once after the kick, and fast
             skyLeapDelay = d.skyLeapDelay;

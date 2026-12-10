@@ -155,7 +155,7 @@ public final class BladeRenderer {
         Armature armature = patch.getArmature();
         if (armature == null) return;
         // the hands, for the tendrils (ability 2)
-        if (ClientTendrils.isBusy(e)) {
+        if (ClientTendrils.isBusy(e) || ClientSky.wantsHands(e) || ClientFlurry.isBusy(e)) {
             OpenMatrix4f model0 = patch.getModelMatrix(partial);
             Vec3 base0 = new Vec3(Mth.lerp(partial, e.xo, e.getX()), Mth.lerp(partial, e.yo, e.getY()), Mth.lerp(partial, e.zo, e.getZ()));
             for (boolean right : new boolean[]{true, false}) {

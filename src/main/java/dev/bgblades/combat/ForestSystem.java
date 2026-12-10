@@ -98,7 +98,7 @@ public final class ForestSystem {
 
     private static boolean taken(LivingEntity e) {
         return HELD.containsKey(e) || ImpaleSystem.isHeld(e) || TendrilSystem.isHeld(e) || RushSystem.isHeld(e)
-                || CounterSystem.isHeld(e) || ShadowSlashSystem.isHeld(e) || SkySystem.isHeld(e);
+                || CounterSystem.isHeld(e) || ShadowSlashSystem.isHeld(e) || SkySystem.isHeld(e) || FlurrySystem.isHeld(e);
     }
 
     /** Asked for by the key: on the ground, both arms (both blades go into it). */
