@@ -41,8 +41,8 @@ public final class HealthHud {
         render(event.getGuiGraphics(), mc, mc.player, event.getWindow().getGuiScaledWidth(), event.getWindow().getGuiScaledHeight());
         // the rows above (armour, air) go above the bar, as they would above the hearts
         if (mc.gui instanceof ForgeGui fg) {
-            fg.leftHeight += 10;
-            fg.rightHeight += 10;
+            fg.leftHeight += 17;
+            fg.rightHeight += 17;
         }
     }
 
@@ -71,7 +71,8 @@ public final class HealthHud {
         if (lost > shown && now > lostHoldUntil) lost = Math.max(shown, lost - 0.6f * dt);
         if (lost < shown) lost = shown;
 
-        int x = width / 2 - W / 2, y = height - 39;
+        // just above the experience level number (which sits in the middle above the xp bar)
+        int x = width / 2 - W / 2, y = height - 46;
         // frame and empty bar
         g.fill(x - 1, y - 1, x + W + 1, y + H + 1, 0xFF000000);
         g.fill(x, y, x + W, y + H, 0xFF1A0505);
