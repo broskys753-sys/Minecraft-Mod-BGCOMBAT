@@ -6,8 +6,12 @@ sky_leap    : 12 ticks: thrown up through the air at it - the body long and diag
               driven ahead, the left arm back, the legs trailing
 sky_skewer  : loop: up in the air with it on the right blade - the right arm out level ahead, the blade through the
               body, the left arm back, the knees drawn up
-sky_spin    : loop, 4 ticks a turn: the same, the whole body spinning round its upright axis (to the left, seen from
-              above), very fast
+sky_ready   : 14 ticks (hanging at the top): down into position under it - sunk low, wound up, the right blade drawn
+              back low, the left arm out ahead, the head up at it; coiled tighter at the end, ready to spring
+sky_spin    : loop, 4 ticks a turn: the same, the whole body turning head over heels round the side (X) axis through
+              the hips - a forward somersault, very fast (the body on the blade goes round with it)
+sky_whirled : loop, 4 ticks a turn (the one on the blade): slumped over the blade, limbs hanging, turning over and over
+              backwards round its hips - in step with the spin of the one holding it
 sky_throw   : 14 ticks: the arm swung down and forward, flinging the body off the blade at the ground; then falling
 sky_land    : 10 ticks: down on the ground in a crouch, up to the stance
 sky_tumble  : loop, 8 ticks a turn (the one kicked up): tumbling head over heels, the limbs flung out
@@ -71,13 +75,38 @@ def sky_skewer():
     return Clip("sky_skewer", s(10), keys, loop=True, grounded=False, delays=SOFT_DELAYS)
 
 
+def _ready(k):
+    """Sunk low under it, wound up: the right blade drawn back low, the left arm ahead, the head up at it."""
+    p = at(BODY(turn=24 + 8 * k, lean=22 + 6 * k, crouch=0.40 + 0.06 * k, step=0.32),
+           ARMS(Shoulder_R=J(pitch=8, yaw=-8), Arm_R=J(pitch=-34 - 10 * k, yaw=-26, roll=-24), Hand_R=J(flex=10),
+                Shoulder_L=J(pitch=-4, yaw=6), Arm_L=J(pitch=70, yaw=34, roll=10), Hand_L=J(flex=20)))
+    return p.merged(Pose(Head=J(pitch=34 + 6 * k, yaw=-14)))
+
+
+def sky_ready():
+    keys = [(0.0, STANCE(), None), (s(4), _ready(0), "snap"), (s(10), _ready(0.6), "slow"), (s(14), _ready(1.0), None)]
+    return Clip("sky_ready", s(14), keys, delays=SLASH_DELAYS)
+
+
 SPIN_TICKS = 4
 
 
 def sky_spin():
-    """One full turn every SPIN_TICKS, in quarter keys (each a short, straight step: a steady spin)."""
-    keys = [(s(i * SPIN_TICKS / 4), _skewer(0, root_yaw=90 * i), None) for i in range(5)]
+    """One forward somersault every SPIN_TICKS round the hips, in quarter keys (each a short, straight step)."""
+    keys = [(s(i * SPIN_TICKS / 4), _skewer(0).merged(Pose(Root=J(pitch=-90 * i))), None) for i in range(5)]
     return Clip("sky_spin", s(SPIN_TICKS), keys, loop=True, grounded=False)
+
+
+def _whirled(i):
+    return Pose(Root=J(pitch=90 * i), Torso=J(pitch=16), Chest=J(pitch=14), Head=J(pitch=-30, yaw=8),
+                Shoulder_R=J(pitch=4), Arm_R=J(pitch=-6, yaw=-24, roll=-30), Hand_R=J(flex=30),
+                Shoulder_L=J(pitch=4), Arm_L=J(pitch=10, yaw=30, roll=34), Hand_L=J(flex=40),
+                Thigh_R=J(pitch=26, roll=-8), Leg_R=J(flex=50), Thigh_L=J(pitch=8, roll=8), Leg_L=J(flex=30))
+
+
+def sky_whirled():
+    keys = [(s(i * SPIN_TICKS / 4), _whirled(i), None) for i in range(5)]
+    return Clip("sky_whirled", s(SPIN_TICKS), keys, loop=True, grounded=False)
 
 
 def sky_throw():
@@ -111,4 +140,4 @@ def sky_tumble():
     return Clip("sky_tumble", s(8), keys, loop=True, grounded=False)
 
 
-SKY = [sky_kick, sky_leap, sky_skewer, sky_spin, sky_throw, sky_land, sky_tumble]
+SKY = [sky_kick, sky_ready, sky_whirled, sky_leap, sky_skewer, sky_spin, sky_throw, sky_land, sky_tumble]

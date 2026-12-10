@@ -128,6 +128,8 @@ public enum CombatAction {
     SKY_THROW("sky_throw"),
     SKY_LAND("sky_land"),
     SKY_TUMBLE("sky_tumble"),
+    SKY_READY("sky_ready"),
+    SKY_WHIRLED("sky_whirled"),
     // ---------------------------------------------------------------- Malakor (two poison kama)
     /** The kama pulled off the back (0.9 s), spun while the poison covers them (1.5 s), into the hunched stance. */
     MK_TRANSFORM("mk_transform"),

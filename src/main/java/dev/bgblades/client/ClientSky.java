@@ -152,6 +152,14 @@ public final class ClientSky {
                     EffectsManager.shake(hit, 0.5f, 5);
                 }
             }
+            case SkySystem.HANG -> {
+                // into position under it: sunk low, the ground scuffed
+                Vec3 p = a.position();
+                for (int i = 0; i < 6; i++)
+                    BladeFx.add(level, ModParticles.DUST_PUFF.get(), p.add(BladeFx.sphere(rnd, 0.5)).add(0, 0.05, 0),
+                            BladeFx.sphere(rnd, 0.03).add(0, 0.01, 0));
+                sound(level, p, SoundEvents.PLAYER_ATTACK_WEAK, 0.6f, 0.6f);
+            }
             case SkySystem.LEAP -> {
                 Vec3 p = a.position();
                 BladeFx.add(level, ModParticles.WIND_RING.get(), p.add(0, 0.1, 0), new Vec3(0, 1.8, 0));
@@ -282,7 +290,15 @@ public final class ClientSky {
                 double up = age < cfg.skyRiseTicks ? cfg.skyRiseBlocks / cfg.skyRiseTicks : 0;
                 p.setDeltaMovement(0, up, 0);
             }
-            case SkySystem.HANG, SkySystem.SPIN -> p.setDeltaMovement(0, s.phase == SkySystem.SPIN ? 0 : Math.min(p.getDeltaMovement().y, 0), 0);
+            case SkySystem.HANG -> {
+                // in position: turned to it, still
+                if (te != null) {
+                    Vec3 flat = new Vec3(te.getX() - p.getX(), 0, te.getZ() - p.getZ());
+                    if (flat.lengthSqr() > 1e-4) faceTowards(p, flat);
+                }
+                p.setDeltaMovement(0, Math.min(p.getDeltaMovement().y, 0), 0);
+            }
+            case SkySystem.SPIN -> p.setDeltaMovement(Vec3.ZERO);
             case SkySystem.KICK, SkySystem.LAUNCH, SkySystem.MISS, SkySystem.LAND -> {
                 Vec3 v = p.getDeltaMovement();
                 p.setDeltaMovement(0, Math.min(v.y, 0), 0);
@@ -309,8 +325,9 @@ public final class ClientSky {
         t.yo = t.yOld = then.y;
         t.zo = t.zOld = then.z;
         t.setDeltaMovement(Vec3.ZERO);
-        float yaw = (float) (Mth.atan2(a.getZ() - now.z, a.getX() - now.x) * Mth.RAD_TO_DEG) - 90f;
-        float yawO = (float) (Mth.atan2(a.zo - then.z, a.xo - then.x) * Mth.RAD_TO_DEG) - 90f;
+        // facing him all the way round: the turn is head over heels
+        float yaw = a.getYRot() + 180f;
+        float yawO = a.yRotO + 180f;
         t.setYRot(yaw);
         t.yRotO = yawO;
         t.yBodyRot = yaw;
@@ -319,29 +336,29 @@ public final class ClientSky {
         t.yHeadRotO = yawO;
     }
 
-    /** Black motes flung off the storm, the way it turns; some drift down. */
+    /** Black motes flung off the storm, round the wheel he turns on, the way it turns; some drift down. */
     private static void stormMotes(ClientLevel level, LivingEntity a, float age, CombatConfig cfg) {
         RandomSource r = level.random;
         double turn = SkySystem.spinAngle(age, cfg);
+        Vec3 f = facing(a.getYRot()), side = new Vec3(-f.z, 0, f.x);
+        Vec3 hub = a.position().add(0, SkySystem.PIVOT, 0);
         for (int i = 0; i < 4; i++) {
             double ang = turn + r.nextDouble() * Math.PI * 2;
             double rad = 1.0 + r.nextDouble() * 1.8;
-            double y = a.getY() - 0.4 + r.nextDouble() * 2.6;
-            // the facing turned by ang (left, seen from above), and its tangent the way the spin goes
-            double cx = -Math.sin(-ang), cz = Math.cos(-ang);
-            Vec3 at = new Vec3(a.getX() + cx * rad, y, a.getZ() + cz * rad);
-            Vec3 tan = new Vec3(cz, 0, -cx).scale(0.35 + r.nextDouble() * 0.25);
+            Vec3 at = hub.add(SkySystem.wheel(f, ang).scale(rad)).add(side.scale(r.nextGaussian() * 0.7));
+            // the tangent, the way the wheel turns
+            Vec3 tan = SkySystem.wheel(f, ang + Math.PI / 2).scale(0.35 + r.nextDouble() * 0.25);
             if (i == 0) BladeFx.add(level, ModParticles.DARK_SHARD.get(), at, tan.scale(1.4));
-            else level.addParticle(r.nextInt(3) == 0 ? INK_BIG : INK, at.x, at.y, at.z, tan.x, -0.01, tan.z);
+            else level.addParticle(r.nextInt(3) == 0 ? INK_BIG : INK, at.x, at.y, at.z, tan.x, tan.y, tan.z);
         }
         if (r.nextInt(2) == 0)
-            level.addParticle(ParticleTypes.LARGE_SMOKE, a.getX() + r.nextGaussian() * 1.2, a.getY() + r.nextDouble() * 2, a.getZ() + r.nextGaussian() * 1.2, 0, 0.02, 0);
+            level.addParticle(ParticleTypes.LARGE_SMOKE, hub.x + r.nextGaussian() * 1.2, hub.y + r.nextGaussian() * 1.2, hub.z + r.nextGaussian() * 1.2, 0, 0.02, 0);
     }
 
     // ================================================================== the black storm
     /**
-     * Round the spinning owner: crescents of black smoke whirling the way he spins, at several heights and widths,
-     * leaning in and out, faster near him; a ring of them low down like a skirt of wind. Drawn every frame from the
+     * Round the somersaulting owner: crescents of black smoke whirling on the wheel he turns on, the way he turns, at
+     * several radii and offsets to his sides, leaning in and out, faster near him. Drawn every frame from the
      * spin's own angle, so it turns smoothly with him.
      */
     @SubscribeEvent
@@ -365,9 +382,10 @@ public final class ClientSky {
             float age = ticks - s.since + partial;
             float in = Mth.clamp(age / 5f, 0f, 1f), out = Mth.clamp((cfg.skySpinTicks + 2 - age) / 5f, 0f, 1f);
             float alpha = Math.min(in, out);
-            Vec3 c = a.getPosition(partial).add(0, 0.8, 0);
+            Vec3 c = a.getPosition(partial).add(0, SkySystem.PIVOT, 0);
+            Vec3 f = facing(Mth.rotLerp(partial, a.yRotO, a.getYRot()));
             double turn = SkySystem.spinAngle(age, cfg);
-            // {radius, height off the middle, arc span (rad), width, speed factor, lean}
+            // {radius, offset to the side, arc span (rad), width, speed factor, lean}
             double[][] arcs = {
                     {1.0, 0.6, 2.6, 0.55, 1.00, 0.25}, {1.25, -0.1, 2.2, 0.7, 0.92, -0.15}, {1.6, 0.9, 1.9, 0.6, 0.80, 0.35},
                     {1.9, 0.2, 2.4, 0.9, 0.70, -0.25}, {2.3, -0.6, 2.0, 0.7, 0.60, 0.15}, {2.6, 1.4, 1.6, 0.5, 0.55, -0.35},
@@ -375,16 +393,19 @@ public final class ClientSky {
             for (int i = 0; i < arcs.length; i++) {
                 double[] g = arcs[i];
                 double start = turn * g[4] + i * 2.1;
-                arc(vc, ps, cam, c, g[0], g[1], start, g[2], g[3], g[5], alpha * (i == 6 ? 0.6f : 0.8f), (float) (age * 0.06 + i * 0.37));
+                arc(vc, ps, cam, c, f, g[0], g[1], start, g[2], g[3], g[5], alpha * (i == 6 ? 0.6f : 0.8f), (float) (age * 0.06 + i * 0.37));
                 // its twin across the circle
-                arc(vc, ps, cam, c, g[0] * 0.92, g[1] + 0.15, start + Math.PI, g[2] * 0.8, g[3] * 0.8, -g[5], alpha * 0.6f, (float) (age * 0.05 + i));
+                arc(vc, ps, cam, c, f, g[0] * 0.92, -g[1] * 0.8, start + Math.PI, g[2] * 0.8, g[3] * 0.8, -g[5], alpha * 0.6f, (float) (age * 0.05 + i));
             }
         }
         if (vc != null) buffers.endBatch(type);
     }
 
-    /** One crescent: a band round the centre from 'start' over 'span' radians, thinning to nothing at its ends. */
-    private static void arc(VertexConsumer vc, PoseStack.Pose ps, Vec3 cam, Vec3 c, double radius, double height, double start,
+    /**
+     * One crescent: a band round the hub on the wheel he turns on (the upright plane of his facing), from 'start' over
+     * 'span' radians, thinning to nothing at its ends; 'offset' sets it out to his side, 'lean' tilts it in or out.
+     */
+    private static void arc(VertexConsumer vc, PoseStack.Pose ps, Vec3 cam, Vec3 c, Vec3 f, double radius, double offset, double start,
                             double span, double width, double lean, float alpha, float uShift) {
         Matrix4f m = ps.pose();
         Matrix3f n = ps.normal();
@@ -394,14 +415,14 @@ public final class ClientSky {
         for (int k = 0; k <= seg; k++) {
             float t = k / (float) seg;
             double ang = start - span * t; // the head of the crescent leads, the tail follows
-            double cx = -Math.sin(-ang), cz = Math.cos(-ang);
-            Vec3 dir = new Vec3(cx, 0, cz);
+            Vec3 dir = SkySystem.wheel(f, ang);
+            Vec3 side = new Vec3(-f.z, 0, f.x);
             // thick at the head, thinning along the tail
             float shape = (float) Math.sin(Math.PI * Math.pow(t, 0.7));
             double w = width * shape;
-            Vec3 mid = c.add(dir.scale(radius)).add(0, height, 0);
-            // the band leans in (or out) a little, and spreads up and down
-            Vec3 across = new Vec3(0, 1, 0).add(dir.scale(lean)).normalize().scale(w * 0.5);
+            Vec3 mid = c.add(dir.scale(radius)).add(side.scale(offset * 0.7));
+            // the band spreads out to the sides, leaning in (or out) a little
+            Vec3 across = side.add(dir.scale(lean)).normalize().scale(w * 0.5);
             Vec3 a = mid.subtract(across), b = mid.add(across);
             float u = uShift + t * 1.6f;
             float al = alpha * shape;

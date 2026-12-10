@@ -451,7 +451,7 @@ public final class AutoTest {
             logHusk(mc, "sky press");
             KeyMapping.click(KeybindManager.ABILITY_2.getKey());
         });
-        for (int k : new int[]{3, 6, 8, 11, 15, 20, 26, 31, 35, 39, 43, 48, 54, 60, 66, 72, 78, 84, 88, 106, 114}) {
+        for (int k : new int[]{3, 6, 8, 11, 15, 20, 24, 28, 32, 37, 41, 45, 50, 55, 57, 59, 61, 66, 72, 78, 84, 90, 112, 120}) {
             final int kk = k;
             at(t + 16 + k, () -> {
                 logLocal(mc, "sky t" + kk + " phase=" + ClientSky.phaseOf(mc.player) + " busy=" + ClientSky.isBusy(mc.player)
@@ -467,12 +467,12 @@ public final class AutoTest {
             });
         }
         // the landing spot from the side, to see the ground break
-        at(t + 16 + 86, () -> camAt(mc, arena.add(-7.0, 2.5, 7.0), arena.add(0, -0.5, 9.5)));
-        for (int k : new int[]{89, 91, 93, 95, 98}) {
+        at(t + 16 + 92, () -> camAt(mc, arena.add(-7.0, 2.5, 7.0), arena.add(0, -0.5, 9.5)));
+        for (int k : new int[]{95, 97, 99, 101, 104}) {
             final int kk = k;
             at(t + 16 + k, () -> shot(mc, "sky_ground_t" + kk));
         }
-        at(t + 16 + 101, () -> camFollow(mc, new Vec3(7.0, 3.0, 1.5)));
+        at(t + 16 + 107, () -> camFollow(mc, new Vec3(7.0, 3.0, 1.5)));
         at(t + 16 + 130, () -> {
             camReset(mc);
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");

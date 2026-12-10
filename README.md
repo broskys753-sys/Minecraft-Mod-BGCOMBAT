@@ -66,10 +66,12 @@ ricompare dove finisce. Durante lo scatto non può essere colpito. Ricarica 8 s.
 
 Il personaggio si abbassa, si torce e tira un calcio verso l'alto, a gamba tesa. Il primo corpo davanti a lui
 (entro 3 blocchi) viene scaraventato **10 blocchi in alto**: sale stordito, roteando su se stesso, e resta sospeso
-un istante. Il personaggio allora si lancia verso di lui a mezz'aria e lo **infilza con la lama destra**, salendo
-con lui di **altri 5 blocchi**. Appena lo ha infilzato comincia a **ruotare velocissimo sull'asse verticale**
-(un giro ogni 0,2 s) con il corpo sulla lama, avvolto in una **tormenta nera**: falci di fumo nero e schegge scure
-che girano intorno a lui nello stesso verso. Dopo 2 secondi di rotazione **scaglia il bersaglio verso terra**,
+un istante, mentre il personaggio **si mette in posizione** sotto di lui: si gira verso il bersaglio, si abbassa
+e si carica, con la lama destra tirata indietro e lo sguardo in alto. Poi si lancia verso di lui a mezz'aria e lo
+**infilza con la lama destra**, salendo con lui di **altri 5 blocchi**. Appena lo ha infilzato comincia a
+**ruotare velocissimo sull'asse X**: capriole in avanti attorno ai fianchi, un giro ogni 0,2 s, e il bersaglio
+infilzato gira insieme a lui (davanti, sotto, dietro, sopra). Tutti e due sono avvolti in una **tormenta nera**:
+falci di fumo nero e schegge scure che girano sulla stessa ruota e nello stesso verso. Dopo 2 secondi di rotazione **scaglia il bersaglio verso terra**,
 nella direzione in cui guarda, in modo violento e veloce: quando tocca terra il **terreno si spacca** (l'effetto
 di Epic Fight), con polvere, sangue e un **piccolo tremolio della telecamera**. Il personaggio ricade senza danni
 da caduta. Se il calcio non prende nessuno, la mossa finisce subito e la ricarica è un terzo. Non si può parare;

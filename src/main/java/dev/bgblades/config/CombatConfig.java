@@ -307,7 +307,7 @@ public final class CombatConfig {
     public float skyKickDamage = 4.0f;
     public double skyBlocksUp = 10.0;
     public int skyLaunchTicks = 14;
-    public int skyHangTicks = 8;
+    public int skyHangTicks = 14;
     public double skyReach = 2.4;
     public int skyLeapMaxTicks = 14;
     public double skyLeapSpeed = 1.5;
@@ -406,10 +406,14 @@ public final class CombatConfig {
         active = cfg;
     }
 
-    private static final int CURRENT_VERSION = 11;
+    private static final int CURRENT_VERSION = 12;
 
     private void sanitize() {
         CombatConfig d = new CombatConfig();
+        if (configVersion < 12) {
+            // sky skewer: a longer hang at the top, the stance before the leap
+            skyHangTicks = d.skyHangTicks;
+        }
         if (configVersion < 10) {
             // the counter final's slow motion is longer
             counterFinalCutTick = d.counterFinalCutTick;

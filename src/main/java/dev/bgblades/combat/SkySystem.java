@@ -105,12 +105,24 @@ public final class SkySystem {
         return t / Math.max(1f, cfg.skySpinTurnTicks) * Math.PI * 2.0;
     }
 
-    /** Where the body is on the blade: ahead, a little to the right, at the chest's height of the arm - turned by spin. */
+    /** Height of the hips over the feet: the spin's pivot (the animations turn round the root joint, there). */
+    public static final double PIVOT = 0.764;
+
+    /**
+     * Where the body on the blade has its feet: ahead, a little to the right, the arm's height - turned with him head
+     * over heels round the side (X) axis through his hips by spin (a forward somersault: ahead goes down, then
+     * behind, then up). Its own animation turns it round its own hips at the same rate, so it stays on the blade.
+     */
     public static Vec3 bladeSpot(Vec3 owner, Vec3 f, double spin, CombatConfig cfg) {
         double c = Math.cos(spin), s = Math.sin(spin);
-        // turn the facing to the left (counter-clockwise seen from above) by spin
-        Vec3 fs = new Vec3(f.x * c + f.z * s, 0, -f.x * s + f.z * c);
-        return owner.add(fs.scale(cfg.skyHoldForward)).add(right(fs).scale(cfg.skyHoldRight)).add(0, cfg.skyHoldLift, 0);
+        double fwd = cfg.skyHoldForward * c + cfg.skyHoldLift * s;
+        double up = cfg.skyHoldLift * c - cfg.skyHoldForward * s;
+        return owner.add(f.scale(fwd)).add(right(f).scale(cfg.skyHoldRight)).add(0, up, 0);
+    }
+
+    /** Point at angle ang of the spin's wheel (0 = straight up, growing the way it turns: up, ahead, down, behind). */
+    public static Vec3 wheel(Vec3 f, double ang) {
+        return new Vec3(f.x * Math.sin(ang), Math.cos(ang), f.z * Math.sin(ang));
     }
 
     // ================================================================== start
@@ -171,7 +183,12 @@ public final class SkySystem {
                 float k = Mth.clamp(c.ticks / (float) cfg.skyLaunchTicks, 0f, 1f);
                 float up = 1f - (1f - k) * (1f - k);
                 setHeld(c.target, c.launchFrom.add(0, cfg.skyBlocksUp * up, 0), a, false);
-                if (c.ticks >= cfg.skyLaunchTicks) next(c, HANG);
+                if (c.ticks >= cfg.skyLaunchTicks) {
+                    // he gets into position under it
+                    next(c, HANG);
+                    NetworkManager.sendAction(a, CombatAction.SKY_READY, -1);
+                    NetworkManager.sendSky(a, c.target, HANG, cooldownLeft(a));
+                }
             }
             case HANG -> {
                 if (!alive(c.target)) {
@@ -201,11 +218,13 @@ public final class SkySystem {
                     return;
                 }
                 double spin = c.phase == SPIN ? spinAngle(c.ticks, cfg) : 0.0;
-                setHeld(c.target, bladeSpot(a.position(), facing(a), spin, cfg), a, true);
+                // facing him all the way round (the turn is head over heels, not round)
+                setHeld(c.target, bladeSpot(a.position(), facing(a), spin, cfg), a.getYRot() + 180f);
                 if (c.phase == SKEWER && c.ticks >= cfg.skyRiseTicks) {
                     next(c, SPIN);
                     NetworkManager.sendAction(a, CombatAction.SKY_SPIN, -1);
                     NetworkManager.sendSky(a, c.target, SPIN, cooldownLeft(a));
+                    CombatSystem.playAbilityReaction(c.target, CombatAction.SKY_WHIRLED);
                 } else if (c.phase == SPIN) {
                     if (c.ticks % cfg.skySpinHurtEvery == 0) hurt(c.target, a, cfg.skySpinDamage);
                     if (c.ticks >= cfg.skySpinTicks) fling(c, cfg);
@@ -348,6 +367,19 @@ public final class SkySystem {
             // nothing slows it down on the way
             Vec3 v = t.getDeltaMovement();
             if (v.y > -cfg.skyThrowDown) t.setDeltaMovement(v.x, Math.min(v.y, -cfg.skyThrowDown * 0.9), v.z);
+            t.hurtMarked = true;
+        }
+    }
+
+    private static void setHeld(LivingEntity t, Vec3 at, float yaw) {
+        t.setDeltaMovement(Vec3.ZERO);
+        t.fallDistance = 0;
+        if (t instanceof ServerPlayer sp) {
+            sp.connection.teleport(at.x, at.y, at.z, yaw, sp.getXRot());
+        } else {
+            t.moveTo(at.x, at.y, at.z, yaw, t.getXRot());
+            t.setYHeadRot(yaw);
+            t.setYBodyRot(yaw);
             t.hurtMarked = true;
         }
     }
