@@ -68,4 +68,13 @@ def slash_after_l():
     return Clip("slash_after_l", c.length, [(t, p.mirrored(), e) for t, p, e in c.keys], delays=c.delays)
 
 
-SHADOW = [slash_ready, slash_after, slash_after_l, slash_stunned]
+def slash_doomed():
+    """The final's stun: the same stagger, but it never stands up again - held bent over the cut, swaying a little
+    (long: the film runs over it), until it falls in two."""
+    keys = [(0.0, _dazed(0), None), (s(6), _dazed(1), None), (s(12), _dazed(0), None), (s(18), _dazed(-1), None),
+            (s(24), _dazed(0), None), (s(34), _dazed(0.5), "slow"), (s(48), _dazed(-0.3), "slow"),
+            (s(62), _dazed(0.3), "slow"), (s(80), _dazed(0), "slow"), (s(100), _dazed(0), None)]
+    return Clip("slash_doomed", s(100), keys, delays=SOFT_DELAYS)
+
+
+SHADOW = [slash_ready, slash_after, slash_after_l, slash_stunned, slash_doomed]

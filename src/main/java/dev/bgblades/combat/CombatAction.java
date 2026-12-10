@@ -119,6 +119,7 @@ public enum CombatAction {
     /** The same with the left arm (the right one is gone). */
     SLASH_AFTER_L("slash_after_l"),
     SLASH_STUNNED("slash_stunned"),
+    SLASH_DOOMED("slash_doomed"),
     /** Ability 2 - sky skewer: the rising kick, the leap, on the blade in the air (loop), the spin (loop), the fling at
      *  the ground, the landing; the one kicked up tumbling (loop). */
     SKY_KICK("sky_kick"),

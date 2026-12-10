@@ -92,7 +92,7 @@ public final class BGAnimations {
             case COUNTER_BURST, COUNTER_FEND -> 0.03f;
             case SLASH_READY -> 0.08f;
             case SLASH_AFTER, SLASH_AFTER_L -> 0.0f;
-            case SLASH_STUNNED -> 0.04f;
+            case SLASH_STUNNED, SLASH_DOOMED -> 0.04f;
             case SKY_KICK, SKY_LAND -> 0.06f;
             case SKY_LEAP, SKY_THROW, SKY_SKEWER -> 0.03f;
             case SKY_SPIN, SKY_WHIRLED -> 0.0f;

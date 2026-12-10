@@ -220,7 +220,7 @@ public final class ShadowSlashSystem {
         ts.selfDirty = true;
         if (t instanceof Mob mob) MobControl.hold(mob);
         if (lethal) {
-            CombatSystem.playAbilityReaction(t, CombatAction.SLASH_STUNNED);
+            CombatSystem.playAbilityReaction(t, CombatAction.SLASH_DOOMED);
             NetworkManager.sendSlash(a, t, CUT, cooldownLeft(a));
             c.phase = FINAL;
             c.ticks = 0;
