@@ -166,8 +166,8 @@ public final class CounterCinema {
             look = was[1].lerp(look, k);
         }
         // a breath of hand-held life on the aim, slow and small
-        double t = (ticks + partial) * 0.05;
-        look = look.add(Math.sin(t * 1.3) * 0.012, Math.sin(t * 1.7 + 1.0) * 0.010, Math.cos(t * 1.1) * 0.012);
+        double breath = (ticks + partial) * 0.05;
+        look = look.add(Math.sin(breath * 1.3) * 0.012, Math.sin(breath * 1.7 + 1.0) * 0.010, Math.cos(breath * 1.1) * 0.012);
         Vec3 d = look.subtract(eye);
         float yaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90f;
         float pitch = (float) -(Mth.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)) * Mth.RAD_TO_DEG);

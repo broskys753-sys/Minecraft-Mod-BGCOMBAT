@@ -78,7 +78,7 @@ dall'avambraccio. Ricarica 12 s. Config: `counterWindowTicks`, `counterHoldTicks
 **Final del contrattacco (se la lama lo ucciderebbe):** diventa una cinematica per chi contrattacca. Appena il colpo
 viene parato lo schermo diventa bianco per un attimo, poi compaiono le bande nere da film e la visuale si sposta di
 profilo, a sinistra e dal basso, con i due contro il cielo. Dopo qualche istante la visuale va vicinissima ai volti
-dei due, poi sul volto del bersaglio tenuto per la faccia. A rallentatore la lama destra esce dalla mano e gli
+dei due, poi sul volto del bersaglio tenuto per la faccia. A rallentatore la spada della fronte esce e gli
 attraversa il cranio: lo si vede in una radiografia verde, con la lama che entra dalla faccia ed esce dalla nuca e
 l'osso che si crepa. (Nella final è la spada della fronte a uscire: con le lame rinfoderate il personaggio guarda il
 bersaglio dritto in faccia, e la spada gli esce dalla fronte attraverso il cranio; la lama destra riesce solo alla
