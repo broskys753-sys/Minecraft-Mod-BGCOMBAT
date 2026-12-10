@@ -90,8 +90,11 @@ serve stare a terra e avere tutte e due le braccia. Ricarica 15 s.
 ancora in aria, il personaggio spara **due filamenti** neri dagli avambracci: uno si pianta nel **petto** del
 bersaglio e l'altro nelle **gambe**. **Alzando le braccia** lo **tira di nuovo su** fino alle proprie gambe, dove il
 bersaglio resta stordito, **sdraiato** a pancia in su sotto i suoi piedi, appeso ai due filamenti, con braccia e
-testa a penzoloni. Il personaggio **piega le ginocchia** al petto per caricare il colpo, poi **stende di scatto le
-gambe**, lo colpisce con entrambi i piedi e lo rimanda a terra: l'impatto apre un cratere di
+testa a penzoloni. Da qui parte una **cinematica a rallentatore** per chi usa la mossa (e per il bersaglio, se è un giocatore):
+inquadratura di lato e dal basso, con le bande nere da film. Il personaggio **piega lentamente le ginocchia** al
+petto per caricare il colpo, poi **stende le gambe** e lo colpisce con entrambi i piedi, spingendolo giù piano. Un
+lampo bianco, il rallentatore finisce e il bersaglio viene rimandato a terra a tutta velocità, con la visuale che
+lo segue fino all'impatto: l'impatto apre un cratere di
 terreno rotto molto più grande, con sangue ovunque e un forte tremolio della telecamera. Serve avere entrambe le
 gambe. Config: `skyFinal`, `skyFinalPullTicks`, `skyFinalChargeTicks`, `skyFinalStompSpeed`.
 

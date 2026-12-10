@@ -321,7 +321,9 @@ public final class CombatConfig {
     public boolean skyFinal = true;
     public int skyFinalPullDelay = 3;
     public int skyFinalPullTicks = 8;
-    public int skyFinalChargeTicks = 8;
+    /** The film's slow motion: the knees drawn up over skyFinalChargeTicks, the feet going in over skyFinalContactTicks. */
+    public int skyFinalChargeTicks = 22;
+    public int skyFinalContactTicks = 8;
     public double skyFinalStompSpeed = 3.6;
     public float skySkewerDamage = 4.0f;
     public double skyRiseBlocks = 5.0;
@@ -457,10 +459,14 @@ public final class CombatConfig {
         active = cfg;
     }
 
-    private static final int CURRENT_VERSION = 14;
+    private static final int CURRENT_VERSION = 15;
 
     private void sanitize() {
         CombatConfig d = new CombatConfig();
+        if (configVersion < 15) {
+            // the final's film: the charge in slow motion
+            skyFinalChargeTicks = d.skyFinalChargeTicks;
+        }
         if (configVersion < 14) {
             // sky skewer: a pose and 0.40 s after the kick, then the leap at a normal speed
             skyLeapDelay = d.skyLeapDelay;

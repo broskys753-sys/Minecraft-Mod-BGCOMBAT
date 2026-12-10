@@ -39,7 +39,10 @@ public final class SkySystem {
      * into the falling body haul it back up to his feet (F_PULL), he draws his knees up (F_CHARGE) and drives both
      * feet down into it (F_STOMP), and it hits the ground (F_IMPACT).
      */
-            F_PULL = 11, F_CHARGE = 12, F_STOMP = 13, F_IMPACT = 14;
+            F_PULL = 11, F_CHARGE = 12, F_STOMP = 13, F_IMPACT = 14,
+    /** The final's film: the charge and the feet going into it in slow motion (F_CHARGE, F_STOMP), then at full speed it
+     * is sent down (F_RELEASE). */
+            F_RELEASE = 15;
 
     private static final class Sky {
         final LivingEntity owner;
@@ -270,9 +273,11 @@ public final class SkySystem {
                 k = k * k * (3f - 2f * k);
                 setHeld(t, c.finFrom.lerp(underFeet(a, t, 0), k), a.getYRot() + 180f);
                 if (c.ticks >= cfg.skyFinalPullTicks) {
+                    // the film starts: slow motion
                     next(c, F_CHARGE);
-                    NetworkManager.sendAction(a, CombatAction.SKY_F_CHARGE, -1);
+                    NetworkManager.sendAction(a, CombatAction.SKY_F_CHARGE_SLOW, -1);
                     NetworkManager.sendSky(a, t, F_CHARGE, cooldownLeft(a));
+                    CombatSystem.playAbilityReaction(t, CombatAction.SKY_F_STRUNG_SLOW);
                 }
             }
             case F_CHARGE -> {
@@ -287,7 +292,19 @@ public final class SkySystem {
                 setHeld(t, underFeet(a, t, 0.55 * k), a.getYRot() + 180f);
                 if (c.ticks >= cfg.skyFinalChargeTicks) stomp(c, cfg);
             }
-            case THROW, F_STOMP -> {
+            case F_STOMP -> {
+                LivingEntity t = c.target;
+                if (!alive(t)) {
+                    c.fin = false;
+                    next(c, THROW);
+                    return;
+                }
+                // the feet going into it, slowly: it is pushed down a block
+                float k = Mth.clamp(c.ticks / (float) cfg.skyFinalContactTicks, 0f, 1f);
+                setHeld(t, underFeet(a, t, 0.55 - 1.0 * k), a.getYRot() + 180f);
+                if (c.ticks >= cfg.skyFinalContactTicks) release(c, cfg);
+            }
+            case THROW, F_RELEASE -> {
                 if (c.phase == THROW && c.fin && c.ticks >= cfg.skyFinalPullDelay) {
                     finalPull(c, cfg);
                     return;
@@ -460,8 +477,16 @@ public final class SkySystem {
         CombatSystem.playAbilityReaction(t, CombatAction.SKY_F_STRUNG);
     }
 
-    /** Both feet driven down into it: sent straight at the ground, hard. */
+    /** Both feet driven down into it, in slow motion: still held, pushed down. */
     private static void stomp(Sky c, CombatConfig cfg) {
+        LivingEntity a = c.owner, t = c.target;
+        next(c, F_STOMP);
+        NetworkManager.sendAction(a, CombatAction.SKY_F_STOMP_SLOW, -1);
+        NetworkManager.sendSky(a, t, F_STOMP, cooldownLeft(a));
+    }
+
+    /** The slow motion ends: sent straight at the ground, hard. */
+    private static void release(Sky c, CombatConfig cfg) {
         LivingEntity a = c.owner, t = c.target;
         HELD.remove(t);
         c.target = null;
@@ -477,11 +502,10 @@ public final class SkySystem {
         ts.selfDirty = true;
         CombatSystem.setVelocity(t, new Vec3(0, -cfg.skyFinalStompSpeed, 0));
         if (t instanceof ServerPlayer sp) sp.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(sp));
-        CombatSystem.playAbilityReaction(t, CombatAction.BLAST_FLYING);
+        CombatSystem.playAbilityReaction(t, CombatAction.SKY_F_STRUNG);
         THROWN.put(t, new Thrown(a, true));
-        next(c, F_STOMP);
-        NetworkManager.sendAction(a, CombatAction.SKY_F_STOMP, -1);
-        NetworkManager.sendSky(a, t, F_STOMP, cooldownLeft(a));
+        next(c, F_RELEASE);
+        NetworkManager.sendSky(a, t, F_RELEASE, cooldownLeft(a));
     }
 
     /** A body flung down: kept fast on the way, and where it hits the ground, the ground breaks. */

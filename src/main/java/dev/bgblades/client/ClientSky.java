@@ -57,8 +57,12 @@ public final class ClientSky {
         int phase = SkySystem.KICK;
         int targetId = -1;
         long since;
-        /** The final: when the filaments went in, when the stomp came. */
-        long finSince = -1, stompAt = -1;
+        /** The final: when the filaments went in, when the stomp came, when it was let go (sent down). */
+        long finSince = -1, stompAt = -1, releaseAt = -1;
+        /** The fall after the release, worked out here (the drawn body lags the server's): from, the ground, done. */
+        Vec3 fallFrom;
+        double groundY;
+        boolean impacted;
         /** Where it was kicked up from, and when: its rise as the server runs it (the drawn body lags behind). */
         Vec3 launchFrom;
         long launchAt = -1;
@@ -80,14 +84,15 @@ public final class ClientSky {
         if (e == null) return false;
         for (State s : STATES.values())
             if (s.targetId == e.getId() && ((s.phase >= SkySystem.LAUNCH && s.phase <= SkySystem.SPIN)
-                    || s.phase == SkySystem.F_PULL || s.phase == SkySystem.F_CHARGE)) return true;
+                    || s.phase == SkySystem.F_PULL || s.phase == SkySystem.F_CHARGE || s.phase == SkySystem.F_STOMP)) return true;
         return false;
     }
 
     /** The final's filaments come out of his hands: the blade layer records where they are. */
     public static boolean wantsHands(Entity e) {
         State s = e == null ? null : STATES.get(e.getId());
-        return s != null && (s.phase == SkySystem.F_PULL || s.phase == SkySystem.F_CHARGE || s.phase == SkySystem.F_STOMP);
+        return s != null && (s.phase == SkySystem.F_PULL || s.phase == SkySystem.F_CHARGE || s.phase == SkySystem.F_STOMP
+                || s.phase == SkySystem.F_RELEASE);
     }
 
     /** The final's two filaments: shot down into the body, hauling it up, taut while he coils, torn out by the stomp. */
@@ -106,7 +111,8 @@ public final class ClientSky {
         float time = ticks + partial;
         for (Map.Entry<Integer, State> en : STATES.entrySet()) {
             State s = en.getValue();
-            if (s.phase != SkySystem.F_PULL && s.phase != SkySystem.F_CHARGE && s.phase != SkySystem.F_STOMP) continue;
+            if (s.phase != SkySystem.F_PULL && s.phase != SkySystem.F_CHARGE && s.phase != SkySystem.F_STOMP
+                    && s.phase != SkySystem.F_RELEASE) continue;
             if (!(level.getEntity(en.getKey()) instanceof LivingEntity a)) continue;
             Entity t = s.targetId >= 0 ? level.getEntity(s.targetId) : null;
             if (t == null) continue;
@@ -130,17 +136,18 @@ public final class ClientSky {
                     tip = h.add(att.subtract(h).scale(k));
                     stuck = k >= 1f;
                     slack = Math.max(0.08f, 0.4f - (ticks - s.finSince + partial) * 0.05f);
-                } else if (s.phase == SkySystem.F_CHARGE) {
+                } else if (s.phase == SkySystem.F_CHARGE || s.phase == SkySystem.F_STOMP) {
                     tip = att;
                     slack = 0.05f;
                 } else {
-                    float k = 1f - (ticks - s.stompAt + partial) / 5f;
+                    float k = 1f - (ticks - s.releaseAt + partial) / 5f;
                     if (k <= 0.02f) continue;
                     tip = h.add(att.subtract(h).scale(k * k));
                     slack = 0.35f;
                     stuck = false;
                 }
-                ClientTendrils.filament(vc, stack.last(), level, h, tip, slack, time, en.getKey() * 0.37f + side * 3.1f, stuck);
+                boolean slow = s.phase == SkySystem.F_CHARGE || s.phase == SkySystem.F_STOMP;
+                ClientTendrils.filament(vc, stack.last(), level, h, tip, slack, slow ? time * 0.25f : time, en.getKey() * 0.37f + side * 3.1f, stuck);
             }
         }
         if (vc != null) {
@@ -195,7 +202,12 @@ public final class ClientSky {
             return;
         }
         if (m.phase() == SkySystem.F_IMPACT) {
-            if (target instanceof LivingEntity t) finalImpact(mc, level, t);
+            // the server's landing: only if the fall worked out here has not already hit the ground
+            State fs = STATES.get(m.ownerId());
+            if (target instanceof LivingEntity t && (fs == null || !fs.impacted)) {
+                if (fs != null) fs.impacted = true;
+                finalImpact(mc, level, t);
+            }
             return;
         }
         if (m.phase() == SkySystem.END) {
@@ -286,16 +298,35 @@ public final class ClientSky {
                 sound(level, a.position(), SoundEvents.SLIME_SQUISH, 0.8f, 0.5f);
                 if (target instanceof LivingEntity t) BladeFx.spray(level, chest(t), new Vec3(0, 1, 0), 10, 0.3);
             }
-            case SkySystem.F_CHARGE -> sound(level, a.position(), SoundEvents.CROSSBOW_LOADING_MIDDLE, 1.0f, 0.5f);
+            case SkySystem.F_CHARGE -> {
+                // the film: slow motion from here to the release
+                sound(level, a.position(), SoundEvents.CROSSBOW_LOADING_MIDDLE, 1.0f, 0.4f);
+                sound(level, a.position(), SoundEvents.BEACON_POWER_SELECT, 0.6f, 0.5f);
+                if (a == mc.player || target == mc.player) SkyCinema.begin(mc, a, target);
+            }
             case SkySystem.F_STOMP -> {
+                // the feet going into it, slowly
                 s.stompAt = ticks;
                 Vec3 feet = a.position();
-                BladeFx.add(level, ModParticles.WIND_RING.get(), feet, new Vec3(0, -2.4, 0));
                 BladeFx.add(level, ModParticles.BLADE_FLASH.get(), feet, Vec3.ZERO);
-                if (target instanceof LivingEntity t) BladeFx.spray(level, chest(t), new Vec3(0, -1, 0), 16, 0.4);
-                sound(level, feet, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.4f, 0.4f);
+                if (target instanceof LivingEntity t) BladeFx.spray(level, chest(t), new Vec3(0, -1, 0), 10, 0.2);
+                sound(level, feet, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.4f, 0.3f);
+                sound(level, feet, SoundEvents.WARDEN_HEARTBEAT, 1.0f, 0.6f);
+            }
+            case SkySystem.F_RELEASE -> {
+                // full speed again: sent down, hard
+                s.releaseAt = ticks;
+                s.impacted = false;
+                Vec3 f = facing(a.getYRot());
+                s.fallFrom = a.position().add(f.scale(-0.1)).add(0, -SkySystem.PIVOT - 0.35 + 0.55 - 1.0, 0);
+                s.groundY = ground(level, s.fallFrom).y;
+                Vec3 feet = a.position();
+                BladeFx.add(level, ModParticles.WIND_RING.get(), feet, new Vec3(0, -2.4, 0));
+                if (target instanceof LivingEntity t) BladeFx.spray(level, chest(t), new Vec3(0, -1, 0), 18, 0.45);
+                sound(level, feet, SoundEvents.PLAYER_ATTACK_STRONG, 1.4f, 0.5f);
                 sound(level, feet, SoundEvents.GENERIC_EXPLODE, 0.5f, 1.6f);
                 EffectsManager.shake(feet, 0.5f, 5);
+                SkyCinema.released();
                 // the kick throws him back up a little
                 if (a == mc.player) mc.player.setDeltaMovement(0, 0.45, 0);
             }
@@ -305,6 +336,7 @@ public final class ClientSky {
 
     /** The final's landing: a crater, the ground broken wide, blood everywhere, a hard shake. */
     private static void finalImpact(Minecraft mc, ClientLevel level, LivingEntity t) {
+        SkyCinema.impacted();
         RandomSource rnd = level.random;
         Vec3 feet = ground(level, t.position());
         t.setPos(t.getX(), feet.y, t.getZ());
@@ -367,6 +399,7 @@ public final class ClientSky {
             return;
         }
         ticks++;
+        SkyCinema.tick(mc);
         CombatConfig cfg = CombatConfig.get();
         Iterator<Map.Entry<Integer, State>> it = STATES.entrySet().iterator();
         while (it.hasNext()) {
@@ -390,6 +423,23 @@ public final class ClientSky {
                 if ((int) age % 3 == 0) BladeFx.bleed(level, chest(t), 1);
             }
             if (s.phase == SkySystem.SPIN) stormMotes(level, a, age, cfg);
+            // the final's fall, worked out here so the ground breaks the very moment the body is seen to hit it
+            if (s.phase == SkySystem.F_RELEASE && !s.impacted && s.fallFrom != null && te instanceof LivingEntity t && t != mc.player) {
+                float fage = ticks - s.releaseAt;
+                double y = s.fallFrom.y - cfg.skyFinalStompSpeed * fage;
+                double yPrev = s.fallFrom.y - cfg.skyFinalStompSpeed * Math.max(0f, fage - 1f);
+                boolean hit = y <= s.groundY;
+                if (hit) y = s.groundY;
+                t.setPos(s.fallFrom.x, y, s.fallFrom.z);
+                t.xo = t.xOld = s.fallFrom.x;
+                t.yo = t.yOld = Math.max(yPrev, y);
+                t.zo = t.zOld = s.fallFrom.z;
+                t.setDeltaMovement(Vec3.ZERO);
+                if (hit) {
+                    s.impacted = true;
+                    finalImpact(mc, level, t);
+                }
+            }
             if (a == mc.player) local(mc.player, s, te, age, cfg);
         }
     }
@@ -420,7 +470,7 @@ public final class ClientSky {
                 double up = age < cfg.skyRiseTicks ? cfg.skyRiseBlocks / cfg.skyRiseTicks : 0;
                 p.setDeltaMovement(0, up, 0);
             }
-            case SkySystem.F_PULL, SkySystem.F_CHARGE -> p.setDeltaMovement(Vec3.ZERO);
+            case SkySystem.F_PULL, SkySystem.F_CHARGE, SkySystem.F_STOMP -> p.setDeltaMovement(Vec3.ZERO);
             case SkySystem.HANG -> {
                 // in position: turned to it, still
                 if (te != null) {
@@ -598,5 +648,6 @@ public final class ClientSky {
 
     public static void clear() {
         STATES.clear();
+        SkyCinema.clear();
     }
 }

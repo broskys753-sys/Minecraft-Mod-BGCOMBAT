@@ -533,7 +533,12 @@ public final class AutoTest {
         });
         at(t + 10, () -> camFollow(mc, new Vec3(9.0, -1.5, 2.5)));
         at(t + 16, () -> KeyMapping.click(KeybindManager.ABILITY_2.getKey()));
-        for (int k : new int[]{12, 16, 20, 26, 30, 78, 82, 85, 88, 92, 96, 99, 101, 103, 106, 110, 118}) {
+        // the film takes the camera from the charge on (the hud on: its black bars and flash)
+        at(t + 16 + 87, () -> {
+            camReset(mc);
+            mc.options.hideGui = false;
+        });
+        for (int k : new int[]{12, 20, 30, 80, 84, 88, 92, 98, 104, 110, 114, 117, 120, 122, 124, 126, 129, 134, 142}) {
             final int kk = k;
             at(t + 16 + k, () -> {
                 logLocal(mc, "skyfin t" + kk + " phase=" + ClientSky.phaseOf(mc.player) + " pos=" + mc.player.position());
@@ -546,12 +551,13 @@ public final class AutoTest {
                 shot(mc, "skyfin_t" + kk);
             });
         }
-        at(t + 16 + 140, () -> {
+        at(t + 16 + 156, () -> {
             camReset(mc);
+            mc.options.hideGui = true;
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
             mc.player.connection.sendCommand("gamemode creative");
         });
-        t += 16 + 144;
+        t += 16 + 160;
         // ability 3 - the impale rush: the stance, the run along the look, the husk caught on the forehead blade,
         // the run on, the head whipped and the body thrown off
         at(t, () -> {

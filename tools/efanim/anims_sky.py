@@ -194,4 +194,25 @@ def sky_f_strung():
     return Clip("sky_f_strung", s(10), keys, loop=True, grounded=False, delays=SOFT_DELAYS)
 
 
-SKY = [sky_f_pull, sky_f_charge, sky_f_stomp, sky_f_strung, sky_kick, sky_ready, sky_whirled, sky_leap, sky_skewer, sky_spin, sky_throw, sky_land, sky_tumble]
+# the slow motion of the final's film: the same moves, stretched
+def sky_f_charge_slow():
+    """22 ticks: the knees drawn up slowly to the chest (slow motion), held at the very end, quivering."""
+    keys = [(0.0, _hauling(0.6), None), (s(14), _tucked(1.0), "slow"), (s(19), _tucked(1.1), None), (s(22), _tucked(1.12), None)]
+    return Clip("sky_f_charge_slow", s(22), keys, grounded=False, delays=SOFT_DELAYS)
+
+
+def sky_f_stomp_slow():
+    """24 ticks: both legs driven down into it in slow motion (t0-8, the feet in it all the way), then - at full speed
+    again - held, and back into the air pose."""
+    keys = [(0.0, _tucked(1.12), None), (s(3), _tucked(0.6), "slow"), (s(8), _stomped(), "slow"), (s(14), _stomped(), None),
+            (s(24), _skewer(0), "slow")]
+    return Clip("sky_f_stomp_slow", s(24), keys, grounded=False, delays=SOFT_DELAYS)
+
+
+def sky_f_strung_slow():
+    """loop, 30 ticks: the strung, lying body swaying slowly (slow motion)."""
+    keys = [(0.0, _strung(0), None), (s(15), _strung(1), None), (s(30), _strung(0), None)]
+    return Clip("sky_f_strung_slow", s(30), keys, loop=True, grounded=False, delays=SOFT_DELAYS)
+
+
+SKY = [sky_f_charge_slow, sky_f_stomp_slow, sky_f_strung_slow, sky_f_pull, sky_f_charge, sky_f_stomp, sky_f_strung, sky_kick, sky_ready, sky_whirled, sky_leap, sky_skewer, sky_spin, sky_throw, sky_land, sky_tumble]
