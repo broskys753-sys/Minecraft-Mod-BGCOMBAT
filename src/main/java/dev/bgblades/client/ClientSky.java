@@ -229,7 +229,6 @@ public final class ClientSky {
                     EffectsManager.shake(hit, 0.5f, 5);
                 }
             }
-            case SkySystem.F_PULL, SkySystem.F_CHARGE -> p.setDeltaMovement(Vec3.ZERO);
             case SkySystem.HANG -> {
                 // into position under it: sunk low, the ground scuffed
                 Vec3 p = a.position();
@@ -419,6 +418,7 @@ public final class ClientSky {
                 double up = age < cfg.skyRiseTicks ? cfg.skyRiseBlocks / cfg.skyRiseTicks : 0;
                 p.setDeltaMovement(0, up, 0);
             }
+            case SkySystem.F_PULL, SkySystem.F_CHARGE -> p.setDeltaMovement(Vec3.ZERO);
             case SkySystem.HANG -> {
                 // in position: turned to it, still
                 if (te != null) {
