@@ -260,7 +260,7 @@ public final class CombatConfig {
      * counterFinalEndTicks more to finish.
      */
     public boolean counterFinalEnabled = true;
-    public int counterFinalCutTick = 78;
+    public int counterFinalCutTick = 84;
     public int counterFinalEndTicks = 30;
 
     /**
@@ -360,10 +360,14 @@ public final class CombatConfig {
         active = cfg;
     }
 
-    private static final int CURRENT_VERSION = 9;
+    private static final int CURRENT_VERSION = 10;
 
     private void sanitize() {
         CombatConfig d = new CombatConfig();
+        if (configVersion < 10) {
+            // the counter final's slow motion is longer
+            counterFinalCutTick = d.counterFinalCutTick;
+        }
         if (configVersion < 9) {
             // the counter holds the body up by the face longer before the throw
             counterHoldTicks = d.counterHoldTicks;

@@ -149,7 +149,8 @@ public final class BladeRenderer {
             if (am != null) KamaRenderer.draw(patch, e, poseStack, buffer, light, poses, partial, am);
             return;
         }
-        float blades = BladeClient.blades(e, partial), horns = BladeClient.horns(e, partial);
+        // the counter draws the forehead blade into the head (and the final drives it out through a skull)
+        float blades = BladeClient.blades(e, partial), horns = BladeClient.horns(e, partial) * ClientCounter.headBlade(e, partial);
         if (blades <= 0.01f && horns <= 0.01f) return;
         Armature armature = patch.getArmature();
         if (armature == null) return;

@@ -53,6 +53,8 @@ public final class TornHalves {
         final Vector3f spin;
         final ResourceLocation skin;
         final boolean top, player;
+        /** Ticks left of slow motion (a third of the speed): the counter's final. */
+        int slow;
         /** Split down the middle instead (the rush's rising cut): 1 = the body's right half, -1 = its left, 0 = no. */
         final int side;
         final int armW;
@@ -111,6 +113,8 @@ public final class TornHalves {
 
     /** Pieces that are not halves: a head off at the neck (origin = the head's centre), the body without it (origin = the waist). */
     static final int HEAD = 2, HEADLESS = 3;
+    /** The beheading's slow motion: this long at a third of the speed, then easing back to full over the last third. */
+    static final int SLOW_TICKS = 30;
 
     /**
      * The head of e off at the neck: it pops up and away along 'pop', spinning; the body without it drops where it
@@ -137,12 +141,14 @@ public final class TornHalves {
                 skin, true, player, armW, cut.clone(), HEAD);
         head.rot.rotateY(-yaw + Mth.PI);
         head.prevRot.set(head.rot);
+        head.slow = SLOW_TICKS;
         HALVES.add(head);
         Half body = new Half(e.position().add(0, 0.75, 0), back.scale(0.08).add(0, -0.02, 0),
                 new Vector3f(0.075f, (float) rnd.nextGaussian() * 0.01f, (float) rnd.nextGaussian() * 0.01f),
                 skin, true, player, armW, cut.clone(), HEADLESS);
         body.rot.rotateY(-yaw + Mth.PI);
         body.prevRot.set(body.rot);
+        body.slow = SLOW_TICKS;
         HALVES.add(body);
         while (HALVES.size() > 20) HALVES.remove(0);
     }
@@ -216,8 +222,15 @@ public final class TornHalves {
                 if (h.restTicks < 100 && h.restTicks % 4 == 0) BladeFx.bleed(level, tear, 1);
                 continue;
             }
-            Vec3 v = h.vel.add(0, -0.05, 0);
-            Vec3 next = h.pos.add(v);
+            // slow motion: everything (fall, flight, spin) at a fraction of the speed, easing back to full
+            float f = 1f;
+            if (h.slow > 0) {
+                float k = Mth.clamp((SLOW_TICKS / 3f - h.slow) / (SLOW_TICKS / 3f), 0f, 1f);
+                f = 0.3f + 0.7f * Math.max(0f, k);
+                h.slow--;
+            }
+            Vec3 v = h.vel.add(0, -0.05 * f, 0);
+            Vec3 next = h.pos.add(v.scale(f));
             if (solid(level, new Vec3(next.x, h.pos.y, h.pos.z))) {
                 v = new Vec3(-v.x * 0.3, v.y, v.z);
                 next = new Vec3(h.pos.x, next.y, next.z);
@@ -251,7 +264,7 @@ public final class TornHalves {
             }
             h.pos = next;
             h.vel = v;
-            if (h.restTicks == 0) h.rot.rotateXYZ(h.spin.x, h.spin.y, h.spin.z);
+            if (h.restTicks == 0) h.rot.rotateXYZ(h.spin.x * f, h.spin.y * f, h.spin.z * f);
         }
     }
 

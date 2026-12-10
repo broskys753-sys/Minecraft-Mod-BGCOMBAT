@@ -43,7 +43,7 @@ public final class CounterCinema {
     private static final int TW = 512, TH = 288;
 
     /** The shots, in ticks after the grab. */
-    static final float SHOT_B = 20f, SHOT_C = 38f, BLEND = 3f;
+    static final float SHOT_B = 18f, SHOT_C = 32f, BLEND = 9f;
 
     private static ArmorStand cam;
     private static Entity prev;
@@ -57,7 +57,13 @@ public final class CounterCinema {
 
     /** First moment the x-ray shows, in ticks after the grab. */
     static float xrayStart() {
-        return CombatConfig.get().counterFinalCutTick - 28f;
+        return CombatConfig.get().counterFinalCutTick - 38f;
+    }
+
+    /** 0..1 -> 0..1, flat at both ends (no start nor stop is ever sudden). */
+    private static float ease(float k) {
+        k = Mth.clamp(k, 0f, 1f);
+        return k * k * k * (k * (k * 6f - 15f) + 10f);
     }
 
     public static boolean active() {
@@ -125,6 +131,16 @@ public final class CounterCinema {
         };
     }
 
+    /** The slow move inside each shot, eased over its length: rising and pushing in, sliding, pushing in, pulling back. */
+    private static Vec3 drift(Vec3 eye, int shot, float shotAge) {
+        return switch (shot) {
+            case 0 -> eye.add(left.scale(-0.45 * ease(shotAge / SHOT_B))).add(0, 0.18 * ease(shotAge / SHOT_B), 0);
+            case 1 -> eye.add(fwd.scale(0.22 * ease(shotAge / (SHOT_C - SHOT_B))));
+            case 2 -> eye.add(fwd.scale(0.35 * ease(shotAge / 50f)));
+            default -> eye.add(left.scale(0.9 * ease(shotAge / 30f))).add(0, 0.35 * ease(shotAge / 30f), 0);
+        };
+    }
+
     private static int shotAt(float age, float sinceCut) {
         if (sinceCut >= 0) return 3;
         return age < SHOT_B ? 0 : age < SHOT_C ? 1 : 2;
@@ -138,18 +154,20 @@ public final class CounterCinema {
         float sinceCut = cutAt < 0 ? -1f : ticks - cutAt + partial;
         int i = shotAt(age, sinceCut);
         Vec3[] now = shot(i);
-        // each shot drifts a little while it lasts
         float shotAge = i == 0 ? age : i == 1 ? age - SHOT_B : i == 2 ? age - SHOT_C : sinceCut;
-        Vec3 eye = now[0].add(fwd.scale(Math.min(shotAge, 30f) * (i == 3 ? -0.02 : 0.008)));
+        Vec3 eye = drift(now[0], i, shotAge);
         Vec3 look = now[1];
-        // the first ticks of a shot come quickly from the last one
+        // each shot glides out of the last one (it keeps drifting while it does), never a cut
         if (i > 0 && shotAge < BLEND) {
             Vec3[] was = shot(i - 1);
-            float k = shotAge / BLEND;
-            k = k * k * (3 - 2 * k);
-            eye = was[0].lerp(eye, k);
+            float prevAge = i == 1 ? age : i == 2 ? age - SHOT_B : age - SHOT_C;
+            float k = ease(shotAge / BLEND);
+            eye = drift(was[0], i - 1, prevAge).lerp(eye, k);
             look = was[1].lerp(look, k);
         }
+        // a breath of hand-held life on the aim, slow and small
+        double t = (ticks + partial) * 0.05;
+        look = look.add(Math.sin(t * 1.3) * 0.012, Math.sin(t * 1.7 + 1.0) * 0.010, Math.cos(t * 1.1) * 0.012);
         Vec3 d = look.subtract(eye);
         float yaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90f;
         float pitch = (float) -(Mth.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)) * Mth.RAD_TO_DEG);
@@ -218,37 +236,48 @@ public final class CounterCinema {
      * thing shudders when the bone gives; a white flash as it ends.
      */
     private static void xray(GuiGraphics g, int w, int h, float k, float len) {
-        float in = Mth.clamp(k / 3f, 0f, 1f);
-        float out = Mth.clamp((len - k) / 2f, 0f, 1f);
-        float a = Math.min(in, out);
+        // in and out softly; the whole of it eased, drawn at sub-pixel positions (slow moves never step)
+        float a = Math.min(ease(k / 4f), ease((len - k) / 3f));
         if (a <= 0f) return;
-        // the picture fills the screen (cover), the skull in the middle
-        float scale = Math.max(w / (float) TW, h / (float) TH);
-        int pw = Math.round(TW * scale), ph = Math.round(TH * scale);
-        int px = (w - pw) / 2, py = (h - ph) / 2;
-        // the blade: from off the right edge to its place, slowly (ease out) through most of the shot
-        float p = Mth.clamp((k - 2f) / (len - 8f), 0f, 1f);
-        p = 1f - (1f - p) * (1f - p);
-        int bladeX = Math.round((1f - p) * pw * 0.75f);
-        // the bone gives as the blade reaches the back of the skull: cracks open, the picture shudders
-        float crack = Mth.clamp((p - 0.35f) / 0.5f, 0f, 1f);
-        int shake = crack > 0f && crack < 1f ? Math.round((float) Math.sin((k) * 9.0) * 3f * scale * (1f - crack * 0.5f)) : 0;
+        float pAll = Mth.clamp(k / len, 0f, 1f);
+        // the blade: from off the right edge (the hand side), slowly, faster through the middle, settling at its place
+        float p = ease(Mth.clamp((k - 2f) / (len - 9f), 0f, 1f));
+        float bladeX = (1f - p) * TW * 0.78f;
+        // the bone gives as it goes through: the cracks open with it, the picture shudders and settles
+        float crack = ease((p - 0.3f) / 0.55f);
+        float hit = (float) Math.sin(Math.PI * Mth.clamp((p - 0.3f) / 0.6f, 0f, 1f));
+        double tt = k * 0.9;
+        float shX = (float) (Math.sin(tt * 2.3) + 0.6 * Math.sin(tt * 5.1 + 1.3)) * 1.6f * hit;
+        float shY = (float) (Math.cos(tt * 2.9 + 0.4) + 0.5 * Math.sin(tt * 4.3)) * 1.1f * hit;
+        // a slow push in on the skull for the whole of it
+        float cover = Math.max(w / (float) TW, h / (float) TH);
+        float sc = cover * (1.0f + 0.12f * ease(pAll));
+        float px = (w - TW * sc) / 2f, py = (h - TH * sc) / 2f;
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
+        var pose = g.pose();
+        pose.pushPose();
+        pose.translate(px, py, 0);
+        pose.scale(sc, sc, 1f);
         RenderSystem.setShaderColor(1f, 1f, 1f, a);
-        g.blit(BG, px, py, pw, ph, 0, 0, TW, TH, TW, TH);
-        g.blit(SKULL, px + shake, py, pw, ph, 0, 0, TW, TH, TW, TH);
+        g.blit(BG, 0, 0, TW, TH, 0, 0, TW, TH, TW, TH);
+        pose.translate(shX, shY, 0);
+        g.blit(SKULL, 0, 0, TW, TH, 0, 0, TW, TH, TW, TH);
         if (crack > 0f) {
             RenderSystem.setShaderColor(1f, 1f, 1f, a * crack);
-            g.blit(CRACKS, px + shake, py, pw, ph, 0, 0, TW, TH, TW, TH);
+            g.blit(CRACKS, 0, 0, TW, TH, 0, 0, TW, TH, TW, TH);
         }
         RenderSystem.setShaderColor(1f, 1f, 1f, a);
-        g.blit(BLADE, px + shake + bladeX, py, pw, ph, 0, 0, TW, TH, TW, TH);
+        pose.pushPose();
+        pose.translate(bladeX, 0, 0);
+        g.blit(BLADE, 0, 0, TW, TH, 0, 0, TW, TH, TW, TH);
+        pose.popPose();
+        pose.popPose();
         RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
         RenderSystem.disableBlend();
-        // a white flash when it comes on and when it goes
-        float flash = Math.max(1f - k / 2f, 1f - (len - k) / 2f);
-        if (flash > 0f) g.fill(0, 0, w, h, ((int) (Mth.clamp(flash, 0f, 1f) * 200) << 24) | 0xFFFFFF);
+        // a soft white bloom when it comes on and when it goes
+        float flash = Math.max(1f - ease(k / 3f), 1f - ease((len - k) / 3f));
+        if (flash > 0.004f) g.fill(0, 0, w, h, ((int) (Mth.clamp(flash, 0f, 1f) * 190) << 24) | 0xFFFFFF);
     }
 
     /** Test log. */

@@ -63,7 +63,8 @@ sale, si allarga e svanisce in meno di un secondo, e il fumo si muove lungo il n
 
 ### Abilità 4 — Contrattacco (G)
 
-Il personaggio rinfodera la lama destra nell'avambraccio e si mette in guardia, fermo, la lama sinistra davanti e la
+Il personaggio rinfodera la lama destra nell'avambraccio e la spada della fronte nella testa (china la testa di
+scatto mentre rientra) e si mette in guardia, fermo (per tutta la mossa non si può muovere né saltare), la lama sinistra davanti e la
 mano destra aperta lungo il fianco. Se nell'arco di 1,25 s dalla pressione del tasto qualcuno lo colpisce (pugni,
 spade, mob, anche da dietro, fino a 16 blocchi), il colpo non gli fa nulla: si ritrova subito davanti
 all'attaccante, girato verso di lui, lo afferra per la faccia con la mano destra e lo solleva di mezzo blocco. Il
@@ -79,7 +80,9 @@ viene parato lo schermo diventa bianco per un attimo, poi compaiono le bande ner
 profilo, a sinistra e dal basso, con i due contro il cielo. Dopo qualche istante la visuale va vicinissima ai volti
 dei due, poi sul volto del bersaglio tenuto per la faccia. A rallentatore la lama destra esce dalla mano e gli
 attraversa il cranio: lo si vede in una radiografia verde, con la lama che entra dalla faccia ed esce dalla nuca e
-l'osso che si crepa. Poi la testa salta via e il corpo senza testa crolla all'indietro, ripresi da lontano. Il
+l'osso che si crepa. (Nella final è la spada della fronte a uscire: con le lame rinfoderate il personaggio guarda il
+bersaglio dritto in faccia, e la spada gli esce dalla fronte attraverso il cranio; la lama destra riesce solo alla
+fine.) Poi la testa salta via a rallentatore e il corpo senza testa crolla all'indietro, ripresi da lontano. Il
 bersaglio vede il lampo bianco. Config: `counterFinalEnabled`, `counterFinalCutTick`.
 Config: `rushCooldownTicks`, `rushStanceTicks`, `rushRunTicks`, `rushSpeed`, `rushReach`, `rushCatchDamage`,
 `rushHoldForward`, `rushHoldLift`, `rushHoldDamage`, `rushHoldEvery`, `rushThrowDamage`.

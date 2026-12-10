@@ -78,8 +78,32 @@ public final class ClientCounter {
             // out in a burst, in a tick and a half
             case CounterSystem.BURST -> Mth.clamp((age - (cfg.counterBurstTick - 1.2f)) / 1.5f, 0f, 1f);
             case CounterSystem.REARM -> Mth.clamp((age - 4f) / 5f, 0f, 1f);
-            // the final: out slowly through the skull while the x-ray plays, all the way out at the cut
-            case CounterSystem.F_GRAB -> 0.92f * Mth.clamp((age - CounterCinema.xrayStart()) / (cfg.counterFinalCutTick - CounterCinema.xrayStart()), 0f, 1f);
+            // the final: it is the forehead blade that does it; the right one comes back out at the end
+            case CounterSystem.F_GRAB -> 0f;
+            case CounterSystem.F_END -> Mth.clamp((age - 9f) / 3f, 0f, 1f);
+            default -> 1f;
+        };
+    }
+
+    /**
+     * How far the forehead blade is out (0..1): drawn into the head with the right blade, out again at the end - in
+     * the final, out slowly through the held skull while the x-ray plays (all the way at the cut).
+     */
+    public static float headBlade(Entity e, float partial) {
+        State s = STATES.get(e.getId());
+        if (s == null) return 1f;
+        CombatConfig cfg = CombatConfig.get();
+        float age = ticks - s.since + partial;
+        return switch (s.phase) {
+            case CounterSystem.SHEATHE -> 1f - Mth.clamp((age - 2f) / 3f, 0f, 1f);
+            case CounterSystem.STANCE, CounterSystem.GRAB -> 0f;
+            case CounterSystem.BURST -> Mth.clamp((age - 10f) / 3f, 0f, 1f);
+            case CounterSystem.REARM -> Mth.clamp((age - 5f) / 3f, 0f, 1f);
+            case CounterSystem.F_GRAB -> {
+                float x0 = CounterCinema.xrayStart(), x1 = cfg.counterFinalCutTick;
+                float k = Mth.clamp((age - x0) / (x1 - x0), 0f, 1f);
+                yield k * k * (3f - 2f * k);
+            }
             default -> 1f;
         };
     }
@@ -213,7 +237,8 @@ public final class ClientCounter {
         Vec3 f = facing(a.getYRot());
         Vec3 h = head(t);
         Vec3 neck = t.position().add(0, t.getBbHeight() * 0.75, 0);
-        dev.bgblades.client.fx.TornHalves.spawnBeheaded(level, t, f.scale(0.16).add(0, 0.42, 0), f);
+        // the head torn upward off the forehead blade, slowed down for the first moments of its flight
+        dev.bgblades.client.fx.TornHalves.spawnBeheaded(level, t, f.scale(-0.08).add(0, 0.46, 0), f);
         ClientImpale.markTorn(t.getId());
         CounterCinema.cut();
         // the blood: a fountain out of the neck, a spray out of the back of the skull, mist

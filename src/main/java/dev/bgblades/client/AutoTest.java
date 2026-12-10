@@ -665,7 +665,20 @@ public final class AutoTest {
             serverRun(mc, srv -> dev.bgblades.combat.CounterSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
             ClientCounter.resetCooldown();
         });
-        at(t + 14 + 70, () -> KeyMapping.click(KeybindManager.ABILITY_4.getKey()));
+        at(t + 14 + 70, () -> {
+            KeyMapping.click(KeybindManager.ABILITY_4.getKey());
+            logLocal(mc, "counter idle press (forward and jump held through it)");
+        });
+        // the whole move he cannot move: forward and jump held from just after the press to the end
+        at(t + 14 + 73, () -> {
+            KeyMapping.set(mc.options.keyUp.getKey(), true);
+            KeyMapping.set(mc.options.keyJump.getKey(), true);
+        });
+        at(t + 14 + 108, () -> {
+            logLocal(mc, "counter idle keys let go");
+            KeyMapping.set(mc.options.keyUp.getKey(), false);
+            KeyMapping.set(mc.options.keyJump.getKey(), false);
+        });
         for (int k : new int[]{80, 96, 100, 104, 110}) {
             final int kk = k;
             at(t + 14 + k, () -> {
@@ -703,13 +716,13 @@ public final class AutoTest {
             for (net.minecraft.world.entity.Entity h : sp.serverLevel().getEntities(net.minecraft.world.entity.EntityType.HUSK, e -> true))
                 ((net.minecraft.world.entity.monster.Husk) h).doHurtTarget(sp);
         }));
-        for (int k : new int[]{14, 15, 18, 26, 36, 44, 52, 58, 62, 64, 66, 70, 74, 78, 82, 86, 89, 92, 94, 98, 106, 116, 128}) {
+        for (int k : new int[]{14, 15, 18, 26, 36, 44, 52, 58, 62, 66, 70, 74, 78, 82, 86, 90, 94, 96, 98, 100, 104, 110, 118, 128}) {
             final int kk = k;
             at(t + 14 + k, () -> {
                 logLocal(mc, "cfinal t" + kk + " phase=" + ClientCounter.phaseOf(mc.player) + " rightBlade=" + ClientCounter.rightBlade(mc.player, 0f)
                         + " " + CounterCinema.debug() + " camera=" + mc.getCameraEntity().getType().toShortString());
                 logHusk(mc, "cfinal t" + kk);
-                if (kk >= 92) dev.bgblades.client.fx.TornHalves.log();
+                if (kk >= 96) dev.bgblades.client.fx.TornHalves.log();
                 shot(mc, "cfinal_t" + kk);
             });
         }
