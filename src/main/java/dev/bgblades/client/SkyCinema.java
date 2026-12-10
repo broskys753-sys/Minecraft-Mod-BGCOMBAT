@@ -132,6 +132,11 @@ public final class SkyCinema {
         if (cam != null) event.setCanceled(true);
     }
 
+    @SubscribeEvent
+    public static void onNameTag(net.minecraftforge.client.event.RenderNameTagEvent event) {
+        if (cam != null) event.setResult(net.minecraftforge.eventbus.api.Event.Result.DENY);
+    }
+
     /** The black bars, and the white flash when the slow motion breaks. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onGui(RenderGuiEvent.Post event) {
