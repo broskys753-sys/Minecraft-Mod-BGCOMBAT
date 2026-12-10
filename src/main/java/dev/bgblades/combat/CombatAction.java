@@ -129,6 +129,9 @@ public enum CombatAction {
     SKY_THROW("sky_throw"),
     SKY_LAND("sky_land"),
     SKY_TUMBLE("sky_tumble"),
+    FOREST_PLUNGE("forest_plunge"),
+    FOREST_HOLD("forest_hold"),
+    FOREST_RIP("forest_rip"),
     SKY_READY("sky_ready"),
     SKY_WHIRLED("sky_whirled"),
     // ---------------------------------------------------------------- Malakor (two poison kama)

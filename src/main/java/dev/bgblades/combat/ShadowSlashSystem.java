@@ -144,7 +144,7 @@ public final class ShadowSlashSystem {
         LivingEntity t = player.level().getEntity(targetId) instanceof LivingEntity le ? le : null;
         if (t == null || t == player || !t.isAlive() || t.isRemoved() || t.isSpectator() || !t.isAttackable()
                 || (t instanceof Player p && p.isCreative()) || ImpaleSystem.isHeld(t) || TendrilSystem.isHeld(t)
-                || RushSystem.isHeld(t) || CounterSystem.isHeld(t) || SkySystem.isHeld(t) || isHeld(t)) return;
+                || RushSystem.isHeld(t) || CounterSystem.isHeld(t) || SkySystem.isHeld(t) || isHeld(t) || ForestSystem.isHeld(t)) return;
         CombatConfig cfg = CombatConfig.get();
         // the server's view of the dash lags the client's: a few ticks of it let in
         if (t.distanceTo(player) > cfg.slashReach + 1.5 + cfg.slashDashSpeed * 6) return;

@@ -200,7 +200,7 @@ public final class RushSystem {
         LivingEntity t = player.level().getEntity(targetId) instanceof LivingEntity le ? le : null;
         if (t == null || t == player || !t.isAlive() || t.isRemoved() || t.isSpectator() || !t.isAttackable()
                 || (t instanceof Player p && p.isCreative()) || HELD.containsKey(t)
-                || ImpaleSystem.isHeld(t) || TendrilSystem.isHeld(t) || ShadowSlashSystem.isHeld(t)) return;
+                || ImpaleSystem.isHeld(t) || TendrilSystem.isHeld(t) || ShadowSlashSystem.isHeld(t) || ForestSystem.isHeld(t)) return;
         // the client's blade met it a few ticks ago: the server's view of the run lags, so a little further is let in
         CombatConfig cfg = CombatConfig.get();
         if (t.distanceTo(player) > cfg.rushReach + 1.5 + cfg.rushSpeed * 10) return;

@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "12";
+    private static final String VERSION = "13";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGBlades.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -204,7 +204,8 @@ public final class NetworkManager {
             // ability 2 is the sky skewer now (the tendrils are kept but no key starts them)
             if (p != null && m.ability == 1) dev.bgblades.combat.SkySystem.request(p, m.seq);
             if (p != null && m.ability == 2) dev.bgblades.combat.RushSystem.request(p, m.seq);
-            if (p != null && m.ability == 3) dev.bgblades.combat.CounterSystem.request(p, m.seq);
+            // ability 4 is the garden of blades now (the counter is kept but no key starts it)
+            if (p != null && m.ability == 3) dev.bgblades.combat.ForestSystem.request(p, m.seq);
         }
     }
 
@@ -283,6 +284,25 @@ public final class NetworkManager {
         // the one in the air sees its own part too even if it no longer tracks him
         if (target instanceof ServerPlayer tp && tp != owner && !tp.hasDisconnected())
             CHANNEL.send(PacketDistributor.PLAYER.with(() -> tp), new SkyMsg(owner.getId(), target.getId(), phase, cooldown));
+    }
+
+    /** Ability 4 - garden of blades: phase (ForestSystem.*), the body (or none), a point (the ring's centre, a blade's foot), the cooldown left. */
+    public record ForestMsg(int ownerId, int targetId, int phase, double x, double y, double z, int cooldown) {
+        static void encode(ForestMsg m, FriendlyByteBuf b) {
+            b.writeVarInt(m.ownerId); b.writeVarInt(m.targetId + 1); b.writeByte(m.phase);
+            b.writeDouble(m.x); b.writeDouble(m.y); b.writeDouble(m.z); b.writeVarInt(m.cooldown);
+        }
+        static ForestMsg decode(FriendlyByteBuf b) {
+            return new ForestMsg(b.readVarInt(), b.readVarInt() - 1, b.readByte(), b.readDouble(), b.readDouble(), b.readDouble(), b.readVarInt());
+        }
+        static void handle(ForestMsg m, Supplier<NetworkEvent.Context> ctx) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.ClientForest.onMessage(m));
+        }
+    }
+
+    public static void sendForest(LivingEntity owner, LivingEntity target, int phase, net.minecraft.world.phys.Vec3 at, int cooldown) {
+        ForestMsg m = new ForestMsg(owner.getId(), target == null ? -1 : target.getId(), phase, at.x, at.y, at.z, cooldown);
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> owner), m);
     }
 
     /** Ability 1 - shadow slash: phase (ShadowSlashSystem.*), the one cut, the cooldown left. */
@@ -402,6 +422,7 @@ public final class NetworkManager {
         CHANNEL.messageBuilder(RushMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(RushMsg::encode).decoder(RushMsg::decode).consumerMainThread(RushMsg::handle).add();
         CHANNEL.messageBuilder(CounterMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(CounterMsg::encode).decoder(CounterMsg::decode).consumerMainThread(CounterMsg::handle).add();
         CHANNEL.messageBuilder(SkyMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(SkyMsg::encode).decoder(SkyMsg::decode).consumerMainThread(SkyMsg::handle).add();
+        CHANNEL.messageBuilder(ForestMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(ForestMsg::encode).decoder(ForestMsg::decode).consumerMainThread(ForestMsg::handle).add();
         CHANNEL.messageBuilder(SlashMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(SlashMsg::encode).decoder(SlashMsg::decode).consumerMainThread(SlashMsg::handle).add();
         CHANNEL.messageBuilder(SlashHitMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(SlashHitMsg::encode).decoder(SlashHitMsg::decode).consumerMainThread(SlashHitMsg::handle).add();
         CHANNEL.messageBuilder(RushHitMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(RushHitMsg::encode).decoder(RushHitMsg::decode).consumerMainThread(RushHitMsg::handle).add();

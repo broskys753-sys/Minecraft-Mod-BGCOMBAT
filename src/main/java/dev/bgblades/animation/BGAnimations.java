@@ -50,7 +50,8 @@ public final class BGAnimations {
                     || action == CombatAction.RUSH_RUN || action == CombatAction.RUSH_IMPALED || action == CombatAction.RUSH_GRAB
                     || action == CombatAction.COUNTER_STANCE || action == CombatAction.COUNTER_GRAB || action == CombatAction.COUNTER_GRABBED
                     || action == CombatAction.SLASH_READY
-                    || action == CombatAction.SKY_SKEWER || action == CombatAction.SKY_SPIN || action == CombatAction.SKY_TUMBLE || action == CombatAction.SKY_WHIRLED;
+                    || action == CombatAction.SKY_SKEWER || action == CombatAction.SKY_SPIN || action == CombatAction.SKY_TUMBLE || action == CombatAction.SKY_WHIRLED
+                    || action == CombatAction.FOREST_HOLD;
             float transition = transitionFor(action);
             AnimationAccessor<StaticAnimation> accessor = builder.nextAccessor("combat/" + action.animation,
                     acc -> new StaticAnimation(transition, repeat, acc, Armatures.BIPED));
@@ -98,6 +99,8 @@ public final class BGAnimations {
             case SKY_SPIN, SKY_WHIRLED -> 0.0f;
             case SKY_READY -> 0.05f;
             case SKY_TUMBLE -> 0.02f;
+            case FOREST_PLUNGE, FOREST_RIP -> 0.03f;
+            case FOREST_HOLD -> 0.1f;
             case MK_TRANSFORM -> 0.1f;
             case MK_SHEATHE -> 0.08f;
             case MK_M1_1, MK_M1_2, MK_M1_3 -> 0.03f;

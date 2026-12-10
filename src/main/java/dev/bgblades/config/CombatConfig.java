@@ -312,8 +312,10 @@ public final class CombatConfig {
     public int skyLaunchTicks = 14;
     public int skyHangTicks = 14;
     public double skyReach = 2.4;
-    public int skyLeapMaxTicks = 14;
-    public double skyLeapSpeed = 1.5;
+    /** Ticks after the kick lands before he leaps at it (it is still rising). */
+    public int skyLeapDelay = 3;
+    public int skyLeapMaxTicks = 10;
+    public double skyLeapSpeed = 2.8;
     public float skySkewerDamage = 4.0f;
     public double skyRiseBlocks = 5.0;
     public int skyRiseTicks = 8;
@@ -328,6 +330,25 @@ public final class CombatConfig {
     public double skyThrowDown = 2.4;
     public float skySlamDamage = 6.0f;
     public int skyLandTicks = 10;
+
+    // ability 4 - garden of blades (key G)
+    public int forestCooldownTicks = 360;
+    /** The blades go into the ground at this tick of forest_plunge. */
+    public int forestPlungeHitTick = 8;
+    /** The ring of cracks reaches out this far (blocks) over forestSpreadTicks; what it passes under is run through. */
+    public double forestRadius = 8.0;
+    public int forestSpreadTicks = 10;
+    /** Held up on the blades this long after the ring is out, then he rips them out. */
+    public int forestHoldTicks = 30;
+    public double forestLift = 1.6;
+    public float forestImpaleDamage = 5.0f;
+    /** Every half second while on the blades. */
+    public float forestBleedDamage = 1.0f;
+    /** The rip; a body it would kill is torn in two. */
+    public float forestRipDamage = 5.0f;
+    public int forestRipHitTick = 3;
+    public int forestRipTicks = 12;
+    public int forestKnockdownTicks = 30;
 
     // ------------------------------------------------------------------ Malakor (poison kama)
     /** The transformation: 0.9 s pulling the kama off the back + 1.5 s spinning them while the poison runs over. */
@@ -409,10 +430,16 @@ public final class CombatConfig {
         active = cfg;
     }
 
-    private static final int CURRENT_VERSION = 12;
+    private static final int CURRENT_VERSION = 13;
 
     private void sanitize() {
         CombatConfig d = new CombatConfig();
+        if (configVersion < 13) {
+            // sky skewer: the leap almost at once after the kick, and fast
+            skyLeapDelay = d.skyLeapDelay;
+            skyLeapMaxTicks = d.skyLeapMaxTicks;
+            skyLeapSpeed = d.skyLeapSpeed;
+        }
         if (configVersion < 12) {
             // sky skewer: a longer hang at the top, the stance before the leap
             skyHangTicks = d.skyHangTicks;

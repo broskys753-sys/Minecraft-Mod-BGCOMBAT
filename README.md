@@ -17,7 +17,7 @@ Requisiti: Minecraft 1.20.1, Forge 47.x, Epic Fight 20.14.x, GeckoLib 4.4.x.
 | Abilità 1 (fendente d'ombra, tieni premuto, solo lama) | Z |
 | Abilità 2 (infilzata nel cielo, solo lama) | X |
 | Abilità 3 (corsa impalante, solo lama) | C |
-| Abilità 4 (contrattacco, solo lama) | G |
+| Abilità 4 (giardino di lame, solo lama) | G |
 
 ## Vita, fame e arti (PvP)
 
@@ -39,8 +39,8 @@ Requisiti: Minecraft 1.20.1, Forge 47.x, Epic Fight 20.14.x, GeckoLib 4.4.x.
 - **Mosse non parabili**: l'Infilzata nel cielo (abilità 2) e la Corsa impalante (abilità 3) non si possono parare.
 - **Blades senza arti**: con un braccio solo può fare il Fendente d'ombra (se manca il destro, alla fine stende il
   braccio sinistro) e la Corsa impalante, ma senza la final della Corsa. L'Infilzata nel cielo richiede tutte e due
-  le braccia. Senza nessun braccio può fare solo la Corsa impalante, senza final. Il Contrattacco richiede il braccio
-  destro.
+  le braccia. Senza nessun braccio può fare solo la Corsa impalante, senza final. Anche il Giardino di lame richiede
+  tutte e due le braccia.
 
 ## Trasformazione (V)
 
@@ -75,9 +75,8 @@ Durante la cinematica il bersaglio resta fermo. Config: `slashFinal`, `slashFina
 
 Il personaggio si abbassa, si torce e tira un calcio verso l'alto, a gamba tesa. Il primo corpo davanti a lui
 (entro 3 blocchi) viene scaraventato **10 blocchi in alto**: sale stordito, roteando su se stesso, e resta sospeso
-un istante, mentre il personaggio **si mette in posizione** sotto di lui: si gira verso il bersaglio, si abbassa
-e si carica, con la lama destra tirata indietro e lo sguardo in alto. Poi si lancia verso di lui a mezz'aria e lo
-**infilza con la lama destra**, salendo con lui di **altri 5 blocchi**. Appena lo ha infilzato comincia a
+in cima. Quasi subito dopo il calcio, mentre il bersaglio sta ancora salendo, il personaggio **si scaglia contro
+di lui** a grande velocità e lo **infilza con la lama destra**, salendo con lui di **altri 5 blocchi**. Appena lo ha infilzato comincia a
 **ruotare velocissimo sull'asse X**: capriole in avanti attorno ai fianchi, un giro ogni 0,2 s, e il bersaglio
 infilzato gira insieme a lui (davanti, sotto, dietro, sopra). Tutti e due sono avvolti in una **tormenta nera**:
 falci di fumo nero e schegge scure che girano sulla stessa ruota e nello stesso verso. Dopo 2 secondi di rotazione **scaglia il bersaglio verso terra**,
@@ -110,29 +109,21 @@ per tutto il fendente. Config: `rushFinalEnabled`, `rushFinalDashSpeed`, `rushFi
 La scia della corsa e dello scatto della final è un nastro di fumo nero: alto quanto il corpo dove è appena passato,
 sale, si allarga e svanisce in meno di un secondo, e il fumo si muove lungo il nastro.
 
-### Abilità 4 — Contrattacco (G)
+### Abilità 4 — Giardino di lame (G)
 
-Il personaggio rinfodera la lama destra nell'avambraccio e la spada della fronte nella testa (china la testa di
-scatto mentre rientra) e si mette in guardia, fermo (per tutta la mossa non si può muovere né saltare), la lama sinistra davanti e la
-mano destra aperta lungo il fianco. Se nell'arco di 1,25 s dalla pressione del tasto qualcuno lo colpisce (pugni,
-spade, mob, anche da dietro, fino a 16 blocchi), il colpo non gli fa nulla: si ritrova subito davanti
-all'attaccante, girato verso di lui, lo afferra per la faccia con la mano destra e lo solleva di mezzo blocco. Il
-bersaglio scalcia con le mani strette sull'avambraccio che lo tiene. Dopo un istante la lama destra esce di scatto
-dall'avambraccio attraverso la presa e il braccio lo spinge lontano (danno, lancio e atterramento), poi il
-personaggio scrolla la lama e torna in guardia. Il bersaglio resta sospeso per la faccia per quasi 2 secondi
-(1,7 s) prima che la lama esca. Se nessuno lo colpisce, allo scadere la lama destra riesce
-dall'avambraccio. Ricarica 12 s. Config: `counterWindowTicks`, `counterHoldTicks`, `counterBurstDamage`,
-`counterPushForward`, `counterCooldownTicks`.
+Il personaggio fa un piccolo balzo con tutte e due le braccia alzate sopra la testa, poi si inginocchia e
+**pianta entrambe le lame nel terreno** davanti a sé. Il terreno si spacca sotto le lame e un **anello di crepe
+nere** corre sul terreno tutto intorno, allargandosi fino a **8 blocchi** in mezzo secondo. Mentre l'anello avanza,
+dal terreno **esplodono lame come le sue**, tutto intorno, e sotto ogni nemico che l'anello raggiunge spunta un
+fascio di lame enormi (una dritta e due di sbieco) che lo **trapassano dal basso** e lo sollevano di 1,6 blocchi:
+resta lì, infilzato e sanguinante, per un secondo e mezzo, mentre una foschia nera striscia a terra. Poi il
+personaggio **strappa le lame dal terreno** alzando le braccia a V: tutte le lame del giardino **si frantumano** in
+schegge nere, i corpi cadono a terra atterrati e quelli che lo strappo uccide vengono **squarciati in due**. Colpisce
+tutti i nemici intorno, non si può parare; serve stare a terra e avere entrambe le braccia. Per tutta la mossa il
+personaggio non si muove. Ricarica 18 s. Config: `forestRadius`, `forestHoldTicks`, `forestLift`,
+`forestImpaleDamage`, `forestBleedDamage`, `forestRipDamage`, `forestCooldownTicks`.
 
-**Final del contrattacco (se la lama lo ucciderebbe):** diventa una cinematica per chi contrattacca. Appena il colpo
-viene parato lo schermo diventa bianco per un attimo, poi compaiono le bande nere da film e la visuale si sposta di
-profilo, a sinistra e dal basso, con i due contro il cielo. Dopo qualche istante la visuale va vicinissima ai volti
-dei due, poi sul volto del bersaglio tenuto per la faccia. A rallentatore la spada della fronte esce e gli
-attraversa il cranio: lo si vede in una radiografia verde, con la lama che entra dalla faccia ed esce dalla nuca e
-l'osso che si crepa. (Nella final è la spada della fronte a uscire: con le lame rinfoderate il personaggio guarda il
-bersaglio dritto in faccia, e la spada gli esce dalla fronte attraverso il cranio; la lama destra riesce solo alla
-fine.) Poi la testa salta via a rallentatore e il corpo senza testa crolla all'indietro, ripresi da lontano. Il
-bersaglio vede il lampo bianco. Config: `counterFinalEnabled`, `counterFinalCutTick`.
+### Abilità 3 — dettagli
 Config: `rushCooldownTicks`, `rushStanceTicks`, `rushRunTicks`, `rushSpeed`, `rushReach`, `rushCatchDamage`,
 `rushHoldForward`, `rushHoldLift`, `rushHoldDamage`, `rushHoldEvery`, `rushThrowDamage`.
 

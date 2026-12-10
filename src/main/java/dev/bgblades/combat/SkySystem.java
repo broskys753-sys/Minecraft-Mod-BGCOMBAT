@@ -105,6 +105,13 @@ public final class SkySystem {
         return t / Math.max(1f, cfg.skySpinTurnTicks) * Math.PI * 2.0;
     }
 
+    /** On its way up from the kick: fast at first, slowing to the top (skyBlocksUp over skyLaunchTicks), then hanging. */
+    private static Vec3 airSpot(Sky c, CombatConfig cfg) {
+        float k = Mth.clamp(c.air / (float) cfg.skyLaunchTicks, 0f, 1f);
+        float up = 1f - (1f - k) * (1f - k);
+        return c.launchFrom.add(0, cfg.skyBlocksUp * up, 0);
+    }
+
     /** Height of the hips over the feet: the spin's pivot (the animations turn round the root joint, there). */
     public static final double PIVOT = 0.764;
 
@@ -180,14 +187,14 @@ public final class SkySystem {
                     return;
                 }
                 // straight up, fast at first and slowing to the top
-                float k = Mth.clamp(c.ticks / (float) cfg.skyLaunchTicks, 0f, 1f);
-                float up = 1f - (1f - k) * (1f - k);
-                setHeld(c.target, c.launchFrom.add(0, cfg.skyBlocksUp * up, 0), a, false);
-                if (c.ticks >= cfg.skyLaunchTicks) {
-                    // he gets into position under it
-                    next(c, HANG);
-                    NetworkManager.sendAction(a, CombatAction.SKY_READY, -1);
-                    NetworkManager.sendSky(a, c.target, HANG, cooldownLeft(a));
+                c.air++;
+                setHeld(c.target, airSpot(c, cfg), a, false);
+                if (c.ticks >= cfg.skyLeapDelay) {
+                    // almost at once, and fast: he hurls himself at it while it is still going up
+                    giveFlight(c);
+                    next(c, LEAP);
+                    NetworkManager.sendAction(a, CombatAction.SKY_LEAP, -1);
+                    NetworkManager.sendSky(a, c.target, LEAP, cooldownLeft(a));
                 }
             }
             case HANG -> {
@@ -209,7 +216,8 @@ public final class SkySystem {
                     return;
                 }
                 LivingEntity t = c.target;
-                setHeld(t, c.launchFrom.add(0, cfg.skyBlocksUp, 0), a, false);
+                c.air++;
+                setHeld(t, airSpot(c, cfg), a, false);
                 if (a.distanceTo(t) <= cfg.skyReach || c.ticks >= cfg.skyLeapMaxTicks) skewer(c, cfg);
             }
             case SKEWER, SPIN -> {
@@ -304,7 +312,7 @@ public final class SkySystem {
     }
 
     private static boolean isTaken(LivingEntity e) {
-        return HELD.containsKey(e) || ImpaleSystem.isHeld(e) || TendrilSystem.isHeld(e) || RushSystem.isHeld(e) || CounterSystem.isHeld(e) || ShadowSlashSystem.isHeld(e);
+        return HELD.containsKey(e) || ImpaleSystem.isHeld(e) || TendrilSystem.isHeld(e) || RushSystem.isHeld(e) || CounterSystem.isHeld(e) || ShadowSlashSystem.isHeld(e) || ForestSystem.isHeld(e);
     }
 
     /** He reached it: run through on the right blade (if the leap fell short, he is set there). */

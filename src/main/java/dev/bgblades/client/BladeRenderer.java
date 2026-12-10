@@ -267,6 +267,24 @@ public final class BladeRenderer {
         }
     }
 
+    /**
+     * The same blade standing anywhere (the garden of blades): its foot at base (camera-relative), along axis, its
+     * edges across w, scaled by size; grown out to ext (0..1). The part behind the foot sinks into the ground.
+     */
+    public static void spike(PoseStack poseStack, MultiBufferSource buffer, Vec3 base, Vec3 axis, Vec3 w, float size, float ext, int light) {
+        if (ext <= 0.01f) return;
+        Vec3 a = axis.normalize();
+        Vec3 ww = w.subtract(a.scale(w.dot(a)));
+        if (ww.lengthSqr() < 1e-6) return;
+        ww = ww.normalize();
+        Vec3 n = a.cross(ww).normalize();
+        poseStack.pushPose();
+        poseStack.translate(base.x, base.y, base.z);
+        poseStack.scale(size, size, size);
+        blade(buffer.getBuffer(RenderType.entityCutoutNoCull(BLADE)), poseStack.last(), new Vec3[]{Vec3.ZERO, a, ww, n}, ext, light);
+        poseStack.popPose();
+    }
+
     /** A section point at a station: width scale st[1], thickness st[2], back edge held at -w when anchored. */
     private static Vec3 sect(Vec3 c, Vec3 w, Vec3 n, double[] st, double[] p) {
         double half = HALF_WIDTH * st[1];
