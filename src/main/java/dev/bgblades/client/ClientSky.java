@@ -118,8 +118,10 @@ public final class ClientSky {
             for (int side = 0; side < 2; side++) {
                 boolean right = side == 0;
                 Vec3 h = ClientTendrils.hand(a, right, partial);
-                Vec3 att = ClientTendrils.attached(a, t, right, partial);
-                if (att == null) continue;
+                // one in the chest, one in the legs: it lies on its back along his facing, its head ahead of him
+                Vec3 f = facing(Mth.rotLerp(partial, a.yRotO, a.getYRot()));
+                Vec3 base = new Vec3(Mth.lerp(partial, t.xo, t.getX()), Mth.lerp(partial, t.yo, t.getY()), Mth.lerp(partial, t.zo, t.getZ()));
+                Vec3 att = right ? base.add(0, 0.84, 0).add(f.scale(0.36)) : base.add(0, 0.74, 0).add(f.scale(-0.42));
                 Vec3 tip;
                 float slack;
                 boolean stuck = true;

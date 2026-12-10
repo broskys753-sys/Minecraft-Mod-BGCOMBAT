@@ -396,10 +396,11 @@ public final class SkySystem {
         HELD.remove(t);
         c.target = null;
         t.setNoGravity(false);
-        Vec3 look = a.getLookAngle();
-        Vec3 flat = new Vec3(look.x, 0, look.z);
-        flat = flat.lengthSqr() < 1e-4 ? facing(a) : flat.normalize();
-        Vec3 v = flat.scale(cfg.skyThrowForward).add(0, -cfg.skyThrowDown, 0);
+        // always straight down under him: what sideways speed it takes to land right below his feet
+        double drop = Math.max(1.0, t.getY() - groundBelow(t));
+        double fallTicks = Math.max(2.0, drop / cfg.skyThrowDown);
+        Vec3 toUnder = new Vec3(a.getX() - t.getX(), 0, a.getZ() - t.getZ());
+        Vec3 v = toUnder.scale(1.3 / fallTicks).add(0, -cfg.skyThrowDown, 0);
         CombatState ts = CombatStates.get(t);
         ts.setType(CombatStateType.KNOCKDOWN, 80);
         ts.knockdownX = Double.NaN;
@@ -418,9 +419,23 @@ public final class SkySystem {
         NetworkManager.sendSky(a, t, THROW, cooldownLeft(a));
     }
 
-    /** Just under his feet (a little ahead), raised by lift. */
+    /** The ground's height under a body (up to 64 blocks down). */
+    private static double groundBelow(LivingEntity t) {
+        net.minecraft.core.BlockPos.MutableBlockPos b = new net.minecraft.core.BlockPos.MutableBlockPos();
+        int x = Mth.floor(t.getX()), z = Mth.floor(t.getZ()), y0 = Mth.floor(t.getY());
+        for (int y = y0; y > y0 - 64; y--) {
+            b.set(x, y, z);
+            if (!t.level().getBlockState(b).getCollisionShape(t.level(), b).isEmpty()) return y + 1;
+        }
+        return t.getY() - 10;
+    }
+
+    /**
+     * Lying flat on its back just under his feet (the final): its hips a little behind his, the body along his
+     * facing (its head ahead of him), the body's underside 1 block under his soles; raised by lift.
+     */
     private static Vec3 underFeet(LivingEntity a, LivingEntity t, double lift) {
-        return a.position().add(facing(a).scale(0.15)).add(0, -t.getBbHeight() - 0.15 + lift, 0);
+        return a.position().add(facing(a).scale(-0.1)).add(0, -PIVOT - 0.35 + lift, 0);
     }
 
     /** The final: two filaments into the falling body, and it is hauled back up. */

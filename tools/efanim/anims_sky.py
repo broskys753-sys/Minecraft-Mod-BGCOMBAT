@@ -180,13 +180,13 @@ def sky_f_stomp():
 
 
 def _strung(k=0.0):
-    """Hung up on the filaments like a broken puppet: twisted, one arm wrenched up and back, the other twisted down
-    behind, the head lolled over to the side, one knee jerked up, the other leg hanging crooked."""
-    return Pose(Root=J(pitch=8, yaw=14 + 6 * k, roll=-12 - 4 * k), Torso=J(pitch=-14, yaw=22, roll=10), Chest=J(pitch=-10, yaw=-16, roll=-8),
-                Head=J(pitch=-28, yaw=30, roll=34 + 6 * k),
-                Shoulder_R=J(pitch=-10), Arm_R=J(pitch=150 + 8 * k, yaw=-30, roll=-60), Hand_R=J(flex=100),
-                Shoulder_L=J(pitch=10), Arm_L=J(pitch=-40, yaw=50, roll=40), Hand_L=J(flex=12),
-                Thigh_R=J(pitch=70 + 6 * k, roll=-18), Leg_R=J(flex=110), Thigh_L=J(pitch=-12, roll=16), Leg_L=J(flex=36 - 6 * k))
+    """Hung up on the two filaments (one in the chest, one in the legs), stunned: lying flat on its back in the air,
+    face up under his feet - the arms and the head hanging down off it, the legs hanging a little bent."""
+    return Pose(Root=J(pitch=90 + 4 * k, roll=3 * k), Torso=J(pitch=-6), Chest=J(pitch=-4),
+                Head=J(pitch=44 + 6 * k, yaw=10, roll=8),
+                Shoulder_R=J(pitch=-6), Arm_R=J(pitch=-62 - 6 * k, yaw=-24, roll=-20), Hand_R=J(flex=18),
+                Shoulder_L=J(pitch=-6), Arm_L=J(pitch=-56 + 6 * k, yaw=26, roll=20), Hand_L=J(flex=26),
+                Thigh_R=J(pitch=-8, roll=-6), Leg_R=J(flex=30 + 6 * k), Thigh_L=J(pitch=-14, roll=6), Leg_L=J(flex=40 - 6 * k))
 
 
 def sky_f_strung():

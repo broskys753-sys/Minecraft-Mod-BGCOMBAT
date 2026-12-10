@@ -81,16 +81,17 @@ destra tirata indietro, lo sguardo in alto), **aspetta 0,40 secondi** e poi **si
 **ruotare velocissimo sull'asse X**: capriole in avanti attorno ai fianchi, un giro ogni 0,2 s, e il bersaglio
 infilzato gira insieme a lui (davanti, sotto, dietro, sopra). Tutti e due sono avvolti in una **tormenta nera**:
 falci di fumo nero e schegge scure che girano sulla stessa ruota e nello stesso verso. Dopo 2 secondi di rotazione **scaglia il bersaglio verso terra**,
-nella direzione in cui guarda, in modo violento e veloce: quando tocca terra il **terreno si spacca** (l'effetto
+sempre dritto sotto di sé, in modo violento e veloce: quando tocca terra il **terreno si spacca** (l'effetto
 di Epic Fight), con polvere, sangue e un **piccolo tremolio della telecamera**. Il personaggio ricade senza danni
 da caduta. Se il calcio non prende nessuno, la mossa finisce subito e la ricarica è un terzo. Non si può parare;
 serve stare a terra e avere tutte e due le braccia. Ricarica 15 s.
 
 **Final dell'Infilzata nel cielo (se lo schianto lo ucciderebbe):** quasi subito dopo averlo scagliato verso terra,
-ancora in aria, il personaggio spara **due filamenti** neri dagli avambracci che si piantano nel bersaglio e,
-**alzando le braccia**, lo **tira di nuovo su** fino alle proprie gambe. Il bersaglio resta stordito, contorto in una
-posa innaturale come un burattino appeso ai fili. Il personaggio **piega le ginocchia** al petto per caricare il
-colpo, poi **stende di scatto le gambe** e lo rimanda a terra con un doppio calcio: l'impatto apre un cratere di
+ancora in aria, il personaggio spara **due filamenti** neri dagli avambracci: uno si pianta nel **petto** del
+bersaglio e l'altro nelle **gambe**. **Alzando le braccia** lo **tira di nuovo su** fino alle proprie gambe, dove il
+bersaglio resta stordito, **sdraiato** a pancia in su sotto i suoi piedi, appeso ai due filamenti, con braccia e
+testa a penzoloni. Il personaggio **piega le ginocchia** al petto per caricare il colpo, poi **stende di scatto le
+gambe**, lo colpisce con entrambi i piedi e lo rimanda a terra: l'impatto apre un cratere di
 terreno rotto molto più grande, con sangue ovunque e un forte tremolio della telecamera. Serve avere entrambe le
 gambe. Config: `skyFinal`, `skyFinalPullTicks`, `skyFinalChargeTicks`, `skyFinalStompSpeed`.
 
