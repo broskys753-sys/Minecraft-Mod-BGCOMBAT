@@ -41,6 +41,8 @@ public final class SkySystem {
         int phase = KICK;
         int ticks;
         Vec3 launchFrom = Vec3.ZERO;
+        /** Ticks since it was kicked up (it keeps rising while he leaps at it). */
+        int air;
         /** He could fly before (creative): left as it was at the end. */
         boolean couldFly;
         boolean flightGiven;
