@@ -47,7 +47,9 @@ import java.util.WeakHashMap;
  *   A heavy hit can take it whole at once.</li>
  *   <li>A leg cut: slower. Both legs: down on the ground, bleeding to death (players can regenerate).
  *   One arm cut: the one-arm M1 set. Both arms: no fighting.</li>
- *   <li>Regeneration (players, key R, not transformed): every cut limb grows back, then up from the ground.</li>
+ *   <li>Regeneration (players): each cut limb grows back by itself limbRegenDelayTicks after it was lost (15 s),
+ *   in regenTicks, transformed or not, without stopping anything else; down with both legs, the player stands up
+ *   as soon as one grows back.</li>
  * </ul>
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID)
@@ -67,6 +69,9 @@ public final class LimbSystem {
         public int regenTotal;
         boolean regrown;
         int bleedClock;
+        /** Game time each limb was lost (or cut further), and the ticks left of its growing back (0 = not growing). */
+        public final long[] lostAt = new long[4];
+        public final int[] grow = new int[4];
 
         Limbs() {
             reset();
@@ -122,6 +127,17 @@ public final class LimbSystem {
     public static boolean isArmless(LivingEntity e) {
         Limbs l = STATES.get(e);
         return l != null && l.cut[ARM_R] != INTACT && l.cut[ARM_L] != INTACT;
+    }
+
+    /** Every limb of the pair whole (arms: limb ARM_R, legs: LEG_R). */
+    public static boolean pairIntact(LivingEntity e, int first) {
+        Limbs l = STATES.get(e);
+        return l == null || (l.cut[first] == INTACT && l.cut[first + 1] == INTACT);
+    }
+
+    public static boolean limbIntact(LivingEntity e, int limb) {
+        Limbs l = STATES.get(e);
+        return l == null || l.cut[limb] == INTACT;
     }
 
     /** The arm still whole when exactly one is cut (ARM_R / ARM_L), -1 otherwise. */
@@ -205,6 +221,9 @@ public final class LimbSystem {
 
     private static void sever(@Nullable LivingEntity attacker, LivingEntity target, Limbs l, int limb, byte to) {
         l.cut[limb] = to;
+        // its own clock for growing back starts now (cut again while growing: from the start)
+        l.lostAt[limb] = target.level().getGameTime();
+        l.grow[limb] = 0;
         boolean wasDowned = l.downed;
         l.downed = l.cut[LEG_R] != INTACT && l.cut[LEG_L] != INTACT;
         applyAttributes(target, l);
@@ -259,6 +278,8 @@ public final class LimbSystem {
     // ================================================================== regeneration
     /** Key R: grow back every cut limb (players, not transformed, not already regenerating). */
     public static void requestRegen(ServerPlayer player) {
+        // the limbs grow back by themselves now (see tickRegrowth): the key does nothing
+        if (player != null) return;
         Limbs l = STATES.get(player);
         CombatState s = CombatStates.get(player);
         if (l == null || !l.any() || l.regenLeft > 0 || s.combatMode || !player.isAlive()) return;
@@ -279,6 +300,7 @@ public final class LimbSystem {
         Limbs l = STATES.get(e);
         if (l == null) return;
         CombatConfig cfg = CombatConfig.get();
+        if (e instanceof Player && e.isAlive()) tickRegrowth(e, l, cfg);
         if (l.regenLeft > 0) {
             l.regenLeft--;
             int done = l.regenTotal - l.regenLeft;
@@ -305,6 +327,47 @@ public final class LimbSystem {
             // mobs: keep them lying there (Epic Fight's own animations would stand them up)
             if (!(e instanceof Player) && e.tickCount % 30 == 0) CombatSystem.playReaction(e, CombatAction.DOWNED);
         }
+    }
+
+    /**
+     * Players' limbs grow back by themselves, each on its own clock: limbRegenDelayTicks after it was lost it starts
+     * growing (regenTicks), then it is whole again. Nothing else is stopped meanwhile (transformed or not, fighting
+     * or not); a leg back on a body that was down stands it up.
+     */
+    private static void tickRegrowth(LivingEntity e, Limbs l, CombatConfig cfg) {
+        long now = e.level().getGameTime();
+        boolean changed = false, regrown = false;
+        for (int i = 0; i < 4; i++) {
+            if (l.cut[i] == INTACT) {
+                l.grow[i] = 0;
+                continue;
+            }
+            if (l.grow[i] > 0) {
+                if (--l.grow[i] == 0) {
+                    l.cut[i] = INTACT;
+                    l.hp[i] = i < 2 ? cfg.limbHpArm : cfg.limbHpLeg;
+                    regrown = true;
+                }
+            } else if (now - l.lostAt[i] >= cfg.limbRegenDelayTicks) {
+                l.grow[i] = Math.max(1, Math.min(255, cfg.regenTicks));
+                changed = true;
+            }
+        }
+        if (regrown) {
+            boolean wasDowned = l.downed;
+            l.downed = l.cut[LEG_R] != INTACT && l.cut[LEG_L] != INTACT;
+            applyAttributes(e, l);
+            if (wasDowned && !l.downed) e.refreshDimensions();
+            changed = true;
+        }
+        if (changed) NetworkManager.sendLimbs(e, l, -1, INTACT, Vec3.ZERO);
+    }
+
+    /** The limbs growing back, packed for the clients: one byte a limb, the ticks it has left. */
+    public static int packGrow(Limbs l) {
+        int p = 0;
+        for (int i = 0; i < 4; i++) p |= (Math.min(255, Math.max(0, l.grow[i])) & 255) << (8 * i);
+        return p;
     }
 
     /** Vanilla melee hits (mobs, swords) damage limbs too, a bit less. */

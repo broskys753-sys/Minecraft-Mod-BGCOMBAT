@@ -171,6 +171,7 @@ public final class NetworkManager {
      * The limbs of an entity: cut state of the 4 limbs (0 whole, 1 from the elbow / knee down, 2 whole limb), down on
      * the ground, regeneration progress; plus, when a limb was just cut, which one and where it flies (dir).
      */
+    /** A body's limbs: what is cut, down or not, the limbs growing back (a byte each: ticks left) of growTotal. */
     public record LimbMsg(int entityId, byte[] cut, boolean downed, int regenLeft, int regenTotal, int severed, byte severedTo,
                           float dirX, float dirZ) {
         static void encode(LimbMsg m, FriendlyByteBuf b) {
@@ -339,13 +340,15 @@ public final class NetworkManager {
     }
 
     public static void sendLimbs(LivingEntity e, dev.bgblades.combat.LimbSystem.Limbs l, int severed, byte to, Vec3 dir) {
-        LimbMsg msg = new LimbMsg(e.getId(), l.cut.clone(), l.downed, l.regenLeft, l.regenTotal, severed, to, (float) dir.x, (float) dir.z);
+        LimbMsg msg = new LimbMsg(e.getId(), l.cut.clone(), l.downed, dev.bgblades.combat.LimbSystem.packGrow(l),
+                CombatConfig.get().regenTicks, severed, to, (float) dir.x, (float) dir.z);
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> e), msg);
     }
 
     public static void sendLimbsTo(ServerPlayer viewer, LivingEntity e, dev.bgblades.combat.LimbSystem.Limbs l) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> viewer),
-                new LimbMsg(e.getId(), l.cut.clone(), l.downed, l.regenLeft, l.regenTotal, -1, (byte) 0, 0f, 0f));
+                new LimbMsg(e.getId(), l.cut.clone(), l.downed, dev.bgblades.combat.LimbSystem.packGrow(l), CombatConfig.get().regenTicks,
+                        -1, (byte) 0, 0f, 0f));
     }
 
     public record ConfigMsg(CombatConfig config) {

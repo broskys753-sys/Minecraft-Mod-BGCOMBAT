@@ -82,7 +82,8 @@ public final class CounterSystem {
     public static void request(ServerPlayer player, int seq) {
         CombatState s = CombatStates.get(player);
         CombatConfig cfg = CombatConfig.get();
-        if (!s.combatMode || !CombatSystem.canUseCombat(player, s) || ACTIVE.containsKey(player)
+        // the counter holds by the face with the right hand: it needs that arm
+        if (!s.combatMode || !CombatSystem.canUseCombat(player, s) || !LimbSystem.limbIntact(player, LimbSystem.ARM_R) || ACTIVE.containsKey(player)
                 || cooldownLeft(player) > 0 || !(s.is(CombatStateType.IDLE) || s.is(CombatStateType.ENDLAG))) {
             NetworkManager.sendReject(player, seq);
             s.selfDirty = true;

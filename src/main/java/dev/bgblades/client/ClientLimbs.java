@@ -36,7 +36,8 @@ import java.util.Map;
 /**
  * The client's view of everybody's limbs: which are cut (hidden from the body by collapsing their joints in Epic
  * Fight's pose right before the mesh is drawn), the bleeding stumps, the fall to the ground without legs, and the
- * regeneration (the missing limbs grow back: red muscle first, then a pale bare limb steaming, then normal).
+ * regeneration - each missing limb on its own, by itself 15 s after it was lost: red muscle first, then a pale bare
+ * limb steaming, then normal; only that limb changes (no animation of the body, nothing else stopped).
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
 public final class ClientLimbs {
@@ -47,8 +48,9 @@ public final class ClientLimbs {
         public final byte[] cut = new byte[4];
         public boolean downed;
         int regenLeft, regenTotal;
-        /** Client tick when the regeneration started, and what was cut then (what grows back). */
-        long regenStart = -1;
+        /** Client tick each limb started growing back (-1 = not growing), and what was cut then (what grows back). */
+        final long[] growStart = {-1, -1, -1, -1};
+        int growTotal = 1;
         public final byte[] regrow = new byte[4];
         boolean regenDowned;
         boolean getupPlayed;
@@ -79,25 +81,24 @@ public final class ClientLimbs {
         return v != null && v.downed;
     }
 
+    /** Nothing stops while limbs grow back any more. */
     public static boolean isRegenerating(Entity e) {
-        View v = view(e);
-        return v != null && v.regenLeft > 0;
+        return false;
     }
 
-    /** 0..1 progress of the growing back (the part before getting up), or -1. */
-    public static float regenProgress(Entity e, float partial) {
+    /** 0..1 progress of this limb growing back, or -1 if it is not. */
+    public static float regenProgress(Entity e, int limb, float partial) {
         View v = view(e);
-        if (v == null || v.regenStart < 0) return -1f;
-        int grow = Math.max(1, CombatConfig.get().regenTicks);
-        float t = (ticks - v.regenStart) + partial;
-        return t > grow + 2 ? -1f : Math.min(1f, t / grow);
+        if (v == null || v.growStart[limb] < 0) return -1f;
+        float t = (ticks - v.growStart[limb]) + partial;
+        return t > v.growTotal + 2 ? -1f : Math.min(1f, t / Math.max(1, v.growTotal));
     }
 
-    /** What the body shows for a limb now: its cut, or during the regeneration the limb coming back. */
+    /** What the body shows for a limb now: its cut, or while it grows back the limb coming back. */
     public static byte shownCut(Entity e, int limb, float partial) {
         View v = view(e);
         if (v == null) return LimbSystem.INTACT;
-        float p = regenProgress(e, partial);
+        float p = regenProgress(e, limb, partial);
         if (p >= 0 && v.regrow[limb] != LimbSystem.INTACT) return p < MUSCLE_END ? v.regrow[limb] : LimbSystem.INTACT;
         return v.cut[limb];
     }
@@ -112,7 +113,7 @@ public final class ClientLimbs {
 
     public static boolean cannotFight(Entity e) {
         View v = view(e);
-        return v != null && (v.downed || v.regenLeft > 0
+        return v != null && (v.downed
                 || (v.cut[LimbSystem.ARM_R] != LimbSystem.INTACT && v.cut[LimbSystem.ARM_L] != LimbSystem.INTACT));
     }
 
@@ -135,13 +136,27 @@ public final class ClientLimbs {
         Entity ent = level.getEntity(m.entityId());
         View v = VIEWS.computeIfAbsent(m.entityId(), k -> new View());
         boolean wasDowned = v.downed;
-        boolean wasRegen = v.regenLeft > 0;
         byte[] before = v.cut.clone();
         System.arraycopy(m.cut(), 0, v.cut, 0, 4);
         v.downed = m.downed();
-        v.regenLeft = m.regenLeft();
-        v.regenTotal = m.regenTotal();
+        v.growTotal = Math.max(1, m.regenTotal());
         if (!(ent instanceof LivingEntity e)) return;
+        // the limbs growing back, each on its own (a byte each: the ticks it has left)
+        boolean started = false;
+        for (int limb = 0; limb < 4; limb++) {
+            int left = (m.regenLeft() >>> (8 * limb)) & 255;
+            if (left > 0 && v.cut[limb] != LimbSystem.INTACT) {
+                if (v.growStart[limb] < 0) {
+                    v.growStart[limb] = ticks - Math.max(0, v.growTotal - left);
+                    v.regrow[limb] = v.cut[limb];
+                    started = true;
+                }
+            } else {
+                v.growStart[limb] = -1;
+                if (v.cut[limb] == LimbSystem.INTACT) v.regrow[limb] = LimbSystem.INTACT;
+            }
+        }
+        if (started) LimbFx.regenStart(level, e);
 
         if (m.severed() >= 0) {
             v.lastCutAt = ticks;
@@ -150,24 +165,16 @@ public final class ClientLimbs {
             if (!ClientTendrils.tookLimb(e, m.severed()))
                 SeveredLimbs.spawn(level, e, m.severed(), before[m.severed()], m.severedTo(), new Vec3(m.dirX(), 0, m.dirZ()));
         }
-        if (v.regenLeft > 0 && !wasRegen) {
-            // the regeneration starts: what is cut now grows back
-            System.arraycopy(before, 0, v.regrow, 0, 4);
-            v.regenStart = ticks;
-            v.regenDowned = wasDowned;
-            v.getupPlayed = false;
-            if (e instanceof Player p) AnimationSystem.playAction(p, wasDowned ? CombatAction.REGEN_DOWNED : CombatAction.REGEN);
-            LimbFx.regenStart(level, e);
-        }
-        if (v.regenLeft == 0 && wasRegen) {
-            v.regenStart = -1;
-            if (e instanceof Player p) AnimationSystem.stopAction(p);
-        }
         if (v.downed != wasDowned) {
             e.refreshDimensions();
-            if (v.downed && e instanceof Player p) AnimationSystem.playAction(p, CombatAction.DOWNED_FALL);
+            if (e instanceof Player p) {
+                if (v.downed) AnimationSystem.playAction(p, CombatAction.DOWNED_FALL);
+                // a leg grew back: up again (the lying loop off; nothing else of the body is touched)
+                else if (AnimationSystem.current(p) == CombatAction.DOWNED || AnimationSystem.current(p) == CombatAction.DOWNED_FALL)
+                    AnimationSystem.stopAction(p);
+            }
         }
-        if (v.regenLeft == 0 && !v.downed && !anyCut(e)) VIEWS.remove(m.entityId());
+        if (!v.downed && !anyCut(e)) VIEWS.remove(m.entityId());
     }
 
     // ================================================================== tick
@@ -190,21 +197,18 @@ public final class ClientLimbs {
             // the stumps keep bleeding, a lot at first
             long since = ticks - v.lastCutAt;
             int every = since < 40 ? 2 : since < 200 ? 6 : 14;
-            if (v.regenStart < 0 && ticks % every == 0) {
+            if (ticks % every == 0) {
                 for (int limb = 0; limb < 4; limb++) {
-                    if (v.cut[limb] == LimbSystem.INTACT) continue;
+                    if (v.cut[limb] == LimbSystem.INTACT || v.growStart[limb] >= 0) continue;
                     Vec3 stump = stumpWorld(e, limb, v.cut[limb]);
                     if (stump != null) BladeFx.bleed(level, stump, since < 40 ? 2 : 1);
                 }
             }
-            if (v.regenStart >= 0) {
-                float p = regenProgress(e, 0f);
-                LimbFx.regenTick(level, e, v, p, (int) (ticks - v.regenStart));
-                if (v.regenDowned && !v.getupPlayed && p >= 1f && e instanceof Player pl) {
-                    v.getupPlayed = true;
-                    AnimationSystem.playAction(pl, CombatAction.REGEN_GETUP);
-                }
-            } else if (v.downed && e instanceof Player p) {
+            for (int limb = 0; limb < 4; limb++) {
+                if (v.growStart[limb] < 0) continue;
+                LimbFx.regenTick(level, e, limb, v.regrow[limb], regenProgress(e, limb, 0f), (int) (ticks - v.growStart[limb]));
+            }
+            if (v.downed && e instanceof Player p) {
                 // lying there: keep the lying loop on (nothing else may stand it up)
                 CombatAction cur = AnimationSystem.current(p);
                 int age = AnimationSystem.age(p);

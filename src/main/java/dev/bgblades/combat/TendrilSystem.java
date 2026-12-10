@@ -307,17 +307,8 @@ public final class TendrilSystem {
     private static void pierce(Tendril td, LivingEntity t, CombatConfig cfg) {
         LivingEntity a = td.attacker;
         CombatState ts = CombatStates.get(t);
-        if (ts.is(CombatStateType.BLOCKING) && BlockSystem.isInFront(t, a.position())) {
-            // the guard turns the tips away: nothing caught
-            if (ts.guard > 0) ts.guard = Math.max(0f, ts.guard - cfg.tendrilGuardDamage);
-            NetworkManager.sendHit(a, t, HitKind.BLOCKED, t.position().add(0, t.getBbHeight() * 0.6, 0), null, CombatAction.TENDRIL_CAST, 0);
-            td.length = t.distanceTo(a);
-            td.phase = MISS;
-            td.ticks = 0;
-            NetworkManager.sendAction(a, CombatAction.TENDRIL_RETRACT, -1);
-            NetworkManager.sendTendril(a, null, MISS, cooldownLeft(a), td.dir, (float) td.length);
-            return;
-        }
+        // no guard stops the tendrils (they cannot be blocked): a blocking target is caught like any other
+        ts.blockHeld = false;
         td.target = t;
         td.phase = PIERCE;
         td.ticks = 0;
@@ -335,7 +326,9 @@ public final class TendrilSystem {
         td.height = t.getY() - a.getY();
         td.pushed = td.radius >= td.goal - 1e-3;
         // would the whole move (pierce + slam) kill it? Then the final instead of the slam
-        td.lethal = cfg.tendrilFinalEnabled && t.getHealth() <= cfg.tendrilDamage + cfg.tendrilSlamDamage;
+        // (no final with a leg missing: the kick needs both)
+        td.lethal = cfg.tendrilFinalEnabled && LimbSystem.pairIntact(a, LimbSystem.LEG_R)
+                && t.getHealth() <= cfg.tendrilDamage + cfg.tendrilSlamDamage;
         t.invulnerableTime = 0;
         float first = td.lethal ? Math.min(cfg.tendrilDamage, Math.max(0f, t.getHealth() - 1f)) : cfg.tendrilDamage;
         if (first > 0) t.hurt(ModDamageTypes.punch(a), first);

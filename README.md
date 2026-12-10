@@ -18,11 +18,33 @@ Requisiti: Minecraft 1.20.1, Forge 47.x, Epic Fight 20.14.x, GeckoLib 4.4.x.
 | Abilità 3 (corsa impalante, solo lama) | C |
 | Abilità 4 (contrattacco, solo lama) | G |
 
+## Vita, fame e arti (PvP)
+
+- **Barra della vita**: al posto dei cuori e della fame c'è una barra larga quanto la barra degli oggetti, con la
+  percentuale di vita (0-100 %) scritta dentro. Piena è rosso acceso e puro; più cala, più il rosso diventa scuro.
+  Una striscia chiara mostra per un attimo la vita appena persa.
+- **Niente fame**: la barra della fame non c'è più e non si muore di fame; il cibo si può ancora mangiare per i suoi
+  effetti (mele d'oro…).
+- **Rigenerazione della vita**: dopo 3 secondi senza essere attaccati né feriti, la vita torna del 2 % al secondo.
+  Ogni attacco subito (anche parato) o danno fa ripartire l'attesa.
+- **Arti**: ogni arto perso ricresce da solo 15 secondi dopo averlo perso (2,5 s per ricrescere: muscolo rosso,
+  poi l'arto pallido che fuma), anche da trasformati. Si anima solo l'arto che ricresce: il corpo non fa nessuna
+  animazione e non si interrompe niente. Senza gambe, appena una ricresce ci si rialza. Non serve più il tasto R.
+- **PvP**: i giocatori subiscono le mosse esattamente come i mob: stesse animazioni (stordito, infilzato, tenuto per
+  la gola o per la faccia, lanciato via in volo), stessi effetti, e finché sono storditi o tenuti non possono
+  muoversi né saltare.
+- **Mosse non parabili**: i Tentacoli (abilità 2) e la Corsa impalante (abilità 3) non si possono parare.
+- **Blades senza arti**: con un braccio solo può fare il Fendente d'ombra (se manca il destro, alla fine stende il
+  braccio sinistro) e la Corsa impalante, ma senza la final della Corsa. Con una gamba in meno niente final dei
+  Tentacoli. Senza nessun braccio può fare solo la Corsa impalante, senza final. Il Contrattacco richiede il braccio
+  destro.
+
 ## Trasformazione (V)
 
 Premi V: il personaggio si piega in due, poi spalanca le braccia e **le lame escono dagli avambracci**
 (dal gomito fin quasi ai piedi, sporgono di due pixel sopra e sotto il braccio) con sangue e scintille;
-poi butta indietro la testa e **una spada esce dalla fronte**, uguale a quelle delle braccia, puntata in avanti e un po' in alto. Resta trasformato finché non
+poi butta indietro la testa e **una spada esce dalla fronte**, uguale a quelle delle braccia, puntata in avanti e un po' in alto, di taglio (il
+filo in alto e in basso, come una pinna). Resta trasformato finché non
 premi di nuovo V (lame e spada della fronte rientrano). Il combattimento (M1, scatti, parata) è attivo solo da trasformato.
 
 ## Abilità 1 — Fendente d'ombra (Z, tieni premuto)

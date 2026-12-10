@@ -828,15 +828,32 @@ public final class AutoTest {
         at(t + 46, () -> logLocal(mc, "limbs downed=" + ClientLimbs.isDowned(mc.player) + " height=" + mc.player.getBbHeight()
                 + " health=" + mc.player.getHealth()));
         t += 50;
-        // regeneration (H): the limbs grow back - red muscle, pale steaming limb - then up from the ground
-        at(t, () -> KeyMapping.click(KeybindManager.REGEN.getKey()));
-        for (int k : new int[]{4, 10, 18, 24, 30, 36, 44, 50, 56, 62, 68, 76}) {
+        // regeneration: by itself, each limb on its own (the wait cut to 1.5 s here instead of 15): red muscle, the
+        // pale steaming limb, whole; up from the ground as soon as a leg is back. The hud on: the health bar.
+        at(t - 46, () -> serverRun(mc, srv -> dev.bgblades.config.CombatConfig.get().limbRegenDelayTicks = 30));
+        at(t - 46, () -> mc.options.hideGui = false);
+        for (int k : new int[]{-30, -20, -14, -8, -2, 4, 10, 18, 24, 30, 36, 44}) {
             final int kk = k;
-            at(t + k, () -> shot(mc, "limb_regen_t" + kk));
+            at(t + k, () -> {
+                logLocal(mc, "limb regen t" + kk + " downed=" + ClientLimbs.isDowned(mc.player) + " cut=" + java.util.Arrays.toString(
+                        ClientLimbs.view(mc.player) == null ? new byte[0] : ClientLimbs.view(mc.player).cut) + " p(legR)="
+                        + ClientLimbs.regenProgress(mc.player, 2, 0f) + " p(legL)=" + ClientLimbs.regenProgress(mc.player, 3, 0f)
+                        + " health=" + mc.player.getHealth() + " food=" + mc.player.getFoodData().getFoodLevel());
+                shot(mc, "limb_regen_t" + kk);
+            });
         }
-        at(t + 80, () -> logLocal(mc, "limbs after regen downed=" + ClientLimbs.isDowned(mc.player) + " anyCut=" + ClientLimbs.anyCut(mc.player)
+        at(t + 50, () -> logLocal(mc, "limbs after regen downed=" + ClientLimbs.isDowned(mc.player) + " anyCut=" + ClientLimbs.anyCut(mc.player)
                 + " height=" + mc.player.getBbHeight()));
-        t += 85;
+        // the health: no attack for 3 s -> back at 2 % a second (logged over 4 s)
+        for (int k : new int[]{52, 72, 92, 112, 132}) {
+            final int kk = k;
+            at(t + k, () -> logLocal(mc, "health regen t" + kk + " health=" + mc.player.getHealth() + "/" + mc.player.getMaxHealth()));
+        }
+        at(t + 134, () -> {
+            shot(mc, "health_bar");
+            serverRun(mc, srv -> dev.bgblades.config.CombatConfig.get().limbRegenDelayTicks = 300);
+        });
+        t += 140;
         at(t - 3, () -> {
             camReset(mc);
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);

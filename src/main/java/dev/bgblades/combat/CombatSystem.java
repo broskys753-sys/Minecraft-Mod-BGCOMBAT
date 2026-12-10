@@ -163,9 +163,14 @@ public final class CombatSystem {
     // ================================================================== rules
 
     public static boolean canUseCombat(Player player, CombatState s) {
+        return canUseCombat(player, s, true);
+    }
+
+    /** armsNeeded false: everything but the arms (the impale rush can be run with no arms left). */
+    public static boolean canUseCombat(Player player, CombatState s, boolean armsNeeded) {
         if (!s.combatMode || !player.isAlive() || player.isSpectator() || player.isSleeping()) return false;
         if (CombatHooks.isEpicFightBattleMode(player)) return false;
-        if (LimbSystem.cannotFight(player)) return false; // down, regenerating, or no arms left
+        if (armsNeeded ? LimbSystem.cannotFight(player) : LimbSystem.isDowned(player)) return false; // down, or no arms left
         if (ImpaleSystem.isBusy(player)) return false;      // in the middle of the impale
         if (TendrilSystem.isBusy(player)) return false;     // or of the tendrils
         if (RushSystem.isBusy(player)) return false;        // or of the impale rush
@@ -473,6 +478,18 @@ public final class CombatSystem {
         var anim = dev.bgblades.animation.BGAnimations.get(reaction);
         if (patch != null && anim != null && patch.getArmature() instanceof HumanoidArmature) {
             patch.playAnimationSynchronized(anim, 0.0F);
+        }
+    }
+
+    /**
+     * An ability's reaction on whoever it hits: on mobs through Epic Fight (as {@link #playReaction}), on players
+     * through our own animations, on every client (the player hit included).
+     */
+    public static void playAbilityReaction(LivingEntity target, CombatAction reaction) {
+        if (target instanceof Player) {
+            if (reaction != null) NetworkManager.sendAction(target, reaction, -1);
+        } else {
+            playReaction(target, reaction);
         }
     }
 

@@ -70,9 +70,9 @@ public final class LimbLayer extends PatchedLayer {
 
     private static void draw(Armature a, OpenMatrix4f[] poses, LivingEntity e, ClientLimbs.View v, PoseStack.Pose ps,
                              MultiBufferSource buffer, int light, float partial) {
-        float p = ClientLimbs.regenProgress(e, partial);
         double rightSign = rightSign(a);
         for (int limb = 0; limb < 4; limb++) {
+            float p = ClientLimbs.regenProgress(e, limb, partial);
             boolean arm = limb < 2;
             double side = ((limb % 2 == 0) ? 1 : -1) * rightSign;
             String up = arm ? (side > 0 ? "Arm_R" : "Arm_L") : (side > 0 ? "Thigh_R" : "Thigh_L");

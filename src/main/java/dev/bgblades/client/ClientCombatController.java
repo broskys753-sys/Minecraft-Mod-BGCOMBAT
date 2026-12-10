@@ -133,14 +133,8 @@ public final class ClientCombatController {
                 NetworkManager.sendToServer(new NetworkManager.SelectCharacterMsg(ClientCharacters.of(player).next().ordinal()));
             }
         }
-        while (KeybindManager.REGEN.consumeClick()) {
-            if (inGui || !ClientLimbs.anyCut(player) || ClientLimbs.isRegenerating(player)) continue;
-            if (combatModeEnabled) {
-                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.bgblades.regen_transformed"), true);
-            } else {
-                NetworkManager.sendToServer(new NetworkManager.RegenMsg(seq));
-            }
-        }
+        // (no regeneration key any more: cut limbs grow back by themselves 15 s after they were lost)
+        while (KeybindManager.REGEN.consumeClick()) { }
 
         boolean wasActive = active;
         active = combatModeEnabled && player.isAlive() && !player.isSpectator()
@@ -181,11 +175,16 @@ public final class ClientCombatController {
 
         if (!active) {
             sendBlock(false);
-            // drain our own keys so they do not fire later
+            // drain our own keys so they do not fire later - but with no arms left, the impale rush still runs
+            boolean armlessRush = combatModeEnabled && player.isAlive() && !player.isSpectator() && !ClientLimbs.isDowned(player)
+                    && !CombatHooks.isEpicFightBattleMode(player) && ClientLimbs.cannotFight(player)
+                    && (!cfg.requireEmptyHand || player.getMainHandItem().isEmpty()) && !ClientRush.isBusy(player);
             while (KeybindManager.DASH.consumeClick()) { }
             while (KeybindManager.ABILITY_1.consumeClick()) { }
             while (KeybindManager.ABILITY_2.consumeClick()) { }
-            while (KeybindManager.ABILITY_3.consumeClick()) { }
+            while (KeybindManager.ABILITY_3.consumeClick()) {
+                if (armlessRush && !inGui) tryRush(player);
+            }
             while (KeybindManager.ABILITY_4.consumeClick()) { }
             return;
         }

@@ -159,7 +159,7 @@ public final class ShadowSlashSystem {
                 if (c.ticks >= cfg.slashDashTicks + 2) {
                     c.phase = AFTER;
                     c.ticks = 0;
-                    NetworkManager.sendAction(a, CombatAction.SLASH_AFTER, -1);
+                    NetworkManager.sendAction(a, afterAction(a), -1);
                     NetworkManager.sendSlash(a, null, AFTER, cooldownLeft(a));
                 }
             }
@@ -202,13 +202,19 @@ public final class ShadowSlashSystem {
         if (t instanceof Mob mob) MobControl.hold(mob);
         t.invulnerableTime = 0;
         t.hurt(ModDamageTypes.punch(a), cfg.slashDamage);
-        if (t.isAlive()) CombatSystem.playReaction(t, CombatAction.SLASH_STUNNED);
+        if (t.isAlive()) CombatSystem.playAbilityReaction(t, CombatAction.SLASH_STUNNED);
         NetworkManager.sendSlash(a, t, CUT, cooldownLeft(a));
 
         c.phase = AFTER;
         c.ticks = 0;
-        NetworkManager.sendAction(a, CombatAction.SLASH_AFTER, -1);
+        NetworkManager.sendAction(a, afterAction(a), -1);
         NetworkManager.sendSlash(a, null, AFTER, cooldownLeft(a));
+    }
+
+    /** The arm stretched out after the cut: the right one, or the left if the right is gone. */
+    private static CombatAction afterAction(LivingEntity a) {
+        return !LimbSystem.limbIntact(a, LimbSystem.ARM_R) && LimbSystem.limbIntact(a, LimbSystem.ARM_L)
+                ? CombatAction.SLASH_AFTER_L : CombatAction.SLASH_AFTER;
     }
 
     /** slashDashBehind blocks behind t along d - or nearer, if a wall is there. */

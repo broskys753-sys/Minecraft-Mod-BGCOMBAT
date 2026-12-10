@@ -116,6 +116,8 @@ public enum CombatAction {
      *  cut stunned on its feet (loop). */
     SLASH_READY("slash_ready"),
     SLASH_AFTER("slash_after"),
+    /** The same with the left arm (the right one is gone). */
+    SLASH_AFTER_L("slash_after_l"),
     SLASH_STUNNED("slash_stunned"),
     // ---------------------------------------------------------------- Malakor (two poison kama)
     /** The kama pulled off the back (0.9 s), spun while the poison covers them (1.5 s), into the hunched stance. */

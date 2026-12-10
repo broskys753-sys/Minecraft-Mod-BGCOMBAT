@@ -4,8 +4,8 @@ slash_ready   : loop, while the key is held: low, ready to cut - the right blade
                 left hip, the left hand forward, the weight on the front foot
 slash_after   : 34 ticks, appeared 5 blocks behind the one cut, his back to it: the right arm stretched out level to
                 the right side, held (t3-22), then back to the stance
-slash_stunned : loop (the one cut): stunned on its feet - bent over its middle, an arm across it, swaying, the knees
-                giving and catching
+slash_stunned : 40 ticks (the one cut; as long as the stun): stunned on its feet - bent over its middle, an arm
+                across it, swaying, the knees giving and catching; it straightens at the end
 """
 from author import Pose, J, Clip
 from anims_bl import STANCE, BODY, ARMS, at, SLASH_DELAYS, s
@@ -51,8 +51,21 @@ def _dazed(k):
 
 def slash_stunned():
     keys = [(0.0, _dazed(0), None), (s(6), _dazed(1), None), (s(12), _dazed(0), None), (s(18), _dazed(-1), None),
-            (s(24), _dazed(0), None)]
-    return Clip("slash_stunned", s(24), keys, loop=True, delays=SOFT_DELAYS)
+            (s(24), _dazed(0), None), (s(30), _dazed(0.7), None), (s(34), _dazed(0.2), None), (s(40), STANCE_PLAIN(), "slow")]
+    return Clip("slash_stunned", s(40), keys, delays=SOFT_DELAYS)
 
 
-SHADOW = [slash_ready, slash_after, slash_stunned]
+def STANCE_PLAIN():
+    """Standing again, arms down (a plain body: no blade stance)."""
+    return Pose(Root=J(pitch=0), Torso=J(pitch=0), Chest=J(pitch=0), Head=J(pitch=0),
+                Arm_R=J(pitch=4, yaw=4, roll=-4), Hand_R=J(flex=8), Arm_L=J(pitch=4, yaw=-4, roll=4), Hand_L=J(flex=8),
+                Thigh_R=J(pitch=0), Leg_R=J(flex=0), Thigh_L=J(pitch=0), Leg_L=J(flex=0))
+
+
+def slash_after_l():
+    """slash_after mirrored: the left arm out level to the left (the right arm is gone)."""
+    c = slash_after()
+    return Clip("slash_after_l", c.length, [(t, p.mirrored(), e) for t, p, e in c.keys], delays=c.delays)
+
+
+SHADOW = [slash_ready, slash_after, slash_after_l, slash_stunned]

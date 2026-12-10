@@ -52,13 +52,13 @@ public final class LimbFx {
     }
 
     /** Every tick of a regeneration: wet fibres and blood while the muscle grows, then steam off the new limb. */
-    public static void regenTick(ClientLevel level, LivingEntity e, ClientLimbs.View v, float p, int t) {
+    public static void regenTick(ClientLevel level, LivingEntity e, int limb, byte regrow, float p, int t) {
         RandomSource r = level.random;
-        for (int limb = 0; limb < 4; limb++) {
-            if (v.regrow[limb] == LimbSystem.INTACT) continue;
-            Vec3 a = ClientLimbs.stumpWorld(e, limb, v.regrow[limb]);
+        if (p < 0f || regrow == LimbSystem.INTACT) return;
+        {
+            Vec3 a = ClientLimbs.stumpWorld(e, limb, regrow);
             Vec3 b = limb < 2 ? ClientFxJoints.joint(e, limb == LimbSystem.ARM_R ? "Tool_R" : "Tool_L") : e.position();
-            if (a == null || b == null) continue;
+            if (a == null || b == null) return;
             if (p < ClientLimbs.MUSCLE_END) {
                 float q = p / ClientLimbs.MUSCLE_END;
                 Vec3 tip = a.add(b.subtract(a).scale(q));

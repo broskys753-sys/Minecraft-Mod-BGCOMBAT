@@ -301,7 +301,9 @@ public final class BladeRenderer {
         if (w.lengthSqr() < 1e-6) return null;
         w = w.normalize();
         Vec3 n = a.cross(w).normalize();
-        return new Vec3[]{base, a, w, n};
+        // turned a quarter round to the right about its own axis: its edges up and down, a fin out of the forehead
+        // (seen from behind: what was its right side now points down)
+        return new Vec3[]{base, a, n.scale(-1), w};
     }
 
     private static void quad(VertexConsumer vc, PoseStack.Pose ps, Vec3 p0, Vec3 p1, Vec3 p2, Vec3 p3,

@@ -27,7 +27,7 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         CombatHooks.clientMovementLock = e -> (e == Minecraft.getInstance().player
-                && ClientCombatController.INSTANCE.isMovementLocked()) || ClientLimbs.isDowned(e) || ClientLimbs.isRegenerating(e)
+                && ClientCombatController.INSTANCE.isMovementLocked()) || ClientLimbs.isDowned(e)
                 || ClientImpale.isBusy(e) || ClientImpale.isHeld(e) || ClientTendrils.isBusy(e) || ClientTendrils.isHeld(e)
                 || ClientRush.isHeld(e) || ClientRush.isLocked(e) || ClientCounter.isHeld(e) || ClientCounter.isBusy(e) || ClientSlash.isStill(e);
         ClientLimbs.init();
@@ -41,7 +41,6 @@ public final class ClientSetup {
     public static void onKeys(RegisterKeyMappingsEvent event) {
         event.register(KeybindManager.DASH);
         event.register(KeybindManager.BLOCK);
-        event.register(KeybindManager.REGEN);
         event.register(KeybindManager.ABILITY_1);
         event.register(KeybindManager.ABILITY_2);
         event.register(KeybindManager.CHARACTER);

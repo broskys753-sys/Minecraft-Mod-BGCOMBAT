@@ -280,6 +280,17 @@ public final class CombatConfig {
     public float slashDamage = 8.0f;
     public int slashAfterTicks = 30;
 
+    /**
+     * PvP health: hunger off (hungerDisabled), our regeneration: after healthRegenDelayTicks without being attacked
+     * or hurt, healthRegenPercent of the maximum health a second. Cut limbs grow back by themselves
+     * limbRegenDelayTicks after they were lost (regenTicks to grow), transformed or not.
+     */
+    public boolean hungerDisabled = true;
+    public boolean healthRegenEnabled = true;
+    public int healthRegenDelayTicks = 60;
+    public double healthRegenPercent = 2.0;
+    public int limbRegenDelayTicks = 300;
+
     // ------------------------------------------------------------------ Malakor (poison kama)
     /** The transformation: 0.9 s pulling the kama off the back + 1.5 s spinning them while the poison runs over. */
     public int mkTransformTicks = 48;

@@ -89,7 +89,8 @@ public final class RushSystem {
     public static void request(ServerPlayer player, int seq) {
         CombatState s = CombatStates.get(player);
         CombatConfig cfg = CombatConfig.get();
-        if (!s.combatMode || !CombatSystem.canUseCombat(player, s) || ACTIVE.containsKey(player)
+        // the one ability left with no arms: the arms are not needed for it
+        if (!s.combatMode || !CombatSystem.canUseCombat(player, s, false) || ACTIVE.containsKey(player)
                 || cooldownLeft(player) > 0 || !(s.is(CombatStateType.IDLE) || s.is(CombatStateType.ENDLAG))) {
             NetworkManager.sendReject(player, seq);
             s.selfDirty = true;
@@ -114,7 +115,7 @@ public final class RushSystem {
         c.ticks++;
         LivingEntity a = c.attacker;
         CombatState as = CombatStates.get(a);
-        if (!a.isAlive() || as.type().isIncapacitated() || LimbSystem.cannotFight(a)) {
+        if (!a.isAlive() || as.type().isIncapacitated() || LimbSystem.isDowned(a)) {
             finish(c);
             return;
         }
@@ -203,7 +204,7 @@ public final class RushSystem {
         // the client's blade met it a few ticks ago: the server's view of the run lags, so a little further is let in
         CombatConfig cfg = CombatConfig.get();
         if (t.distanceTo(player) > cfg.rushReach + 1.5 + cfg.rushSpeed * 10) return;
-        if (CombatStates.get(t).is(CombatStateType.BLOCKING) && BlockSystem.isInFront(t, player.position())) return;
+        // no guard stops it (the rush cannot be blocked)
         catchIt(c, t);
     }
 
@@ -215,7 +216,8 @@ public final class RushSystem {
         // would the whole rush (the catch, the hurts on the blade still to come, the throw) kill it? then the final
         // (it stays on the blade for the rest of the run and the shake up to the throw, hurt every rushHoldEvery ticks)
         int hurtsLeft = (Math.max(0, cfg.rushRunTicks - c.ticks) + cfg.rushThrowTick) / Math.max(1, cfg.rushHoldEvery);
-        c.lethal = cfg.rushFinalEnabled && t.getHealth() <= cfg.rushCatchDamage + cfg.rushHoldDamage * hurtsLeft + cfg.rushThrowDamage;
+        // (the final needs both arms: one blade drawn in, the other cuts)
+        c.lethal = cfg.rushFinalEnabled && LimbSystem.pairIntact(a, LimbSystem.ARM_R) && t.getHealth() <= cfg.rushCatchDamage + cfg.rushHoldDamage * hurtsLeft + cfg.rushThrowDamage;
         t.invulnerableTime = 0;
         hurt(c, t, cfg.rushCatchDamage);
         if (!t.isAlive()) {
