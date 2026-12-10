@@ -234,10 +234,10 @@ public final class ClientForest {
             Vec3 foot = ground(level, g.centre.add(out.scale(d)));
             if (Math.abs(foot.y - g.centre.y) > 3) continue;
             // leaning out from him a little, some more
-            double tilt = Math.toRadians(10 + r.nextDouble() * 30);
+            double tilt = Math.toRadians(6 + r.nextDouble() * 22);
             Vec3 axis = out.scale(Math.sin(tilt)).add(0, Math.cos(tilt), 0).add(BladeFx.sphere(r, 0.12)).normalize();
             Vec3 across = new Vec3(-out.z, 0, out.x).add(BladeFx.sphere(r, 0.4));
-            float size = (float) (0.6 + r.nextDouble() * 0.9);
+            float size = (float) (1.1 + r.nextDouble() * 1.0);
             long born = g.spreadAt + Math.round(d / cfg.forestRadius * cfg.forestSpreadTicks);
             g.spikes.add(new Spike(foot.subtract(axis.scale(0.15 * size)), axis, across, size, born));
         }
@@ -273,7 +273,6 @@ public final class ClientForest {
                 level.addParticle(INK, p.x, p.y, p.z, rnd.nextGaussian() * 0.05, 0.05, rnd.nextGaussian() * 0.05);
             }
             Vec3 tip = s.foot.add(s.axis.scale(len));
-            if (rnd.nextInt(3) == 0) BladeFx.add(level, ModParticles.BLADE_FLASH.get(), tip, Vec3.ZERO);
             BlockParticleOption dirt = new BlockParticleOption(ParticleTypes.BLOCK, under(level, s.foot.add(s.axis.scale(0.2))));
             for (int i = 0; i < 4; i++)
                 level.addParticle(dirt, s.foot.x, s.foot.y + 0.2, s.foot.z, rnd.nextGaussian() * 0.1, 0.2, rnd.nextGaussian() * 0.1);
