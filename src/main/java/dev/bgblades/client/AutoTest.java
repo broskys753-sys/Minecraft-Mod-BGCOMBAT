@@ -616,9 +616,9 @@ public final class AutoTest {
             serverRun(mc, srv -> dev.bgblades.combat.ForestSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
             ClientForest.resetCooldown();
         });
-        at(t + 10, () -> camFollow(mc, new Vec3(1.5, 7.5, -8.5)));
+        at(t + 10, () -> camFollow(mc, new Vec3(2.5, 4.0, -4.5)));
         at(t + 16, () -> KeyMapping.click(KeybindManager.ABILITY_4.getKey()));
-        for (int k : new int[]{4, 8, 10, 12, 14, 18, 24, 34, 46, 54, 57, 59, 61, 64, 68, 76, 90}) {
+        for (int k : new int[]{4, 8, 10, 12, 14, 18, 24, 34, 90}) {
             final int kk = k;
             at(t + 16 + k, () -> {
                 logLocal(mc, "forest t" + kk + " busy=" + ClientForest.isBusy(mc.player) + " spikes=" + ClientForest.spikeCount()
@@ -634,6 +634,12 @@ public final class AutoTest {
                 });
                 shot(mc, "forest_t" + kk);
             });
+        }
+        // the weak one in front, close, from the side: run through, held, torn in two by the rip
+        at(t + 16 + 36, () -> camAt(mc, arena.add(-3.5, 1.2, 4.5), arena.add(0.5, 1.2, 6)));
+        for (int k : new int[]{40, 50, 56, 58, 60, 63, 67, 72}) {
+            final int kk = k;
+            at(t + 16 + k, () -> shot(mc, "forest_close_t" + kk));
         }
         at(t + 16 + 100, () -> {
             camReset(mc);

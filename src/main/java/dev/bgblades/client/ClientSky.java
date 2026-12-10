@@ -57,6 +57,9 @@ public final class ClientSky {
         int phase = SkySystem.KICK;
         int targetId = -1;
         long since;
+        /** Where it was kicked up from, and when: its rise as the server runs it (the drawn body lags behind). */
+        Vec3 launchFrom;
+        long launchAt = -1;
     }
 
     private static final Map<Integer, State> STATES = new HashMap<>();
@@ -136,6 +139,10 @@ public final class ClientSky {
         switch (m.phase()) {
             case SkySystem.KICK -> sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.8f, 0.7f);
             case SkySystem.LAUNCH -> {
+                if (target != null) {
+                    s.launchFrom = target.position();
+                    s.launchAt = ticks;
+                }
                 if (target instanceof LivingEntity t) {
                     // the kick lands: a dark burst at the foot, a ring of wind, the crack of it
                     Vec3 hit = t.position().add(0, t.getBbHeight() * 0.35, 0);
@@ -274,8 +281,14 @@ public final class ClientSky {
         switch (s.phase) {
             case SkySystem.LEAP -> {
                 if (te == null) return;
-                // at the body, stopping at the blade's length from it
-                Vec3 target = te.position().add(0, te.getBbHeight() * 0.5, 0);
+                // at the body - where the server has it on its way up, not where it is drawn (lagging below) -
+                // stopping at the blade's length from it
+                Vec3 at = te.position();
+                if (s.launchFrom != null && s.launchAt >= 0) {
+                    float k = Mth.clamp((ticks - s.launchAt + 1) / (float) cfg.skyLaunchTicks, 0f, 1f);
+                    at = s.launchFrom.add(0, cfg.skyBlocksUp * (1f - (1f - k) * (1f - k)), 0);
+                }
+                Vec3 target = at.add(0, te.getBbHeight() * 0.5, 0);
                 Vec3 me = p.position().add(0, p.getBbHeight() * 0.5, 0);
                 Vec3 to = target.subtract(me);
                 double d = to.length();
