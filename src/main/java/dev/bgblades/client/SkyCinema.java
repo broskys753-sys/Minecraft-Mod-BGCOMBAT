@@ -78,6 +78,12 @@ public final class SkyCinema {
     static void tick(Minecraft mc) {
         ticks++;
         if (cam == null) return;
+        // the film keeps the camera (whatever took it away meanwhile)
+        if (mc.getCameraEntity() != cam && mc.player != null) {
+            Entity now = mc.getCameraEntity();
+            if (now != null && now != prev) prev = now;
+            mc.setCameraEntity(cam);
+        }
         if (mc.level == null || mc.player == null || ticks - start > 20L * 6
                 || (impactAt >= 0 && ticks - impactAt > 16) || (releaseAt >= 0 && impactAt < 0 && ticks - releaseAt > 40)) stop(mc);
     }

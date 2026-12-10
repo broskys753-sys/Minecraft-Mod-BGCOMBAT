@@ -534,7 +534,7 @@ public final class AutoTest {
         at(t + 10, () -> camFollow(mc, new Vec3(9.0, -1.5, 2.5)));
         at(t + 16, () -> KeyMapping.click(KeybindManager.ABILITY_2.getKey()));
         // the film takes the camera from the charge on (the hud on: its black bars and flash)
-        at(t + 16 + 87, () -> {
+        at(t + 16 + 74, () -> {
             camReset(mc);
             mc.options.hideGui = false;
         });
