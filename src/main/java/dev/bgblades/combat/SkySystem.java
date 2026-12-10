@@ -304,7 +304,7 @@ public final class SkySystem {
     }
 
     private static boolean isTaken(LivingEntity e) {
-        return HELD.containsKey(e) || ImpaleSystem.isHeld(e) || TendrilSystem.isHeld(e) || RushSystem.isHeld(e) || CounterSystem.isHeld(e);
+        return HELD.containsKey(e) || ImpaleSystem.isHeld(e) || TendrilSystem.isHeld(e) || RushSystem.isHeld(e) || CounterSystem.isHeld(e) || ShadowSlashSystem.isHeld(e);
     }
 
     /** He reached it: run through on the right blade (if the leap fell short, he is set there). */

@@ -281,6 +281,9 @@ public final class CombatConfig {
     public int slashStunTicks = 40;
     public float slashDamage = 8.0f;
     public int slashAfterTicks = 30;
+    /** The final (the cut would kill): the film for slashFinalCutTick ticks, then the body falls in two. */
+    public boolean slashFinal = true;
+    public int slashFinalCutTick = 62;
 
     /**
      * PvP health: hunger off (hungerDisabled), our regeneration: after healthRegenDelayTicks without being attacked

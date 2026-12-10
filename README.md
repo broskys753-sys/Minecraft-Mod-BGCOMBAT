@@ -62,6 +62,15 @@ sul suo corpo resta il segno del taglio, con sangue e un lampo. Se lo scatto non
 ricompare dove finisce. Durante lo scatto non può essere colpito. Ricarica 8 s. Config: `slashDashSpeed`,
 `slashDashTicks`, `slashDashBehind`, `slashDamage`, `slashStunTicks`, `slashCooldownTicks`.
 
+**Final:** se il taglio ucciderebbe il bersaglio (ha meno vita del danno della mossa) e il personaggio ha entrambe
+le braccia, parte una cinematica per chi ha usato la mossa (e per il bersaglio, se è un giocatore). Dopo che il
+personaggio lo ha attraversato, la visuale passa di profilo e inquadra solo il bersaglio: lo sfondo diventa rosso e
+il bersaglio una figura nera. Una linea bianca di taglio, a pennellata, arriva da sinistra al rallentatore; per un
+istante il rallentatore si ferma e il taglio lo trapassa a piena velocità, con un lampo e un sussulto; poi torna il
+rallentatore e il bersaglio si separa a metà all'altezza della vita: la metà superiore scivola via lungo il taglio,
+mentre gocce nere restano sospese nell'aria. Un lampo bianco riporta al gioco, dove il corpo cade in due metà.
+Durante la cinematica il bersaglio resta fermo. Config: `slashFinal`, `slashFinalCutTick`.
+
 ## Abilità 2 — Infilzata nel cielo (X)
 
 Il personaggio si abbassa, si torce e tira un calcio verso l'alto, a gamba tesa. Il primo corpo davanti a lui

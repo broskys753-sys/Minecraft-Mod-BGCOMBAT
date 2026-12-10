@@ -49,6 +49,8 @@ public final class ClientSlash {
     }
 
     private static final Map<Integer, State> STATES = new HashMap<>();
+    /** Bodies waiting for the final's split (they stand still), and when they started to. */
+    private static final Map<Integer, Long> DOOMED = new HashMap<>();
     private static final DustParticleOptions INK = new DustParticleOptions(new Vector3f(0.02f, 0.02f, 0.025f), 1.8f);
     private static long ticks;
     private static long readyAt;
@@ -70,6 +72,11 @@ public final class ClientSlash {
     public static boolean isHidden(Entity e) {
         State s = e == null ? null : STATES.get(e.getId());
         return s != null && s.phase == ShadowSlashSystem.DASH;
+    }
+
+    /** Cut, waiting for the final's split: it does not move. */
+    public static boolean isDoomed(Entity e) {
+        return e != null && DOOMED.containsKey(e.getId());
     }
 
     public static int phaseOf(Entity e) {
@@ -113,6 +120,10 @@ public final class ClientSlash {
             STATES.remove(m.ownerId());
             return;
         }
+        if (m.phase() == ShadowSlashSystem.SPLIT) {
+            if (target instanceof LivingEntity t) split(mc, level, owner, t);
+            return;
+        }
         if (!(owner instanceof LivingEntity a)) return;
         State s = STATES.computeIfAbsent(m.ownerId(), k -> new State());
         RandomSource rnd = level.random;
@@ -141,6 +152,13 @@ public final class ClientSlash {
             case ShadowSlashSystem.CUT -> {
                 if (target instanceof LivingEntity t) cutFx(mc, level, a, t, s);
             }
+            case ShadowSlashSystem.FINAL -> {
+                // it would die of the cut: the film, for him (and for it, if it is the player here)
+                if (target != null) {
+                    DOOMED.put(target.getId(), ticks);
+                    if (a == mc.player || target == mc.player) SlashCinema.begin(mc, target);
+                }
+            }
             case ShadowSlashSystem.AFTER -> {
                 // back out of the shadow: black motes fall off him
                 Vec3 p = a.position().add(0, a.getBbHeight() * 0.5, 0);
@@ -154,6 +172,29 @@ public final class ClientSlash {
             }
             default -> { }
         }
+    }
+
+    /** The final's end: the body falls in two at the waist, the top half thrown on the way the cut went. */
+    private static void split(Minecraft mc, ClientLevel level, Entity owner, LivingEntity t) {
+        DOOMED.remove(t.getId());
+        State s = owner == null ? null : STATES.get(owner.getId());
+        Vec3 d = s != null && s.dir.lengthSqr() > 1e-4 ? s.dir : owner != null ? facing(owner.getYRot()) : Vec3.ZERO;
+        dev.bgblades.client.fx.TornHalves.spawn(level, t, d.scale(0.9), d.scale(-0.25));
+        ClientImpale.markTorn(t.getId());
+        Vec3 waist = t.position().add(0, t.getBbHeight() * 0.45, 0);
+        Vec3 side = new Vec3(-d.z, 0, d.x);
+        BladeFx.spray(level, waist, new Vec3(0, 1, 0), 30, 0.5);
+        BladeFx.spray(level, waist, d.add(0, 0.4, 0).normalize(), 16, 0.4);
+        BladeFx.spray(level, waist, side.add(0, 0.3, 0).normalize(), 8, 0.3);
+        BladeFx.spray(level, waist, side.scale(-1).add(0, 0.3, 0).normalize(), 8, 0.3);
+        RandomSource rnd = level.random;
+        for (int i = 0; i < 10; i++)
+            BladeFx.add(level, ModParticles.BLOOD_MIST.get(), waist.add(BladeFx.sphere(rnd, 0.35)), BladeFx.sphere(rnd, 0.04).add(0, 0.02, 0));
+        dev.bgblades.client.fx.BloodStains.pool(level, t.position().add(0, 0.05, 0), 1.8);
+        sound(level, waist, SoundEvents.SLIME_SQUISH, 1.2f, 0.5f);
+        sound(level, waist, SoundEvents.PLAYER_ATTACK_CRIT, 1.0f, 0.5f);
+        EffectsManager.shake(waist, 0.6f, 6);
+        if (t == mc.player) BloodScreen.splash(1.0f);
     }
 
     /** Cut in passing: a slash across its body, blood out of it, a white flash, the ring of the air he split. */
@@ -190,6 +231,8 @@ public final class ClientSlash {
             return;
         }
         ticks++;
+        SlashCinema.tick(mc);
+        DOOMED.values().removeIf(at -> ticks - at > 20L * 6);
         CombatConfig cfg = CombatConfig.get();
         Iterator<Map.Entry<Integer, State>> it = STATES.entrySet().iterator();
         while (it.hasNext()) {
@@ -292,5 +335,7 @@ public final class ClientSlash {
 
     public static void clear() {
         STATES.clear();
+        DOOMED.clear();
+        SlashCinema.clear();
     }
 }

@@ -32,6 +32,11 @@ import java.util.WeakHashMap;
 public final class ShadowSlashSystem {
     /** Phases sent to the clients. */
     public static final int AIM = 0, DASH = 1, CUT = 2, AFTER = 3, END = 4;
+    /**
+     * The final (the cut would kill, both arms whole): it stands cut but alive while the one who cut it (and it, if a
+     * player) watches the film of it (FINAL), then it falls in two at the waist (SPLIT, slashFinalCutTick later).
+     */
+    public static final int FINAL = 5, SPLIT = 6;
 
     private static final class Slash {
         final LivingEntity owner;
@@ -41,6 +46,9 @@ public final class ShadowSlashSystem {
         boolean releaseEarly;
         /** The way the dash goes (flat), fixed when the key is let go. */
         Vec3 dir = Vec3.ZERO;
+        /** The final: the body waiting to fall in two, and where it stands. */
+        LivingEntity target;
+        Vec3 spot;
 
         Slash(LivingEntity owner) {
             this.owner = owner;
@@ -49,6 +57,13 @@ public final class ShadowSlashSystem {
 
     private static final Map<LivingEntity, Slash> ACTIVE = new WeakHashMap<>();
     private static final Map<LivingEntity, Long> READY_AT = new WeakHashMap<>();
+    /** Bodies waiting for the final's split: kept where they stand. */
+    private static final Map<LivingEntity, Slash> DOOMED = new WeakHashMap<>();
+
+    /** Waiting for the final's split: nothing moves it. */
+    public static boolean isHeld(LivingEntity e) {
+        return DOOMED.containsKey(e);
+    }
 
     private ShadowSlashSystem() {}
 
@@ -129,7 +144,7 @@ public final class ShadowSlashSystem {
         LivingEntity t = player.level().getEntity(targetId) instanceof LivingEntity le ? le : null;
         if (t == null || t == player || !t.isAlive() || t.isRemoved() || t.isSpectator() || !t.isAttackable()
                 || (t instanceof Player p && p.isCreative()) || ImpaleSystem.isHeld(t) || TendrilSystem.isHeld(t)
-                || RushSystem.isHeld(t) || CounterSystem.isHeld(t) || SkySystem.isHeld(t)) return;
+                || RushSystem.isHeld(t) || CounterSystem.isHeld(t) || SkySystem.isHeld(t) || isHeld(t)) return;
         CombatConfig cfg = CombatConfig.get();
         // the server's view of the dash lags the client's: a few ticks of it let in
         if (t.distanceTo(player) > cfg.slashReach + 1.5 + cfg.slashDashSpeed * 6) return;
@@ -163,6 +178,7 @@ public final class ShadowSlashSystem {
                     NetworkManager.sendSlash(a, null, AFTER, cooldownLeft(a));
                 }
             }
+            case FINAL -> tickFinal(c, cfg);
             case AFTER -> {
                 if (c.ticks >= cfg.slashAfterTicks) finish(c);
             }
@@ -194,12 +210,27 @@ public final class ShadowSlashSystem {
             t.setYHeadRot(back);
             t.setYBodyRot(back);
         }
+        // the final: it would die of this cut and he has both arms - the film first, then it falls in two
+        boolean lethal = cfg.slashFinal && LimbSystem.pairIntact(a, LimbSystem.ARM_R)
+                && t.getHealth() + t.getAbsorptionAmount() <= cfg.slashDamage;
         CombatState ts = CombatStates.get(t);
-        ts.setType(CombatStateType.HITSTUN, cfg.slashStunTicks);
+        ts.setType(CombatStateType.HITSTUN, lethal ? cfg.slashFinalCutTick + 20 : cfg.slashStunTicks);
         ts.blockHeld = false;
         ts.attack = null;
         ts.selfDirty = true;
         if (t instanceof Mob mob) MobControl.hold(mob);
+        if (lethal) {
+            CombatSystem.playAbilityReaction(t, CombatAction.SLASH_STUNNED);
+            NetworkManager.sendSlash(a, t, CUT, cooldownLeft(a));
+            c.phase = FINAL;
+            c.ticks = 0;
+            c.target = t;
+            c.spot = t.position();
+            DOOMED.put(t, c);
+            NetworkManager.sendAction(a, afterAction(a), -1);
+            NetworkManager.sendSlash(a, t, FINAL, cooldownLeft(a));
+            return;
+        }
         t.invulnerableTime = 0;
         t.hurt(ModDamageTypes.punch(a), cfg.slashDamage);
         if (t.isAlive()) CombatSystem.playAbilityReaction(t, CombatAction.SLASH_STUNNED);
@@ -209,6 +240,33 @@ public final class ShadowSlashSystem {
         c.ticks = 0;
         NetworkManager.sendAction(a, afterAction(a), -1);
         NetworkManager.sendSlash(a, null, AFTER, cooldownLeft(a));
+    }
+
+    /** The final: it stands cut where it was until slashFinalCutTick, then falls in two at the waist and dies. */
+    private static void tickFinal(Slash c, CombatConfig cfg) {
+        LivingEntity a = c.owner, t = c.target;
+        if (t == null || !t.isAlive() || t.isRemoved()) {
+            if (t != null) DOOMED.remove(t);
+            c.phase = AFTER;
+            c.ticks = 0;
+            return;
+        }
+        t.setDeltaMovement(Vec3.ZERO);
+        if (t instanceof Mob mob) MobControl.hold(mob);
+        if (c.spot != null && t.position().distanceToSqr(c.spot) > 0.04) {
+            if (t instanceof ServerPlayer tp) tp.connection.teleport(c.spot.x, c.spot.y, c.spot.z, tp.getYRot(), tp.getXRot());
+            else t.moveTo(c.spot.x, c.spot.y, c.spot.z, t.getYRot(), t.getXRot());
+        }
+        if (c.ticks < cfg.slashFinalCutTick) return;
+        // in two
+        NetworkManager.sendSlash(a, t, SPLIT, cooldownLeft(a));
+        DOOMED.remove(t);
+        t.invulnerableTime = 0;
+        CombatStates.get(t).invulnerableUntil = 0;
+        t.hurt(ModDamageTypes.punch(a), Math.max(cfg.slashDamage, t.getHealth() + t.getAbsorptionAmount() + 1000f));
+        if (t.isAlive()) t.kill();
+        c.phase = AFTER;
+        c.ticks = Math.max(0, cfg.slashAfterTicks - 14);
     }
 
     /** The arm stretched out after the cut: the right one, or the left if the right is gone. */
@@ -232,6 +290,7 @@ public final class ShadowSlashSystem {
 
     private static void finish(Slash c) {
         ACTIVE.remove(c.owner);
+        if (c.target != null) DOOMED.remove(c.target);
         NetworkManager.sendSlash(c.owner, null, END, cooldownLeft(c.owner));
     }
 }

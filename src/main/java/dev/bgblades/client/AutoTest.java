@@ -431,6 +431,44 @@ public final class AutoTest {
             mc.player.connection.sendCommand("gamemode creative");
         });
         t += 16 + 130;
+        // ability 1's final: a husk the cut would kill - the film (red ground, the body black in profile, the white cut
+        // coming slowly, through it at full speed, the body coming apart at the waist), then in two in the world
+        at(t, () -> {
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            mc.player.connection.sendCommand("kill @e[type=minecraft:item]");
+            mc.player.connection.sendCommand("clear @s");
+            mc.player.connection.sendCommand("effect clear @s");
+            mc.player.connection.sendCommand("gamemode survival");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", arena.x, arena.y, arena.z));
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
+                    + "Health:6f}", arena.x, arena.y, arena.z + 8));
+            serverRun(mc, srv -> dev.bgblades.combat.ShadowSlashSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
+            ClientSlash.resetCooldown();
+        });
+        at(t + 10, () -> {
+            camFollow(mc, new Vec3(5.5, 1.6, 2.0));
+            mc.options.hideGui = false;
+        });
+        at(t + 16, () -> {
+            KeyMapping.click(KeybindManager.ABILITY_1.getKey());
+            KeyMapping.set(KeybindManager.ABILITY_1.getKey(), true);
+        });
+        at(t + 16 + 20, () -> KeyMapping.set(KeybindManager.ABILITY_1.getKey(), false));
+        for (int k : new int[]{22, 24, 26, 34, 46, 56, 61, 62, 63, 64, 66, 70, 76, 84, 90, 96, 100, 104, 110, 120}) {
+            final int kk = k;
+            at(t + 16 + k, () -> {
+                logLocal(mc, "slashfinal t" + kk + " phase=" + ClientSlash.phaseOf(mc.player) + " " + SlashCinema.debug());
+                logHusk(mc, "slashfinal t" + kk);
+                shot(mc, "slashfinal_t" + kk);
+            });
+        }
+        at(t + 16 + 124, () -> {
+            mc.options.hideGui = true;
+            camReset(mc);
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            mc.player.connection.sendCommand("gamemode creative");
+        });
+        t += 16 + 128;
         // ability 2 - sky skewer: the rising kick sends a husk 10 blocks up (tumbling), the leap at it, run through on the
         // right blade and 5 more up, the whirl in the black storm, flung at the ground the way he looks: broken ground
         at(t, () -> {
