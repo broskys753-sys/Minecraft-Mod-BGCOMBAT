@@ -154,7 +154,7 @@ public final class SlashCinema {
 
         // the two halves: the top one slides off along the cut (to the right) and sinks a little
         float k = ease((age - APART) / (END - APART + 6f));
-        float dx = k * figH * 0.20f, dy = k * k * figH * 0.07f;
+        float dx = k * figH * 0.34f, dy = k * k * figH * 0.10f;
         if (t != null) {
             if (age < SLOW) {
                 drawBlack(g, mc, t, cx, feet, scale, partial, -1f, -1f, w, h);
@@ -221,10 +221,11 @@ public final class SlashCinema {
             float c = y + thick * 0.12f * noise(x, 7);
             float top = c - r * 0.5f, bot = c + r * 0.5f;
             if (i > 0) {
-                vc.vertex(m, px, pt, 400).color((col >> 16) & 255, (col >> 8) & 255, col & 255, (col >>> 24) & 255).endVertex();
-                vc.vertex(m, px, pb, 400).color((col >> 16) & 255, (col >> 8) & 255, col & 255, (col >>> 24) & 255).endVertex();
-                vc.vertex(m, x, bot, 400).color((col >> 16) & 255, (col >> 8) & 255, col & 255, (col >>> 24) & 255).endVertex();
+                // x is left of px: wound like the fills (left-top, left-bottom, right-bottom, right-top), or culled
                 vc.vertex(m, x, top, 400).color((col >> 16) & 255, (col >> 8) & 255, col & 255, (col >>> 24) & 255).endVertex();
+                vc.vertex(m, x, bot, 400).color((col >> 16) & 255, (col >> 8) & 255, col & 255, (col >>> 24) & 255).endVertex();
+                vc.vertex(m, px, pb, 400).color((col >> 16) & 255, (col >> 8) & 255, col & 255, (col >>> 24) & 255).endVertex();
+                vc.vertex(m, px, pt, 400).color((col >> 16) & 255, (col >> 8) & 255, col & 255, (col >>> 24) & 255).endVertex();
             }
             px = x;
             pt = top;
