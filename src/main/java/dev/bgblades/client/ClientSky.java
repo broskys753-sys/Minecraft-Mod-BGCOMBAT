@@ -1,0 +1,432 @@
+package dev.bgblades.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.bgblades.BGBlades;
+import dev.bgblades.client.fx.BladeFx;
+import dev.bgblades.client.fx.BloodScreen;
+import dev.bgblades.client.fx.EffectsManager;
+import dev.bgblades.client.fx.RushTrailFx;
+import dev.bgblades.combat.SkySystem;
+import dev.bgblades.config.CombatConfig;
+import dev.bgblades.network.NetworkManager;
+import dev.bgblades.registry.ModParticles;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+
+/**
+ * Ability 2 - sky skewer, on the client: the owner's own leap at the body and rise with it (driven here), the body
+ * drawn on his blade from his own positions - turned with the spin - and the effects: the kick's burst, the body's
+ * dark wake on the way up, the leap's trail, the blood of the skewering, the black storm of the spin (smoke
+ * crescents whirling round him the way he spins, black motes flung off them), the whoosh of the fling and the
+ * broken ground (Epic Fight's fracture), dust and a small shake where it hits.
+ */
+@Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
+public final class ClientSky {
+    private static final ResourceLocation SMOKE = new ResourceLocation(BGBlades.MOD_ID, "textures/entity/rush_trail.png");
+    private static final DustParticleOptions INK = new DustParticleOptions(new Vector3f(0.02f, 0.02f, 0.025f), 1.6f);
+    private static final DustParticleOptions INK_BIG = new DustParticleOptions(new Vector3f(0f, 0f, 0f), 2.6f);
+
+    private static final class State {
+        int phase = SkySystem.KICK;
+        int targetId = -1;
+        long since;
+    }
+
+    private static final Map<Integer, State> STATES = new HashMap<>();
+    private static long ticks;
+    private static long readyAt;
+    private static int cooldownTotal = 1;
+
+    private ClientSky() {}
+
+    public static boolean isBusy(Entity e) {
+        return e != null && STATES.containsKey(e.getId());
+    }
+
+    /** Kicked up, hanging, or on the blade: nothing moves it but the move. */
+    public static boolean isHeld(Entity e) {
+        if (e == null) return false;
+        for (State s : STATES.values())
+            if (s.targetId == e.getId() && s.phase >= SkySystem.LAUNCH && s.phase <= SkySystem.SPIN) return true;
+        return false;
+    }
+
+    public static int phaseOf(Entity e) {
+        State s = e == null ? null : STATES.get(e.getId());
+        return s == null ? -1 : s.phase;
+    }
+
+    public static void resetCooldown() {
+        readyAt = 0;
+    }
+
+    public static int cooldownLeft() {
+        return (int) Math.max(0, readyAt - ticks);
+    }
+
+    public static float cooldownFraction() {
+        return Mth.clamp(cooldownLeft() / (float) Math.max(1, cooldownTotal), 0f, 1f);
+    }
+
+    private static void sound(ClientLevel level, Vec3 at, SoundEvent s, float vol, float pitch) {
+        level.playLocalSound(at.x, at.y, at.z, s, SoundSource.PLAYERS, vol, pitch, false);
+    }
+
+    private static Vec3 facing(float yawDeg) {
+        float yaw = yawDeg * Mth.DEG_TO_RAD;
+        return new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
+    }
+
+    private static Vec3 chest(Entity t) {
+        return t.position().add(0, t.getBbHeight() * 0.6, 0);
+    }
+
+    // ================================================================== messages
+    public static void onMessage(NetworkManager.SkyMsg m) {
+        Minecraft mc = Minecraft.getInstance();
+        ClientLevel level = mc.level;
+        if (level == null) return;
+        Entity owner = level.getEntity(m.ownerId());
+        Entity target = m.targetId() >= 0 ? level.getEntity(m.targetId()) : null;
+        if (owner == mc.player) {
+            readyAt = ticks + m.cooldown();
+            if (m.phase() == SkySystem.KICK) cooldownTotal = Math.max(1, m.cooldown());
+        }
+        if (m.phase() == SkySystem.IMPACT) {
+            if (target instanceof LivingEntity t) impact(mc, level, t);
+            return;
+        }
+        if (m.phase() == SkySystem.END) {
+            STATES.remove(m.ownerId());
+            return;
+        }
+        if (!(owner instanceof LivingEntity a)) return;
+        State s = STATES.computeIfAbsent(m.ownerId(), k -> new State());
+        s.phase = m.phase();
+        s.since = ticks;
+        if (target != null) s.targetId = target.getId();
+        RandomSource rnd = level.random;
+        switch (m.phase()) {
+            case SkySystem.KICK -> sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.8f, 0.7f);
+            case SkySystem.LAUNCH -> {
+                if (target instanceof LivingEntity t) {
+                    // the kick lands: a dark burst at the foot, a ring of wind, the crack of it
+                    Vec3 hit = t.position().add(0, t.getBbHeight() * 0.35, 0);
+                    BladeFx.add(level, ModParticles.BLADE_FLASH.get(), hit, Vec3.ZERO);
+                    BladeFx.add(level, ModParticles.WIND_RING.get(), hit, new Vec3(0, 2.2, 0));
+                    for (int i = 0; i < 18; i++)
+                        level.addParticle(INK, hit.x + rnd.nextGaussian() * 0.3, hit.y + rnd.nextDouble() * 0.6, hit.z + rnd.nextGaussian() * 0.3,
+                                0, 0.15 + rnd.nextDouble() * 0.2, 0);
+                    for (int i = 0; i < 8; i++)
+                        BladeFx.add(level, ModParticles.DUST_PUFF.get(), t.position().add(BladeFx.sphere(rnd, 0.6)).add(0, 0.1, 0),
+                                BladeFx.sphere(rnd, 0.06).add(0, 0.03, 0));
+                    sound(level, hit, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.2f, 0.5f);
+                    sound(level, hit, SoundEvents.PLAYER_ATTACK_STRONG, 1.0f, 0.6f);
+                    EffectsManager.shake(hit, 0.5f, 5);
+                }
+            }
+            case SkySystem.LEAP -> {
+                Vec3 p = a.position();
+                BladeFx.add(level, ModParticles.WIND_RING.get(), p.add(0, 0.1, 0), new Vec3(0, 1.8, 0));
+                for (int i = 0; i < 8; i++)
+                    BladeFx.add(level, ModParticles.DUST_PUFF.get(), p.add(BladeFx.sphere(rnd, 0.5)).add(0, 0.1, 0),
+                            BladeFx.sphere(rnd, 0.05).add(0, 0.02, 0));
+                sound(level, p, SoundEvents.ENDER_DRAGON_FLAP, 0.8f, 1.6f);
+                sound(level, p, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 1.2f);
+            }
+            case SkySystem.SKEWER -> {
+                if (target instanceof LivingEntity t) {
+                    Vec3 c = chest(t);
+                    Vec3 f = facing(a.getYRot());
+                    BladeFx.add(level, ModParticles.BLADE_FLASH.get(), c, Vec3.ZERO);
+                    BladeFx.spray(level, c, f.add(0, 0.2, 0).normalize(), 24, 0.45);
+                    BladeFx.spray(level, c, f.scale(-1).add(0, 0.3, 0).normalize(), 8, 0.3);
+                    sound(level, c, SoundEvents.TRIDENT_HIT, 1.1f, 0.7f);
+                    sound(level, c, SoundEvents.SLIME_SQUISH, 1.0f, 0.6f);
+                    EffectsManager.shake(c, 0.6f, 6);
+                    if (t == mc.player) BloodScreen.splash(0.8f);
+                }
+            }
+            case SkySystem.SPIN -> {
+                sound(level, a.position(), SoundEvents.ELYTRA_FLYING, 0.8f, 1.6f);
+                sound(level, a.position(), SoundEvents.TRIDENT_RIPTIDE_3, 1.0f, 0.8f);
+            }
+            case SkySystem.THROW -> {
+                Vec3 p = a.position().add(0, a.getBbHeight() * 0.5, 0);
+                sound(level, p, SoundEvents.PLAYER_ATTACK_SWEEP, 1.2f, 0.5f);
+                sound(level, p, SoundEvents.TRIDENT_THROW, 1.0f, 0.6f);
+                BladeFx.add(level, ModParticles.WIND_RING.get(), p, facing(a.getYRot()).add(0, -1.5, 0).normalize().scale(2.0));
+            }
+            case SkySystem.LAND -> {
+                Vec3 p = a.position();
+                for (int i = 0; i < 8; i++)
+                    BladeFx.add(level, ModParticles.DUST_PUFF.get(), p.add(BladeFx.sphere(rnd, 0.6)).add(0, 0.1, 0),
+                            BladeFx.sphere(rnd, 0.05).add(0, 0.02, 0));
+                sound(level, p, SoundEvents.GENERIC_SMALL_FALL, 1.0f, 0.7f);
+            }
+            case SkySystem.MISS -> sound(level, a.position(), SoundEvents.PLAYER_ATTACK_NODAMAGE, 0.8f, 0.8f);
+            default -> { }
+        }
+    }
+
+    /** Where it hits the ground: the ground breaks (Epic Fight's fracture), dust, blood, a small shake of the view. */
+    private static void impact(Minecraft mc, ClientLevel level, LivingEntity t) {
+        RandomSource rnd = level.random;
+        Vec3 feet = t.position();
+        EffectsManager.groundFractureAt(level, feet, 3.2);
+        BladeFx.add(level, ModParticles.WIND_RING.get(), feet.add(0, 0.1, 0), new Vec3(0, 3.2, 0));
+        for (int i = 0; i < 20; i++)
+            BladeFx.add(level, ModParticles.DUST_PUFF.get(), feet.add(BladeFx.sphere(rnd, 1.2)).add(0, 0.15, 0),
+                    BladeFx.sphere(rnd, 0.08).add(0, 0.05, 0));
+        BladeFx.spray(level, chest(t), new Vec3(0, 1, 0), 18, 0.4);
+        dev.bgblades.client.fx.BloodStains.pool(level, feet.add(0, 0.05, 0), 1.6);
+        sound(level, feet, SoundEvents.GENERIC_EXPLODE, 0.7f, 1.3f);
+        sound(level, feet, SoundEvents.ANVIL_LAND, 0.6f, 0.6f);
+        sound(level, feet, SoundEvents.PLAYER_BIG_FALL, 1.2f, 0.6f);
+        // a small shake of the view, for whoever is near
+        EffectsManager.shake(feet, 0.55f, 7);
+        if (t == mc.player) BloodScreen.splash(0.6f);
+    }
+
+    // ================================================================== tick
+    public static void tick(Minecraft mc) {
+        ClientLevel level = mc.level;
+        if (level == null) {
+            clear();
+            return;
+        }
+        ticks++;
+        CombatConfig cfg = CombatConfig.get();
+        Iterator<Map.Entry<Integer, State>> it = STATES.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<Integer, State> en = it.next();
+            State s = en.getValue();
+            Entity ae = level.getEntity(en.getKey());
+            if (!(ae instanceof LivingEntity a) || ticks - s.since > 20L * 6) {
+                it.remove();
+                continue;
+            }
+            Entity te = s.targetId >= 0 ? level.getEntity(s.targetId) : null;
+            float age = ticks - s.since;
+            // on the way up: a dark wake behind the body
+            if (te != null && (s.phase == SkySystem.LAUNCH) && level.random.nextInt(2) == 0) {
+                Vec3 p = te.position().add(0, te.getBbHeight() * 0.5, 0);
+                level.addParticle(INK, p.x + level.random.nextGaussian() * 0.25, p.y - 0.4, p.z + level.random.nextGaussian() * 0.25, 0, -0.05, 0);
+            }
+            if (s.phase == SkySystem.LEAP || s.phase == SkySystem.SKEWER) RushTrailFx.push(a);
+            if (te instanceof LivingEntity t && (s.phase == SkySystem.SKEWER || s.phase == SkySystem.SPIN)) {
+                if (t != mc.player) place(a, t, s.phase == SkySystem.SPIN ? age : 0f, s.phase == SkySystem.SPIN ? age - 1f : 0f, cfg);
+                if ((int) age % 3 == 0) BladeFx.bleed(level, chest(t), 1);
+            }
+            if (s.phase == SkySystem.SPIN) stormMotes(level, a, age, cfg);
+            if (a == mc.player) local(mc.player, s, te, age, cfg);
+        }
+    }
+
+    private static void local(LocalPlayer p, State s, Entity te, float age, CombatConfig cfg) {
+        switch (s.phase) {
+            case SkySystem.LEAP -> {
+                if (te == null) return;
+                // at the body, stopping at the blade's length from it
+                Vec3 target = te.position().add(0, te.getBbHeight() * 0.5, 0);
+                Vec3 me = p.position().add(0, p.getBbHeight() * 0.5, 0);
+                Vec3 to = target.subtract(me);
+                double d = to.length();
+                Vec3 flat = new Vec3(to.x, 0, to.z);
+                if (flat.lengthSqr() > 1e-4) faceTowards(p, flat);
+                double go = Math.max(0, Math.min(cfg.skyLeapSpeed, d - cfg.skyHoldForward * 0.9));
+                Vec3 v = d > 1e-4 ? to.scale(go / d) : Vec3.ZERO;
+                p.setDeltaMovement(v);
+            }
+            case SkySystem.SKEWER -> {
+                // up with it, skyRiseBlocks over skyRiseTicks
+                double up = age < cfg.skyRiseTicks ? cfg.skyRiseBlocks / cfg.skyRiseTicks : 0;
+                p.setDeltaMovement(0, up, 0);
+            }
+            case SkySystem.HANG, SkySystem.SPIN -> p.setDeltaMovement(0, s.phase == SkySystem.SPIN ? 0 : Math.min(p.getDeltaMovement().y, 0), 0);
+            case SkySystem.KICK, SkySystem.LAUNCH, SkySystem.MISS, SkySystem.LAND -> {
+                Vec3 v = p.getDeltaMovement();
+                p.setDeltaMovement(0, Math.min(v.y, 0), 0);
+            }
+            default -> { }
+        }
+    }
+
+    private static void faceTowards(LocalPlayer p, Vec3 flat) {
+        float yaw = (float) (Mth.atan2(flat.z, flat.x) * Mth.RAD_TO_DEG) - 90f;
+        p.setYRot(yaw);
+        p.yRotO = yaw;
+        p.setYHeadRot(yaw);
+        p.yBodyRot = yaw;
+    }
+
+    /** On the blade, drawn from the owner's own positions and turned with the spin (no lag behind the blade). */
+    private static void place(LivingEntity a, LivingEntity t, float spinNow, float spinThen, CombatConfig cfg) {
+        Vec3 f = facing(a.getYRot()), fo = facing(a.yRotO);
+        Vec3 now = SkySystem.bladeSpot(a.position(), f, SkySystem.spinAngle(spinNow, cfg), cfg);
+        Vec3 then = SkySystem.bladeSpot(new Vec3(a.xo, a.yo, a.zo), fo, SkySystem.spinAngle(Math.max(0f, spinThen), cfg), cfg);
+        t.setPos(now.x, now.y, now.z);
+        t.xo = t.xOld = then.x;
+        t.yo = t.yOld = then.y;
+        t.zo = t.zOld = then.z;
+        t.setDeltaMovement(Vec3.ZERO);
+        float yaw = (float) (Mth.atan2(a.getZ() - now.z, a.getX() - now.x) * Mth.RAD_TO_DEG) - 90f;
+        float yawO = (float) (Mth.atan2(a.zo - then.z, a.xo - then.x) * Mth.RAD_TO_DEG) - 90f;
+        t.setYRot(yaw);
+        t.yRotO = yawO;
+        t.yBodyRot = yaw;
+        t.yBodyRotO = yawO;
+        t.yHeadRot = yaw;
+        t.yHeadRotO = yawO;
+    }
+
+    /** Black motes flung off the storm, the way it turns; some drift down. */
+    private static void stormMotes(ClientLevel level, LivingEntity a, float age, CombatConfig cfg) {
+        RandomSource r = level.random;
+        double turn = SkySystem.spinAngle(age, cfg);
+        for (int i = 0; i < 6; i++) {
+            double ang = turn + r.nextDouble() * Math.PI * 2;
+            double rad = 1.0 + r.nextDouble() * 1.8;
+            double y = a.getY() - 0.4 + r.nextDouble() * 2.6;
+            // the facing turned by ang (left, seen from above), and its tangent the way the spin goes
+            double cx = -Math.sin(-ang), cz = Math.cos(-ang);
+            Vec3 at = new Vec3(a.getX() + cx * rad, y, a.getZ() + cz * rad);
+            Vec3 tan = new Vec3(cz, 0, -cx).scale(0.35 + r.nextDouble() * 0.25);
+            level.addParticle(r.nextInt(3) == 0 ? INK_BIG : INK, at.x, at.y, at.z, tan.x, -0.01, tan.z);
+        }
+        if (r.nextInt(2) == 0)
+            level.addParticle(ParticleTypes.LARGE_SMOKE, a.getX() + r.nextGaussian() * 1.2, a.getY() + r.nextDouble() * 2, a.getZ() + r.nextGaussian() * 1.2, 0, 0.02, 0);
+    }
+
+    // ================================================================== the black storm
+    /**
+     * Round the spinning owner: crescents of black smoke whirling the way he spins, at several heights and widths,
+     * leaning in and out, faster near him; a ring of them low down like a skirt of wind. Drawn every frame from the
+     * spin's own angle, so it turns smoothly with him.
+     */
+    @SubscribeEvent
+    public static void onRender(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || STATES.isEmpty()) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        float partial = event.getPartialTick();
+        CombatConfig cfg = CombatConfig.get();
+        Vec3 cam = event.getCamera().getPosition();
+        PoseStack.Pose ps = event.getPoseStack().last();
+        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        RenderType type = RenderType.entityTranslucentEmissive(SMOKE);
+        VertexConsumer vc = null;
+        for (Map.Entry<Integer, State> en : STATES.entrySet()) {
+            State s = en.getValue();
+            if (s.phase != SkySystem.SPIN) continue;
+            Entity a = mc.level.getEntity(en.getKey());
+            if (a == null) continue;
+            if (vc == null) vc = buffers.getBuffer(type);
+            float age = ticks - s.since + partial;
+            float in = Mth.clamp(age / 5f, 0f, 1f), out = Mth.clamp((cfg.skySpinTicks + 2 - age) / 5f, 0f, 1f);
+            float alpha = Math.min(in, out);
+            Vec3 c = a.getPosition(partial).add(0, 0.8, 0);
+            double turn = SkySystem.spinAngle(age, cfg);
+            // {radius, height off the middle, arc span (rad), width, speed factor, lean}
+            double[][] arcs = {
+                    {1.0, 0.6, 2.6, 0.55, 1.00, 0.25}, {1.25, -0.1, 2.2, 0.7, 0.92, -0.15}, {1.6, 0.9, 1.9, 0.6, 0.80, 0.35},
+                    {1.9, 0.2, 2.4, 0.9, 0.70, -0.25}, {2.3, -0.6, 2.0, 0.7, 0.60, 0.15}, {2.6, 1.4, 1.6, 0.5, 0.55, -0.35},
+                    {1.4, -0.9, 3.4, 0.45, 0.85, 0.0}};
+            for (int i = 0; i < arcs.length; i++) {
+                double[] g = arcs[i];
+                double start = turn * g[4] + i * 2.1;
+                arc(vc, ps, cam, c, g[0], g[1], start, g[2], g[3], g[5], alpha * (i == 6 ? 0.6f : 0.8f), (float) (age * 0.06 + i * 0.37));
+                // its twin across the circle
+                arc(vc, ps, cam, c, g[0] * 0.92, g[1] + 0.15, start + Math.PI, g[2] * 0.8, g[3] * 0.8, -g[5], alpha * 0.6f, (float) (age * 0.05 + i));
+            }
+        }
+        if (vc != null) buffers.endBatch(type);
+    }
+
+    /** One crescent: a band round the centre from 'start' over 'span' radians, thinning to nothing at its ends. */
+    private static void arc(VertexConsumer vc, PoseStack.Pose ps, Vec3 cam, Vec3 c, double radius, double height, double start,
+                            double span, double width, double lean, float alpha, float uShift) {
+        Matrix4f m = ps.pose();
+        Matrix3f n = ps.normal();
+        int seg = 14;
+        Vec3 pa = null, pb = null;
+        float ua = 0, wa = 0;
+        for (int k = 0; k <= seg; k++) {
+            float t = k / (float) seg;
+            double ang = start - span * t; // the head of the crescent leads, the tail follows
+            double cx = -Math.sin(-ang), cz = Math.cos(-ang);
+            Vec3 dir = new Vec3(cx, 0, cz);
+            // thick at the head, thinning along the tail
+            float shape = (float) Math.sin(Math.PI * Math.pow(t, 0.7));
+            double w = width * shape;
+            Vec3 mid = c.add(dir.scale(radius)).add(0, height, 0);
+            // the band leans in (or out) a little, and spreads up and down
+            Vec3 across = new Vec3(0, 1, 0).add(dir.scale(lean)).normalize().scale(w * 0.5);
+            Vec3 a = mid.subtract(across), b = mid.add(across);
+            float u = uShift + t * 1.6f;
+            float al = alpha * shape;
+            if (pa != null) {
+                v(vc, m, n, pa.subtract(cam), ua, 1f, wa);
+                v(vc, m, n, pb.subtract(cam), ua, 0f, wa);
+                v(vc, m, n, b.subtract(cam), u, 0f, al);
+                v(vc, m, n, a.subtract(cam), u, 1f, al);
+                v(vc, m, n, a.subtract(cam), u, 1f, al);
+                v(vc, m, n, b.subtract(cam), u, 0f, al);
+                v(vc, m, n, pb.subtract(cam), ua, 0f, wa);
+                v(vc, m, n, pa.subtract(cam), ua, 1f, wa);
+            }
+            pa = a;
+            pb = b;
+            ua = u;
+            wa = al;
+        }
+    }
+
+    private static void v(VertexConsumer vc, Matrix4f m, Matrix3f n, Vec3 p, float u, float vv, float a) {
+        vc.vertex(m, (float) p.x, (float) p.y, (float) p.z).color(1f, 1f, 1f, Mth.clamp(a, 0f, 1f)).uv(u, vv)
+                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(0xF000F0).normal(n, 0f, 1f, 0f).endVertex();
+    }
+
+    /** The whole move: the owner's movement keys do nothing (the leap and the rise are driven). */
+    @SubscribeEvent
+    public static void onInput(net.minecraftforge.client.event.MovementInputUpdateEvent event) {
+        if (!isBusy(event.getEntity())) return;
+        net.minecraft.client.player.Input in = event.getInput();
+        in.forwardImpulse = 0;
+        in.leftImpulse = 0;
+        in.up = in.down = in.left = in.right = false;
+        in.jumping = false;
+        in.shiftKeyDown = false;
+    }
+
+    public static void clear() {
+        STATES.clear();
+    }
+}

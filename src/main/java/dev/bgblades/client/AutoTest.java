@@ -431,112 +431,47 @@ public final class AutoTest {
             mc.player.connection.sendCommand("gamemode creative");
         });
         t += 16 + 130;
-        // ability 2 - the tendrils: a husk 6 blocks away is pierced, pushed out to 10, swung over and slammed down
+        // ability 2 - sky skewer: the rising kick sends a husk 10 blocks up (tumbling), the leap at it, run through on the
+        // right blade and 5 more up, the whirl in the black storm, flung at the ground the way he looks: broken ground
         at(t, () -> {
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
-                    "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,Rotation:[180f,0f]}", arena.x, arena.y, arena.z + 6.0));
+                    "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
+                            + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:200f}", arena.x, arena.y, arena.z + 2.5));
             mc.player.connection.sendCommand("gamemode survival");
             mc.player.connection.sendCommand("clear @s");
+            mc.player.connection.sendCommand("effect clear @s");
             mc.player.connection.sendCommand("kill @e[type=minecraft:item]");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", arena.x, arena.y, arena.z));
-            mc.player.connection.sendCommand("effect give @s minecraft:resistance 60 4 true");
+            serverRun(mc, srv -> dev.bgblades.combat.SkySystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
+            ClientSky.resetCooldown();
         });
-        at(t + 12, () -> camAt(mc, arena.add(-21.0, 5.0, 0.5), arena.add(0, 3.5, 0.5)));
+        at(t + 10, () -> camFollow(mc, new Vec3(7.0, 3.0, 1.5)));
         at(t + 16, () -> {
-            logHusk(mc, "tendril press");
+            logHusk(mc, "sky press");
             KeyMapping.click(KeybindManager.ABILITY_2.getKey());
         });
-        for (int k : new int[]{4, 7, 9, 12, 16, 26, 30, 33, 36, 39, 42, 45, 50, 58, 70}) {
+        for (int k : new int[]{3, 6, 8, 11, 15, 20, 26, 31, 35, 39, 43, 48, 54, 60, 66, 72, 78, 84, 88, 92, 96, 100, 106, 114}) {
             final int kk = k;
             at(t + 16 + k, () -> {
-                logLocal(mc, "tendril t" + kk + " yaw=" + mc.player.getYRot() + " pitch=" + mc.player.getXRot() + " busy=" + ClientTendrils.isBusy(mc.player));
-                logHusk(mc, "tendril t" + kk);
-                shot(mc, "tendril_t" + kk);
+                logLocal(mc, "sky t" + kk + " phase=" + ClientSky.phaseOf(mc.player) + " busy=" + ClientSky.isBusy(mc.player)
+                        + " pos=" + mc.player.position() + " cd=" + ClientSky.cooldownLeft());
+                logHusk(mc, "sky t" + kk);
+                serverRun(mc, srv -> {
+                    var sp = srv.getPlayerList().getPlayers().get(0);
+                    for (var h : sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, sp.getBoundingBox().inflate(40)))
+                        BGBlades.LOGGER.info("[autotest] sky t{} server: player={} husk={} hp={} phase={}", kk, sp.position(), h.position(),
+                                h.getHealth(), dev.bgblades.combat.SkySystem.phaseOf(sp));
+                });
+                shot(mc, "sky_t" + kk);
             });
         }
-        // the filaments up close, from behind the player while it holds the husk
-        at(t + 16 + 18, () -> camAt(mc, arena.add(1.6, 2.6, -2.4), arena.add(0, 1.2, 4.0)));
-        at(t + 16 + 21, () -> shot(mc, "tendril_close"));
-        at(t + 16 + 22, () -> camAt(mc, arena.add(-3.5, 1.8, 7.5), arena.add(0, 1.2, 10.0)));
-        at(t + 16 + 24, () -> shot(mc, "tendril_tips"));
-        at(t + 16 + 25, () -> camAt(mc, arena.add(-21.0, 5.0, 0.5), arena.add(0, 3.5, 0.5)));
-        at(t + 16 + 44, () -> camAt(mc, arena.add(-5.0, 3.0, -6.0), arena.add(0, 0, -11.5)));
-        at(t + 16 + 47, () -> shot(mc, "tendril_ground"));
-        at(t + 16 + 49, () -> camAt(mc, arena.add(-21.0, 5.0, 0.5), arena.add(0, 3.5, 0.5)));
-        at(t + 16 + 74, () -> {
+        at(t + 16 + 130, () -> {
             camReset(mc);
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
             mc.player.connection.sendCommand("gamemode creative");
         });
-        t += 16 + 78;
-        // the tendrils again, a plank wall behind the player in the way of the swing: smashed through
-        at(t, () -> {
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
-                    "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,Rotation:[180f,0f]}", arena.x, arena.y, arena.z + 6.0));
-            mc.player.connection.sendCommand("gamemode survival");
-            mc.player.connection.sendCommand("clear @s");
-            mc.player.connection.sendCommand("kill @e[type=minecraft:item]");
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", arena.x, arena.y, arena.z));
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:oak_planks",
-                    (int) Math.floor(arena.x) - 3, (int) Math.floor(arena.y), (int) Math.floor(arena.z) - 8,
-                    (int) Math.floor(arena.x) + 3, (int) Math.floor(arena.y) + 9, (int) Math.floor(arena.z) - 8));
-            serverRun(mc, srv -> dev.bgblades.combat.TendrilSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
-            ClientTendrils.resetCooldown();
-        });
-        at(t + 12, () -> camAt(mc, arena.add(-21.0, 5.0, -1.0), arena.add(0, 3.5, -1.0)));
-        at(t + 16, () -> {
-            logLocal(mc, "wall press yaw=" + mc.player.getYRot() + " cd=" + ClientTendrils.cooldownLeft() + " busy=" + ClientTendrils.isBusy(mc.player));
-            KeyMapping.click(KeybindManager.ABILITY_2.getKey());
-        });
-        for (int k : new int[]{6, 12, 20, 30, 36, 39, 40, 41, 42, 43, 46, 52}) {
-            final int kk = k;
-            at(t + 16 + k, () -> {
-                logHusk(mc, "wall t" + kk);
-                shot(mc, "tendril_wall_t" + kk);
-            });
-        }
-        at(t + 16 + 60, () -> {
-            camReset(mc);
-            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air",
-                    (int) Math.floor(arena.x) - 3, (int) Math.floor(arena.y), (int) Math.floor(arena.z) - 8,
-                    (int) Math.floor(arena.x) + 3, (int) Math.floor(arena.y) + 9, (int) Math.floor(arena.z) - 8));
-            mc.player.connection.sendCommand("gamemode creative");
-        });
-        t += 16 + 64;
-        // the tendrils' final: a weak husk is pulled in, kicked in slow motion (camera on the right), arms ripped off
-        at(t, () -> {
-            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
-                    "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,Rotation:[180f,0f],Health:6f}", arena.x, arena.y, arena.z + 6.0));
-            mc.player.connection.sendCommand("gamemode survival");
-            mc.player.connection.sendCommand("clear @s");
-            mc.player.connection.sendCommand("kill @e[type=minecraft:item]");
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", arena.x, arena.y, arena.z));
-            serverRun(mc, srv -> dev.bgblades.combat.TendrilSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
-            ClientTendrils.resetCooldown();
-        });
-        at(t + 12, () -> camAt(mc, arena.add(-7.0, 2.5, 3.0), arena.add(0, 1.2, 3.0)));
-        at(t + 16, () -> {
-            logHusk(mc, "tfinal press");
-            KeyMapping.click(KeybindManager.ABILITY_2.getKey());
-        });
-        for (int k : new int[]{10, 14, 17, 22, 28, 33, 36, 40, 46, 52, 58, 62, 68, 80}) {
-            final int kk = k;
-            at(t + 16 + k, () -> {
-                logLocal(mc, "tfinal t" + kk + " cinema=" + ClientTendrils.inCinematic() + " gui=" + !mc.options.hideGui
-                        + " cam=" + mc.getCameraEntity().getClass().getSimpleName());
-                logHusk(mc, "tfinal t" + kk);
-                shot(mc, "tfinal_t" + kk);
-            });
-        }
-        at(t + 16 + 90, () -> {
-            camReset(mc);
-            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
-            mc.player.connection.sendCommand("gamemode creative");
-        });
-        t += 16 + 94;
+        t += 16 + 134;
         // ability 3 - the impale rush: the stance, the run along the look, the husk caught on the forehead blade,
         // the run on, the head whipped and the body thrown off
         at(t, () -> {

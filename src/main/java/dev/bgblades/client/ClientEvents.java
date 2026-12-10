@@ -33,6 +33,7 @@ public final class ClientEvents {
             ClientImpale.tick(mc);
             ClientTendrils.tick(mc);
             ClientRush.tick(mc);
+            ClientSky.tick(mc);
             ClientCounter.tick(mc);
             ClientSlash.tick(mc);
             dev.bgblades.client.fx.SeveredLimbs.tick(mc);

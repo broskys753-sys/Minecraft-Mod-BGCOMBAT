@@ -293,6 +293,39 @@ public final class CombatConfig {
     public double healthRegenPercent = 2.0;
     public int limbRegenDelayTicks = 300;
 
+    /**
+     * Ability 2 - sky skewer: cooldown; the kick (skyKickTicks, landing at skyKickHitTick on the nearest body within
+     * skyKickRange in front); up skyBlocksUp in skyLaunchTicks, hanging skyHangTicks; the leap (reach skyReach, at most
+     * skyLeapMaxTicks, at skyLeapSpeed blocks a tick); up skyRiseBlocks more in skyRiseTicks on the blade (skyHoldForward
+     * ahead, skyHoldRight to the right, skyHoldLift up of him); the spin (a turn every skySpinTurnTicks, for skySpinTicks,
+     * skySpinDamage every skySpinHurtEvery); flung skyThrowForward ahead and skyThrowDown down a tick; the slam.
+     */
+    public int skyCooldownTicks = 300;
+    public int skyKickTicks = 16;
+    public int skyKickHitTick = 7;
+    public double skyKickRange = 3.0;
+    public float skyKickDamage = 4.0f;
+    public double skyBlocksUp = 10.0;
+    public int skyLaunchTicks = 14;
+    public int skyHangTicks = 8;
+    public double skyReach = 2.4;
+    public int skyLeapMaxTicks = 14;
+    public double skyLeapSpeed = 1.5;
+    public float skySkewerDamage = 4.0f;
+    public double skyRiseBlocks = 5.0;
+    public int skyRiseTicks = 8;
+    public double skyHoldForward = 1.35;
+    public double skyHoldRight = 0.3;
+    public double skyHoldLift = 0.3;
+    public int skySpinTicks = 40;
+    public float skySpinTurnTicks = 4f;
+    public int skySpinHurtEvery = 10;
+    public float skySpinDamage = 1.0f;
+    public double skyThrowForward = 1.0;
+    public double skyThrowDown = 2.4;
+    public float skySlamDamage = 6.0f;
+    public int skyLandTicks = 10;
+
     // ------------------------------------------------------------------ Malakor (poison kama)
     /** The transformation: 0.9 s pulling the kama off the back + 1.5 s spinning them while the poison runs over. */
     public int mkTransformTicks = 48;

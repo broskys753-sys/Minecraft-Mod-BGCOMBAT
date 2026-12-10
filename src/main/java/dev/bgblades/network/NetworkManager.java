@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "11";
+    private static final String VERSION = "12";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGBlades.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -201,7 +201,8 @@ public final class NetworkManager {
             // ability 1 is the shadow slash now (the impale is kept but no key starts it); 10 = its key let go
             if (p != null && m.ability == 0) dev.bgblades.combat.ShadowSlashSystem.request(p, m.seq);
             if (p != null && m.ability == 10) dev.bgblades.combat.ShadowSlashSystem.release(p);
-            if (p != null && m.ability == 1) dev.bgblades.combat.TendrilSystem.request(p, m.seq);
+            // ability 2 is the sky skewer now (the tendrils are kept but no key starts them)
+            if (p != null && m.ability == 1) dev.bgblades.combat.SkySystem.request(p, m.seq);
             if (p != null && m.ability == 2) dev.bgblades.combat.RushSystem.request(p, m.seq);
             if (p != null && m.ability == 3) dev.bgblades.combat.CounterSystem.request(p, m.seq);
         }
@@ -261,6 +262,27 @@ public final class NetworkManager {
             ServerPlayer p = ctx.get().getSender();
             if (p != null) dev.bgblades.combat.RushSystem.hit(p, m.targetId);
         }
+    }
+
+    /** Ability 2 - sky skewer: phase (SkySystem.*), the one kicked up, the cooldown left. */
+    public record SkyMsg(int ownerId, int targetId, int phase, int cooldown) {
+        static void encode(SkyMsg m, FriendlyByteBuf b) {
+            b.writeVarInt(m.ownerId); b.writeVarInt(m.targetId + 1); b.writeByte(m.phase); b.writeVarInt(m.cooldown);
+        }
+        static SkyMsg decode(FriendlyByteBuf b) {
+            return new SkyMsg(b.readVarInt(), b.readVarInt() - 1, b.readByte(), b.readVarInt());
+        }
+        static void handle(SkyMsg m, Supplier<NetworkEvent.Context> ctx) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.ClientSky.onMessage(m));
+        }
+    }
+
+    public static void sendSky(LivingEntity owner, LivingEntity target, int phase, int cooldown) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> owner),
+                new SkyMsg(owner.getId(), target == null ? -1 : target.getId(), phase, cooldown));
+        // the one in the air sees its own part too even if it no longer tracks him
+        if (target instanceof ServerPlayer tp && tp != owner && !tp.hasDisconnected())
+            CHANNEL.send(PacketDistributor.PLAYER.with(() -> tp), new SkyMsg(owner.getId(), target.getId(), phase, cooldown));
     }
 
     /** Ability 1 - shadow slash: phase (ShadowSlashSystem.*), the one cut, the cooldown left. */
@@ -379,6 +401,7 @@ public final class NetworkManager {
         CHANNEL.messageBuilder(SelectCharacterMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(SelectCharacterMsg::encode).decoder(SelectCharacterMsg::decode).consumerMainThread(SelectCharacterMsg::handle).add();
         CHANNEL.messageBuilder(RushMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(RushMsg::encode).decoder(RushMsg::decode).consumerMainThread(RushMsg::handle).add();
         CHANNEL.messageBuilder(CounterMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(CounterMsg::encode).decoder(CounterMsg::decode).consumerMainThread(CounterMsg::handle).add();
+        CHANNEL.messageBuilder(SkyMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(SkyMsg::encode).decoder(SkyMsg::decode).consumerMainThread(SkyMsg::handle).add();
         CHANNEL.messageBuilder(SlashMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(SlashMsg::encode).decoder(SlashMsg::decode).consumerMainThread(SlashMsg::handle).add();
         CHANNEL.messageBuilder(SlashHitMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(SlashHitMsg::encode).decoder(SlashHitMsg::decode).consumerMainThread(SlashHitMsg::handle).add();
         CHANNEL.messageBuilder(RushHitMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(RushHitMsg::encode).decoder(RushHitMsg::decode).consumerMainThread(RushHitMsg::handle).add();

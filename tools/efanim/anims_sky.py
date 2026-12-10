@@ -1,0 +1,114 @@
+"""Ability 2 - sky skewer (key X, the blade demon). Replaces the tendrils.
+
+sky_kick    : 16 ticks: sunk low and wound round (t3-5), then the right leg driven straight up in a rising kick, the
+              body up on the other leg (the foot at the top at t7, the hit), held a moment, down to the stance
+sky_leap    : 12 ticks: thrown up through the air at it - the body long and diagonal, the right arm and its blade
+              driven ahead, the left arm back, the legs trailing
+sky_skewer  : loop: up in the air with it on the right blade - the right arm out level ahead, the blade through the
+              body, the left arm back, the knees drawn up
+sky_spin    : loop, 4 ticks a turn: the same, the whole body spinning round its upright axis (to the left, seen from
+              above), very fast
+sky_throw   : 14 ticks: the arm swung down and forward, flinging the body off the blade at the ground; then falling
+sky_land    : 10 ticks: down on the ground in a crouch, up to the stance
+sky_tumble  : loop, 8 ticks a turn (the one kicked up): tumbling head over heels, the limbs flung out
+"""
+from author import Pose, J, Clip
+from anims_bl import STANCE, BODY, ARMS, at, SLASH_DELAYS, s
+from anims_m1 import SOFT_DELAYS
+
+
+def _legs(rt, rf, lt, lf, rroll=-4, lroll=4):
+    return Pose(Thigh_R=J(pitch=rt, roll=rroll), Leg_R=J(flex=rf), Thigh_L=J(pitch=lt, roll=lroll), Leg_L=J(flex=lf))
+
+
+def _crouch(turn):
+    p = at(BODY(turn=turn, lean=18, crouch=0.36, step=0.3),
+           ARMS(Shoulder_R=J(pitch=4, yaw=-6), Arm_R=J(pitch=20, yaw=-30, roll=-30), Hand_R=J(flex=60),
+                Shoulder_L=J(pitch=4, yaw=6), Arm_L=J(pitch=40, yaw=20, roll=20), Hand_L=J(flex=70)))
+    return p.merged(Pose(Head=J(pitch=10, yaw=-turn * 0.5)))
+
+
+def _kick(up=145.0, lean=-24.0):
+    """Up on the left leg, the right leg straight up, the arms out for balance."""
+    p = at(BODY(turn=-6, lean=lean, crouch=0.04, step=0.0),
+           ARMS(Shoulder_R=J(pitch=-6, yaw=-10), Arm_R=J(pitch=40, yaw=-70, roll=-20), Hand_R=J(flex=20),
+                Shoulder_L=J(pitch=-6, yaw=10), Arm_L=J(pitch=50, yaw=60, roll=20), Hand_L=J(flex=24)))
+    return p.merged(_legs(up, 0, -10, 6)).merged(Pose(Head=J(pitch=24, yaw=0)))
+
+
+def sky_kick():
+    keys = [(0.0, STANCE(), None), (s(3), _crouch(30), "slow"), (s(5), _crouch(40).merged(_legs(30, 70, 10, 50)), None),
+            (s(7), _kick(), "snap"), (s(10), _kick(140, -20), None), (s(16), STANCE(), "slow")]
+    return Clip("sky_kick", s(16), keys, delays=SLASH_DELAYS)
+
+
+def _thrust(lean=30.0):
+    """The body long, the right arm and blade driven ahead, the left back, legs trailing."""
+    p = at(BODY(turn=-10, lean=lean, crouch=0.0, step=0.0),
+           ARMS(Shoulder_R=J(pitch=-10, yaw=-4), Arm_R=J(pitch=96, yaw=4, roll=-4), Hand_R=J(flex=0),
+                Shoulder_L=J(pitch=4, yaw=6), Arm_L=J(pitch=-40, yaw=20, roll=30), Hand_L=J(flex=30)))
+    return p.merged(_legs(-24, 40, 10, 20)).merged(Pose(Head=J(pitch=lean * 0.7, yaw=6)))
+
+
+def sky_leap():
+    keys = [(0.0, _crouch(10), None), (s(2), _thrust(34), "snap"), (s(12), _thrust(30), None)]
+    return Clip("sky_leap", s(12), keys, delays=SLASH_DELAYS, grounded=False)
+
+
+def _skewer(k=0.0, root_yaw=0.0):
+    """In the air, the body on the right blade out level ahead; the knees drawn up."""
+    p = at(BODY(turn=-4, lean=6, crouch=0.0, step=0.0),
+           ARMS(Shoulder_R=J(pitch=-8, yaw=-6), Arm_R=J(pitch=92 + k, yaw=2, roll=-4), Hand_R=J(flex=2),
+                Shoulder_L=J(pitch=2, yaw=6), Arm_L=J(pitch=-30, yaw=30, roll=40), Hand_L=J(flex=40)))
+    p = p.merged(_legs(48 + k * 2, 80, 30 - k, 70)).merged(Pose(Head=J(pitch=4, yaw=4)))
+    if root_yaw:
+        p = p.merged(Pose(Root=J(pitch=-3, yaw=root_yaw)))
+    return p
+
+
+def sky_skewer():
+    keys = [(0.0, _skewer(0), None), (s(5), _skewer(3), None), (s(10), _skewer(0), None)]
+    return Clip("sky_skewer", s(10), keys, loop=True, grounded=False, delays=SOFT_DELAYS)
+
+
+SPIN_TICKS = 4
+
+
+def sky_spin():
+    """One full turn every SPIN_TICKS, in quarter keys (each a short, straight step: a steady spin)."""
+    keys = [(s(i * SPIN_TICKS / 4), _skewer(0, root_yaw=90 * i), None) for i in range(5)]
+    return Clip("sky_spin", s(SPIN_TICKS), keys, loop=True, grounded=False)
+
+
+def sky_throw():
+    down = at(BODY(turn=6, lean=40, crouch=0.0, step=0.0),
+              ARMS(Shoulder_R=J(pitch=-4, yaw=-2), Arm_R=J(pitch=24, yaw=-6, roll=-10), Hand_R=J(flex=6),
+                   Shoulder_L=J(pitch=0, yaw=6), Arm_L=J(pitch=-20, yaw=30, roll=40), Hand_L=J(flex=40)))
+    fall = at(BODY(turn=0, lean=8, crouch=0.0, step=0.0),
+              ARMS(Shoulder_R=J(pitch=-10), Arm_R=J(pitch=60, yaw=-50, roll=-30), Hand_R=J(flex=20),
+                   Shoulder_L=J(pitch=-10), Arm_L=J(pitch=60, yaw=50, roll=30), Hand_L=J(flex=20)))
+    keys = [(0.0, _skewer(0, root_yaw=0.01), None), (s(2), _skewer(-30).merged(Pose(Root=J(pitch=-14))), "slow"),
+            (s(4), down.merged(_legs(-20, 30, 20, 40)), "snap"), (s(8), down.merged(_legs(10, 40, 30, 50)), None),
+            (s(14), fall.merged(_legs(30, 50, 20, 40)), "slow")]
+    return Clip("sky_throw", s(14), keys, delays=SLASH_DELAYS, grounded=False)
+
+
+def sky_land():
+    keys = [(0.0, _crouch(0).merged(_legs(60, 100, 40, 90)), None), (s(3), _crouch(0), None), (s(10), STANCE(), "slow")]
+    return Clip("sky_land", s(10), keys, delays=SOFT_DELAYS)
+
+
+def _tumble(k):
+    """Head over heels: the root pitched round by k quarter turns, the limbs flung out."""
+    return Pose(Root=J(pitch=-90 * k, pos=(0, 0.9, 0)), Torso=J(pitch=-10), Chest=J(pitch=-8), Head=J(pitch=-20),
+                Shoulder_R=J(pitch=-10), Arm_R=J(pitch=120, yaw=-50, roll=-40), Hand_R=J(flex=30),
+                Shoulder_L=J(pitch=-10), Arm_L=J(pitch=120, yaw=50, roll=40), Hand_L=J(flex=30),
+                Thigh_R=J(pitch=40, roll=-10), Leg_R=J(flex=60), Thigh_L=J(pitch=20, roll=10), Leg_L=J(flex=40))
+
+
+def sky_tumble():
+    keys = [(s(i * 2), _tumble(i), None) for i in range(5)]
+    return Clip("sky_tumble", s(8), keys, loop=True, grounded=False)
+
+
+SKY = [sky_kick, sky_leap, sky_skewer, sky_spin, sky_throw, sky_land, sky_tumble]

@@ -15,6 +15,7 @@ Requisiti: Minecraft 1.20.1, Forge 47.x, Epic Fight 20.14.x, GeckoLib 4.4.x.
 | Scatto (dash) | Q (+ W/A/S/D per la direzione) |
 | Parata | F |
 | Abilità 1 (fendente d'ombra, tieni premuto, solo lama) | Z |
+| Abilità 2 (infilzata nel cielo, solo lama) | X |
 | Abilità 3 (corsa impalante, solo lama) | C |
 | Abilità 4 (contrattacco, solo lama) | G |
 
@@ -35,10 +36,10 @@ Requisiti: Minecraft 1.20.1, Forge 47.x, Epic Fight 20.14.x, GeckoLib 4.4.x.
 - **PvP**: i giocatori subiscono le mosse esattamente come i mob: stesse animazioni (stordito, infilzato, tenuto per
   la gola o per la faccia, lanciato via in volo), stessi effetti, e finché sono storditi o tenuti non possono
   muoversi né saltare.
-- **Mosse non parabili**: i Tentacoli (abilità 2) e la Corsa impalante (abilità 3) non si possono parare.
+- **Mosse non parabili**: l'Infilzata nel cielo (abilità 2) e la Corsa impalante (abilità 3) non si possono parare.
 - **Blades senza arti**: con un braccio solo può fare il Fendente d'ombra (se manca il destro, alla fine stende il
-  braccio sinistro) e la Corsa impalante, ma senza la final della Corsa. Con una gamba in meno niente final dei
-  Tentacoli. Senza nessun braccio può fare solo la Corsa impalante, senza final. Il Contrattacco richiede il braccio
+  braccio sinistro) e la Corsa impalante, ma senza la final della Corsa. L'Infilzata nel cielo richiede tutte e due
+  le braccia. Senza nessun braccio può fare solo la Corsa impalante, senza final. Il Contrattacco richiede il braccio
   destro.
 
 ## Trasformazione (V)
@@ -60,6 +61,19 @@ Il bersaglio prende danno e resta stordito per 2 s: barcolla piegato in avanti, 
 sul suo corpo resta il segno del taglio, con sangue e un lampo. Se lo scatto non incontra nessuno, il personaggio
 ricompare dove finisce. Durante lo scatto non può essere colpito. Ricarica 8 s. Config: `slashDashSpeed`,
 `slashDashTicks`, `slashDashBehind`, `slashDamage`, `slashStunTicks`, `slashCooldownTicks`.
+
+## Abilità 2 — Infilzata nel cielo (X)
+
+Il personaggio si abbassa, si torce e tira un calcio verso l'alto, a gamba tesa. Il primo corpo davanti a lui
+(entro 3 blocchi) viene scaraventato **10 blocchi in alto**: sale stordito, roteando su se stesso, e resta sospeso
+un istante. Il personaggio allora si lancia verso di lui a mezz'aria e lo **infilza con la lama destra**, salendo
+con lui di **altri 5 blocchi**. Appena lo ha infilzato comincia a **ruotare velocissimo sull'asse verticale**
+(un giro ogni 0,2 s) con il corpo sulla lama, avvolto in una **tormenta nera**: falci di fumo nero e schegge scure
+che girano intorno a lui nello stesso verso. Dopo 2 secondi di rotazione **scaglia il bersaglio verso terra**,
+nella direzione in cui guarda, in modo violento e veloce: quando tocca terra il **terreno si spacca** (l'effetto
+di Epic Fight), con polvere, sangue e un **piccolo tremolio della telecamera**. Il personaggio ricade senza danni
+da caduta. Se il calcio non prende nessuno, la mossa finisce subito e la ricarica è un terzo. Non si può parare;
+serve stare a terra e avere tutte e due le braccia. Ricarica 15 s.
 
 ## Abilità 3 — Corsa impalante (C)
 

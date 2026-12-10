@@ -119,6 +119,15 @@ public enum CombatAction {
     /** The same with the left arm (the right one is gone). */
     SLASH_AFTER_L("slash_after_l"),
     SLASH_STUNNED("slash_stunned"),
+    /** Ability 2 - sky skewer: the rising kick, the leap, on the blade in the air (loop), the spin (loop), the fling at
+     *  the ground, the landing; the one kicked up tumbling (loop). */
+    SKY_KICK("sky_kick"),
+    SKY_LEAP("sky_leap"),
+    SKY_SKEWER("sky_skewer"),
+    SKY_SPIN("sky_spin"),
+    SKY_THROW("sky_throw"),
+    SKY_LAND("sky_land"),
+    SKY_TUMBLE("sky_tumble"),
     // ---------------------------------------------------------------- Malakor (two poison kama)
     /** The kama pulled off the back (0.9 s), spun while the poison covers them (1.5 s), into the hunched stance. */
     MK_TRANSFORM("mk_transform"),

@@ -194,7 +194,7 @@ public final class ClientCombatController {
 
         // in the middle of the impale: nothing else
         if (ClientImpale.isBusy(player) || ClientTendrils.isBusy(player) || ClientRush.isBusy(player) || ClientCounter.isBusy(player)
-                || ClientSlash.isBusy(player)) {
+                || ClientSlash.isBusy(player) || ClientSky.isBusy(player)) {
             while (KeybindManager.DASH.consumeClick()) { }
             while (KeybindManager.ABILITY_1.consumeClick()) { }
             while (KeybindManager.ABILITY_2.consumeClick()) { }
@@ -209,7 +209,7 @@ public final class ClientCombatController {
             if (!inGui) trySlash(player);
         }
         while (KeybindManager.ABILITY_2.consumeClick()) {
-            if (!inGui) tryTendrils(player);
+            if (!inGui) trySky(player);
         }
         while (KeybindManager.ABILITY_3.consumeClick()) {
             if (!inGui) tryRush(player);
@@ -438,13 +438,13 @@ public final class ClientCombatController {
         NetworkManager.sendToServer(new NetworkManager.AbilityMsg(3, seq));
     }
 
-    /** Ability 2 - tendrils: asked to the server (it shoots them and runs the whole thing). */
-    private void tryTendrils(LocalPlayer player) {
+    /** Ability 2 - sky skewer: asked to the server (it kicks, launches and runs the whole thing). Needs both arms, on the ground. */
+    private void trySky(LocalPlayer player) {
         if (ClientCharacters.of(player) != dev.bgblades.combat.CharacterType.BLADES) return;
         if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;
-        if (ClientTendrils.cooldownLeft() > 0) return;
+        if (ClientSky.cooldownLeft() > 0 || !player.onGround()) return;
         if (ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_R, 0f) != dev.bgblades.combat.LimbSystem.INTACT
-                && ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_L, 0f) != dev.bgblades.combat.LimbSystem.INTACT) return;
+                || ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_L, 0f) != dev.bgblades.combat.LimbSystem.INTACT) return;
         seq++;
         NetworkManager.sendToServer(new NetworkManager.AbilityMsg(1, seq));
     }

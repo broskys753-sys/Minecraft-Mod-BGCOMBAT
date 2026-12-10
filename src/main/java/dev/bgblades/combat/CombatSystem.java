@@ -120,7 +120,7 @@ public final class CombatSystem {
         CombatState s = CombatStates.getOrNull(player);
         if (s != null && (s.type().isIncapacitated() || canUseCombat(player, s) || ImpaleSystem.isBusy(player)
                 || TendrilSystem.isBusy(player) || RushSystem.isBusy(player) || CounterSystem.isBusy(player)
-                || ShadowSlashSystem.isBusy(player))) event.setCanceled(true);
+                || ShadowSlashSystem.isBusy(player) || SkySystem.isBusy(player))) event.setCanceled(true);
     }
 
     /** Vanilla damage: stunned mobs can't hit, dash invulnerability, frontal blocking of non-M1 damage. */
@@ -176,6 +176,7 @@ public final class CombatSystem {
         if (RushSystem.isBusy(player)) return false;        // or of the impale rush
         if (CounterSystem.isBusy(player)) return false;     // or of the counter
         if (ShadowSlashSystem.isBusy(player)) return false; // or of the shadow slash
+        if (SkySystem.isBusy(player)) return false;         // or of the sky skewer
         return !CombatConfig.get().requireEmptyHand || player.getMainHandItem().isEmpty();
     }
 

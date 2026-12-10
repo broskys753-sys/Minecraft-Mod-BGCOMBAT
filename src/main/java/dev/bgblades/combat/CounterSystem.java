@@ -108,7 +108,7 @@ public final class CounterSystem {
         CombatConfig cfg = CombatConfig.get();
         if (c.total > cfg.counterWindowTicks || !attacker.isAlive() || attacker.isRemoved()) return false;
         if (attacker.distanceToSqr(victim) > cfg.counterMaxRange * cfg.counterMaxRange) return false;
-        if (HELD.containsKey(attacker) || RushSystem.isHeld(attacker) || ImpaleSystem.isHeld(attacker) || TendrilSystem.isHeld(attacker)) return false;
+        if (HELD.containsKey(attacker) || RushSystem.isHeld(attacker) || ImpaleSystem.isHeld(attacker) || TendrilSystem.isHeld(attacker) || SkySystem.isHeld(attacker)) return false;
         grab(c, attacker, cfg);
         return true;
     }
