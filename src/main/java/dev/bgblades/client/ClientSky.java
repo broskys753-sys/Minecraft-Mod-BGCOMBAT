@@ -199,7 +199,9 @@ public final class ClientSky {
     /** Where it hits the ground: the ground breaks (Epic Fight's fracture), dust, blood, a small shake of the view. */
     private static void impact(Minecraft mc, ClientLevel level, LivingEntity t) {
         RandomSource rnd = level.random;
-        Vec3 feet = t.position();
+        // the body may still be drawn in the air here (interpolation): the ground right under it
+        Vec3 feet = ground(level, t.position());
+        t.setPos(t.getX(), feet.y, t.getZ());
         EffectsManager.groundFractureAt(level, feet, 3.2);
         BladeFx.add(level, ModParticles.WIND_RING.get(), feet.add(0, 0.1, 0), new Vec3(0, 3.2, 0));
         for (int i = 0; i < 20; i++)
@@ -213,6 +215,16 @@ public final class ClientSky {
         // a small shake of the view, for whoever is near
         EffectsManager.shake(feet, 0.55f, 7);
         if (t == mc.player) BloodScreen.splash(0.6f);
+    }
+
+    private static Vec3 ground(ClientLevel level, Vec3 p) {
+        net.minecraft.core.BlockPos.MutableBlockPos b = new net.minecraft.core.BlockPos.MutableBlockPos();
+        for (int dy = 1; dy >= -24; dy--) {
+            b.set(Mth.floor(p.x), Mth.floor(p.y) + dy, Mth.floor(p.z));
+            if (!level.getBlockState(b).getCollisionShape(level, b).isEmpty())
+                return new Vec3(p.x, b.getY() + level.getBlockState(b).getCollisionShape(level, b).max(net.minecraft.core.Direction.Axis.Y), p.z);
+        }
+        return p;
     }
 
     // ================================================================== tick
