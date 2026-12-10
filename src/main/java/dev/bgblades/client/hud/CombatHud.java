@@ -59,12 +59,12 @@ public final class CombatHud {
         boolean abilities = dev.bgblades.client.ClientCharacters.of(net.minecraft.client.Minecraft.getInstance().player)
                 == dev.bgblades.combat.CharacterType.BLADES;
         if (abilities) {
-        float acd = dev.bgblades.client.ClientImpale.cooldownFraction();
+        float acd = dev.bgblades.client.ClientSlash.cooldownFraction();
         g.fill(ax - 1, ay - 1, ax + asz + 1, ay + asz + 1, BACK);
         if (acd > 0f) {
             int fh = Math.round(asz * (1f - acd));
             if (fh > 0) g.fill(ax, ay + asz - fh, ax + asz, ay + asz, CHARGING);
-            String s = String.valueOf((dev.bgblades.client.ClientImpale.cooldownLeft() + 19) / 20);
+            String s = String.valueOf((dev.bgblades.client.ClientSlash.cooldownLeft() + 19) / 20);
             g.drawString(font, s, ax + asz / 2 - font.width(s) / 2, ay + 4, 0xFFFFFFFF, true);
         } else {
             g.fill(ax, ay, ax + asz, ay + asz, 0xFF8A0A12);

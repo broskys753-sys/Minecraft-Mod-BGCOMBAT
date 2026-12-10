@@ -14,7 +14,9 @@ Requisiti: Minecraft 1.20.1, Forge 47.x, Epic Fight 20.14.x, GeckoLib 4.4.x.
 | M1 (fendenti con le lame) | tasto attacco (sinistro) |
 | Scatto (dash) | Q (+ W/A/S/D per la direzione) |
 | Parata | F |
+| Abilità 1 (fendente d'ombra, tieni premuto, solo lama) | Z |
 | Abilità 3 (corsa impalante, solo lama) | C |
+| Abilità 4 (contrattacco, solo lama) | G |
 
 ## Trasformazione (V)
 
@@ -22,6 +24,18 @@ Premi V: il personaggio si piega in due, poi spalanca le braccia e **le lame esc
 (dal gomito fin quasi ai piedi, sporgono di due pixel sopra e sotto il braccio) con sangue e scintille;
 poi butta indietro la testa e **una spada esce dalla fronte**, uguale a quelle delle braccia, puntata in avanti e un po' in alto. Resta trasformato finché non
 premi di nuovo V (lame e spada della fronte rientrano). Il combattimento (M1, scatti, parata) è attivo solo da trasformato.
+
+## Abilità 1 — Fendente d'ombra (Z, tieni premuto)
+
+Finché tieni premuto Z il personaggio resta fermo in posizione, basso, con la lama destra caricata indietro lungo
+il fianco sinistro, pronto a scagliare il fendente. Quando lasci il tasto parte con uno scatto velocissimo (circa
+19 blocchi in 0,4 s) nella direzione in cui guarda, e diventa invisibile: si vede solo una scia di fumo nero.
+Il primo bersaglio che incontra viene tagliato al passaggio. Il personaggio ricompare 5 blocchi dietro di lui
+(più vicino se c'è un muro), dandogli le spalle, e stende il braccio destro in orizzontale di lato con la lama.
+Il bersaglio prende danno e resta stordito per 2 s: barcolla piegato in avanti, con le spalle al personaggio, e
+sul suo corpo resta il segno del taglio, con sangue e un lampo. Se lo scatto non incontra nessuno, il personaggio
+ricompare dove finisce. Durante lo scatto non può essere colpito. Ricarica 8 s. Config: `slashDashSpeed`,
+`slashDashTicks`, `slashDashBehind`, `slashDamage`, `slashStunTicks`, `slashCooldownTicks`.
 
 ## Abilità 3 — Corsa impalante (C)
 

@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "10";
+    private static final String VERSION = "11";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGBlades.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -197,7 +197,9 @@ public final class NetworkManager {
                 sendReject(p, m.seq);
                 return;
             }
-            if (p != null && m.ability == 0) dev.bgblades.combat.ImpaleSystem.request(p, m.seq);
+            // ability 1 is the shadow slash now (the impale is kept but no key starts it); 10 = its key let go
+            if (p != null && m.ability == 0) dev.bgblades.combat.ShadowSlashSystem.request(p, m.seq);
+            if (p != null && m.ability == 10) dev.bgblades.combat.ShadowSlashSystem.release(p);
             if (p != null && m.ability == 1) dev.bgblades.combat.TendrilSystem.request(p, m.seq);
             if (p != null && m.ability == 2) dev.bgblades.combat.RushSystem.request(p, m.seq);
             if (p != null && m.ability == 3) dev.bgblades.combat.CounterSystem.request(p, m.seq);
@@ -257,6 +259,38 @@ public final class NetworkManager {
         static void handle(RushHitMsg m, Supplier<NetworkEvent.Context> ctx) {
             ServerPlayer p = ctx.get().getSender();
             if (p != null) dev.bgblades.combat.RushSystem.hit(p, m.targetId);
+        }
+    }
+
+    /** Ability 1 - shadow slash: phase (ShadowSlashSystem.*), the one cut, the cooldown left. */
+    public record SlashMsg(int ownerId, int targetId, int phase, int cooldown) {
+        static void encode(SlashMsg m, FriendlyByteBuf b) {
+            b.writeVarInt(m.ownerId); b.writeVarInt(m.targetId + 1); b.writeByte(m.phase); b.writeVarInt(m.cooldown);
+        }
+        static SlashMsg decode(FriendlyByteBuf b) {
+            return new SlashMsg(b.readVarInt(), b.readVarInt() - 1, b.readByte(), b.readVarInt());
+        }
+        static void handle(SlashMsg m, Supplier<NetworkEvent.Context> ctx) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.ClientSlash.onMessage(m));
+        }
+    }
+
+    public static void sendSlash(LivingEntity owner, LivingEntity target, int phase, int cooldown) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> owner),
+                new SlashMsg(owner.getId(), target == null ? -1 : target.getId(), phase, cooldown));
+    }
+
+    /** Ability 1 - the dashing client has run into a body: the server checks it and cuts it. */
+    public record SlashHitMsg(int targetId) {
+        static void encode(SlashHitMsg m, FriendlyByteBuf b) {
+            b.writeVarInt(m.targetId + 1);
+        }
+        static SlashHitMsg decode(FriendlyByteBuf b) {
+            return new SlashHitMsg(b.readVarInt() - 1);
+        }
+        static void handle(SlashHitMsg m, Supplier<NetworkEvent.Context> ctx) {
+            ServerPlayer p = ctx.get().getSender();
+            if (p != null) dev.bgblades.combat.ShadowSlashSystem.hit(p, m.targetId);
         }
     }
 
@@ -342,6 +376,8 @@ public final class NetworkManager {
         CHANNEL.messageBuilder(SelectCharacterMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(SelectCharacterMsg::encode).decoder(SelectCharacterMsg::decode).consumerMainThread(SelectCharacterMsg::handle).add();
         CHANNEL.messageBuilder(RushMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(RushMsg::encode).decoder(RushMsg::decode).consumerMainThread(RushMsg::handle).add();
         CHANNEL.messageBuilder(CounterMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(CounterMsg::encode).decoder(CounterMsg::decode).consumerMainThread(CounterMsg::handle).add();
+        CHANNEL.messageBuilder(SlashMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(SlashMsg::encode).decoder(SlashMsg::decode).consumerMainThread(SlashMsg::handle).add();
+        CHANNEL.messageBuilder(SlashHitMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(SlashHitMsg::encode).decoder(SlashHitMsg::decode).consumerMainThread(SlashHitMsg::handle).add();
         CHANNEL.messageBuilder(RushHitMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(RushHitMsg::encode).decoder(RushHitMsg::decode).consumerMainThread(RushHitMsg::handle).add();
         CHANNEL.messageBuilder(TendrilMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(TendrilMsg::encode).decoder(TendrilMsg::decode).consumerMainThread(TendrilMsg::handle).add();
     }

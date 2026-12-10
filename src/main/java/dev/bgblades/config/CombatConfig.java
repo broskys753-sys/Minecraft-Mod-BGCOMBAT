@@ -263,6 +263,23 @@ public final class CombatConfig {
     public int counterFinalCutTick = 78;
     public int counterFinalEndTicks = 30;
 
+    /**
+     * Ability 1 - shadow slash: cooldown; the stance held at least slashMinAimTicks (at most slashMaxAimTicks, then
+     * it goes by itself); the dash at slashDashSpeed blocks a tick for slashDashTicks, cutting the first body within
+     * slashReach ahead; set down slashDashBehind blocks behind it; it is stunned slashStunTicks and hurt slashDamage;
+     * slashAfterTicks of the arm held out.
+     */
+    public int slashCooldownTicks = 160;
+    public int slashMinAimTicks = 6;
+    public int slashMaxAimTicks = 200;
+    public double slashDashSpeed = 2.4;
+    public int slashDashTicks = 8;
+    public double slashReach = 1.4;
+    public double slashDashBehind = 5.0;
+    public int slashStunTicks = 40;
+    public float slashDamage = 8.0f;
+    public int slashAfterTicks = 30;
+
     // ------------------------------------------------------------------ Malakor (poison kama)
     /** The transformation: 0.9 s pulling the kama off the back + 1.5 s spinning them while the poison runs over. */
     public int mkTransformTicks = 48;

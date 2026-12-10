@@ -29,6 +29,7 @@ public final class CombatHooks {
         if (dev.bgblades.combat.TendrilSystem.isBusy(entity) || dev.bgblades.combat.TendrilSystem.isHeld(entity)) return true;
         if (dev.bgblades.combat.RushSystem.isHeld(entity)) return true;
         if (dev.bgblades.combat.CounterSystem.isHeld(entity) || dev.bgblades.combat.CounterSystem.isBusy(entity)) return true;
+        if (dev.bgblades.combat.ShadowSlashSystem.isStill(entity)) return true;
         CombatState s = CombatStates.getOrNull(entity);
         return s != null && s.type().isIncapacitated();
     }

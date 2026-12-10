@@ -336,6 +336,7 @@ public final class EffectsManager {
         dev.bgblades.client.ClientRush.clear();
         RushTrailFx.clear();
         dev.bgblades.client.ClientCounter.clear();
+        dev.bgblades.client.ClientSlash.clear();
         DAZED.clear();
         TRAILS.clear();
         PENDING.clear();

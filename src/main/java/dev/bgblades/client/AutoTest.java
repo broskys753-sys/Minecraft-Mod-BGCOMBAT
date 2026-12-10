@@ -367,83 +367,70 @@ public final class AutoTest {
             });
         }
         t += 70;
-        // ability 1 - impale (Z) on the husk, seen from the side: run through, lifted, held, flung to the right
+        // ability 1 - shadow slash (Z held): the stance while it is held (1 s), let go -> the dash, unseen, only the
+        // black trail; the husk 8 blocks ahead is cut in passing: he is set down 5 blocks behind it, back to back,
+        // it stunned; then a dash that meets nobody
         at(t, () -> {
-            // survival: the husk really goes for the player (in creative it would not attack at all)
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
-                    "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,Rotation:[180f,0f],Attributes:[{Name:\"generic.max_health\",Base:200.0d}],Health:200f}",
-                    arena.x, arena.y, arena.z + 1.9));
-            mc.player.connection.sendCommand("gamemode survival");
-            mc.player.connection.sendCommand("clear @s");
             mc.player.connection.sendCommand("kill @e[type=minecraft:item]");
-            mc.player.connection.sendCommand("effect give @s minecraft:resistance 30 4 true");
+            mc.player.connection.sendCommand("clear @s");
+            mc.player.connection.sendCommand("gamemode survival");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", arena.x, arena.y, arena.z));
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
+                    + "Attributes:[{Name:\"generic.max_health\",Base:200.0d}],Health:200f}", arena.x, arena.y, arena.z + 8));
+            serverRun(mc, srv -> dev.bgblades.combat.ShadowSlashSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
+            ClientSlash.resetCooldown();
         });
-        at(t + 12, () -> camAt(mc, arena.add(-4.2, 0.2, 1.0), arena.add(0, 1.3, 1.0)));
+        at(t + 10, () -> camFollow(mc, new Vec3(5.5, 1.6, 2.0)));
         at(t + 16, () -> {
-            logHusk(mc, "impale press");
             KeyMapping.click(KeybindManager.ABILITY_1.getKey());
+            KeyMapping.set(KeybindManager.ABILITY_1.getKey(), true);
         });
-        // the mouse must not turn the view during the ability
         at(t + 16 + 20, () -> {
-            logLocal(mc, "impale mouse before yaw=" + mc.player.getYRot());
-            mc.player.turn(400.0, 0.0);
+            logLocal(mc, "slash release");
+            KeyMapping.set(KeybindManager.ABILITY_1.getKey(), false);
         });
-        at(t + 16 + 22, () -> logLocal(mc, "impale mouse after yaw=" + mc.player.getYRot()));
-        for (int k : new int[]{4, 7, 10, 14, 24, 36, 46, 49, 51, 54, 58, 66}) {
+        for (int k : new int[]{4, 12, 19, 21, 22, 23, 24, 25, 27, 30, 36, 44, 56}) {
             final int kk = k;
             at(t + 16 + k, () -> {
-                logLocal(mc, "impale t" + kk + " pitch=" + mc.player.getXRot() + " busy=" + ClientImpale.isBusy(mc.player));
-                logHusk(mc, "impale t" + kk);
-                shot(mc, "impale_t" + kk);
+                logLocal(mc, "slash t" + kk + " phase=" + ClientSlash.phaseOf(mc.player) + " hidden=" + ClientSlash.isHidden(mc.player)
+                        + " yaw=" + mc.player.getYRot());
+                logHusk(mc, "slash t" + kk);
+                serverRun(mc, srv -> {
+                    net.minecraft.server.level.ServerPlayer sp = srv.getPlayerList().getPlayers().get(0);
+                    for (net.minecraft.world.entity.Entity h : sp.serverLevel().getEntities(net.minecraft.world.entity.EntityType.HUSK, e -> true)) {
+                        net.minecraft.world.entity.LivingEntity le = (net.minecraft.world.entity.LivingEntity) h;
+                        BGBlades.LOGGER.info("[autotest] slash t{} server: player={} yaw={} husk={} yaw={} hp={} state={} dist={}", kk, sp.position(),
+                                sp.getYRot(), h.position(), h.getYRot(), le.getHealth(),
+                                dev.bgblades.combat.state.CombatStates.get(le).type(), String.format(java.util.Locale.ROOT, "%.2f", h.distanceTo(sp)));
+                    }
+                });
+                shot(mc, "slash_t" + kk);
             });
         }
-        at(t + 16 + 70, () -> {
-            camReset(mc);
-            mc.player.connection.sendCommand("gamemode creative");
-        });
-        t += 16 + 75;
-        // the lethal impale ("final"): a weak husk is run through by both blades and torn in two
-        at(t, () -> {
+        // a dash that meets nobody: out of the shadow where it ends
+        at(t + 16 + 62, () -> {
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
-                    "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,Rotation:[180f,0f],Health:6f}",
-                    arena.x, arena.y, arena.z + 1.9));
-            mc.player.connection.sendCommand("gamemode survival");
-            mc.player.connection.sendCommand("clear @s");
-            mc.player.connection.sendCommand("kill @e[type=minecraft:item]");
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", arena.x, arena.y, arena.z));
-            serverRun(mc, srv -> {
-                var sp = srv.getPlayerList().getPlayers().get(0);
-                dev.bgblades.combat.ImpaleSystem.resetCooldown(sp);
-            });
-            ClientImpale.resetCooldown();
+            serverRun(mc, srv -> dev.bgblades.combat.ShadowSlashSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
+            ClientSlash.resetCooldown();
         });
-        at(t + 12, () -> camAt(mc, arena.add(0.6, 2.4, -4.2), arena.add(0, 0.9, 1.8)));
-        at(t + 16, () -> {
-            logHusk(mc, "final press");
+        at(t + 16 + 66, () -> {
             KeyMapping.click(KeybindManager.ABILITY_1.getKey());
+            KeyMapping.set(KeybindManager.ABILITY_1.getKey(), true);
         });
-        for (int k : new int[]{8, 14, 17, 19, 21, 23, 25, 27, 29, 32, 36, 42, 52, 70, 100}) {
+        at(t + 16 + 76, () -> KeyMapping.set(KeybindManager.ABILITY_1.getKey(), false));
+        for (int k : new int[]{80, 84, 90, 104, 120}) {
             final int kk = k;
             at(t + 16 + k, () -> {
-                logLocal(mc, "final t" + kk + " busy=" + ClientImpale.isBusy(mc.player));
-                logHusk(mc, "final t" + kk);
-                shot(mc, "final_t" + kk);
+                logLocal(mc, "slash miss t" + kk + " phase=" + ClientSlash.phaseOf(mc.player) + " hidden=" + ClientSlash.isHidden(mc.player));
+                shot(mc, "slash_miss_t" + kk);
             });
         }
-        // the halves on the ground, seen from above
-        at(t + 16 + 104, () -> {
-            camAt(mc, arena.add(0.6, 6.0, -5.0), arena.add(0, 0, 2.0));
-            dev.bgblades.client.fx.TornHalves.log();
-        });
-        at(t + 16 + 108, () -> shot(mc, "final_ground"));
-        at(t + 16 + 112, () -> {
+        at(t + 16 + 126, () -> {
             camReset(mc);
             mc.player.connection.sendCommand("gamemode creative");
         });
-        t += 16 + 116;
+        t += 16 + 130;
         // ability 2 - the tendrils: a husk 6 blocks away is pierced, pushed out to 10, swung over and slammed down
         at(t, () -> {
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");

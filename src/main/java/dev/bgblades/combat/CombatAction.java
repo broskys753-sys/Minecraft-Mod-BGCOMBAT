@@ -112,6 +112,11 @@ public enum CombatAction {
     COUNTER_GRABBED("counter_grabbed"),
     /** The counter's final: the blade out through the skull, the arm flicked, back to the stance. */
     COUNTER_FEND("counter_fend"),
+    /** Ability 1 - shadow slash: the stance while the key is held (loop), the arm out level after the cut, the one
+     *  cut stunned on its feet (loop). */
+    SLASH_READY("slash_ready"),
+    SLASH_AFTER("slash_after"),
+    SLASH_STUNNED("slash_stunned"),
     // ---------------------------------------------------------------- Malakor (two poison kama)
     /** The kama pulled off the back (0.9 s), spun while the poison covers them (1.5 s), into the hunched stance. */
     MK_TRANSFORM("mk_transform"),
