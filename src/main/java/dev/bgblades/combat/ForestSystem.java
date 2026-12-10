@@ -223,10 +223,13 @@ public final class ForestSystem {
             HELD.remove(t);
             t.setNoGravity(false);
             if (!t.isAlive()) continue;
-            boolean lethal = t.getHealth() + t.getAbsorptionAmount() <= cfg.forestRipDamage;
-            if (lethal) NetworkManager.sendForest(a, t, SPLIT, t.position(), cooldownLeft(a));
+            // the rip first (armour takes its share): whoever it kills - or leaves with next to nothing - is torn in two
             hurt(t, a, cfg.forestRipDamage);
-            if (lethal && t.isAlive()) t.kill();
+            if (!t.isAlive() || t.getHealth() <= 1.0f) {
+                NetworkManager.sendForest(a, t, SPLIT, t.position(), cooldownLeft(a));
+                if (t.isAlive()) t.kill();
+                continue;
+            }
             if (t.isAlive()) {
                 CombatState ts = CombatStates.get(t);
                 ts.setType(CombatStateType.KNOCKDOWN, cfg.forestKnockdownTicks);
