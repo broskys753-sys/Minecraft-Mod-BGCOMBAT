@@ -850,6 +850,7 @@ public final class AutoTest {
             camReset(mc);
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             mc.player.connection.sendCommand("gamemode survival");
+            mc.player.connection.sendCommand("effect clear @s"); // the tests' resistance would take the damage away
             serverRun(mc, srv -> dev.bgblades.config.CombatConfig.get().limbRegenDelayTicks = 300);
         });
         at(t + 56, () -> serverRun(mc, srv -> {
