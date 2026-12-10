@@ -49,7 +49,7 @@ public final class SkyCinema {
         anchor = owner.position();
         float yaw = owner.getYRot() * Mth.DEG_TO_RAD;
         fwd = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
-        lookNow = anchor.add(0, -0.4, 0);
+        lookNow = anchor.add(0, -0.15, 0);
         prev = mc.getCameraEntity();
         prevType = mc.options.getCameraType();
         cam = new ArmorStand(mc.level, anchor.x, anchor.y, anchor.z);
@@ -94,8 +94,8 @@ public final class SkyCinema {
         float age = ticks - start + partial;
         float k = Mth.clamp(age / 30f, 0f, 1f);
         Vec3 right = new Vec3(-fwd.z, 0, fwd.x);
-        Vec3 eye = anchor.add(right.scale(4.2 - 1.2 * k)).add(fwd.scale(1.2 - 0.9 * k)).add(0, -1.9 + 0.3 * k, 0);
-        Vec3 want = anchor.add(0, -0.4, 0);
+        Vec3 eye = anchor.add(right.scale(5.0 - 1.2 * k)).add(fwd.scale(1.2 - 0.9 * k)).add(0, -1.6 + 0.3 * k, 0);
+        Vec3 want = anchor.add(0, -0.15, 0);
         Entity t = targetId >= 0 ? mc.level.getEntity(targetId) : null;
         if (releaseAt >= 0 && t != null) want = t.getPosition(partial).add(0, 0.6, 0);
         // the look whips after it fast once it goes, smooth before
