@@ -204,14 +204,15 @@ public final class LimbSystem {
             if (l.cut[other] == GONE) return;
             limb = other;
         }
-        l.hp[limb] -= amount * pick[1];
-        if (l.hp[limb] > 0) return;
+        // much harder to lose: a limb is cut only on a lucky hit, limbCutChance a hit (4 %) - the damage itself does
+        // not wear the limb down any more
         CombatConfig cfg = CombatConfig.get();
+        if (amount <= 0f || target.getRandom().nextFloat() >= cfg.limbCutChance) return;
         float full = limb < 2 ? cfg.limbHpArm : cfg.limbHpLeg;
         byte to;
         if (l.cut[limb] == INTACT && !(heavy && target.getRandom().nextFloat() < cfg.limbHeavyWholeChance)) {
             to = HALF;
-            l.hp[limb] = full * 0.6f; // what is left of it can be lost too
+            l.hp[limb] = full * 0.6f; // what is left of it can be lost too (on another lucky hit)
         } else {
             to = GONE;
             l.hp[limb] = 0f;

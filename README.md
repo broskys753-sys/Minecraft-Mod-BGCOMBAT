@@ -27,6 +27,8 @@ Requisiti: Minecraft 1.20.1, Forge 47.x, Epic Fight 20.14.x, GeckoLib 4.4.x.
   effetti (mele d'oro…).
 - **Rigenerazione della vita**: dopo 3 secondi senza essere attaccati né feriti, la vita torna del 2 % al secondo.
   Ogni attacco subito (anche parato) o danno fa ripartire l'attesa.
+- **Perdita degli arti**: ogni colpo che va a segno ha il 4 % di probabilità di tagliare l'arto colpito (prima dal
+  gomito / ginocchio, con un altro colpo fortunato il resto); il danno da solo non consuma più gli arti.
 - **Arti**: ogni arto perso ricresce da solo 15 secondi dopo averlo perso (2,5 s per ricrescere: muscolo rosso,
   poi l'arto pallido che fuma), anche da trasformati. Si anima solo l'arto che ricresce: il corpo non fa nessuna
   animazione e non si interrompe niente. Senza gambe, appena una ricresce ci si rialza. Non serve più il tasto R.

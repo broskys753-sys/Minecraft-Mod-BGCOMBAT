@@ -113,6 +113,8 @@ public final class CombatConfig {
     public float limbVanillaFactor = 0.6f;
     /** Chance that a heavy hit takes a whole limb at once (otherwise from the elbow / knee down). */
     public float limbHeavyWholeChance = 0.5f;
+    /** Chance that a hit cuts the limb it lands on (from the elbow / knee down, or the rest of it if already cut). */
+    public float limbCutChance = 0.04f;
     /** Movement lost per leg cut from the knee down / whole (multiplier, summed). */
     public float legSlowHalf = 0.2f;
     public float legSlowGone = 0.33f;
@@ -371,7 +373,7 @@ public final class CombatConfig {
         active = cfg;
     }
 
-    private static final int CURRENT_VERSION = 10;
+    private static final int CURRENT_VERSION = 11;
 
     private void sanitize() {
         CombatConfig d = new CombatConfig();
