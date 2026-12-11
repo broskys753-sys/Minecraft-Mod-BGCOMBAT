@@ -933,6 +933,7 @@ public final class AutoTest {
         int[] m1At = {10, 30, 50, 70};
         for (int i = 0; i < 4; i++) {
             final int ii = i;
+            if (i == 3) at(t + m1At[i] - 2, () -> camAt(mc, mk.add(0.4, 0.9, -3.0), mk.add(0, 1.2, 1.0))); // the 4th from behind
             at(t + m1At[i], () -> {
                 serverRun(mc, srv -> srv.overworld().getEntities(net.minecraft.world.entity.EntityType.VINDICATOR, e -> true)
                         .forEach(v -> ((net.minecraft.world.entity.LivingEntity) v).removeAllEffects()));
@@ -941,6 +942,7 @@ public final class AutoTest {
             for (int k : new int[]{2, 3, 4, 5, 7}) {
                 final int kk = k;
                 at(t + m1At[i] + k, () -> shot(mc, "mk_m1_" + (ii + 1) + "_t" + kk));
+                if (i == 3) at(t + m1At[i] + k + 7, () -> shot(mc, "mk_m1_4_t" + (kk + 7)));
             }
             at(t + m1At[i] + 12, () -> serverRun(mc, srv -> srv.overworld().getEntities(net.minecraft.world.entity.EntityType.VINDICATOR, e -> true)
                     .forEach(v -> BGBlades.LOGGER.info("[autotest] mk m1 {} vindicator poisoned={} health={}", ii + 1,
@@ -990,12 +992,14 @@ public final class AutoTest {
             final String tag = run == 0 ? "mks1" : "mks1k";
             at(t, () -> {
                 mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+                mc.player.connection.sendCommand("kill @e[type=minecraft:item]");
+                mc.player.connection.sendCommand("clear @s");
                 mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", mk.x, mk.y, mk.z));
                 mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
                         + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:%s}", mk.x, mk.y, mk.z + 2.4, rr == 0 ? "200f" : "2.0f"));
                 serverRun(mc, srv -> dev.bgblades.combat.MkStrikeSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
                 ClientMkStrike.resetCooldown();
-                camAt(mc, mk.add(7.0, 2.6, 4.0), mk.add(0, 1.0, 4.0));
+                camAt(mc, mk.add(5.5, 2.2, 3.4), mk.add(0, 1.2, 3.4));
             });
             at(t + 16, () -> KeyMapping.click(KeybindManager.ABILITY_1.getKey()));
             for (int k = 1; k <= 72; k++) {

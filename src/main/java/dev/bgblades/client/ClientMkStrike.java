@@ -216,6 +216,12 @@ public final class ClientMkStrike {
         ticks++;
         ClientLevel level = mc.level;
         if (level == null) return;
+        // on its shoulders: his own client holds still (the server places him every tick)
+        State own = mc.player == null ? null : STATES.get(mc.player.getId());
+        if (own != null && own.phase >= MkStrikeSystem.TP2 && own.phase < MkStrikeSystem.IMPACT) {
+            mc.player.setDeltaMovement(Vec3.ZERO);
+            mc.player.fallDistance = 0;
+        }
         if (ticks % 2 != 0) return;
         // the eyes bleed while he rides it round
         for (State s : STATES.values()) {

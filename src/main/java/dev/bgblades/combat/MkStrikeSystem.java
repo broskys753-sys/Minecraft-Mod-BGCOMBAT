@@ -316,7 +316,7 @@ public final class MkStrikeSystem {
         Vec3 neck = hips.add(back.scale(Math.sin(th) * SPINE * s)).add(0, Math.cos(th) * SPINE * s, 0);
         Vec3 at = neck.add(back.scale(SEAT_BACK * (1 - fall))).subtract(0, SEAT, 0);
         if (at.y < c.feet.y) at = new Vec3(at.x, c.feet.y, at.z);
-        place(a, at, yaw);
+        place(a, at, yaw, true); // every tick: a player's own client must not drift off its shoulders
     }
 
     private static void startFall(Strike c) {
@@ -392,10 +392,14 @@ public final class MkStrikeSystem {
     }
 
     private static void place(LivingEntity e, Vec3 at, float yaw) {
+        place(e, at, yaw, false);
+    }
+
+    private static void place(LivingEntity e, Vec3 at, float yaw, boolean force) {
         e.setDeltaMovement(Vec3.ZERO);
         e.fallDistance = 0;
         if (e instanceof ServerPlayer sp) {
-            if (sp.position().distanceToSqr(at) > 1e-4 || Math.abs(Mth.wrapDegrees(sp.getYRot() - yaw)) > 0.5f)
+            if (force || sp.position().distanceToSqr(at) > 1e-4 || Math.abs(Mth.wrapDegrees(sp.getYRot() - yaw)) > 0.5f)
                 sp.connection.teleport(at.x, at.y, at.z, yaw, sp.getXRot());
         } else {
             e.moveTo(at.x, at.y, at.z, yaw, e.getXRot());
