@@ -29,30 +29,37 @@ import java.util.Map;
 /**
  * Malakor's two kama, drawn from the body in Epic Fight's model space (+Y up, +X the body's right, -Z forward;
  * 1 unit = 1 block): crossed on his back (handles up by the shoulders) until he transforms; in his hands from the
- * moment he grabs them (mk_transform t17); spun round in the hands while the poison runs over them from the
- * grip to the point; glowing toxic green from then on, the cutting edge left bare and bright.
+ * moment he grabs them (mk_transform T_GRAB); spun round in the hands (the right one clockwise, the left one
+ * anticlockwise seen from behind him, at the same speed) while black filaments crawl over them from the grip to the
+ * point and the red aura flares up; from then on wrapped in black and burning red.
  * <p>
- * A kama: a wrapped wooden handle, a metal collar, and a curved blade set across the top of the handle whose
- * point hooks back toward the hand, the cutting edge on the inside of the curve.
+ * A demon kama: a short sinewy handle wound with glossy black filaments and fleshy lumps, a big bulb of flesh at the
+ * head, and a crescent blade of crimson flesh set across the top whose point hooks back toward the hand - lumpy along
+ * the spine, a glowing red cutting edge with barbs on the inside of the curve, a spike out of the back of the head.
+ * A marked red aura burns all round it (ribbons that flicker, and wisps rising off it).
  */
 public final class KamaRenderer {
-    private static final ResourceLocation TEX = new ResourceLocation(BGBlades.MOD_ID, "textures/entity/kama.png");
+    private static final ResourceLocation TEX = new ResourceLocation(BGBlades.MOD_ID, "textures/entity/kama_demon.png");
+    private static final ResourceLocation AURA_TEX = new ResourceLocation(BGBlades.MOD_ID, "textures/entity/kama_aura.png");
     private static final int FULL_BRIGHT = 0xF000F0;
-    /** mk_transform: the hands close on the handles at T_GRAB, the poison is all over at T_COATED, it ends at T_DONE. */
-    public static final int T_GRAB = 17, T_COATED = 42, T_DONE = 48;
+    /** mk_transform: the hands close on the handles at T_GRAB, the filaments cover it all at T_COATED, it ends at T_DONE. */
+    public static final int T_GRAB = 7, T_COATED = 32, T_DONE = 38;
     /** mk_sheathe: the kama go back on the back at this tick. */
     public static final int T_PUTBACK = 12;
     /** Turns the kama spin through during phase 2 (fast at first, slowing to the grip). */
     private static final float SPIN_TURNS = 5f;
 
-    // the shape (model units)
-    private static final double GRIP_BACK = 0.12, HANDLE_TOP = 0.52, HANDLE_R = 0.03;
-    private static final double BLADE_AT = 0.49, BLADE_LEN = 0.72, BLADE_HOOK = 0.24, BLADE_W = 0.15, BLADE_T = 0.02;
-    private static final int BLADE_SEGS = 10;
+    // the shape (model units): the handle as short as before, the blade a little bigger
+    private static final double GRIP_BACK = 0.12, HANDLE_TOP = 0.52, HANDLE_R = 0.032;
+    private static final double BLADE_AT = 0.49, BLADE_LEN = 0.90, BLADE_HOOK = 0.40, BLADE_W = 0.19, BLADE_T = 0.024;
+    private static final int BLADE_SEGS = 16;
+    // texture columns (kama_demon.png)
+    private static final float U_CORE0 = 0f, U_CORE1 = 0.24f, U_WHITE = 16.5f / 64f, U_FLESH0 = 0.27f, U_FLESH1 = 0.73f,
+            U_FIL0 = 0.76f, U_FIL1 = 0.98f;
 
     private static final Vec3 UP0 = new Vec3(0, 1, 0);
 
-    /** entity id -> {right tip, left tip, right root, left root} (world), last drawn: for the effects. */
+    /** entity id -> {right tip, left tip, right root, left root, 3 x right blade, 3 x left blade} (world), last drawn. */
     private static final Map<Integer, Vec3[]> POINTS = new HashMap<>();
 
     private KamaRenderer() {}
@@ -63,7 +70,22 @@ public final class KamaRenderer {
         return p == null ? null : p[right ? 0 : 1];
     }
 
+    /** A point somewhere on a kama (world), from the last frame, or null: k 0..4 = root, along the blade, tip. */
+    public static Vec3 along(LivingEntity e, boolean right, int k) {
+        Vec3[] p = POINTS.get(e.getId());
+        if (p == null) return null;
+        return switch (k) {
+            case 0 -> p[right ? 2 : 3];
+            case 4 -> p[right ? 0 : 1];
+            default -> p[(right ? 4 : 7) + k - 1];
+        };
+    }
+
     private record Frame(Vec3 g, Vec3 h, Vec3 b, Vec3 n) {}
+
+    /** One aura quad: p0,p1 at v0 (alpha a0), p2,p3 at v1 (alpha a1). */
+    private record Glow(Vec3 p0, Vec3 p1, Vec3 p2, Vec3 p3, float u0, float u1, float v0, float v1,
+                        float r, float g, float b, float a0, float a1) {}
 
     // ================================================================== drawing
     static void draw(LivingEntityPatch<?> patch, LivingEntity e, PoseStack poseStack, MultiBufferSource buffer, int light,
@@ -86,13 +108,17 @@ public final class KamaRenderer {
             inHands = animated && age < T_PUTBACK;
             coat = inHands ? 1f : 0f;
         }
+        float time = e.tickCount + partial;
         Vec3 right0 = BladeRenderer.restRight(armature);
         Vec3 fwd0 = UP0.cross(right0).normalize();
         PoseStack.Pose ps = poseStack.last();
         OpenMatrix4f model = patch.getModelMatrix(partial);
         Vec3 base = new Vec3(Mth.lerp(partial, e.xo, e.getX()), Mth.lerp(partial, e.yo, e.getY()), Mth.lerp(partial, e.zo, e.getZ()));
         VertexConsumer vc = buffer.getBuffer(RenderType.entityCutoutNoCull(TEX));
-        Vec3[] points = POINTS.computeIfAbsent(e.getId(), k -> new Vec3[4]);
+        Vec3[] points = POINTS.computeIfAbsent(e.getId(), k -> new Vec3[10]);
+        java.util.List<Glow> glow = new java.util.ArrayList<>();
+        // the aura: faint while they sleep on his back, flaring up as the filaments cover them
+        float aura = 0.3f + 0.7f * coat;
         for (boolean right : new boolean[]{true, false}) {
             if (inHands && ClientLimbs.shownCut(e, right ? LimbSystem.ARM_R : LimbSystem.ARM_L, partial) != LimbSystem.INTACT) {
                 points[right ? 0 : 1] = null;
@@ -100,12 +126,19 @@ public final class KamaRenderer {
             }
             Frame f = inHands ? handFrame(armature, poses, right, fwd0) : backFrame(armature, poses, right, right0, fwd0);
             if (f == null) continue;
-            if (spin != 0f) f = spun(f, right ? spin : -spin);
-            Vec3[] tipRoot = kama(vc, ps, f, light, coat);
-            Vec3 tipW = BladeRenderer.toWorld(model, base, tipRoot[0]), rootW = BladeRenderer.toWorld(model, base, tipRoot[1]);
+            // the same turn in both (mirrored) hands: the two spin mirror-wise, the right clockwise and the left
+            // anticlockwise seen from behind, at the same speed
+            if (spin != 0f) f = spun(f, spin);
+            Vec3[] pts = kama(vc, ps, f, light, coat, time + (right ? 0f : 37f), aura, glow);
+            Vec3 tipW = BladeRenderer.toWorld(model, base, pts[0]), rootW = BladeRenderer.toWorld(model, base, pts[1]);
             points[right ? 0 : 1] = tipW;
             points[right ? 2 : 3] = rootW;
+            for (int k = 0; k < 3; k++) points[(right ? 4 : 7) + k] = BladeRenderer.toWorld(model, base, pts[2 + k]);
             if (inHands) SlashFx.sample(e, right, rootW, tipW, partial);
+        }
+        if (!glow.isEmpty()) {
+            VertexConsumer gc = buffer.getBuffer(RenderType.entityTranslucentEmissive(AURA_TEX));
+            for (Glow q : glow) glowQuad(gc, ps, q);
         }
     }
 
@@ -131,7 +164,7 @@ public final class KamaRenderer {
         if (U == null || F == null || R == null) return null;
         double s = right ? 1 : -1;
         // the end of the handle (where the hand takes it) just behind the shoulder, the blade down by the other hip
-        Vec3 g = BladeRenderer.pos(m).add(U.scale(0.27)).subtract(F.scale(0.19)).add(R.scale(0.17 * s));
+        Vec3 g = BladeRenderer.pos(m).add(U.scale(0.27)).subtract(F.scale(0.21)).add(R.scale(0.17 * s));
         Vec3 h = U.scale(-0.85).add(R.scale(-0.55 * s)).normalize();
         Vec3 b = R.scale(0.85 * s).add(U.scale(-0.55)).normalize();
         // the end of the handle is the grip: shift so the hand-end sits there, not the middle
@@ -147,59 +180,255 @@ public final class KamaRenderer {
         return new Frame(f.g, h, b, f.n);
     }
 
-    /** Draws one kama; returns {point, blade root} (model space). coat 0..1: how far the poison has run. */
-    private static Vec3[] kama(VertexConsumer vc, PoseStack.Pose ps, Frame f, int light, float coat) {
+    /**
+     * Draws one kama; returns {point, blade root, 3 points along the blade} (model space). coat 0..1: how far the
+     * black filaments have crawled; aura 0..1 how strong the red aura burns (its quads go into 'glow').
+     */
+    private static Vec3[] kama(VertexConsumer vc, PoseStack.Pose ps, Frame f, int light, float coat, float time, float aura,
+                               java.util.List<Glow> glow) {
         Vec3 g = f.g, h = f.h, b = f.b, n = f.n;
-        // handle (wrapped wood), the pommel and the collar (dark metal)
+        // ---- the handle: a sinewy core, a spike for a pommel, lumps of flesh, the black filaments wound round it
         Vec3 h0 = g.subtract(h.scale(GRIP_BACK)), h1 = g.add(h.scale(HANDLE_TOP));
-        tube(vc, ps, h0, h1, HANDLE_R, h, b, 0f, 0.24f, 0.24f, 0.14f, 0.09f, light);
-        tube(vc, ps, h0.subtract(h.scale(0.035)), h0, HANDLE_R * 1.5, h, b, 0.3f, 0.7f, 0.33f, 0.33f, 0.36f, light);
-        tube(vc, ps, g.add(h.scale(BLADE_AT - 0.03)), g.add(h.scale(HANDLE_TOP + 0.03)), HANDLE_R * 1.45, h, b, 0.3f, 0.7f, 0.30f, 0.30f, 0.34f, light);
-        // poison soaking the handle from the grip outward
-        float ch = Mth.clamp(coat / 0.35f, 0f, 1f);
-        if (ch > 0f) {
-            Vec3 c0 = g.subtract(h.scale(GRIP_BACK * ch)), c1 = g.add(h.scale(HANDLE_TOP * ch));
-            tube(vc, ps, c0, c1, HANDLE_R * 1.22, h, b, 0.76f, 0.98f, 0.30f, 1.0f, 0.10f, FULL_BRIGHT);
+        tube(vc, ps, h0, h1, HANDLE_R, h, b, U_CORE0, U_CORE1, 1f, 1f, 1f, light);
+        spike(vc, ps, h0, h.scale(-1), b, 0.09, HANDLE_R * 1.1, 0.55f, 0.12f, 0.14f, light);
+        bulb(vc, ps, g.add(h.scale(0.06)).add(b.scale(HANDLE_R * 0.7)), 0.034, h, b, 0.85f, 0.32f, 0.34f, light);
+        bulb(vc, ps, g.add(h.scale(0.22)).subtract(n.scale(HANDLE_R * 0.8)), 0.03, h, b, 0.85f, 0.32f, 0.34f, light);
+        bulb(vc, ps, g.add(h.scale(0.37)).subtract(b.scale(HANDLE_R * 0.7)), 0.036, h, b, 0.85f, 0.32f, 0.34f, light);
+        for (int strand = 0; strand < 2; strand++) {
+            Vec3[] pts = new Vec3[26];
+            double[] rad = new double[pts.length];
+            for (int i = 0; i < pts.length; i++) {
+                double u = i / (double) (pts.length - 1);
+                double a = u * Math.PI * 2 * 2.6 + strand * Math.PI;
+                Vec3 ax = h0.add(h.scale((GRIP_BACK + BLADE_AT + 0.02) * u));
+                pts[i] = ax.add(b.scale(Math.cos(a) * HANDLE_R * 1.45)).add(n.scale(Math.sin(a) * HANDLE_R * 1.45));
+                rad[i] = 0.012;
+            }
+            chain(vc, ps, pts, rad, light);
         }
-        // the blade
+        // ---- the blade: a crimson crescent of flesh
         Vec3 root = g.add(h.scale(BLADE_AT));
-        Vec3[] c = new Vec3[BLADE_SEGS + 1], m = new Vec3[BLADE_SEGS + 1];
-        double[] w = new double[BLADE_SEGS + 1], t = new double[BLADE_SEGS + 1];
-        for (int i = 0; i <= BLADE_SEGS; i++) {
-            double u = i / (double) BLADE_SEGS;
-            c[i] = root.add(b.scale(BLADE_LEN * u)).subtract(h.scale(BLADE_HOOK * u * u));
-            Vec3 tan = b.scale(BLADE_LEN).subtract(h.scale(2 * BLADE_HOOK * u)).normalize();
-            Vec3 sp = h.subtract(tan.scale(tan.dot(h)));
-            m[i] = sp.lengthSqr() < 1e-8 ? h : sp.normalize(); // toward the spine (the outside of the curve)
-            w[i] = BLADE_W * Math.pow(1 - u, 0.65) + 0.004;
+        int N = BLADE_SEGS;
+        Vec3[] c = new Vec3[N + 1], m = new Vec3[N + 1], tan = new Vec3[N + 1], sp = new Vec3[N + 1], ed = new Vec3[N + 1];
+        double[] w = new double[N + 1], t = new double[N + 1];
+        for (int i = 0; i <= N; i++) {
+            double u = i / (double) N;
+            c[i] = root.add(b.scale(BLADE_LEN * u * (1 - 0.1 * u))).add(h.scale(0.05 * u * (1 - u) * 4)).subtract(h.scale(BLADE_HOOK * u * u));
+            Vec3 dt = b.scale(BLADE_LEN * (1 - 0.2 * u)).add(h.scale(0.2 * (1 - 2 * u))).subtract(h.scale(2 * BLADE_HOOK * u)).normalize();
+            tan[i] = dt;
+            Vec3 s0 = h.subtract(dt.scale(dt.dot(h)));
+            m[i] = s0.lengthSqr() < 1e-8 ? h : s0.normalize(); // toward the spine (the outside of the curve)
+            w[i] = BLADE_W * Math.pow(1 - u, 0.6) * (u < 0.08 ? 0.75 + 0.25 * u / 0.08 : 1) + 0.004;
             t[i] = BLADE_T * (1 - 0.7 * u) + 0.002;
+            double lump = 1 + 0.16 * Math.max(0, Math.sin(u * 26)) * (1 - u);
+            sp[i] = c[i].add(m[i].scale(w[i] * 0.38 * lump));
+            ed[i] = c[i].subtract(m[i].scale(w[i] * 0.62));
         }
-        float cb = Mth.clamp((coat - 0.35f) / 0.65f, 0f, 1f);
-        int coated = Math.round(cb * BLADE_SEGS);
-        for (int i = 0; i < BLADE_SEGS; i++) {
-            float v0 = (float) i / BLADE_SEGS, v1 = (float) (i + 1) / BLADE_SEGS;
-            Vec3 s0 = c[i].add(m[i].scale(w[i] * 0.35)), e0 = c[i].subtract(m[i].scale(w[i] * 0.65));
-            Vec3 s1 = c[i + 1].add(m[i + 1].scale(w[i + 1] * 0.35)), e1 = c[i + 1].subtract(m[i + 1].scale(w[i + 1] * 0.65));
+        for (int i = 0; i < N; i++) {
+            float v0 = (float) i / N, v1 = (float) (i + 1) / N;
             Vec3 n0 = n.scale(t[i]), n1 = n.scale(t[i + 1]);
-            // the two faces (spine thick -> edge sharp) and the spine
-            face(vc, ps, s0.add(n0), s1.add(n1), e1, e0, 0.27f, 0.73f, v0, v1, n, 0.56f, 0.58f, 0.62f, 0.93f, 0.95f, 0.98f, light);
-            face(vc, ps, s0.subtract(n0), s1.subtract(n1), e1, e0, 0.27f, 0.73f, v0, v1, n.scale(-1), 0.56f, 0.58f, 0.62f, 0.93f, 0.95f, 0.98f, light);
-            face(vc, ps, s0.add(n0), s1.add(n1), s1.subtract(n1), s0.subtract(n0), 0.27f, 0.73f, v0, v1, m[i], 0.42f, 0.43f, 0.47f, 0.42f, 0.43f, 0.47f, light);
-            if (i < coated) {
-                // the poison over the flats, from the spine to near the edge (the edge itself stays bare)
-                Vec3 p0 = c[i].subtract(m[i].scale(w[i] * 0.36)), p1 = c[i + 1].subtract(m[i + 1].scale(w[i + 1] * 0.36));
-                Vec3 q0 = s0.add(m[i].scale(0.004)), q1 = s1.add(m[i + 1].scale(0.004));
-                double k0 = t[i] + 0.006, k1 = t[i + 1] + 0.006;
-                for (int sd = -1; sd <= 1; sd += 2) {
-                    Vec3 o0 = n.scale(k0 * sd), o1 = n.scale(k1 * sd);
-                    face(vc, ps, q0.add(o0), q1.add(o1), p1.add(o1.scale(0.55)), p0.add(o0.scale(0.55)), 0.76f, 0.98f, v0, v1, n.scale(sd),
-                            0.30f, 1.0f, 0.10f, 0.22f, 0.85f, 0.06f, FULL_BRIGHT);
+            // the two faces (the thick spine -> the sharp edge, paler toward it) and the spine
+            face(vc, ps, sp[i].add(n0), sp[i + 1].add(n1), ed[i + 1], ed[i], U_FLESH0, U_FLESH1, v0, v1, n,
+                    0.78f, 0.62f, 0.66f, 1.0f, 0.82f, 0.88f, light);
+            face(vc, ps, sp[i].subtract(n0), sp[i + 1].subtract(n1), ed[i + 1], ed[i], U_FLESH0, U_FLESH1, v0, v1, n.scale(-1),
+                    0.78f, 0.62f, 0.66f, 1.0f, 0.82f, 0.88f, light);
+            face(vc, ps, sp[i].add(n0), sp[i + 1].add(n1), sp[i + 1].subtract(n1), sp[i].subtract(n0), U_FLESH0, U_FLESH1, v0, v1, m[i],
+                    0.62f, 0.45f, 0.48f, 0.62f, 0.45f, 0.48f, light);
+            // the glowing red cutting edge: a thin bright fin just past the edge
+            Vec3 f0 = ed[i].subtract(m[i].scale(0.014)), f1 = ed[i + 1].subtract(m[i + 1].scale(0.014));
+            face(vc, ps, ed[i], ed[i + 1], f1, f0, U_WHITE, U_WHITE, v0, v1, n, 1.0f, 0.30f, 0.32f, 1.0f, 0.62f, 0.66f, FULL_BRIGHT);
+        }
+        // barbs on the inside of the curve, pointing on toward the point
+        for (int i : new int[]{3, 6, 9}) {
+            Vec3 apex = ed[i].subtract(m[i].scale(0.055 + 0.01 * (9 - i) / 3)).add(tan[i].scale(0.05));
+            barb(vc, ps, ed[i - 1], ed[i + 1], apex, n, 0.012, light);
+        }
+        // the spike out of the back of the head, a smaller one on the spine
+        barb(vc, ps, root.add(h.scale(0.06)), root.subtract(h.scale(0.04)), root.subtract(b.scale(0.26)).add(h.scale(0.05)), n, 0.016, light);
+        barb(vc, ps, sp[2], sp[4], sp[3].add(m[3].scale(0.07)).subtract(tan[3].scale(0.03)), n, 0.012, light);
+        // the bulb of flesh at the head, lumps along the spine
+        bulb(vc, ps, root.add(h.scale(0.02)), 0.07, h, b, 0.9f, 0.36f, 0.38f, light);
+        for (int i : new int[]{2, 5, 8}) bulb(vc, ps, sp[i].add(n.scale(t[i] * 0.4)), 0.03 - i * 0.0015, h, b, 0.9f, 0.4f, 0.42f, light);
+        // ---- the black filaments crawling over the blade (with the transformation), loose ends whipping off the head
+        if (coat > 0f) {
+            int reach = Math.round(N * 0.72f * coat);
+            for (int strand = 0; strand < 2 && reach > 1; strand++) {
+                Vec3[] pts = new Vec3[reach + 1];
+                double[] rad = new double[reach + 1];
+                for (int i = 0; i <= reach; i++) {
+                    double a = i / (double) N * Math.PI * 2 * 3.2 + strand * Math.PI + 0.8;
+                    pts[i] = c[i].add(m[i].scale(-w[i] * 0.12 + Math.cos(a) * (w[i] * 0.5 + 0.01)))
+                            .add(n.scale(Math.sin(a) * (t[i] + 0.02)));
+                    rad[i] = 0.011 * (1 - 0.5 * i / (double) Math.max(1, reach)) + 0.002;
                 }
-                face(vc, ps, q0.add(n.scale(k0)), q1.add(n.scale(k1)), q1.subtract(n.scale(k1)), q0.subtract(n.scale(k0)), 0.76f, 0.98f, v0, v1, m[i],
-                        0.28f, 0.95f, 0.10f, 0.28f, 0.95f, 0.10f, FULL_BRIGHT);
+                chain(vc, ps, pts, rad, light);
+            }
+            double len = 0.3 * coat;
+            Vec3[] dirs = {h.scale(0.85).subtract(b.scale(0.5)), h.scale(0.6).add(n.scale(0.75)), h.scale(0.5).subtract(n.scale(0.8)).subtract(b.scale(0.3))};
+            for (int k = 0; k < dirs.length; k++) {
+                Vec3 d = dirs[k].normalize();
+                Vec3 side = d.cross(n).lengthSqr() < 1e-4 ? b : d.cross(n).normalize();
+                Vec3 side2 = d.cross(side).normalize();
+                Vec3[] pts = new Vec3[12];
+                double[] rad = new double[pts.length];
+                Vec3 st = root.add(h.scale(0.03)).add(d.scale(0.05));
+                for (int i = 0; i < pts.length; i++) {
+                    double u = i / (double) (pts.length - 1);
+                    double ph = time * 0.22 + k * 2.1;
+                    double curl = u * u * 0.09;
+                    pts[i] = st.add(d.scale(len * u)).add(side.scale(Math.sin(u * 7 + ph) * curl)).add(side2.scale(Math.cos(u * 6 + ph * 0.8) * curl));
+                    rad[i] = 0.011 * (1 - u) + 0.0015;
+                }
+                chain(vc, ps, pts, rad, light);
             }
         }
-        return new Vec3[]{c[BLADE_SEGS], root};
+        // ---- the red aura: flickering ribbons round the blade's outline, across it, and along the handle
+        if (aura > 0.01f) {
+            double R = 0.2 * aura;
+            for (int layer = 0; layer < 2; layer++) {
+                boolean hot = layer == 1;
+                double rr = hot ? R * 0.42 : R;
+                float cr = 1.0f, cg = hot ? 0.34f : 0.04f, cb = hot ? 0.28f : 0.03f, al = (hot ? 0.6f : 0.9f) * aura;
+                for (int i = 0; i < N; i++) {
+                    double fl0 = flick(time, i), fl1 = flick(time, i + 1);
+                    float u0 = (float) i / N, u1 = (float) (i + 1) / N;
+                    // out from the spine, out from the edge (in the blade's plane)
+                    glow.add(new Glow(sp[i].subtract(m[i].scale(0.03)), sp[i + 1].subtract(m[i + 1].scale(0.03)),
+                            sp[i + 1].add(m[i + 1].scale(rr * fl1)), sp[i].add(m[i].scale(rr * fl0)), u0, u1, 0.5f, 0f, cr, cg, cb, al, al));
+                    glow.add(new Glow(ed[i].add(m[i].scale(0.03)), ed[i + 1].add(m[i + 1].scale(0.03)),
+                            ed[i + 1].subtract(m[i + 1].scale(rr * fl1)), ed[i].subtract(m[i].scale(rr * fl0)), u0, u1, 0.5f, 0f, cr, cg, cb, al, al));
+                    // across the blade (seen edge-on)
+                    double k0 = (w[i] * 0.4 + rr) * fl0, k1 = (w[i + 1] * 0.4 + rr) * fl1;
+                    glow.add(new Glow(c[i].subtract(n.scale(k0)), c[i + 1].subtract(n.scale(k1)), c[i + 1].add(n.scale(k1)), c[i].add(n.scale(k0)),
+                            u0, u1, 0f, 1f, cr, cg, cb, al * 0.8f, al * 0.8f));
+                }
+                // past the point
+                Vec3 tp = c[N], tp2 = tp.add(tan[N].scale(rr * 1.2 * flick(time, N + 3)));
+                glow.add(new Glow(tp.subtract(m[N].scale(rr * 0.5)), tp.add(m[N].scale(rr * 0.5)), tp2.add(m[N].scale(rr * 0.15)), tp2.subtract(m[N].scale(rr * 0.15)),
+                        0.2f, 0.4f, 0.5f, 0.5f, cr, cg, cb, al, 0f));
+                // along the handle, two crossed ribbons
+                double hw = (hot ? 0.045 : 0.11) * aura;
+                for (int sd = 0; sd < 2; sd++) {
+                    Vec3 x = sd == 0 ? b : n;
+                    for (int i = 0; i < 4; i++) {
+                        double s0 = i / 4.0, s1 = (i + 1) / 4.0;
+                        Vec3 a0 = h0.subtract(h.scale(0.04)).add(h.scale((GRIP_BACK + BLADE_AT + 0.04) * s0));
+                        Vec3 a1 = h0.subtract(h.scale(0.04)).add(h.scale((GRIP_BACK + BLADE_AT + 0.04) * s1));
+                        double q0 = hw * flick(time, 40 + i + sd * 7), q1 = hw * flick(time, 41 + i + sd * 7);
+                        glow.add(new Glow(a0.subtract(x.scale(q0)), a1.subtract(x.scale(q1)), a1.add(x.scale(q1)), a0.add(x.scale(q0)),
+                                (float) s0 * 0.5f, (float) s1 * 0.5f, 0f, 1f, cr, cg, cb, al * 0.85f, al * 0.85f));
+                    }
+                }
+            }
+        }
+        return new Vec3[]{c[N], root, c[N / 4], c[N / 2], c[3 * N / 4]};
+    }
+
+    /** The aura's flicker at a place on the kama: around 1, wavering. */
+    private static double flick(float time, int i) {
+        return 1 + 0.18 * Math.sin(time * 0.9 + i * 1.7) + 0.1 * Math.sin(time * 2.3 + i * 0.6);
+    }
+
+    /** A flat barb (a thin triangle with some thickness): base a-b, point at apex, in the plane across n. */
+    private static void barb(VertexConsumer vc, PoseStack.Pose ps, Vec3 a, Vec3 b2, Vec3 apex, Vec3 n, double thick, int light) {
+        Vec3 mid = a.add(b2).scale(0.5);
+        Vec3 up = n.scale(thick), dn = n.scale(-thick);
+        face(vc, ps, a, mid.add(up), apex, apex, U_FLESH0, U_FLESH1, 0.2f, 0.5f, n, 0.62f, 0.35f, 0.38f, 1.0f, 0.75f, 0.8f, light);
+        face(vc, ps, mid.add(up), b2, apex, apex, U_FLESH0, U_FLESH1, 0.5f, 0.8f, n, 0.62f, 0.35f, 0.38f, 1.0f, 0.75f, 0.8f, light);
+        face(vc, ps, a, mid.add(dn), apex, apex, U_FLESH0, U_FLESH1, 0.2f, 0.5f, n.scale(-1), 0.62f, 0.35f, 0.38f, 1.0f, 0.75f, 0.8f, light);
+        face(vc, ps, mid.add(dn), b2, apex, apex, U_FLESH0, U_FLESH1, 0.5f, 0.8f, n.scale(-1), 0.62f, 0.35f, 0.38f, 1.0f, 0.75f, 0.8f, light);
+        // the glowing red rim along the barb's two sides
+        Vec3 out = apex.subtract(mid).normalize().scale(0.006);
+        face(vc, ps, a, apex, apex.add(out), a.add(out), U_WHITE, U_WHITE, 0f, 1f, n, 1.0f, 0.3f, 0.32f, 1.0f, 0.6f, 0.62f, FULL_BRIGHT);
+        face(vc, ps, b2, apex, apex.add(out), b2.add(out), U_WHITE, U_WHITE, 0f, 1f, n, 1.0f, 0.3f, 0.32f, 1.0f, 0.6f, 0.62f, FULL_BRIGHT);
+    }
+
+    /** A pointed spike from 'at' along dir, base radius r. */
+    private static void spike(VertexConsumer vc, PoseStack.Pose ps, Vec3 at, Vec3 dir, Vec3 ref, double len, double r,
+                              float cr, float cg, float cb, int light) {
+        Vec3 x = ref.subtract(dir.scale(dir.dot(ref)));
+        if (x.lengthSqr() < 1e-8) return;
+        x = x.normalize();
+        Vec3 y = dir.cross(x).normalize(), tipP = at.add(dir.scale(len));
+        int sides = 6;
+        for (int k = 0; k < sides; k++) {
+            double a0 = Math.PI * 2 * k / sides, a1 = Math.PI * 2 * (k + 1) / sides;
+            Vec3 d0 = x.scale(Math.cos(a0)).add(y.scale(Math.sin(a0))), d1 = x.scale(Math.cos(a1)).add(y.scale(Math.sin(a1)));
+            face(vc, ps, at.add(d0.scale(r)), at.add(d1.scale(r)), tipP, tipP, U_FLESH0, U_FLESH1, 0f, 0.3f, d0.add(d1).normalize(),
+                    cr, cg, cb, cr * 0.5f, cg * 0.5f, cb * 0.5f, light);
+        }
+    }
+
+    /** A lump of flesh: a small faceted ball. */
+    private static void bulb(VertexConsumer vc, PoseStack.Pose ps, Vec3 c, double r, Vec3 h, Vec3 ref, float cr, float cg, float cb, int light) {
+        Vec3 x = ref.subtract(h.scale(h.dot(ref)));
+        if (x.lengthSqr() < 1e-8) return;
+        x = x.normalize();
+        Vec3 y = h.cross(x).normalize();
+        int lon = 8, lat = 5;
+        for (int j = 0; j < lat; j++) {
+            double t0 = Math.PI * j / lat - Math.PI / 2, t1 = Math.PI * (j + 1) / lat - Math.PI / 2;
+            for (int k = 0; k < lon; k++) {
+                double p0 = Math.PI * 2 * k / lon, p1 = Math.PI * 2 * (k + 1) / lon;
+                Vec3 q00 = sph(x, y, h, t0, p0), q01 = sph(x, y, h, t0, p1), q11 = sph(x, y, h, t1, p1), q10 = sph(x, y, h, t1, p0);
+                Vec3 nn = q00.add(q01).add(q11).add(q10).normalize();
+                float sh = 0.8f + 0.2f * (float) Math.sin(t1);
+                face(vc, ps, c.add(q00.scale(r)), c.add(q01.scale(r)), c.add(q11.scale(r)), c.add(q10.scale(r)),
+                        U_FLESH0 + 0.1f * k / lon, U_FLESH0 + 0.1f * (k + 1) / lon, 0.1f * j, 0.1f * (j + 1), nn,
+                        cr * sh, cg * sh, cb * sh, cr * sh, cg * sh, cb * sh, light);
+            }
+        }
+    }
+
+    private static Vec3 sph(Vec3 x, Vec3 y, Vec3 z, double lat, double lon) {
+        return x.scale(Math.cos(lat) * Math.cos(lon)).add(y.scale(Math.cos(lat) * Math.sin(lon))).add(z.scale(Math.sin(lat)));
+    }
+
+    /** A glossy black filament along the points, radius per point (a hexagonal tube). */
+    private static void chain(VertexConsumer vc, PoseStack.Pose ps, Vec3[] p, double[] r, int light) {
+        int sides = 6;
+        Vec3 prevX = null;
+        Vec3[] prevRing = null;
+        for (int i = 0; i < p.length; i++) {
+            Vec3 tg = (i < p.length - 1 ? p[i + 1].subtract(p[i]) : p[i].subtract(p[i - 1]));
+            if (tg.lengthSqr() < 1e-10) tg = new Vec3(0, 1, 0);
+            tg = tg.normalize();
+            Vec3 ref = prevX != null ? prevX : (Math.abs(tg.y) < 0.9 ? new Vec3(0, 1, 0) : new Vec3(1, 0, 0));
+            Vec3 x = ref.subtract(tg.scale(tg.dot(ref)));
+            if (x.lengthSqr() < 1e-8) x = tg.cross(new Vec3(0, 0, 1));
+            x = x.normalize();
+            Vec3 y = tg.cross(x).normalize();
+            Vec3[] ring = new Vec3[sides];
+            for (int k = 0; k < sides; k++) {
+                double a = Math.PI * 2 * k / sides;
+                ring[k] = x.scale(Math.cos(a)).add(y.scale(Math.sin(a)));
+            }
+            if (prevRing != null) {
+                for (int k = 0; k < sides; k++) {
+                    int k2 = (k + 1) % sides;
+                    float ua = U_FIL0 + (U_FIL1 - U_FIL0) * k / sides, ub = U_FIL0 + (U_FIL1 - U_FIL0) * (k + 1) / sides;
+                    face(vc, ps, p[i - 1].add(prevRing[k].scale(r[i - 1])), p[i - 1].add(prevRing[k2].scale(r[i - 1])),
+                            p[i].add(ring[k2].scale(r[i])), p[i].add(ring[k].scale(r[i])), ua, ub, 0.1f, 0.9f,
+                            ring[k].add(ring[k2]).normalize(), 1f, 1f, 1f, 1f, 1f, 1f, light);
+                }
+            }
+            prevRing = ring;
+            prevX = x;
+        }
+    }
+
+    private static void glowQuad(VertexConsumer vc, PoseStack.Pose ps, Glow q) {
+        Matrix4f mm = ps.pose();
+        Matrix3f nm = ps.normal();
+        Vec3[] p = {q.p0, q.p1, q.p2, q.p3};
+        float[] u = {q.u0, q.u1, q.u1, q.u0}, v = {q.v0, q.v0, q.v1, q.v1}, a = {q.a0, q.a0, q.a1, q.a1};
+        for (int pass = 0; pass < 2; pass++) {
+            for (int k = 0; k < 4; k++) {
+                int i = pass == 0 ? k : 3 - k; // both windings: seen from either side
+                vc.vertex(mm, (float) p[i].x, (float) p[i].y, (float) p[i].z).color(q.r, q.g, q.b, Mth.clamp(a[i], 0f, 1f)).uv(u[i], v[i])
+                        .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(FULL_BRIGHT).normal(nm, 0f, 1f, 0f).endVertex();
+            }
+        }
     }
 
     /** An octagonal tube a -> b of radius r, tinted (rgb), texture columns u0..u1. */
@@ -249,7 +478,7 @@ public final class KamaRenderer {
     }
 
     // ================================================================== effects (from BladeClient's tick)
-    /** The transformation's poison and spin, and later the drops and the glints on the points. */
+    /** The transformation's black ooze and spin, and later the black drops, the glints and the red aura's wisps. */
     static void tickFx(ClientLevel level, LivingEntity e, boolean on, boolean animated, int t) {
         var r = level.random;
         if (on && animated && t <= T_DONE) {
@@ -257,18 +486,21 @@ public final class KamaRenderer {
                 level.playLocalSound(e.getX(), e.getY() + 1.4, e.getZ(), SoundEvents.ARMOR_EQUIP_IRON, SoundSource.PLAYERS, 1.0f, 0.8f, false);
             }
             if (t >= T_GRAB && t < T_DONE) {
-                // the poison pouring out of the hands over the kama, the kama whirring round
+                // black ooze pouring out of the hands over the kama, the kama whirring round, the aura catching
+                float k = Mth.clamp((t - T_GRAB) / (float) (T_COATED - T_GRAB), 0f, 1f);
                 for (boolean right : new boolean[]{true, false}) {
                     Vec3 hand = ClientFxJoints.joint(e, right ? "Tool_R" : "Tool_L");
                     if (hand != null) MalakorFx.poisonSplash(level, hand, BladeFxDir.random(r), t < T_COATED ? 2 : 1);
                     Vec3 tip = tip(e, right);
                     if (tip != null && t % 2 == 0) MalakorFx.drip(level, tip);
+                    if (r.nextFloat() < k) auraWisp(level, e, right, r);
                 }
                 if ((t - T_GRAB) % 3 == 0) {
                     float pitch = 0.8f + (t - T_GRAB) / (float) (T_DONE - T_GRAB) * 0.6f;
                     level.playLocalSound(e.getX(), e.getY() + 1.2, e.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.35f, pitch, false);
                 }
                 if (t == T_GRAB + 2) level.playLocalSound(e.getX(), e.getY() + 1.2, e.getZ(), SoundEvents.BREWING_STAND_BREW, SoundSource.PLAYERS, 1.0f, 0.7f, false);
+                if (t == T_COATED) level.playLocalSound(e.getX(), e.getY() + 1.2, e.getZ(), SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 0.6f, 0.6f, false);
             }
             if (t == T_DONE - 2) {
                 for (boolean right : new boolean[]{true, false}) {
@@ -285,10 +517,22 @@ public final class KamaRenderer {
                 if (tip == null) continue;
                 if (r.nextInt(14) == 0) MalakorFx.drip(level, tip);
                 if (r.nextInt(22) == 0) MalakorFx.glint(level, tip);
+                auraWisp(level, e, right, r);
+                if (r.nextBoolean()) auraWisp(level, e, right, r);
             }
         } else if (animated && t == T_PUTBACK) {
             level.playLocalSound(e.getX(), e.getY() + 1.4, e.getZ(), SoundEvents.ARMOR_EQUIP_IRON, SoundSource.PLAYERS, 0.9f, 1.1f, false);
         }
+    }
+
+    /** A wisp of the red aura rising off a kama, somewhere between its head and its point. */
+    private static void auraWisp(ClientLevel level, LivingEntity e, boolean right, net.minecraft.util.RandomSource r) {
+        int k = r.nextInt(5);
+        Vec3 a = along(e, right, k), b2 = along(e, right, Math.min(4, k + 1));
+        if (a == null || b2 == null) return;
+        Vec3 at = a.lerp(b2, r.nextDouble()).add(dev.bgblades.client.fx.BladeFx.sphere(r, 0.06));
+        Vec3 v = dev.bgblades.client.fx.BladeFx.sphere(r, 0.012).add(0, 0.015 + r.nextDouble() * 0.015, 0);
+        dev.bgblades.client.fx.BladeFx.add(level, dev.bgblades.registry.ModParticles.DEMON_AURA.get(), at, v);
     }
 
     /** A random direction (for the splashes). */

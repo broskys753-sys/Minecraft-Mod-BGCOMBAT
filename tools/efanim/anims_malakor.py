@@ -57,19 +57,20 @@ def SIDES():
     return p
 
 
-T_GRAB = 18     # ticks: phase 1 (0.9 s) ends, the kama are in the hands
-T_DONE = 48     # 2.4 s
+T_GRAB = 8      # ticks: phase 1 (0.4 s) ends, the kama are in the hands
+T_DONE = 38     # 1.9 s: phase 2 as long as before (30 ticks)
 
 
 def mk_transform():
-    """48 ticks. Phase 1 (0 -> 18, linear): both hands reach behind the shoulders and close on the kama. Phase 2
-    (18 -> 48, ease-out): the arms swing out to the sides while the kama spin (KamaRenderer) and the poison runs
-    over them, ending right in the post-transformation stance (the first frame of mk_idle)."""
+    """38 ticks. Phase 1 (0 -> 8, linear, 0.4 s): both hands reach behind the shoulders and close on the kama. Phase 2
+    (8 -> 38, ease-out): the arms swing out to the sides while the kama spin (KamaRenderer: mirror-wise, the right
+    clockwise and the left anticlockwise, same speed) and the black filaments run over them, ending right in the
+    post-transformation stance (the first frame of mk_idle)."""
     keys = []
     a, b = RELAXED(), GRAB()
-    for tk in range(0, T_GRAB + 1, 3):
+    for tk in range(0, T_GRAB + 1, 2):
         keys.append((s(tk), mix(a, b, tk / T_GRAB), None))
-    keys += [(s(30), SIDES(), "snap"), (s(40), mix(SIDES(), MK_STANCE(), 0.85), None), (s(T_DONE), MK_STANCE(), None)]
+    keys += [(s(T_GRAB + 12), SIDES(), "snap"), (s(T_GRAB + 22), mix(SIDES(), MK_STANCE(), 0.85), None), (s(T_DONE), MK_STANCE(), None)]
     return Clip("mk_transform", s(T_DONE), keys, delays=SOFT_DELAYS)
 
 

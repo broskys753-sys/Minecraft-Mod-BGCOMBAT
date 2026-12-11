@@ -903,13 +903,25 @@ public final class AutoTest {
         // the transformation, three quarters front
         at(t + 16, () -> camAt(mc, mk.add(2.4, 0.5, 2.6), mk.add(0, 1.1, 0)));
         at(t + 20, () -> KeyMapping.click(KeybindManager.TRANSFORM.getKey()));
-        for (int k : new int[]{3, 8, 12, 15, 17, 19, 22, 25, 28, 32, 36, 40, 44, 48, 52, 60, 70, 80}) {
+        for (int k : new int[]{2, 4, 6, 8, 10, 12, 15, 18, 21, 24, 33, 36, 38, 42, 50, 60, 70, 80}) {
             final int kk = k;
             at(t + 20 + k, () -> shot(mc, "mk_tr_t" + kk));
         }
+        // the end of the spin from right behind him (which way each kama turns), then back to three quarters front
+        at(t + 20 + 25, () -> camAt(mc, mk.add(0, 1.2, -3.0), mk.add(0, 1.2, 0)));
+        for (int k = 26; k <= 32; k++) {
+            final int kk = k;
+            at(t + 20 + k, () -> shot(mc, "mk_trback_t" + kk));
+        }
+        at(t + 20 + 32, () -> camAt(mc, mk.add(2.4, 0.5, 2.6), mk.add(0, 1.1, 0)));
         at(t + 20 + 85, () -> camAt(mc, mk.add(1.2, 0.6, -2.6), mk.add(0, 1.3, 0)));
         at(t + 20 + 88, () -> shot(mc, "mk_idle_back"));
-        t += 20 + 92;
+        // the demon kama up close, from the front and from the side
+        at(t + 20 + 89, () -> camAt(mc, mk.add(0.5, 1.3, 1.5), mk.add(0, 1.0, 0)));
+        at(t + 20 + 92, () -> shot(mc, "mk_kama_close"));
+        at(t + 20 + 93, () -> camAt(mc, mk.add(1.6, 1.1, 0.2), mk.add(0, 1.0, 0.2)));
+        at(t + 20 + 96, () -> shot(mc, "mk_kama_side"));
+        t += 20 + 100;
         // the 4 kama M1s on a vindicator (not undead: poison works on it), each one poisons
         at(t, () -> {
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,

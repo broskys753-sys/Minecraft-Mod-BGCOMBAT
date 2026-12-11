@@ -348,7 +348,7 @@ public final class CombatSystem {
         // Malakor's kama are poisoned: every cut that lands poisons (once per cut: the hit set of the attack)
         if (action.isMalakorAttack()) {
             target.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.POISON,
-                    cfg.mkPoisonTicks, cfg.mkPoisonAmplifier), attacker);
+                    cfg.mkPoisonTicks, cfg.mkPoisonAmplifier, false, false, true), attacker); // no green swirls: his effects are black
         }
         // part of the damage goes to the limb the attacker aimed at (it may be cut off)
         LimbSystem.onCombatHit(attacker, target, damage, action.isFinisher());

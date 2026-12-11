@@ -11,7 +11,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
-/** Malakor's effects: the poison on the kama, the whoosh of each cut, the cuts that land, the green X of the dash. */
+/** Malakor's effects: the poison on the kama, the whoosh of each cut, the cuts that land, the black X of the dash (all his effects pure black). */
 public final class MalakorFx {
     private MalakorFx() {}
 
@@ -19,7 +19,7 @@ public final class MalakorFx {
         level.playLocalSound(at.x, at.y, at.z, s, SoundSource.PLAYERS, vol, pitch, false);
     }
 
-    /** Poison splashed out at a point: glowing green drops flung out, a little mist. */
+    /** Poison splashed out at a point: black drops flung out, a little black mist. */
     public static void poisonSplash(ClientLevel level, Vec3 at, Vec3 dir, int n) {
         RandomSource r = level.random;
         for (int i = 0; i < n; i++) {
@@ -41,7 +41,7 @@ public final class MalakorFx {
         BladeFx.add(level, ModParticles.POISON_GLINT.get(), at, Vec3.ZERO);
     }
 
-    /** The whoosh of a cut (kind 10..14 from EffectsManager.swingCuts), green drops flung off the arc. */
+    /** The whoosh of a cut (kind 10..14 from EffectsManager.swingCuts), black drops flung off the arc. */
     public static void swing(ClientLevel level, Entity e, CombatAction action, int kind) {
         RandomSource r = level.random;
         Vec3 at = e.position().add(0, e.getBbHeight() * 0.6, 0);
@@ -74,7 +74,7 @@ public final class MalakorFx {
     }
 
     /**
-     * The big green X of the dash cut, in front of Malakor along his two cuts: "/" and "\" opening out from where
+     * The big black X of the dash cut, in front of Malakor along his two cuts: "/" and "\" opening out from where
      * they cross, glowing, gone in about half a second.
      */
     public static void xCut(ClientLevel level, Entity e) {
@@ -87,7 +87,7 @@ public final class MalakorFx {
         BladeFx.add(level, ModParticles.POISON_GLINT.get(), centre, Vec3.ZERO);
     }
 
-    /** A kama cut landing: blood, poison splashed into the wound, the cut mark in green. */
+    /** A kama cut landing: blood, poison splashed into the wound, the cut mark in black. */
     public static void landed(ClientLevel level, Entity attacker, Entity target, Vec3 at, CombatAction action) {
         RandomSource r = level.random;
         Vec3 away = attacker != null ? at.subtract(attacker.position().add(0, at.y - attacker.getY(), 0)) : new Vec3(0, 0, 1);

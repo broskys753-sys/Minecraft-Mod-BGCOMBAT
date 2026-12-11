@@ -384,7 +384,7 @@ public final class CombatConfig {
 
     // ------------------------------------------------------------------ Malakor (poison kama)
     /** The transformation: 0.9 s pulling the kama off the back + 1.5 s spinning them while the poison runs over. */
-    public int mkTransformTicks = 48;
+    public int mkTransformTicks = 38;
     public int mkSheatheTicks = 24;
     /** The 4 kama M1s: each cut lands one tick after the kama reaches its target in the animation. */
     public int[] mkM1Startup = {5, 5, 4, 6};
@@ -462,10 +462,14 @@ public final class CombatConfig {
         active = cfg;
     }
 
-    private static final int CURRENT_VERSION = 17;
+    private static final int CURRENT_VERSION = 18;
 
     private void sanitize() {
         CombatConfig d = new CombatConfig();
+        if (configVersion < 18) {
+            // Malakor's transformation: the grab in 0.4 s (was 0.9 s), the spin as long as before
+            mkTransformTicks = d.mkTransformTicks;
+        }
         if (configVersion < 17) {
             // totals on a player's bar: shadow slash 10 %, sky skewer 20 %, impale rush 15 % at most, blade flurry 15 %
             slashDamage = d.slashDamage;

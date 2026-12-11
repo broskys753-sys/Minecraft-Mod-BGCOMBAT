@@ -51,7 +51,7 @@ public final class SlashFx {
         final ArrayDeque<Sample> samples = new ArrayDeque<>();
         float from = Float.MAX_VALUE, to = -1f, life = 3.5f;
         boolean heavy;
-        /** Malakor's kama: a toxic green trail instead of black and crimson. */
+        /** Malakor's kama: an all-black trail (no crimson rim). */
         boolean poison;
     }
 
@@ -146,7 +146,7 @@ public final class SlashFx {
         mark(attacker, at, angle, length, width, heavy, heavy ? 9f : 6f, poison, 0.35);
     }
 
-    /** A cut in the air: life in ticks, poison = toxic green, inset = how far toward the attacker from 'at'. */
+    /** A cut in the air: life in ticks, poison = Malakor's (all black), inset = how far toward the attacker from 'at'. */
     public static void mark(Entity attacker, Vec3 at, double angle, double length, double width, boolean heavy, float life,
                             boolean poison, double inset) {
         Vec3 face;
@@ -232,10 +232,10 @@ public final class SlashFx {
             Vec3 out = rim ? s.outer.add(span.scale(t.heavy ? 0.22 : 0.12)) : s.outer;
             if (prev != null) {
                 if (rim) {
-                    float r = t.poison ? 0.32f : 0.62f, g = t.poison ? 1.0f : 0.03f, b = t.poison ? 0.10f : 0.06f, al = t.heavy ? 0.8f : 0.6f;
+                    float r = t.poison ? 0f : 0.62f, g = t.poison ? 0f : 0.03f, b = t.poison ? 0f : 0.06f, al = t.poison ? (t.heavy ? 0.55f : 0.4f) : (t.heavy ? 0.8f : 0.6f);
                     quad(vc, ps, cam, pi, po, out, in, r, g, b, prevA * al, a * al);
                 } else if (t.poison) {
-                    quad(vc, ps, cam, pi, po, out, in, 0.05f, 0.30f, 0.03f, prevA * 0.9f, a * 0.9f);
+                    quad(vc, ps, cam, pi, po, out, in, 0f, 0f, 0f, prevA * 0.95f, a * 0.95f);
                 } else {
                     quad(vc, ps, cam, pi, po, out, in, 0.015f, 0.012f, 0.02f, prevA * 0.92f, a * 0.92f);
                 }
@@ -274,11 +274,11 @@ public final class SlashFx {
         Vec3 d = mk.dir.scale(len * 0.5), s = mk.side.scale(wid * 0.5);
         float r, g, b, a;
         if (rim && mk.poison) {
-            r = 0.34f; g = 1.0f; b = 0.12f; a = (mk.heavy ? 0.9f : 0.7f) * fade;
+            r = 0f; g = 0f; b = 0f; a = (mk.heavy ? 0.6f : 0.45f) * fade;
         } else if (rim) {
             r = 0.70f; g = 0.04f; b = 0.07f; a = (mk.heavy ? 0.85f : 0.65f) * fade;
         } else if (mk.poison) {
-            r = 0.08f; g = 0.45f; b = 0.04f; a = 0.95f * fade;
+            r = 0f; g = 0f; b = 0f; a = 0.98f * fade;
         } else {
             r = 0.01f; g = 0.01f; b = 0.015f; a = 0.95f * fade;
         }

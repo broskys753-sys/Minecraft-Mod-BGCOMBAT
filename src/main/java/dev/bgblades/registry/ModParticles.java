@@ -21,6 +21,7 @@ public final class ModParticles {
     public static final RegistryObject<SimpleParticleType> POISON_DROP = REGISTER.register("poison_drop", () -> new SimpleParticleType(true));
     public static final RegistryObject<SimpleParticleType> POISON_MIST = REGISTER.register("poison_mist", () -> new SimpleParticleType(true));
     public static final RegistryObject<SimpleParticleType> POISON_GLINT = REGISTER.register("poison_glint", () -> new SimpleParticleType(true));
+    public static final RegistryObject<SimpleParticleType> DEMON_AURA = REGISTER.register("demon_aura", () -> new SimpleParticleType(true));
     public static final RegistryObject<SimpleParticleType> SHADOW_TRAIL = REGISTER.register("shadow_trail", () -> new SimpleParticleType(true));
     public static final RegistryObject<SimpleParticleType> BLOOD_MIST = REGISTER.register("blood_mist", () -> new SimpleParticleType(true));
     public static final RegistryObject<SimpleParticleType> BLADE_FLASH = REGISTER.register("blade_flash", () -> new SimpleParticleType(true));
