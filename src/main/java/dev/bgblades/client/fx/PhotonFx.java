@@ -135,21 +135,21 @@ public final class PhotonFx {
     /** A burst of light: a hot core and a wide soft glow, white into crimson, gone in a few ticks. */
     private static final Lazy FLASH = new Lazy(() -> {
         ParticleEmitter core = burst(1, GLOW, true, true);
-        core.config.setStartLifetime(NumberFunction.constant(5));
+        core.config.setStartLifetime(NumberFunction.constant(6));
         core.config.setStartSpeed(NumberFunction.constant(0));
-        core.config.setStartSize(size3(1.2f));
+        core.config.setStartSize(size3(0.75f));
         core.config.shape.setShape(new Dot());
         core.config.colorOverLifetime.setEnable(true);
         core.config.colorOverLifetime.setColor(gradient(0xFFFFFFFF, 0xFFFF5A4A, 0x00B00010));
         core.config.sizeOverLifetime.setEnable(true);
         core.config.sizeOverLifetime.setSize(grow(0.5f, 1.6f, true));
         ParticleEmitter halo = burst(1, GLOW, true, true);
-        halo.config.setStartLifetime(NumberFunction.constant(8));
+        halo.config.setStartLifetime(NumberFunction.constant(9));
         halo.config.setStartSpeed(NumberFunction.constant(0));
-        halo.config.setStartSize(size3(2.6f));
+        halo.config.setStartSize(size3(1.5f));
         halo.config.shape.setShape(new Dot());
         halo.config.colorOverLifetime.setEnable(true);
-        halo.config.colorOverLifetime.setColor(gradient(0xC0FF2A1A, 0x60A00010, 0x00400000));
+        halo.config.colorOverLifetime.setColor(gradient(0x90FF2A1A, 0x40A00010, 0x00400000));
         halo.config.sizeOverLifetime.setEnable(true);
         halo.config.sizeOverLifetime.setSize(grow(0.6f, 1.3f, true));
         return fx(core, halo);
@@ -179,7 +179,7 @@ public final class PhotonFx {
         dust.config.physics.setFriction(NumberFunction.constant(0.86f));
         dust.config.physics.setGravity(NumberFunction.constant(-0.05f));
         dust.config.colorOverLifetime.setEnable(true);
-        dust.config.colorOverLifetime.setColor(gradient(0xB09A9088, 0x806E6660, 0x00403A36));
+        dust.config.colorOverLifetime.setColor(gradient(0x809A9088, 0x506E6660, 0x00403A36));
         dust.config.sizeOverLifetime.setEnable(true);
         dust.config.sizeOverLifetime.setSize(grow(0.7f, 2.2f, true));
         dust.config.lights.setEnable(false);
@@ -238,9 +238,9 @@ public final class PhotonFx {
         smoke.config.physics.setFriction(NumberFunction.constant(0.9f));
         smoke.config.physics.setGravity(NumberFunction.constant(-0.03f));
         smoke.config.colorOverLifetime.setEnable(true);
-        smoke.config.colorOverLifetime.setColor(gradient(0xD0201818, 0x9A2A2424, 0x003A3434));
+        smoke.config.colorOverLifetime.setColor(gradient(0x90201818, 0x602A2424, 0x003A3434));
         smoke.config.sizeOverLifetime.setEnable(true);
-        smoke.config.sizeOverLifetime.setSize(grow(0.6f, 2.4f, true));
+        smoke.config.sizeOverLifetime.setSize(grow(0.6f, 1.8f, true));
         ParticleEmitter dust = burst(30, SMOKE, false, false);
         dust.config.setStartLifetime(range(16, 26));
         dust.config.setStartSpeed(range(4f, 7f));
@@ -253,7 +253,7 @@ public final class PhotonFx {
         dust.config.physics.setFriction(NumberFunction.constant(0.85f));
         dust.config.physics.setGravity(NumberFunction.constant(-0.04f));
         dust.config.colorOverLifetime.setEnable(true);
-        dust.config.colorOverLifetime.setColor(gradient(0xB0948A80, 0x70686058, 0x00403A36));
+        dust.config.colorOverLifetime.setColor(gradient(0x90948A80, 0x58686058, 0x00403A36));
         dust.config.sizeOverLifetime.setEnable(true);
         dust.config.sizeOverLifetime.setSize(grow(0.7f, 2.6f, true));
         return fx(glow, ring, embers, smoke, dust);
@@ -261,10 +261,10 @@ public final class PhotonFx {
 
     /** A blade bites: white-hot sparks thrown along the cut, a crimson glint. */
     private static final Lazy SPARKS = new Lazy(() -> {
-        ParticleEmitter sparks = burst(16, SPARK, true, true);
-        sparks.config.setStartLifetime(range(5, 11));
+        ParticleEmitter sparks = burst(22, SPARK, true, true);
+        sparks.config.setStartLifetime(range(6, 12));
         sparks.config.setStartSpeed(range(8f, 20f));
-        sparks.config.setStartSize(size3(0.05f, 0.11f));
+        sparks.config.setStartSize(size3(0.08f, 0.16f));
         Cone cone = new Cone();
         cone.setAngle(38);
         cone.setRadius(0.05f);
@@ -280,7 +280,7 @@ public final class PhotonFx {
         ParticleEmitter glint = burst(1, GLOW, true, true);
         glint.config.setStartLifetime(NumberFunction.constant(4));
         glint.config.setStartSpeed(NumberFunction.constant(0));
-        glint.config.setStartSize(size3(0.9f));
+        glint.config.setStartSize(size3(0.7f));
         glint.config.shape.setShape(new Dot());
         glint.config.colorOverLifetime.setEnable(true);
         glint.config.colorOverLifetime.setColor(gradient(0xFFFFE0D8, 0x90FF2010, 0x00600000));
