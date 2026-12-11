@@ -103,6 +103,7 @@ public final class AutoTest {
         at(t, () -> {
             mc.player.connection.sendCommand("time set 6000");
             mc.player.connection.sendCommand("gamerule doDaylightCycle false");
+            mc.player.connection.sendCommand("gamerule doMobSpawning false"); // no wild slimes in the flat test world
             mc.player.connection.sendCommand("weather clear");
             mc.options.hideGui = true;
             mc.options.setCameraType(CameraType.FIRST_PERSON);
