@@ -530,8 +530,8 @@ public final class KamaRenderer {
         int k = r.nextInt(5);
         Vec3 a = along(e, right, k), b2 = along(e, right, Math.min(4, k + 1));
         if (a == null || b2 == null) return;
-        Vec3 at = a.lerp(b2, r.nextDouble()).add(dev.bgblades.client.fx.BladeFx.sphere(r, 0.06));
-        Vec3 v = dev.bgblades.client.fx.BladeFx.sphere(r, 0.012).add(0, 0.015 + r.nextDouble() * 0.015, 0);
+        Vec3 at = a.lerp(b2, r.nextDouble()).add(dev.bgblades.client.fx.BladeFx.sphere(r, 0.05));
+        Vec3 v = dev.bgblades.client.fx.BladeFx.sphere(r, 0.006).add(0, 0.02 + r.nextDouble() * 0.015, 0);
         dev.bgblades.client.fx.BladeFx.add(level, dev.bgblades.registry.ModParticles.DEMON_AURA.get(), at, v);
     }
 

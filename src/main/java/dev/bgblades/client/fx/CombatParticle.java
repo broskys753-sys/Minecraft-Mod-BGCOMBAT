@@ -29,7 +29,7 @@ public class CombatParticle extends TextureSheetParticle {
         POISON_MIST(18, 0.24f, 1.6f, -0.004f, 0.86f, 0.00f, 0.00f, 0.00f, 0.7f, false, 0.03f),
         POISON_GLINT(7, 0.08f, -0.5f, 0.00f, 0.70f, 0.00f, 0.00f, 0.00f, 1.0f, false, 0.2f),
         // the red aura of the demon kama: glowing wisps rising off them
-        DEMON_AURA(12, 0.13f, 0.7f, -0.01f, 0.90f, 1.00f, 0.07f, 0.05f, 0.75f, true, 0.06f),
+        DEMON_AURA(11, 0.11f, 0.5f, -0.012f, 0.88f, 1.00f, 0.10f, 0.07f, 0.9f, true, 0f),
         // the shadow ability: black smoke puffs (the rush trail, the aura, the copies)
         SHADOW_TRAIL(16, 0.30f, 1.4f, -0.006f, 0.86f, 0.03f, 0.02f, 0.04f, 0.85f, false, 0.04f),
         // ground dust of the dashes: lit by the world (not glowing), tinted with the ground colour by DustFx
@@ -76,6 +76,7 @@ public class CombatParticle extends TextureSheetParticle {
             this.hasPhysics = style == Style.BLOOD_DROP;
         }
         if (style == Style.POISON_DROP) this.hasPhysics = true;
+        if (style == Style.DEMON_AURA) this.roll = this.oRoll = 0f; // flame tongues stand upright
     }
 
     @Override

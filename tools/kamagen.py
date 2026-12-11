@@ -106,7 +106,25 @@ def kama_aura():
     Image.fromarray((img * 255).astype(np.uint8), "RGBA").save(os.path.join(OUT, "kama_aura.png"))
 
 
+def aura_wisps():
+    """demon_aura_0..2 (16x16 particle sprites): soft white flame tongues, brightest low, licking upward."""
+    pdir = os.path.join(OUT, "..", "particle")
+    for k in range(3):
+        W = 16
+        ys, xs = np.mgrid[0:W, 0:W] / (W - 1)
+        cx = 0.5 + 0.08 * np.sin(ys * 6 + k * 2)
+        width = 0.36 * (0.35 + 0.65 * ys) * (1 - 0.25 * k)  # narrow at the top
+        d = np.abs(xs - cx) / width
+        a = np.clip(1 - d, 0, 1) * np.clip(ys * 1.6, 0, 1) * np.clip((1.02 - ys) * 6, 0, 1)
+        a = np.clip(a ** 0.8 * 1.2, 0, 1)
+        img = np.zeros((W, W, 4))
+        img[..., :3] = 1.0
+        img[..., 3] = a
+        Image.fromarray((img * 255).astype(np.uint8), "RGBA").save(os.path.join(pdir, "demon_aura_%d.png" % k))
+
+
 if __name__ == "__main__":
     kama_demon()
     kama_aura()
+    aura_wisps()
     print("ok")
