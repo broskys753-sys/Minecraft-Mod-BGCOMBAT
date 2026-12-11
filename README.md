@@ -158,6 +158,23 @@ che arde intorno (fiammelle che salgono). Trasformazione (V): in 0,4 s prende le
 (la destra in senso orario e la sinistra in senso antiorario, viste da dietro, alla stessa velocità) mentre i filamenti
 neri le ricoprono e l'aura divampa. Tutti i suoi effetti (gocce, nebbia, scie, tagli, la X dello scatto) sono neri.
 
+Parata di Malakor: le braccia incrociate a X davanti al viso (la destra davanti alla sinistra), le kama impugnate con
+le lame aperte ai lati. Quarta M1: la kama destra tenuta piatta (punta in orizzontale verso destra), il braccio parte
+da sinistra e finisce a destra, e ci resta fino alla fine dell'animazione.
+
+### Malakor — Abilità 1: Cavata d'occhi (Z, trasformato)
+
+1. Taglio obliquo quasi verticale dall'alto in basso con la kama sinistra: danno, stun, il bersaglio viene spinto
+   via di circa 2,5 blocchi.
+2. Teletrasporto alle sue spalle (fumo nero sia dove era sia dove compare, sparisce in circa 0,3 s) e taglio
+   orizzontale con la kama destra: danno, stun, spinto di nuovo di circa 2,5 blocchi.
+3. Altro teletrasporto (stesso fumo): aggrappato al collo con le gambe, gli pianta entrambe le kama negli occhi,
+   lo fa ruotare di 180° in 0,6 s, poi si lancia all'indietro e cadono insieme. All'impatto il bersaglio prende
+   altro danno, rimbalza di circa 3 blocchi e cade a terra.
+
+Danno totale 15 % (0,6 + 0,6 + 0,4 + 1,4 punti vita), ricarica 15 s (5 s se il primo taglio va a vuoto). Se la
+mossa lo ucciderebbe prima, resta a 1 punto vita finché non tocca terra e muore all'impatto.
+
 ## M1 con le lame
 
 Ogni M1 toglie il **3 %** della barra di un giocatore (0,6 punti vita; il terzo M1, a due tagli, 1,5 % + 1,5 %).
