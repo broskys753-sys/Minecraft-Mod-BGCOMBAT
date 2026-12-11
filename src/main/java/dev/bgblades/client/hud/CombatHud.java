@@ -58,6 +58,21 @@ public final class CombatHud {
         int ax = x0 + total + GAP + 2, asz = 16, ay = barY - 10;
         boolean abilities = dev.bgblades.client.ClientCharacters.of(net.minecraft.client.Minecraft.getInstance().player)
                 == dev.bgblades.combat.CharacterType.BLADES;
+        if (dev.bgblades.client.ClientCharacters.isMalakor(net.minecraft.client.Minecraft.getInstance().player)) {
+            // Malakor: ability 1 (Z), the eye gouge
+            float mcd = dev.bgblades.client.ClientMkStrike.cooldownFraction();
+            g.fill(ax - 1, ay - 1, ax + asz + 1, ay + asz + 1, BACK);
+            if (mcd > 0f) {
+                int fh = Math.round(asz * (1f - mcd));
+                if (fh > 0) g.fill(ax, ay + asz - fh, ax + asz, ay + asz, CHARGING);
+                String sm = String.valueOf((dev.bgblades.client.ClientMkStrike.cooldownLeft() + 19) / 20);
+                g.drawString(font, sm, ax + asz / 2 - font.width(sm) / 2, ay + 4, 0xFFFFFFFF, true);
+            } else {
+                g.fill(ax, ay, ax + asz, ay + asz, 0xFF0A0A0C);
+                g.fill(ax, ay, ax + asz, ay + 1, 0xFFB01020);
+                g.drawString(font, "Z", ax + asz / 2 - font.width("Z") / 2, ay + 4, 0xFFFFFFFF, true);
+            }
+        }
         if (abilities) {
         float acd = dev.bgblades.client.ClientSlash.cooldownFraction();
         g.fill(ax - 1, ay - 1, ax + asz + 1, ay + asz + 1, BACK);

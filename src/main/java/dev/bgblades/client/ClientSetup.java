@@ -30,7 +30,7 @@ public final class ClientSetup {
                 && ClientCombatController.INSTANCE.isMovementLocked()) || ClientLimbs.isDowned(e)
                 || ClientImpale.isBusy(e) || ClientImpale.isHeld(e) || ClientTendrils.isBusy(e) || ClientTendrils.isHeld(e)
                 || ClientRush.isHeld(e) || ClientRush.isLocked(e) || ClientCounter.isHeld(e) || ClientCounter.isBusy(e) || ClientSlash.isStill(e) || ClientSlash.isDoomed(e) || ClientForest.isBusy(e) || ClientForest.isHeld(e) || ClientFlurry.isBusy(e) || ClientFlurry.isHeld(e)
-                || ClientSky.isHeld(e);
+                || ClientSky.isHeld(e) || ClientMkStrike.isBusy(e) || ClientMkStrike.isHeld(e);
         ClientLimbs.init();
         CombatHooks.clientBattlegroundsMode = p -> p == Minecraft.getInstance().player
                 ? ClientCombatController.INSTANCE.isCombatModeEnabled()
@@ -62,6 +62,7 @@ public final class ClientSetup {
         event.registerSpriteSet(ModParticles.POISON_DROP.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.POISON_DROP));
         event.registerSpriteSet(ModParticles.POISON_MIST.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.POISON_MIST));
         event.registerSpriteSet(ModParticles.POISON_GLINT.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.POISON_GLINT));
+        event.registerSpriteSet(ModParticles.MK_SMOKE.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.MK_SMOKE));
         event.registerSpriteSet(ModParticles.DEMON_AURA.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.DEMON_AURA));
         event.registerSpriteSet(ModParticles.SHADOW_TRAIL.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.SHADOW_TRAIL));
         event.registerSpriteSet(ModParticles.BLOOD_MIST.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.BLOOD_MIST));

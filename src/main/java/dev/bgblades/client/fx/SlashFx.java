@@ -77,6 +77,8 @@ public final class SlashFx {
             case MK_M1_3 -> new float[]{1.5f, 6f, -1, -1};
             case MK_M1_4 -> new float[]{3.5f, 9.5f, -1, -1};
             case MK_DASH_X -> new float[]{1.5f, 6f, 1.5f, 6f};
+            case MK_S1_CUT1 -> new float[]{-1, -1, 3.5f, 8f};
+            case MK_S1_CUT2 -> new float[]{1.5f, 6.5f, -1, -1};
             case RUSH_UPCUT -> new float[]{2.5f, 9f, -1, -1};
             case COUNTER_BURST -> new float[]{3f, 8.5f, -1, -1};
             case FL_COMBO -> new float[]{1f, 27f, 5f, 27f};
@@ -107,7 +109,7 @@ public final class SlashFx {
             tr[side].to = t + b;
             tr[side].heavy = heavy;
             tr[side].life = heavy ? 6f : 3.5f;
-            tr[side].poison = action.isMalakorAttack();
+            tr[side].poison = action.isMalakorAttack() || action == CombatAction.MK_S1_CUT1 || action == CombatAction.MK_S1_CUT2;
         }
     }
 

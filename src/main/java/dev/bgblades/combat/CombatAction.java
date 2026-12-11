@@ -161,7 +161,23 @@ public enum CombatAction {
     /** The forward dash: hunched, arms crossed. */
     MK_DASH("mk_dash"),
     /** The end of the forward dash: both kama cut an X. */
-    MK_DASH_X("mk_dash_x");
+    MK_DASH_X("mk_dash_x"),
+    /** Malakor's parry: the forearms crossed in front of the face, the right one in front. */
+    MK_BLOCK_START("mk_block_start"),
+    MK_BLOCK_HOLD("mk_block_hold"),
+    MK_BLOCK_IMPACT("mk_block_impact"),
+    /** Ability 1 - the eye gouge: the slanted cut down with the left kama. */
+    MK_S1_CUT1("mk_s1_cut1"),
+    /** Teleported behind it: the flat cut with the right kama. */
+    MK_S1_CUT2("mk_s1_cut2"),
+    /** On its shoulders: the kama in its eyes, held through the turn. */
+    MK_S1_MOUNT("mk_s1_mount"),
+    /** Thrown over backward with it, then up again. */
+    MK_S1_FALL("mk_s1_fall"),
+    /** The victim with him on its shoulders (loop). */
+    MK_S1_GOUGED("mk_s1_gouged"),
+    /** The victim pulled over backward. */
+    MK_S1_TOPPLED("mk_s1_toppled");
 
     private static final CombatAction[] VALUES = values();
 
@@ -199,6 +215,19 @@ public enum CombatAction {
             case RETRACT -> MK_SHEATHE;
             case DASH_FORWARD -> MK_DASH;
             case DASH_SLASH -> MK_DASH_X;
+            case BLOCK_START -> MK_BLOCK_START;
+            case BLOCK_HOLD -> MK_BLOCK_HOLD;
+            case BLOCK_IMPACT -> MK_BLOCK_IMPACT;
+            default -> this;
+        };
+    }
+
+    /** The shared action a character's own version stands for (Malakor's parry -> the parry), or the action itself. */
+    public CombatAction base() {
+        return switch (this) {
+            case MK_BLOCK_START -> BLOCK_START;
+            case MK_BLOCK_HOLD -> BLOCK_HOLD;
+            case MK_BLOCK_IMPACT -> BLOCK_IMPACT;
             default -> this;
         };
     }

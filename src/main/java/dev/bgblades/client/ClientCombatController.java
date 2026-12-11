@@ -194,7 +194,7 @@ public final class ClientCombatController {
 
         // in the middle of the impale: nothing else
         if (ClientImpale.isBusy(player) || ClientTendrils.isBusy(player) || ClientRush.isBusy(player) || ClientCounter.isBusy(player) || ClientForest.isBusy(player) || ClientFlurry.isBusy(player)
-                || ClientSlash.isBusy(player) || ClientSky.isBusy(player)) {
+                || ClientSlash.isBusy(player) || ClientSky.isBusy(player) || ClientMkStrike.isBusy(player)) {
             while (KeybindManager.DASH.consumeClick()) { }
             while (KeybindManager.ABILITY_1.consumeClick()) { }
             while (KeybindManager.ABILITY_2.consumeClick()) { }
@@ -411,10 +411,24 @@ public final class ClientCombatController {
     /** Ability 1 - impale: asked to the server (it checks the reach and runs the whole thing). */
     /** Ability 1 - shadow slash: the stance asked to the server; ClientSlash tells it when the key is let go. */
     private void trySlash(LocalPlayer player) {
+        if (ClientCharacters.isMalakor(player)) {
+            tryMkStrike(player);
+            return;
+        }
         if (ClientCharacters.of(player) != dev.bgblades.combat.CharacterType.BLADES) return;
         if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;
         if (ClientSlash.cooldownLeft() > 0 || ClientSlash.isBusy(player)) return;
         if (ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_R, 0f) != dev.bgblades.combat.LimbSystem.INTACT) return;
+        seq++;
+        NetworkManager.sendToServer(new NetworkManager.AbilityMsg(0, seq));
+    }
+
+    /** Malakor's ability 1 - the eye gouge: asked to the server (it runs the whole thing). Needs both arms. */
+    private void tryMkStrike(LocalPlayer player) {
+        if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;
+        if (ClientMkStrike.cooldownLeft() > 0 || ClientMkStrike.isBusy(player)) return;
+        if (ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_R, 0f) != dev.bgblades.combat.LimbSystem.INTACT
+                || ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_L, 0f) != dev.bgblades.combat.LimbSystem.INTACT) return;
         seq++;
         NetworkManager.sendToServer(new NetworkManager.AbilityMsg(0, seq));
     }

@@ -174,14 +174,20 @@ def mk_m1_3():
 
 
 def mk_m1_4():
-    """19 ticks, right kama: a flat cut at head height from the left out to the right (impact t5) - the finisher."""
-    wind = mk_at(BODY(turn=36, lean=4, crouch=0.13, shift=-0.04), Pose(Shoulder_R=J(pitch=-8, yaw=12), Arm_R=J(pitch=96, yaw=78, roll=-30),
-                                                                       Hand_R=J(flex=58), Tool_R=J(pitch=0)))
-    hit = mk_at(BODY(turn=-34, lean=8, crouch=0.15, shift=0.05, step=0.2), Pose(Shoulder_R=J(pitch=-8, yaw=-10), Arm_R=J(pitch=98, yaw=-58, roll=-30),
-                                                                                  Hand_R=J(flex=6), Tool_R=J(pitch=0)))
-    foll = mk_at(BODY(turn=-48, lean=10, crouch=0.16, shift=0.06, step=0.22), Pose(Arm_R=J(pitch=92, yaw=-92, roll=-28), Hand_R=J(flex=14)))
+    """19 ticks, right kama laid flat (the handle out of the fist along the forearm, the blade horizontal with its
+    point out to the right): the arm swings from far left, across at head height, out to the far right and stays
+    there to the end (impact t5) - the finisher."""
+    flat = J(pitch=-105, yaw=0, roll=-90)   # the kama turned 90 deg: blade flat, point to the right
+    wind = mk_at(BODY(turn=36, lean=4, crouch=0.13, shift=-0.04), Pose(Shoulder_R=J(pitch=-8, yaw=12), Arm_R=J(pitch=92, yaw=70, roll=-30),
+                                                                       Hand_R=J(flex=10), Tool_R=flat))
+    hit = mk_at(BODY(turn=-34, lean=8, crouch=0.15, shift=0.05, step=0.2), Pose(Shoulder_R=J(pitch=-8, yaw=-6), Arm_R=J(pitch=94, yaw=18, roll=-30),
+                                                                                  Hand_R=J(flex=10), Tool_R=flat))
+    foll = mk_at(BODY(turn=-40, lean=10, crouch=0.16, shift=0.06, step=0.22), Pose(Shoulder_R=J(pitch=-8, yaw=-12), Arm_R=J(pitch=92, yaw=-6, roll=-30),
+                                                                                     Hand_R=J(flex=10), Tool_R=flat))
+    end = mk_at(BODY(turn=-24, lean=8, crouch=0.15, shift=0.04, step=0.16), Pose(Shoulder_R=J(pitch=-6, yaw=-10), Arm_R=J(pitch=88, yaw=-24, roll=-28),
+                                                                                   Hand_R=J(flex=12), Tool_R=flat))
     keys = [(0.0, MK_STANCE(), None), (s(3), wind, "slow"), (s(5), hit, "snap"), (s(9), foll, None), (s(13), foll, None),
-            (s(19), MK_STANCE(), None)]
+            (s(19), end, None)]
     return Clip("mk_m1_4", s(19), keys, delays=SLASH_DELAYS)
 
 
@@ -216,5 +222,132 @@ def mk_dash_x():
     return Clip("mk_dash_x", s(12), keys, delays=SLASH_DELAYS)
 
 
-MALAKOR = [mk_transform, mk_sheathe, mk_m1_1, mk_m1_2, mk_m1_3, mk_m1_4, mk_dash, mk_dash_x]
+# ============================================================================ block: arms crossed, right in front
+def MK_BLOCK(push=0.0):
+    """The parry: the two forearms crossed in an X in front of the face, the right one in front of the left, both
+    kama gripped with the blades out to the sides; hunched low behind them. push 0..1: rocked back by a hit."""
+    return MK_STANCE().merged(Pose(
+        Root=J(pitch=-4 + push * 4, pos=(0, -0.02 - push * 0.05, -0.08 - push * 0.04)),
+        Torso=J(pitch=-10 + push * 8), Chest=J(pitch=-10 + push * 6), Head=J(pitch=18 - push * 6),
+        Shoulder_R=J(pitch=8, yaw=10), Arm_R=J(pitch=95 - push * 8, yaw=70, roll=0), Hand_R=J(flex=32 + push * 10), Tool_R=J(pitch=-20),
+        Shoulder_L=J(pitch=0, yaw=-6), Arm_L=J(pitch=90 - push * 8, yaw=-84, roll=20), Hand_L=J(flex=40 + push * 10), Tool_L=J(pitch=-20)))
+
+
+def mk_block_start():
+    keys = [(0.00, MK_STANCE(), None), (0.12, MK_BLOCK(-0.1), "snap"), (0.20, MK_BLOCK(), None)]
+    return Clip("mk_block_start", 0.20, keys, delays=SOFT_DELAYS)
+
+
+def mk_block_hold():
+    a, b = MK_BLOCK(), MK_BLOCK(0.12)
+    keys = [(0.00, a, None), (0.6, b, None), (1.2, a, None)]
+    return Clip("mk_block_hold", 1.2, keys, loop=True)
+
+
+def mk_block_impact():
+    keys = [(0.00, MK_BLOCK(), None), (0.06, MK_BLOCK(1.0), "snap"), (0.18, MK_BLOCK(0.6), None), (0.35, MK_BLOCK(), None)]
+    return Clip("mk_block_impact", 0.35, keys, delays=SOFT_DELAYS)
+
+
+# ============================================================================ ability 1 - the eye gouge (Z)
+# Timings shared with MkStrikeSystem (server): cut 1 hits at S1_HIT1; cut 2 hits S1_HIT2 ticks after the first
+# teleport; on the shoulders the kama gouge at S1_GOUGE, the 180 deg turn takes S1_SPIN ticks, the fall S1_FALL.
+S1_HIT1, S1_HIT2, S1_GOUGE, S1_SPIN, S1_FALL = 5, 4, 4, 12, 10
+MOUNT_DROP = -0.62          # hips lowered to sit (entity placed on the victim's neck, MkStrikeSystem)
+
+
+def mk_s1_cut1():
+    """14 ticks, left kama: raised high above the left shoulder, then one cut down at a slant close to the vertical,
+    across the front to low right (impact t5)."""
+    wind = mk_at(BODY(turn=22, lean=-4, crouch=0.10, shift=-0.04), Pose(Shoulder_L=J(pitch=-16, yaw=6), Arm_L=J(pitch=172, yaw=16, roll=14),
+                                                                        Hand_L=J(flex=56), Tool_L=J(pitch=14)))
+    hit = mk_at(BODY(turn=-16, lean=20, crouch=0.18, shift=0.04, step=0.2), Pose(Shoulder_L=J(pitch=6, yaw=-6), Arm_L=J(pitch=46, yaw=-20, roll=8),
+                                                                                  Hand_L=J(flex=10), Tool_L=J(pitch=-22)))
+    foll = mk_at(BODY(turn=-22, lean=24, crouch=0.2, shift=0.05, step=0.22), Pose(Arm_L=J(pitch=14, yaw=-32, roll=6), Hand_L=J(flex=18), Tool_L=J(pitch=-26)))
+    keys = [(0.0, MK_STANCE(), None), (s(3), wind, "slow"), (s(S1_HIT1), hit, "snap"), (s(8), foll, None), (s(14), MK_STANCE(), None)]
+    return Clip("mk_s1_cut1", s(14), keys, delays=SLASH_DELAYS)
+
+
+def mk_s1_cut2():
+    """12 ticks, right kama laid flat: from across on the left, one flat cut at chest height out to the right (impact t4)."""
+    flat = J(pitch=-105, yaw=0, roll=-90)
+    wind = mk_at(BODY(turn=34, lean=6, crouch=0.14, shift=-0.04), Pose(Shoulder_R=J(pitch=-8, yaw=12), Arm_R=J(pitch=84, yaw=70, roll=-30),
+                                                                       Hand_R=J(flex=10), Tool_R=flat))
+    hit = mk_at(BODY(turn=-30, lean=10, crouch=0.16, shift=0.05, step=0.2), Pose(Shoulder_R=J(pitch=-8, yaw=-6), Arm_R=J(pitch=86, yaw=16, roll=-30),
+                                                                                  Hand_R=J(flex=10), Tool_R=flat))
+    foll = mk_at(BODY(turn=-38, lean=12, crouch=0.17, shift=0.06, step=0.22), Pose(Arm_R=J(pitch=84, yaw=-8, roll=-30), Hand_R=J(flex=12), Tool_R=flat))
+    keys = [(0.0, MK_STANCE(), None), (s(2), wind, "slow"), (s(S1_HIT2), hit, "snap"), (s(7), foll, None), (s(12), MK_STANCE(), None)]
+    return Clip("mk_s1_cut2", s(12), keys, delays=SLASH_DELAYS)
+
+
+def MOUNTED(jab=0.0, sway=0.0, lean_back=0.0):
+    """Sitting on the victim's shoulders facing the way it faces: the thighs out round its neck, the shins locked in
+    front of its chest; bent over its head, both kama hooked down into its eyes. jab 0..1 drives the points in."""
+    return Pose(
+        Root=J(pitch=lean_back, roll=sway, pos=(0, 0.02, MOUNT_DROP)),
+        Torso=J(pitch=-4 + jab * 2), Chest=J(pitch=-6 + jab * 3), Head=J(pitch=34),
+        # arms up over its head, the blades hooked down into its eyes (solved for the tips at the eyes); jab pulls them in
+        Shoulder_R=J(pitch=-6, yaw=4), Arm_R=J(pitch=122 - jab * 6, yaw=-28, roll=-15), Hand_R=J(flex=37 + jab * 6), Tool_R=J(pitch=-26, yaw=89, roll=174),
+        Shoulder_L=J(pitch=-6, yaw=-4), Arm_L=J(pitch=122 - jab * 6, yaw=28, roll=15), Hand_L=J(flex=37 + jab * 6), Tool_L=J(pitch=-26, yaw=-89, roll=-174),
+        Thigh_R=J(pitch=88, yaw=-12, roll=-10), Leg_R=J(flex=108), Thigh_L=J(pitch=88, yaw=12, roll=10), Leg_L=J(flex=108))
+
+
+def mk_s1_mount():
+    """22 ticks on the shoulders: the kama driven into the eyes (t4) and twisted, then held through the turn."""
+    keys = [(0.0, MOUNTED(0.2), None), (s(2), MOUNTED(-0.3), "slow"), (s(S1_GOUGE), MOUNTED(1.0), "snap"), (s(6), MOUNTED(0.8, 4), None),
+            (s(8), MOUNTED(0.9, -4), None), (s(13), MOUNTED(0.85, 6), None), (s(18), MOUNTED(0.9, -3), None), (s(22), MOUNTED(0.9), None)]
+    return Clip("mk_s1_mount", s(22), keys, delays=SOFT_DELAYS, grounded=False)
+
+
+def _fall_k(t):
+    """How far the fall has gone at tick t (0..S1_FALL): it speeds up like a body toppling. Same curve on the server."""
+    u = max(0.0, min(1.0, t / S1_FALL))
+    return u * u
+
+
+def mk_s1_fall():
+    """24 ticks: still locked round its neck he throws himself backward and the two go over together (on the ground
+    at t10), then he rolls back off it and comes up into the stance."""
+    keys = []
+    for tk in range(0, S1_FALL + 1, 2):
+        k = _fall_k(tk)
+        p = MOUNTED(0.9 - 0.5 * k).merged(Pose(Root=J(pitch=95 * k, pos=(0, 0.02, MOUNT_DROP + 0.02 * k)), Head=J(pitch=30 - 50 * k)))
+        keys.append((s(tk), p, None))
+    lying = MOUNTED(0.4).merged(Pose(Root=J(pitch=95, pos=(0, 0.02, -0.6)), Head=J(pitch=-20), Thigh_R=J(pitch=120, yaw=-20, roll=-10), Leg_R=J(flex=60),
+                                    Thigh_L=J(pitch=120, yaw=20, roll=10), Leg_L=J(flex=60)))
+    roll = MK_STANCE().merged(Pose(Root=J(pitch=30, pos=(0, -0.1, -0.52)), Torso=J(pitch=-26), Chest=J(pitch=-26), Head=J(pitch=30),
+                                   Thigh_R=J(pitch=110, yaw=12, roll=-10), Leg_R=J(flex=125), Thigh_L=J(pitch=110, yaw=-12, roll=10), Leg_L=J(flex=125)))
+    crouch = MK_STANCE().merged(BODY(lean=26, crouch=0.34)).merged(KAMA_ARMS())
+    keys += [(s(13), lying, None), (s(17), roll, None), (s(20), crouch, None), (s(24), MK_STANCE(), None)]
+    return Clip("mk_s1_fall", s(24), keys, delays=SOFT_DELAYS, grounded=False)
+
+
+def GOUGED(shake=0.0, k=1.0):
+    """The victim with him on its shoulders: head wrenched back, hands clawing up at its face, knees buckling."""
+    return RELAXED().merged(Pose(
+        Root=J(pos=(0, 0, -0.06 * k)), Torso=J(pitch=8 * k), Chest=J(pitch=10 * k + shake), Head=J(pitch=-34 * k, roll=shake * 2),
+        Shoulder_R=J(pitch=-10, yaw=-6), Arm_R=J(pitch=150 * k, yaw=-30, roll=-20 + shake * 3), Hand_R=J(flex=110 * k),
+        Shoulder_L=J(pitch=-10, yaw=6), Arm_L=J(pitch=150 * k, yaw=30, roll=20 - shake * 3), Hand_L=J(flex=110 * k),
+        Thigh_R=J(pitch=14 * k, roll=-6), Leg_R=J(flex=26 * k), Thigh_L=J(pitch=10 * k, roll=6), Leg_L=J(flex=22 * k)))
+
+
+def mk_s1_gouged():
+    """Loop: held up under him, shaking."""
+    keys = [(0.0, GOUGED(0), None), (s(3), GOUGED(3), None), (s(6), GOUGED(-3), None), (s(9), GOUGED(2), None), (s(12), GOUGED(0), None)]
+    return Clip("mk_s1_gouged", s(12), keys, loop=True, delays=SOFT_DELAYS)
+
+
+def mk_s1_toppled():
+    """10 ticks: pulled over backward with him on top, flat on its back at t10 (the hips slide back 0.5 and drop)."""
+    keys = []
+    for tk in range(0, S1_FALL + 1, 2):
+        k = _fall_k(tk)
+        p = GOUGED(0, 1 - 0.5 * k).merged(Pose(Root=J(pitch=84 * k, pos=(0, -0.5 * k, -0.06 * (1 - k) - 0.6 * k)), Head=J(pitch=-34 + 10 * k)))
+        keys.append((s(tk), p, None))
+    return Clip("mk_s1_toppled", s(S1_FALL), keys, delays=SOFT_DELAYS, grounded=False)
+
+
+MALAKOR = [mk_transform, mk_sheathe, mk_m1_1, mk_m1_2, mk_m1_3, mk_m1_4, mk_dash, mk_dash_x,
+           mk_block_start, mk_block_hold, mk_block_impact,
+           mk_s1_cut1, mk_s1_cut2, mk_s1_mount, mk_s1_fall, mk_s1_gouged, mk_s1_toppled]
 MALAKOR_LOCOMOTION = [mk_idle, mk_walk, mk_run]

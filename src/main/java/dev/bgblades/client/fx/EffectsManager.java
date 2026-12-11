@@ -341,6 +341,7 @@ public final class EffectsManager {
         dev.bgblades.client.ClientCounter.clear();
         dev.bgblades.client.ClientForest.clear();
         dev.bgblades.client.ClientFlurry.clear();
+        dev.bgblades.client.ClientMkStrike.clear();
         dev.bgblades.client.ClientSlash.clear();
         DAZED.clear();
         TRAILS.clear();

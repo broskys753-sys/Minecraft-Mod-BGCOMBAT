@@ -971,6 +971,54 @@ public final class AutoTest {
                         ((net.minecraft.world.entity.LivingEntity) v).hasEffect(net.minecraft.world.effect.MobEffects.POISON),
                         ((net.minecraft.world.entity.LivingEntity) v).getHealth(), v.position()))));
         t += 45;
+        // Malakor's parry: the forearms crossed, the right in front (from the front, then the side)
+        at(t, () -> {
+            mc.player.connection.sendCommand("kill @e[type=minecraft:vindicator]");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", mk.x, mk.y, mk.z));
+            camAt(mc, mk.add(0.6, 0.3, 2.6), mk.add(0, 1.2, 0));
+        });
+        at(t + 4, () -> KeybindManager.BLOCK.setDown(true));
+        at(t + 14, () -> shot(mc, "mk_block_front"));
+        at(t + 15, () -> camAt(mc, mk.add(2.6, 0.4, 0.6), mk.add(0, 1.2, 0)));
+        at(t + 18, () -> shot(mc, "mk_block_side"));
+        at(t + 20, () -> KeybindManager.BLOCK.setDown(false));
+        t += 26;
+        // ability 1 - the eye gouge, twice: on a husk with plenty of life, then on one that the move kills (it must
+        // stay alive, at 1, until it hits the ground)
+        for (int run = 0; run < 2; run++) {
+            final int rr = run;
+            final String tag = run == 0 ? "mks1" : "mks1k";
+            at(t, () -> {
+                mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", mk.x, mk.y, mk.z));
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
+                        + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:%s}", mk.x, mk.y, mk.z + 2.4, rr == 0 ? "200f" : "2.0f"));
+                serverRun(mc, srv -> dev.bgblades.combat.MkStrikeSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
+                ClientMkStrike.resetCooldown();
+                camAt(mc, mk.add(7.0, 2.6, 4.0), mk.add(0, 1.0, 4.0));
+            });
+            at(t + 16, () -> KeyMapping.click(KeybindManager.ABILITY_1.getKey()));
+            for (int k = 1; k <= 72; k++) {
+                final int kk = k;
+                boolean pic = rr == 0 && (k <= 30 || k % 2 == 0);
+                at(t + 16 + k, () -> {
+                    serverRun(mc, srv -> {
+                        var sp = srv.getPlayerList().getPlayers().get(0);
+                        StringBuilder b = new StringBuilder();
+                        for (var h : sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, sp.getBoundingBox().inflate(20)))
+                            b.append(String.format(java.util.Locale.ROOT, " husk=[%.2f,%.2f,%.2f yaw=%.0f hp=%.1f alive=%s]", h.getX(), h.getY(), h.getZ(), h.getYRot(), h.getHealth(), h.isAlive()));
+                        BGBlades.LOGGER.info("[autotest] {} t{} server: busy={} player=[{},{},{} yaw={}]{}", tag, kk, dev.bgblades.combat.MkStrikeSystem.isBusy(sp),
+                                String.format(java.util.Locale.ROOT, "%.2f", sp.getX()), String.format(java.util.Locale.ROOT, "%.2f", sp.getY()),
+                                String.format(java.util.Locale.ROOT, "%.2f", sp.getZ()), String.format(java.util.Locale.ROOT, "%.0f", sp.getYRot()), b);
+                    });
+                    if (kk % 4 == 0) logLocal(mc, tag + " t" + kk + " phase=" + ClientMkStrike.phaseOf(mc.player) + " cd=" + ClientMkStrike.cooldownLeft());
+                    if (pic) shot(mc, tag + "_t" + kk);
+                });
+            }
+            t += 16 + 80;
+        }
+        at(t, () -> mc.player.connection.sendCommand("kill @e[type=minecraft:husk]"));
+        t += 4;
         // running with the kama, then back to normal (the kama go back on the back)
         at(t, () -> {
             camReset(mc);

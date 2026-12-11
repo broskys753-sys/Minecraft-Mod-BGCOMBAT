@@ -51,7 +51,8 @@ public final class BGAnimations {
                     || action == CombatAction.COUNTER_STANCE || action == CombatAction.COUNTER_GRAB || action == CombatAction.COUNTER_GRABBED
                     || action == CombatAction.SLASH_READY
                     || action == CombatAction.SKY_SKEWER || action == CombatAction.SKY_SPIN || action == CombatAction.SKY_TUMBLE || action == CombatAction.SKY_WHIRLED
-                    || action == CombatAction.FOREST_HOLD || action == CombatAction.SKY_F_STRUNG || action == CombatAction.SKY_F_STRUNG_SLOW;
+                    || action == CombatAction.FOREST_HOLD || action == CombatAction.SKY_F_STRUNG || action == CombatAction.SKY_F_STRUNG_SLOW
+                    || action == CombatAction.MK_BLOCK_HOLD || action == CombatAction.MK_S1_GOUGED;
             float transition = transitionFor(action);
             AnimationAccessor<StaticAnimation> accessor = builder.nextAccessor("combat/" + action.animation,
                     acc -> new StaticAnimation(transition, repeat, acc, Armatures.BIPED));
@@ -111,6 +112,12 @@ public final class BGAnimations {
             case MK_M1_1, MK_M1_2, MK_M1_3 -> 0.03f;
             case MK_M1_4, MK_DASH_X -> 0.04f;
             case MK_DASH -> 0.05f;
+            case MK_BLOCK_START -> 0.08f;
+            case MK_BLOCK_HOLD -> 0.05f;
+            case MK_BLOCK_IMPACT -> 0.04f;
+            case MK_S1_CUT1, MK_S1_CUT2 -> 0.03f;
+            case MK_S1_MOUNT, MK_S1_FALL, MK_S1_TOPPLED -> 0.02f;
+            case MK_S1_GOUGED -> 0.05f;
             case OA_M1_1, OA_M1_2, OA_M1_3, OA_M1_1_L, OA_M1_2_L, OA_M1_3_L -> 0.03f;
             case OA_M1_4, OA_M1_4_L -> 0.04f;
             case DOWNED_FALL -> 0.05f;

@@ -92,7 +92,7 @@ public final class AnimationSystem {
         CombatAction prev = CURRENT.get(entity);
         if (prev != null && prev != action && prev != CombatAction.COMBAT_STANCE) {
             AssetAccessor<? extends StaticAnimation> prevAnim = resolve(prev);
-            if (prevAnim != null && (prev == CombatAction.BLOCK_HOLD)) animator.stopPlaying(prevAnim);
+            if (prevAnim != null && (prev.base() == CombatAction.BLOCK_HOLD)) animator.stopPlaying(prevAnim);
         }
         animator.playAnimation(anim, 0.0F);
         CURRENT.put(entity, action);
@@ -169,6 +169,7 @@ public final class AnimationSystem {
 
     private static void tickBlock(Player p, boolean blocking) {
         CombatAction cur = CURRENT.get(p);
+        if (cur != null) cur = cur.base(); // Malakor's own parry counts as the parry
         int age = AGE.getOrDefault(p, 0) + 1;
         AGE.put(p, age);
         boolean blockAnim = cur == CombatAction.BLOCK_START || cur == CombatAction.BLOCK_HOLD || cur == CombatAction.BLOCK_IMPACT;

@@ -193,7 +193,13 @@ public final class NetworkManager {
         static AbilityMsg decode(FriendlyByteBuf b) { return new AbilityMsg(b.readVarInt(), b.readVarInt()); }
         static void handle(AbilityMsg m, Supplier<NetworkEvent.Context> ctx) {
             ServerPlayer p = ctx.get().getSender();
-            // the abilities belong to the blade demon
+            // Malakor: ability 1 is the eye gouge (the others are not his yet)
+            if (p != null && dev.bgblades.combat.CharacterSystem.of(p) == dev.bgblades.combat.CharacterType.MALAKOR) {
+                if (m.ability == 0) dev.bgblades.combat.MkStrikeSystem.request(p, m.seq);
+                else if (m.ability != 10) sendReject(p, m.seq);
+                return;
+            }
+            // the rest belong to the blade demon
             if (p != null && dev.bgblades.combat.CharacterSystem.of(p) != dev.bgblades.combat.CharacterType.BLADES) {
                 sendReject(p, m.seq);
                 return;
@@ -301,6 +307,34 @@ public final class NetworkManager {
 
     public static void sendFlurry(LivingEntity owner, LivingEntity target, int phase, int index, int cooldown) {
         FlurryMsg m = new FlurryMsg(owner.getId(), target == null ? -1 : target.getId(), phase, index, cooldown);
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> owner), m);
+        if (target instanceof ServerPlayer tp && tp != owner && !tp.hasDisconnected()) CHANNEL.send(PacketDistributor.PLAYER.with(() -> tp), m);
+    }
+
+    /** Malakor's ability 1 - the eye gouge: phase (MkStrikeSystem.*), the body, the cooldown left, and for the
+     *  teleports where he vanished (from) and came out (to); for the impact, from = where it hit the ground. */
+    public record MkStrikeMsg(int ownerId, int targetId, int phase, int cooldown, boolean hasFrom, double fx, double fy, double fz,
+                              boolean hasTo, double tx, double ty, double tz) {
+        static void encode(MkStrikeMsg m, FriendlyByteBuf b) {
+            b.writeVarInt(m.ownerId); b.writeVarInt(m.targetId + 1); b.writeByte(m.phase); b.writeVarInt(m.cooldown);
+            b.writeBoolean(m.hasFrom); b.writeDouble(m.fx); b.writeDouble(m.fy); b.writeDouble(m.fz);
+            b.writeBoolean(m.hasTo); b.writeDouble(m.tx); b.writeDouble(m.ty); b.writeDouble(m.tz);
+        }
+        static MkStrikeMsg decode(FriendlyByteBuf b) {
+            return new MkStrikeMsg(b.readVarInt(), b.readVarInt() - 1, b.readByte(), b.readVarInt(),
+                    b.readBoolean(), b.readDouble(), b.readDouble(), b.readDouble(), b.readBoolean(), b.readDouble(), b.readDouble(), b.readDouble());
+        }
+        static void handle(MkStrikeMsg m, Supplier<NetworkEvent.Context> ctx) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.ClientMkStrike.onMessage(m));
+        }
+        public Vec3 from() { return hasFrom ? new Vec3(fx, fy, fz) : null; }
+        public Vec3 to() { return hasTo ? new Vec3(tx, ty, tz) : null; }
+    }
+
+    public static void sendMkStrike(LivingEntity owner, LivingEntity target, int phase, int cooldown, Vec3 from, Vec3 to) {
+        MkStrikeMsg m = new MkStrikeMsg(owner.getId(), target == null ? -1 : target.getId(), phase, cooldown,
+                from != null, from == null ? 0 : from.x, from == null ? 0 : from.y, from == null ? 0 : from.z,
+                to != null, to == null ? 0 : to.x, to == null ? 0 : to.y, to == null ? 0 : to.z);
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> owner), m);
         if (target instanceof ServerPlayer tp && tp != owner && !tp.hasDisconnected()) CHANNEL.send(PacketDistributor.PLAYER.with(() -> tp), m);
     }
@@ -447,6 +481,7 @@ public final class NetworkManager {
         CHANNEL.messageBuilder(SlashHitMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(SlashHitMsg::encode).decoder(SlashHitMsg::decode).consumerMainThread(SlashHitMsg::handle).add();
         CHANNEL.messageBuilder(RushHitMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(RushHitMsg::encode).decoder(RushHitMsg::decode).consumerMainThread(RushHitMsg::handle).add();
         CHANNEL.messageBuilder(TendrilMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(TendrilMsg::encode).decoder(TendrilMsg::decode).consumerMainThread(TendrilMsg::handle).add();
+        CHANNEL.messageBuilder(MkStrikeMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(MkStrikeMsg::encode).decoder(MkStrikeMsg::decode).consumerMainThread(MkStrikeMsg::handle).add();
     }
 
     // ================================================================== senders

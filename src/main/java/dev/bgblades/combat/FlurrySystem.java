@@ -84,7 +84,7 @@ public final class FlurrySystem {
 
     private static boolean taken(LivingEntity e) {
         return HELD.containsKey(e) || ImpaleSystem.isHeld(e) || TendrilSystem.isHeld(e) || RushSystem.isHeld(e)
-                || CounterSystem.isHeld(e) || ShadowSlashSystem.isHeld(e) || SkySystem.isHeld(e) || ForestSystem.isHeld(e);
+                || CounterSystem.isHeld(e) || ShadowSlashSystem.isHeld(e) || SkySystem.isHeld(e) || ForestSystem.isHeld(e) || MkStrikeSystem.isHeld(e);
     }
 
     /** Asked for by the key: both arms (both filaments, both blades). */

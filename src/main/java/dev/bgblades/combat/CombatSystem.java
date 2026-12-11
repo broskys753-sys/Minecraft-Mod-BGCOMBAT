@@ -120,7 +120,8 @@ public final class CombatSystem {
         CombatState s = CombatStates.getOrNull(player);
         if (s != null && (s.type().isIncapacitated() || canUseCombat(player, s) || ImpaleSystem.isBusy(player)
                 || TendrilSystem.isBusy(player) || RushSystem.isBusy(player) || CounterSystem.isBusy(player)
-                || ShadowSlashSystem.isBusy(player) || SkySystem.isBusy(player) || ForestSystem.isBusy(player) || FlurrySystem.isBusy(player))) event.setCanceled(true);
+                || ShadowSlashSystem.isBusy(player) || SkySystem.isBusy(player) || ForestSystem.isBusy(player) || FlurrySystem.isBusy(player)
+                || MkStrikeSystem.isBusy(player))) event.setCanceled(true);
     }
 
     /** Vanilla damage: stunned mobs can't hit, dash invulnerability, frontal blocking of non-M1 damage. */
@@ -179,6 +180,7 @@ public final class CombatSystem {
         if (SkySystem.isBusy(player)) return false;         // or of the sky skewer
         if (ForestSystem.isBusy(player)) return false;      // or of the garden of blades
         if (FlurrySystem.isBusy(player)) return false;      // or of the blade flurry
+        if (MkStrikeSystem.isBusy(player)) return false;     // or of Malakor's eye gouge
         return !CombatConfig.get().requireEmptyHand || player.getMainHandItem().isEmpty();
     }
 

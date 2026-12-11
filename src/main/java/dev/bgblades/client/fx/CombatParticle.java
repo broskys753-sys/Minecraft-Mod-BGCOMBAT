@@ -29,6 +29,8 @@ public class CombatParticle extends TextureSheetParticle {
         POISON_MIST(18, 0.24f, 1.6f, -0.004f, 0.86f, 0.00f, 0.00f, 0.00f, 0.7f, false, 0.03f),
         POISON_GLINT(7, 0.08f, -0.5f, 0.00f, 0.70f, 0.00f, 0.00f, 0.00f, 1.0f, false, 0.2f),
         // the red aura of the demon kama: glowing wisps rising off them
+        // Malakor's teleport: thick black smoke, gone in about 0.3 s
+        MK_SMOKE(6, 0.42f, 0.7f, -0.006f, 0.84f, 0.00f, 0.00f, 0.00f, 0.92f, false, 0.05f),
         DEMON_AURA(11, 0.11f, 0.5f, -0.012f, 0.88f, 1.00f, 0.10f, 0.07f, 0.9f, true, 0f),
         // the shadow ability: black smoke puffs (the rush trail, the aura, the copies)
         SHADOW_TRAIL(16, 0.30f, 1.4f, -0.006f, 0.86f, 0.03f, 0.02f, 0.04f, 0.85f, false, 0.04f),

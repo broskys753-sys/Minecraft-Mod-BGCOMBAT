@@ -343,6 +343,30 @@ public final class CombatConfig {
     /** The effects made with Photon (bloom flashes, shockwaves, impacts, sparks, blood); false: the old particles. */
     public boolean photonFx = true;
 
+    // Malakor ability 1 - the eye gouge (key Z): the slanted cut, teleport behind and the flat cut, teleport onto its
+    // shoulders, kama in its eyes, a half turn, thrown over backward together; it bounces off the ground
+    public int mkS1CooldownTicks = 300;
+    /** The first cut: reach (blocks) and how wide the front (dot of the look). */
+    public double mkS1Reach = 3.4;
+    public double mkS1AimDot = 0.35;
+    /** Each cut pushes it this far (blocks), over mkS1PushTicks. */
+    public double mkS1Push = 2.5;
+    public int mkS1PushTicks = 5;
+    /** Ticks between a cut landing and the teleport after it. */
+    public int mkS1TeleportAfter = 7;
+    /** Behind it, this far from it (blocks). */
+    public double mkS1BehindDistance = 1.3;
+    /** Missed: the recovery, and the cooldown is cut to a third. */
+    public int mkS1MissTicks = 10;
+    /** Damage (a player has 20): cuts, the gouge, the fall. 3.0 in all = 15 %. */
+    public float mkS1Cut1Damage = 0.6f;
+    public float mkS1Cut2Damage = 0.6f;
+    public float mkS1GougeDamage = 0.4f;
+    public float mkS1SlamDamage = 1.4f;
+    /** The bounce off the ground (blocks/tick away, up). */
+    public double mkS1BounceAway = 0.34;
+    public double mkS1BounceUp = 0.42;
+
     // ability 4 - blade flurry (key G)
     public int flurryCooldownTicks = 300;
     /** The filaments go out at this tick of fl_shoot, this fast (blocks a tick), this far, this close to the aim. */
