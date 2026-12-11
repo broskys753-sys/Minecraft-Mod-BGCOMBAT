@@ -779,6 +779,7 @@ public final class AutoTest {
                 logHusk(mc, "onearm press " + nm);
                 ClientCombatController.INSTANCE.interceptAttack();
             });
+            at(t + m1At[i] + 1, () -> logLocal(mc, "mk m1 press " + (ii + 1) + " yaw=" + mc.player.getYRot() + " transformed=" + ClientCombatController.INSTANCE.isTransformed()));
             for (int k : i == 3 ? new int[]{5, 9, 11, 12, 14} : new int[]{2, 4, 5, 7}) {
                 final int kk = k;
                 at(p0 + k, () -> shot(mc, "limb_" + nm + "_t" + kk));
