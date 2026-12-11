@@ -153,8 +153,9 @@ Config: `rushCooldownTicks`, `rushStanceTicks`, `rushRunTicks`, `rushSpeed`, `ru
 ## M1 con le lame
 
 Ogni M1 toglie il **3 %** della barra di un giocatore (0,6 punti vita; il terzo M1, a due tagli, 1,5 % + 1,5 %).
-Le quattro abilità di Blades fanno circa metà del danno di prima: Fendente d'ombra 20 %, Infilzata nel cielo circa
-40 % in tutto, Corsa impalante circa 15-20 %, Raffica di lame circa 45 % in tutto.
+Danno totale delle abilità di Blades sulla barra di un giocatore: Fendente d'ombra 10 %, Infilzata nel cielo 20 %,
+Corsa impalante fino al 15 %, Raffica di lame 15 %. Se l'Infilzata nel cielo ucciderebbe il bersaglio, nessun colpo
+prima dello schianto lo fa morire (resta a 1 punto vita in aria): parte la final e muore solo quando tocca terra.
 
 1. fendente orizzontale con il braccio destro;
 2. fendente con il sinistro;

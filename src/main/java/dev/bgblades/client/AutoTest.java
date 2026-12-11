@@ -472,7 +472,7 @@ public final class AutoTest {
             mc.player.connection.sendCommand("gamemode survival");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", arena.x, arena.y, arena.z));
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
-                    + "Health:3f}", arena.x, arena.y, arena.z + 8));
+                    + "Health:1.5f}", arena.x, arena.y, arena.z + 8));
             serverRun(mc, srv -> dev.bgblades.combat.ShadowSlashSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
             ClientSlash.resetCooldown();
         });
@@ -554,7 +554,7 @@ public final class AutoTest {
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
                     "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
-                            + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:8f}", arena.x, arena.y, arena.z + 2.5));
+                            + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:2.5f}", arena.x, arena.y, arena.z + 2.5));
             mc.player.connection.sendCommand("gamemode survival");
             mc.player.connection.sendCommand("clear @s");
             mc.player.connection.sendCommand("effect clear @s");
@@ -682,7 +682,7 @@ public final class AutoTest {
             mc.player.connection.sendCommand("gamemode survival");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", arena.x, arena.y, arena.z));
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
-                    + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:8f}", arena.x, arena.y, arena.z + 7));
+                    + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:2.8f}", arena.x, arena.y, arena.z + 7));
             serverRun(mc, srv -> dev.bgblades.combat.FlurrySystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
             ClientFlurry.resetCooldown();
         });

@@ -208,11 +208,11 @@ public final class CombatConfig {
     public int rushCatchStun = 6;
     public double rushHoldForward = 1.5;
     public double rushHoldLift = 0.35;
-    public float rushHoldDamage = 0.5f;
+    public float rushHoldDamage = 0.3f;
     public int rushHoldEvery = 20;
     public int rushShakeTicks = 12;
     public int rushThrowTick = 5;
-    public float rushThrowDamage = 1.0f;
+    public float rushThrowDamage = 0.5f;
     public double rushThrowForward = 1.0;
     public double rushThrowUp = 0.4;
     /**
@@ -279,7 +279,7 @@ public final class CombatConfig {
     public double slashReach = 1.4;
     public double slashDashBehind = 5.0;
     public int slashStunTicks = 40;
-    public float slashDamage = 4.0f;
+    public float slashDamage = 2.0f;
     public int slashAfterTicks = 30;
     /** The final (the cut would kill): the film for slashFinalCutTick ticks, then the body falls in two. */
     public boolean slashFinal = true;
@@ -307,7 +307,7 @@ public final class CombatConfig {
     public int skyKickTicks = 16;
     public int skyKickHitTick = 7;
     public double skyKickRange = 3.0;
-    public float skyKickDamage = 1.5f;
+    public float skyKickDamage = 1.0f;
     public double skyBlocksUp = 10.0;
     public int skyLaunchTicks = 14;
     public int skyHangTicks = 14;
@@ -325,7 +325,7 @@ public final class CombatConfig {
     public int skyFinalChargeTicks = 22;
     public int skyFinalContactTicks = 8;
     public double skyFinalStompSpeed = 3.6;
-    public float skySkewerDamage = 2.0f;
+    public float skySkewerDamage = 1.0f;
     public double skyRiseBlocks = 5.0;
     public int skyRiseTicks = 8;
     public double skyHoldForward = 1.35;
@@ -334,10 +334,10 @@ public final class CombatConfig {
     public int skySpinTicks = 40;
     public float skySpinTurnTicks = 4f;
     public int skySpinHurtEvery = 10;
-    public float skySpinDamage = 0.5f;
+    public float skySpinDamage = 0.25f;
     public double skyThrowForward = 1.0;
     public double skyThrowDown = 2.4;
-    public float skySlamDamage = 3.0f;
+    public float skySlamDamage = 1.0f;
     public int skyLandTicks = 10;
 
     /** The effects made with Photon (bloom flashes, shockwaves, impacts, sparks, blood); false: the old particles. */
@@ -354,11 +354,11 @@ public final class CombatConfig {
     /** Hauled in over this many ticks, to this far in front of him. */
     public int flurryPullTicks = 6;
     public double flurryHoldForward = 1.6;
-    public float flurryLatchDamage = 1.0f;
+    public float flurryLatchDamage = 0.3f;
     /** Each of the six cuts. */
-    public float flurryCutDamage = 0.8f;
+    public float flurryCutDamage = 0.3f;
     /** The rising cut (a kill splits it in two), at this tick of fl_finish; it throws it up and away. */
-    public float flurryFinishDamage = 3.0f;
+    public float flurryFinishDamage = 0.9f;
     public int flurryFinishHitTick = 6;
     public double flurryLaunchUp = 1.1;
     public double flurryLaunchBack = 0.9;
@@ -462,10 +462,24 @@ public final class CombatConfig {
         active = cfg;
     }
 
-    private static final int CURRENT_VERSION = 16;
+    private static final int CURRENT_VERSION = 17;
 
     private void sanitize() {
         CombatConfig d = new CombatConfig();
+        if (configVersion < 17) {
+            // totals on a player's bar: shadow slash 10 %, sky skewer 20 %, impale rush 15 % at most, blade flurry 15 %
+            slashDamage = d.slashDamage;
+            skyKickDamage = d.skyKickDamage;
+            skySkewerDamage = d.skySkewerDamage;
+            skySpinDamage = d.skySpinDamage;
+            skySlamDamage = d.skySlamDamage;
+            rushCatchDamage = d.rushCatchDamage;
+            rushHoldDamage = d.rushHoldDamage;
+            rushThrowDamage = d.rushThrowDamage;
+            flurryLatchDamage = d.flurryLatchDamage;
+            flurryCutDamage = d.flurryCutDamage;
+            flurryFinishDamage = d.flurryFinishDamage;
+        }
         if (configVersion < 16) {
             // balance: M1 3% of a player's bar each, regeneration 1% a second, every Blades move about half as strong
             m1Damage = d.m1Damage;

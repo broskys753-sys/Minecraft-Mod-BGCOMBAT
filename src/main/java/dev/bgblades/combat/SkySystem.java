@@ -57,6 +57,8 @@ public final class SkySystem {
         boolean flightGiven;
         /** The final: the body thrown, and where the filaments caught it. */
         boolean fin;
+        /** Decided at the kick: the whole move would kill it - it is kept alive (at 1) in the air for the final. */
+        boolean lethal;
         LivingEntity finTarget;
         Vec3 finFrom;
 
@@ -261,7 +263,7 @@ public final class SkySystem {
                     NetworkManager.sendSky(a, c.target, SPIN, cooldownLeft(a));
                     CombatSystem.playAbilityReaction(c.target, CombatAction.SKY_WHIRLED);
                 } else if (c.phase == SPIN) {
-                    if (c.ticks % cfg.skySpinHurtEvery == 0) hurt(c.target, a, cfg.skySpinDamage);
+                    if (c.ticks % cfg.skySpinHurtEvery == 0) hurtKept(c, c.target, a, cfg.skySpinDamage);
                     if (c.ticks >= cfg.skySpinTicks) fling(c, cfg);
                 }
             }
@@ -336,6 +338,23 @@ public final class SkySystem {
         return e != null && e.isAlive() && !e.isRemoved();
     }
 
+    /** A hurt of the move before the slam: if the move is lethal, it never takes the body below 1 (the final kills it). */
+    private static void hurtKept(Sky c, LivingEntity t, LivingEntity a, float amount) {
+        if (c.lethal) {
+            float room = t.getHealth() + t.getAbsorptionAmount() - 1f;
+            if (room <= 0f) {
+                // nothing left to take: the blow lands, it is kept at 1
+                t.invulnerableTime = 0;
+                t.hurt(ModDamageTypes.punch(a), 0.0001f);
+                if (t.getHealth() < 1f) t.setHealth(1f);
+                return;
+            }
+            amount = Math.min(amount, room);
+        }
+        hurt(t, a, amount);
+        if (c.lethal && t.isAlive() && t.getHealth() < 1f) t.setHealth(1f);
+    }
+
     private static void hurt(LivingEntity t, LivingEntity a, float amount) {
         t.invulnerableTime = 0;
         t.hurt(ModDamageTypes.punch(a), amount);
@@ -379,7 +398,12 @@ public final class SkySystem {
         ts.selfDirty = true;
         t.setNoGravity(true);
         if (t instanceof Mob mob) MobControl.hold(mob);
-        hurt(t, a, cfg.skyKickDamage);
+        // would the whole move (the kick, the skewer, the spin's hurts, the slam) kill it? then the final: nothing
+        // before the slam may kill it (it is kept at 1), so it dies only at the end of the final, on the ground
+        int spinHurts = cfg.skySpinTicks / Math.max(1, cfg.skySpinHurtEvery);
+        c.lethal = cfg.skyFinal && LimbSystem.pairIntact(a, LimbSystem.LEG_R)
+                && t.getHealth() + t.getAbsorptionAmount() <= cfg.skyKickDamage + cfg.skySkewerDamage + cfg.skySpinDamage * spinHurts + cfg.skySlamDamage;
+        hurtKept(c, t, a, cfg.skyKickDamage);
         if (alive(t)) CombatSystem.playAbilityReaction(t, CombatAction.SKY_TUMBLE);
         next(c, LAUNCH);
         NetworkManager.sendSky(a, t, LAUNCH, cooldownLeft(a));
@@ -400,7 +424,7 @@ public final class SkySystem {
             float yaw = (float) (Mth.atan2(flat.z, flat.x) * Mth.RAD_TO_DEG) - 90f;
             sp.connection.teleport(at.x, at.y, at.z, yaw, sp.getXRot());
         }
-        hurt(t, a, cfg.skySkewerDamage);
+        hurtKept(c, t, a, cfg.skySkewerDamage);
         next(c, SKEWER);
         NetworkManager.sendAction(a, CombatAction.SKY_SKEWER, -1);
         NetworkManager.sendSky(a, t, SKEWER, cooldownLeft(a));
@@ -412,7 +436,7 @@ public final class SkySystem {
         LivingEntity a = c.owner, t = c.target;
         // the final: the slam would kill it, and he has both legs to stomp with
         c.fin = cfg.skyFinal && LimbSystem.pairIntact(a, LimbSystem.LEG_R)
-                && t.getHealth() + t.getAbsorptionAmount() <= cfg.skySlamDamage;
+                && (c.lethal || t.getHealth() + t.getAbsorptionAmount() <= cfg.skySlamDamage);
         c.finTarget = t;
         HELD.remove(t);
         c.target = null;
