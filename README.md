@@ -150,6 +150,14 @@ avere entrambe le braccia. Ricarica 15 s. Config: `flurryRange`, `flurryCutDamag
 Config: `rushCooldownTicks`, `rushStanceTicks`, `rushRunTicks`, `rushSpeed`, `rushReach`, `rushCatchDamage`,
 `rushHoldForward`, `rushHoldLift`, `rushHoldDamage`, `rushHoldEvery`, `rushThrowDamage`.
 
+## Personaggio Malakor (`/bgblades character malakor`)
+
+Due kama demoniache, incrociate sulla schiena finché non si trasforma: lama a mezzaluna di carne cremisi, filo rosso
+luminoso con uncini, spuntone dietro la testa, manico corto avvolto da filamenti neri lucidi, e un'aura rossa marcata
+che arde intorno (fiammelle che salgono). Trasformazione (V): in 0,4 s prende le kama dalla schiena, poi le fa girare
+(la destra in senso orario e la sinistra in senso antiorario, viste da dietro, alla stessa velocità) mentre i filamenti
+neri le ricoprono e l'aura divampa. Tutti i suoi effetti (gocce, nebbia, scie, tagli, la X dello scatto) sono neri.
+
 ## M1 con le lame
 
 Ogni M1 toglie il **3 %** della barra di un giocatore (0,6 punti vita; il terzo M1, a due tagli, 1,5 % + 1,5 %).
