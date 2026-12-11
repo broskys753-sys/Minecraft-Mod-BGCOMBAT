@@ -46,10 +46,10 @@ public final class CombatConfig {
     public int[] m1Startup = {5, 5, 6, 12};
     public int[] m1Active = {3, 3, 2, 4};
     public int[] m1Recovery = {4, 4, 5, 12};
-    public float[] m1Damage = {2.5f, 2.5f, 2.0f, 5.0f};
+    public float[] m1Damage = {0.6f, 0.6f, 0.3f, 0.6f};
     /** 3rd M1 (cross slash): tick of the second cut (the left blade) and its damage (0 = single hit). */
     public int m1DoubleSecondHitTick = 9;
-    public float m1DoubleSecondDamage = 2.0f;
+    public float m1DoubleSecondDamage = 0.3f;
     public int m1Hitstun = 16;
     public int comboResetTicks = 20;
     public int comboEndlagTicks = 12;
@@ -65,7 +65,7 @@ public final class CombatConfig {
     public int airKickStartup = 9;
     public int airKickActive = 3;
     public int airKickRecovery = 9;
-    public float airKickDamage = 3.0f;
+    public float airKickDamage = 0.6f;
     public int airKickKnockdownTicks = 46;
     public float airKickSlamSpeed = -1.0f;
     public int knockdownTicks = 16;
@@ -91,7 +91,7 @@ public final class CombatConfig {
     public boolean dashSharedCooldown = false;
     /** Running into a target during the forward dash ends the dash with a lunging blade slash that leaves it dizzy. */
     public boolean dashSlashEnabled = true;
-    public float dashSlashDamage = 3.0f;
+    public float dashSlashDamage = 1.0f;
     public int dashSlashStunTicks = 30;
     public int dashSlashStartup = 4;
     public int dashSlashActive = 3;
@@ -132,18 +132,18 @@ public final class CombatConfig {
     /** Tick of the thrust (the blade reaches the target) and how far it reaches (blocks). */
     public int impaleStartup = 6;
     public float impaleRange = 2.6f;
-    public float impaleDamage = 4.0f;
+    public float impaleDamage = 2.0f;
     /** Held on the blade: how long, how high it is lifted, how far in front of the attacker. */
     public int impaleHoldTicks = 40;
     public float impaleLift = 0.5f;
     public float impaleHoldDistance = 1.35f;
     /** Bleeding while it hangs there. */
-    public float impaleBleedDamage = 0.5f;
+    public float impaleBleedDamage = 0.25f;
     public int impaleBleedInterval = 10;
     /** The throw: tick the target leaves the blade, length of the throw, damage and speed (to the right). */
     public int impaleThrowRelease = 5;
     public int impaleThrowTicks = 16;
-    public float impaleThrowDamage = 3.0f;
+    public float impaleThrowDamage = 1.5f;
     public float impaleThrowHorizontal = 1.25f;
     public float impaleThrowVertical = 0.45f;
     /** Missed thrust: recovery ticks. Blocked: guard lost. */
@@ -204,15 +204,15 @@ public final class CombatConfig {
     public int rushRunTicks = 100;
     public double rushSpeed = 0.9;
     public double rushReach = 1.6;
-    public float rushCatchDamage = 2.0f;
+    public float rushCatchDamage = 1.0f;
     public int rushCatchStun = 6;
     public double rushHoldForward = 1.5;
     public double rushHoldLift = 0.35;
-    public float rushHoldDamage = 1.0f;
+    public float rushHoldDamage = 0.5f;
     public int rushHoldEvery = 20;
     public int rushShakeTicks = 12;
     public int rushThrowTick = 5;
-    public float rushThrowDamage = 2.0f;
+    public float rushThrowDamage = 1.0f;
     public double rushThrowForward = 1.0;
     public double rushThrowUp = 0.4;
     /**
@@ -279,7 +279,7 @@ public final class CombatConfig {
     public double slashReach = 1.4;
     public double slashDashBehind = 5.0;
     public int slashStunTicks = 40;
-    public float slashDamage = 8.0f;
+    public float slashDamage = 4.0f;
     public int slashAfterTicks = 30;
     /** The final (the cut would kill): the film for slashFinalCutTick ticks, then the body falls in two. */
     public boolean slashFinal = true;
@@ -293,7 +293,7 @@ public final class CombatConfig {
     public boolean hungerDisabled = true;
     public boolean healthRegenEnabled = true;
     public int healthRegenDelayTicks = 60;
-    public double healthRegenPercent = 2.0;
+    public double healthRegenPercent = 1.0;
     public int limbRegenDelayTicks = 300;
 
     /**
@@ -307,7 +307,7 @@ public final class CombatConfig {
     public int skyKickTicks = 16;
     public int skyKickHitTick = 7;
     public double skyKickRange = 3.0;
-    public float skyKickDamage = 4.0f;
+    public float skyKickDamage = 1.5f;
     public double skyBlocksUp = 10.0;
     public int skyLaunchTicks = 14;
     public int skyHangTicks = 14;
@@ -325,7 +325,7 @@ public final class CombatConfig {
     public int skyFinalChargeTicks = 22;
     public int skyFinalContactTicks = 8;
     public double skyFinalStompSpeed = 3.6;
-    public float skySkewerDamage = 4.0f;
+    public float skySkewerDamage = 2.0f;
     public double skyRiseBlocks = 5.0;
     public int skyRiseTicks = 8;
     public double skyHoldForward = 1.35;
@@ -334,10 +334,10 @@ public final class CombatConfig {
     public int skySpinTicks = 40;
     public float skySpinTurnTicks = 4f;
     public int skySpinHurtEvery = 10;
-    public float skySpinDamage = 1.0f;
+    public float skySpinDamage = 0.5f;
     public double skyThrowForward = 1.0;
     public double skyThrowDown = 2.4;
-    public float skySlamDamage = 6.0f;
+    public float skySlamDamage = 3.0f;
     public int skyLandTicks = 10;
 
     /** The effects made with Photon (bloom flashes, shockwaves, impacts, sparks, blood); false: the old particles. */
@@ -354,11 +354,11 @@ public final class CombatConfig {
     /** Hauled in over this many ticks, to this far in front of him. */
     public int flurryPullTicks = 6;
     public double flurryHoldForward = 1.6;
-    public float flurryLatchDamage = 2.0f;
+    public float flurryLatchDamage = 1.0f;
     /** Each of the six cuts. */
-    public float flurryCutDamage = 2.0f;
+    public float flurryCutDamage = 0.8f;
     /** The rising cut (a kill splits it in two), at this tick of fl_finish; it throws it up and away. */
-    public float flurryFinishDamage = 6.0f;
+    public float flurryFinishDamage = 3.0f;
     public int flurryFinishHitTick = 6;
     public double flurryLaunchUp = 1.1;
     public double flurryLaunchBack = 0.9;
@@ -462,10 +462,32 @@ public final class CombatConfig {
         active = cfg;
     }
 
-    private static final int CURRENT_VERSION = 15;
+    private static final int CURRENT_VERSION = 16;
 
     private void sanitize() {
         CombatConfig d = new CombatConfig();
+        if (configVersion < 16) {
+            // balance: M1 3% of a player's bar each, regeneration 1% a second, every Blades move about half as strong
+            m1Damage = d.m1Damage;
+            m1DoubleSecondDamage = d.m1DoubleSecondDamage;
+            airKickDamage = d.airKickDamage;
+            dashSlashDamage = d.dashSlashDamage;
+            healthRegenPercent = d.healthRegenPercent;
+            slashDamage = d.slashDamage;
+            skyKickDamage = d.skyKickDamage;
+            skySkewerDamage = d.skySkewerDamage;
+            skySpinDamage = d.skySpinDamage;
+            skySlamDamage = d.skySlamDamage;
+            rushCatchDamage = d.rushCatchDamage;
+            rushHoldDamage = d.rushHoldDamage;
+            rushThrowDamage = d.rushThrowDamage;
+            impaleDamage = d.impaleDamage;
+            impaleBleedDamage = d.impaleBleedDamage;
+            impaleThrowDamage = d.impaleThrowDamage;
+            flurryLatchDamage = d.flurryLatchDamage;
+            flurryCutDamage = d.flurryCutDamage;
+            flurryFinishDamage = d.flurryFinishDamage;
+        }
         if (configVersion < 15) {
             // the final's film: the charge in slow motion
             skyFinalChargeTicks = d.skyFinalChargeTicks;

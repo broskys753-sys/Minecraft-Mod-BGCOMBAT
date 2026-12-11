@@ -241,7 +241,13 @@ public final class BladeFx {
         bleed(level, at, heavy ? 8 : 4);
         // blood thrown onto the ground and the walls around: splats, streaks, specks
         BloodStains.splatter(level, at, dir, heavy ? 12 : 5, heavy ? 4.5 : 3.0);
-        if (PhotonFx.on()) PhotonFx.sparks(at, dir.add(0, 0.35, 0), heavy);
+        if (PhotonFx.on()) {
+            PhotonFx.sparks(at, dir.add(0, 0.35, 0), heavy);
+            // the crescent of light the blade leaves across the body, at a slant
+            double tilt = (r.nextDouble() - 0.5) * 1.6;
+            Vec3 side = new Vec3(-dir.z, 0, dir.x);
+            PhotonFx.arc(at, dir, side.scale(Math.cos(tilt)).add(0, Math.sin(tilt), 0), heavy ? 1.2f : 0.85f);
+        }
         else for (int i = 0; i < (heavy ? 10 : 5); i++) add(level, ModParticles.IMPACT_SPARK.get(), at.add(sphere(r, 0.15)), sphere(r, 0.35));
         add(level, ModParticles.BLADE_FLASH.get(), at, Vec3.ZERO);
         if (heavy) {

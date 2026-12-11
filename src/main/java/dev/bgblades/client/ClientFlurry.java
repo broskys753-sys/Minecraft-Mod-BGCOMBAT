@@ -152,6 +152,26 @@ public final class ClientFlurry {
                     Vec3 out = i % 2 == 0 ? side : side.scale(-1);
                     if (i == 4) out = BladeFx.sphere(rnd, 1).add(0, 0.2, 0).normalize();
                     BladeFx.add(level, ModParticles.BLADE_FLASH.get(), c, Vec3.ZERO);
+                    // each cut's crescent of light, in the cut's own plane
+                    Vec3 f = t.position().subtract(a.position());
+                    f = new Vec3(f.x, 0, f.z);
+                    f = f.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : f.normalize();
+                    Vec3 sd = new Vec3(-f.z, 0, f.x), up = new Vec3(0, 1, 0);
+                    switch (i) {
+                        case 0 -> dev.bgblades.client.fx.PhotonFx.arc(c, f, sd.scale(-0.6).add(0, 0.8, 0), 1.1f);
+                        case 1 -> dev.bgblades.client.fx.PhotonFx.arc(c, f, sd.scale(0.6).add(0, 0.8, 0), 1.1f);
+                        case 2 -> dev.bgblades.client.fx.PhotonFx.arc(c, up, sd.scale(-1), 1.2f);
+                        case 3 -> dev.bgblades.client.fx.PhotonFx.arc(c, up, sd, 1.2f);
+                        case 4 -> {
+                            dev.bgblades.client.fx.PhotonFx.arc(c, up, sd, 1.8f);
+                            dev.bgblades.client.fx.PhotonFx.arc(c, up, sd.scale(-1), 1.8f);
+                        }
+                        default -> {
+                            dev.bgblades.client.fx.PhotonFx.arc(c, f, sd.add(up).normalize(), 1.2f);
+                            dev.bgblades.client.fx.PhotonFx.arc(c, f, sd.scale(-1).add(up).normalize(), 1.2f);
+                        }
+                    }
+                    dev.bgblades.client.fx.PhotonFx.sparks(c, out.add(0, 0.3, 0), i >= 4);
                     BladeFx.spray(level, c, out.add(0, 0.25, 0).normalize(), 10 + i * 2, 0.35);
                     for (int k = 0; k < 5; k++)
                         level.addParticle(ParticleTypes.CRIT, c.x, c.y, c.z, rnd.nextGaussian() * 0.4, rnd.nextGaussian() * 0.3, rnd.nextGaussian() * 0.4);
@@ -170,6 +190,11 @@ public final class ClientFlurry {
                     Vec3 c = chest(t);
                     BladeFx.add(level, ModParticles.BLADE_FLASH.get(), c, Vec3.ZERO);
                     BladeFx.add(level, ModParticles.WIND_RING.get(), c, new Vec3(0, 2.0, 0));
+                    Vec3 f = t.position().subtract(a.position());
+                    f = new Vec3(f.x, 0, f.z);
+                    f = f.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : f.normalize();
+                    dev.bgblades.client.fx.PhotonFx.arc(c, new Vec3(-f.z, 0, f.x), f.scale(-1).add(0, -0.4, 0), 1.6f);
+                    dev.bgblades.client.fx.PhotonFx.sparks(c, new Vec3(0, 1, 0), true);
                     BladeFx.spray(level, c, new Vec3(0, 1, 0), 26, 0.5);
                     sound(level, c, SoundEvents.PLAYER_ATTACK_CRIT, 1.2f, 0.6f);
                     sound(level, c, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.2f, 0.5f);
@@ -185,6 +210,8 @@ public final class ClientFlurry {
                     d = d.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : d.normalize();
                     Vec3 side = new Vec3(-d.z, 0, d.x);
                     dev.bgblades.client.fx.TornHalves.spawnSplit(level, t, side.add(d.scale(0.4)), side.scale(-1).add(d.scale(0.4)));
+                    dev.bgblades.client.fx.PhotonFx.arc(chest(t), side, d.scale(-1).add(0, -0.4, 0), (float) (t.getBbHeight() * 0.85));
+                    dev.bgblades.client.fx.PhotonFx.splitLine(t.position(), t.getBbHeight(), side);
                     ClientImpale.markTorn(t.getId());
                     for (int i = 0; i <= 6; i++) {
                         Vec3 p = t.position().add(0, t.getBbHeight() * (0.1 + 0.9 * i / 6.0), 0);

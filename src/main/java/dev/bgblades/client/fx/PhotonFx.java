@@ -155,7 +155,7 @@ public final class PhotonFx {
         return fx(core, halo);
     });
 
-    /** A flat ring of light racing out over the ground, with a lower ring of dust rolling out after it. */
+    /** A flat ring of light racing out over the ground, with sparks skidding out along it (no smoke). */
     private static final Lazy SHOCKWAVE = new Lazy(() -> {
         ParticleEmitter ring = burst(1, RING, true, true);
         ring.config.setStartLifetime(NumberFunction.constant(9));
@@ -167,23 +167,19 @@ public final class PhotonFx {
         ring.config.colorOverLifetime.setColor(gradient(0xFFFFFFFF, 0xC0FF6050, 0x00801010));
         ring.config.sizeOverLifetime.setEnable(true);
         ring.config.sizeOverLifetime.setSize(grow(0.15f, 1.0f, true));
-        ParticleEmitter dust = burst(26, SMOKE, false, false);
-        dust.config.setStartLifetime(range(14, 24));
-        dust.config.setStartSpeed(range(3.0f, 5.0f));
-        dust.config.setStartSize(size3(0.5f, 0.9f));
+        ParticleEmitter skid = burst(22, SPARK, true, true);
+        skid.config.setStartLifetime(range(6, 11));
+        skid.config.setStartSpeed(range(9f, 15f));
+        skid.config.setStartSize(size3(0.06f, 0.12f));
         Circle c = new Circle();
         c.setRadius(0.25f);
-        dust.config.shape.setShape(c);
-        dust.config.physics.setEnable(true);
-        dust.config.physics.setHasCollision(false);
-        dust.config.physics.setFriction(NumberFunction.constant(0.86f));
-        dust.config.physics.setGravity(NumberFunction.constant(-0.05f));
-        dust.config.colorOverLifetime.setEnable(true);
-        dust.config.colorOverLifetime.setColor(gradient(0x809A9088, 0x506E6660, 0x00403A36));
-        dust.config.sizeOverLifetime.setEnable(true);
-        dust.config.sizeOverLifetime.setSize(grow(0.7f, 2.2f, true));
-        dust.config.lights.setEnable(false);
-        return fx(ring, dust);
+        skid.config.shape.setShape(c);
+        skid.config.physics.setEnable(true);
+        skid.config.physics.setHasCollision(false);
+        skid.config.physics.setFriction(NumberFunction.constant(0.84f));
+        skid.config.colorOverLifetime.setEnable(true);
+        skid.config.colorOverLifetime.setColor(gradient(0xFFFFFFFF, 0xFFFF6A50, 0x00A01010));
+        return fx(ring, skid);
     });
 
     /**
@@ -225,38 +221,37 @@ public final class PhotonFx {
         embers.config.physics.setHasCollision(true);
         embers.config.colorOverLifetime.setEnable(true);
         embers.config.colorOverLifetime.setColor(gradient(0xFFFFFFFF, 0xFFFF7040, 0xE0D01010, 0x00300000));
-        ParticleEmitter smoke = burst(18, SMOKE, false, false);
-        smoke.config.setStartLifetime(range(26, 44));
-        smoke.config.setStartSpeed(range(1.5f, 4.5f));
-        smoke.config.setStartSize(size3(0.9f, 1.5f));
-        Cone col = new Cone();
-        col.setAngle(70);
-        col.setRadius(0.6f);
-        smoke.config.shape.setShape(col);
-        smoke.config.physics.setEnable(true);
-        smoke.config.physics.setHasCollision(false);
-        smoke.config.physics.setFriction(NumberFunction.constant(0.9f));
-        smoke.config.physics.setGravity(NumberFunction.constant(-0.03f));
-        smoke.config.colorOverLifetime.setEnable(true);
-        smoke.config.colorOverLifetime.setColor(gradient(0x90201818, 0x602A2424, 0x003A3434));
-        smoke.config.sizeOverLifetime.setEnable(true);
-        smoke.config.sizeOverLifetime.setSize(grow(0.6f, 1.8f, true));
-        ParticleEmitter dust = burst(30, SMOKE, false, false);
-        dust.config.setStartLifetime(range(16, 26));
-        dust.config.setStartSpeed(range(4f, 7f));
-        dust.config.setStartSize(size3(0.6f, 1.0f));
+        ParticleEmitter debris = burst(16, SHARD, false, false);
+        debris.config.setStartLifetime(range(18, 30));
+        debris.config.setStartSpeed(range(5f, 11f));
+        debris.config.setStartSize(size3(0.08f, 0.17f));
+        debris.config.setStartRotation(new NumberFunction3(NumberFunction.constant(0), NumberFunction.constant(0), range(0, 360)));
+        Cone up2 = new Cone();
+        up2.setAngle(50);
+        up2.setRadius(0.5f);
+        debris.config.shape.setShape(up2);
+        debris.config.physics.setEnable(true);
+        debris.config.physics.setGravity(NumberFunction.constant(1.0f));
+        debris.config.physics.setHasCollision(true);
+        debris.config.colorOverLifetime.setEnable(true);
+        debris.config.colorOverLifetime.setColor(gradient(0xFF3A2C22, 0xFF2A201A, 0x002A201A));
+        debris.config.lights.setEnable(false);
+        // a thin skin of dust hugging the ground, never higher than the knees
+        ParticleEmitter dust = burst(22, SMOKE, false, false);
+        dust.config.setStartLifetime(range(10, 16));
+        dust.config.setStartSpeed(range(5f, 8f));
+        dust.config.setStartSize(size3(0.3f, 0.5f));
         Circle c = new Circle();
         c.setRadius(0.4f);
         dust.config.shape.setShape(c);
         dust.config.physics.setEnable(true);
         dust.config.physics.setHasCollision(false);
-        dust.config.physics.setFriction(NumberFunction.constant(0.85f));
-        dust.config.physics.setGravity(NumberFunction.constant(-0.04f));
+        dust.config.physics.setFriction(NumberFunction.constant(0.82f));
         dust.config.colorOverLifetime.setEnable(true);
-        dust.config.colorOverLifetime.setColor(gradient(0x90948A80, 0x58686058, 0x00403A36));
+        dust.config.colorOverLifetime.setColor(gradient(0x60948A80, 0x30686058, 0x00403A36));
         dust.config.sizeOverLifetime.setEnable(true);
-        dust.config.sizeOverLifetime.setSize(grow(0.7f, 2.6f, true));
-        return fx(glow, ring, embers, smoke, dust);
+        dust.config.sizeOverLifetime.setSize(grow(0.8f, 1.4f, true));
+        return fx(glow, ring, embers, debris, dust);
     });
 
     /** A blade bites: white-hot sparks thrown along the cut, a crimson glint. */
@@ -312,9 +307,9 @@ public final class PhotonFx {
         s.setRadius(0.1f);
         mist.config.shape.setShape(s);
         mist.config.colorOverLifetime.setEnable(true);
-        mist.config.colorOverLifetime.setColor(gradient(0x90900808, 0x40600404, 0x00400000));
+        mist.config.colorOverLifetime.setColor(gradient(0x50900808, 0x20600404, 0x00400000));
         mist.config.sizeOverLifetime.setEnable(true);
-        mist.config.sizeOverLifetime.setSize(grow(0.6f, 1.8f, true));
+        mist.config.sizeOverLifetime.setSize(grow(0.6f, 1.0f, true));
         return fx(drops, mist);
     });
 
@@ -335,22 +330,21 @@ public final class PhotonFx {
         shards.config.colorOverLifetime.setEnable(true);
         shards.config.colorOverLifetime.setColor(gradient(0xFF0A0A0C, 0xF0141418, 0x00141418));
         shards.config.lights.setEnable(false);
-        ParticleEmitter smoke = burst(10, SMOKE, false, false);
-        smoke.config.setStartLifetime(range(14, 26));
-        smoke.config.setStartSpeed(range(1.5f, 4f));
-        smoke.config.setStartSize(size3(0.5f, 0.8f));
+        ParticleEmitter motes = burst(12, GLOW, false, false);
+        motes.config.setStartLifetime(range(8, 16));
+        motes.config.setStartSpeed(range(2f, 6f));
+        motes.config.setStartSize(size3(0.12f, 0.22f));
         Sphere s2 = new Sphere();
         s2.setRadius(0.2f);
-        smoke.config.shape.setShape(s2);
-        smoke.config.physics.setEnable(true);
-        smoke.config.physics.setHasCollision(false);
-        smoke.config.physics.setFriction(NumberFunction.constant(0.88f));
-        smoke.config.physics.setGravity(NumberFunction.constant(-0.02f));
-        smoke.config.colorOverLifetime.setEnable(true);
-        smoke.config.colorOverLifetime.setColor(gradient(0xE0080808, 0xA0101010, 0x00181818));
-        smoke.config.sizeOverLifetime.setEnable(true);
-        smoke.config.sizeOverLifetime.setSize(grow(0.7f, 2.0f, true));
-        smoke.config.lights.setEnable(false);
+        motes.config.shape.setShape(s2);
+        motes.config.physics.setEnable(true);
+        motes.config.physics.setHasCollision(false);
+        motes.config.physics.setFriction(NumberFunction.constant(0.88f));
+        motes.config.colorOverLifetime.setEnable(true);
+        motes.config.colorOverLifetime.setColor(gradient(0xE0100406, 0x90200608, 0x00200608));
+        motes.config.sizeOverLifetime.setEnable(true);
+        motes.config.sizeOverLifetime.setSize(grow(1.0f, 0.3f, false));
+        motes.config.lights.setEnable(false);
         ParticleEmitter glow = burst(1, GLOW, true, true);
         glow.config.setStartLifetime(NumberFunction.constant(7));
         glow.config.setStartSpeed(NumberFunction.constant(0));
@@ -358,10 +352,96 @@ public final class PhotonFx {
         glow.config.shape.setShape(new Dot());
         glow.config.colorOverLifetime.setEnable(true);
         glow.config.colorOverLifetime.setColor(gradient(0x90C01010, 0x40600000, 0x00200000));
-        return fx(shards, smoke, glow);
+        return fx(shards, motes, glow);
+    });
+
+    /** The light a blade leaves where it cuts: a thin crescent of white-hot points fading to crimson. */
+    private static final Lazy ARC = new Lazy(() -> {
+        ParticleEmitter arc = burst(46, SPARK, true, true);
+        arc.config.setStartLifetime(range(4, 8));
+        arc.config.setStartSpeed(range(0.2f, 1.2f));
+        arc.config.setStartSize(size3(0.12f, 0.2f));
+        Circle c = new Circle();
+        c.setRadius(1.0f);
+        c.setRadiusThickness(0f);
+        c.setArc(150);
+        arc.config.shape.setShape(c);
+        arc.config.colorOverLifetime.setEnable(true);
+        arc.config.colorOverLifetime.setColor(gradient(0xFFFFFFFF, 0xFFFF7060, 0xC0E01010, 0x00500000));
+        arc.config.sizeOverLifetime.setEnable(true);
+        arc.config.sizeOverLifetime.setSize(grow(1.0f, 0.1f, false));
+        ParticleEmitter edge = burst(18, GLOW, true, true);
+        edge.config.setStartLifetime(range(3, 6));
+        edge.config.setStartSpeed(NumberFunction.constant(0));
+        edge.config.setStartSize(size3(0.25f, 0.35f));
+        Circle c2 = new Circle();
+        c2.setRadius(1.0f);
+        c2.setRadiusThickness(0f);
+        c2.setArc(150);
+        edge.config.shape.setShape(c2);
+        edge.config.colorOverLifetime.setEnable(true);
+        edge.config.colorOverLifetime.setColor(gradient(0x90FF4030, 0x40A00808, 0x00400000));
+        return fx(arc, edge);
+    });
+
+    /** One mote of a dash's wake: a dim crimson glow and a black splinter. */
+    private static final Lazy MOTE = new Lazy(() -> {
+        ParticleEmitter glow = burst(2, GLOW, true, true);
+        glow.config.setStartLifetime(range(6, 10));
+        glow.config.setStartSpeed(range(0.2f, 0.8f));
+        glow.config.setStartSize(size3(0.18f, 0.3f));
+        Sphere s = new Sphere();
+        s.setRadius(0.35f);
+        glow.config.shape.setShape(s);
+        glow.config.colorOverLifetime.setEnable(true);
+        glow.config.colorOverLifetime.setColor(gradient(0x90FF3020, 0x40800808, 0x00300000));
+        ParticleEmitter shard = burst(2, SHARD, false, false);
+        shard.config.setStartLifetime(range(8, 14));
+        shard.config.setStartSpeed(range(0.4f, 1.4f));
+        shard.config.setStartSize(size3(0.08f, 0.14f));
+        shard.config.setStartRotation(new NumberFunction3(NumberFunction.constant(0), NumberFunction.constant(0), range(0, 360)));
+        Sphere s2 = new Sphere();
+        s2.setRadius(0.4f);
+        shard.config.shape.setShape(s2);
+        shard.config.colorOverLifetime.setEnable(true);
+        shard.config.colorOverLifetime.setColor(gradient(0xF0080808, 0x00080808));
+        shard.config.lights.setEnable(false);
+        return fx(glow, shard);
     });
 
     // ================================================================== playing them
+    /**
+     * A cut's crescent of light round 'at', 'radius' wide, in the plane whose normal is 'normal', starting from
+     * 'start' (a direction in that plane) and sweeping 150 degrees.
+     */
+    public static void arc(Vec3 at, Vec3 normal, Vec3 start, float radius) {
+        if (!on() || normal.lengthSqr() < 1e-6) return;
+        Vec3 n = normal.normalize();
+        Vec3 x = start.subtract(n.scale(start.dot(n)));
+        if (x.lengthSqr() < 1e-6) x = Math.abs(n.y) < 0.9 ? new Vec3(0, 1, 0).cross(n) : new Vec3(1, 0, 0).cross(n);
+        x = x.normalize();
+        Vec3 z = x.cross(n).normalize();
+        org.joml.Matrix3f m = new org.joml.Matrix3f((float) x.x, (float) x.y, (float) x.z, (float) n.x, (float) n.y, (float) n.z,
+                (float) z.x, (float) z.y, (float) z.z);
+        playRot(ARC, at, new Quaternionf().setFromNormalized(m), radius);
+    }
+
+    /** A mote of a dash's wake at 'at'. */
+    public static void mote(Vec3 at) {
+        play(MOTE, at, null, 1.0f);
+    }
+
+    /** Sparks and light down the length of a body coming apart (from its feet up 'height'). */
+    public static void splitLine(Vec3 feet, double height, Vec3 side) {
+        if (!on()) return;
+        for (int i = 0; i < 4; i++) {
+            Vec3 p = feet.add(0, height * (0.2 + 0.25 * i), 0);
+            play(SPARKS, p, side, 0.9f);
+            play(SPARKS, p, side.scale(-1), 0.9f);
+        }
+        play(FLASH, feet.add(0, height * 0.55, 0), null, 1.3f);
+    }
+
     public static void flash(Vec3 at, float scale) {
         play(FLASH, at, null, scale);
     }
@@ -391,6 +471,23 @@ public final class PhotonFx {
     /** Black shards and smoke bursting out of a point. */
     public static void dark(Vec3 at, float scale) {
         play(DARK, at, null, scale);
+    }
+
+    private static void playRot(Lazy which, Vec3 at, Quaternionf rot, float scale) {
+        if (!on()) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        try {
+            FX fx = which.get();
+            if (fx == null) return;
+            PointEffect e = new PointEffect(fx, mc.level, at);
+            e.setRotation(rot);
+            e.setScale(new Vector3f(scale, scale, scale));
+            e.start();
+        } catch (Throwable t) {
+            broken = true;
+            BGBlades.LOGGER.error("[bgblades] Photon effects turned off: {}", t.toString(), t);
+        }
     }
 
     private static void play(Lazy which, Vec3 at, Vec3 dir, float scale) {

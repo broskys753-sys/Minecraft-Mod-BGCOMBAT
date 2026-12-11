@@ -231,6 +231,9 @@ public final class ClientSky {
                     // the kick lands: a dark burst at the foot, a ring of wind, the crack of it
                     Vec3 hit = t.position().add(0, t.getBbHeight() * 0.35, 0);
                     BladeFx.add(level, ModParticles.BLADE_FLASH.get(), hit, Vec3.ZERO);
+                    // the kick: sparks shot up with it, the crescent of the leg
+                    dev.bgblades.client.fx.PhotonFx.sparks(hit, new Vec3(0, 1, 0), true);
+                    dev.bgblades.client.fx.PhotonFx.arc(hit.add(0, 0.4, 0), new Vec3(-facing(a.getYRot()).z, 0, facing(a.getYRot()).x), new Vec3(0, -1, 0).add(facing(a.getYRot()).scale(-0.4)), 1.1f);
                     BladeFx.add(level, ModParticles.WIND_RING.get(), hit, new Vec3(0, 2.2, 0));
                     for (int i = 0; i < 18; i++)
                         level.addParticle(INK, hit.x + rnd.nextGaussian() * 0.3, hit.y + rnd.nextDouble() * 0.6, hit.z + rnd.nextGaussian() * 0.3,
@@ -265,6 +268,8 @@ public final class ClientSky {
                     Vec3 c = chest(t);
                     Vec3 f = facing(a.getYRot());
                     BladeFx.add(level, ModParticles.BLADE_FLASH.get(), c, Vec3.ZERO);
+                    dev.bgblades.client.fx.PhotonFx.sparks(c, f.add(0, 0.2, 0), true);
+                    dev.bgblades.client.fx.PhotonFx.shockwave(c, f, 1.4);
                     BladeFx.spray(level, c, f.add(0, 0.2, 0).normalize(), 24, 0.45);
                     BladeFx.spray(level, c, f.scale(-1).add(0, 0.3, 0).normalize(), 8, 0.3);
                     sound(level, c, SoundEvents.TRIDENT_HIT, 1.1f, 0.7f);
@@ -309,6 +314,7 @@ public final class ClientSky {
                 s.stompAt = ticks;
                 Vec3 feet = a.position();
                 BladeFx.add(level, ModParticles.BLADE_FLASH.get(), feet, Vec3.ZERO);
+                dev.bgblades.client.fx.PhotonFx.sparks(feet, new Vec3(0, -1, 0), true);
                 if (target instanceof LivingEntity t) BladeFx.spray(level, chest(t), new Vec3(0, -1, 0), 10, 0.2);
                 sound(level, feet, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.4f, 0.3f);
                 sound(level, feet, SoundEvents.WARDEN_HEARTBEAT, 1.0f, 0.6f);
@@ -341,6 +347,8 @@ public final class ClientSky {
         Vec3 feet = ground(level, t.position());
         t.setPos(t.getX(), feet.y, t.getZ());
         EffectsManager.groundFractureAt(level, feet, 4.6);
+        dev.bgblades.client.fx.PhotonFx.flash(feet.add(0, 0.6, 0), 2.2f);
+        dev.bgblades.client.fx.PhotonFx.shockwave(feet.add(0, 0.15, 0), new Vec3(0, 1, 0), 5.5);
         BladeFx.add(level, ModParticles.WIND_RING.get(), feet.add(0, 0.1, 0), new Vec3(0, 4.6, 0));
         BladeFx.add(level, ModParticles.WIND_RING.get(), feet.add(0, 0.3, 0), new Vec3(0, 2.6, 0));
         for (int i = 0; i < 34; i++)
@@ -417,7 +425,17 @@ public final class ClientSky {
                 Vec3 p = te.position().add(0, te.getBbHeight() * 0.5, 0);
                 level.addParticle(INK, p.x + level.random.nextGaussian() * 0.25, p.y - 0.4, p.z + level.random.nextGaussian() * 0.25, 0, -0.05, 0);
             }
-            if (s.phase == SkySystem.LEAP || s.phase == SkySystem.SKEWER) RushTrailFx.push(a);
+            if (s.phase == SkySystem.LEAP || s.phase == SkySystem.SKEWER) {
+                RushTrailFx.push(a);
+                if (s.phase == SkySystem.LEAP) dev.bgblades.client.fx.PhotonFx.mote(a.position().add(0, a.getBbHeight() * 0.5, 0));
+            }
+            // the spin: crescents of light whirling on its wheel
+            if (s.phase == SkySystem.SPIN && (ticks - s.since) % 2 == 0) {
+                Vec3 f = facing(a.getYRot());
+                Vec3 hub = a.position().add(0, SkySystem.PIVOT, 0);
+                double turn = SkySystem.spinAngle(ticks - s.since, cfg);
+                dev.bgblades.client.fx.PhotonFx.arc(hub, new Vec3(-f.z, 0, f.x), SkySystem.wheel(f, turn), 1.7f);
+            }
             if (te instanceof LivingEntity t && (s.phase == SkySystem.SKEWER || s.phase == SkySystem.SPIN)) {
                 if (t != mc.player) place(a, t, s.phase == SkySystem.SPIN ? age : 0f, s.phase == SkySystem.SPIN ? age - 1f : 0f, cfg);
                 if ((int) age % 3 == 0) BladeFx.bleed(level, chest(t), 1);
@@ -537,8 +555,7 @@ public final class ClientSky {
             if (i == 0) BladeFx.add(level, ModParticles.DARK_SHARD.get(), at, tan.scale(1.4));
             else level.addParticle(r.nextInt(3) == 0 ? INK_BIG : INK, at.x, at.y, at.z, tan.x, tan.y, tan.z);
         }
-        if (r.nextInt(2) == 0)
-            level.addParticle(ParticleTypes.LARGE_SMOKE, hub.x + r.nextGaussian() * 1.2, hub.y + r.nextGaussian() * 1.2, hub.z + r.nextGaussian() * 1.2, 0, 0.02, 0);
+
     }
 
     // ================================================================== the black storm

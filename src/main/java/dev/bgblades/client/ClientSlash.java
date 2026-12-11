@@ -141,10 +141,9 @@ public final class ClientSlash {
                 s.dir = facing(a.getYRot());
                 // gone: a burst of black where he stood, a crack of air
                 Vec3 p = a.position().add(0, a.getBbHeight() * 0.5, 0);
-                for (int i = 0; i < 24; i++) level.addParticle(INK, p.x + rnd.nextGaussian() * 0.3, p.y + rnd.nextGaussian() * 0.5,
+                for (int i = 0; i < 10; i++) level.addParticle(INK, p.x + rnd.nextGaussian() * 0.3, p.y + rnd.nextGaussian() * 0.5,
                         p.z + rnd.nextGaussian() * 0.3, 0, 0, 0);
-                for (int i = 0; i < 6; i++) level.addParticle(ParticleTypes.LARGE_SMOKE, p.x, p.y, p.z,
-                        rnd.nextGaussian() * 0.05, 0.03, rnd.nextGaussian() * 0.05);
+                dev.bgblades.client.fx.PhotonFx.dark(p, 0.9f);
                 BladeFx.add(level, ModParticles.WIND_RING.get(), a.position().add(0, 0.1, 0), new Vec3(0, 1.8, 0));
                 sound(level, p, SoundEvents.ENDER_DRAGON_FLAP, 0.8f, 1.9f);
                 sound(level, p, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 1.5f);
@@ -191,6 +190,11 @@ public final class ClientSlash {
         for (int i = 0; i < 10; i++)
             BladeFx.add(level, ModParticles.BLOOD_MIST.get(), waist.add(BladeFx.sphere(rnd, 0.35)), BladeFx.sphere(rnd, 0.04).add(0, 0.02, 0));
         dev.bgblades.client.fx.BloodStains.pool(level, t.position().add(0, 0.05, 0), 1.8);
+        // the cut through the waist lights up as it comes apart
+        dev.bgblades.client.fx.PhotonFx.arc(waist, new Vec3(0, 1, 0), side, 1.4f);
+        dev.bgblades.client.fx.PhotonFx.flash(waist, 1.4f);
+        dev.bgblades.client.fx.PhotonFx.sparks(waist, side, true);
+        dev.bgblades.client.fx.PhotonFx.sparks(waist, side.scale(-1), true);
         sound(level, waist, SoundEvents.SLIME_SQUISH, 1.2f, 0.5f);
         sound(level, waist, SoundEvents.PLAYER_ATTACK_CRIT, 1.0f, 0.5f);
         EffectsManager.shake(waist, 0.6f, 6);
@@ -215,6 +219,10 @@ public final class ClientSlash {
         for (int i = 0; i < 8; i++)
             BladeFx.add(level, ModParticles.IMPACT_SPARK.get(), chest, d.scale(0.25).add(BladeFx.sphere(rnd, 0.2)));
         BladeFx.add(level, ModParticles.WIND_RING.get(), chest, d.scale(1.4));
+        // the light of the two cuts across the body: a long slant and a short one crossing it
+        dev.bgblades.client.fx.PhotonFx.arc(chest, d, side.scale(0.88).add(0, 0.47, 0), 1.3f);
+        dev.bgblades.client.fx.PhotonFx.arc(chest.add(0, 0.15, 0), d, side.scale(-0.9).add(0, 0.43, 0), 0.8f);
+        dev.bgblades.client.fx.PhotonFx.sparks(chest, d.add(0, 0.3, 0), true);
         dev.bgblades.client.fx.BloodStains.splatter(level, chest, d, 6, 3.5);
         sound(level, chest, SoundEvents.PLAYER_ATTACK_CRIT, 1.0f, 0.7f);
         sound(level, chest, SoundEvents.TRIDENT_HIT, 0.9f, 1.3f);
@@ -246,6 +254,7 @@ public final class ClientSlash {
             }
             if (s.phase == ShadowSlashSystem.DASH) {
                 RushTrailFx.push(a);
+                dev.bgblades.client.fx.PhotonFx.mote(a.position().add(0, a.getBbHeight() * 0.5, 0));
                 Vec3 now = a.position(), was = new Vec3(a.xo, a.yo, a.zo);
                 for (int i = 0; i < 3; i++) {
                     Vec3 p = was.lerp(now, level.random.nextDouble());

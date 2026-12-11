@@ -166,6 +166,9 @@ public final class ClientRush {
                     Vec3 c = chest(t);
                     BladeFx.spray(level, c, s.fwd.add(0, 0.2, 0).normalize(), 18, 0.28);
                     BladeFx.bleed(level, c, 6);
+                    // the head blade goes in: a flash, sparks out of the back
+                    dev.bgblades.client.fx.PhotonFx.flash(c, 1.1f);
+                    dev.bgblades.client.fx.PhotonFx.sparks(c, s.fwd.add(0, 0.2, 0), true);
                     sound(level, c, SoundEvents.TRIDENT_HIT, 1.0f, 0.7f);
                     sound(level, c, SoundEvents.SLIME_SQUISH, 0.8f, 0.6f);
                     if (t instanceof Player) AnimationSystem.playAction(t, CombatAction.RUSH_IMPALED);
@@ -179,6 +182,7 @@ public final class ClientRush {
             }
             case RushSystem.F_SHEATHE -> BladeFx.sheatheSound(level, a, false);
             case RushSystem.F_DASH -> {
+                dev.bgblades.client.fx.PhotonFx.dark(a.position().add(0, a.getBbHeight() * 0.5, 0), 0.8f);
                 sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 1.4f);
                 sound(level, a.position(), SoundEvents.ENDER_DRAGON_FLAP, 0.6f, 1.8f);
             }
@@ -206,6 +210,7 @@ public final class ClientRush {
                 BladeFx.bleed(level, a.position().add(0, a.getBbHeight() * 0.6, 0), 3);
             }
             case RushSystem.THROW -> {
+                if (target != null) dev.bgblades.client.fx.PhotonFx.shockwave(target.position().add(0, target.getBbHeight() * 0.5, 0), s.fwd, 1.6);
                 sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.55f);
                 sound(level, a.position(), SoundEvents.PLAYER_ATTACK_STRONG, 0.8f, 0.7f);
                 if (target instanceof LivingEntity t && t == mc.player) EffectsManager.shakeHard(0.6f, 6);
@@ -277,7 +282,7 @@ public final class ClientRush {
             level.addParticle(INK, p.x + (level.random.nextDouble() - 0.5) * 0.5, p.y + h * (0.1 + 0.8 * level.random.nextDouble()),
                     p.z + (level.random.nextDouble() - 0.5) * 0.5, 0, 0.01, 0);
         }
-        if (level.random.nextInt(4) == 0) level.addParticle(ParticleTypes.LARGE_SMOKE, was.x, was.y + h * 0.5, was.z, 0, 0.03, 0);
+        if (level.random.nextInt(2) == 0) dev.bgblades.client.fx.PhotonFx.mote(was.add(0, h * 0.5, 0));
     }
 
     /**
@@ -390,6 +395,9 @@ public final class ClientRush {
         dev.bgblades.client.fx.SlashFx.mark(a, mid.add(0, 0.12, 0), 90, tall, 0.34, true, 14f, false, 0.05);
         dev.bgblades.client.fx.SlashFx.mark(a, mid.add(rightA.scale(0.12)).add(0, 0.3, 0), 84, tall * 0.8, 0.16, true, 10f, false, 0.25);
         BladeFx.add(level, dev.bgblades.registry.ModParticles.BLADE_FLASH.get(), mid, Vec3.ZERO);
+        // the rising cut in light: a tall crescent up through the body, sparks down its whole length
+        dev.bgblades.client.fx.PhotonFx.arc(mid, rightA, f.scale(-1).add(0, -0.3, 0), (float) (t.getBbHeight() * 0.8));
+        dev.bgblades.client.fx.PhotonFx.splitLine(t.position(), t.getBbHeight(), rightA);
         for (int i = 0; i < 14; i++) {
             Vec3 at = t.position().add(0, t.getBbHeight() * rnd.nextDouble(), 0);
             BladeFx.add(level, dev.bgblades.registry.ModParticles.IMPACT_SPARK.get(), at,

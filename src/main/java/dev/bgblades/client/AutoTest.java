@@ -117,7 +117,7 @@ public final class AutoTest {
         {
             Vec3 c = base.add(0, 0, 6);
             at(t, () -> camAt(mc, c.add(-4.5, 2.2, -2.5), c.add(0, 0.8, 0)));
-            String[] names = {"flash", "shockwave", "impact", "sparks", "blood", "dark"};
+            String[] names = {"flash", "shockwave", "impact", "sparks", "blood", "dark", "arc", "split"};
             for (int i = 0; i < names.length; i++) {
                 final int k = i;
                 int t0 = t + 6 + i * 34;
@@ -129,7 +129,12 @@ public final class AutoTest {
                         case 2 -> dev.bgblades.client.fx.PhotonFx.impact(c, 3.5);
                         case 3 -> dev.bgblades.client.fx.PhotonFx.sparks(chest, new Vec3(1, 0.4, 0), true);
                         case 4 -> dev.bgblades.client.fx.PhotonFx.blood(chest, new Vec3(1, 0, 0), 24, 0.3);
-                        default -> dev.bgblades.client.fx.PhotonFx.dark(chest, 1.2f);
+                        case 5 -> dev.bgblades.client.fx.PhotonFx.dark(chest, 1.2f);
+                        case 6 -> {
+                            dev.bgblades.client.fx.PhotonFx.arc(chest, new Vec3(-1, 0, 0.4), new Vec3(0, 0.8, 1), 1.3f);
+                            dev.bgblades.client.fx.PhotonFx.arc(chest, new Vec3(0, 1, 0), new Vec3(1, 0, 0), 1.6f);
+                        }
+                        default -> dev.bgblades.client.fx.PhotonFx.splitLine(c, 1.9, new Vec3(1, 0, 0));
                     }
                     BGBlades.LOGGER.info("[autotest] photon {} played, on={}", names[k], dev.bgblades.client.fx.PhotonFx.on());
                 });
@@ -467,7 +472,7 @@ public final class AutoTest {
             mc.player.connection.sendCommand("gamemode survival");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", arena.x, arena.y, arena.z));
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
-                    + "Health:6f}", arena.x, arena.y, arena.z + 8));
+                    + "Health:3f}", arena.x, arena.y, arena.z + 8));
             serverRun(mc, srv -> dev.bgblades.combat.ShadowSlashSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
             ClientSlash.resetCooldown();
         });
@@ -549,7 +554,7 @@ public final class AutoTest {
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
                     "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
-                            + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:16f}", arena.x, arena.y, arena.z + 2.5));
+                            + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:8f}", arena.x, arena.y, arena.z + 2.5));
             mc.player.connection.sendCommand("gamemode survival");
             mc.player.connection.sendCommand("clear @s");
             mc.player.connection.sendCommand("effect clear @s");
@@ -677,7 +682,7 @@ public final class AutoTest {
             mc.player.connection.sendCommand("gamemode survival");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", arena.x, arena.y, arena.z));
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
-                    + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:18f}", arena.x, arena.y, arena.z + 7));
+                    + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:8f}", arena.x, arena.y, arena.z + 7));
             serverRun(mc, srv -> dev.bgblades.combat.FlurrySystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
             ClientFlurry.resetCooldown();
         });

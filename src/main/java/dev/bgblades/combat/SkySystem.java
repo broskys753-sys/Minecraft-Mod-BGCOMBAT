@@ -70,6 +70,10 @@ public final class SkySystem {
         final LivingEntity by;
         final boolean fin;
         int ticks;
+        /** The final's fall, run exactly (the same sum as the clients'): from where, to what ground, landing when. */
+        Vec3 from;
+        double groundY;
+        int landTick;
 
         Thrown(LivingEntity by) {
             this(by, false);
@@ -500,10 +504,15 @@ public final class SkySystem {
         ts.fallOnLanding = true;
         ts.fallTicks = 60;
         ts.selfDirty = true;
-        CombatSystem.setVelocity(t, new Vec3(0, -cfg.skyFinalStompSpeed, 0));
-        if (t instanceof ServerPlayer sp) sp.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(sp));
         CombatSystem.playAbilityReaction(t, CombatAction.SKY_F_STRUNG);
-        THROWN.put(t, new Thrown(a, true));
+        // the fall is run here tick by tick (not left to physics): it lands on the very tick the clients see it land,
+        // and dies there
+        Thrown th = new Thrown(a, true);
+        th.from = underFeet(a, t, 0.55 - 1.0);
+        th.groundY = groundBelow(t);
+        th.landTick = Math.max(1, (int) Math.ceil((th.from.y - th.groundY) / cfg.skyFinalStompSpeed));
+        t.setNoGravity(true);
+        THROWN.put(t, th);
         next(c, F_RELEASE);
         NetworkManager.sendSky(a, t, F_RELEASE, cooldownLeft(a));
     }
@@ -512,6 +521,26 @@ public final class SkySystem {
     private static void tickThrown(LivingEntity t, Thrown th, CombatConfig cfg) {
         th.ticks++;
         t.fallDistance = 0;
+        if (th.fin && th.from != null) {
+            double y = Math.max(th.groundY, th.from.y - cfg.skyFinalStompSpeed * th.ticks);
+            if (t instanceof ServerPlayer sp) sp.connection.teleport(th.from.x, y, th.from.z, sp.getYRot(), sp.getXRot());
+            else {
+                t.moveTo(th.from.x, y, th.from.z, t.getYRot(), t.getXRot());
+                t.hurtMarked = true;
+            }
+            t.setDeltaMovement(Vec3.ZERO);
+            if (th.ticks < th.landTick && t.isAlive()) return;
+            // smashed into the ground: dead on the spot
+            THROWN.remove(t);
+            t.setNoGravity(false);
+            if (!t.isAlive()) return;
+            NetworkManager.sendSky(th.by, t, F_IMPACT, cooldownLeft(th.by));
+            CombatStates.get(t).invulnerableUntil = 0;
+            t.invulnerableTime = 0;
+            hurt(t, th.by, Math.max(cfg.skySlamDamage, t.getHealth() + t.getAbsorptionAmount() + 100f));
+            if (t.isAlive()) t.kill();
+            return;
+        }
         if (t.onGround() || t.verticalCollision || th.ticks > 60 || !t.isAlive()) {
             THROWN.remove(t);
             if (!t.isAlive()) return;

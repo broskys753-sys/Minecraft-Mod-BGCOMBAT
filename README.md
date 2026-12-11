@@ -31,7 +31,7 @@ spegnere con `photonFx = false` nella config (tornano le particelle di prima).
   Una striscia chiara mostra per un attimo la vita appena persa.
 - **Niente fame**: la barra della fame non c'è più e non si muore di fame; il cibo si può ancora mangiare per i suoi
   effetti (mele d'oro…).
-- **Rigenerazione della vita**: dopo 3 secondi senza essere attaccati né feriti, la vita torna del 2 % al secondo.
+- **Rigenerazione della vita**: dopo 3 secondi senza essere attaccati né feriti, la vita torna dell'1 % al secondo.
   Ogni attacco subito (anche parato) o danno fa ripartire l'attesa.
 - **Perdita degli arti**: ogni colpo che va a segno ha il 4 % di probabilità di tagliare l'arto colpito (prima dal
   gomito / ginocchio, con un altro colpo fortunato il resto); il danno da solo non consuma più gli arti.
@@ -151,6 +151,10 @@ Config: `rushCooldownTicks`, `rushStanceTicks`, `rushRunTicks`, `rushSpeed`, `ru
 `rushHoldForward`, `rushHoldLift`, `rushHoldDamage`, `rushHoldEvery`, `rushThrowDamage`.
 
 ## M1 con le lame
+
+Ogni M1 toglie il **3 %** della barra di un giocatore (0,6 punti vita; il terzo M1, a due tagli, 1,5 % + 1,5 %).
+Le quattro abilità di Blades fanno circa metà del danno di prima: Fendente d'ombra 20 %, Infilzata nel cielo circa
+40 % in tutto, Corsa impalante circa 15-20 %, Raffica di lame circa 45 % in tutto.
 
 1. fendente orizzontale con il braccio destro;
 2. fendente con il sinistro;
