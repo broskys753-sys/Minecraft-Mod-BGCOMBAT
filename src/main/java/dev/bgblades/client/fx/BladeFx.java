@@ -22,6 +22,17 @@ public final class BladeFx {
     }
 
     public static void add(ClientLevel level, ParticleOptions p, Vec3 at, Vec3 v) {
+        // the flashes and the rings are Photon's now (bloom, a real shockwave); the old ones if it is off
+        if (PhotonFx.on()) {
+            if (p == ModParticles.BLADE_FLASH.get()) {
+                PhotonFx.flash(at, 1.0f);
+                return;
+            }
+            if (p == ModParticles.WIND_RING.get()) {
+                PhotonFx.shockwave(at, v, v.length());
+                return;
+            }
+        }
         level.addParticle(p, true, at.x, at.y, at.z, v.x, v.y, v.z);
     }
 
@@ -39,6 +50,11 @@ public final class BladeFx {
     /** A spray of blood along a direction. */
     public static void spray(ClientLevel level, Vec3 at, Vec3 dir, int n, double speed) {
         RandomSource r = level.random;
+        // Photon's drops (they fall and stop where they land); a third of the old ones still go (they stain)
+        if (PhotonFx.on()) {
+            PhotonFx.blood(at, dir, n, speed);
+            n = Math.max(1, n / 3);
+        }
         for (int i = 0; i < n; i++) {
             Vec3 v = dir.scale(speed * (0.5 + r.nextDouble())).add(sphere(r, speed * 0.45)).add(0, 0.05, 0);
             add(level, ModParticles.BLOOD_DROP.get(), at.add(sphere(r, 0.05)), v);
@@ -225,7 +241,8 @@ public final class BladeFx {
         bleed(level, at, heavy ? 8 : 4);
         // blood thrown onto the ground and the walls around: splats, streaks, specks
         BloodStains.splatter(level, at, dir, heavy ? 12 : 5, heavy ? 4.5 : 3.0);
-        for (int i = 0; i < (heavy ? 10 : 5); i++) add(level, ModParticles.IMPACT_SPARK.get(), at.add(sphere(r, 0.15)), sphere(r, 0.35));
+        if (PhotonFx.on()) PhotonFx.sparks(at, dir.add(0, 0.35, 0), heavy);
+        else for (int i = 0; i < (heavy ? 10 : 5); i++) add(level, ModParticles.IMPACT_SPARK.get(), at.add(sphere(r, 0.15)), sphere(r, 0.35));
         add(level, ModParticles.BLADE_FLASH.get(), at, Vec3.ZERO);
         if (heavy) {
             add(level, ModParticles.WIND_RING.get(), at, dir.scale(2.2));

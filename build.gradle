@@ -76,6 +76,9 @@ dependencies {
     implementation fg.deobf("maven.modrinth:epic-fight:${epicfight_version}")
     // GeckoLib: animated VFX entities
     implementation fg.deobf("software.bernie.geckolib:geckolib-forge-${minecraft_version}:${geckolib_version}")
+    // Photon (and its LDLib): the effects - particles with bloom, shockwaves, impacts - built in code
+    implementation fg.deobf("maven.modrinth:photon-editor:${photon_version}")
+    implementation fg.deobf("maven.modrinth:ldlib:${ldlib_version}")
 }
 
 tasks.named('processResources', ProcessResources).configure {

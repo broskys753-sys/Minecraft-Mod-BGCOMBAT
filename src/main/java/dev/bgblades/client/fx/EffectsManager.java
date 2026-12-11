@@ -70,6 +70,8 @@ public final class EffectsManager {
 
     /** Epic Fight's ground fracture round a point on the ground (feet level), of the given radius. */
     public static void groundFractureAt(ClientLevel level, Vec3 feet, double radius) {
+        // Photon's impact: the flash on the ground, the shockwave, embers, smoke and dust
+        PhotonFx.impact(feet, radius);
         try {
             yesman.epicfight.api.utils.LevelUtil.circleSlamFracture(null, level, new Vec3(feet.x, feet.y - 0.5, feet.z), radius, false, false);
         } catch (Throwable t) {

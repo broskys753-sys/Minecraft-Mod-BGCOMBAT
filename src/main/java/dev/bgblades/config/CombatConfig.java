@@ -340,6 +340,9 @@ public final class CombatConfig {
     public float skySlamDamage = 6.0f;
     public int skyLandTicks = 10;
 
+    /** The effects made with Photon (bloom flashes, shockwaves, impacts, sparks, blood); false: the old particles. */
+    public boolean photonFx = true;
+
     // ability 4 - blade flurry (key G)
     public int flurryCooldownTicks = 300;
     /** The filaments go out at this tick of fl_shoot, this fast (blocks a tick), this far, this close to the aim. */

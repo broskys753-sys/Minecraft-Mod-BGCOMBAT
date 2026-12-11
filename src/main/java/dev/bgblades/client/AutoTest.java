@@ -113,6 +113,32 @@ public final class AutoTest {
             BGBlades.LOGGER.info("[autotest] camera at {}", base);
         });
         t += 20;
+        // the Photon effects, one by one, in front of a still camera: flash, shockwave, impact, sparks, blood, dark burst
+        {
+            Vec3 c = base.add(0, 0, 6);
+            at(t, () -> camAt(mc, c.add(-4.5, 2.2, -2.5), c.add(0, 0.8, 0)));
+            String[] names = {"flash", "shockwave", "impact", "sparks", "blood", "dark"};
+            for (int i = 0; i < names.length; i++) {
+                final int k = i;
+                int t0 = t + 6 + i * 34;
+                at(t0, () -> {
+                    Vec3 chest = c.add(0, 1.2, 0);
+                    switch (k) {
+                        case 0 -> dev.bgblades.client.fx.PhotonFx.flash(chest, 1.0f);
+                        case 1 -> dev.bgblades.client.fx.PhotonFx.shockwave(c.add(0, 0.1, 0), new Vec3(0, 1, 0), 3.0);
+                        case 2 -> dev.bgblades.client.fx.PhotonFx.impact(c, 3.5);
+                        case 3 -> dev.bgblades.client.fx.PhotonFx.sparks(chest, new Vec3(1, 0.4, 0), true);
+                        case 4 -> dev.bgblades.client.fx.PhotonFx.blood(chest, new Vec3(1, 0, 0), 24, 0.3);
+                        default -> dev.bgblades.client.fx.PhotonFx.dark(chest, 1.2f);
+                    }
+                    BGBlades.LOGGER.info("[autotest] photon {} played, on={}", names[k], dev.bgblades.client.fx.PhotonFx.on());
+                });
+                for (int d : new int[]{1, 3, 6, 12, 22}) at(t0 + d, () -> shot(mc, "photon_" + names[k] + "_t" + d));
+            }
+            t += 6 + names.length * 34 + 4;
+            at(t, () -> camReset(mc));
+            t += 4;
+        }
         // camera = the local player standing still; the dummy is placed 3.5 blocks in front of it
         String[][] views = {{"side", "90"}, {"front34", "135"}};
         CombatAction[] actions = {

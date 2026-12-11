@@ -6,6 +6,11 @@ Animazioni con il motore di Epic Fight (richiesto). Il personaggio esplosivo è 
 
 Requisiti: Minecraft 1.20.1, Forge 47.x, Epic Fight 20.14.x, GeckoLib 4.4.x.
 
+
+**Richiede Photon** (mod di effetti visivi, versione per Forge 1.20.1, 1.1.17 o successiva; include già LDLib). Gli
+effetti principali delle mosse sono costruiti con Photon direttamente nel codice: lampi con bloom, onde d'urto ad
+anello, impatti con braci, fumo e polvere, scintille dei tagli e sangue che cade e si ferma dove tocca. Si possono
+spegnere con `photonFx = false` nella config (tornano le particelle di prima).
 ## Comandi
 
 | Azione | Tasto |
