@@ -890,6 +890,7 @@ public final class AutoTest {
         t += 40;
         at(t, () -> {
             mc.player.connection.sendCommand("bgblades character malakor");
+            mc.player.connection.sendCommand("clear @s");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", mk.x, mk.y, mk.z));
             mc.player.connection.sendCommand("gamemode creative");
         });
@@ -939,7 +940,8 @@ public final class AutoTest {
                         .forEach(v -> ((net.minecraft.world.entity.LivingEntity) v).removeAllEffects()));
                 ClientCombatController.INSTANCE.interceptAttack();
             });
-            at(t + m1At[i] + 1, () -> logLocal(mc, "mk m1 press " + (ii + 1) + " yaw=" + mc.player.getYRot() + " transformed=" + ClientCombatController.INSTANCE.isTransformed()));
+            at(t + m1At[i] + 1, () -> logLocal(mc, "mk m1 press " + (ii + 1) + " yaw=" + mc.player.getYRot() + " transformed=" + ClientCombatController.INSTANCE.isTransformed()
+                    + " cannotFight=" + ClientLimbs.cannotFight(mc.player) + " hand=" + mc.player.getMainHandItem()));
             for (int k : new int[]{2, 3, 4, 5, 7}) {
                 final int kk = k;
                 at(t + m1At[i] + k, () -> shot(mc, "mk_m1_" + (ii + 1) + "_t" + kk));
