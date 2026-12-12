@@ -148,20 +148,30 @@ public final class WingsRenderer {
             feather(vc, ps, p.add(nrm[1].scale(0.003 * j * k)), dd, nrm[1], len, 0.28 * k, SEC0, SEC1, bend, flut(time, 20 + j, side), light);
             trailEdge.add(p.add(dd.scale(len)));
         }
-        // primaries fanned from the hand: the inner ones trailing, the outer ones along the hand; parted on the upstroke
-        for (int j = 0; j < 10; j++) {
-            double f = j / 9.0;
-            Vec3 p = W.add(dir[2].scale(L_HAND * k * (0.12 + 0.88 * f)));
+        // primaries fanned from the hand: the inner ones trailing, the outer ones along the hand; parted a little on the
+        // upstroke. Sixteen on top, and a second layer of fifteen underneath, set between them: a full, dense tip
+        int np = 16;
+        for (int j = 0; j < np; j++) {
+            double f = j / (double) (np - 1);
+            Vec3 p = W.add(dir[2].scale(L_HAND * k * (0.08 + 0.92 * f)));
             double ang = Math.toRadians((12 + 66 * f + 8 * up * f) * (1 - 0.55 * fold));
             Vec3 dd = trail[2].scale(Math.cos(ang)).add(dir[2].scale(Math.sin(ang))).normalize();
-            double len = (1.05 + 0.62 * f - (j == 9 ? 0.22 : 0)) * k;
-            feather(vc, ps, p.add(nrm[2].scale(0.004 * (9 - j) * k)), dd, nrm[2], len, 0.25 * k, PRI0, PRI1, bend * 1.4, flut(time, 40 + j, side) * (1 + up), light);
+            double len = (1.05 + 0.66 * f - (j == np - 1 ? 0.2 : 0)) * k;
+            feather(vc, ps, p.add(nrm[2].scale(0.003 * (np - j) * k)), dd, nrm[2], len, 0.24 * k, PRI0, PRI1, bend * 1.4, flut(time, 40 + j, side) * (1 + up), light);
             trailEdge.add(p.add(dd.scale(len)));
+            if (j < np - 1) {
+                double f2 = (j + 0.5) / (np - 1);
+                Vec3 p2 = W.add(dir[2].scale(L_HAND * k * (0.08 + 0.92 * f2)));
+                double ang2 = Math.toRadians((12 + 66 * f2 + 8 * up * f2) * (1 - 0.55 * fold));
+                Vec3 d2 = trail[2].scale(Math.cos(ang2)).add(dir[2].scale(Math.sin(ang2))).normalize();
+                feather(vc, ps, p2.subtract(nrm[2].scale(0.012 * k)), d2, nrm[2], (0.98 + 0.6 * f2) * k, 0.24 * k, PRI0, PRI1, bend * 1.3,
+                        flut(time, 80 + j, side) * (1 + up), light);
+            }
         }
         // the coverts over the bases (two rows), on the upper face
         for (int seg = 0; seg < 3; seg++) {
             Vec3 a = seg == 0 ? S : seg == 1 ? E : W, b = seg == 0 ? E : seg == 1 ? W : H;
-            int n = seg == 0 ? 4 : seg == 1 ? 8 : 6;
+            int n = seg == 0 ? 4 : seg == 1 ? 9 : 11;
             for (int j = 0; j < n; j++) {
                 double f = (j + 0.5) / n;
                 Vec3 p = a.lerp(b, f);
@@ -174,7 +184,7 @@ public final class WingsRenderer {
         for (int i = 0; i + 1 < trailEdge.size(); i++) {
             Vec3 a = trailEdge.get(i), b = trailEdge.get(i + 1);
             if (a.distanceToSqr(b) > 0.3 * k * k) continue; // folded: the edge points are not neighbours any more
-            Vec3 o = (i < 11 ? trail[1] : trail[2]).scale(0.3 * k * flick(time, i + side * 31));
+            Vec3 o = (i < 12 ? trail[1] : trail[2]).scale(0.3 * k * flick(time, i + side * 31));
             glow.add(new Glow(a.subtract(o.scale(0.25)), b.subtract(o.scale(0.25)), b.add(o), a.add(o), 0.0f, 0.0f, 0.01f, 0.8f, false));
             edges.add(BladeRenderer.toWorld(model, base, a.lerp(b, 0.5)));
         }
