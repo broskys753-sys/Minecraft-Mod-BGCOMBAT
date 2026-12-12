@@ -163,12 +163,13 @@ def mk_m1_2():
 
 
 def mk_m1_3():
-    """12 ticks, right kama: from low behind, a fast near-vertical cut upward (impact t3)."""
-    wind = mk_at(BODY(turn=-14, lean=22, crouch=0.24, shift=0.05), Pose(Shoulder_R=J(pitch=8), Arm_R=J(pitch=-28, yaw=-12, roll=-10),
-                                                                        Hand_R=J(flex=14), Tool_R=J(pitch=-30)))
-    hit = mk_at(BODY(turn=8, lean=-6, crouch=0.06, shift=0.0, step=0.14), Pose(Shoulder_R=J(pitch=-16), Arm_R=J(pitch=150, yaw=6, roll=-6),
-                                                                                 Hand_R=J(flex=16), Tool_R=J(pitch=20)))
-    foll = mk_at(BODY(turn=10, lean=-8, crouch=0.06, step=0.15), Pose(Arm_R=J(pitch=172, yaw=8, roll=-4), Hand_R=J(flex=30), Tool_R=J(pitch=24)))
+    """12 ticks, right kama held short (the hand up by the blade, KamaRenderer): from low behind on the right, one
+    fast cut up at a slant across to high on the left, the point turned up along the cut (impact t3)."""
+    wind = mk_at(BODY(turn=-22, lean=22, crouch=0.24, shift=0.05), Pose(Shoulder_R=J(pitch=8, yaw=-6), Arm_R=J(pitch=-20, yaw=-38, roll=-14),
+                                                                        Hand_R=J(flex=10), Tool_R=J(pitch=-10, roll=25)))
+    hit = mk_at(BODY(turn=18, lean=-4, crouch=0.07, shift=-0.02, step=0.14), Pose(Shoulder_R=J(pitch=-16, yaw=8), Arm_R=J(pitch=142, yaw=34, roll=-8),
+                                                                                   Hand_R=J(flex=8), Tool_R=J(pitch=40, roll=25)))
+    foll = mk_at(BODY(turn=24, lean=-6, crouch=0.07, step=0.15), Pose(Arm_R=J(pitch=160, yaw=44, roll=-6), Hand_R=J(flex=14), Tool_R=J(pitch=44, roll=25)))
     keys = [(0.0, MK_STANCE(), None), (s(2), wind, "slow"), (s(3), hit, "snap"), (s(6), foll, None), (s(12), MK_STANCE(), None)]
     return Clip("mk_m1_3", s(12), keys, delays=SLASH_DELAYS)
 
@@ -346,9 +347,11 @@ def MOUNTED(jab=0.0, sway=0.0, lean_back=0.0):
     return Pose(
         Root=J(pitch=lean_back, roll=sway, pos=(0, 0.02, MOUNT_DROP)),
         Torso=J(pitch=-4 + jab * 2), Chest=J(pitch=-6 + jab * 3), Head=J(pitch=34),
-        # arms up over its head, the blades hooked down into its eyes (solved for the tips at the eyes); jab pulls them in
-        Shoulder_R=J(pitch=-6, yaw=4), Arm_R=J(pitch=122 - jab * 6, yaw=-28, roll=-15), Hand_R=J(flex=37 + jab * 6), Tool_R=J(pitch=-26, yaw=89, roll=174),
-        Shoulder_L=J(pitch=-6, yaw=-4), Arm_L=J(pitch=122 - jab * 6, yaw=28, roll=15), Hand_L=J(flex=37 + jab * 6), Tool_L=J(pitch=-26, yaw=-89, roll=-174),
+        # arms over its head, the blades hooked down into its eyes; jab pulls them in
+        # the kama held short, the hands up by the blades (KamaRenderer): the arms lower and further in than with a
+        # long grip, so the points are still at the eyes (solved, tools/prev)
+        Shoulder_R=J(pitch=-6, yaw=4), Arm_R=J(pitch=133 - jab * 6, yaw=20, roll=-15), Hand_R=J(flex=64 + jab * 6), Tool_R=J(pitch=-30, yaw=89, roll=174),
+        Shoulder_L=J(pitch=-6, yaw=-4), Arm_L=J(pitch=133 - jab * 6, yaw=-20, roll=15), Hand_L=J(flex=64 + jab * 6), Tool_L=J(pitch=-30, yaw=-89, roll=-174),
         Thigh_R=J(pitch=88, yaw=-12, roll=-10), Leg_R=J(flex=108), Thigh_L=J(pitch=88, yaw=12, roll=10), Leg_L=J(flex=108))
 
 

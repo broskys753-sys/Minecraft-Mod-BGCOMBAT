@@ -102,7 +102,10 @@ public final class MkCamLock {
 
     @SubscribeEvent
     public static void onRenderTick(TickEvent.RenderTickEvent event) {
-        if (event.phase != TickEvent.Phase.START || cam == null) return;
+        if (event.phase != TickEvent.Phase.START) return;
+        // the eye gouge's turn, drawn in step on both bodies (before the camera follows him)
+        ClientMkStrike.syncFrame(event.renderTickTime);
+        if (cam == null) return;
         place(Minecraft.getInstance(), event.renderTickTime);
     }
 

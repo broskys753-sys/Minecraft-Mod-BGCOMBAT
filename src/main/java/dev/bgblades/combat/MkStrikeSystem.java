@@ -47,7 +47,7 @@ public final class MkStrikeSystem {
     /** The final (mk_s1_final): held in the crossed pose F_HOLD ticks, the two flat cuts at F_CUT_TICK, back in the stance at F_END. */
     public static final int F_HOLD = 6, F_CUT_TICK = 8, F_END = 18;
     /** The biped the clips are made for: hips height, hips -> neck, how far the hips slide back as it falls over. */
-    private static final double HIPS = 0.764, SPINE = 0.62, SLIDE = 0.5, HIPS_DROP = 0.6, SEAT = 0.14, SEAT_BACK = 0.2;
+    public static final double HIPS = 0.764, SPINE = 0.62, SLIDE = 0.5, HIPS_DROP = 0.6, SEAT = 0.14, SEAT_BACK = 0.2;
 
     private static final class Strike {
         final LivingEntity owner;

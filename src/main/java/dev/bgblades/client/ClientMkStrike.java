@@ -38,6 +38,11 @@ public final class ClientMkStrike {
     private static final class State {
         int phase = MkStrikeSystem.CUT1;
         int targetId = -1;
+        /** On its shoulders: the way both face when the turn starts, its feet, its size, and when the turn started. */
+        float baseYaw;
+        Vec3 feet;
+        double scale = 1.0;
+        long spinAt = -1;
     }
 
     private static final Map<Integer, State> STATES = new HashMap<>();
@@ -187,7 +192,16 @@ public final class ClientMkStrike {
             case MkStrikeSystem.F_CUT -> {
                 if (target instanceof LivingEntity t) finalCut(level, a, t, mc);
             }
-            case MkStrikeSystem.SPIN -> sound(level, chest(a), SoundEvents.PLAYER_ATTACK_SWEEP, 0.7f, 0.6f);
+            case MkStrikeSystem.SPIN -> {
+                sound(level, chest(a), SoundEvents.PLAYER_ATTACK_SWEEP, 0.7f, 0.6f);
+                if (target != null) {
+                    // the server turns both from here: the same turn is drawn on both, frame by frame (syncFrame)
+                    s.baseYaw = target.getYRot();
+                    s.feet = target.position();
+                    s.scale = Mth.clamp(target.getBbHeight() / 1.8, 0.6, 1.6);
+                    s.spinAt = ticks;
+                }
+            }
             case MkStrikeSystem.FALL -> sound(level, chest(a), SoundEvents.PLAYER_ATTACK_KNOCKBACK, 0.8f, 0.7f);
             case MkStrikeSystem.IMPACT -> {
                 Vec3 feet = m.from() != null ? m.from() : a.position();
@@ -240,6 +254,52 @@ public final class ClientMkStrike {
         sound(level, neck, SoundEvents.SLIME_SQUISH, 1.0f, 0.6f);
         EffectsManager.shake(neck, 1.2f, 10);
         if (t == mc.player) BloodScreen.splash(1.0f);
+    }
+
+    /**
+     * Every frame, while he turns it round on its shoulders and while the two go over: both are drawn turned the
+     * same way at the same moment - the turn is worked out here from when it started (the server's own curve) and
+     * put on both, and he is put on its neck for that turn. Without this the victim (smoothed over a few ticks) and
+     * he (placed every tick) turned out of step.
+     */
+    public static void syncFrame(float partial) {
+        Minecraft mc = Minecraft.getInstance();
+        ClientLevel level = mc.level;
+        if (level == null) return;
+        for (Map.Entry<Integer, State> en : STATES.entrySet()) {
+            State s = en.getValue();
+            if (s.spinAt < 0 || (s.phase != MkStrikeSystem.SPIN && s.phase != MkStrikeSystem.FALL)) continue;
+            Entity owner = level.getEntity(en.getKey()), target = s.targetId >= 0 ? level.getEntity(s.targetId) : null;
+            float k = 1f;
+            if (s.phase == MkStrikeSystem.SPIN) {
+                float u = Mth.clamp((ticks - s.spinAt + partial) / (float) MkStrikeSystem.SPIN_TICKS, 0f, 1f);
+                k = u * u * (3f - 2f * u);
+            }
+            float yaw = s.baseYaw + 180f * k;
+            if (target != null) turn(target, yaw);
+            if (owner != null) {
+                turn(owner, yaw);
+                if (s.phase == MkStrikeSystem.SPIN && s.feet != null) {
+                    float r = yaw * Mth.DEG_TO_RAD;
+                    Vec3 back = new Vec3(Mth.sin(r), 0, -Mth.cos(r));
+                    Vec3 at = s.feet.add(0, (MkStrikeSystem.HIPS + MkStrikeSystem.SPINE) * s.scale - MkStrikeSystem.SEAT, 0)
+                            .add(back.scale(MkStrikeSystem.SEAT_BACK));
+                    owner.setPos(at.x, at.y, at.z);
+                    owner.xo = owner.xOld = at.x;
+                    owner.yo = owner.yOld = at.y;
+                    owner.zo = owner.zOld = at.z;
+                }
+            }
+        }
+    }
+
+    private static void turn(Entity e, float yaw) {
+        e.setYRot(yaw);
+        e.yRotO = yaw;
+        if (e instanceof LivingEntity l) {
+            l.yBodyRot = l.yBodyRotO = yaw;
+            l.yHeadRot = l.yHeadRotO = yaw;
+        }
     }
 
     /** Where its eyes are: the front of its head. */
