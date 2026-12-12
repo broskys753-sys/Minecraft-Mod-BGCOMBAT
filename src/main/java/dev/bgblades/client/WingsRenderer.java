@@ -144,26 +144,25 @@ public final class WingsRenderer {
             Vec3 side = t.n.cross(t.dir);
             if (side.lengthSqr() < 1e-8) continue;
             side = side.normalize();
-            tongue(vc, ps, t.base, t.dir, side, t.n, L * 1.12, W * 1.5, ph, curl, 1, 1f);   // glow
-            tongue(vc, ps, t.base, t.dir, side, t.n, L, W, ph, curl, 0, 1f);                // body
+            // one layer each (glow, body and core are all in the texture), so nothing hides anything
+            tongue(vc, ps, t.base, t.dir, side, t.n, L, W * 1.5, ph, curl, 1f);
             if (hash(t.id * 13 + 5) < 0.45) {                                                  // a side lick
                 double ang = (hash(t.id * 17 + 6) < 0.5 ? -1 : 1) * Math.toRadians(12 + 13 * hash(t.id * 19 + 7));
                 Vec3 d2 = t.dir.scale(Math.cos(ang)).add(side.scale(Math.sin(ang))).normalize();
                 Vec3 s2 = t.n.cross(d2).normalize();
-                tongue(vc, ps, t.base, d2, s2, t.n, L * 0.55, W * 0.6, ph + 1.3, -curl, 0, 0.95f);
+                tongue(vc, ps, t.base.add(t.n.scale(0.003)), d2, s2, t.n, L * 0.55, W * 0.9, ph + 1.3, -curl, 0.95f);
             }
-            tongue(vc, ps, t.base, t.dir, side, t.n, L * 0.55, W * 0.45, ph, curl * 0.6, 2, 1f);  // core
         }
     }
 
-    /** One wavy tongue as a strip: from base along d, swaying across (side) in the wing's plane; row 0 body, 1 glow, 2 core. */
+    /** One wavy tongue as a strip: from base along d, swaying across (side) in the wing's plane. */
     private static void tongue(VertexConsumer vc, PoseStack.Pose ps, Vec3 base, Vec3 d, Vec3 side, Vec3 n, double L, double W,
-                               double ph, double curl, int row, float alpha) {
+                               double ph, double curl, float alpha) {
         int segs = 8;
-        float v0 = row / 3f + 0.004f, v1 = (row + 1) / 3f - 0.004f;
+        float v0 = 0f, v1 = 1f;
         Vec3 pl = null, pr = null;
         float pu = 0;
-        Vec3 lift = n.scale(0.004 * (row == 1 ? -1 : row == 2 ? 2 : 1));   // glow just under, core just over the body
+        Vec3 lift = n.scale(0.004);
         for (int i = 0; i <= segs; i++) {
             double s = i / (double) segs;
             double off = W * 0.9 * Math.sin(2.04 * s + ph) * s + curl * L * 0.22 * Math.pow(s, 2.2);

@@ -254,21 +254,22 @@ def cluster_paint(k, size=256, seed=0):
 # the black body, the violet-black glow round it, the very dark violet core.
 
 def wing_flame_tex():
-    W, H = 64, 16
-    u = (np.arange(W) + 0.5) / W
-    v = (np.arange(H) + 0.5) / H
-    across = 1 - np.abs(2 * v - 1)                       # 0 at the edges, 1 in the middle
-    rows = []
-    # body: solid black, soft edges, fading in where it leaves the feather
-    a = np.clip(across[:, None] / 0.35, 0, 1) * np.clip(u[None, :] / 0.15, 0, 1)
-    rows.append(np.dstack([np.full((H, W), 8), np.full((H, W), 6), np.full((H, W), 10), a * 240]))
-    # glow: violet-black haze
-    a = np.exp(-((2 * v - 1) / 0.55) ** 2)[:, None] * np.clip(u[None, :] / 0.1, 0, 1) * (1 - u[None, :] * 0.5)
-    rows.append(np.dstack([np.full((H, W), 30), np.full((H, W), 10), np.full((H, W), 48), a * 190]))
-    # core: very dark violet, strongest low down
-    a = np.exp(-((2 * v - 1) / 0.45) ** 2)[:, None] * np.clip(u[None, :] / 0.12, 0, 1) * np.clip((1 - u[None, :]) / 0.6, 0, 1)
-    rows.append(np.dstack([np.full((H, W), 62), np.full((H, W), 34), np.full((H, W), 100), a * 235]))
-    img = np.vstack(rows).clip(0, 255).astype(np.uint8)
+    """One layer per flame: across it (v) a violet-black glow at the edges, the black body inside, the very dark violet
+    core in the middle low down; along it (u) it fades in where it leaves the feather."""
+    W, H = 64, 32
+    u = ((np.arange(W) + 0.5) / W)[None, :]
+    v = ((np.arange(H) + 0.5) / H)[:, None]
+    x = np.abs(2 * v - 1)                                  # 0 in the middle, 1 at the edge
+    fade_in = np.clip(u / 0.12, 0, 1)
+    body = np.clip((0.67 - x) / 0.12, 0, 1)
+    glow = 0.8 * np.exp(-(x / 0.75) ** 2) * (1 - 0.45 * u)
+    core = np.exp(-(x / 0.28) ** 2) * np.clip((1 - u) / 0.55, 0, 1) * np.clip(u / 0.12, 0, 1) * 0.95
+    a = np.maximum(body * 0.95, glow) * fade_in
+    col_glow = np.array([14, 4, 22.]); col_body = np.array([8, 6, 10.]); col_core = np.array([62, 34, 100.])
+    w_body = (body * 0.95 / np.maximum(a / np.maximum(fade_in, 1e-3), 1e-3)).clip(0, 1)[..., None]
+    rgb = col_glow * (1 - w_body) + col_body * w_body
+    rgb = rgb * (1 - core[..., None]) + col_core * core[..., None]
+    img = np.dstack([rgb, (a * 255)[..., None] * np.ones((1, 1, 1))]).clip(0, 255).astype(np.uint8)
     ent = os.path.join(os.path.dirname(__file__), "..", "src/main/resources/assets/bgblades/textures/entity/wing_flame.png")
     Image.fromarray(img, "RGBA").save(ent)
 
