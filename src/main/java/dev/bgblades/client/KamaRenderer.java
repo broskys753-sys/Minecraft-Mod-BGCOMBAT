@@ -42,6 +42,12 @@ public final class KamaRenderer {
     private static final ResourceLocation TEX = new ResourceLocation(BGBlades.MOD_ID, "textures/entity/kama_demon.png");
     private static final ResourceLocation AURA_TEX = new ResourceLocation(BGBlades.MOD_ID, "textures/entity/kama_aura.png");
     private static final int FULL_BRIGHT = 0xF000F0;
+    /**
+     * How marked the red aura is. The original aura (up to v0.25.1, commit a265241 on the blades branch) is
+     * AURA_ALPHA = 1.0, AURA_SIZE = 1.0, AURA_WISPS = 1.5 (one wisp a tick per kama, plus a second half the time):
+     * put those back to have it exactly as it was.
+     */
+    private static final float AURA_ALPHA = 0.55f, AURA_SIZE = 0.7f, AURA_WISPS = 0.5f;
     /** mk_transform: the hands close on the handles at T_GRAB, the filaments cover it all at T_COATED, it ends at T_DONE. */
     public static final int T_GRAB = 7, T_COATED = 32, T_DONE = 38;
     /** mk_sheathe: the kama go back on the back at this tick. */
@@ -284,11 +290,11 @@ public final class KamaRenderer {
         }
         // ---- the red aura: flickering ribbons round the blade's outline, across it, and along the handle
         if (aura > 0.01f) {
-            double R = 0.2 * aura;
+            double R = 0.2 * aura * AURA_SIZE;
             for (int layer = 0; layer < 2; layer++) {
                 boolean hot = layer == 1;
                 double rr = hot ? R * 0.42 : R;
-                float cr = 1.0f, cg = hot ? 0.34f : 0.04f, cb = hot ? 0.28f : 0.03f, al = (hot ? 0.6f : 0.9f) * aura;
+                float cr = 1.0f, cg = hot ? 0.34f : 0.04f, cb = hot ? 0.28f : 0.03f, al = (hot ? 0.6f : 0.9f) * aura * AURA_ALPHA;
                 for (int i = 0; i < N; i++) {
                     double fl0 = flick(time, i), fl1 = flick(time, i + 1);
                     float u0 = (float) i / N, u1 = (float) (i + 1) / N;
@@ -307,7 +313,7 @@ public final class KamaRenderer {
                 glow.add(new Glow(tp.subtract(m[N].scale(rr * 0.5)), tp.add(m[N].scale(rr * 0.5)), tp2.add(m[N].scale(rr * 0.15)), tp2.subtract(m[N].scale(rr * 0.15)),
                         0.2f, 0.4f, 0.5f, 0.5f, cr, cg, cb, al, 0f));
                 // along the handle, two crossed ribbons
-                double hw = (hot ? 0.045 : 0.11) * aura;
+                double hw = (hot ? 0.045 : 0.11) * aura * AURA_SIZE;
                 for (int sd = 0; sd < 2; sd++) {
                     Vec3 x = sd == 0 ? b : n;
                     for (int i = 0; i < 4; i++) {
@@ -517,8 +523,10 @@ public final class KamaRenderer {
                 if (tip == null) continue;
                 if (r.nextInt(14) == 0) MalakorFx.drip(level, tip);
                 if (r.nextInt(22) == 0) MalakorFx.glint(level, tip);
-                auraWisp(level, e, right, r);
-                if (r.nextBoolean()) auraWisp(level, e, right, r);
+                // wisps rising off it: AURA_WISPS a tick on average
+                float w = AURA_WISPS;
+                while (w >= 1f) { auraWisp(level, e, right, r); w -= 1f; }
+                if (r.nextFloat() < w) auraWisp(level, e, right, r);
             }
         } else if (animated && t == T_PUTBACK) {
             level.playLocalSound(e.getX(), e.getY() + 1.4, e.getZ(), SoundEvents.ARMOR_EQUIP_IRON, SoundSource.PLAYERS, 0.9f, 1.1f, false);

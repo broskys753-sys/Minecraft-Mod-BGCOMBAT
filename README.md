@@ -49,6 +49,9 @@ spegnere con `photonFx = false` nella config (tornano le particelle di prima).
   tutte e due le braccia. Con una gamba in meno niente final dell'Infilzata nel cielo.
 
 ## Trasformazione (V)
+- **Da trasformati** (qualsiasi personaggio) la barra degli oggetti (hotbar) non si vede e non si può usare: niente
+  rotella, tasti numerici, scambio con la mano secondaria (F), lancio (Q) o pick block, e non si possono usare gli
+  oggetti (tasto destro). L'inventario si apre normalmente con E.
 
 Premi V: il personaggio si piega in due, poi spalanca le braccia e **le lame escono dagli avambracci**
 (dal gomito fin quasi ai piedi, sporgono di due pixel sopra e sotto il braccio) con sangue e scintille;
@@ -121,6 +124,7 @@ Config: `wingsRise`, `wingsFlySpeed`, `wingsMaxFlyTicks`, `wingsDiveSpeed`, `win
 `wingsCooldownTicks`. (La Raffica di lame resta nel codice ma nessun tasto la avvia più.)
 
 ## Malakor (falci)
+- **Aura delle falci**: meno marcata di prima (più trasparente, più stretta, meno scie che salgono).
 - **Effetti rossi**: tutti gli effetti di Malakor (M1, mosse e dash: scie, tagli nell'aria, gocce, nebbia,
   scintille, fumo del teletrasporto) sono nel rosso dell'aura delle falci, luminosi. Solo il liquame della
   trasformazione, che ricopre le falci, resta nero.
