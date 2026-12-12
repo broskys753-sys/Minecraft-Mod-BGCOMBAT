@@ -126,7 +126,7 @@ public final class WingsRenderer {
         return v.scale(c).add(a.cross(v).scale(s)).add(a.scale(a.dot(v) * (1 - c)));
     }
 
-    private static Vec3 wing(VertexConsumer vc, PoseStack.Pose ps, List<Glow> glow, List<Vec3> edges, List<Vec3> lead, List<Vec3> surf, Vec3 root, Vec3 out, Vec3 axis,
+    private static Vec3 wing(VertexConsumer vc, PoseStack.Pose ps, List<Glow> glow, List<Vec3> edges, List<Vec3> leadPts, List<Vec3> surf, Vec3 root, Vec3 out, Vec3 axis,
                              Vec3 U, Vec3 F, ClientWings.WingPose wp, float time, int side, int light, OpenMatrix4f model, Vec3 base) {
         double k = wp.scale();
         double phi = wp.phi(), amp = wp.amp();
@@ -155,7 +155,7 @@ public final class WingsRenderer {
         Vec3[] arm = {S, E, W, H};
         for (int i = 0; i < 3; i++)
             for (int j = 0; j < 5; j++)
-                lead.add(BladeRenderer.toWorld(model, base, arm[i].lerp(arm[i + 1], (j + 0.5) / 5).add(nrm[i].scale(0.06 * k))));
+                leadPts.add(BladeRenderer.toWorld(model, base, arm[i].lerp(arm[i + 1], (j + 0.5) / 5).add(nrm[i].scale(0.06 * k))));
         // the arm under the feathers
         bone(vc, ps, S, E, 0.075 * k, 0.06 * k, nrm[0], light);
         bone(vc, ps, E, W, 0.06 * k, 0.045 * k, nrm[1], light);
