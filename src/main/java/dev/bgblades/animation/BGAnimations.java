@@ -52,7 +52,9 @@ public final class BGAnimations {
                     || action == CombatAction.SLASH_READY
                     || action == CombatAction.SKY_SKEWER || action == CombatAction.SKY_SPIN || action == CombatAction.SKY_TUMBLE || action == CombatAction.SKY_WHIRLED
                     || action == CombatAction.FOREST_HOLD || action == CombatAction.SKY_F_STRUNG || action == CombatAction.SKY_F_STRUNG_SLOW
-                    || action == CombatAction.MK_BLOCK_HOLD || action == CombatAction.MK_S1_GOUGED;
+                    || action == CombatAction.MK_BLOCK_HOLD || action == CombatAction.MK_S1_GOUGED
+                    || action == CombatAction.WINGS_HOVER || action == CombatAction.WINGS_FLY_FWD || action == CombatAction.WINGS_FLY_BACK
+                    || action == CombatAction.WINGS_FLY_LEFT || action == CombatAction.WINGS_FLY_RIGHT || action == CombatAction.WINGS_DIVE;
             float transition = transitionFor(action);
             AnimationAccessor<StaticAnimation> accessor = builder.nextAccessor("combat/" + action.animation,
                     acc -> new StaticAnimation(transition, repeat, acc, Armatures.BIPED));
@@ -118,6 +120,9 @@ public final class BGAnimations {
             case MK_S1_CUT1, MK_S1_CUT2 -> 0.03f;
             case MK_S1_MOUNT, MK_S1_FALL, MK_S1_TOPPLED -> 0.02f;
             case MK_S1_GOUGED -> 0.05f;
+            case WINGS_SPROUT, WINGS_POSE -> 0.08f;
+            case WINGS_LAUNCH, WINGS_DIVE, WINGS_LAND -> 0.04f;
+            case WINGS_HOVER, WINGS_FLY_FWD, WINGS_FLY_BACK, WINGS_FLY_LEFT, WINGS_FLY_RIGHT -> 0.25f;
             case OA_M1_1, OA_M1_2, OA_M1_3, OA_M1_1_L, OA_M1_2_L, OA_M1_3_L -> 0.03f;
             case OA_M1_4, OA_M1_4_L -> 0.04f;
             case DOWNED_FALL -> 0.05f;

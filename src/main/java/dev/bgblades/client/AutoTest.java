@@ -673,8 +673,8 @@ public final class AutoTest {
             mc.player.connection.sendCommand("gamemode creative");
         });
         t += 14 + 136;
-        // ability 4 - blade flurry: a husk 7 blocks ahead (little enough life that the rising cut splits it): the
-        // filaments out, the bite, hauled in, the six cuts, the rising cut
+        // ability 4 - the dark wings: they sprout, the beat throws him 15 up, he flies forward a while, then G again:
+        // the dive at three husks ahead, the ground broken under them (the game camera: his client must send his moves)
         at(t, () -> {
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
             mc.player.connection.sendCommand("kill @e[type=minecraft:item]");
@@ -682,33 +682,41 @@ public final class AutoTest {
             mc.player.connection.sendCommand("effect clear @s");
             mc.player.connection.sendCommand("gamemode survival");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", arena.x, arena.y, arena.z));
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
-                    + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:2.8f}", arena.x, arena.y, arena.z + 7));
-            serverRun(mc, srv -> dev.bgblades.combat.FlurrySystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
-            ClientFlurry.resetCooldown();
+            for (double[] o : new double[][]{{0, 16}, {1.6, 17}, {-1.6, 17.5}})
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
+                        + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:200f}", arena.x + o[0], arena.y, arena.z + o[1]));
+            serverRun(mc, srv -> dev.bgblades.combat.WingsSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
+            ClientWings.resetCooldown();
+            camReset(mc);
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
         });
-        at(t + 10, () -> camFollow(mc, new Vec3(4.5, 2.2, 2.5)));
         at(t + 16, () -> KeyMapping.click(KeybindManager.ABILITY_4.getKey()));
-        for (int k : new int[]{3, 5, 7, 9, 12, 15, 18, 21, 25, 29, 33, 37, 42, 46, 50, 54, 57, 60, 66, 74}) {
+        // flying: forward for a second, then a moment hovering, looking down at the husks
+        at(t + 16 + 40, () -> mc.options.keyUp.setDown(true));
+        at(t + 16 + 58, () -> mc.options.keyUp.setDown(false));
+        at(t + 16 + 66, () -> mc.player.setXRot(62f));
+        at(t + 16 + 72, () -> KeyMapping.click(KeybindManager.ABILITY_4.getKey()));
+        for (int k = 2; k <= 104; k += 2) {
             final int kk = k;
             at(t + 16 + k, () -> {
-                logLocal(mc, "flurry t" + kk + " phase=" + ClientFlurry.phaseOf(mc.player) + " cd=" + ClientFlurry.cooldownLeft());
                 serverRun(mc, srv -> {
                     var sp = srv.getPlayerList().getPlayers().get(0);
                     StringBuilder b = new StringBuilder();
-                    for (var h : sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, sp.getBoundingBox().inflate(20)))
-                        b.append(String.format(java.util.Locale.ROOT, " [%.1f,%.1f,%.1f hp=%.1f alive=%s]", h.getX(), h.getY(), h.getZ(), h.getHealth(), h.isAlive()));
-                    BGBlades.LOGGER.info("[autotest] flurry t{} server: phase={}{}", kk, dev.bgblades.combat.FlurrySystem.phaseOf(sp), b);
+                    for (var h : sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, sp.getBoundingBox().inflate(40)))
+                        b.append(String.format(java.util.Locale.ROOT, " [%.1f,%.1f,%.1f hp=%.1f]", h.getX(), h.getY(), h.getZ(), h.getHealth()));
+                    BGBlades.LOGGER.info("[autotest] wings t{} server: phase={} player=[{}] flying={} mayfly={}{}", kk, dev.bgblades.combat.WingsSystem.phaseOf(sp),
+                            String.format(java.util.Locale.ROOT, "%.2f,%.2f,%.2f", sp.getX(), sp.getY(), sp.getZ()),
+                            sp.getAbilities().flying, sp.getAbilities().mayfly, b);
                 });
-                shot(mc, "flurry_t" + kk);
+                if (kk % 4 == 0) logLocal(mc, "wings t" + kk + " phase=" + ClientWings.phaseOf(mc.player) + " cd=" + ClientWings.cooldownLeft());
+                shot(mc, "wings_t" + kk);
             });
         }
-        at(t + 16 + 90, () -> {
-            camReset(mc);
+        at(t + 16 + 110, () -> {
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
             mc.player.connection.sendCommand("gamemode creative");
         });
-        t += 16 + 94;
+        t += 16 + 114;
         // back to normal (V): the blades and horns sink back in, seen from the front
         at(t, () -> {
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 10", arena.x, arena.y, arena.z));

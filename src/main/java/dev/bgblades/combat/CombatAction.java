@@ -145,6 +145,17 @@ public enum CombatAction {
     FOREST_RIP("forest_rip"),
     SKY_READY("sky_ready"),
     SKY_WHIRLED("sky_whirled"),
+    // ---------------------------------------------------------------- ability 4 - the dark wings (the blade demon)
+    WINGS_SPROUT("wings_sprout"),
+    WINGS_POSE("wings_pose"),
+    WINGS_LAUNCH("wings_launch"),
+    WINGS_HOVER("wings_hover"),
+    WINGS_FLY_FWD("wings_fly_fwd"),
+    WINGS_FLY_BACK("wings_fly_back"),
+    WINGS_FLY_LEFT("wings_fly_left"),
+    WINGS_FLY_RIGHT("wings_fly_right"),
+    WINGS_DIVE("wings_dive"),
+    WINGS_LAND("wings_land"),
     // ---------------------------------------------------------------- Malakor (two poison kama)
     /** The kama pulled off the back (0.9 s), spun while the poison covers them (1.5 s), into the hunched stance. */
     MK_TRANSFORM("mk_transform"),

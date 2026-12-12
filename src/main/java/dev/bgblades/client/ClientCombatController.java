@@ -192,6 +192,23 @@ public final class ClientCombatController {
         // block key F also swaps hands in vanilla: swallow the swap while in combat mode
         while (mc.options.keySwapOffhand.consumeClick()) { }
 
+        // the dark wings: nothing else - but in flight G again is the dive
+        if (ClientWings.isBusy(player)) {
+            while (KeybindManager.DASH.consumeClick()) { }
+            while (KeybindManager.ABILITY_1.consumeClick()) { }
+            while (KeybindManager.ABILITY_2.consumeClick()) { }
+            while (KeybindManager.ABILITY_3.consumeClick()) { }
+            while (KeybindManager.ABILITY_4.consumeClick()) {
+                if (!inGui && ClientWings.isFlying(player)) {
+                    seq++;
+                    NetworkManager.sendToServer(new NetworkManager.AbilityMsg(3, seq));
+                }
+            }
+            m1BufferAge = -1;
+            sendBlock(false);
+            if (type == CombatStateType.BLOCKING) setType(CombatStateType.IDLE, -1);
+            return;
+        }
         // in the middle of the impale: nothing else
         if (ClientImpale.isBusy(player) || ClientTendrils.isBusy(player) || ClientRush.isBusy(player) || ClientCounter.isBusy(player) || ClientForest.isBusy(player) || ClientFlurry.isBusy(player)
                 || ClientSlash.isBusy(player) || ClientSky.isBusy(player) || ClientMkStrike.isBusy(player)) {
@@ -215,7 +232,7 @@ public final class ClientCombatController {
             if (!inGui) tryRush(player);
         }
         while (KeybindManager.ABILITY_4.consumeClick()) {
-            if (!inGui) tryFlurry(player);
+            if (!inGui) tryWings(player);
         }
 
         boolean blockDown = !inGui && KeybindManager.BLOCK.isDown();
@@ -442,7 +459,16 @@ public final class ClientCombatController {
         NetworkManager.sendToServer(new NetworkManager.AbilityMsg(2, seq));
     }
 
-    /** Ability 4 - blade flurry: asked to the server (it runs the whole thing). Both arms. */
+    /** Ability 4 - the dark wings: asked to the server (it runs the sprouting and the rise; the flight is ours). */
+    private void tryWings(LocalPlayer player) {
+        if (ClientCharacters.of(player) != dev.bgblades.combat.CharacterType.BLADES) return;
+        if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;
+        if (ClientWings.cooldownLeft() > 0 || ClientWings.isBusy(player)) return;
+        seq++;
+        NetworkManager.sendToServer(new NetworkManager.AbilityMsg(3, seq));
+    }
+
+    /** Ability 4 (old) - blade flurry: asked to the server (it runs the whole thing). Both arms. */
     private void tryFlurry(LocalPlayer player) {
         if (ClientCharacters.of(player) != dev.bgblades.combat.CharacterType.BLADES) return;
         if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;

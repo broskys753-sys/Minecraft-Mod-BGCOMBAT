@@ -367,7 +367,30 @@ public final class CombatConfig {
     public double mkS1BounceAway = 0.34;
     public double mkS1BounceUp = 0.42;
 
-    // ability 4 - blade flurry (key G)
+    // ability 4 - the dark wings (key G): sprout, the beat that throws him up, free flight, the dive (G again)
+    public int wingsCooldownTicks = 360;
+    /** Ticks of the sprouting, of the pose before the beat, of the rise. Shared with the clips (anims_wings.py). */
+    public int wingsSproutTicks = 16;
+    public int wingsPoseTicks = 6;
+    public int wingsLaunchTicks = 10;
+    /** How high the beat throws him (blocks). */
+    public double wingsRise = 15.0;
+    /** Longest flight (ticks): then he dives by himself. */
+    public int wingsMaxFlyTicks = 300;
+    /** Flying speed in the air (vanilla's creative flight is 0.05). */
+    public float wingsFlySpeed = 0.075f;
+    /** The dive: blocks/tick, and the longest it can last. */
+    public double wingsDiveSpeed = 2.4;
+    public int wingsDiveMaxTicks = 60;
+    /** Where it hits the ground: radius (blocks), damage (a player has 20: 3 = 15 %), thrown up / away. */
+    public double wingsImpactRadius = 4.5;
+    public float wingsImpactDamage = 3.0f;
+    public double wingsImpactUp = 0.65;
+    public double wingsImpactAway = 0.9;
+    /** The landing, then the wings fold away. */
+    public int wingsLandTicks = 16;
+
+    // ability 4 - blade flurry (kept, no key starts it any more)
     public int flurryCooldownTicks = 300;
     /** The filaments go out at this tick of fl_shoot, this fast (blocks a tick), this far, this close to the aim. */
     public int flurryShootTick = 3;

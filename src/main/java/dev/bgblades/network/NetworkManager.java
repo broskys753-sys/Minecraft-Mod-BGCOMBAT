@@ -210,8 +210,9 @@ public final class NetworkManager {
             // ability 2 is the sky skewer now (the tendrils are kept but no key starts them)
             if (p != null && m.ability == 1) dev.bgblades.combat.SkySystem.request(p, m.seq);
             if (p != null && m.ability == 2) dev.bgblades.combat.RushSystem.request(p, m.seq);
-            // ability 4 is the blade flurry now (the counter and the garden of blades are kept but no key starts them)
-            if (p != null && m.ability == 3) dev.bgblades.combat.FlurrySystem.request(p, m.seq);
+            // ability 4 is the dark wings now (the counter, the garden of blades and the blade flurry are kept but no
+            // key starts them); pressed again in flight: the dive
+            if (p != null && m.ability == 3) dev.bgblades.combat.WingsSystem.request(p, m.seq);
         }
     }
 
@@ -309,6 +310,37 @@ public final class NetworkManager {
         FlurryMsg m = new FlurryMsg(owner.getId(), target == null ? -1 : target.getId(), phase, index, cooldown);
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> owner), m);
         if (target instanceof ServerPlayer tp && tp != owner && !tp.hasDisconnected()) CHANNEL.send(PacketDistributor.PLAYER.with(() -> tp), m);
+    }
+
+    /** Ability 4 - the dark wings: phase (WingsSystem.*), the cooldown left, a vector (the dive: its direction;
+     *  the impact: where it hit). */
+    public record WingsMsg(int ownerId, int phase, int cooldown, boolean hasV, double x, double y, double z) {
+        static void encode(WingsMsg m, FriendlyByteBuf b) {
+            b.writeVarInt(m.ownerId); b.writeByte(m.phase); b.writeVarInt(m.cooldown);
+            b.writeBoolean(m.hasV); b.writeDouble(m.x); b.writeDouble(m.y); b.writeDouble(m.z);
+        }
+        static WingsMsg decode(FriendlyByteBuf b) {
+            return new WingsMsg(b.readVarInt(), b.readByte(), b.readVarInt(), b.readBoolean(), b.readDouble(), b.readDouble(), b.readDouble());
+        }
+        static void handle(WingsMsg m, Supplier<NetworkEvent.Context> ctx) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.ClientWings.onMessage(m));
+        }
+        public Vec3 v() { return hasV ? new Vec3(x, y, z) : null; }
+    }
+
+    public static void sendWings(LivingEntity owner, int phase, int cooldown, Vec3 v) {
+        WingsMsg m = new WingsMsg(owner.getId(), phase, cooldown, v != null, v == null ? 0 : v.x, v == null ? 0 : v.y, v == null ? 0 : v.z);
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> owner), m);
+    }
+
+    /** The dive hit something (the ground, a wall) here: from the diver's client. */
+    public record WingsHitMsg(double x, double y, double z) {
+        static void encode(WingsHitMsg m, FriendlyByteBuf b) { b.writeDouble(m.x); b.writeDouble(m.y); b.writeDouble(m.z); }
+        static WingsHitMsg decode(FriendlyByteBuf b) { return new WingsHitMsg(b.readDouble(), b.readDouble(), b.readDouble()); }
+        static void handle(WingsHitMsg m, Supplier<NetworkEvent.Context> ctx) {
+            ServerPlayer p = ctx.get().getSender();
+            if (p != null) dev.bgblades.combat.WingsSystem.diveHit(p, new Vec3(m.x, m.y, m.z));
+        }
     }
 
     /** Malakor's ability 1 - the eye gouge: phase (MkStrikeSystem.*), the body, the cooldown left, and for the
@@ -481,6 +513,8 @@ public final class NetworkManager {
         CHANNEL.messageBuilder(SlashHitMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(SlashHitMsg::encode).decoder(SlashHitMsg::decode).consumerMainThread(SlashHitMsg::handle).add();
         CHANNEL.messageBuilder(RushHitMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(RushHitMsg::encode).decoder(RushHitMsg::decode).consumerMainThread(RushHitMsg::handle).add();
         CHANNEL.messageBuilder(TendrilMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(TendrilMsg::encode).decoder(TendrilMsg::decode).consumerMainThread(TendrilMsg::handle).add();
+        CHANNEL.messageBuilder(WingsMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(WingsMsg::encode).decoder(WingsMsg::decode).consumerMainThread(WingsMsg::handle).add();
+        CHANNEL.messageBuilder(WingsHitMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(WingsHitMsg::encode).decoder(WingsHitMsg::decode).consumerMainThread(WingsHitMsg::handle).add();
         CHANNEL.messageBuilder(MkStrikeMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(MkStrikeMsg::encode).decoder(MkStrikeMsg::decode).consumerMainThread(MkStrikeMsg::handle).add();
     }
 
