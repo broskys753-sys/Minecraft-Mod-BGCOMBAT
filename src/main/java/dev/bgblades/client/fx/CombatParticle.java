@@ -31,8 +31,12 @@ public class CombatParticle extends TextureSheetParticle {
         POISON_MIST(18, 0.24f, 1.6f, -0.004f, 0.86f, 0.00f, 0.00f, 0.00f, 0.7f, false, 0.03f),
         POISON_GLINT(7, 0.08f, -0.5f, 0.00f, 0.70f, 0.00f, 0.00f, 0.00f, 1.0f, false, 0.2f),
         // the red aura of the demon kama: glowing wisps rising off them
-        // Malakor's teleport: thick black smoke, gone in about 0.3 s
-        MK_SMOKE(6, 0.42f, 0.7f, -0.006f, 0.84f, 0.00f, 0.00f, 0.00f, 0.92f, false, 0.05f),
+        // Malakor's teleport: thick smoke in the red of his kama's aura, gone in about 0.3 s
+        MK_SMOKE(6, 0.42f, 0.7f, -0.006f, 0.84f, 0.80f, 0.05f, 0.04f, 0.85f, true, 0.05f),
+        // Malakor's cuts, in the red of his kama's aura (glowing): drops flung off, a red mist, sparkles on the points
+        MK_DROP(30, 0.05f, -0.3f, 0.9f, 0.96f, 0.90f, 0.06f, 0.04f, 1.0f, true, 0f),
+        MK_MIST(18, 0.24f, 1.6f, -0.004f, 0.86f, 0.85f, 0.06f, 0.05f, 0.55f, true, 0.03f),
+        MK_GLINT(7, 0.08f, -0.5f, 0.00f, 0.70f, 1.00f, 0.25f, 0.20f, 1.0f, true, 0.2f),
         // the dark wings: the black cloud trail (lingers, swells), violet sparks off the wings
         WING_CLOUD(32, 0.45f, 2.2f, -0.002f, 0.9f, 0.00f, 0.00f, 0.00f, 0.62f, false, 0.02f),
         VOID_SPARK(10, 0.07f, -0.4f, 0.004f, 0.86f, 0.30f, 0.38f, 1.00f, 1.0f, true, 0.25f),
@@ -86,7 +90,7 @@ public class CombatParticle extends TextureSheetParticle {
             this.setColor(style.r * shade, style.g, style.b);
             this.hasPhysics = style == Style.BLOOD_DROP;
         }
-        if (style == Style.POISON_DROP) this.hasPhysics = true;
+        if (style == Style.POISON_DROP || style == Style.MK_DROP) this.hasPhysics = true;
         if (style == Style.DEMON_AURA || style == Style.BLACK_FLAME) this.roll = this.oRoll = 0f; // flame tongues stand upright
     }
 

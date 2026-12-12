@@ -58,6 +58,13 @@ public final class ClientLimbs {
     }
 
     private static final Map<Integer, View> VIEWS = new HashMap<>();
+    /** Bodies whose head was cut off (Malakor's final): the head is hidden from the mesh. */
+    private static final java.util.Set<Integer> HEADLESS = new java.util.HashSet<>();
+
+    /** Its head was cut off: hide it from the body from now on. */
+    public static void decapitate(Entity e) {
+        HEADLESS.add(e.getId());
+    }
     /** The unmodified joint matrices of the entity drawn right now (for the stumps and the regrowing limbs). */
     private static final Map<Integer, OpenMatrix4f[]> ORIGINAL = new HashMap<>();
     private static long ticks;
@@ -185,6 +192,10 @@ public final class ClientLimbs {
             VIEWS.clear();
             return;
         }
+        HEADLESS.removeIf(id -> {
+            Entity h = level.getEntity(id);
+            return h == null || h.isRemoved();
+        });
         Iterator<Map.Entry<Integer, View>> it = VIEWS.entrySet().iterator();
         while (it.hasNext()) {
             Map.Entry<Integer, View> en = it.next();
@@ -238,6 +249,11 @@ public final class ClientLimbs {
         if (patch == null) return;
         LivingEntity e = patch.getOriginal();
         if (e == null) return;
+        if (HEADLESS.contains(e.getId())) {
+            Armature ar = patch.getArmature();
+            OpenMatrix4f[] ps = ar.getPoseMatrices();
+            if (ps != null) collapse(ar, ps, "Head", new String[]{"Head"});
+        }
         View v = VIEWS.get(e.getId());
         if (v == null) {
             ORIGINAL.remove(e.getId());

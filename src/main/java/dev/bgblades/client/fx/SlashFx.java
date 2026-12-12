@@ -51,7 +51,7 @@ public final class SlashFx {
         final ArrayDeque<Sample> samples = new ArrayDeque<>();
         float from = Float.MAX_VALUE, to = -1f, life = 3.5f;
         boolean heavy;
-        /** Malakor's kama: an all-black trail (no crimson rim). */
+        /** Malakor's kama: a trail in the red of his kama's aura. */
         boolean poison;
     }
 
@@ -77,9 +77,10 @@ public final class SlashFx {
             case MK_M1_3 -> new float[]{1.5f, 6f, -1, -1};
             case MK_M1_4 -> new float[]{3.5f, 9.5f, -1, -1};
             case MK_DASH_X -> new float[]{1.5f, 6f, 1.5f, 6f};
-            case MK_S1_CUT1 -> new float[]{-1, -1, 3.5f, 8f};
+            case MK_S1_CUT1 -> new float[]{-1, -1, 2.5f, 11f};
             case BLADE_SPIN -> new float[]{4.5f, 9f, 4.5f, 9f};
-            case MK_S1_CUT2 -> new float[]{1.5f, 6.5f, -1, -1};
+            case MK_S1_CUT2 -> new float[]{2.5f, 8.5f, -1, -1};
+            case MK_S1_FINAL -> new float[]{6.5f, 10.5f, 6.5f, 10.5f};
             case RUSH_UPCUT -> new float[]{2.5f, 9f, -1, -1};
             case COUNTER_BURST -> new float[]{3f, 8.5f, -1, -1};
             case FL_COMBO -> new float[]{1f, 27f, 5f, 27f};
@@ -101,7 +102,7 @@ public final class SlashFx {
         if (w == null) return;
         float t = now(0f);
         Trail[] tr = TRAILS.computeIfAbsent(e.getId(), k -> new Trail[]{new Trail(), new Trail()});
-        boolean heavy = action.isFinisher() || action == CombatAction.RUSH_UPCUT || action == CombatAction.COUNTER_BURST
+        boolean heavy = action.isFinisher() || action == CombatAction.MK_S1_FINAL || action == CombatAction.RUSH_UPCUT || action == CombatAction.COUNTER_BURST
                 || action == CombatAction.FL_COMBO || action == CombatAction.FL_FINISH;
         for (int side = 0; side < 2; side++) {
             float a = w[side * 2], b = w[side * 2 + 1];
@@ -110,7 +111,8 @@ public final class SlashFx {
             tr[side].to = t + b;
             tr[side].heavy = heavy;
             tr[side].life = heavy ? 6f : 3.5f;
-            tr[side].poison = action.isMalakorAttack() || action == CombatAction.MK_S1_CUT1 || action == CombatAction.MK_S1_CUT2;
+            tr[side].poison = action.isMalakorAttack() || action == CombatAction.MK_S1_CUT1 || action == CombatAction.MK_S1_CUT2
+                    || action == CombatAction.MK_S1_FINAL;
         }
     }
 
@@ -149,7 +151,7 @@ public final class SlashFx {
         mark(attacker, at, angle, length, width, heavy, heavy ? 9f : 6f, poison, 0.35);
     }
 
-    /** A cut in the air: life in ticks, poison = Malakor's (all black), inset = how far toward the attacker from 'at'. */
+    /** A cut in the air: life in ticks, poison = Malakor's (in his aura's red), inset = how far toward the attacker from 'at'. */
     public static void mark(Entity attacker, Vec3 at, double angle, double length, double width, boolean heavy, float life,
                             boolean poison, double inset) {
         Vec3 face;
@@ -337,11 +339,15 @@ public final class SlashFx {
             Vec3 in = rim ? s.inner.add(span.scale(0.45)) : s.inner;
             Vec3 out = rim ? s.outer.add(span.scale(t.heavy ? 0.22 : 0.12)) : s.outer;
             if (prev != null) {
-                if (rim) {
+                if (rim && t.poison) {
+                    // Malakor: a glowing rim in his kama's aura red
+                    float al = t.heavy ? 0.65f : 0.5f;
+                    quad(vc, ps, cam, pi, po, out, in, 1.0f, 0.1f, 0.07f, prevA * al, a * al);
+                } else if (rim) {
                     float r = 0f, g = 0f, b = 0f, al = t.heavy ? 0.6f : 0.45f; // a smoky black rim (no more crimson)
                     quad(vc, ps, cam, pi, po, out, in, r, g, b, prevA * al, a * al);
                 } else if (t.poison) {
-                    quad(vc, ps, cam, pi, po, out, in, 0f, 0f, 0f, prevA * 0.95f, a * 0.95f);
+                    quad(vc, ps, cam, pi, po, out, in, 0.75f, 0.03f, 0.03f, prevA * 0.95f, a * 0.95f);
                 } else {
                     quad(vc, ps, cam, pi, po, out, in, 0.015f, 0.012f, 0.02f, prevA * 0.92f, a * 0.92f);
                 }
@@ -380,11 +386,11 @@ public final class SlashFx {
         Vec3 d = mk.dir.scale(len * 0.5), s = mk.side.scale(wid * 0.5);
         float r, g, b, a;
         if (rim && mk.poison) {
-            r = 0f; g = 0f; b = 0f; a = (mk.heavy ? 0.6f : 0.45f) * fade;
+            r = 1.0f; g = 0.1f; b = 0.07f; a = (mk.heavy ? 0.65f : 0.5f) * fade;
         } else if (rim) {
             r = 0f; g = 0f; b = 0.01f; a = (mk.heavy ? 0.7f : 0.55f) * fade;
         } else if (mk.poison) {
-            r = 0f; g = 0f; b = 0f; a = 0.98f * fade;
+            r = 0.75f; g = 0.03f; b = 0.03f; a = 0.98f * fade;
         } else {
             r = 0.01f; g = 0.01f; b = 0.015f; a = 0.95f * fade;
         }

@@ -194,7 +194,9 @@ public enum CombatAction {
     /** The victim with him on its shoulders (loop). */
     MK_S1_GOUGED("mk_s1_gouged"),
     /** The victim pulled over backward. */
-    MK_S1_TOPPLED("mk_s1_toppled");
+    MK_S1_TOPPLED("mk_s1_toppled"),
+    /** The final of ability 1: behind it, arms crossed out to the left; two flat cuts (head, pelvis); the kama turn once. */
+    MK_S1_FINAL("mk_s1_final");
 
     private static final CombatAction[] VALUES = values();
 

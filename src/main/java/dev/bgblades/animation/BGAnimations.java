@@ -118,6 +118,7 @@ public final class BGAnimations {
             case MK_BLOCK_HOLD -> 0.05f;
             case MK_BLOCK_IMPACT -> 0.04f;
             case MK_S1_CUT1, MK_S1_CUT2 -> 0.03f;
+            case MK_S1_FINAL -> 0.02f;
             case MK_S1_MOUNT, MK_S1_FALL, MK_S1_TOPPLED -> 0.02f;
             case MK_S1_GOUGED -> 0.05f;
             case WINGS_SPROUT, WINGS_POSE -> 0.08f;

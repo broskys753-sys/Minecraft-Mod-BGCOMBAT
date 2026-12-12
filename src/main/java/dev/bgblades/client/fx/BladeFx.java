@@ -242,16 +242,21 @@ public final class BladeFx {
         bleed(level, at, heavy ? 8 : 4);
         // blood thrown onto the ground and the walls around: splats, streaks, specks
         BloodStains.splatter(level, at, dir, heavy ? 12 : 5, heavy ? 4.5 : 3.0);
-        add(level, ModParticles.DARK_FLASH.get(), at, Vec3.ZERO);
-        for (int i = 0; i < (heavy ? 16 : 7); i++) add(level, ModParticles.DARK_SHARD.get(), at.add(sphere(r, 0.15)), sphere(r, 0.3).add(dir.scale(0.15)));
-        for (int i = 0; i < (heavy ? 8 : 3); i++) add(level, ModParticles.SHADOW_TRAIL.get(), at.add(sphere(r, 0.2)), sphere(r, 0.06).add(dir.scale(0.05)));
+        // Malakor's cuts: the red of his kama's aura in place of the black
+        boolean red = attacker != null && dev.bgblades.client.ClientCharacters.isMalakor(attacker);
+        var flash = red ? ModParticles.BLADE_FLASH.get() : ModParticles.DARK_FLASH.get();
+        var shard = red ? ModParticles.MK_GLINT.get() : ModParticles.DARK_SHARD.get();
+        var smoke = red ? ModParticles.MK_MIST.get() : ModParticles.SHADOW_TRAIL.get();
+        add(level, flash, at, Vec3.ZERO);
+        for (int i = 0; i < (heavy ? 16 : 7); i++) add(level, shard, at.add(sphere(r, 0.15)), sphere(r, 0.3).add(dir.scale(0.15)));
+        for (int i = 0; i < (heavy ? 8 : 3); i++) add(level, smoke, at.add(sphere(r, 0.2)), sphere(r, 0.06).add(dir.scale(0.05)));
         if (heavy) {
-            // a ring of black smoke blown out round the blow
+            // a ring of smoke blown out round the blow
             Vec3 side = new Vec3(-dir.z, 0, dir.x);
             for (int i = 0; i < 16; i++) {
                 double a = i * Math.PI * 2 / 16;
                 Vec3 d = side.scale(Math.cos(a)).add(0, Math.sin(a), 0);
-                add(level, ModParticles.SHADOW_TRAIL.get(), at.add(d.scale(0.3)), d.scale(0.22));
+                add(level, smoke, at.add(d.scale(0.3)), d.scale(0.22));
             }
             EffectsManager.shake(at, 0.7f, 8);
         }

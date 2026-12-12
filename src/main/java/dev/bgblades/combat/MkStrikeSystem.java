@@ -37,11 +37,15 @@ import java.util.WeakHashMap;
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID)
 public final class MkStrikeSystem {
     /** Phases (sent to the clients). */
-    public static final int CUT1 = 0, MISS = 1, HIT1 = 2, TP1 = 3, HIT2 = 4, TP2 = 5, GOUGE = 6, SPIN = 7, FALL = 8, IMPACT = 9, END = 10;
+    public static final int CUT1 = 0, MISS = 1, HIT1 = 2, TP1 = 3, HIT2 = 4, TP2 = 5, GOUGE = 6, SPIN = 7, FALL = 8, IMPACT = 9, END = 10,
+            F_TP = 11, F_CUT = 12;
     /** Internal phases. */
-    private static final int P_CUT1 = 0, P_MISS = 1, P_PUSH1 = 2, P_CUT2 = 3, P_PUSH2 = 4, P_MOUNT = 5, P_SPIN = 6, P_FALL = 7, P_RECOVER = 8;
+    private static final int P_CUT1 = 0, P_MISS = 1, P_PUSH1 = 2, P_CUT2 = 3, P_PUSH2 = 4, P_MOUNT = 5, P_SPIN = 6, P_FALL = 7, P_RECOVER = 8,
+            P_FINAL = 9;
     /** Ticks of the clips (tools/efanim/anims_malakor.py): cut 1 lands, cut 2 lands, the gouge, the turn, the fall, the rest. */
-    public static final int HIT1_TICK = 5, HIT2_TICK = 4, GOUGE_TICK = 4, MOUNT_TICKS = 8, SPIN_TICKS = 12, FALL_TICKS = 10, RECOVER_TICKS = 14;
+    public static final int HIT1_TICK = 10, HIT2_TICK = 6, GOUGE_TICK = 4, MOUNT_TICKS = 8, SPIN_TICKS = 12, FALL_TICKS = 10, RECOVER_TICKS = 14;
+    /** The final (mk_s1_final): held in the crossed pose F_HOLD ticks, the two flat cuts at F_CUT_TICK, back in the stance at F_END. */
+    public static final int F_HOLD = 6, F_CUT_TICK = 8, F_END = 18;
     /** The biped the clips are made for: hips height, hips -> neck, how far the hips slide back as it falls over. */
     private static final double HIPS = 0.764, SPINE = 0.62, SLIDE = 0.5, HIPS_DROP = 0.6, SEAT = 0.14, SEAT_BACK = 0.2;
 
@@ -141,6 +145,7 @@ public final class MkStrikeSystem {
                 push(c, cfg);
                 if (c.ticks >= cfg.mkS1TeleportAfter) {
                     if (c.phase == P_PUSH1) behind(c, cfg);
+                    else if (c.lethal) finalBehind(c, cfg);   // it would die: the final instead of the gouge
                     else mount(c, cfg);
                 }
             }
@@ -173,6 +178,12 @@ public final class MkStrikeSystem {
             }
             case P_RECOVER -> {
                 if (c.ticks >= RECOVER_TICKS) finish(c);
+            }
+            case P_FINAL -> {
+                a.setDeltaMovement(0, Math.min(0, a.getDeltaMovement().y), 0);
+                if (c.target != null) hold(c.target, c.target.position(), c.target.getYRot());
+                if (c.ticks == F_CUT_TICK && c.target != null) finalCut(c);
+                if (c.ticks >= F_END) finish(c);
             }
             default -> { }
         }
@@ -268,6 +279,43 @@ public final class MkStrikeSystem {
         c.ticks = 0;
         NetworkManager.sendAction(a, CombatAction.MK_S1_CUT2, -1);
         send(c, TP1, from, spot);
+    }
+
+    /**
+     * The final: black smoke once more, and he is right behind it again, facing it, arms already crossed out to his
+     * left (the clip mk_s1_final holds that 0.3 s, then the two flat cuts).
+     */
+    private static void finalBehind(Strike c, CombatConfig cfg) {
+        LivingEntity a = c.owner, t = c.target;
+        Vec3 from = a.position();
+        Vec3 dir = c.pushDir;
+        Vec3 spot = t.position().add(dir.scale(cfg.mkS1BehindDistance));
+        if (!free(a, spot)) spot = t.position().add(dir.scale(cfg.mkS1BehindDistance * 0.6));
+        if (!free(a, spot)) spot = from;
+        place(a, spot, yawOf(dir.scale(-1)));
+        c.phase = P_FINAL;
+        c.ticks = 0;
+        NetworkManager.sendAction(a, CombatAction.MK_S1_FINAL, -1);
+        send(c, F_TP, from, spot);
+    }
+
+    /**
+     * The two flat cuts of the final: the right kama through the neck, the left through the pelvis. The head flies
+     * off (the clients make it fly), the legs are cut off at the hips (bodies with limbs), and it dies.
+     */
+    private static void finalCut(Strike c) {
+        LivingEntity a = c.owner, t = c.target;
+        send(c, F_CUT, null, null);
+        if (LimbSystem.hasLimbs(t)) {
+            LimbSystem.forceCut(t, LimbSystem.LEG_R, LimbSystem.GONE);
+            LimbSystem.forceCut(t, LimbSystem.LEG_L, LimbSystem.GONE);
+        }
+        HELD.remove(t);
+        t.setNoGravity(false);
+        t.invulnerableTime = 0;
+        t.hurt(ModDamageTypes.punch(a), 10000f);
+        if (t.isAlive()) t.kill();
+        c.target = null;
     }
 
     private static boolean free(LivingEntity a, Vec3 at) {

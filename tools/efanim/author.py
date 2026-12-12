@@ -116,7 +116,10 @@ def spline(xs, ys, x, slopes, shape):
     k = max(i for i in range(len(xs) - 1) if xs[i] <= x)
     h = xs[k + 1] - xs[k]
     t = (x - xs[k]) / h
-    # shape biases the segment: "snap" = fast start (impact), "slow" = slow start (wind-up), None = smooth
+    # shape biases the segment: "snap" = fast start (impact), "slow" = slow start (wind-up), None = smooth,
+    # "linear" = an even speed from key to key (no easing at all)
+    if shape[k + 1] == "linear":
+        return ys[k] + (ys[k + 1] - ys[k]) * t
     if shape[k + 1] == "snap":
         t = 1 - (1 - t) ** 2.2
     elif shape[k + 1] == "slow":

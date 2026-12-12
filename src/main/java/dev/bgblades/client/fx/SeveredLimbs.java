@@ -48,7 +48,7 @@ public final class SeveredLimbs {
     private static final ResourceLocation CAP = new ResourceLocation(BGBlades.MOD_ID, "textures/entity/flesh_cap.png");
     private static final int LIFE = 220, SINK = 40, MAX = 40;
     /** Pieces: the whole limb, the upper half, the lower half (forearm + hand / shin + foot). */
-    private static final int WHOLE = 0, UPPER = 1, LOWER = 2;
+    private static final int WHOLE = 0, UPPER = 1, LOWER = 2, HEAD = 3;
 
     private static final class Piece {
         Vec3 pos, prevPos, vel;
@@ -131,6 +131,27 @@ public final class SeveredLimbs {
         if (PIECES.size() >= MAX) PIECES.remove(0);
         PIECES.add(p);
         return p;
+    }
+
+    /**
+     * A head cut off (the final of Malakor's ability 1): it flies up from the neck with the given velocity, turning
+     * slowly all the while it is in the air (spin, radians a tick), and falls; the cut neck is raw flesh.
+     */
+    public static void head(ClientLevel level, LivingEntity e, Vec3 vel, Vector3f spin) {
+        ResourceLocation skin;
+        try {
+            EntityRenderer r = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(e);
+            skin = r.getTextureLocation(e);
+        } catch (Throwable t) {
+            return;
+        }
+        Vec3 neck = ClientFxJoints.joint(e, "Head");
+        if (neck == null) neck = e.position().add(0, e.getBbHeight() * 0.8, 0);
+        Piece p = new Piece(neck.add(0, 0.25, 0), vel, spin, skin, 0, 0, 8, HEAD);
+        p.rot.rotateY(-e.getYRot() * Mth.DEG_TO_RAD);
+        p.prevRot.set(p.rot);
+        if (PIECES.size() >= MAX) PIECES.remove(0);
+        PIECES.add(p);
     }
 
     private static boolean solid(ClientLevel level, Vec3 at) {
@@ -239,6 +260,10 @@ public final class SeveredLimbs {
      * the shoulder / hip end). The cut ends are drawn with the flesh texture.
      */
     private static void drawPiece(VertexConsumer vc, PoseStack.Pose ps, Piece p, int light, boolean fleshPass) {
+        if (p.kind == HEAD) {
+            drawHead(vc, ps, p, light, fleshPass);
+            return;
+        }
         VertexConsumer skin = fleshPass ? null : vc, flesh = fleshPass ? vc : null;
         float px = 1f / 16f;
         int y0 = p.kind == LOWER ? 6 : 0, y1 = p.kind == UPPER ? 6 : 12;
@@ -262,6 +287,24 @@ public final class SeveredLimbs {
             if (!fleshPass) face(skin, ps, -hx, hy, -hz, hx, hy, -hz, hx, hy, hz, -hx, hy, hz, (p.u + d) / tw, p.v / th, (p.u + d + w) / tw, (p.v + d) / th, 0, 1, 0, light);
             else face(flesh, ps, -hx, -hy, hz, hx, -hy, hz, hx, -hy, -hz, -hx, -hy, -hz, 0f, 0f, 1f, 1f, 0, -1, 0, light);
         }
+    }
+
+    /** The head: an 8 x 8 x 8 px box (vanilla head UV at 0,0), the top skin, the neck end raw flesh. */
+    private static void drawHead(VertexConsumer vc, PoseStack.Pose ps, Piece p, int light, boolean fleshPass) {
+        float px = 1f / 16f, h = 4 * px;
+        int d = 8, w = 8;
+        float tw = 64f, th = 64f;
+        int u = p.u, vs = p.v + d;
+        float vt = vs / th, vb = (vs + 8) / th;
+        if (fleshPass) {
+            face(vc, ps, -h, -h, h, h, -h, h, h, -h, -h, -h, -h, -h, 0f, 0f, 1f, 1f, 0, -1, 0, light);
+            return;
+        }
+        face(vc, ps, -h, h, -h, -h, h, h, -h, -h, h, -h, -h, -h, u / tw, vt, (u + d) / tw, vb, -1, 0, 0, light);
+        face(vc, ps, h, h, -h, -h, h, -h, -h, -h, -h, h, -h, -h, (u + d) / tw, vt, (u + d + w) / tw, vb, 0, 0, -1, light);
+        face(vc, ps, h, h, h, h, h, -h, h, -h, -h, h, -h, h, (u + d + w) / tw, vt, (u + 2 * d + w) / tw, vb, 1, 0, 0, light);
+        face(vc, ps, -h, h, h, h, h, h, h, -h, h, -h, -h, h, (u + 2 * d + w) / tw, vt, (u + 2 * d + 2 * w) / tw, vb, 0, 0, 1, light);
+        face(vc, ps, -h, h, -h, h, h, -h, h, h, h, -h, h, h, (u + d) / tw, p.v / th, (u + d + w) / tw, (p.v + d) / th, 0, 1, 0, light);
     }
 
     private static void face(VertexConsumer vc, PoseStack.Pose ps, float x0, float y0, float z0, float x1, float y1, float z1,

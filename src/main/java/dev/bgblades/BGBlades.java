@@ -25,6 +25,7 @@ public final class BGBlades {
         CombatConfig.load();
         ModSounds.REGISTER.register(modBus);
         ModParticles.REGISTER.register(modBus);
+        dev.bgblades.registry.ModGameRules.init();
         ModEntities.REGISTER.register(modBus);
         modBus.addListener(this::commonSetup);
         // Epic Fight animation registration (mod bus, both sides)

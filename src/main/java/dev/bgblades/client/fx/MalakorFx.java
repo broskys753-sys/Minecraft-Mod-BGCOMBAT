@@ -11,7 +11,8 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
-/** Malakor's effects: the poison on the kama, the whoosh of each cut, the cuts that land, the black X of the dash (all his effects pure black). */
+/** Malakor's effects: the kama, the whoosh of each cut, the cuts that land, the X of the dash - all in the red of his kama's aura
+ *  (only the ooze of the transformation, that coats the kama, is black). */
 public final class MalakorFx {
     private MalakorFx() {}
 
@@ -19,7 +20,19 @@ public final class MalakorFx {
         level.playLocalSound(at.x, at.y, at.z, s, SoundSource.PLAYERS, vol, pitch, false);
     }
 
-    /** Poison splashed out at a point: black drops flung out, a little black mist. */
+    /** Red splashed out at a point (the aura's red): glowing red drops flung out, a little red mist. */
+    public static void redSplash(ClientLevel level, Vec3 at, Vec3 dir, int n) {
+        RandomSource r = level.random;
+        for (int i = 0; i < n; i++) {
+            Vec3 v = BladeFx.sphere(r, 0.16).add(dir.scale(0.12 + r.nextDouble() * 0.12)).add(0, 0.06, 0);
+            BladeFx.add(level, ModParticles.MK_DROP.get(), at.add(BladeFx.sphere(r, 0.08)), v);
+        }
+        for (int i = 0; i < n / 3 + 1; i++) {
+            BladeFx.add(level, ModParticles.MK_MIST.get(), at.add(BladeFx.sphere(r, 0.2)), dir.scale(0.03).add(BladeFx.sphere(r, 0.02)));
+        }
+    }
+
+    /** The transformation's ooze (it coats the kama black): black drops flung out, a little black mist. */
     public static void poisonSplash(ClientLevel level, Vec3 at, Vec3 dir, int n) {
         RandomSource r = level.random;
         for (int i = 0; i < n; i++) {
@@ -31,17 +44,17 @@ public final class MalakorFx {
         }
     }
 
-    /** One drop of poison falling off a kama. */
+    /** One glowing red drop falling off a kama. */
     public static void drip(ClientLevel level, Vec3 at) {
-        BladeFx.add(level, ModParticles.POISON_DROP.get(), at, new Vec3(0, -0.02, 0));
+        BladeFx.add(level, ModParticles.MK_DROP.get(), at, new Vec3(0, -0.02, 0));
     }
 
-    /** A sparkle on the point of a kama. */
+    /** A red sparkle on the point of a kama. */
     public static void glint(ClientLevel level, Vec3 at) {
-        BladeFx.add(level, ModParticles.POISON_GLINT.get(), at, Vec3.ZERO);
+        BladeFx.add(level, ModParticles.MK_GLINT.get(), at, Vec3.ZERO);
     }
 
-    /** The whoosh of a cut (kind 10..14 from EffectsManager.swingCuts), black drops flung off the arc. */
+    /** The whoosh of a cut (kind 10..14 from EffectsManager.swingCuts), red drops flung off the arc. */
     public static void swing(ClientLevel level, Entity e, CombatAction action, int kind) {
         RandomSource r = level.random;
         Vec3 at = e.position().add(0, e.getBbHeight() * 0.6, 0);
@@ -69,12 +82,12 @@ public final class MalakorFx {
         int n = kind >= 13 ? 8 : 4;
         for (int i = 0; i < n; i++) {
             Vec3 p = at.add(fwd.scale(0.9 + r.nextDouble() * 0.7)).add(BladeFx.sphere(r, 0.6));
-            BladeFx.add(level, ModParticles.POISON_DROP.get(), p, BladeFx.sphere(r, 0.1).add(fwd.scale(0.08)).add(0, 0.05, 0));
+            BladeFx.add(level, ModParticles.MK_DROP.get(), p, BladeFx.sphere(r, 0.1).add(fwd.scale(0.08)).add(0, 0.05, 0));
         }
     }
 
     /**
-     * The big black X of the dash cut, in front of Malakor along his two cuts: "/" and "\" opening out from where
+     * The big red X of the dash cut, in front of Malakor along his two cuts: "/" and "\" opening out from where
      * they cross, glowing, gone in about half a second.
      */
     public static void xCut(ClientLevel level, Entity e) {
@@ -83,17 +96,17 @@ public final class MalakorFx {
         Vec3 centre = e.position().add(fwd.scale(1.7)).add(0, e.getBbHeight() * 0.62, 0);
         SlashFx.mark(e, centre, 48, 3.4, 0.28, true, 10f, true, 0.0);
         SlashFx.mark(e, centre, -48, 3.4, 0.28, true, 10f, true, 0.0);
-        poisonSplash(level, centre, fwd, 14);
-        BladeFx.add(level, ModParticles.POISON_GLINT.get(), centre, Vec3.ZERO);
+        redSplash(level, centre, fwd, 14);
+        BladeFx.add(level, ModParticles.MK_GLINT.get(), centre, Vec3.ZERO);
     }
 
-    /** A kama cut landing: blood, poison splashed into the wound, the cut mark in black. */
+    /** A kama cut landing: blood, red splashed into the wound, the cut mark in red. */
     public static void landed(ClientLevel level, Entity attacker, Entity target, Vec3 at, CombatAction action) {
         RandomSource r = level.random;
         Vec3 away = attacker != null ? at.subtract(attacker.position().add(0, at.y - attacker.getY(), 0)) : new Vec3(0, 0, 1);
         away = away.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : away.normalize();
         BladeFx.cut(level, at, attacker, action.isFinisher());
-        poisonSplash(level, at, away, action.isFinisher() ? 16 : 8);
+        redSplash(level, at, away, action.isFinisher() ? 16 : 8);
         switch (action) {
             case MK_M1_1 -> {
                 SlashFx.mark(attacker, at, 42, 1.7, 0.1, false);
@@ -110,7 +123,7 @@ public final class MalakorFx {
             }
             case MK_M1_4 -> {
                 SlashFx.mark(attacker, at, 0, 3.0, 0.2, true);
-                BladeFx.add(level, ModParticles.POISON_GLINT.get(), at, Vec3.ZERO);
+                BladeFx.add(level, ModParticles.MK_GLINT.get(), at, Vec3.ZERO);
                 sound(level, at, SoundEvents.TRIDENT_HIT, 1.0f, 0.75f);
                 sound(level, at, SoundEvents.PLAYER_ATTACK_CRIT, 1.0f, 0.8f);
                 sound(level, at, dev.bgblades.registry.ModSounds.HIT_FINISHER.get(), 1.0f, 0.95f);

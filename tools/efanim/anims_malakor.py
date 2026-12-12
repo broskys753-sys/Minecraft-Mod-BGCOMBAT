@@ -252,32 +252,92 @@ def mk_block_impact():
 # ============================================================================ ability 1 - the eye gouge (Z)
 # Timings shared with MkStrikeSystem (server): cut 1 hits at S1_HIT1; cut 2 hits S1_HIT2 ticks after the first
 # teleport; on the shoulders the kama gouge at S1_GOUGE, the 180 deg turn takes S1_SPIN ticks, the fall S1_FALL.
-S1_HIT1, S1_HIT2, S1_GOUGE, S1_SPIN, S1_FALL = 5, 4, 4, 12, 10
+S1_HIT1, S1_HIT2, S1_GOUGE, S1_SPIN, S1_FALL = 10, 6, 4, 12, 10
+# The final (the move would kill): behind it again, held S1_F_HOLD ticks in the crossed pose, the two flat cuts land at
+# S1_F_CUT (head and pelvis), then one turn of both kama back into the stance by S1_F_END.
+S1_F_HOLD, S1_F_CUT, S1_F_END = 6, 8, 18
 MOUNT_DROP = -0.62          # hips lowered to sit (entity placed on the victim's neck, MkStrikeSystem)
 
 
 def mk_s1_cut1():
-    """14 ticks, left kama: raised high above the left shoulder, then one cut down at a slant close to the vertical,
-    across the front to low right (impact t5)."""
+    """17 ticks, left kama: raised above the left shoulder (t2), then one slow cut down at a slant close to the
+    vertical, across the front to low right, at an even speed (linear, t2 -> t10: the cut takes about 0.5 s with
+    the raise; impact t10)."""
     wind = mk_at(BODY(turn=22, lean=-4, crouch=0.10, shift=-0.04), Pose(Shoulder_L=J(pitch=-16, yaw=6), Arm_L=J(pitch=172, yaw=16, roll=14),
                                                                         Hand_L=J(flex=56), Tool_L=J(pitch=14)))
     hit = mk_at(BODY(turn=-16, lean=20, crouch=0.18, shift=0.04, step=0.2), Pose(Shoulder_L=J(pitch=6, yaw=-6), Arm_L=J(pitch=46, yaw=-20, roll=8),
                                                                                   Hand_L=J(flex=10), Tool_L=J(pitch=-22)))
     foll = mk_at(BODY(turn=-22, lean=24, crouch=0.2, shift=0.05, step=0.22), Pose(Arm_L=J(pitch=14, yaw=-32, roll=6), Hand_L=J(flex=18), Tool_L=J(pitch=-26)))
-    keys = [(0.0, MK_STANCE(), None), (s(3), wind, "slow"), (s(S1_HIT1), hit, "snap"), (s(8), foll, None), (s(14), MK_STANCE(), None)]
-    return Clip("mk_s1_cut1", s(14), keys, delays=SLASH_DELAYS)
+    keys = [(0.0, MK_STANCE(), None), (s(2), wind, "slow"), (s(S1_HIT1), hit, "linear"), (s(12), foll, None), (s(17), MK_STANCE(), None)]
+    return Clip("mk_s1_cut1", s(17), keys, delays=SLASH_DELAYS)
 
 
 def mk_s1_cut2():
-    """12 ticks, right kama laid flat: from across on the left, one flat cut at chest height out to the right (impact t4)."""
+    """15 ticks, right kama laid flat: from across on the left, one flat cut at chest height out to the right, a
+    little slower than before (wind t3, impact t6)."""
     flat = J(pitch=-105, yaw=0, roll=-90)
     wind = mk_at(BODY(turn=34, lean=6, crouch=0.14, shift=-0.04), Pose(Shoulder_R=J(pitch=-8, yaw=12), Arm_R=J(pitch=84, yaw=70, roll=-30),
                                                                        Hand_R=J(flex=10), Tool_R=flat))
     hit = mk_at(BODY(turn=-30, lean=10, crouch=0.16, shift=0.05, step=0.2), Pose(Shoulder_R=J(pitch=-8, yaw=-6), Arm_R=J(pitch=86, yaw=16, roll=-30),
                                                                                   Hand_R=J(flex=10), Tool_R=flat))
     foll = mk_at(BODY(turn=-38, lean=12, crouch=0.17, shift=0.06, step=0.22), Pose(Arm_R=J(pitch=84, yaw=-8, roll=-30), Hand_R=J(flex=12), Tool_R=flat))
-    keys = [(0.0, MK_STANCE(), None), (s(2), wind, "slow"), (s(S1_HIT2), hit, "snap"), (s(7), foll, None), (s(12), MK_STANCE(), None)]
-    return Clip("mk_s1_cut2", s(12), keys, delays=SLASH_DELAYS)
+    keys = [(0.0, MK_STANCE(), None), (s(3), wind, "slow"), (s(S1_HIT2), hit, None), (s(9), foll, None), (s(15), MK_STANCE(), None)]
+    return Clip("mk_s1_cut2", s(15), keys, delays=SLASH_DELAYS)
+
+
+# ---------------------------------------------------------------------------- the final
+_F_TOOL = dict(pitch=-90, yaw=0, roll=90)   # gripped at the end of the handle, the handle along the arm, blade flat
+
+
+def F_CROSSED(tension=0.0):
+    """Behind it, both arms out toward his left, the right one above the left (head height / pelvis height), each
+    kama held by the end of its handle, in line with the arm, its blade flat: ready for two flat cuts.
+    tension 0..1: wound a little further back."""
+    return mk_at(BODY(turn=30 + 8 * tension, lean=6, crouch=0.16), Pose(
+        Shoulder_R=J(pitch=-6, yaw=12), Arm_R=J(pitch=100, yaw=72 + 6 * tension, roll=-20), Hand_R=J(flex=4), Tool_R=J(**_F_TOOL),
+        Shoulder_L=J(pitch=0, yaw=6), Arm_L=J(pitch=62, yaw=80 + 6 * tension, roll=10), Hand_L=J(flex=4), Tool_L=J(**_F_TOOL)))
+
+
+def F_CUT(follow=0.0):
+    """The two flat cuts done: both arms swept across to his right along their own line (right high, left low)."""
+    return mk_at(BODY(turn=-34 - 6 * follow, lean=10, crouch=0.18, step=0.1), Pose(
+        Shoulder_R=J(pitch=-6, yaw=-8), Arm_R=J(pitch=100, yaw=-80 - 8 * follow, roll=-20), Hand_R=J(flex=4), Tool_R=J(**_F_TOOL),
+        Shoulder_L=J(pitch=0, yaw=-6), Arm_L=J(pitch=62, yaw=-58 - 8 * follow, roll=10), Hand_L=J(flex=4), Tool_L=J(**_F_TOOL)))
+
+
+def _twirl(pose, turn):
+    """The kama turning in the hands: 'turn' degrees on top of where they are, both the same way (mirrored)."""
+    p = Pose()
+    for j in pose:
+        p[j] = dict(pose[j])
+    for t in ("Tool_R", "Tool_L"):
+        p[t] = dict(p.get(t, {}))
+        p[t]["pitch"] = p[t].get("pitch", 0.0) - turn
+    return p
+
+
+def mk_s1_final():
+    """18 ticks: he comes out of the smoke already in the crossed pose and holds it 0.3 s (t0-6); the two flat cuts
+    sweep across to his right, the right kama through the head, the left through the pelvis (impact t8); then both
+    kama turn once in his hands while he settles back into the stance (t8-18, 0.5 s)."""
+    end = mix(F_CUT(1.0), MK_STANCE(), 0.0)
+    a = mix(F_CUT(1.0), MK_STANCE(), 0.35)
+    b = mix(F_CUT(1.0), MK_STANCE(), 0.7)
+    # the kama: from the pose's grip back to the stance's, one whole turn on the way
+    stance = MK_STANCE()
+    def tools(p, k, turn):
+        q = Pose()
+        for j in p:
+            q[j] = dict(p[j])
+        for t in ("Tool_R", "Tool_L"):
+            src, dst = dict(_F_TOOL), dict(stance.get(t, {}))
+            q[t] = {c: src.get(c, 0.0) * (1 - k) + dst.get(c, 0.0) * k for c in set(src) | set(dst)}
+            q[t]["pitch"] = q[t].get("pitch", 0.0) - turn
+        return q
+    keys = [(0.0, F_CROSSED(0.0), None), (s(S1_F_HOLD), F_CROSSED(1.0), "slow"), (s(S1_F_CUT), F_CUT(0.0), "snap"),
+            (s(10), F_CUT(1.0), None),
+            (s(12.5), tools(a, 0.3, 120), None), (s(15), tools(b, 0.65, 240), None), (s(S1_F_END), tools(stance, 1.0, 360), None)]
+    return Clip("mk_s1_final", s(S1_F_END), keys, delays=SLASH_DELAYS)
 
 
 def MOUNTED(jab=0.0, sway=0.0, lean_back=0.0):
@@ -349,5 +409,5 @@ def mk_s1_toppled():
 
 MALAKOR = [mk_transform, mk_sheathe, mk_m1_1, mk_m1_2, mk_m1_3, mk_m1_4, mk_dash, mk_dash_x,
            mk_block_start, mk_block_hold, mk_block_impact,
-           mk_s1_cut1, mk_s1_cut2, mk_s1_mount, mk_s1_fall, mk_s1_gouged, mk_s1_toppled]
+           mk_s1_cut1, mk_s1_cut2, mk_s1_mount, mk_s1_fall, mk_s1_gouged, mk_s1_toppled, mk_s1_final]
 MALAKOR_LOCOMOTION = [mk_idle, mk_walk, mk_run]

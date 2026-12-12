@@ -5,6 +5,7 @@ import dev.bgblades.client.fx.BloodScreen;
 import dev.bgblades.client.fx.EffectsManager;
 import dev.bgblades.client.fx.MalakorFx;
 import dev.bgblades.client.fx.PhotonFx;
+import dev.bgblades.client.fx.SeveredLimbs;
 import dev.bgblades.client.fx.SlashFx;
 import dev.bgblades.combat.CombatAction;
 import dev.bgblades.combat.MkStrikeSystem;
@@ -165,6 +166,24 @@ public final class ClientMkStrike {
                     EffectsManager.shake(eyes, 0.5f, 6);
                 }
             }
+            case MkStrikeSystem.F_TP -> {
+                Vec3 from = m.from(), to = m.to();
+                if (from != null) smoke(level, from, a.getBbHeight());
+                if (to != null) smoke(level, to, a.getBbHeight());
+                if (from != null) sound(level, from, SoundEvents.ENDERMAN_TELEPORT, 0.6f, 0.55f);
+                if (to != null) {
+                    sound(level, to, SoundEvents.ENDERMAN_TELEPORT, 0.7f, 0.45f);
+                    sound(level, to, SoundEvents.FIRE_EXTINGUISH, 0.5f, 0.5f);
+                }
+                SlashFx.arm(a, CombatAction.MK_S1_FINAL);
+                EffectsManager.later(MkStrikeSystem.F_CUT_TICK - 1, () -> {
+                    sound(level, chest(a), SoundEvents.PLAYER_ATTACK_SWEEP, 1.1f, 0.8f);
+                    sound(level, chest(a), SoundEvents.TRIDENT_RIPTIDE_1, 0.6f, 1.4f);
+                });
+            }
+            case MkStrikeSystem.F_CUT -> {
+                if (target instanceof LivingEntity t) finalCut(level, a, t, mc);
+            }
             case MkStrikeSystem.SPIN -> sound(level, chest(a), SoundEvents.PLAYER_ATTACK_SWEEP, 0.7f, 0.6f);
             case MkStrikeSystem.FALL -> sound(level, chest(a), SoundEvents.PLAYER_ATTACK_KNOCKBACK, 0.8f, 0.7f);
             case MkStrikeSystem.IMPACT -> {
@@ -186,12 +205,54 @@ public final class ClientMkStrike {
         }
     }
 
+    /**
+     * The two flat cuts of the final land: a red cut across the neck and one across the pelvis, blood; the head flies
+     * up off the neck turning slowly all the way (bodies with a head on a neck: humanoids), the neck spurts.
+     */
+    private static void finalCut(ClientLevel level, LivingEntity a, LivingEntity t, Minecraft mc) {
+        Vec3 neck = ClientFxJoints.joint(t, "Head");
+        if (neck == null) neck = t.position().add(0, t.getBbHeight() * 0.82, 0);
+        Vec3 pelvis = t.position().add(0, t.getBbHeight() * 0.42, 0);
+        Vec3 fwd = facing(a);
+        Vec3 right = new Vec3(-fwd.z, 0, fwd.x);
+        MalakorFx.landed(level, a, t, neck, CombatAction.MK_S1_FINAL);
+        MalakorFx.landed(level, a, t, pelvis, CombatAction.MK_S1_FINAL);
+        SlashFx.mark(a, neck, 0, 2.6, 0.14, true);
+        SlashFx.mark(a, pelvis, 0, 2.8, 0.15, true);
+        PhotonFx.blood(neck, right, 12, 0.24);
+        PhotonFx.blood(pelvis, right, 12, 0.24);
+        BladeFx.spray(level, pelvis, right, 16, 0.3);
+        if (dev.bgblades.combat.LimbSystem.hasLimbs(t)) {
+            ClientLimbs.decapitate(t);
+            RandomSource r = level.random;
+            Vec3 vel = right.scale(0.06).add(fwd.scale(0.04)).add(0, 0.62 + r.nextDouble() * 0.08, 0);
+            SeveredLimbs.head(level, t, vel, new org.joml.Vector3f(0.05f, 0.09f, 0.04f));
+            // the neck spurts for a moment
+            for (int i = 1; i <= 8; i++) {
+                final int k = i;
+                EffectsManager.later(i * 2, () -> {
+                    Vec3 n = ClientFxJoints.joint(t, "Head");
+                    if (n == null) n = t.position().add(0, t.getBbHeight() * 0.8, 0);
+                    BladeFx.spray(level, n, new Vec3(0, 1, 0), 8 - k / 2, 0.22);
+                });
+            }
+        } else {
+            BladeFx.spray(level, neck, new Vec3(0, 1, 0), 18, 0.3);
+        }
+        sound(level, neck, SoundEvents.TRIDENT_HIT, 1.0f, 0.7f);
+        sound(level, neck, SoundEvents.PLAYER_ATTACK_CRIT, 1.0f, 0.7f);
+        sound(level, neck, dev.bgblades.registry.ModSounds.HIT_FINISHER.get(), 1.0f, 0.85f);
+        sound(level, neck, SoundEvents.SLIME_SQUISH, 1.0f, 0.6f);
+        EffectsManager.shake(neck, 1.2f, 10);
+        if (t == mc.player) BloodScreen.splash(1.0f);
+    }
+
     /** Where its eyes are: the front of its head. */
     private static Vec3 eyes(Entity t) {
         return t.getEyePosition().add(facing(t).scale(0.26));
     }
 
-    /** A burst of black smoke the size of a body, gone in about 0.3 s. */
+    /** A burst of red smoke (his kama's aura) the size of a body, gone in about 0.3 s. */
     private static void smoke(ClientLevel level, Vec3 feet, double height) {
         RandomSource r = level.random;
         for (int i = 0; i < 46; i++) {
@@ -221,7 +282,8 @@ public final class ClientMkStrike {
         if (level == null) return;
         // on its shoulders: his own client holds still (the server places him every tick)
         State own = mc.player == null ? null : STATES.get(mc.player.getId());
-        if (own != null && own.phase >= MkStrikeSystem.TP2 && own.phase < MkStrikeSystem.IMPACT) {
+        if (own != null && ((own.phase >= MkStrikeSystem.TP2 && own.phase < MkStrikeSystem.IMPACT)
+                || own.phase == MkStrikeSystem.F_TP || own.phase == MkStrikeSystem.F_CUT)) {
             mc.player.setDeltaMovement(Vec3.ZERO);
             mc.player.fallDistance = 0;
         }

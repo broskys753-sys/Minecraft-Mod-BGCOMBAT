@@ -204,10 +204,10 @@ public final class LimbSystem {
             if (l.cut[other] == GONE) return;
             limb = other;
         }
-        // much harder to lose: a limb is cut only on a lucky hit, limbCutChance a hit (4 %) - the damage itself does
-        // not wear the limb down any more
+        // much harder to lose: a limb is cut only on a lucky hit - the game rule limbLossPercentage (4 % by default)
+        // a hit; the damage itself does not wear the limb down any more
         CombatConfig cfg = CombatConfig.get();
-        if (amount <= 0f || target.getRandom().nextFloat() >= cfg.limbCutChance) return;
+        if (amount <= 0f || target.getRandom().nextFloat() >= dev.bgblades.registry.ModGameRules.limbLossChance(target.level())) return;
         float full = limb < 2 ? cfg.limbHpArm : cfg.limbHpLeg;
         byte to;
         if (l.cut[limb] == INTACT && !(heavy && target.getRandom().nextFloat() < cfg.limbHeavyWholeChance)) {

@@ -932,7 +932,8 @@ public final class AutoTest {
             at(t + 16, () -> KeyMapping.click(KeybindManager.ABILITY_1.getKey()));
             for (int k = 1; k <= 72; k++) {
                 final int kk = k;
-                boolean pic = rr == 0 && (k <= 30 || k % 2 == 0);
+                // run 2 is lethal: the final (behind it again, the two flat cuts, the head flying off)
+                boolean pic = rr == 0 ? (k <= 30 || k % 2 == 0) : (k >= 18 && k <= 66 && k % 2 == 0);
                 at(t + 16 + k, () -> {
                     serverRun(mc, srv -> {
                         var sp = srv.getPlayerList().getPlayers().get(0);

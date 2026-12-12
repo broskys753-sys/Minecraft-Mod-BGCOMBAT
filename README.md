@@ -35,6 +35,7 @@ spegnere con `photonFx = false` nella config (tornano le particelle di prima).
   Ogni attacco subito (anche parato) o danno fa ripartire l'attesa.
 - **Perdita degli arti**: ogni colpo che va a segno ha il 4 % di probabilità di tagliare l'arto colpito (prima dal
   gomito / ginocchio, con un altro colpo fortunato il resto); il danno da solo non consuma più gli arti.
+  La probabilità si cambia con la gamerule `/gamerule limbLossPercentage <0-100>` (predefinita 4).
 - **Arti**: ogni arto perso ricresce da solo 15 secondi dopo averlo perso (2,5 s per ricrescere: muscolo rosso,
   poi l'arto pallido che fuma), anche da trasformati. Si anima solo l'arto che ricresce: il corpo non fa nessuna
   animazione e non si interrompe niente. Senza gambe, appena una ricresce ci si rialza. Non serve più il tasto R.
@@ -118,6 +119,21 @@ blocco viene rotto): chi è nel raggio di 4,5 blocchi subisce danno (fino al 15 
 lontano. Dopo 15 s di volo la picchiata parte da sola. Niente danni da caduta. Ricarica 18 s, dall'atterraggio.
 Config: `wingsRise`, `wingsFlySpeed`, `wingsMaxFlyTicks`, `wingsDiveSpeed`, `wingsImpactRadius`, `wingsImpactDamage`,
 `wingsCooldownTicks`. (La Raffica di lame resta nel codice ma nessun tasto la avvia più.)
+
+## Malakor (falci)
+- **Effetti rossi**: tutti gli effetti di Malakor (M1, mosse e dash: scie, tagli nell'aria, gocce, nebbia,
+  scintille, fumo del teletrasporto) sono nel rosso dell'aura delle falci, luminosi. Solo il liquame della
+  trasformazione, che ricopre le falci, resta nero.
+- **Abilità 1 — Cavare gli occhi (Z)**, più lenta:
+  - fase 1: il primo taglio con la falce sinistra è lento e a velocità costante (lineare), circa 0,5 s;
+  - fase 2: teletrasportato dietro l'avversario, il secondo taglio piatto è un po' più lento;
+  - fase 3: invariata (sulle spalle, le falci negli occhi, la caduta all'indietro).
+- **Final**: se la mossa uccide l'avversario, dopo il secondo taglio Malakor non gli salta sul collo ma si
+  teletrasporta di nuovo dietro di lui, già in posa: tutte e due le braccia verso la sua sinistra, la destra sopra
+  la sinistra, le falci impugnate in fondo al manico con le lame in linea con il braccio. Resta così 0,3 s, poi due
+  tagli orizzontali verso destra: la falce destra taglia la testa, la sinistra il bacino. La testa vola in alto
+  ruotando piano per tutto il tempo in aria; le gambe si staccano all'altezza del bacino; poi l'avversario muore.
+  Infine Malakor fa fare un giro completo alle due falci mentre torna in guardia (0,5 s).
 
 ## M1 con le lame
 
