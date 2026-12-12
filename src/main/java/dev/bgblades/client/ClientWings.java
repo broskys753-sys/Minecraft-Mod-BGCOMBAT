@@ -43,12 +43,15 @@ public final class ClientWings {
         boolean hitSent;
         CombatAction clip = CombatAction.WINGS_SPROUT, want;
         int wantFor;
-        float lastBeat;
         double launchDone;
+        /** The beat: its phase (radians; 0 = wings at the top, pi = at the bottom) and speed (radians/tick). */
+        double phi, omega;
+        int beats;
     }
 
-    /** How the wings stand: size 0..1, spread 0 (folded) .. 1, beat angle (deg, + = raised), swept back (deg). */
-    public record WingPose(float scale, float spread, float flap, float sweep) {}
+    /** How the wings stand: size 0..1, folded 0..1 (1 = swept back along the body), the beat (phase in radians,
+     *  amplitude and middle angle in degrees, + = raised; angle = bias + amp cos phi), swept back (deg). */
+    public record WingPose(float scale, float fold, float phi, float amp, float bias, float sweep) {}
 
     private static final Map<Integer, State> STATES = new HashMap<>();
     private static long ticks;
@@ -143,6 +146,7 @@ public final class ClientWings {
                     BladeFx.add(level, ModParticles.WING_CLOUD.get(), p, v);
                 }
                 sound(level, feet, SoundEvents.ENDER_DRAGON_FLAP, 1.4f, 0.7f);
+                featherBurst(level, feet.add(0, 1.4, 0), r, 30, 1.4);
                 sound(level, feet, SoundEvents.GENERIC_EXPLODE, 0.35f, 1.4f);
                 EffectsManager.shake(feet, 0.8f, 8);
             }
@@ -173,6 +177,7 @@ public final class ClientWings {
             BladeFx.add(level, ModParticles.POISON_MIST.get(), bk.add(BladeFx.sphere(r, 0.3)), v);
         }
         for (int i = 0; i < 18; i++) BladeFx.add(level, ModParticles.VOID_SPARK.get(), bk.add(BladeFx.sphere(r, 0.4)), BladeFx.sphere(r, 0.25));
+        featherBurst(level, bk, r, 45, 0.6);
         BladeFx.spray(level, bk, back(a).add(0, 0.4, 0), 10, 0.25);
         sound(level, bk, SoundEvents.ENDER_DRAGON_FLAP, 1.2f, 0.9f);
         sound(level, bk, SoundEvents.PLAYER_HURT_SWEET_BERRY_BUSH, 1.0f, 0.5f);
@@ -193,6 +198,7 @@ public final class ClientWings {
             Vec3 v = new Vec3(p.x - at.x, 0, p.z - at.z).scale(0.12).add(0, 0.03 + r.nextDouble() * 0.06, 0);
             BladeFx.add(level, ModParticles.WING_CLOUD.get(), p, v);
         }
+        featherBurst(level, at.add(0, 1.0, 0), r, 40, 1.2);
         for (int i = 0; i < 24; i++) BladeFx.add(level, ModParticles.VOID_SPARK.get(), at.add(BladeFx.sphere(r, 0.8)).add(0, 0.4, 0), BladeFx.sphere(r, 0.5).add(0, 0.25, 0));
         sound(level, at, SoundEvents.GENERIC_EXPLODE, 1.2f, 0.7f);
         sound(level, at, SoundEvents.ANVIL_LAND, 0.7f, 0.45f);
@@ -220,44 +226,84 @@ public final class ClientWings {
         if (s == null) return null;
         CombatConfig cfg = CombatConfig.get();
         float t = (ticks - s.since) + partial;
-        float time = ticks + partial;
+        float phi = (float) (s.phi + s.omega * partial);
         switch (s.phase) {
             case WingsSystem.SPROUT -> {
-                float k = Mth.clamp((t - 6f) / 8f, 0f, 1f);
+                // they tear out folded, swell, and open
+                float k = Mth.clamp((t - 6f) / 9f, 0f, 1f);
                 k = k * k * (3f - 2f * k);
                 if (k <= 0f) return null;
-                return new WingPose(k, 0.25f + 0.75f * k, 25f + 15f * Mth.sin(time * 0.6f) * k, 20f * (1 - k));
+                return new WingPose(k, 1f - 0.9f * k, phi, 14f * k, 22f, 8f * (1 - k));
             }
             case WingsSystem.POSE -> {
                 float k = Mth.clamp(t / cfg.wingsPoseTicks, 0f, 1f);
-                return new WingPose(1f, 1f, 30f + 45f * k, -5f * k);
+                return new WingPose(1f, 0.12f + 0.1f * k, 0f, 0f, 30f + 32f * k, -4f * k);
             }
             case WingsSystem.LAUNCH -> {
-                // one huge beat down, then up again
-                float f = t < 2.5f ? Mth.lerp(t / 2.5f, 75f, -60f) : Mth.lerp(Mth.clamp((t - 2.5f) / 7f, 0f, 1f), -60f, 25f);
-                return new WingPose(1f, 1f, f, 0f);
+                // one huge beat: down hard in 3 ticks, then up again
+                float p = t < 3f ? (float) Math.PI * t / 3f : (float) Math.PI * (1f + Mth.clamp((t - 3f) / 7f, 0f, 1f));
+                return new WingPose(1f, 0f, p, 66f, 2f, 0f);
             }
             case WingsSystem.FLY -> {
-                float w = switch (s.clip) {
-                    case WINGS_FLY_FWD -> 0.58f;
-                    case WINGS_HOVER -> 0.42f;
-                    default -> 0.5f;
+                float amp = switch (s.clip) {
+                    case WINGS_FLY_FWD -> 40f;
+                    case WINGS_HOVER -> 50f;
+                    default -> 45f;
                 };
-                float amp = s.clip == CombatAction.WINGS_FLY_FWD ? 34f : 42f;
-                float sweep = s.clip == CombatAction.WINGS_FLY_FWD ? 22f : s.clip == CombatAction.WINGS_FLY_BACK ? -10f : 4f;
-                return new WingPose(1f, s.clip == CombatAction.WINGS_FLY_FWD ? 0.85f : 1f, 12f + amp * Mth.sin(time * w + e.getId()), sweep);
+                float bias = s.clip == CombatAction.WINGS_FLY_FWD ? 4f : 10f;
+                float sweep = switch (s.clip) {
+                    case WINGS_FLY_FWD -> 16f;
+                    case WINGS_FLY_BACK -> -8f;
+                    default -> 3f;
+                };
+                return new WingPose(1f, s.clip == CombatAction.WINGS_FLY_FWD ? 0.08f : 0f, phi, amp, bias, sweep);
             }
             case WingsSystem.DIVE -> {
-                return new WingPose(1f, 0.32f, -12f + 3f * Mth.sin(time * 2.1f), 42f);
+                return new WingPose(1f, 1f, phi, 3f, -12f, 6f);
             }
             case WingsSystem.IMPACT -> {
-                if (t < 4f) return new WingPose(1f, 1f, Mth.lerp(t / 4f, -20f, -45f), -6f);
+                if (t < 4f) return new WingPose(1f, 0f, 0f, 0f, Mth.lerp(t / 4f, -15f, -42f), -6f);
                 float k = Mth.clamp((t - 5f) / 10f, 0f, 1f);
-                return new WingPose(1f - k, 1f - 0.7f * k, -45f + 70f * k, 20f * k);
+                return new WingPose(1f - k, k, 0f, 0f, -42f + 50f * k, 8f * k);
             }
             default -> {
                 return null;
             }
+        }
+    }
+
+    /** The beat's speed (radians/tick) for how he moves. */
+    private static double omega(State s) {
+        return switch (s.phase) {
+            case WingsSystem.SPROUT -> 0.5;
+            case WingsSystem.FLY -> switch (s.clip) {
+                case WINGS_FLY_FWD -> 0.62;
+                case WINGS_HOVER -> 0.46;
+                default -> 0.54;
+            };
+            case WingsSystem.DIVE -> 1.9;
+            default -> 0;
+        };
+    }
+
+    /** A downstroke starts: a gust pushed down off the wings, black feathers shaken loose, the whoosh. */
+    private static void beat(ClientLevel level, LivingEntity a, RandomSource r, boolean local) {
+        sound(level, a.position().add(0, 1.2, 0), SoundEvents.ENDER_DRAGON_FLAP, local ? 0.55f : 0.8f, 1.15f + r.nextFloat() * 0.15f);
+        for (int i = 0; i < 3; i++) {
+            Vec3 p = WingsRenderer.edge(a, r);
+            if (p != null) BladeFx.add(level, ModParticles.CROW_FEATHER.get(), p, BladeFx.sphere(r, 0.05).add(0, -0.03, 0));
+        }
+        for (int i = 0; i < 4; i++) {
+            Vec3 p = WingsRenderer.edge(a, r);
+            if (p != null) BladeFx.add(level, ModParticles.WING_CLOUD.get(), p, new Vec3(0, -0.12 - r.nextDouble() * 0.08, 0).add(BladeFx.sphere(r, 0.03)));
+        }
+    }
+
+    /** A burst of black feathers (and blue sparks) around a point. */
+    private static void featherBurst(ClientLevel level, Vec3 at, RandomSource r, int n, double spread) {
+        for (int i = 0; i < n; i++) {
+            BladeFx.add(level, ModParticles.CROW_FEATHER.get(), at.add(BladeFx.sphere(r, spread)), BladeFx.sphere(r, 0.22).add(0, 0.08, 0));
+            if (i % 3 == 0) BladeFx.add(level, ModParticles.VOID_SPARK.get(), at.add(BladeFx.sphere(r, spread)), BladeFx.sphere(r, 0.2));
         }
     }
 
@@ -301,18 +347,27 @@ public final class ClientWings {
             }
             // in flight: the clip that fits how he moves
             if (s.phase == WingsSystem.FLY) flightClip(a, s, vel);
-            // the beats: a whoosh on each downstroke
+            // the beat runs on; each downstroke a gust and loose feathers
+            double om = omega(s);
+            s.omega = om;
+            if (s.phase == WingsSystem.LAUNCH) s.phi = 0;
+            s.phi += om;
+            int beats = (int) Math.floor(s.phi / (Math.PI * 2));
+            if (beats != s.beats) {
+                s.beats = beats;
+                if (s.phase == WingsSystem.FLY) beat(level, a, r, local);
+            }
             WingPose wp = pose(a, 0f);
-            if (wp != null) {
-                float beat = wp.flap();
-                if (s.phase == WingsSystem.FLY && s.lastBeat > 30f && beat <= 30f && beat < s.lastBeat)
-                    sound(level, a.position().add(0, 1.2, 0), SoundEvents.ENDER_DRAGON_FLAP, local ? 0.55f : 0.8f, 1.25f + r.nextFloat() * 0.1f);
-                s.lastBeat = beat;
+            // a feather drifting off now and then
+            if (wp != null && wp.scale() > 0.5f && r.nextInt(s.phase == WingsSystem.DIVE ? 1 : 5) == 0) {
+                Vec3 p = WingsRenderer.edge(a, r);
+                if (p != null) BladeFx.add(level, ModParticles.CROW_FEATHER.get(), p, BladeFx.sphere(r, 0.04));
             }
             // darkness off the wings
             if (wp != null && wp.scale() > 0.3f) {
-                Vec3 tip = WingsRenderer.edge(a, r);
-                if (tip != null) {
+                for (int i = 0; i < 2; i++) {
+                    Vec3 tip = WingsRenderer.edge(a, r);
+                    if (tip == null) break;
                     BladeFx.add(level, ModParticles.POISON_MIST.get(), tip, BladeFx.sphere(r, 0.02).add(0, -0.01, 0));
                     if (r.nextInt(3) == 0) BladeFx.add(level, ModParticles.VOID_SPARK.get(), tip, BladeFx.sphere(r, 0.04));
                 }

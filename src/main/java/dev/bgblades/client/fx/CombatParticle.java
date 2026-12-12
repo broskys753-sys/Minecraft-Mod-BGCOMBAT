@@ -33,7 +33,9 @@ public class CombatParticle extends TextureSheetParticle {
         MK_SMOKE(6, 0.42f, 0.7f, -0.006f, 0.84f, 0.00f, 0.00f, 0.00f, 0.92f, false, 0.05f),
         // the dark wings: the black cloud trail (lingers, swells), violet sparks off the wings
         WING_CLOUD(32, 0.45f, 2.2f, -0.002f, 0.9f, 0.00f, 0.00f, 0.00f, 0.62f, false, 0.02f),
-        VOID_SPARK(10, 0.07f, -0.4f, 0.004f, 0.86f, 0.55f, 0.12f, 0.95f, 1.0f, true, 0.25f),
+        VOID_SPARK(10, 0.07f, -0.4f, 0.004f, 0.86f, 0.30f, 0.38f, 1.00f, 1.0f, true, 0.25f),
+        // black crow feathers drifting down, turning
+        CROW_FEATHER(60, 0.14f, 0f, 0.0035f, 0.93f, 1.00f, 1.00f, 1.00f, 1.0f, false, 0.07f),
         DEMON_AURA(11, 0.11f, 0.5f, -0.012f, 0.88f, 1.00f, 0.10f, 0.07f, 0.9f, true, 0f),
         // the shadow ability: black smoke puffs (the rush trail, the aura, the copies)
         SHADOW_TRAIL(16, 0.30f, 1.4f, -0.006f, 0.86f, 0.03f, 0.02f, 0.04f, 0.85f, false, 0.04f),

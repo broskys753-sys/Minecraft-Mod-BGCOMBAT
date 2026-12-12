@@ -13,7 +13,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
-import yesman.epicfight.api.animation.Joint;
 import yesman.epicfight.api.model.Armature;
 import yesman.epicfight.api.utils.math.OpenMatrix4f;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
@@ -24,33 +23,30 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The dark wings (ability 4), drawn from the chest in Epic Fight's model space: two big black demon wings out of the
- * upper back - a jointed arm (shoulder, elbow, wrist with a claw) and four long fingers spreading from the wrist, the
- * black leather stretched between them in scalloped panels down to the waist. They unfurl, beat, sweep back and
- * fold as {@link ClientWings#pose} says. Darkness hangs on them: a smoky black rim along the trailing edges and a
- * faint dark violet glow, and (ClientWings) black mist and violet sparks falling off the edges.
+ * The dark wings (ability 4): two huge crow wings out of the upper back, a deep night black with the blue-violet
+ * sheen of a crow's feathers. Each wing is a jointed arm - shoulder, elbow, wrist, hand - carrying the feathers as a
+ * crow's: ten long primaries fanned from the hand, twelve secondaries along the forearm, tertials and scapulars by the
+ * body, two rows of coverts over the bases. They beat like a bird's (ClientWings gives the beat's phase): stretched
+ * out on the downstroke, half folded on the upstroke with the primaries parted like fingers; the far joints lag
+ * behind the near ones, so each beat runs out along the wing as a wave; the feathers bend under the air and flutter.
+ * In the dive they are swept back along the body. The darkness: a smoky black rim on the trailing edge, a faint
+ * night-blue shimmer on the leading edge, and (ClientWings) feathers, black mist and blue sparks falling off them.
  */
 public final class WingsRenderer {
     private static final ResourceLocation TEX = new ResourceLocation(BGBlades.MOD_ID, "textures/entity/wings.png");
     private static final ResourceLocation AURA_TEX = new ResourceLocation(BGBlades.MOD_ID, "textures/entity/kama_aura.png");
     private static final int FULL_BRIGHT = 0xF000F0;
     private static final Vec3 UP0 = new Vec3(0, 1, 0);
-    private static final float U_MEM0 = 0.02f, U_MEM1 = 0.44f, U_WHITE = 30.5f / 64f, U_BONE0 = 0.53f, U_BONE1 = 0.97f;
+    // texture columns
+    private static final float PRI0 = 0.005f, PRI1 = 0.245f, SEC0 = 0.255f, SEC1 = 0.495f, COV0 = 0.505f, COV1 = 0.745f, SKIN0 = 0.76f, SKIN1 = 0.99f;
+    // the arm (blocks, at full size)
+    private static final double L_HUM = 0.62, L_FORE = 0.92, L_HAND = 0.86;
 
-    /** The wing in its own plane (x out from the back, y up), spread, in blocks: shoulder, elbow, wrist, 4 finger
-     *  tips (top to bottom), the foot of the membrane at the waist. */
-    private static final double[][] P = {
-            {0.0, 0.0}, {0.62, 0.42}, {1.12, 0.62},
-            {2.35, 1.05}, {2.25, 0.28}, {1.85, -0.48}, {1.20, -1.02},
-            {0.18, -0.78}};
-    private static final int S = 0, E = 1, W = 2, T1 = 3, T2 = 4, T3 = 5, T4 = 6, B = 7;
-
-    /** Entity id -> points on the wings' trailing edges (world), last drawn: where the darkness falls off. */
     private static final Map<Integer, List<Vec3>> EDGES = new HashMap<>();
 
     private WingsRenderer() {}
 
-    /** A random point on a trailing edge of e's wings (world), or null. */
+    /** A random point on the trailing edge of e's wings (world), or null. */
     public static Vec3 edge(LivingEntity e, RandomSource r) {
         List<Vec3> l = EDGES.get(e.getId());
         return l == null || l.isEmpty() ? null : l.get(r.nextInt(l.size()));
@@ -65,9 +61,8 @@ public final class WingsRenderer {
             EDGES.remove(e.getId());
             return;
         }
-        Joint j = armature.searchJointByName("Chest");
         OpenMatrix4f m = BladeRenderer.jointMatrix(armature, poses, "Chest"), d = BladeRenderer.delta(armature, poses, "Chest");
-        if (j == null || m == null || d == null) return;
+        if (m == null || d == null) return;
         Vec3 right0 = BladeRenderer.restRight(armature);
         Vec3 fwd0 = UP0.cross(right0).normalize();
         Vec3 U = BladeRenderer.dir(d, UP0), F = BladeRenderer.dir(d, fwd0), R = BladeRenderer.dir(d, right0);
@@ -80,41 +75,11 @@ public final class WingsRenderer {
         List<Vec3> edges = new ArrayList<>();
         float time = e.tickCount + partial;
         for (int side = 0; side < 2; side++) {
-            double sg = side == 0 ? 1 : -1;
-            Vec3 out = R.scale(sg);
-            Vec3 root = BladeRenderer.pos(m).add(U.scale(0.28)).subtract(F.scale(0.17)).add(out.scale(0.1));
-            Vec3[] q = new Vec3[P.length];
-            for (int i = 0; i < P.length; i++) q[i] = place(P[i], i, root, out, U, F, wp);
-            // the membrane: fan panels from the wrist between the fingers, scalloped trailing edges, and the inner
-            // panel from the arm down to the waist
-            int[][] fan = {{T1, T2}, {T2, T3}, {T3, T4}};
-            for (int[] f : fan) {
-                Vec3 a = q[f[0]], b = q[f[1]], mid = a.add(b).scale(0.5);
-                Vec3 sc = mid.add(q[W].subtract(mid).scale(0.22)); // scallop: the edge pulled in between the fingers
-                tri(vc, ps, q[W], a, sc, light, 0.0f, 0.7f);
-                tri(vc, ps, q[W], sc, b, light, 0.3f, 1.0f);
-                edgeGlow(glow, edges, a, sc, q[W], out, wp, time, model, base);
-                edgeGlow(glow, edges, sc, b, q[W], out, wp, time, model, base);
-            }
-            Vec3 sc4 = q[T4].add(q[B]).scale(0.5).add(q[E].subtract(q[T4].add(q[B]).scale(0.5)).scale(0.2));
-            tri(vc, ps, q[W], q[T4], q[E], light, 0.2f, 0.6f);
-            tri(vc, ps, q[E], q[T4], sc4, light, 0.4f, 0.8f);
-            tri(vc, ps, q[E], sc4, q[B], light, 0.5f, 0.9f);
-            tri(vc, ps, q[S], q[E], q[B], light, 0.6f, 1.0f);
-            edgeGlow(glow, edges, q[T4], sc4, q[E], out, wp, time, model, base);
-            edgeGlow(glow, edges, sc4, q[B], q[E], out, wp, time, model, base);
-            // the bones: arm, fingers, a claw at the wrist and at each tip
-            double k = wp.scale();
-            bone(vc, ps, q[S], q[E], 0.07 * k, 0.055 * k, U, light);
-            bone(vc, ps, q[E], q[W], 0.055 * k, 0.045 * k, U, light);
-            for (int t : new int[]{T1, T2, T3, T4}) bone(vc, ps, q[W], q[t], 0.035 * k, 0.008 * k, U, light);
-            Vec3 clawDir = q[W].subtract(q[E]).normalize().add(U.scale(0.6)).normalize();
-            bone(vc, ps, q[W], q[W].add(clawDir.scale(0.22 * k)).add(F.scale(0.04 * k)), 0.03 * k, 0.002, U, light);
-            bone(vc, ps, q[B].add(U.scale(0.02)), q[B].subtract(U.scale(0.12 * k)).subtract(F.scale(0.05 * k)), 0.02 * k, 0.002, U, light);
-            // the dark violet glow along the arm (the leading edge)
-            Vec3 lead0 = q[S], lead1 = q[W];
-            Vec3 upN = U.scale(0.09 * k * flick(time, side));
-            glow.add(new Glow(lead0.subtract(upN), lead1.subtract(upN), lead1.add(upN), lead0.add(upN), 0.30f, 0.04f, 0.46f, 0.28f, true));
+            Vec3 out = R.scale(side == 0 ? 1 : -1);
+            // about the beat axis (forward) the two wings turn opposite ways, so both rise together
+            Vec3 axis = side == 0 ? F.scale(-1) : F;
+            Vec3 root = BladeRenderer.pos(m).add(U.scale(0.3)).subtract(F.scale(0.18)).add(out.scale(0.12));
+            wing(vc, ps, glow, edges, root, out, axis, U, F, wp, time, side, light, model, base);
         }
         EDGES.put(e.getId(), edges);
         if (!glow.isEmpty()) {
@@ -125,49 +90,135 @@ public final class WingsRenderer {
         }
     }
 
-    /** A point of the wing placed in the body: folded (spread), beaten (flap), swept back, a little cupped. */
-    private static Vec3 place(double[] p, int i, Vec3 root, Vec3 out, Vec3 U, Vec3 F, ClientWings.WingPose wp) {
-        double s = wp.spread(), k = wp.scale();
-        double x = p[0] * (0.32 + 0.68 * s), y = p[1] * (0.75 + 0.25 * s);
-        double r = Math.hypot(x, y);
-        // folded wings hang down along the back; the beat turns the whole wing about the shoulder, the far end more
-        double ang = Math.toRadians(wp.flap() * (1 + 0.25 * Math.min(1, r / 2.2)) - (1 - s) * 62);
-        double cx = x * Math.cos(ang) - y * Math.sin(ang), cy = x * Math.sin(ang) + y * Math.cos(ang);
-        double sw = Math.toRadians(wp.sweep() + 14);
-        Vec3 o2 = out.scale(Math.cos(sw)).subtract(F.scale(Math.sin(sw)));
-        double cup = -0.10 * r * r / 2.2 - (1 - s) * 0.18 * r;
-        return root.add(o2.scale(cx * k)).add(U.scale(cy * k)).add(F.scale(cup * k));
+    /** Rodrigues: v turned about the unit axis a by deg degrees. */
+    private static Vec3 rot(Vec3 v, Vec3 a, double deg) {
+        double t = Math.toRadians(deg), c = Math.cos(t), s = Math.sin(t);
+        return v.scale(c).add(a.cross(v).scale(s)).add(a.scale(a.dot(v) * (1 - c)));
+    }
+
+    private static void wing(VertexConsumer vc, PoseStack.Pose ps, List<Glow> glow, List<Vec3> edges, Vec3 root, Vec3 out, Vec3 axis,
+                             Vec3 U, Vec3 F, ClientWings.WingPose wp, float time, int side, int light, OpenMatrix4f model, Vec3 base) {
+        double k = wp.scale();
+        double phi = wp.phi(), amp = wp.amp();
+        double sg = side == 0 ? 1 : -1;
+        // the upstroke (the wing rising) folds it a little and parts the primaries; the downstroke loads it
+        double up = amp > 1 ? Math.max(0, -Math.sin(phi)) * Math.min(1, amp / 45) : 0;
+        double down = amp > 1 ? Math.max(0, Math.sin(phi)) * Math.min(1, amp / 45) : 0;
+        double fold = Mth.clamp(wp.fold() + 0.42 * up, 0, 1);
+        // three segments: humerus, forearm, hand; each beats a little behind the one before (the wave)
+        double[] sweep = {35 * fold, 82 * fold, 112 * fold};
+        Vec3[] dir = new Vec3[3], trail = new Vec3[3], nrm = new Vec3[3];
+        for (int i = 0; i < 3; i++) {
+            double flap = wp.bias() + amp * Math.cos(phi - 0.42 * i) * (1 + 0.15 * i) - 22 * fold * (i == 0 ? 0.6 : 1);
+            Vec3 dd = rot(out, axis, flap);
+            dd = rot(dd, U, sg * -(wp.sweep() + 10 + sweep[i]));
+            dir[i] = dd.normalize();
+            Vec3 back = F.scale(-1);
+            Vec3 tr = back.subtract(dir[i].scale(dir[i].dot(back)));
+            trail[i] = tr.lengthSqr() < 1e-6 ? U.scale(-1) : tr.normalize();
+            Vec3 n = dir[i].cross(trail[i]).normalize();
+            if (n.dot(rot(U, axis, flap)) < 0) n = n.scale(-1);
+            nrm[i] = n;
+        }
+        Vec3 S = root, E = S.add(dir[0].scale(L_HUM * k)), W = E.add(dir[1].scale(L_FORE * k)), H = W.add(dir[2].scale(L_HAND * k));
+        // the arm under the feathers
+        bone(vc, ps, S, E, 0.075 * k, 0.06 * k, nrm[0], light);
+        bone(vc, ps, E, W, 0.06 * k, 0.045 * k, nrm[1], light);
+        bone(vc, ps, W, H, 0.045 * k, 0.02 * k, nrm[2], light);
+        // the feathers bend up under the downstroke, a little back on the upstroke; each one flutters
+        double bend = 0.05 + 0.13 * down - 0.04 * up;
+        List<Vec3> trailEdge = new ArrayList<>();
+        // scapulars over the shoulder, tertials by the body
+        for (int j = 0; j < 4; j++) {
+            Vec3 p = S.add(dir[0].scale(L_HUM * k * (0.05 + 0.2 * j)));
+            Vec3 dd = trail[0].add(dir[0].scale(-0.25)).normalize();
+            feather(vc, ps, p.add(nrm[0].scale(0.03 * k)), dd, nrm[0], 0.5 * k, 0.2 * k, COV0, COV1, bend, flut(time, j, side), light);
+        }
+        for (int j = 0; j < 5; j++) {
+            Vec3 p = S.add(dir[0].scale(L_HUM * k * (0.3 + 0.175 * j)));
+            Vec3 dd = trail[0].add(dir[0].scale(-0.15 + 0.05 * j)).normalize();
+            feather(vc, ps, p.add(nrm[0].scale(0.004 * j * k)), dd, nrm[0], (0.72 + 0.04 * j) * k, 0.24 * k, SEC0, SEC1, bend, flut(time, 10 + j, side), light);
+        }
+        // secondaries along the forearm
+        for (int j = 0; j < 12; j++) {
+            double f = j / 11.0;
+            Vec3 p = E.add(dir[1].scale(L_FORE * k * f));
+            Vec3 dd = trail[1].add(dir[1].scale(0.08 + 0.2 * f)).normalize();
+            double len = (0.9 + 0.1 * Math.sin(f * Math.PI)) * k;
+            feather(vc, ps, p.add(nrm[1].scale(0.003 * j * k)), dd, nrm[1], len, 0.23 * k, SEC0, SEC1, bend, flut(time, 20 + j, side), light);
+            trailEdge.add(p.add(dd.scale(len)));
+        }
+        // primaries fanned from the hand: the inner ones trailing, the outer ones along the hand; parted on the upstroke
+        for (int j = 0; j < 10; j++) {
+            double f = j / 9.0;
+            Vec3 p = W.add(dir[2].scale(L_HAND * k * (0.12 + 0.88 * f)));
+            double ang = Math.toRadians((14 + 72 * f + 16 * up * f) * (1 - 0.55 * fold));
+            Vec3 dd = trail[2].scale(Math.cos(ang)).add(dir[2].scale(Math.sin(ang))).normalize();
+            double len = (1.05 + 0.62 * f - (j == 9 ? 0.22 : 0)) * k;
+            feather(vc, ps, p.add(nrm[2].scale(0.004 * (9 - j) * k)), dd, nrm[2], len, 0.17 * k, PRI0, PRI1, bend * 1.4, flut(time, 40 + j, side) * (1 + up), light);
+            trailEdge.add(p.add(dd.scale(len)));
+        }
+        // the coverts over the bases (two rows), on the upper face
+        for (int seg = 0; seg < 3; seg++) {
+            Vec3 a = seg == 0 ? S : seg == 1 ? E : W, b = seg == 0 ? E : seg == 1 ? W : H;
+            int n = seg == 0 ? 4 : seg == 1 ? 8 : 6;
+            for (int j = 0; j < n; j++) {
+                double f = (j + 0.5) / n;
+                Vec3 p = a.lerp(b, f);
+                Vec3 dd = trail[seg].add(dir[seg].scale(0.35)).normalize();
+                feather(vc, ps, p.add(nrm[seg].scale(0.035 * k)), dd, nrm[seg], 0.46 * k, 0.21 * k, COV0, COV1, bend * 0.5, flut(time, 60 + seg * 10 + j, side) * 0.5, light);
+                feather(vc, ps, p.subtract(dir[seg].scale(0.04 * k)).add(nrm[seg].scale(0.06 * k)), dd, nrm[seg], 0.27 * k, 0.19 * k, COV0, COV1, bend * 0.3, 0, light);
+            }
+        }
+        // the darkness on the edges: a smoky black rim behind the trailing edge, a night-blue shimmer on the leading edge
+        for (int i = 0; i + 1 < trailEdge.size(); i++) {
+            Vec3 a = trailEdge.get(i), b = trailEdge.get(i + 1);
+            Vec3 o = (i < 11 ? trail[1] : trail[2]).scale(0.3 * k * flick(time, i + side * 31));
+            glow.add(new Glow(a.subtract(o.scale(0.25)), b.subtract(o.scale(0.25)), b.add(o), a.add(o), 0.0f, 0.0f, 0.01f, 0.8f, false));
+            edges.add(BladeRenderer.toWorld(model, base, a.lerp(b, 0.5)));
+        }
+        Vec3[] lead = {S, E, W, H};
+        for (int i = 0; i < 3; i++) {
+            Vec3 o = nrm[i].scale(0.1 * k * flick(time, 70 + i + side * 5));
+            glow.add(new Glow(lead[i].subtract(o), lead[i + 1].subtract(o), lead[i + 1].add(o), lead[i].add(o), 0.10f, 0.16f, 0.55f, 0.22f, true));
+        }
+    }
+
+    private static double flut(float time, int j, int side) {
+        return 0.035 * Math.sin(time * 0.9 + j * 1.7 + side * 2.3) + 0.02 * Math.sin(time * 2.3 + j * 0.7);
     }
 
     private static double flick(float time, int i) {
         return 1 + 0.2 * Math.sin(time * 0.8 + i * 1.9) + 0.1 * Math.sin(time * 2.1 + i);
     }
 
-    /** The smoky black rim of a trailing edge a-b (out from the wing, away from c), and the edge recorded for the mist. */
-    private static void edgeGlow(List<Glow> glow, List<Vec3> edges, Vec3 a, Vec3 b, Vec3 c, Vec3 out, ClientWings.WingPose wp,
-                                 float time, OpenMatrix4f model, Vec3 base) {
-        Vec3 mid = a.add(b).scale(0.5);
-        Vec3 away = mid.subtract(c);
-        if (away.lengthSqr() < 1e-6) return;
-        away = away.normalize();
-        double w = 0.22 * wp.scale() * flick(time, (int) (mid.x * 7 + mid.y * 5));
-        Vec3 in = away.scale(-0.05);
-        glow.add(new Glow(a.add(in), b.add(in), b.add(away.scale(w)), a.add(away.scale(w)), 0.01f, 0.0f, 0.02f, 0.85f, false));
-        glow.add(new Glow(a.add(in), b.add(in), b.add(away.scale(w * 0.45)), a.add(away.scale(w * 0.45)), 0.22f, 0.03f, 0.34f, 0.22f, true));
-        edges.add(BladeRenderer.toWorld(model, base, a.lerp(b, 0.25)));
-        edges.add(BladeRenderer.toWorld(model, base, a.lerp(b, 0.75)));
+    /** One feather: from its base p along d (length len, width w) in the wing's plane (normal n), bending toward n. */
+    private static void feather(VertexConsumer vc, PoseStack.Pose ps, Vec3 p, Vec3 d, Vec3 n, double len, double w, float u0, float u1,
+                                double bend, double flutter, int light) {
+        Vec3 side = n.cross(d);
+        if (side.lengthSqr() < 1e-8) return;
+        side = side.normalize().scale(w * 0.5);
+        Vec3 dd = d.add(n.scale(flutter)).normalize();
+        Vec3 prevL = null, prevR = null;
+        float prevV = 1f;
+        for (int i = 0; i <= 3; i++) {
+            double t = i / 3.0;
+            Vec3 c = p.add(dd.scale(len * t)).add(n.scale(bend * len * t * t));
+            Vec3 l = c.subtract(side), r = c.add(side);
+            float v = (float) (1 - t * 0.99);
+            if (prevL != null) {
+                vert(vc, ps, prevL, u0, prevV, n, light);
+                vert(vc, ps, prevR, u1, prevV, n, light);
+                vert(vc, ps, r, u1, v, n, light);
+                vert(vc, ps, l, u0, v, n, light);
+            }
+            prevL = l;
+            prevR = r;
+            prevV = v;
+        }
     }
 
-    private static void tri(VertexConsumer vc, PoseStack.Pose ps, Vec3 a, Vec3 b, Vec3 c, int light, float v0, float v1) {
-        Vec3 n = b.subtract(a).cross(c.subtract(a));
-        n = n.lengthSqr() < 1e-10 ? UP0 : n.normalize();
-        vert(vc, ps, a, U_MEM0, v0, n, 0.9f, light);
-        vert(vc, ps, b, U_MEM1, v0, n, 1f, light);
-        vert(vc, ps, c, U_MEM1, v1, n, 1f, light);
-        vert(vc, ps, c, U_MEM1, v1, n, 1f, light);
-    }
-
-    /** A tapering hexagonal bone a -> b. */
+    /** A tapering hexagonal limb a -> b (the wing's arm, black skin). */
     private static void bone(VertexConsumer vc, PoseStack.Pose ps, Vec3 a, Vec3 b, double ra, double rb, Vec3 ref, int light) {
         Vec3 ax = b.subtract(a);
         if (ax.lengthSqr() < 1e-8) return;
@@ -180,19 +231,19 @@ public final class WingsRenderer {
         for (int k = 0; k < sides; k++) {
             double a0 = Math.PI * 2 * k / sides, a1 = Math.PI * 2 * (k + 1) / sides;
             Vec3 d0 = x.scale(Math.cos(a0)).add(y.scale(Math.sin(a0))), d1 = x.scale(Math.cos(a1)).add(y.scale(Math.sin(a1)));
-            float u0 = U_BONE0 + (U_BONE1 - U_BONE0) * k / sides, u1 = U_BONE0 + (U_BONE1 - U_BONE0) * (k + 1) / sides;
+            float u0 = SKIN0 + (SKIN1 - SKIN0) * k / sides, u1 = SKIN0 + (SKIN1 - SKIN0) * (k + 1) / sides;
             Vec3 n = d0.add(d1).normalize();
-            vert(vc, ps, a.add(d0.scale(ra)), u0, 0.1f, n, 1f, light);
-            vert(vc, ps, a.add(d1.scale(ra)), u1, 0.1f, n, 1f, light);
-            vert(vc, ps, b.add(d1.scale(rb)), u1, 0.9f, n, 1f, light);
-            vert(vc, ps, b.add(d0.scale(rb)), u0, 0.9f, n, 1f, light);
+            vert(vc, ps, a.add(d0.scale(ra)), u0, 0.1f, n, light);
+            vert(vc, ps, a.add(d1.scale(ra)), u1, 0.1f, n, light);
+            vert(vc, ps, b.add(d1.scale(rb)), u1, 0.9f, n, light);
+            vert(vc, ps, b.add(d0.scale(rb)), u0, 0.9f, n, light);
         }
     }
 
-    private static void vert(VertexConsumer vc, PoseStack.Pose ps, Vec3 p, float u, float v, Vec3 n, float c, int light) {
+    private static void vert(VertexConsumer vc, PoseStack.Pose ps, Vec3 p, float u, float v, Vec3 n, int light) {
         Matrix4f mm = ps.pose();
         Matrix3f nm = ps.normal();
-        vc.vertex(mm, (float) p.x, (float) p.y, (float) p.z).color(c, c, c, 1f).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY)
+        vc.vertex(mm, (float) p.x, (float) p.y, (float) p.z).color(1f, 1f, 1f, 1f).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY)
                 .uv2(light).normal(nm, (float) n.x, (float) n.y, (float) n.z).endVertex();
     }
 

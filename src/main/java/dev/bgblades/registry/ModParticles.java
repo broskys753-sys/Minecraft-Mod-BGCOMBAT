@@ -23,6 +23,7 @@ public final class ModParticles {
     public static final RegistryObject<SimpleParticleType> POISON_GLINT = REGISTER.register("poison_glint", () -> new SimpleParticleType(true));
     public static final RegistryObject<SimpleParticleType> MK_SMOKE = REGISTER.register("mk_smoke", () -> new SimpleParticleType(true));
     public static final RegistryObject<SimpleParticleType> WING_CLOUD = REGISTER.register("wing_cloud", () -> new SimpleParticleType(true));
+    public static final RegistryObject<SimpleParticleType> CROW_FEATHER = REGISTER.register("crow_feather", () -> new SimpleParticleType(true));
     public static final RegistryObject<SimpleParticleType> VOID_SPARK = REGISTER.register("void_spark", () -> new SimpleParticleType(true));
     public static final RegistryObject<SimpleParticleType> DEMON_AURA = REGISTER.register("demon_aura", () -> new SimpleParticleType(true));
     public static final RegistryObject<SimpleParticleType> SHADOW_TRAIL = REGISTER.register("shadow_trail", () -> new SimpleParticleType(true));

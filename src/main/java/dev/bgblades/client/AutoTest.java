@@ -691,6 +691,16 @@ public final class AutoTest {
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
         });
         at(t + 16, () -> KeyMapping.click(KeybindManager.ABILITY_4.getKey()));
+        // the wings up close while they sprout and he takes the pose (on the ground: a free camera is harmless here)
+        at(t + 16 + 7, () -> camAt(mc, arena.add(2.6, 0.9, -3.4), arena.add(0, 1.7, 0)));
+        for (int k : new int[]{11, 14, 17, 20, 23, 26, 29}) {
+            final int kk = k;
+            at(t + 16 + k, () -> shot(mc, "wings_close_t" + kk));
+        }
+        at(t + 16 + 30, () -> {
+            camReset(mc);
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        });
         // flying: forward for a second, then a moment hovering, looking down at the husks
         at(t + 16 + 40, () -> mc.options.keyUp.setDown(true));
         at(t + 16 + 58, () -> mc.options.keyUp.setDown(false));
