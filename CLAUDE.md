@@ -7,7 +7,7 @@ Dipendenze obbligatorie: Epic Fight, Photon (+ LDLib), GeckoLib (vedi `gradle.pr
 - Rispondi sempre in **italiano**.
 - Mai copiare asset, modelli o animazioni da Epic Fight o da altre mod: tutto deve essere originale. Immagini/video di riferimento sono solo ispirazione (salvo quando l'utente chiede esplicitamente di riprodurre un effetto come nell'immagine).
 - Gli effetti si costruiscono **in codice Java** (Photon `client/fx/PhotonFx.java`, particelle in `client/fx/*`). Per il nero usare additive=false (alpha blending).
-- **A ogni modifica** consegna la mod compilata: `bgblades-mod-X.Y.Z.zip` contenente `bgblades-X.Y.Z.jar` (copia rinominata di `build/libs/bgblades-0.1.0-test.jar`), `README.md` e `preview.png`. Incrementa la versione (ultima consegnata: 0.23.1).
+- **A ogni modifica** consegna la mod compilata: `bgblades-mod-X.Y.Z.zip` contenente `bgblades-X.Y.Z.jar` (copia rinominata di `build/libs/bgblades-0.1.0-test.jar`), `README.md` e `preview.png`. Incrementa la versione (ultima consegnata: 0.24.0).
 - Aggiorna `README.md` quando cambia un'abilità.
 - Se cambi il **default** di un campo già esistente in `config/CombatConfig.java`, alza `CURRENT_VERSION` e aggiungi una migrazione `if (configVersion < N)`. I campi nuovi non ne hanno bisogno.
 
@@ -25,7 +25,7 @@ Dipendenze obbligatorie: Epic Fight, Photon (+ LDLib), GeckoLib (vedi `gradle.pr
 - **M1**: combo con le lame, effetti neri (oscurità), sangue rosso.
 - **X – Vortice nero** (`SpinSystem` / `ClientSpin`): carica 0,2 s (4 tick), poi giro completo; il colpo al tick 5. Effetto (`PhotonFx.voidWhirl`): cerchio oscuro grande (~11 blocchi, anello nero denso al bordo, interno grigio scuro), spirali al centro, pennellate nere solo davanti e di traverso, detriti. Nessun effetto di atterraggio per ogni bersaglio (`quietLanding`).
 - **C – Balzo oscuro** (`LeapSystem` / `ClientLeap`): salto 10 avanti e 10 in alto, schianto con entrambe le spade, terreno rotto, bersagli lanciati in aria.
-- **G – Ali oscure** (`WingsSystem` / `ClientWings` / `WingsRenderer`): ali da corvo nere, sale di 15 blocchi, fuoco nero attaccato alle ali, disegnato da `WingsRenderer.drawFires` (non particelle): fiamme grandi sul bordo superiore, piccole sulle piume; texture `textures/entity/wing_fire.png` da `tools/flamegen.py`, volo libero, secondo G = picchiata con distruzione del terreno.
+- **G – Ali oscure** (`WingsSystem` / `ClientWings` / `WingsRenderer`): ali da corvo nere, sale di 15 blocchi, le piume continuano in fiamme nere (prolungamento delle remiganti, stile concept "Fiamma Nera", animate) disegnate da `WingsRenderer.drawFlames`; texture `textures/entity/wing_flame.png` da `tools/flamegen.py` (`wing_flame_tex`), volo libero, secondo G = picchiata con distruzione del terreno.
 - **Malakor**: personaggio con falci (kama), M1 propri, parata a braccia incrociate, prima mossa (eye-gouge).
 
 ## Note tecniche

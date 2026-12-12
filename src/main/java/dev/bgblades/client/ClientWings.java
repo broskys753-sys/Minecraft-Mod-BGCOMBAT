@@ -400,7 +400,14 @@ public final class ClientWings {
                     if (r.nextInt(3) == 0) BladeFx.add(level, ModParticles.VOID_SPARK.get(), tip, BladeFx.sphere(r, 0.04));
                 }
             }
-            // (the black fire burns on the wings themselves: WingsRenderer draws it, stuck to the feathers)
+            // the black flames are drawn on the feathers (WingsRenderer); black embers drift up off them
+            if (wp != null && wp.scale() > 0.3f) {
+                for (int i = 0; i < 2; i++) {
+                    Vec3 p = WingsRenderer.edge(a, r);
+                    if (p == null) break;
+                    BladeFx.add(level, ModParticles.BLACK_FLAME.get(), p.add(BladeFx.sphere(r, 0.1)), BladeFx.sphere(r, 0.01).add(0, 0.04, 0));
+                }
+            }
             // black streams off the wingtips while he moves, and darkness rising off his shoulders
             if (wp != null && wp.scale() > 0.5f) {
                 if (vel.length() > 0.12 || s.phase == WingsSystem.DIVE) {

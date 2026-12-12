@@ -35,7 +35,7 @@ import java.util.Map;
 public final class WingsRenderer {
     private static final ResourceLocation TEX = new ResourceLocation(BGBlades.MOD_ID, "textures/entity/wings.png");
     private static final ResourceLocation AURA_TEX = new ResourceLocation(BGBlades.MOD_ID, "textures/entity/kama_aura.png");
-    private static final ResourceLocation FIRE_TEX = new ResourceLocation(BGBlades.MOD_ID, "textures/entity/wing_fire.png");
+    private static final ResourceLocation FIRE_TEX = new ResourceLocation(BGBlades.MOD_ID, "textures/entity/wing_flame.png");
     private static final int FULL_BRIGHT = 0xF000F0;
     private static final Vec3 UP0 = new Vec3(0, 1, 0);
     // texture columns
@@ -74,8 +74,9 @@ public final class WingsRenderer {
         return l == null ? List.of() : l;
     }
 
-    /** A flame burning on the wing: rooted at c (on a feather, model space), along the feather toward d for jitter. */
-    private record Fire(Vec3 c, Vec3 d, double size, boolean big, int id) {}
+    /** Where a feather can carry on into a black flame: near its tip (model space), its direction there, the wing's
+     *  normal, the feather's length and width, and an id for its own flicker. */
+    private record Tip(Vec3 base, Vec3 dir, Vec3 n, double len, double w, int id) {}
 
     private record Glow(Vec3 p0, Vec3 p1, Vec3 p2, Vec3 p3, float r, float g, float b, float a, boolean emissive) {}
 
@@ -103,7 +104,7 @@ public final class WingsRenderer {
         List<Vec3> edges = new ArrayList<>();
         List<Vec3> tips = new ArrayList<>();
         List<Vec3> lead = new ArrayList<>(), surf = new ArrayList<>();
-        List<Fire> fires = new ArrayList<>();
+        List<Tip> fires = new ArrayList<>();
         float time = e.tickCount + partial;
         for (int side = 0; side < 2; side++) {
             Vec3 out = R.scale(side == 0 ? 1 : -1);
@@ -123,52 +124,60 @@ public final class WingsRenderer {
             VertexConsumer ge = buffer.getBuffer(RenderType.entityTranslucentEmissive(AURA_TEX));
             for (Glow g : glow) if (g.emissive) glowQuad(ge, ps, g);
         }
-        if (!fires.isEmpty()) drawFires(buffer.getBuffer(RenderType.entityTranslucent(FIRE_TEX)), ps, fires, time, model, base);
+        if (!fires.isEmpty()) drawFlames(buffer.getBuffer(RenderType.entityTranslucent(FIRE_TEX)), ps, fires, time);
     }
 
     /**
-     * The black fire on the wings, stuck to the feathers: each flame stands upright (world up) and turns to face the
-     * camera about the vertical, licks up from its root and dies back, again and again, a little elsewhere each time.
+     * The black flames on the wings: most of the primaries and secondaries carry on past their tips into a tongue of
+     * black fire, the same way the feather points - its prolongation - lying in the wing's plane. Each tongue waves
+     * on its own beat, lengthens and shortens, now and then throws a smaller lick to one side; a violet-black glow
+     * round it and a very dark violet core low down.
      */
-    private static void drawFires(VertexConsumer vc, PoseStack.Pose ps, List<Fire> fires, float time, OpenMatrix4f model, Vec3 base) {
-        // the world's up and the camera's horizontal right, in the wing's (model) space
-        Vec3 o = BladeRenderer.toWorld(model, base, Vec3.ZERO);
-        Vec3 ex = BladeRenderer.toWorld(model, base, new Vec3(1, 0, 0)).subtract(o);
-        Vec3 ey = BladeRenderer.toWorld(model, base, new Vec3(0, 1, 0)).subtract(o);
-        Vec3 ez = BladeRenderer.toWorld(model, base, new Vec3(0, 0, 1)).subtract(o);
-        org.joml.Matrix3d m = new org.joml.Matrix3d(ex.x, ex.y, ex.z, ey.x, ey.y, ey.z, ez.x, ez.y, ez.z);
-        if (Math.abs(m.determinant()) < 1e-9) return;
-        m.invert();
-        org.joml.Vector3f left = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getLeftVector();
-        Vec3 rightW = new Vec3(-left.x(), 0, -left.z());
-        if (rightW.lengthSqr() < 1e-6) rightW = new Vec3(1, 0, 0);
-        rightW = rightW.normalize();
-        org.joml.Vector3d up3 = m.transform(new org.joml.Vector3d(0, 1, 0)), rt3 = m.transform(new org.joml.Vector3d(rightW.x, 0, rightW.z));
-        Vec3 up = new Vec3(up3.x, up3.y, up3.z).normalize(), rt = new Vec3(rt3.x, rt3.y, rt3.z).normalize();
-        Vec3 n = rt.cross(up);
-        for (Fire f : fires) {
-            int frames = f.big ? 6 : 5;
-            double period = f.big ? 11 : 8;
-            double seed = hash(f.id);
-            double tt = time / period + seed;
-            long cycle = (long) Math.floor(tt);
-            double age = tt - cycle;
-            // where it burns this time: a little along the feather
-            double j = (hash(f.id * 31 + (int) cycle) - 0.5) * 2;
-            Vec3 c = f.c.add(f.d.scale(j * f.size * 0.6));
-            double grow = Math.min(1, age / 0.25), fade = age < 0.7 ? 1 : (1 - age) / 0.3;
-            double h = f.size * (0.55 + 0.45 * grow) * (0.85 + 0.3 * hash(f.id * 7 + (int) cycle));
-            double w = h * (f.big ? 0.85 : 0.55);
-            Vec3 b = c.subtract(up.scale(h * 0.12)).add(up.scale(h * 0.25 * age));
-            int fr = Math.min(frames - 1, (int) (age * frames + (cycle % 2) * 2) % frames);
-            float u0 = fr / 6f, u1 = (fr + 1) / 6f, v0 = f.big ? 0f : 0.5f, v1 = f.big ? 0.5f : 1f;
-            float a = (float) Mth.clamp(fade, 0, 1) * (f.big ? 0.95f : 0.9f);
-            Vec3 r = rt.scale(w / 2), u = up.scale(h);
-            Vec3 p0 = b.subtract(r), p1 = b.add(r), p2 = b.add(r).add(u), p3 = b.subtract(r).add(u);
-            fireVert(vc, ps, p0, u0, v1, a, n);
-            fireVert(vc, ps, p1, u1, v1, a, n);
-            fireVert(vc, ps, p2, u1, v0, a, n);
-            fireVert(vc, ps, p3, u0, v0, a, n);
+    private static void drawFlames(VertexConsumer vc, PoseStack.Pose ps, List<Tip> tips, float time) {
+        for (Tip t : tips) {
+            double h0 = hash(t.id);
+            if (h0 < 0.15) continue;                                   // not every feather burns
+            double L = t.len * (0.38 + 0.24 * hash(t.id * 3 + 1)) * (0.88 + 0.12 * Math.sin(time * 0.5 + t.id));
+            double W = t.w * 0.5 * (0.55 + 0.25 * hash(t.id * 5 + 2));
+            double ph = time * 0.35 + h0 * Math.PI * 2;
+            double curl = (hash(t.id * 7 + 3) < 0.5 ? -1 : 1) * (0.3 + 0.7 * hash(t.id * 11 + 4));
+            Vec3 side = t.n.cross(t.dir);
+            if (side.lengthSqr() < 1e-8) continue;
+            side = side.normalize();
+            tongue(vc, ps, t.base, t.dir, side, t.n, L * 1.12, W * 1.5, ph, curl, 1, 1f);   // glow
+            tongue(vc, ps, t.base, t.dir, side, t.n, L, W, ph, curl, 0, 1f);                // body
+            if (hash(t.id * 13 + 5) < 0.45) {                                                  // a side lick
+                double ang = (hash(t.id * 17 + 6) < 0.5 ? -1 : 1) * Math.toRadians(12 + 13 * hash(t.id * 19 + 7));
+                Vec3 d2 = t.dir.scale(Math.cos(ang)).add(side.scale(Math.sin(ang))).normalize();
+                Vec3 s2 = t.n.cross(d2).normalize();
+                tongue(vc, ps, t.base, d2, s2, t.n, L * 0.55, W * 0.6, ph + 1.3, -curl, 0, 0.95f);
+            }
+            tongue(vc, ps, t.base, t.dir, side, t.n, L * 0.55, W * 0.45, ph, curl * 0.6, 2, 1f);  // core
+        }
+    }
+
+    /** One wavy tongue as a strip: from base along d, swaying across (side) in the wing's plane; row 0 body, 1 glow, 2 core. */
+    private static void tongue(VertexConsumer vc, PoseStack.Pose ps, Vec3 base, Vec3 d, Vec3 side, Vec3 n, double L, double W,
+                               double ph, double curl, int row, float alpha) {
+        int segs = 8;
+        float v0 = row / 3f + 0.004f, v1 = (row + 1) / 3f - 0.004f;
+        Vec3 pl = null, pr = null;
+        float pu = 0;
+        Vec3 lift = n.scale(0.004 * (row == 1 ? -1 : row == 2 ? 2 : 1));   // glow just under, core just over the body
+        for (int i = 0; i <= segs; i++) {
+            double s = i / (double) segs;
+            double off = W * 0.9 * Math.sin(2.04 * s + ph) * s + curl * L * 0.22 * Math.pow(s, 2.2);
+            Vec3 c = base.add(d.scale(L * s)).add(side.scale(off)).add(lift);
+            double hw = W * Math.pow(1 - s, 0.85) * Math.min(1, 0.55 + s * 2.5) + 1e-4;
+            Vec3 l = c.subtract(side.scale(hw)), r = c.add(side.scale(hw));
+            float u = (float) s;
+            if (pl != null) {
+                flameVert(vc, ps, pl, pu, v0, alpha, n);
+                flameVert(vc, ps, pr, pu, v1, alpha, n);
+                flameVert(vc, ps, r, u, v1, alpha, n);
+                flameVert(vc, ps, l, u, v0, alpha, n);
+            }
+            pl = l; pr = r; pu = u;
         }
     }
 
@@ -178,7 +187,7 @@ public final class WingsRenderer {
         return (x >>> 11) * 0x1.0p-53;
     }
 
-    private static void fireVert(VertexConsumer vc, PoseStack.Pose ps, Vec3 p, float u, float v, float a, Vec3 n) {
+    private static void flameVert(VertexConsumer vc, PoseStack.Pose ps, Vec3 p, float u, float v, float a, Vec3 n) {
         vc.vertex(ps.pose(), (float) p.x, (float) p.y, (float) p.z).color(1f, 1f, 1f, a).uv(u, v)
                 .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(FULL_BRIGHT).normal(ps.normal(), (float) n.x, (float) n.y, (float) n.z).endVertex();
     }
@@ -189,7 +198,7 @@ public final class WingsRenderer {
         return v.scale(c).add(a.cross(v).scale(s)).add(a.scale(a.dot(v) * (1 - c)));
     }
 
-    private static Vec3 wing(VertexConsumer vc, PoseStack.Pose ps, List<Glow> glow, List<Vec3> edges, List<Vec3> leadPts, List<Vec3> surf, List<Fire> fires, Vec3 root, Vec3 out, Vec3 axis,
+    private static Vec3 wing(VertexConsumer vc, PoseStack.Pose ps, List<Glow> glow, List<Vec3> edges, List<Vec3> leadPts, List<Vec3> surf, List<Tip> fires, Vec3 root, Vec3 out, Vec3 axis,
                              Vec3 U, Vec3 F, ClientWings.WingPose wp, float time, int side, int light, OpenMatrix4f model, Vec3 base) {
         double k = wp.scale();
         double phi = wp.phi(), amp = wp.amp();
@@ -221,7 +230,6 @@ public final class WingsRenderer {
             {
                 Vec3 lp = arm[i].lerp(arm[i + 1], (j + 0.5) / 5).add(nrm[i].scale(0.06 * k));
                 leadPts.add(BladeRenderer.toWorld(model, base, lp));
-                fires.add(new Fire(lp, dir[i], 0.5 * k * (1 - 0.25 * i / 2.0), true, side * 1000 + i * 10 + j));
             }
         // the arm under the feathers
         bone(vc, ps, S, E, 0.075 * k, 0.06 * k, nrm[0], light);
@@ -248,11 +256,11 @@ public final class WingsRenderer {
             Vec3 dd = trail[1].add(dir[1].scale(0.08 + 0.2 * f)).normalize();
             double len = (0.9 + 0.1 * Math.sin(f * Math.PI)) * k;
             feather(vc, ps, p.add(nrm[1].scale(0.003 * j * k)), dd, nrm[1], len, 0.28 * k, SEC0, SEC1, bend, flut(time, 20 + j, side), light);
+            fires.add(tip(p.add(nrm[1].scale(0.003 * j * k)), dd, nrm[1], len, 0.28 * k, bend, flut(time, 20 + j, side), side * 1000 + 100 + j));
             trailEdge.add(p.add(dd.scale(len)));
             for (double uu : new double[]{0.3, 0.55, 0.8}) {
                 Vec3 sp = p.add(dd.scale(len * uu)).add(nrm[1].scale(0.04 * k));
                 surf.add(BladeRenderer.toWorld(model, base, sp));
-                fires.add(new Fire(sp, dd, 0.24 * k, false, side * 1000 + 100 + j * 4 + (int) (uu * 10)));
             }
         }
         // primaries fanned from the hand: the inner ones trailing, the outer ones along the hand; parted a little on the
@@ -265,12 +273,12 @@ public final class WingsRenderer {
             Vec3 dd = trail[2].scale(Math.cos(ang)).add(dir[2].scale(Math.sin(ang))).normalize();
             double len = (1.05 + 0.66 * f - (j == np - 1 ? 0.2 : 0)) * k;
             feather(vc, ps, p.add(nrm[2].scale(0.003 * (np - j) * k)), dd, nrm[2], len, 0.24 * k, PRI0, PRI1, bend * 1.4, flut(time, 40 + j, side) * (1 + up), light);
+            fires.add(tip(p.add(nrm[2].scale(0.003 * (np - j) * k)), dd, nrm[2], len, 0.24 * k, bend * 1.4, flut(time, 40 + j, side) * (1 + up), side * 1000 + 300 + j));
             trailEdge.add(p.add(dd.scale(len)));
             if (j % 2 == 0)
                 for (double uu : new double[]{0.3, 0.6}) {
                     Vec3 sp = p.add(dd.scale(len * uu)).add(nrm[2].scale(0.04 * k));
                     surf.add(BladeRenderer.toWorld(model, base, sp));
-                    fires.add(new Fire(sp, dd, 0.22 * k, false, side * 1000 + 300 + j * 4 + (int) (uu * 10)));
                 }
             if (j < np - 1) {
                 double f2 = (j + 0.5) / (np - 1);
@@ -315,6 +323,15 @@ public final class WingsRenderer {
 
     private static double flick(float time, int i) {
         return 1 + 0.2 * Math.sin(time * 0.8 + i * 1.9) + 0.1 * Math.sin(time * 2.1 + i);
+    }
+
+    /** Where feather (p, d, n, len, bend, flutter - as feather() draws it) carries on into a flame: 74% along it. */
+    private static Tip tip(Vec3 p, Vec3 d, Vec3 n, double len, double w, double bend, double flutter, int id) {
+        Vec3 dd = d.add(n.scale(flutter)).normalize();
+        double t = 0.74;
+        Vec3 c = p.add(dd.scale(len * t)).add(n.scale(bend * len * t * t));
+        Vec3 dir = dd.scale(len).add(n.scale(2 * bend * len * t)).normalize();
+        return new Tip(c, dir, n, len, w, id);
     }
 
     /** One feather: from its base p along d (length len, width w) in the wing's plane (normal n), bending toward n. */

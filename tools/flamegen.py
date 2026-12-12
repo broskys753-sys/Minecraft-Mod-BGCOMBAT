@@ -95,11 +95,6 @@ def fire(k, frames=6):
     Image.fromarray(img, "RGBA").save(os.path.join(OUT, f"black_fire_{k}.png"))
 
 
-if __name__ == "__main__":
-    for k in range(6):
-        fire(k)
-    print("fire ok")
-
 
 # ---------------------------------------------------------------------------------------------------------------------
 # textures/entity/wing_fire.png: the flames burning on the wings themselves (drawn by WingsRenderer, stuck to the
@@ -120,6 +115,164 @@ def wing_strip():
     strip.save(ent)
 
 
+
+# ---------------------------------------------------------------------------------------------------------------------
+# A cluster of black fire (128x128), the kind that burns over several feather tips at once: a dense black base of many
+# thin curling tongues with grey edges, turning into translucent grey smoky wisps above, a few black specks.
+
+def cluster(k, size=128, seed=0):
+    S = size * 2
+    rng = np.random.default_rng(1000 + seed * 17 + k)
+    ys, xs = np.mgrid[0:S, 0:S].astype(float)
+    v = 1 - (ys + 0.5) / S
+    ph = k / 6 * math.tau
+    # turbulence bends everything: the flames lick and wave
+    t1 = _noise(S, S, 4, 70 + seed, oy=-ph * 1.5); t2 = _noise(S, S, 9, 71 + seed, oy=-ph * 3)
+    u = (xs + 0.5) / S + (t1 - 0.5) * 0.14 * v + (t2 - 0.5) * 0.05 * v
+    a = np.zeros((S, S)); rim = np.zeros((S, S))
+    for i in range(30):
+        x0 = min(0.8, max(0.2, 0.5 + rng.normal(0, 0.14))) if i >= 3 else 0.5 + rng.uniform(-0.06, 0.06)
+        top = (0.86 - 1.5 * abs(x0 - 0.5)) * (rng.uniform(0.85, 1.0) if i < 3 else rng.uniform(0.4, 0.9)) + 0.1
+        wid = rng.uniform(0.06, 0.11) * (1.25 - abs(x0 - 0.5))
+        amp = rng.uniform(0.04, 0.08); p0 = rng.uniform(0, math.tau)
+        curl = rng.choice([-1, 1]) * rng.uniform(0.04, 0.11)
+        vv = v / top
+        cx = x0 + amp * np.sin(vv * 3.6 + p0 + ph) * vv + curl * vv ** 2.5
+        half = wid * np.clip(1 - vv, 0, 1) ** 0.5 * np.clip(vv * 2.5 + 0.6, 0, 1)
+        d = np.abs(u - cx) / np.maximum(half, 1e-4)
+        ins = np.clip((1 - d) / 0.45, 0, 1) * (vv < 1)
+        rim = np.maximum(rim * (1 - ins * 0.7), np.clip(1 - np.abs(d - 0.85) / 0.2, 0, 1) * (vv < 1) * np.clip(vv * 3 - 0.3, 0, 1))
+        a = np.maximum(a, ins)
+    bed = np.clip((0.1 + 0.1 * np.clip(1 - np.abs(u - 0.5) / 0.42, 0, 1) - v) / 0.08, 0, 1) * np.clip(1 - np.abs(u - 0.5) / 0.44, 0, 1)
+    a = np.maximum(a, bed)
+    # smoke: wisps rising in a cone above the flames
+    n1 = _noise(S, S, 5, 50 + seed, oy=-ph * 2) * 0.55 + _noise(S, S, 12, 51 + seed, oy=-ph * 4) * 0.45
+    ridge = (1 - np.abs(2 * n1 - 1)) ** 2.5
+    cone = np.clip(1 - np.abs(u - 0.5) / (0.48 - 0.24 * v), 0, 1) * np.clip((v - 0.15) / 0.25, 0, 1) * np.clip((1.0 - v) / 0.25, 0, 1)
+    smoke = np.clip(ridge * cone, 0, 1) * 0.65
+    solid = np.clip(1.25 - v * 0.8, 0.5, 1)
+    base = 0.03 + 0.3 * (2 * np.abs(u - 0.5)) ** 2             # a rounded root, lower in the middle
+    fa = a * solid * np.clip((v - base) / 0.16, 0, 1) ** 1.3   # the root fades into the feathers
+    alpha = np.maximum(fa, smoke)
+    # inside the black: faint grey folds from the turbulence, more toward the top
+    fold = (1 - np.abs(2 * t2 - 1)) ** 16 * 0.08 * np.clip(v * 2 - 0.6, 0, 1)
+    # grey toward the tips and along the edges of the tongues, so the black fire reads even over black feathers
+    fl = 0.03 + 0.26 * np.clip(v * 1.5 - 0.25, 0, 1) + rim * 0.3 + fold
+    gray = np.where(fa >= smoke, fl, 0.5)
+    rgb = np.dstack([gray * 255] * 3)
+    img = Image.fromarray(np.dstack([rgb, alpha * 255]).clip(0, 255).astype(np.uint8), "RGBA")
+    img = img.resize((size, size), Image.LANCZOS)
+    from PIL import ImageDraw
+    dr = ImageDraw.Draw(img)
+    for _ in range(10):
+        x = rng.uniform(0.2, 0.8) * size; y = rng.uniform(0.15, 0.55) * size; r = rng.uniform(0.4, 1.0) * size / 128
+        dr.ellipse([x - r, y - r, x + r, y + r], fill=(8, 8, 8, 230))
+    return img
+
+
+def cluster_paint(k, size=256, seed=0):
+    """Painted version of cluster(): soft curling black tongues (the tallest in the middle), a faint grey halo round
+    them so they read over black feathers, darker-grey streaks inside, grey smoke wisps curling up, a few specks."""
+    from PIL import ImageDraw, ImageFilter
+    S = 512
+    rng = np.random.default_rng(3000 + seed * 31 + k)
+    ph = k / 6 * math.tau
+
+    def tongue(bx, by, H, W, p0, curl):
+        L, R, C = [], [], []
+        n = 28
+        for i in range(n + 1):
+            s = i / n
+            x = bx + W * 1.0 * math.sin(3.2 * s + p0 + ph * 0.6) * s ** 1.2 + curl * W * 2.6 * s ** 2.4
+            y = by - H * s
+            hw = W / 2 * (1 - s) ** 0.6 * min(1, s * 3 + 0.45)
+            L.append((x - hw, y)); R.append((x + hw, y)); C.append((x, y))
+        return L + R[::-1], C
+
+    tongues = []
+    for i in range(30):
+        if i < 3:
+            bx = S / 2 + rng.uniform(-25, 25); H = S * rng.uniform(0.62, 0.78)
+        else:
+            bx = S / 2 + rng.normal(0, S * 0.15)
+            H = S * (0.62 - 1.4 * abs(bx - S / 2) / S) * rng.uniform(0.45, 0.95)
+        H = max(H, S * 0.12)
+        W = rng.uniform(0.06, 0.11) * S * (1.1 - abs(bx - S / 2) / S)
+        by = S * 0.97 - rng.uniform(0, 0.05) * S - (abs(bx - S / 2) / S) ** 2 * S * 0.5
+        tongues.append(tongue(bx, by, H, W, rng.uniform(0, math.tau), rng.choice([-1, 1]) * rng.uniform(0.2, 0.7)))
+
+    smoke = Image.new("RGBA", (S, S)); ds = ImageDraw.Draw(smoke)
+    for j in range(22):
+        poly, c = tongues[rng.integers(0, 12)]
+        x, y = c[-1]
+        pts = []
+        amp = rng.uniform(8, 22); p0 = rng.uniform(0, math.tau); drift = rng.uniform(-1.6, 1.6); step = rng.uniform(6, 8)
+        for t in range(30):
+            yy = y - t * step
+            pts.append((x + amp * math.sin(t * 0.28 + p0 + ph) * (t / 30) + drift * t, yy))
+            if yy < S * 0.04: break
+        if len(pts) > 2:
+            ds.line(pts, fill=(150, 150, 158, 75), width=int(rng.uniform(12, 24)))
+            ds.line(pts, fill=(130, 130, 136, 150), width=3)
+    smoke = smoke.filter(ImageFilter.GaussianBlur(5))
+    sa = np.asarray(smoke).astype(float)
+    sa[..., 3] *= np.clip((np.arange(S)[:, None] / S - 0.02) / 0.55, 0, 1)   # the smoke thins out as it rises
+    smoke = Image.fromarray(sa.clip(0, 255).astype(np.uint8), "RGBA")
+
+    halo = Image.new("RGBA", (S, S)); dh = ImageDraw.Draw(halo)
+    body = Image.new("RGBA", (S, S)); db = ImageDraw.Draw(body)
+    streak = Image.new("RGBA", (S, S)); dk = ImageDraw.Draw(streak)
+    for poly, c in tongues:
+        cx = sum(p[0] for p in poly) / len(poly)
+        dh.polygon([(cx + (x - cx) * 1.25, y - 10) for x, y in poly], fill=(120, 120, 128, 200))
+        db.polygon(poly, fill=(8, 8, 10, 235))
+        off = rng.uniform(-6, 6)
+        dk.line([(x + off, y) for x, y in c[3:-4]], fill=(60, 60, 66, 150), width=2)
+    halo = halo.filter(ImageFilter.GaussianBlur(7))
+    body = body.filter(ImageFilter.GaussianBlur(1.6))
+    streak = streak.filter(ImageFilter.GaussianBlur(1.2))
+    img = Image.new("RGBA", (S, S))
+    for lay in (smoke, halo, body, streak):
+        img.alpha_composite(lay)
+    # the root fades into the feathers, rounded (lower in the middle)
+    ys, xs = np.mgrid[0:S, 0:S].astype(float)
+    v = 1 - ys / S; u = xs / S
+    base = 0.05 + 0.3 * (2 * np.abs(u - 0.5)) ** 2
+    m = np.clip((v - base) / 0.12, 0, 1) ** 1.2
+    arr = np.asarray(img).astype(float); arr[..., 3] *= m
+    img = Image.fromarray(arr.clip(0, 255).astype(np.uint8), "RGBA")
+    d = ImageDraw.Draw(img)
+    for _ in range(14):
+        x = rng.uniform(0.2, 0.8) * S; y = rng.uniform(0.1, 0.55) * S; r = rng.uniform(1, 2.5)
+        d.ellipse([x - r, y - r, x + r, y + r], fill=(10, 10, 10, 230))
+    return img.resize((size, size), Image.LANCZOS)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# textures/entity/wing_flame.png (64x48): the flames that carry on the wing feathers (WingsRenderer.drawFlames).
+# u runs along the flame (0 = where it leaves the feather, 1 = its point), v across it. Three rows of 16 px:
+# the black body, the violet-black glow round it, the very dark violet core.
+
+def wing_flame_tex():
+    W, H = 64, 16
+    u = (np.arange(W) + 0.5) / W
+    v = (np.arange(H) + 0.5) / H
+    across = 1 - np.abs(2 * v - 1)                       # 0 at the edges, 1 in the middle
+    rows = []
+    # body: solid black, soft edges, fading in where it leaves the feather
+    a = np.clip(across[:, None] / 0.35, 0, 1) * np.clip(u[None, :] / 0.15, 0, 1)
+    rows.append(np.dstack([np.full((H, W), 8), np.full((H, W), 6), np.full((H, W), 10), a * 240]))
+    # glow: violet-black haze
+    a = np.exp(-((2 * v - 1) / 0.55) ** 2)[:, None] * np.clip(u[None, :] / 0.1, 0, 1) * (1 - u[None, :] * 0.5)
+    rows.append(np.dstack([np.full((H, W), 26), np.full((H, W), 8), np.full((H, W), 40), a * 150]))
+    # core: very dark violet, strongest low down
+    a = np.exp(-((2 * v - 1) / 0.45) ** 2)[:, None] * np.clip(u[None, :] / 0.12, 0, 1) * np.clip((1 - u[None, :]) / 0.6, 0, 1)
+    rows.append(np.dstack([np.full((H, W), 44), np.full((H, W), 26), np.full((H, W), 70), a * 210]))
+    img = np.vstack(rows).clip(0, 255).astype(np.uint8)
+    ent = os.path.join(os.path.dirname(__file__), "..", "src/main/resources/assets/bgblades/textures/entity/wing_flame.png")
+    Image.fromarray(img, "RGBA").save(ent)
+
+
 if __name__ == "__main__":
-    wing_strip()
-    print("strip ok")
+    wing_flame_tex()
+    print("wing flame ok")

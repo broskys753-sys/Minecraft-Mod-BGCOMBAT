@@ -105,9 +105,9 @@ Dalla schiena spuntano **due enormi ali da corvo** (circa 3,5 blocchi ciascuna),
 blu-viola come le piume di un corvo: sedici remiganti primarie più uno strato fitto sotto, remiganti secondarie,
 terziarie e due file di copritrici. Sbattono come quelle di un uccello: distese nel colpo verso il basso, mezze
 chiuse in risalita con le punte che si aprono come dita, l'onda del battito che corre lungo l'ala, piume che si
-piegano e vibrano. Le ali **bruciano di fuoco nero**: le fiamme escono dalle piume e restano attaccate alle ali mentre battono e
-volano. Grandi fiamme nere fumose, con lampi di calore chiari, lungo il bordo superiore; fiamme più piccole su tutte
-le piume, anche al centro delle ali. Effetti: piume nere che cadono, un soffio d'aria e piume a ogni battito, nebbia nera, scintille blu
+piegano e vibrano. Le piume **continuano in fiamme nere**: quasi ogni remigante, verso la punta, si prolunga in una lingua di fuoco
+nero nella sua stessa direzione, con un cuore viola scurissimo e un alone viola-nero. Le fiamme ondeggiano, ognuna
+con il suo ritmo, si allungano e si accorciano, ogni tanto con una seconda lingua di lato; braci nere volano via. Effetti: piume nere che cadono, un soffio d'aria e piume a ogni battito, nebbia nera, scintille blu
 notte, un bordo di fumo nero. Il personaggio piega le ginocchia e allarga un po' le braccia, poi con **un colpo d'ali**
 sale di **15 blocchi**. In aria **vola liberamente** (WASD, spazio per salire, shift per scendere) con animazioni
 apposite: sospeso, in avanti, all'indietro, virata a sinistra e a destra. Dietro di sé lascia una **scia nera di nubi**.
