@@ -124,9 +124,8 @@ Config: `wingsRise`, `wingsFlySpeed`, `wingsMaxFlyTicks`, `wingsDiveSpeed`, `win
 `wingsCooldownTicks`. (La Raffica di lame resta nel codice ma nessun tasto la avvia più.)
 
 ## Malakor (falci)
-- **Presa corta**: nella 3ª e 4ª M1, nella cavata d'occhi e nella final Malakor impugna le falci nella parte alta del
-  manico, vicino alla lama. La 3ª M1 è un taglio obliquo verso l'alto (da in basso a destra a in alto a sinistra)
-  con la punta rivolta in su lungo il taglio; la 4ª è il taglio orizzontale con la falce tenuta corta.
+- **3ª M1**: taglio obliquo verso l'alto (da in basso a destra a in alto a sinistra) con la punta rivolta in su lungo
+  il taglio.
 - **Cavata d'occhi**: durante la rotazione sulle spalle, Malakor e l'avversario ruotano perfettamente insieme.
 - **Aura delle falci**: meno marcata di prima (più trasparente, più stretta, meno scie che salgono).
 - **Effetti rossi**: tutti gli effetti di Malakor (M1, mosse e dash: scie, tagli nell'aria, gocce, nebbia,

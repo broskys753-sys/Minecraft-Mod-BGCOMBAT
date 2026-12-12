@@ -4,8 +4,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.bgblades.BGBlades;
 import dev.bgblades.client.fx.MalakorFx;
-import dev.bgblades.client.animation.AnimationSystem;
-import dev.bgblades.combat.CombatAction;
 import dev.bgblades.client.fx.SlashFx;
 import dev.bgblades.combat.LimbSystem;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -91,33 +89,6 @@ public final class KamaRenderer {
 
     private record Frame(Vec3 g, Vec3 h, Vec3 b, Vec3 n) {}
 
-    /** Held short: how far the kama slides through the fist toward its blade (the hand up by the blade). */
-    private static final double GRIP_SHORT = 0.38;
-
-    /**
-     * How short the kama are held now (0 = by the end of the handle, 1 = up by the blade): short in the 3rd and 4th
-     * M1, in the gouge (until he rolls off it) and in the final; it slides into the short grip over the first 2 ticks
-     * and back over the last 4.
-     */
-    private static double shortGrip(LivingEntity e, float partial) {
-        CombatAction a = AnimationSystem.current(e);
-        if (a == null) return 0;
-        float age = AnimationSystem.age(e) + partial;
-        return switch (a) {
-            case MK_M1_3 -> window(age, 12);
-            case MK_M1_4 -> window(age, 19);
-            case MK_S1_FINAL -> window(age, 18);
-            case MK_S1_MOUNT -> Mth.clamp(age / 2f, 0f, 1f);
-            case MK_S1_FALL -> Mth.clamp((15f - age) / 3f, 0f, 1f);
-            default -> 0;
-        };
-    }
-
-    private static double window(float age, float len) {
-        double k = Math.min(Mth.clamp(age / 2f, 0f, 1f), Mth.clamp((len - age) / 4f, 0f, 1f));
-        return k * k * (3 - 2 * k);
-    }
-
     /** One aura quad: p0,p1 at v0 (alpha a0), p2,p3 at v1 (alpha a1). */
     private record Glow(Vec3 p0, Vec3 p1, Vec3 p2, Vec3 p3, float u0, float u1, float v0, float v1,
                         float r, float g, float b, float a0, float a1) {}
@@ -161,8 +132,6 @@ public final class KamaRenderer {
             }
             Frame f = inHands ? handFrame(armature, poses, right, fwd0) : backFrame(armature, poses, right, right0, fwd0);
             if (f == null) continue;
-            double shortK = inHands ? shortGrip(e, partial) : 0;
-            if (shortK > 0) f = new Frame(f.g().subtract(f.h().scale(GRIP_SHORT * shortK)), f.h(), f.b(), f.n());
             // the same turn in both (mirrored) hands: the two spin mirror-wise, the right clockwise and the left
             // anticlockwise seen from behind, at the same speed
             if (spin != 0f) f = spun(f, spin);
