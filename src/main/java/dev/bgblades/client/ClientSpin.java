@@ -147,14 +147,14 @@ public final class ClientSpin {
             long t = ticks - en.getValue();
             if (a == mc.player) a.setDeltaMovement(0, Math.min(0, a.getDeltaMovement().y), 0);
             // darkness dragged round him while he winds up and turns
-            if (t <= cfg.spinHitTick + 2) {
+            if (t < cfg.spinHitTick) {
                 Vec3 c = a.position().add(0, 1.0, 0);
                 double spin = t * 1.3;
                 for (int i = 0; i < 6; i++) {
                     double ang = spin + i * Math.PI / 3, d = 1.2 + r.nextDouble() * 0.6;
                     Vec3 p = c.add(Math.cos(ang) * d, (r.nextDouble() - 0.5) * 0.8, Math.sin(ang) * d);
                     Vec3 v = new Vec3(-Math.sin(ang), 0, Math.cos(ang)).scale(0.25);
-                    BladeFx.add(level, ModParticles.SHADOW_TRAIL.get(), p, v);
+                    BladeFx.add(level, ModParticles.DARK_SHARD.get(), p, v);
                 }
             }
         }
