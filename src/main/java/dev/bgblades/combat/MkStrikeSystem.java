@@ -282,8 +282,8 @@ public final class MkStrikeSystem {
     }
 
     /**
-     * The final: black smoke once more, and he is right behind it again, facing it, arms already crossed out to his
-     * left (the clip mk_s1_final holds that 0.3 s, then the two flat cuts).
+     * The final: the smoke once more, and he is right behind it again, facing it, arms already crossed out in front
+     * of him (the clip mk_s1_final holds that 0.3 s, then the scissor cut through the neck).
      */
     private static void finalBehind(Strike c, CombatConfig cfg) {
         LivingEntity a = c.owner, t = c.target;
@@ -300,16 +300,12 @@ public final class MkStrikeSystem {
     }
 
     /**
-     * The two flat cuts of the final: the right kama through the neck, the left through the pelvis. The head flies
-     * off (the clients make it fly), the legs are cut off at the hips (bodies with limbs), and it dies.
+     * The scissor cut of the final: both kama through the neck at once. The head flies off and the body falls
+     * slowly forward (the clients show both), and it dies.
      */
     private static void finalCut(Strike c) {
         LivingEntity a = c.owner, t = c.target;
         send(c, F_CUT, null, null);
-        if (LimbSystem.hasLimbs(t)) {
-            LimbSystem.forceCut(t, LimbSystem.LEG_R, LimbSystem.GONE);
-            LimbSystem.forceCut(t, LimbSystem.LEG_L, LimbSystem.GONE);
-        }
         HELD.remove(t);
         t.setNoGravity(false);
         t.invulnerableTime = 0;

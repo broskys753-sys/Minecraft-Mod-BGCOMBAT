@@ -63,6 +63,11 @@ public final class TornHalves {
         boolean landed;
         /** Height of the piece's centre above its origin (the tear, at the waist), px: to rest on the ground. */
         final float restLift;
+        /** Toppling over forward on its feet (the headless body of Malakor's final): ticks it takes (0 = no), ticks
+         *  so far, its feet, the way it falls, its turn. */
+        int topple, toppleAge;
+        Vec3 feet, fwd;
+        float yawRad;
 
         Half(Vec3 pos, Vec3 vel, Vector3f spin, ResourceLocation skin, boolean top, boolean player, int armW, byte[] cut) {
             this(pos, vel, spin, skin, top, player, armW, cut, 0);
@@ -154,6 +159,60 @@ public final class TornHalves {
     }
 
     /**
+     * The body of e without its head (the head is flying already): it stays on its feet a moment, then topples slowly
+     * forward over them, faster as it goes, until it lies on its front; then the neck pours a fan of blood out
+     * ahead of it. 'ticks' = how long the fall takes.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void spawnHeadlessFall(ClientLevel level, LivingEntity e, int ticks) {
+        ResourceLocation skin;
+        try {
+            EntityRenderer r = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(e);
+            skin = r.getTextureLocation(e);
+        } catch (Throwable t) {
+            return;
+        }
+        boolean player = e instanceof Player;
+        int armW = e instanceof AbstractClientPlayer acp && "slim".equals(acp.getModelName()) ? 3 : 4;
+        byte[] cut = new byte[4];
+        ClientLimbs.View v = ClientLimbs.view(e);
+        if (v != null) System.arraycopy(v.cut, 0, cut, 0, 4);
+        float yaw = e.yBodyRot * Mth.DEG_TO_RAD;
+        Half body = new Half(e.position().add(0, 0.75, 0), Vec3.ZERO, new Vector3f(), skin, true, player, armW, cut, HEADLESS);
+        body.yawRad = -yaw + Mth.PI;
+        body.rot.rotateY(body.yawRad);
+        body.prevRot.set(body.rot);
+        body.feet = e.position();
+        body.fwd = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
+        body.topple = Math.max(4, ticks);
+        HALVES.add(body);
+        while (HALVES.size() > 20) HALVES.remove(0);
+    }
+
+    /** One tick of a body toppling forward: true while it is still falling. */
+    private static boolean toppleTick(ClientLevel level, Half h) {
+        h.toppleAge++;
+        float k = Mth.clamp(h.toppleAge / (float) h.topple, 0f, 1f);
+        double th = Math.toRadians(90.0 * k * k);
+        Vec3 up = new Vec3(0, Math.cos(th), 0).add(h.fwd.scale(Math.sin(th)));
+        // the waist swings round the feet; lying, it rests on its front (half the body's depth above the ground)
+        h.pos = h.feet.add(up.scale(0.75)).add(0, 0.13 * Math.sin(th), 0);
+        h.rot.identity().rotateY(h.yawRad).rotateX((float) -th);
+        Vec3 neck = h.feet.add(up.scale(1.5)).add(0, 0.13 * Math.sin(th), 0);
+        if (h.toppleAge % 2 == 0) BladeFx.bleed(level, neck, 2);
+        if (k < 1f) return true;
+        // down: the thud, and the blood fans out of the neck ahead of it
+        level.playLocalSound(h.pos.x, h.pos.y, h.pos.z, SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.NEUTRAL, 0.9f, 0.6f, false);
+        level.playLocalSound(h.pos.x, h.pos.y, h.pos.z, SoundEvents.SLIME_SQUISH, SoundSource.NEUTRAL, 1.0f, 0.5f, false);
+        BloodStains.fan(level, h.feet.add(h.fwd.scale(1.45)), h.fwd, 2.4);
+        BladeFx.spray(level, neck, h.fwd.add(0, 0.2, 0).normalize(), 14, 0.25);
+        h.landed = true;
+        h.restTicks = 1;
+        h.topple = 0;
+        return false;
+    }
+
+    /**
      * The body of e cut in two from the crotch to the top of the head: its right half (right arm and leg) flies along
      * 'rightDir', its left half along 'leftDir', each toppling away from the cut.
      */
@@ -214,6 +273,10 @@ public final class TornHalves {
             }
             if (h.age > LIFE - SINK) {
                 h.pos = h.pos.add(0, -0.008, 0);
+                continue;
+            }
+            if (h.topple > 0) {
+                toppleTick(level, h);
                 continue;
             }
             Vec3 tear = h.pos; // the torn end keeps pouring

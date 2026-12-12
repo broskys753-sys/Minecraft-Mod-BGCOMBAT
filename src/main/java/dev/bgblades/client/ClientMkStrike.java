@@ -209,36 +209,28 @@ public final class ClientMkStrike {
     }
 
     /**
-     * The two flat cuts of the final land: a red cut across the neck and one across the pelvis, blood; the head flies
-     * up off the neck turning slowly all the way (bodies with a head on a neck: humanoids), the neck spurts.
+     * The scissor cut of the final lands: two red cuts across the neck, blood; the head flies up off the neck turning
+     * slowly all the way, and the body without it falls slowly forward to the ground, where the neck pours a fan of
+     * blood ahead of it (bodies with a head on a neck: humanoids).
      */
     private static void finalCut(ClientLevel level, LivingEntity a, LivingEntity t, Minecraft mc) {
         Vec3 neck = ClientFxJoints.joint(t, "Head");
         if (neck == null) neck = t.position().add(0, t.getBbHeight() * 0.82, 0);
-        Vec3 pelvis = t.position().add(0, t.getBbHeight() * 0.42, 0);
         Vec3 fwd = facing(a);
         Vec3 right = new Vec3(-fwd.z, 0, fwd.x);
         MalakorFx.landed(level, a, t, neck, CombatAction.MK_S1_FINAL);
-        MalakorFx.landed(level, a, t, pelvis, CombatAction.MK_S1_FINAL);
-        SlashFx.mark(a, neck, 0, 2.6, 0.14, true);
-        SlashFx.mark(a, pelvis, 0, 2.8, 0.15, true);
+        SlashFx.mark(a, neck, 6, 2.8, 0.14, true);
+        SlashFx.mark(a, neck, -6, 2.8, 0.14, true);
         PhotonFx.blood(neck, right, 12, 0.24);
-        PhotonFx.blood(pelvis, right, 12, 0.24);
-        BladeFx.spray(level, pelvis, right, 16, 0.3);
+        PhotonFx.blood(neck, right.scale(-1), 12, 0.24);
         if (dev.bgblades.combat.LimbSystem.hasLimbs(t)) {
-            ClientLimbs.decapitate(t);
             RandomSource r = level.random;
-            Vec3 vel = right.scale(0.06).add(fwd.scale(0.04)).add(0, 0.62 + r.nextDouble() * 0.08, 0);
+            Vec3 vel = right.scale(0.03).add(fwd.scale(0.04)).add(0, 0.62 + r.nextDouble() * 0.08, 0);
             SeveredLimbs.head(level, t, vel, new org.joml.Vector3f(0.05f, 0.09f, 0.04f));
-            // the neck spurts for a moment
-            for (int i = 1; i <= 8; i++) {
-                final int k = i;
-                EffectsManager.later(i * 2, () -> {
-                    Vec3 n = ClientFxJoints.joint(t, "Head");
-                    if (n == null) n = t.position().add(0, t.getBbHeight() * 0.8, 0);
-                    BladeFx.spray(level, n, new Vec3(0, 1, 0), 8 - k / 2, 0.22);
-                });
-            }
+            // the body in its place: without the head, falling slowly forward
+            dev.bgblades.client.fx.TornHalves.spawnHeadlessFall(level, t, 26);
+            ClientImpale.markTorn(t.getId());
+            for (int i = 0; i < 4; i++) BladeFx.spray(level, neck, new Vec3(0, 1, 0).add(BladeFx.sphere(r, 0.2)).normalize(), 10, 0.4);
         } else {
             BladeFx.spray(level, neck, new Vec3(0, 1, 0), 18, 0.3);
         }

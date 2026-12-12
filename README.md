@@ -135,10 +135,11 @@ Config: `wingsRise`, `wingsFlySpeed`, `wingsMaxFlyTicks`, `wingsDiveSpeed`, `win
   - **Telecamera bloccata** (in terza persona): per tutta la mossa la telecamera tiene l'angolo (rotazione e
     inclinazione) che aveva quando è partita la mossa, ma continua a seguire la posizione di Malakor.
 - **Final**: se la mossa uccide l'avversario, dopo il secondo taglio Malakor non gli salta sul collo ma si
-  teletrasporta di nuovo dietro di lui, già in posa: tutte e due le braccia verso la sua sinistra, la destra sopra
-  la sinistra, le falci impugnate in fondo al manico con le lame in linea con il braccio. Resta così 0,3 s, poi due
-  tagli orizzontali verso destra: la falce destra taglia la testa, la sinistra il bacino. La testa vola in alto
-  ruotando piano per tutto il tempo in aria; le gambe si staccano all'altezza del bacino; poi l'avversario muore.
+  teletrasporta di nuovo dietro di lui, già in posa: le braccia in avanti e incrociate (la destra sopra), le falci
+  impugnate in fondo al manico con le punte verso il lato del proprio braccio (destra a destra, sinistra a
+  sinistra). Resta così 0,3 s, poi apre di colpo le braccia: un unico taglio orizzontale a forbice che stacca solo la
+  testa. La testa vola in alto ruotando piano per tutto il tempo in aria; il corpo senza testa cade lentamente in
+  avanti fino a terra, e dal collo il sangue si allarga a ventaglio davanti al cadavere.
   Infine Malakor fa fare un giro completo alle due falci mentre torna in guardia (0,5 s).
 
 ## Malakor — M1 in aria

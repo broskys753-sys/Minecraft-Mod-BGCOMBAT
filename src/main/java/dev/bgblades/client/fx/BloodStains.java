@@ -156,6 +156,33 @@ public final class BloodStains {
         }
     }
 
+    /**
+     * A fan of blood on the ground spreading out from 'from' (the end of a neck lying there) along dir: a pool where
+     * it starts, then streaks running out at angles across about 80 degrees, longer in the middle, specks at the ends.
+     */
+    public static void fan(ClientLevel level, Vec3 from, Vec3 dir, double reach) {
+        Vec3 f = new Vec3(dir.x, 0, dir.z);
+        if (f.lengthSqr() < 1e-6) return;
+        f = f.normalize();
+        RandomSource r = level.random;
+        pool(level, from, 0.8);
+        int rays = 9;
+        for (int i = 0; i < rays; i++) {
+            double ang = Math.toRadians(-40 + 80.0 * i / (rays - 1) + (r.nextDouble() - 0.5) * 6);
+            Vec3 d = new Vec3(f.x * Math.cos(ang) - f.z * Math.sin(ang), 0, f.x * Math.sin(ang) + f.z * Math.cos(ang));
+            double len = reach * (1.0 - 0.45 * Math.abs(ang) / Math.toRadians(40)) * (0.85 + r.nextDouble() * 0.3);
+            for (int k = 0; k < 3; k++) {
+                double dist = len * (0.3 + 0.33 * k);
+                Vec3 p = from.add(d.scale(dist));
+                BlockHitResult hit = level.clip(new ClipContext(p.add(0, 0.6, 0), p.add(0, -2.0, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null));
+                if (hit.getType() != HitResult.Type.BLOCK || hit.getDirection() != Direction.UP) continue;
+                int row = k == 2 ? SPECKS : STREAK;
+                double size = k == 2 ? 0.35 + r.nextDouble() * 0.2 : 0.55 + r.nextDouble() * 0.3 - 0.1 * k;
+                add(level, hit.getLocation(), Direction.UP, d, row, size, k == 2 ? 1.0 : 2.2);
+            }
+        }
+    }
+
     /** A wide pool where a body lies or blood pours out (ground under pos, if any). */
     public static void pool(ClientLevel level, Vec3 pos, double size) {
         BlockHitResult hit = level.clip(new ClipContext(pos.add(0, 0.5, 0), pos.add(0, -2.5, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null));

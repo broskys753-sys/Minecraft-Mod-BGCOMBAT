@@ -285,23 +285,25 @@ def mk_s1_cut2():
 
 
 # ---------------------------------------------------------------------------- the final
-_F_TOOL = dict(pitch=-90, yaw=0, roll=90)   # gripped at the end of the handle, the handle along the arm, blade flat
+# Gripped at the end of the handle, the handle in line with the forearm, the blade flat with its point out to its own
+# side (right kama -> right, left kama -> left).
+_F_TOOL_R = dict(pitch=-90, yaw=0, roll=-90)
+_F_TOOL_L = dict(pitch=-90, yaw=0, roll=90)
 
 
 def F_CROSSED(tension=0.0):
-    """Behind it, both arms out toward his left, the right one above the left (head height / pelvis height), each
-    kama held by the end of its handle, in line with the arm, its blade flat: ready for two flat cuts.
-    tension 0..1: wound a little further back."""
-    return mk_at(BODY(turn=30 + 8 * tension, lean=6, crouch=0.16), Pose(
-        Shoulder_R=J(pitch=-6, yaw=12), Arm_R=J(pitch=100, yaw=72 + 6 * tension, roll=-20), Hand_R=J(flex=4), Tool_R=J(**_F_TOOL),
-        Shoulder_L=J(pitch=0, yaw=6), Arm_L=J(pitch=62, yaw=80 + 6 * tension, roll=10), Hand_L=J(flex=4), Tool_L=J(**_F_TOOL)))
+    """Behind it: both arms out forward and crossed (the right over the left) at the height of its neck, each kama
+    held by the end of its handle with its point out to its own side. tension 0..1: the cross pulled a little tighter."""
+    return mk_at(BODY(turn=0, lean=8, crouch=0.14), Pose(
+        Shoulder_R=J(pitch=-6, yaw=10), Arm_R=J(pitch=98, yaw=38 + 8 * tension, roll=-10), Hand_R=J(flex=6), Tool_R=J(**_F_TOOL_R),
+        Shoulder_L=J(pitch=-6, yaw=-10), Arm_L=J(pitch=92, yaw=-38 - 8 * tension, roll=10), Hand_L=J(flex=6), Tool_L=J(**_F_TOOL_L)))
 
 
 def F_CUT(follow=0.0):
-    """The two flat cuts done: both arms swept across to his right along their own line (right high, left low)."""
-    return mk_at(BODY(turn=-34 - 6 * follow, lean=10, crouch=0.18, step=0.1), Pose(
-        Shoulder_R=J(pitch=-6, yaw=-8), Arm_R=J(pitch=100, yaw=-80 - 8 * follow, roll=-20), Hand_R=J(flex=4), Tool_R=J(**_F_TOOL),
-        Shoulder_L=J(pitch=0, yaw=-6), Arm_L=J(pitch=62, yaw=-58 - 8 * follow, roll=10), Hand_L=J(flex=4), Tool_L=J(**_F_TOOL)))
+    """The cut done: the two arms swept open outward, level, at the same height - one scissor cut through the neck."""
+    return mk_at(BODY(turn=0, lean=10, crouch=0.16, step=0.08), Pose(
+        Shoulder_R=J(pitch=-6, yaw=-8), Arm_R=J(pitch=96, yaw=-72 - 8 * follow, roll=-10), Hand_R=J(flex=6), Tool_R=J(**_F_TOOL_R),
+        Shoulder_L=J(pitch=-6, yaw=8), Arm_L=J(pitch=96, yaw=72 + 8 * follow, roll=10), Hand_L=J(flex=6), Tool_L=J(**_F_TOOL_L)))
 
 
 def _twirl(pose, turn):
@@ -316,20 +318,19 @@ def _twirl(pose, turn):
 
 
 def mk_s1_final():
-    """18 ticks: he comes out of the smoke already in the crossed pose and holds it 0.3 s (t0-6); the two flat cuts
-    sweep across to his right, the right kama through the head, the left through the pelvis (impact t8); then both
-    kama turn once in his hands while he settles back into the stance (t8-18, 0.5 s)."""
-    end = mix(F_CUT(1.0), MK_STANCE(), 0.0)
+    """18 ticks: he comes out of the smoke already crossed and holds it 0.3 s (t0-6); both arms sweep open at once,
+    one level scissor cut through the neck (impact t8); then both kama turn once in his hands while he settles back
+    into the stance (t8-18, 0.5 s)."""
     a = mix(F_CUT(1.0), MK_STANCE(), 0.35)
     b = mix(F_CUT(1.0), MK_STANCE(), 0.7)
-    # the kama: from the pose's grip back to the stance's, one whole turn on the way
     stance = MK_STANCE()
+
     def tools(p, k, turn):
         q = Pose()
         for j in p:
             q[j] = dict(p[j])
-        for t in ("Tool_R", "Tool_L"):
-            src, dst = dict(_F_TOOL), dict(stance.get(t, {}))
+        for t, src in (("Tool_R", _F_TOOL_R), ("Tool_L", _F_TOOL_L)):
+            dst = dict(stance.get(t, {}))
             q[t] = {c: src.get(c, 0.0) * (1 - k) + dst.get(c, 0.0) * k for c in set(src) | set(dst)}
             q[t]["pitch"] = q[t].get("pitch", 0.0) - turn
         return q
