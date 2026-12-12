@@ -191,13 +191,13 @@ public final class ClientCombatController {
         while (mc.options.keySwapOffhand.consumeClick()) { }
 
         // the dark wings: nothing else - but in flight G again is the dive
-        if (ClientWings.isBusy(player) || ClientLeap.isBusy(player)) {
+        if (ClientWings.isBusy(player) || ClientLeap.isBusy(player) || ClientSpin.isBusy(player)) {
             while (KeybindManager.DASH.consumeClick()) { }
             while (KeybindManager.ABILITY_1.consumeClick()) { }
             while (KeybindManager.ABILITY_2.consumeClick()) { }
             while (KeybindManager.ABILITY_3.consumeClick()) { }
             while (KeybindManager.ABILITY_4.consumeClick()) {
-                if (!inGui && ClientWings.isFlying(player) && !ClientLeap.isBusy(player)) {
+                if (!inGui && ClientWings.isFlying(player) && !ClientLeap.isBusy(player) && !ClientSpin.isBusy(player)) {
                     seq++;
                     NetworkManager.sendToServer(new NetworkManager.AbilityMsg(3, seq));
                 }
@@ -224,7 +224,7 @@ public final class ClientCombatController {
             if (!inGui) trySlash(player);
         }
         while (KeybindManager.ABILITY_2.consumeClick()) {
-            if (!inGui) trySky(player);
+            if (!inGui) trySpin(player);
         }
         while (KeybindManager.ABILITY_3.consumeClick()) {
             if (!inGui) tryLeap(player);
@@ -488,7 +488,18 @@ public final class ClientCombatController {
         NetworkManager.sendToServer(new NetworkManager.AbilityMsg(3, seq));
     }
 
-    /** Ability 2 - sky skewer: asked to the server (it kicks, launches and runs the whole thing). Needs both arms, on the ground. */
+    /** Ability 2 - the black whirl: asked to the server (it turns him and deals the blow). Needs both arms. */
+    private void trySpin(LocalPlayer player) {
+        if (ClientCharacters.of(player) != dev.bgblades.combat.CharacterType.BLADES) return;
+        if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;
+        if (ClientSpin.cooldownLeft() > 0 || ClientSpin.isBusy(player)) return;
+        if (ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_R, 0f) != dev.bgblades.combat.LimbSystem.INTACT
+                || ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_L, 0f) != dev.bgblades.combat.LimbSystem.INTACT) return;
+        seq++;
+        NetworkManager.sendToServer(new NetworkManager.AbilityMsg(1, seq));
+    }
+
+    /** Ability 2 (old) - sky skewer: asked to the server (it kicks, launches and runs the whole thing). Needs both arms, on the ground. */
     private void trySky(LocalPlayer player) {
         if (ClientCharacters.of(player) != dev.bgblades.combat.CharacterType.BLADES) return;
         if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;

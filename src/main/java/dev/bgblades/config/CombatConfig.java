@@ -367,6 +367,18 @@ public final class CombatConfig {
     public double mkS1BounceAway = 0.34;
     public double mkS1BounceUp = 0.42;
 
+    // ability 2 - the black whirl (key X): one turn on the spot, both blades flung out: everything around is cut,
+    // hurt and blown away, darkness all round
+    public int spinCooldownTicks = 280;
+    /** The blow lands this many ticks into the turn; the whole move lasts spinTicks (shared with the clip). */
+    public int spinHitTick = 6;
+    public int spinTicks = 20;
+    /** Reach (blocks), damage (a player has 20: 3 = 15 %), blown away / up. */
+    public double spinRadius = 5.0;
+    public float spinDamage = 3.0f;
+    public double spinPushAway = 1.25;
+    public double spinPushUp = 0.45;
+
     // ability 3 - the dark leap (key C): a high jump ahead, the blow charged in the air, both blades slammed into the
     // ground where he lands: the ground breaks, what is around is thrown up
     public int leapCooldownTicks = 300;

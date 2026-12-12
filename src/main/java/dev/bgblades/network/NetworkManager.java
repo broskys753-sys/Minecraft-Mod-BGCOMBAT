@@ -208,7 +208,8 @@ public final class NetworkManager {
             if (p != null && m.ability == 0) dev.bgblades.combat.ShadowSlashSystem.request(p, m.seq);
             if (p != null && m.ability == 10) dev.bgblades.combat.ShadowSlashSystem.release(p);
             // ability 2 is the sky skewer now (the tendrils are kept but no key starts them)
-            if (p != null && m.ability == 1) dev.bgblades.combat.SkySystem.request(p, m.seq);
+            // ability 2 is the black whirl now (the sky skewer is kept but no key starts it)
+            if (p != null && m.ability == 1) dev.bgblades.combat.SpinSystem.request(p, m.seq);
             // ability 3 is the dark leap now (the impale rush is kept but no key starts it)
             if (p != null && m.ability == 2) dev.bgblades.combat.LeapSystem.request(p, m.seq);
             // ability 4 is the dark wings now (the counter, the garden of blades and the blade flurry are kept but no
@@ -331,6 +332,26 @@ public final class NetworkManager {
 
     public static void sendWings(LivingEntity owner, int phase, int cooldown, Vec3 v) {
         WingsMsg m = new WingsMsg(owner.getId(), phase, cooldown, v != null, v == null ? 0 : v.x, v == null ? 0 : v.y, v == null ? 0 : v.z);
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> owner), m);
+    }
+
+    /** Ability 2 - the black whirl: phase (SpinSystem.*), the cooldown left, where he stands. */
+    public record SpinMsg(int ownerId, int phase, int cooldown, boolean hasV, double x, double y, double z) {
+        static void encode(SpinMsg m, FriendlyByteBuf b) {
+            b.writeVarInt(m.ownerId); b.writeByte(m.phase); b.writeVarInt(m.cooldown);
+            b.writeBoolean(m.hasV); b.writeDouble(m.x); b.writeDouble(m.y); b.writeDouble(m.z);
+        }
+        static SpinMsg decode(FriendlyByteBuf b) {
+            return new SpinMsg(b.readVarInt(), b.readByte(), b.readVarInt(), b.readBoolean(), b.readDouble(), b.readDouble(), b.readDouble());
+        }
+        static void handle(SpinMsg m, Supplier<NetworkEvent.Context> ctx) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.ClientSpin.onMessage(m));
+        }
+        public Vec3 v() { return hasV ? new Vec3(x, y, z) : null; }
+    }
+
+    public static void sendSpin(LivingEntity owner, int phase, int cooldown, Vec3 v) {
+        SpinMsg m = new SpinMsg(owner.getId(), phase, cooldown, v != null, v == null ? 0 : v.x, v == null ? 0 : v.y, v == null ? 0 : v.z);
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> owner), m);
     }
 
@@ -547,6 +568,7 @@ public final class NetworkManager {
         CHANNEL.messageBuilder(TendrilMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(TendrilMsg::encode).decoder(TendrilMsg::decode).consumerMainThread(TendrilMsg::handle).add();
         CHANNEL.messageBuilder(WingsMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(WingsMsg::encode).decoder(WingsMsg::decode).consumerMainThread(WingsMsg::handle).add();
         CHANNEL.messageBuilder(WingsHitMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(WingsHitMsg::encode).decoder(WingsHitMsg::decode).consumerMainThread(WingsHitMsg::handle).add();
+        CHANNEL.messageBuilder(SpinMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(SpinMsg::encode).decoder(SpinMsg::decode).consumerMainThread(SpinMsg::handle).add();
         CHANNEL.messageBuilder(LeapMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(LeapMsg::encode).decoder(LeapMsg::decode).consumerMainThread(LeapMsg::handle).add();
         CHANNEL.messageBuilder(LeapHitMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(LeapHitMsg::encode).decoder(LeapHitMsg::decode).consumerMainThread(LeapHitMsg::handle).add();
         CHANNEL.messageBuilder(MkStrikeMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(MkStrikeMsg::encode).decoder(MkStrikeMsg::decode).consumerMainThread(MkStrikeMsg::handle).add();

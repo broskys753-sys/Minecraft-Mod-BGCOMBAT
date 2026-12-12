@@ -123,6 +123,7 @@ public final class BGAnimations {
             case WINGS_SPROUT, WINGS_POSE -> 0.08f;
             case LEAP_CROUCH -> 0.06f;
             case LEAP_AIR, LEAP_SLAM -> 0.03f;
+            case BLADE_SPIN -> 0.03f;
             case WINGS_LAUNCH, WINGS_DIVE, WINGS_LAND -> 0.04f;
             case WINGS_HOVER, WINGS_FLY_FWD, WINGS_FLY_BACK, WINGS_FLY_LEFT, WINGS_FLY_RIGHT -> 0.25f;
             case OA_M1_1, OA_M1_2, OA_M1_3, OA_M1_1_L, OA_M1_2_L, OA_M1_3_L -> 0.03f;

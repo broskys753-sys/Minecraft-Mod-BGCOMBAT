@@ -72,3 +72,42 @@ def leap_slam():
 
 
 LEAP = [leap_crouch, leap_air, leap_slam]
+
+
+# ============================================================================ ability 2 - the black whirl (key X)
+SPIN_HIT, SPIN_TICKS = 6, 20
+
+
+def _spin_arms(k=1.0):
+    """Both arms flung straight out to the sides, the blades level with them."""
+    return Pose(Shoulder_R=J(pitch=0, yaw=-6), Arm_R=J(pitch=88 * k, yaw=-88 * k, roll=-6), Hand_R=J(flex=4),
+                Shoulder_L=J(pitch=0, yaw=6), Arm_L=J(pitch=88 * k, yaw=88 * k, roll=6), Hand_L=J(flex=4))
+
+
+def _spin_body(yaw, crouch=0.2, lean=10):
+    return RELAXED().merged(Pose(
+        Root=J(yaw=yaw, pitch=-lean, pos=(0, 0, -crouch)), Torso=J(pitch=-4), Chest=J(pitch=-4), Head=J(pitch=6),
+        Thigh_R=J(pitch=36, yaw=10, roll=-14), Leg_R=J(flex=58), Thigh_L=J(pitch=30, yaw=-10, roll=14), Leg_L=J(flex=52)))
+
+
+def _wind():
+    """Wound up: crouched, twisted hard to the left, both arms swung across to the left, the blades back."""
+    return _spin_body(46, 0.26, 14).merged(Pose(
+        Torso=J(yaw=24, pitch=-8), Chest=J(yaw=20, pitch=-6), Head=J(yaw=-40, pitch=10),
+        Shoulder_R=J(pitch=8, yaw=14), Arm_R=J(pitch=80, yaw=64, roll=-10), Hand_R=J(flex=30),
+        Shoulder_L=J(pitch=-4, yaw=-4), Arm_L=J(pitch=40, yaw=70, roll=30), Hand_L=J(flex=40)))
+
+
+def blade_spin():
+    """20 ticks: wound up (t0-3), one full turn to the right with both blades flung out (t3-7, the blow at t6, all
+    round), low and wide at the end of the turn, held a moment, back into the stance."""
+    keys = [(0.0, STANCE(), None), (s(3), _wind(), "slow")]
+    for i, yaw in enumerate([0, -90, -180, -270, -360]):
+        p = _spin_body(yaw, 0.22, 8).merged(_spin_arms())
+        keys.append((s(3.6 + i * 0.85), p, "snap" if i == 0 else None))
+    end = _spin_body(-360, 0.3, 16).merged(_spin_arms(0.95)).merged(Pose(Head=J(pitch=14)))
+    keys += [(s(10), end, None), (s(13), end, None), (s(SPIN_TICKS), STANCE(), "slow")]
+    return Clip("blade_spin", s(SPIN_TICKS), keys, delays=SOFT_DELAYS)
+
+
+LEAP = LEAP + [blade_spin]

@@ -501,95 +501,49 @@ public final class AutoTest {
             mc.player.connection.sendCommand("gamemode creative");
         });
         t += 16 + 128;
-        // ability 2 - sky skewer: the rising kick sends a husk 10 blocks up (tumbling), the leap at it, run through on the
-        // right blade and 5 more up, the whirl in the black storm, flung at the ground the way he looks: broken ground
-        at(t, () -> {
-            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
-                    "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
-                            + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:200f}", arena.x, arena.y, arena.z + 2.5));
-            mc.player.connection.sendCommand("gamemode survival");
-            mc.player.connection.sendCommand("clear @s");
-            mc.player.connection.sendCommand("effect clear @s");
-            mc.player.connection.sendCommand("kill @e[type=minecraft:item]");
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", arena.x, arena.y, arena.z));
-            serverRun(mc, srv -> dev.bgblades.combat.SkySystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
-            ClientSky.resetCooldown();
-        });
-        at(t + 10, () -> camFollow(mc, new Vec3(7.0, 3.0, 1.5)));
-        at(t + 16, () -> {
-            logHusk(mc, "sky press");
-            KeyMapping.click(KeybindManager.ABILITY_2.getKey());
-        });
-        for (int k : new int[]{3, 6, 8, 11, 15, 20, 24, 28, 32, 37, 41, 45, 50, 55, 57, 59, 61, 66, 72, 78, 84, 90, 112, 120}) {
-            final int kk = k;
-            at(t + 16 + k, () -> {
-                logLocal(mc, "sky t" + kk + " phase=" + ClientSky.phaseOf(mc.player) + " busy=" + ClientSky.isBusy(mc.player)
-                        + " pos=" + mc.player.position() + " cd=" + ClientSky.cooldownLeft());
-                logHusk(mc, "sky t" + kk);
-                serverRun(mc, srv -> {
-                    var sp = srv.getPlayerList().getPlayers().get(0);
-                    for (var h : sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, sp.getBoundingBox().inflate(40)))
-                        BGBlades.LOGGER.info("[autotest] sky t{} server: player={} husk={} hp={} phase={}", kk, sp.position(), h.position(),
-                                h.getHealth(), dev.bgblades.combat.SkySystem.phaseOf(sp));
-                });
-                shot(mc, "sky_t" + kk);
+        // ability 2 - the black whirl: one turn on the spot among five husks all round; a camera high to one side, and
+        // a second run seen from the ground
+        for (int run = 0; run < 2; run++) {
+            final String tag = run == 0 ? "spin" : "spinlow";
+            final Vec3 camOff = run == 0 ? new Vec3(5.5, 6.0, -5.5) : new Vec3(6.5, 1.2, 1.0);
+            at(t, () -> {
+                mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+                mc.player.connection.sendCommand("kill @e[type=minecraft:item]");
+                mc.player.connection.sendCommand("clear @s");
+                mc.player.connection.sendCommand("gamemode survival");
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", arena.x, arena.y, arena.z));
+                for (int i = 0; i < 5; i++) {
+                    double ang = i * Math.PI * 2 / 5 + 0.3;
+                    mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,"
+                            + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:200f}", arena.x + Math.cos(ang) * 2.8, arena.y, arena.z + Math.sin(ang) * 2.8));
+                }
+                serverRun(mc, srv -> dev.bgblades.combat.SpinSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
+                ClientSpin.resetCooldown();
+                camAt(mc, arena.add(camOff), arena.add(0, 0.8, 0));
             });
+            at(t + 14, () -> KeyMapping.click(KeybindManager.ABILITY_2.getKey()));
+            for (int k = 1; k <= 40; k++) {
+                final int kk = k;
+                if (k > 16 && k % 3 != 0) continue;
+                at(t + 14 + k, () -> {
+                    if (kk % 3 == 0) serverRun(mc, srv -> {
+                        var sp = srv.getPlayerList().getPlayers().get(0);
+                        StringBuilder sb = new StringBuilder();
+                        for (var h : sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, sp.getBoundingBox().inflate(30)))
+                            sb.append(String.format(java.util.Locale.ROOT, " [%.1f,%.1f,%.1f hp=%.1f]", h.getX(), h.getY(), h.getZ(), h.getHealth()));
+                        BGBlades.LOGGER.info("[autotest] {} t{} server: busy={}{}", tag, kk, dev.bgblades.combat.SpinSystem.isBusy(sp), sb);
+                    });
+                    shot(mc, tag + "_t" + kk);
+                });
+            }
+            t += 14 + 46;
         }
-        // the landing spot from the side, to see the ground break
-        at(t + 16 + 92, () -> camAt(mc, arena.add(-7.0, 2.5, 7.0), arena.add(0, -0.5, 9.5)));
-        for (int k : new int[]{95, 97, 99, 101, 104}) {
-            final int kk = k;
-            at(t + 16 + k, () -> shot(mc, "sky_ground_t" + kk));
-        }
-        at(t + 16 + 107, () -> camFollow(mc, new Vec3(7.0, 3.0, 1.5)));
-        at(t + 16 + 130, () -> {
+        at(t, () -> {
             camReset(mc);
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
             mc.player.connection.sendCommand("gamemode creative");
         });
-        t += 16 + 134;
-        // ability 2's final: a husk the slam would kill - after the throw two filaments haul it back up to his feet
-        // (twisted like a puppet), the knees drawn up, both feet driven down into it, the crater
-        at(t, () -> {
-            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
-                    "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
-                            + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:2.5f}", arena.x, arena.y, arena.z + 2.5));
-            mc.player.connection.sendCommand("gamemode survival");
-            mc.player.connection.sendCommand("clear @s");
-            mc.player.connection.sendCommand("effect clear @s");
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", arena.x, arena.y, arena.z));
-            serverRun(mc, srv -> dev.bgblades.combat.SkySystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
-            ClientSky.resetCooldown();
-        });
-        at(t + 10, () -> camFollow(mc, new Vec3(9.0, -1.5, 2.5)));
-        at(t + 16, () -> KeyMapping.click(KeybindManager.ABILITY_2.getKey()));
-        // the film takes the camera from the charge on (the hud on: its black bars and flash)
-        at(t + 16 + 74, () -> {
-            camReset(mc);
-            mc.options.hideGui = false;
-        });
-        for (int k : new int[]{12, 20, 30, 80, 84, 88, 92, 98, 104, 110, 114, 117, 120, 122, 124, 126, 129, 134, 142}) {
-            final int kk = k;
-            at(t + 16 + k, () -> {
-                logLocal(mc, "skyfin t" + kk + " phase=" + ClientSky.phaseOf(mc.player) + " pos=" + mc.player.position());
-                serverRun(mc, srv -> {
-                    var sp = srv.getPlayerList().getPlayers().get(0);
-                    for (var h : sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, sp.getBoundingBox().inflate(40)))
-                        BGBlades.LOGGER.info("[autotest] skyfin t{} server: player={} husk={} hp={} alive={} phase={}", kk, sp.position(), h.position(),
-                                h.getHealth(), h.isAlive(), dev.bgblades.combat.SkySystem.phaseOf(sp));
-                });
-                shot(mc, "skyfin_t" + kk);
-            });
-        }
-        at(t + 16 + 156, () -> {
-            camReset(mc);
-            mc.options.hideGui = true;
-            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
-            mc.player.connection.sendCommand("gamemode creative");
-        });
-        t += 16 + 160;
+        t += 4;
         // ability 3 - the dark leap: 10 ahead and 10 up, the blow charged in the air, both blades slammed into the ground
         // among three husks where he comes down (a camera that runs beside him: his client must send the jump)
         at(t, () -> {

@@ -78,6 +78,7 @@ public final class SlashFx {
             case MK_M1_4 -> new float[]{3.5f, 9.5f, -1, -1};
             case MK_DASH_X -> new float[]{1.5f, 6f, 1.5f, 6f};
             case MK_S1_CUT1 -> new float[]{-1, -1, 3.5f, 8f};
+            case BLADE_SPIN -> new float[]{3f, 9f, 3f, 9f};
             case MK_S1_CUT2 -> new float[]{1.5f, 6.5f, -1, -1};
             case RUSH_UPCUT -> new float[]{2.5f, 9f, -1, -1};
             case COUNTER_BURST -> new float[]{3f, 8.5f, -1, -1};
@@ -168,6 +169,85 @@ public final class SlashFx {
         MARKS.add(new Mark(c, dir, side, length, width, now(0f), life, heavy, poison));
     }
 
+    // ================================================================== cut rings and cut lines (the spin)
+    /** A circle cut through the air round c, in the plane across 'normal', growing r0 -> r1; white = a burning white
+     *  line (with a black edge), else a band of darkness. */
+    private record Ring(Vec3 c, Vec3 normal, double r0, double r1, double width, float born, float life, boolean white) {}
+
+    /** A straight cut through the air: a burning white line with a black edge, opening fast and fading. */
+    private record Line(Vec3 c, Vec3 dir, Vec3 side, double length, double width, float born, float life) {}
+
+    private static final List<Ring> RINGS = new ArrayList<>();
+    private static final List<Line> LINES = new ArrayList<>();
+
+    public static void ring(Vec3 c, Vec3 normal, double r0, double r1, double width, float life, boolean white) {
+        RINGS.add(new Ring(c, normal.normalize(), r0, r1, width, now(0f), life, white));
+    }
+
+    /** A white cut line at c along dir; it faces 'face' (its flat side turned that way). */
+    public static void line(Vec3 c, Vec3 dir, Vec3 face, double length, double width, float life) {
+        Vec3 d = dir.normalize();
+        Vec3 side = d.cross(face).normalize();
+        if (side.lengthSqr() < 1e-6) side = d.cross(new Vec3(0, 1, 0)).normalize();
+        LINES.add(new Line(c, d, side, length, width, now(0f), life));
+    }
+
+    private static void drawRing(VertexConsumer vc, PoseStack.Pose ps, Vec3 cam, Ring rg, float age) {
+        float k = Mth.clamp(age / rg.life, 0f, 1f);
+        double rad = rg.r0 + (rg.r1 - rg.r0) * (1 - (1 - k) * (1 - k));
+        float fade = k < 0.3f ? 1f : 1f - (k - 0.3f) / 0.7f;
+        Vec3 n = rg.normal;
+        Vec3 x = Math.abs(n.y) < 0.9 ? n.cross(new Vec3(0, 1, 0)).normalize() : n.cross(new Vec3(1, 0, 0)).normalize();
+        Vec3 y = n.cross(x).normalize();
+        int seg = 56;
+        Matrix4f m = ps.pose();
+        Matrix3f nm = ps.normal();
+        for (int pass = 0; pass < 2; pass++) {
+            boolean core = pass == 1;
+            if (core && !rg.white) continue;
+            double w = rg.width * (core ? 0.28 : 1.0) * (0.5 + 0.5 * fade);
+            float r = core ? 1f : 0f, g = core ? 1f : 0f, b = core ? 1f : 0.01f, a = (core ? 1f : 0.8f) * fade;
+            for (int i = 0; i < seg; i++) {
+                double a0 = Math.PI * 2 * i / seg, a1 = Math.PI * 2 * (i + 1) / seg;
+                Vec3 d0 = x.scale(Math.cos(a0)).add(y.scale(Math.sin(a0))), d1 = x.scale(Math.cos(a1)).add(y.scale(Math.sin(a1)));
+                Vec3 p0 = rg.c.add(d0.scale(rad - w)).subtract(cam), p1 = rg.c.add(d0.scale(rad + w)).subtract(cam);
+                Vec3 p2 = rg.c.add(d1.scale(rad + w)).subtract(cam), p3 = rg.c.add(d1.scale(rad - w)).subtract(cam);
+                v(vc, m, nm, p0, 0.5f, 0f, r, g, b, a);
+                v(vc, m, nm, p1, 0.5f, 1f, r, g, b, a);
+                v(vc, m, nm, p2, 0.5f, 1f, r, g, b, a);
+                v(vc, m, nm, p3, 0.5f, 0f, r, g, b, a);
+                v(vc, m, nm, p3, 0.5f, 0f, r, g, b, a);
+                v(vc, m, nm, p2, 0.5f, 1f, r, g, b, a);
+                v(vc, m, nm, p1, 0.5f, 1f, r, g, b, a);
+                v(vc, m, nm, p0, 0.5f, 0f, r, g, b, a);
+            }
+        }
+    }
+
+    private static void drawLine(VertexConsumer vc, PoseStack.Pose ps, Vec3 cam, Line ln, float age) {
+        float open = Mth.clamp(age / 1.2f, 0f, 1f);
+        float fade = Mth.clamp(age < ln.life * 0.35f ? 1f : 1f - (age - ln.life * 0.35f) / (ln.life * 0.65f), 0f, 1f);
+        Matrix4f m = ps.pose();
+        Matrix3f nm = ps.normal();
+        for (int pass = 0; pass < 2; pass++) {
+            boolean core = pass == 1;
+            double len = ln.length * (0.3 + 0.7 * open) * (core ? 1.0 : 1.06);
+            double wid = ln.width * (core ? 0.35 : 1.6) * (0.4 + 0.6 * fade);
+            float r = core ? 1f : 0f, g = core ? 1f : 0f, b = core ? 1f : 0.01f, a = (core ? 1f : 0.75f) * fade;
+            Vec3 c = ln.c.subtract(cam), d = ln.dir.scale(len * 0.5), sd = ln.side.scale(wid * 0.5);
+            // tapered: a diamond, thickest in the middle
+            Vec3 p0 = c.subtract(d), p1 = c.add(sd), p2 = c.add(d), p3 = c.subtract(sd);
+            v(vc, m, nm, p0, 0.02f, 0.5f, r, g, b, a);
+            v(vc, m, nm, p1, 0.5f, 1f, r, g, b, a);
+            v(vc, m, nm, p2, 0.98f, 0.5f, r, g, b, a);
+            v(vc, m, nm, p3, 0.5f, 0f, r, g, b, a);
+            v(vc, m, nm, p3, 0.5f, 0f, r, g, b, a);
+            v(vc, m, nm, p2, 0.98f, 0.5f, r, g, b, a);
+            v(vc, m, nm, p1, 0.5f, 1f, r, g, b, a);
+            v(vc, m, nm, p0, 0.02f, 0.5f, r, g, b, a);
+        }
+    }
+
     // ================================================================== drawing
     @SubscribeEvent
     public static void onRender(RenderLevelStageEvent event) {
@@ -176,10 +256,12 @@ public final class SlashFx {
         if (mc.level == null) {
             TRAILS.clear();
             MARKS.clear();
+            RINGS.clear();
+            LINES.clear();
             return;
         }
         float time = now(event.getPartialTick());
-        if (TRAILS.isEmpty() && MARKS.isEmpty()) return;
+        if (TRAILS.isEmpty() && MARKS.isEmpty() && RINGS.isEmpty() && LINES.isEmpty()) return;
         Vec3 cam = event.getCamera().getPosition();
         PoseStack.Pose ps = event.getPoseStack().last();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
@@ -214,6 +296,28 @@ public final class SlashFx {
             VertexConsumer vc = buffers.getBuffer(slashType);
             drawMark(vc, ps, cam, m, age, true);
             drawMark(vc, ps, cam, m, age, false);
+            drew = true;
+        }
+        Iterator<Ring> ri = RINGS.iterator();
+        while (ri.hasNext()) {
+            Ring rg = ri.next();
+            float age = time - rg.born;
+            if (age > rg.life || age < -1f) {
+                ri.remove();
+                continue;
+            }
+            drawRing(buffers.getBuffer(slashType), ps, cam, rg, age);
+            drew = true;
+        }
+        Iterator<Line> li = LINES.iterator();
+        while (li.hasNext()) {
+            Line ln = li.next();
+            float age = time - ln.born;
+            if (age > ln.life || age < -1f) {
+                li.remove();
+                continue;
+            }
+            drawLine(buffers.getBuffer(slashType), ps, cam, ln, age);
             drew = true;
         }
         if (drew) {
@@ -305,5 +409,7 @@ public final class SlashFx {
     public static void clear() {
         TRAILS.clear();
         MARKS.clear();
+        RINGS.clear();
+        LINES.clear();
     }
 }

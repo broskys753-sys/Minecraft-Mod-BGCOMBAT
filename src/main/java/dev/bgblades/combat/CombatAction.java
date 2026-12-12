@@ -160,6 +160,8 @@ public enum CombatAction {
     LEAP_CROUCH("leap_crouch"),
     LEAP_AIR("leap_air"),
     LEAP_SLAM("leap_slam"),
+    // ---------------------------------------------------------------- ability 2 - the black whirl (the blade demon)
+    BLADE_SPIN("blade_spin"),
     // ---------------------------------------------------------------- Malakor (two poison kama)
     /** The kama pulled off the back (0.9 s), spun while the poison covers them (1.5 s), into the hunched stance. */
     MK_TRANSFORM("mk_transform"),
