@@ -252,7 +252,7 @@ def mk_block_impact():
 # ============================================================================ ability 1 - the eye gouge (Z)
 # Timings shared with MkStrikeSystem (server): cut 1 hits at S1_HIT1; cut 2 hits S1_HIT2 ticks after the first
 # teleport; on the shoulders the kama gouge at S1_GOUGE, the 180 deg turn takes S1_SPIN ticks, the fall S1_FALL.
-S1_HIT1, S1_HIT2, S1_GOUGE, S1_SPIN, S1_FALL = 10, 6, 4, 12, 10
+S1_HIT1, S1_HIT2, S1_GOUGE, S1_SPIN, S1_FALL = 6, 6, 4, 12, 10
 # The final (the move would kill): behind it again, held S1_F_HOLD ticks in the crossed pose, the two flat cuts land at
 # S1_F_CUT (head and pelvis), then one turn of both kama back into the stance by S1_F_END.
 S1_F_HOLD, S1_F_CUT, S1_F_END = 6, 8, 18
@@ -260,16 +260,15 @@ MOUNT_DROP = -0.62          # hips lowered to sit (entity placed on the victim's
 
 
 def mk_s1_cut1():
-    """17 ticks, left kama: raised above the left shoulder (t2), then one slow cut down at a slant close to the
-    vertical, across the front to low right, at an even speed (linear, t2 -> t10: the cut takes about 0.5 s with
-    the raise; impact t10)."""
+    """13 ticks, left kama: raised above the left shoulder (t1.5), then one cut down at a slant close to the
+    vertical, across the front to low right, at an even speed (linear): the whole cut takes 0.3 s (impact t6)."""
     wind = mk_at(BODY(turn=22, lean=-4, crouch=0.10, shift=-0.04), Pose(Shoulder_L=J(pitch=-16, yaw=6), Arm_L=J(pitch=172, yaw=16, roll=14),
                                                                         Hand_L=J(flex=56), Tool_L=J(pitch=14)))
     hit = mk_at(BODY(turn=-16, lean=20, crouch=0.18, shift=0.04, step=0.2), Pose(Shoulder_L=J(pitch=6, yaw=-6), Arm_L=J(pitch=46, yaw=-20, roll=8),
                                                                                   Hand_L=J(flex=10), Tool_L=J(pitch=-22)))
     foll = mk_at(BODY(turn=-22, lean=24, crouch=0.2, shift=0.05, step=0.22), Pose(Arm_L=J(pitch=14, yaw=-32, roll=6), Hand_L=J(flex=18), Tool_L=J(pitch=-26)))
-    keys = [(0.0, MK_STANCE(), None), (s(2), wind, "slow"), (s(S1_HIT1), hit, "linear"), (s(12), foll, None), (s(17), MK_STANCE(), None)]
-    return Clip("mk_s1_cut1", s(17), keys, delays=SLASH_DELAYS)
+    keys = [(0.0, MK_STANCE(), None), (s(1.5), wind, "slow"), (s(S1_HIT1), hit, "linear"), (s(8), foll, None), (s(13), MK_STANCE(), None)]
+    return Clip("mk_s1_cut1", s(13), keys, delays=SLASH_DELAYS)
 
 
 def mk_s1_cut2():

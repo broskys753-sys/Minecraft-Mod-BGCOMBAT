@@ -915,25 +915,32 @@ public final class AutoTest {
         t += 26;
         // ability 1 - the eye gouge, twice: on a husk with plenty of life, then on one that the move kills (it must
         // stay alive, at 1, until it hits the ground)
-        for (int run = 0; run < 2; run++) {
+        // run 3: in third person, the camera's angle locked for the whole move (it follows him, it does not turn)
+        for (int run = 0; run < 3; run++) {
             final int rr = run;
-            final String tag = run == 0 ? "mks1" : "mks1k";
+            final String tag = run == 0 ? "mks1" : run == 1 ? "mks1k" : "mks1cam";
             at(t, () -> {
                 mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
                 mc.player.connection.sendCommand("kill @e[type=minecraft:item]");
                 mc.player.connection.sendCommand("clear @s");
                 mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", mk.x, mk.y, mk.z));
                 mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
-                        + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:%s}", mk.x, mk.y, mk.z + 2.4, rr == 0 ? "200f" : "2.0f"));
+                        + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:%s}", mk.x, mk.y, mk.z + 2.4, rr == 1 ? "2.0f" : "200f"));
                 serverRun(mc, srv -> dev.bgblades.combat.MkStrikeSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
                 ClientMkStrike.resetCooldown();
-                camAt(mc, mk.add(5.5, 2.2, 3.4), mk.add(0, 1.2, 3.4));
+                if (rr == 2) {
+                    camReset(mc);
+                    mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                    mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 20 25", mk.x, mk.y, mk.z));
+                } else {
+                    camAt(mc, mk.add(5.5, 2.2, 3.4), mk.add(0, 1.2, 3.4));
+                }
             });
             at(t + 16, () -> KeyMapping.click(KeybindManager.ABILITY_1.getKey()));
             for (int k = 1; k <= 72; k++) {
                 final int kk = k;
                 // run 2 is lethal: the final (behind it again, the two flat cuts, the head flying off)
-                boolean pic = rr == 0 ? (k <= 30 || k % 2 == 0) : (k >= 18 && k <= 66 && k % 2 == 0);
+                boolean pic = rr == 0 ? (k <= 30 || k % 2 == 0) : rr == 1 ? (k >= 18 && k <= 66 && k % 2 == 0) : (k <= 60 && k % 4 == 0);
                 at(t + 16 + k, () -> {
                     serverRun(mc, srv -> {
                         var sp = srv.getPlayerList().getPlayers().get(0);
@@ -945,6 +952,11 @@ public final class AutoTest {
                                 String.format(java.util.Locale.ROOT, "%.2f", sp.getZ()), String.format(java.util.Locale.ROOT, "%.0f", sp.getYRot()), b);
                     });
                     if (kk % 4 == 0) logLocal(mc, tag + " t" + kk + " phase=" + ClientMkStrike.phaseOf(mc.player) + " cd=" + ClientMkStrike.cooldownLeft());
+                    if (rr == 2 && kk % 4 == 0) {
+                        var ce = mc.getCameraEntity();
+                        logLocal(mc, String.format(java.util.Locale.ROOT, "mks1cam t%d lock=%s camYaw=%.1f camPitch=%.1f playerYaw=%.1f", kk, MkCamLock.active(),
+                                ce == null ? 0f : ce.getYRot(), ce == null ? 0f : ce.getXRot(), mc.player.getYRot()));
+                    }
                     if (pic) shot(mc, tag + "_t" + kk);
                 });
             }

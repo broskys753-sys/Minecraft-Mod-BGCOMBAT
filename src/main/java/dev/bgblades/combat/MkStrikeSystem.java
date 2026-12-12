@@ -43,7 +43,7 @@ public final class MkStrikeSystem {
     private static final int P_CUT1 = 0, P_MISS = 1, P_PUSH1 = 2, P_CUT2 = 3, P_PUSH2 = 4, P_MOUNT = 5, P_SPIN = 6, P_FALL = 7, P_RECOVER = 8,
             P_FINAL = 9;
     /** Ticks of the clips (tools/efanim/anims_malakor.py): cut 1 lands, cut 2 lands, the gouge, the turn, the fall, the rest. */
-    public static final int HIT1_TICK = 10, HIT2_TICK = 6, GOUGE_TICK = 4, MOUNT_TICKS = 8, SPIN_TICKS = 12, FALL_TICKS = 10, RECOVER_TICKS = 14;
+    public static final int HIT1_TICK = 6, HIT2_TICK = 6, GOUGE_TICK = 4, MOUNT_TICKS = 8, SPIN_TICKS = 12, FALL_TICKS = 10, RECOVER_TICKS = 14;
     /** The final (mk_s1_final): held in the crossed pose F_HOLD ticks, the two flat cuts at F_CUT_TICK, back in the stance at F_END. */
     public static final int F_HOLD = 6, F_CUT_TICK = 8, F_END = 18;
     /** The biped the clips are made for: hips height, hips -> neck, how far the hips slide back as it falls over. */

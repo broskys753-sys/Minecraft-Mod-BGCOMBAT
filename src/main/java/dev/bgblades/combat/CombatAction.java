@@ -220,8 +220,8 @@ public enum CombatAction {
     }
 
     /**
-     * The version of an action for a character: Malakor has his own transformation, M1s (no aerial set, the 4th
-     * is always the flat cut), forward dash and dash cut. Everything else is shared.
+     * The version of an action for a character: Malakor has his own transformation, M1s (no aerial set; the 4th is
+     * the flat cut, or in the air Blades' flying kick), forward dash and dash cut. Everything else is shared.
      */
     public CombatAction forCharacter(CharacterType c) {
         if (c != CharacterType.MALAKOR) return this;
@@ -229,7 +229,8 @@ public enum CombatAction {
             case M1_1, AIR_M1_1 -> MK_M1_1;
             case M1_2, AIR_M1_2 -> MK_M1_2;
             case M1_3, AIR_M1_3 -> MK_M1_3;
-            case M1_4, M1_4_AIR_KICK -> MK_M1_4;
+            case M1_4 -> MK_M1_4;
+            case M1_4_AIR_KICK -> M1_4_AIR_KICK;   // the same flying kick as Blades
             case TRANSFORM -> MK_TRANSFORM;
             case RETRACT -> MK_SHEATHE;
             case DASH_FORWARD -> MK_DASH;

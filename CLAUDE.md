@@ -7,7 +7,7 @@ Dipendenze obbligatorie: Epic Fight, Photon (+ LDLib), GeckoLib (vedi `gradle.pr
 - Rispondi sempre in **italiano**.
 - Mai copiare asset, modelli o animazioni da Epic Fight o da altre mod: tutto deve essere originale. Immagini/video di riferimento sono solo ispirazione (salvo quando l'utente chiede esplicitamente di riprodurre un effetto come nell'immagine).
 - Gli effetti si costruiscono **in codice Java** (Photon `client/fx/PhotonFx.java`, particelle in `client/fx/*`). Per il nero usare additive=false (alpha blending).
-- **A ogni modifica** consegna la mod compilata: `bgblades-mod-X.Y.Z.zip` contenente `bgblades-X.Y.Z.jar` (copia rinominata di `build/libs/bgblades-0.1.0-test.jar`), `README.md` e `preview.png`. Incrementa la versione (ultima consegnata: 0.25.0).
+- **A ogni modifica** consegna la mod compilata: `bgblades-mod-X.Y.Z.zip` contenente `bgblades-X.Y.Z.jar` (copia rinominata di `build/libs/bgblades-0.1.0-test.jar`), `README.md` e `preview.png`. Incrementa la versione (ultima consegnata: 0.25.1).
 - Aggiorna `README.md` quando cambia un'abilità.
 - Se cambi il **default** di un campo già esistente in `config/CombatConfig.java`, alza `CURRENT_VERSION` e aggiungi una migrazione `if (configVersion < N)`. I campi nuovi non ne hanno bisogno.
 
@@ -27,7 +27,8 @@ Dipendenze obbligatorie: Epic Fight, Photon (+ LDLib), GeckoLib (vedi `gradle.pr
 - **C – Balzo oscuro** (`LeapSystem` / `ClientLeap`): salto 10 avanti e 10 in alto, schianto con entrambe le spade, terreno rotto, bersagli lanciati in aria.
 - **G – Ali oscure** (`WingsSystem` / `ClientWings` / `WingsRenderer`): ali da corvo nere, sale di 15 blocchi, le piume continuano in fiamme nere (prolungamento delle remiganti, stile concept "Fiamma Nera", animate) disegnate da `WingsRenderer.drawFlames`; texture `textures/entity/wing_flame.png` da `tools/flamegen.py` (`wing_flame_tex`), volo libero, secondo G = picchiata con distruzione del terreno.
 - **Malakor**: personaggio con falci (kama), M1 propri, parata a braccia incrociate. Tutti i suoi effetti (M1, mosse, dash) sono nel rosso dell'aura delle falci (particelle `MK_DROP`/`MK_MIST`/`MK_GLINT`/`MK_SMOKE`, scie e segni `poison` rossi in `SlashFx`); solo il liquame della trasformazione resta nero.
-  - Prima mossa (eye-gouge, `MkStrikeSystem`/`ClientMkStrike`, clip in `anims_malakor.py`): taglio 1 lineare con impatto al tick 10, taglio 2 al tick 6, poi sulle spalle. Se la mossa è letale: **final** (`MK_S1_FINAL`): teletrasporto dietro, posa incrociata 0,3 s, due tagli orizzontali al tick 8 (testa vola via con `SeveredLimbs.head` + `ClientLimbs.decapitate`, gambe tagliate al bacino), giro delle falci e idle entro il tick 18.
+  - Prima mossa (eye-gouge, `MkStrikeSystem`/`ClientMkStrike`, clip in `anims_malakor.py`): taglio 1 lineare di 0,3 s (impatto al tick 6), taglio 2 al tick 6, poi sulle spalle. In terza persona la telecamera tiene l'angolo di partenza per tutta la mossa e segue solo la posizione (`MkCamLock`, armor stand invisibile come camera). Se la mossa è letale: **final** (`MK_S1_FINAL`): teletrasporto dietro, posa incrociata 0,3 s, due tagli orizzontali al tick 8 (testa vola via con `SeveredLimbs.head` + `ClientLimbs.decapitate`, gambe tagliate al bacino), giro delle falci e idle entro il tick 18.
+- Malakor in aria: il 4° M1 è il calcio volante di Blades (`forCharacter`: `M1_4_AIR_KICK` resta tale).
 - Gamerule `limbLossPercentage` (`registry/ModGameRules`, default 4): probabilità in % di taglio di un arto per colpo (sostituisce `limbCutChance` del config).
 
 ## Note tecniche

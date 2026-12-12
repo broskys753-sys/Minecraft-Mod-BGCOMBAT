@@ -77,7 +77,7 @@ public final class SlashFx {
             case MK_M1_3 -> new float[]{1.5f, 6f, -1, -1};
             case MK_M1_4 -> new float[]{3.5f, 9.5f, -1, -1};
             case MK_DASH_X -> new float[]{1.5f, 6f, 1.5f, 6f};
-            case MK_S1_CUT1 -> new float[]{-1, -1, 2.5f, 11f};
+            case MK_S1_CUT1 -> new float[]{-1, -1, 1.5f, 7f};
             case BLADE_SPIN -> new float[]{4.5f, 9f, 4.5f, 9f};
             case MK_S1_CUT2 -> new float[]{2.5f, 8.5f, -1, -1};
             case MK_S1_FINAL -> new float[]{6.5f, 10.5f, 6.5f, 10.5f};

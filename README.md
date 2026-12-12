@@ -125,15 +125,20 @@ Config: `wingsRise`, `wingsFlySpeed`, `wingsMaxFlyTicks`, `wingsDiveSpeed`, `win
   scintille, fumo del teletrasporto) sono nel rosso dell'aura delle falci, luminosi. Solo il liquame della
   trasformazione, che ricopre le falci, resta nero.
 - **Abilità 1 — Cavare gli occhi (Z)**, più lenta:
-  - fase 1: il primo taglio con la falce sinistra è lento e a velocità costante (lineare), circa 0,5 s;
+  - fase 1: il primo taglio con la falce sinistra va a velocità costante (lineare) e dura 0,3 s;
   - fase 2: teletrasportato dietro l'avversario, il secondo taglio piatto è un po' più lento;
   - fase 3: invariata (sulle spalle, le falci negli occhi, la caduta all'indietro).
+  - **Telecamera bloccata** (in terza persona): per tutta la mossa la telecamera tiene l'angolo (rotazione e
+    inclinazione) che aveva quando è partita la mossa, ma continua a seguire la posizione di Malakor.
 - **Final**: se la mossa uccide l'avversario, dopo il secondo taglio Malakor non gli salta sul collo ma si
   teletrasporta di nuovo dietro di lui, già in posa: tutte e due le braccia verso la sua sinistra, la destra sopra
   la sinistra, le falci impugnate in fondo al manico con le lame in linea con il braccio. Resta così 0,3 s, poi due
   tagli orizzontali verso destra: la falce destra taglia la testa, la sinistra il bacino. La testa vola in alto
   ruotando piano per tutto il tempo in aria; le gambe si staccano all'altezza del bacino; poi l'avversario muore.
   Infine Malakor fa fare un giro completo alle due falci mentre torna in guardia (0,5 s).
+
+## Malakor — M1 in aria
+- Come Blades, il **4° M1 in aria** (o saltando) è il **calcio volante**: l'avversario va a terra dove si trova.
 
 ## M1 con le lame
 

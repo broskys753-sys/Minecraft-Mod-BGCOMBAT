@@ -105,8 +105,11 @@ public final class ClientMkStrike {
         }
         if (m.phase() == MkStrikeSystem.END) {
             STATES.remove(m.ownerId());
+            if (owner == mc.player) MkCamLock.stop(mc);
             return;
         }
+        // his own move, in third person: the camera keeps its angle for the whole of it
+        if (owner == mc.player && m.phase() == MkStrikeSystem.CUT1) MkCamLock.begin(mc);
         if (!(owner instanceof LivingEntity a)) return;
         State s = STATES.computeIfAbsent(m.ownerId(), k -> new State());
         Entity target = m.targetId() >= 0 ? level.getEntity(m.targetId()) : null;
@@ -278,6 +281,7 @@ public final class ClientMkStrike {
     // ================================================================== tick
     public static void tick(Minecraft mc) {
         ticks++;
+        MkCamLock.tick(mc);
         ClientLevel level = mc.level;
         if (level == null) return;
         // on its shoulders: his own client holds still (the server places him every tick)
