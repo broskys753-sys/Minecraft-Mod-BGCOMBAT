@@ -402,7 +402,8 @@ public final class ClientWings {
             }
             // small black flames licking along the wings and off the wingtips
             if (wp != null && wp.scale() > 0.3f) {
-                Vec3 drift = vel.scale(0.85);  // they keep up with him, so they stay on the wings
+                Vec3 drift = new Vec3(vel.x, Math.min(vel.y, 0.08), vel.z).scale(0.7);
+                if (drift.length() > 0.6) drift = drift.normalize().scale(0.6);  // they keep up with him, so they stay on the wings
                 for (int i = 0; i < 7; i++) {
                     Vec3 p = WingsRenderer.edge(a, r);
                     if (p == null) break;
