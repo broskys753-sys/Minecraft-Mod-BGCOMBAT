@@ -306,7 +306,6 @@ public final class WingsRenderer {
             Vec3 a = trailEdge.get(i), b = trailEdge.get(i + 1);
             if (a.distanceToSqr(b) > 0.3 * k * k) continue; // folded: the edge points are not neighbours any more
             Vec3 o = (i < 12 ? trail[1] : trail[2]).scale(0.3 * k * flick(time, i + side * 31));
-            glow.add(new Glow(a.subtract(o.scale(0.25)), b.subtract(o.scale(0.25)), b.add(o), a.add(o), 0.0f, 0.0f, 0.01f, 0.8f, false));
             edges.add(BladeRenderer.toWorld(model, base, a.lerp(b, 0.5)));
         }
         Vec3[] lead = {S, E, W, H};
