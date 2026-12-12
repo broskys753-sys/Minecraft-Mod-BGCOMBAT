@@ -127,24 +127,21 @@ per tutto il fendente. Config: `rushFinalEnabled`, `rushFinalDashSpeed`, `rushFi
 La scia della corsa e dello scatto della final è un nastro di fumo nero: alto quanto il corpo dove è appena passato,
 sale, si allarga e svanisce in meno di un secondo, e il fumo si muove lungo il nastro.
 
-### Abilità 4 — Raffica di lame (G)
+### Abilità 4 — Ali oscure (G)
 
-Uno stile di spada rapidissimo, a raffica. Il personaggio spinge entrambe le braccia in avanti e dagli avambracci
-partono **due filamenti** neri verso il primo bersaglio davanti a sé (fino a 12 blocchi, in linea di vista). Gli
-artigli lo agganciano e con uno strattone delle braccia il personaggio **lo tira a sé**. Poi una **raffica di sei
-tagli** velocissimi, ognuno caricato e sferrato, con le lame che lasciano scie nere continue:
-1. dall'alto a destra in diagonale;
-2. dall'alto a sinistra in diagonale;
-3. orizzontale da destra;
-4. orizzontale da sinistra;
-5. un giro completo su se stesso con le lame aperte;
-6. le due lame incrociate in alto e strappate giù e in fuori a X.
+Dalla schiena spuntano **due grandi ali nere** da demone (ossa nere lucide, membrana scura con artigli), avvolte
+dall'oscurità: un bordo di fumo nero sui bordi, un debole bagliore viola scuro, nebbia nera e scintille viola che
+cadono dalle ali. Il personaggio piega le ginocchia e allarga un po' le braccia, poi con **un colpo d'ali** sale di
+**15 blocchi**. In aria **vola liberamente** (WASD, spazio per salire, shift per scendere) con le ali che sbattono e
+animazioni apposite: sospeso, in avanti, all'indietro, virata a sinistra e a destra. Dietro di sé lascia una **scia
+nera di nubi**.
 
-Per finire si abbassa e, rialzandosi di scatto, **strappa entrambe le lame verso l'alto** in un unico taglio che
-scaglia il bersaglio in aria e lontano. Se quest'ultimo taglio lo uccide, il bersaglio viene **aperto in due dal
-basso**. Se i filamenti non colpiscono nessuno tornano indietro e la ricarica è di un terzo. Non si può parare; serve
-avere entrambe le braccia. Ricarica 15 s. Config: `flurryRange`, `flurryCutDamage`, `flurryFinishDamage`,
-`flurryCooldownTicks`.
+Premendo **di nuovo G** si lancia **in picchiata** a testa in giù verso il punto in cui guarda (sempre verso il basso),
+con le ali chiuse all'indietro e una scia di nubi più fitta; all'impatto il **terreno si spacca** (solo effetti, nessun
+blocco viene rotto): chi è nel raggio di 4,5 blocchi subisce danno (fino al 15 %) e viene scagliato in aria e
+lontano. Dopo 15 s di volo la picchiata parte da sola. Niente danni da caduta. Ricarica 18 s, dall'atterraggio.
+Config: `wingsRise`, `wingsFlySpeed`, `wingsMaxFlyTicks`, `wingsDiveSpeed`, `wingsImpactRadius`, `wingsImpactDamage`,
+`wingsCooldownTicks`. (La Raffica di lame resta nel codice ma nessun tasto la avvia più.)
 
 ### Abilità 3 — dettagli
 Config: `rushCooldownTicks`, `rushStanceTicks`, `rushRunTicks`, `rushSpeed`, `rushReach`, `rushCatchDamage`,
