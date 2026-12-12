@@ -156,6 +156,10 @@ public enum CombatAction {
     WINGS_FLY_RIGHT("wings_fly_right"),
     WINGS_DIVE("wings_dive"),
     WINGS_LAND("wings_land"),
+    // ---------------------------------------------------------------- ability 3 - the dark leap (the blade demon)
+    LEAP_CROUCH("leap_crouch"),
+    LEAP_AIR("leap_air"),
+    LEAP_SLAM("leap_slam"),
     // ---------------------------------------------------------------- Malakor (two poison kama)
     /** The kama pulled off the back (0.9 s), spun while the poison covers them (1.5 s), into the hunched stance. */
     MK_TRANSFORM("mk_transform"),

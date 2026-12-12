@@ -121,7 +121,7 @@ public final class CombatSystem {
         if (s != null && (s.type().isIncapacitated() || canUseCombat(player, s) || ImpaleSystem.isBusy(player)
                 || TendrilSystem.isBusy(player) || RushSystem.isBusy(player) || CounterSystem.isBusy(player)
                 || ShadowSlashSystem.isBusy(player) || SkySystem.isBusy(player) || ForestSystem.isBusy(player) || FlurrySystem.isBusy(player)
-                || MkStrikeSystem.isBusy(player) || WingsSystem.isBusy(player))) event.setCanceled(true);
+                || MkStrikeSystem.isBusy(player) || WingsSystem.isBusy(player) || LeapSystem.isBusy(player))) event.setCanceled(true);
     }
 
     /** Vanilla damage: stunned mobs can't hit, dash invulnerability, frontal blocking of non-M1 damage. */
@@ -182,6 +182,7 @@ public final class CombatSystem {
         if (FlurrySystem.isBusy(player)) return false;      // or of the blade flurry
         if (MkStrikeSystem.isBusy(player)) return false;     // or of Malakor's eye gouge
         if (WingsSystem.isBusy(player)) return false;        // or of the dark wings
+        if (LeapSystem.isBusy(player)) return false;         // or of the dark leap
         return !CombatConfig.get().requireEmptyHand || player.getMainHandItem().isEmpty();
     }
 

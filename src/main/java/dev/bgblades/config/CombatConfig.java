@@ -367,6 +367,23 @@ public final class CombatConfig {
     public double mkS1BounceAway = 0.34;
     public double mkS1BounceUp = 0.42;
 
+    // ability 3 - the dark leap (key C): a high jump ahead, the blow charged in the air, both blades slammed into the
+    // ground where he lands: the ground breaks, what is around is thrown up
+    public int leapCooldownTicks = 300;
+    /** The crouch before the jump; the jump itself (shared with the clips, anims_leap.py). */
+    public int leapCrouchTicks = 5;
+    public int leapAirTicks = 24;
+    /** How far ahead and how high the jump goes (blocks). */
+    public double leapDistance = 10.0;
+    public double leapHeight = 10.0;
+    /** Where he lands: radius (blocks), damage (a player has 20: 3 = 15 %), thrown up / away. */
+    public double leapImpactRadius = 4.2;
+    public float leapImpactDamage = 3.0f;
+    public double leapImpactUp = 1.05;
+    public double leapImpactAway = 0.35;
+    /** The slam, then up again. */
+    public int leapSlamTicks = 16;
+
     // ability 4 - the dark wings (key G): sprout, the beat that throws him up, free flight, the dive (G again)
     public int wingsCooldownTicks = 360;
     /** Ticks of the sprouting, of the pose before the beat, of the rise. Shared with the clips (anims_wings.py). */

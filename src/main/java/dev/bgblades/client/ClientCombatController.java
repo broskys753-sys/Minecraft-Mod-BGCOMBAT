@@ -182,9 +182,7 @@ public final class ClientCombatController {
             while (KeybindManager.DASH.consumeClick()) { }
             while (KeybindManager.ABILITY_1.consumeClick()) { }
             while (KeybindManager.ABILITY_2.consumeClick()) { }
-            while (KeybindManager.ABILITY_3.consumeClick()) {
-                if (armlessRush && !inGui) tryRush(player);
-            }
+            while (KeybindManager.ABILITY_3.consumeClick()) { }
             while (KeybindManager.ABILITY_4.consumeClick()) { }
             return;
         }
@@ -193,13 +191,13 @@ public final class ClientCombatController {
         while (mc.options.keySwapOffhand.consumeClick()) { }
 
         // the dark wings: nothing else - but in flight G again is the dive
-        if (ClientWings.isBusy(player)) {
+        if (ClientWings.isBusy(player) || ClientLeap.isBusy(player)) {
             while (KeybindManager.DASH.consumeClick()) { }
             while (KeybindManager.ABILITY_1.consumeClick()) { }
             while (KeybindManager.ABILITY_2.consumeClick()) { }
             while (KeybindManager.ABILITY_3.consumeClick()) { }
             while (KeybindManager.ABILITY_4.consumeClick()) {
-                if (!inGui && ClientWings.isFlying(player)) {
+                if (!inGui && ClientWings.isFlying(player) && !ClientLeap.isBusy(player)) {
                     seq++;
                     NetworkManager.sendToServer(new NetworkManager.AbilityMsg(3, seq));
                 }
@@ -229,7 +227,7 @@ public final class ClientCombatController {
             if (!inGui) trySky(player);
         }
         while (KeybindManager.ABILITY_3.consumeClick()) {
-            if (!inGui) tryRush(player);
+            if (!inGui) tryLeap(player);
         }
         while (KeybindManager.ABILITY_4.consumeClick()) {
             if (!inGui) tryWings(player);
@@ -455,6 +453,17 @@ public final class ClientCombatController {
         if (ClientCharacters.of(player) != dev.bgblades.combat.CharacterType.BLADES) return;
         if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;
         if (ClientRush.cooldownLeft() > 0) return;
+        seq++;
+        NetworkManager.sendToServer(new NetworkManager.AbilityMsg(2, seq));
+    }
+
+    /** Ability 3 - the dark leap: asked to the server (on the ground, both arms; the jump is flown by ClientLeap). */
+    private void tryLeap(LocalPlayer player) {
+        if (ClientCharacters.of(player) != dev.bgblades.combat.CharacterType.BLADES) return;
+        if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;
+        if (ClientLeap.cooldownLeft() > 0 || ClientLeap.isBusy(player) || !player.onGround()) return;
+        if (ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_R, 0f) != dev.bgblades.combat.LimbSystem.INTACT
+                || ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_L, 0f) != dev.bgblades.combat.LimbSystem.INTACT) return;
         seq++;
         NetworkManager.sendToServer(new NetworkManager.AbilityMsg(2, seq));
     }

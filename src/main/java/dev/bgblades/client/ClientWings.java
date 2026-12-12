@@ -47,11 +47,14 @@ public final class ClientWings {
         /** The beat: its phase (radians; 0 = wings at the top, pi = at the bottom) and speed (radians/tick). */
         double phi, omega;
         int beats;
+        /** In flight the wings follow how he moves, smoothly: beat size, middle angle, swept back, folded, banked
+         *  (deg, + = the right wing lower), beat speed. */
+        double fAmp = 46, fBias = 10, fSweep = 3, fFold = 0, fRoll = 0, fOmega = 0.36;
     }
 
     /** How the wings stand: size 0..1, folded 0..1 (1 = swept back along the body), the beat (phase in radians,
      *  amplitude and middle angle in degrees, + = raised; angle = bias + amp cos phi), swept back (deg). */
-    public record WingPose(float scale, float fold, float phi, float amp, float bias, float sweep) {}
+    public record WingPose(float scale, float fold, float phi, float amp, float bias, float sweep, float roll) {}
 
     private static final Map<Integer, State> STATES = new HashMap<>();
     private static long ticks;
@@ -233,38 +236,27 @@ public final class ClientWings {
                 float k = Mth.clamp((t - 6f) / 9f, 0f, 1f);
                 k = k * k * (3f - 2f * k);
                 if (k <= 0f) return null;
-                return new WingPose(k, 1f - 0.9f * k, phi, 14f * k, 22f, 8f * (1 - k));
+                return new WingPose(k, 1f - 0.9f * k, phi, 14f * k, 22f, 8f * (1 - k), 0f);
             }
             case WingsSystem.POSE -> {
                 float k = Mth.clamp(t / cfg.wingsPoseTicks, 0f, 1f);
-                return new WingPose(1f, 0.12f + 0.1f * k, 0f, 0f, 30f + 32f * k, -4f * k);
+                return new WingPose(1f, 0.12f + 0.1f * k, 0f, 0f, 30f + 32f * k, -4f * k, 0f);
             }
             case WingsSystem.LAUNCH -> {
                 // one huge beat: down hard in 3 ticks, then up again
                 float p = t < 3f ? (float) Math.PI * t / 3f : (float) Math.PI * (1f + Mth.clamp((t - 3f) / 7f, 0f, 1f));
-                return new WingPose(1f, 0f, p, 66f, 2f, 0f);
+                return new WingPose(1f, 0f, p, 66f, 2f, 0f, 0f);
             }
             case WingsSystem.FLY -> {
-                float amp = switch (s.clip) {
-                    case WINGS_FLY_FWD -> 40f;
-                    case WINGS_HOVER -> 50f;
-                    default -> 45f;
-                };
-                float bias = s.clip == CombatAction.WINGS_FLY_FWD ? 4f : 10f;
-                float sweep = switch (s.clip) {
-                    case WINGS_FLY_FWD -> 16f;
-                    case WINGS_FLY_BACK -> -8f;
-                    default -> 3f;
-                };
-                return new WingPose(1f, s.clip == CombatAction.WINGS_FLY_FWD ? 0.08f : 0f, phi, amp, bias, sweep);
+                return new WingPose(1f, (float) s.fFold, phi, (float) s.fAmp, (float) s.fBias, (float) s.fSweep, (float) s.fRoll);
             }
             case WingsSystem.DIVE -> {
-                return new WingPose(1f, 1f, phi, 3f, -12f, 6f);
+                return new WingPose(1f, 1f, phi, 3f, -12f, 6f, 0f);
             }
             case WingsSystem.IMPACT -> {
-                if (t < 4f) return new WingPose(1f, 0f, 0f, 0f, Mth.lerp(t / 4f, -15f, -42f), -6f);
+                if (t < 4f) return new WingPose(1f, 0f, 0f, 0f, Mth.lerp(t / 4f, -15f, -42f), -6f, 0f);
                 float k = Mth.clamp((t - 5f) / 10f, 0f, 1f);
-                return new WingPose(1f - k, k, 0f, 0f, -42f + 50f * k, 8f * k);
+                return new WingPose(1f - k, k, 0f, 0f, -42f + 50f * k, 8f * k, 0f);
             }
             default -> {
                 return null;
@@ -275,12 +267,8 @@ public final class ClientWings {
     /** The beat's speed (radians/tick) for how he moves. */
     private static double omega(State s) {
         return switch (s.phase) {
-            case WingsSystem.SPROUT -> 0.5;
-            case WingsSystem.FLY -> switch (s.clip) {
-                case WINGS_FLY_FWD -> 0.62;
-                case WINGS_HOVER -> 0.46;
-                default -> 0.54;
-            };
+            case WingsSystem.SPROUT -> 0.4;
+            case WingsSystem.FLY -> s.fOmega;
             case WingsSystem.DIVE -> 1.9;
             default -> 0;
         };
@@ -293,9 +281,16 @@ public final class ClientWings {
             Vec3 p = WingsRenderer.edge(a, r);
             if (p != null) BladeFx.add(level, ModParticles.CROW_FEATHER.get(), p, BladeFx.sphere(r, 0.05).add(0, -0.03, 0));
         }
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 6; i++) {
             Vec3 p = WingsRenderer.edge(a, r);
             if (p != null) BladeFx.add(level, ModParticles.WING_CLOUD.get(), p, new Vec3(0, -0.12 - r.nextDouble() * 0.08, 0).add(BladeFx.sphere(r, 0.03)));
+        }
+        // the downstroke's gust: a ring of black smoke pushed out under him
+        Vec3 c = a.position().add(0, -0.2, 0);
+        for (int i = 0; i < 14; i++) {
+            double ang = i * Math.PI * 2 / 14;
+            Vec3 d = new Vec3(Math.cos(ang), 0, Math.sin(ang));
+            BladeFx.add(level, ModParticles.SHADOW_TRAIL.get(), c.add(d.scale(0.5)), d.scale(0.22).add(0, -0.08, 0));
         }
     }
 
@@ -347,6 +342,22 @@ public final class ClientWings {
             }
             // in flight: the clip that fits how he moves
             if (s.phase == WingsSystem.FLY) flightClip(a, s, vel);
+            // in flight the wings follow how he moves (smoothly): gliding when fast or sinking, beating hard to climb,
+            // swept back with speed, banked into a sideways turn
+            if (s.phase == WingsSystem.FLY) {
+                float yaw = a.getYRot() * Mth.DEG_TO_RAD;
+                Vec3 fwd = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw)), rt = new Vec3(-Mth.cos(yaw), 0, -Mth.sin(yaw));
+                double sf = Mth.clamp(vel.dot(fwd) / 0.6, 0, 1), sb = Mth.clamp(-vel.dot(fwd) / 0.4, 0, 1);
+                double side = Mth.clamp(vel.dot(rt) / 0.45, -1, 1);
+                double climb = Mth.clamp(vel.y / 0.3, 0, 1), sink = Mth.clamp(-vel.y / 0.3, 0, 1);
+                double kS = 0.14;
+                s.fAmp += (46 - 16 * sf + 14 * climb - 24 * sink + 4 * sb - s.fAmp) * kS;
+                s.fBias += (10 - 6 * sf + 14 * sink - s.fBias) * kS;
+                s.fSweep += (3 + 26 * sf - 12 * sb - s.fSweep) * kS;
+                s.fFold += (0.04 + 0.16 * sf - s.fFold) * kS;
+                s.fRoll += (22 * side - s.fRoll) * kS;
+                s.fOmega += (Math.max(0.2, 0.34 + 0.05 * sf + 0.1 * climb - 0.12 * sink) - s.fOmega) * kS;
+            }
             // the beat runs on; each downstroke a gust and loose feathers
             double om = omega(s);
             s.omega = om;
@@ -359,7 +370,7 @@ public final class ClientWings {
             }
             WingPose wp = pose(a, 0f);
             // a feather drifting off now and then
-            if (wp != null && wp.scale() > 0.5f && r.nextInt(s.phase == WingsSystem.DIVE ? 1 : 5) == 0) {
+            if (wp != null && wp.scale() > 0.5f && r.nextInt(s.phase == WingsSystem.DIVE ? 1 : 3) == 0) {
                 Vec3 p = WingsRenderer.edge(a, r);
                 if (p != null) BladeFx.add(level, ModParticles.CROW_FEATHER.get(), p, BladeFx.sphere(r, 0.04));
             }
@@ -370,6 +381,19 @@ public final class ClientWings {
                     if (tip == null) break;
                     BladeFx.add(level, ModParticles.POISON_MIST.get(), tip, BladeFx.sphere(r, 0.02).add(0, -0.01, 0));
                     if (r.nextInt(3) == 0) BladeFx.add(level, ModParticles.VOID_SPARK.get(), tip, BladeFx.sphere(r, 0.04));
+                }
+            }
+            // black streams off the wingtips while he moves, and darkness rising off his shoulders
+            if (wp != null && wp.scale() > 0.5f) {
+                if (vel.length() > 0.12 || s.phase == WingsSystem.DIVE) {
+                    for (Vec3 tip : WingsRenderer.tips(a)) {
+                        BladeFx.add(level, ModParticles.POISON_MIST.get(), tip, Vec3.ZERO);
+                        if (r.nextInt(4) == 0) BladeFx.add(level, ModParticles.VOID_SPARK.get(), tip, BladeFx.sphere(r, 0.02));
+                    }
+                }
+                if (r.nextInt(2) == 0) {
+                    Vec3 sh = a.position().add(0, a.getBbHeight() * 0.8, 0).add(BladeFx.sphere(r, 0.35));
+                    BladeFx.add(level, ModParticles.SHADOW_TRAIL.get(), sh, new Vec3(0, 0.03, 0));
                 }
             }
             // the black cloud trail behind him, flying and diving

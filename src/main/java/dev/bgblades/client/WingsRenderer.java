@@ -43,6 +43,7 @@ public final class WingsRenderer {
     private static final double L_HUM = 0.62, L_FORE = 0.92, L_HAND = 0.86;
 
     private static final Map<Integer, List<Vec3>> EDGES = new HashMap<>();
+    private static final Map<Integer, List<Vec3>> TIPS = new HashMap<>();
 
     private WingsRenderer() {}
 
@@ -52,6 +53,12 @@ public final class WingsRenderer {
         return l == null || l.isEmpty() ? null : l.get(r.nextInt(l.size()));
     }
 
+    /** The two wingtips of e (world), last drawn (empty if none). */
+    public static List<Vec3> tips(LivingEntity e) {
+        List<Vec3> l = TIPS.get(e.getId());
+        return l == null ? List.of() : l;
+    }
+
     private record Glow(Vec3 p0, Vec3 p1, Vec3 p2, Vec3 p3, float r, float g, float b, float a, boolean emissive) {}
 
     static void draw(LivingEntityPatch<?> patch, LivingEntity e, PoseStack poseStack, MultiBufferSource buffer, int light,
@@ -59,6 +66,7 @@ public final class WingsRenderer {
         ClientWings.WingPose wp = ClientWings.pose(e, partial);
         if (wp == null || wp.scale() < 0.02f) {
             EDGES.remove(e.getId());
+            TIPS.remove(e.getId());
             return;
         }
         OpenMatrix4f m = BladeRenderer.jointMatrix(armature, poses, "Chest"), d = BladeRenderer.delta(armature, poses, "Chest");
@@ -73,15 +81,18 @@ public final class WingsRenderer {
         VertexConsumer vc = buffer.getBuffer(RenderType.entityCutoutNoCull(TEX));
         List<Glow> glow = new ArrayList<>();
         List<Vec3> edges = new ArrayList<>();
+        List<Vec3> tips = new ArrayList<>();
         float time = e.tickCount + partial;
         for (int side = 0; side < 2; side++) {
             Vec3 out = R.scale(side == 0 ? 1 : -1);
             // about the beat axis (forward) the two wings turn opposite ways, so both rise together
             Vec3 axis = side == 0 ? F.scale(-1) : F;
             Vec3 root = BladeRenderer.pos(m).add(U.scale(0.3)).subtract(F.scale(0.18)).add(out.scale(0.12));
-            wing(vc, ps, glow, edges, root, out, axis, U, F, wp, time, side, light, model, base);
+            Vec3 tip = wing(vc, ps, glow, edges, root, out, axis, U, F, wp, time, side, light, model, base);
+            tips.add(BladeRenderer.toWorld(model, base, tip));
         }
         EDGES.put(e.getId(), edges);
+        TIPS.put(e.getId(), tips);
         if (!glow.isEmpty()) {
             VertexConsumer gd = buffer.getBuffer(RenderType.entityTranslucent(AURA_TEX));
             for (Glow g : glow) if (!g.emissive) glowQuad(gd, ps, g);
@@ -96,7 +107,7 @@ public final class WingsRenderer {
         return v.scale(c).add(a.cross(v).scale(s)).add(a.scale(a.dot(v) * (1 - c)));
     }
 
-    private static void wing(VertexConsumer vc, PoseStack.Pose ps, List<Glow> glow, List<Vec3> edges, Vec3 root, Vec3 out, Vec3 axis,
+    private static Vec3 wing(VertexConsumer vc, PoseStack.Pose ps, List<Glow> glow, List<Vec3> edges, Vec3 root, Vec3 out, Vec3 axis,
                              Vec3 U, Vec3 F, ClientWings.WingPose wp, float time, int side, int light, OpenMatrix4f model, Vec3 base) {
         double k = wp.scale();
         double phi = wp.phi(), amp = wp.amp();
@@ -109,7 +120,7 @@ public final class WingsRenderer {
         double[] sweep = {35 * fold, 82 * fold, 112 * fold};
         Vec3[] dir = new Vec3[3], trail = new Vec3[3], nrm = new Vec3[3];
         for (int i = 0; i < 3; i++) {
-            double flap = wp.bias() + amp * Math.cos(phi - 0.42 * i) * (1 + 0.15 * i) - 22 * fold * (i == 0 ? 0.6 : 1);
+            double flap = wp.bias() + (side == 0 ? -wp.roll() : wp.roll()) + amp * Math.cos(phi - 0.42 * i) * (1 + 0.15 * i) - 22 * fold * (i == 0 ? 0.6 : 1);
             Vec3 dd = rot(out, axis, flap);
             dd = rot(dd, U, sg * -(wp.sweep() + 10 + sweep[i]));
             dir[i] = dd.normalize();
@@ -193,6 +204,7 @@ public final class WingsRenderer {
             Vec3 o = nrm[i].scale(0.1 * k * flick(time, 70 + i + side * 5));
             glow.add(new Glow(lead[i].subtract(o), lead[i + 1].subtract(o), lead[i + 1].add(o), lead[i].add(o), 0.10f, 0.16f, 0.55f, 0.22f, true));
         }
+        return trailEdge.isEmpty() ? H : trailEdge.get(trailEdge.size() - 1);
     }
 
     private static double flut(float time, int j, int side) {

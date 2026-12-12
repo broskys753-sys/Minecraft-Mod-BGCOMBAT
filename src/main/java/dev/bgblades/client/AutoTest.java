@@ -590,89 +590,42 @@ public final class AutoTest {
             mc.player.connection.sendCommand("gamemode creative");
         });
         t += 16 + 160;
-        // ability 3 - the impale rush: the stance, the run along the look, the husk caught on the forehead blade,
-        // the run on, the head whipped and the body thrown off
+        // ability 3 - the dark leap: 10 ahead and 10 up, the blow charged in the air, both blades slammed into the ground
+        // among three husks where he comes down (a camera that runs beside him: his client must send the jump)
         at(t, () -> {
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
             mc.player.connection.sendCommand("kill @e[type=minecraft:item]");
             mc.player.connection.sendCommand("gamemode survival");
             mc.player.connection.sendCommand("clear @s");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", arena.x, arena.y, arena.z));
-            // seven blocks ahead, on the way the player will run (the tp above has not moved him yet: absolute spot)
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,Rotation:[180f,0f],"
-                    + "Attributes:[{Name:\"generic.max_health\",Base:200.0d}],Health:200f}", arena.x, arena.y, arena.z + 7));
-            serverRun(mc, srv -> dev.bgblades.combat.RushSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
-            ClientRush.resetCooldown();
+            for (double[] o : new double[][]{{0, 12.5}, {1.8, 11}, {-1.8, 11.5}})
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
+                        + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:200f}", arena.x + o[0], arena.y, arena.z + o[1]));
+            serverRun(mc, srv -> dev.bgblades.combat.LeapSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
+            ClientLeap.resetCooldown();
         });
-        // a camera that runs beside the player (and sends his movement: a free camera alone would hide the run from the server)
-        at(t + 8, () -> camFollow(mc, new Vec3(4.2, 0.9, 1.0)));
-        at(t + 14, () -> {
-            logHusk(mc, "rush press");
-            KeyMapping.click(KeybindManager.ABILITY_3.getKey());
-        });
-        // steering: the look turned 35 degrees, the run and the body on the blade follow it
-        at(t + 14 + 50, () -> {
-            mc.player.setYRot(mc.player.getYRot() + 35f);
-            logLocal(mc, "rush t50 turned +35");
-        });
-        for (int k : new int[]{4, 9, 14, 18, 22, 28, 34, 40, 48, 56, 70, 90, 104, 109, 111, 113, 115, 118, 124, 132}) {
+        at(t + 8, () -> camFollow(mc, new Vec3(6.5, 2.0, 2.0)));
+        at(t + 14, () -> KeyMapping.click(KeybindManager.ABILITY_3.getKey()));
+        for (int k = 2; k <= 60; k += 2) {
             final int kk = k;
             at(t + 14 + k, () -> {
-                logLocal(mc, "rush t" + kk + " busy=" + ClientRush.isBusy(mc.player) + " running=" + ClientRush.isRunning(mc.player));
-                logHusk(mc, "rush t" + kk);
                 serverRun(mc, srv -> {
-                    net.minecraft.server.level.ServerPlayer sp = srv.getPlayerList().getPlayers().get(0);
-                    for (net.minecraft.world.entity.Entity h : sp.serverLevel().getEntities(net.minecraft.world.entity.EntityType.HUSK, e -> true))
-                            BGBlades.LOGGER.info("[autotest] rush t{} server: player={} husk={} held={}", kk, sp.position(), h.position(),
-                                    dev.bgblades.combat.RushSystem.isHeld((net.minecraft.world.entity.LivingEntity) h));
+                    var sp = srv.getPlayerList().getPlayers().get(0);
+                    StringBuilder b = new StringBuilder();
+                    for (var h : sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, sp.getBoundingBox().inflate(40)))
+                        b.append(String.format(java.util.Locale.ROOT, " [%.1f,%.1f,%.1f hp=%.1f]", h.getX(), h.getY(), h.getZ(), h.getHealth()));
+                    BGBlades.LOGGER.info("[autotest] leap t{} server: phase={} player=[{}]{}", kk, dev.bgblades.combat.LeapSystem.phaseOf(sp),
+                            String.format(java.util.Locale.ROOT, "%.2f,%.2f,%.2f", sp.getX(), sp.getY(), sp.getZ()), b);
                 });
-                shot(mc, "rush_t" + kk);
+                shot(mc, "leap_t" + kk);
             });
         }
-        at(t + 14 + 140, () -> {
+        at(t + 14 + 66, () -> {
             camReset(mc);
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
             mc.player.connection.sendCommand("gamemode creative");
         });
-        t += 14 + 144;
-        // the rush's final: a husk the rush would kill (4 HP): thrown off, the left blade drawn in, the dash, held by
-        // the throat, the rising cut in two, the blade out again (the run cut to 2 s for the test)
-        at(t, () -> {
-            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
-            mc.player.connection.sendCommand("kill @e[type=minecraft:item]");
-            mc.player.connection.sendCommand("gamemode survival");
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", arena.x, arena.y, arena.z));
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,Rotation:[180f,0f],"
-                    + "Attributes:[{Name:\"generic.max_health\",Base:4.0d}],Health:4f}", arena.x, arena.y, arena.z + 7));
-            serverRun(mc, srv -> {
-                dev.bgblades.combat.RushSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0));
-                dev.bgblades.config.CombatConfig.get().rushRunTicks = 40;
-            });
-            ClientRush.resetCooldown();
-        });
-        at(t + 8, () -> camFollow(mc, new Vec3(4.2, 0.9, 1.0)));
-        // the final from in front on the right: the held body on the left, the right blade's rising cut towards us
-        at(t + 14 + 60, () -> camFollow(mc, new Vec3(-3.0, 0.8, 3.4)));
-        at(t + 14, () -> {
-            logHusk(mc, "rushfinal press");
-            KeyMapping.click(KeybindManager.ABILITY_3.getKey());
-        });
-        for (int k : new int[]{30, 50, 53, 56, 62, 66, 70, 74, 78, 86, 92, 98, 100, 102, 103, 104, 106, 110, 116, 125}) {
-            final int kk = k;
-            at(t + 14 + k, () -> {
-                logLocal(mc, "rushfinal t" + kk + " phase=" + ClientRush.phaseOf(mc.player) + " leftBlade=" + ClientRush.leftBlade(mc.player, 0f));
-                logHusk(mc, "rushfinal t" + kk);
-                if (kk >= 91) dev.bgblades.client.fx.TornHalves.log();
-                shot(mc, "rushfinal_t" + kk);
-            });
-        }
-        at(t + 14 + 132, () -> {
-            camReset(mc);
-            serverRun(mc, srv -> dev.bgblades.config.CombatConfig.get().rushRunTicks = 100);
-            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
-            mc.player.connection.sendCommand("gamemode creative");
-        });
-        t += 14 + 136;
+        t += 14 + 70;
         // ability 4 - the dark wings: they sprout, the beat throws him 15 up, he flies forward a while, then G again:
         // the dive at three husks ahead, the ground broken under them (the game camera: his client must send his moves)
         at(t, () -> {

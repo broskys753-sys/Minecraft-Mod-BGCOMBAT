@@ -23,6 +23,8 @@ public class CombatParticle extends TextureSheetParticle {
         BLOOD_MIST(16, 0.26f, 1.7f, 0.01f, 0.85f, 0.42f, 0.01f, 0.03f, 0.65f, false, 0.03f),
         BLADE_FLASH(5, 1.10f, 0.7f, 0.00f, 0.50f, 1.00f, 0.22f, 0.20f, 0.85f, true, 0.04f),
         EMBER(9, 0.07f, -0.6f, 0.10f, 0.86f, 0.62f, 0.03f, 0.05f, 1.0f, true, 0.1f),
+        // the black flash of a cut (in place of the crimson one)
+        DARK_FLASH(6, 0.95f, 0.8f, 0.00f, 0.50f, 0.00f, 0.00f, 0.01f, 0.85f, false, 0.05f),
         DARK_SHARD(12, 0.10f, -0.4f, 0.25f, 0.88f, 0.03f, 0.03f, 0.04f, 0.95f, false, 0.2f),
         // Malakor's poison, pure black: drops that fall off the kama, a black mist, black sparkles on the points
         POISON_DROP(30, 0.05f, -0.3f, 0.9f, 0.96f, 0.00f, 0.00f, 0.00f, 1.0f, false, 0f),

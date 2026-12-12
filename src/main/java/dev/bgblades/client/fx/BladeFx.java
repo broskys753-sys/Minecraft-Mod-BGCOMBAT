@@ -90,13 +90,13 @@ public final class BladeFx {
                 sound(level, at, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.65f);
             }
         }
-        // a few dark red sparks thrown off the arc in front of the body
+        // a few black shards and a wisp of darkness thrown off the arc in front of the body
         float yaw = e.getYRot() * Mth.DEG_TO_RAD;
         Vec3 fwd = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
         int n = kind == 4 ? 10 : 4;
         for (int i = 0; i < n; i++) {
             Vec3 p = at.add(fwd.scale(1.0 + r.nextDouble() * 0.6)).add(sphere(r, 0.6));
-            add(level, ModParticles.EMBER.get(), p, sphere(r, 0.12).add(fwd.scale(0.1)));
+            add(level, i % 2 == 0 ? ModParticles.DARK_SHARD.get() : ModParticles.SHADOW_TRAIL.get(), p, sphere(r, 0.12).add(fwd.scale(0.1)));
         }
     }
 
@@ -152,7 +152,7 @@ public final class BladeFx {
                     sound(level, at, SoundEvents.TRIDENT_HIT, 0.85f, 1.32f);
                 } else {
                     SlashFx.mark(attacker, at, -48, 1.8, 0.11, false);
-                    add(level, ModParticles.BLADE_FLASH.get(), at, Vec3.ZERO);
+                    add(level, ModParticles.DARK_FLASH.get(), at, Vec3.ZERO);
                     for (int i = 0; i < 10; i++) add(level, ModParticles.DARK_SHARD.get(), at.add(sphere(r, 0.1)), sphere(r, 0.3));
                     sound(level, at, SoundEvents.TRIDENT_HIT, 0.9f, 1.02f);
                     sound(level, at, SoundEvents.PLAYER_ATTACK_CRIT, 0.8f, 1.25f);
@@ -162,14 +162,14 @@ public final class BladeFx {
                 cut(level, at, attacker, true);
                 SlashFx.mark(attacker, at, 40, 3.0, 0.2, true);
                 SlashFx.mark(attacker, at, -40, 3.0, 0.2, true);
-                add(level, ModParticles.BLADE_FLASH.get(), at, Vec3.ZERO);
+                add(level, ModParticles.DARK_FLASH.get(), at, Vec3.ZERO);
                 Vec3 away = attacker != null ? at.subtract(attacker.position().add(0, at.y - attacker.getY(), 0)) : new Vec3(0, 0, 1);
                 away = away.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : away.normalize();
                 for (int i = 0; i < 34; i++) {
                     Vec3 v = sphere(r, 0.45).add(away.scale(0.35 * r.nextDouble()));
                     add(level, ModParticles.DARK_SHARD.get(), at.add(sphere(r, 0.2)), v);
                 }
-                for (int i = 0; i < 18; i++) add(level, ModParticles.EMBER.get(), at.add(sphere(r, 0.3)), sphere(r, 0.4));
+                for (int i = 0; i < 18; i++) add(level, ModParticles.SHADOW_TRAIL.get(), at.add(sphere(r, 0.3)), sphere(r, 0.4));
                 sound(level, at, SoundEvents.GENERIC_EXPLODE, 0.55f, 1.7f);
                 sound(level, at, SoundEvents.TRIDENT_HIT, 1.0f, 0.7f);
                 sound(level, at, SoundEvents.PLAYER_ATTACK_CRIT, 1.0f, 0.75f);
@@ -208,7 +208,7 @@ public final class BladeFx {
             case DASH_SLASH -> {
                 cut(level, at, attacker, false);
                 SlashFx.mark(attacker, at, 30, 2.0, 0.13, false);
-                for (int i = 0; i < 8; i++) add(level, ModParticles.EMBER.get(), at.add(sphere(r, 0.2)), sphere(r, 0.3));
+                for (int i = 0; i < 8; i++) add(level, ModParticles.SHADOW_TRAIL.get(), at.add(sphere(r, 0.2)), sphere(r, 0.3));
                 sound(level, at, SoundEvents.TRIDENT_HIT, 0.9f, 1.15f);
                 sound(level, at, SoundEvents.PLAYER_ATTACK_CRIT, 0.8f, 1.1f);
             }
@@ -232,7 +232,8 @@ public final class BladeFx {
         EffectsManager.shake(c, 0.8f, 8);
     }
 
-    /** A blade cuts into a body: blood sprays away from the attacker, steel sparks, a short crimson flash. */
+    /** A blade cuts into a body: blood sprays away from the attacker; darkness bursts out of the wound - a black
+     *  flash, black shards, a puff of black smoke (no more crimson light). */
     public static void cut(ClientLevel level, Vec3 at, Entity attacker, boolean heavy) {
         RandomSource r = level.random;
         Vec3 dir = attacker != null ? at.subtract(attacker.position().add(0, at.y - attacker.getY(), 0)) : new Vec3(0, 0, 1);
@@ -241,17 +242,17 @@ public final class BladeFx {
         bleed(level, at, heavy ? 8 : 4);
         // blood thrown onto the ground and the walls around: splats, streaks, specks
         BloodStains.splatter(level, at, dir, heavy ? 12 : 5, heavy ? 4.5 : 3.0);
-        if (PhotonFx.on()) {
-            PhotonFx.sparks(at, dir.add(0, 0.35, 0), heavy);
-            // the crescent of light the blade leaves across the body, at a slant
-            double tilt = (r.nextDouble() - 0.5) * 1.6;
-            Vec3 side = new Vec3(-dir.z, 0, dir.x);
-            PhotonFx.arc(at, dir, side.scale(Math.cos(tilt)).add(0, Math.sin(tilt), 0), heavy ? 1.2f : 0.85f);
-        }
-        else for (int i = 0; i < (heavy ? 10 : 5); i++) add(level, ModParticles.IMPACT_SPARK.get(), at.add(sphere(r, 0.15)), sphere(r, 0.35));
-        add(level, ModParticles.BLADE_FLASH.get(), at, Vec3.ZERO);
+        add(level, ModParticles.DARK_FLASH.get(), at, Vec3.ZERO);
+        for (int i = 0; i < (heavy ? 16 : 7); i++) add(level, ModParticles.DARK_SHARD.get(), at.add(sphere(r, 0.15)), sphere(r, 0.3).add(dir.scale(0.15)));
+        for (int i = 0; i < (heavy ? 8 : 3); i++) add(level, ModParticles.SHADOW_TRAIL.get(), at.add(sphere(r, 0.2)), sphere(r, 0.06).add(dir.scale(0.05)));
         if (heavy) {
-            add(level, ModParticles.WIND_RING.get(), at, dir.scale(2.2));
+            // a ring of black smoke blown out round the blow
+            Vec3 side = new Vec3(-dir.z, 0, dir.x);
+            for (int i = 0; i < 16; i++) {
+                double a = i * Math.PI * 2 / 16;
+                Vec3 d = side.scale(Math.cos(a)).add(0, Math.sin(a), 0);
+                add(level, ModParticles.SHADOW_TRAIL.get(), at.add(d.scale(0.3)), d.scale(0.22));
+            }
             EffectsManager.shake(at, 0.7f, 8);
         }
     }

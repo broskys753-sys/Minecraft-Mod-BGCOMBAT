@@ -234,7 +234,7 @@ public final class SlashFx {
             Vec3 out = rim ? s.outer.add(span.scale(t.heavy ? 0.22 : 0.12)) : s.outer;
             if (prev != null) {
                 if (rim) {
-                    float r = t.poison ? 0f : 0.62f, g = t.poison ? 0f : 0.03f, b = t.poison ? 0f : 0.06f, al = t.poison ? (t.heavy ? 0.55f : 0.4f) : (t.heavy ? 0.8f : 0.6f);
+                    float r = 0f, g = 0f, b = 0f, al = t.heavy ? 0.6f : 0.45f; // a smoky black rim (no more crimson)
                     quad(vc, ps, cam, pi, po, out, in, r, g, b, prevA * al, a * al);
                 } else if (t.poison) {
                     quad(vc, ps, cam, pi, po, out, in, 0f, 0f, 0f, prevA * 0.95f, a * 0.95f);
@@ -278,7 +278,7 @@ public final class SlashFx {
         if (rim && mk.poison) {
             r = 0f; g = 0f; b = 0f; a = (mk.heavy ? 0.6f : 0.45f) * fade;
         } else if (rim) {
-            r = 0.70f; g = 0.04f; b = 0.07f; a = (mk.heavy ? 0.85f : 0.65f) * fade;
+            r = 0f; g = 0f; b = 0.01f; a = (mk.heavy ? 0.7f : 0.55f) * fade;
         } else if (mk.poison) {
             r = 0f; g = 0f; b = 0f; a = 0.98f * fade;
         } else {
