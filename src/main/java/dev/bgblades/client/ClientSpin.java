@@ -102,10 +102,10 @@ public final class ClientSpin {
             ground = net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState();
         // stone blown out all round, low and fast
         if (!ground.isAir()) {
-            for (int i = 0; i < 60; i++) {
-                double ang = r.nextDouble() * Math.PI * 2, d = 0.4 + r.nextDouble() * 1.5;
+            for (int i = 0; i < 16; i++) {
+                double ang = r.nextDouble() * Math.PI * 2, d = 2.5 + r.nextDouble() * 2.0;
                 Vec3 p = feet.add(Math.cos(ang) * d, 0.15 + r.nextDouble() * 0.4, Math.sin(ang) * d);
-                double sp = 0.5 + r.nextDouble() * 0.6;
+                double sp = 0.7 + r.nextDouble() * 0.6;
                 level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, ground), p.x, p.y, p.z,
                         Math.cos(ang) * sp, 0.15 + r.nextDouble() * 0.35, Math.sin(ang) * sp);
             }

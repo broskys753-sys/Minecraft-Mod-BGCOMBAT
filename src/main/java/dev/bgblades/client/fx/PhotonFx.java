@@ -139,7 +139,7 @@ public final class PhotonFx {
      * black: darkness, not light.
      */
     private static final Lazy VOID_GROUND = new Lazy(() -> {
-        ParticleEmitter circle = burst(2, INK_RING, false, false);
+        ParticleEmitter circle = burst(1, INK_RING, false, false);
         circle.config.setStartLifetime(range(38, 46));
         circle.config.setStartSpeed(NumberFunction.constant(0));
         circle.config.setStartSize(new NumberFunction3(range(10.5f, 12.0f), range(10.5f, 12.0f), NumberFunction.constant(1)));
@@ -147,7 +147,7 @@ public final class PhotonFx {
         circle.config.shape.setShape(new Dot());
         circle.config.renderer.setRenderMode(RendererSetting.Particle.Mode.Horizontal);
         circle.config.colorOverLifetime.setEnable(true);
-        circle.config.colorOverLifetime.setColor(gradient(0xF0000000, 0xE8000000, 0xC8000000, 0x00000000));
+        circle.config.colorOverLifetime.setColor(gradient(0xFF000000, 0xF8000000, 0xD0000000, 0x00000000));
         circle.config.sizeOverLifetime.setEnable(true);
         circle.config.sizeOverLifetime.setSize(grow(0.35f, 1.0f, true));
         circle.config.rotationOverLifetime.setEnable(true);
@@ -161,11 +161,11 @@ public final class PhotonFx {
         fill.config.shape.setShape(new Dot());
         fill.config.renderer.setRenderMode(RendererSetting.Particle.Mode.Horizontal);
         fill.config.colorOverLifetime.setEnable(true);
-        fill.config.colorOverLifetime.setColor(gradient(0x90000000, 0x80000000, 0x60000000, 0x00000000));
+        fill.config.colorOverLifetime.setColor(gradient(0x46000000, 0x40000000, 0x30000000, 0x00000000));
         fill.config.sizeOverLifetime.setEnable(true);
         fill.config.sizeOverLifetime.setSize(grow(0.3f, 1.0f, true));
 
-        ParticleEmitter wall = burst(46, INK_SMOKE, false, false);
+        ParticleEmitter wall = burst(30, INK_SMOKE, false, false);
         wall.config.setStartLifetime(range(26, 40));
         wall.config.setStartSpeed(range(0.8f, 2.4f));
         wall.config.setStartSize(size3(1.6f, 2.8f));
@@ -178,7 +178,7 @@ public final class PhotonFx {
         wall.config.physics.setFriction(NumberFunction.constant(0.9f));
         wall.config.physics.setGravity(range(-0.18f, -0.04f));
         wall.config.colorOverLifetime.setEnable(true);
-        wall.config.colorOverLifetime.setColor(gradient(0xC8000000, 0xB0000000, 0x00000000));
+        wall.config.colorOverLifetime.setColor(gradient(0xA0000000, 0x80000000, 0x00000000));
         wall.config.sizeOverLifetime.setEnable(true);
         wall.config.sizeOverLifetime.setSize(grow(0.5f, 1.4f, true));
 
