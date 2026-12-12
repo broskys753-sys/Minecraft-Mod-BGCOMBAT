@@ -25,7 +25,7 @@ Dipendenze obbligatorie: Epic Fight, Photon (+ LDLib), GeckoLib (vedi `gradle.pr
 - **M1**: combo con le lame, effetti neri (oscurità), sangue rosso.
 - **X – Vortice nero** (`SpinSystem` / `ClientSpin`): carica 0,2 s (4 tick), poi giro completo; il colpo al tick 5. Effetto (`PhotonFx.voidWhirl`): cerchio oscuro grande (~11 blocchi, anello nero denso al bordo, interno grigio scuro), spirali al centro, pennellate nere solo davanti e di traverso, detriti. Nessun effetto di atterraggio per ogni bersaglio (`quietLanding`).
 - **C – Balzo oscuro** (`LeapSystem` / `ClientLeap`): salto 10 avanti e 10 in alto, schianto con entrambe le spade, terreno rotto, bersagli lanciati in aria.
-- **G – Ali oscure** (`WingsSystem` / `ClientWings` / `WingsRenderer`): ali da corvo nere, sale di 15 blocchi, fuoco nero sulle ali: grandi fiamme fumose sul bordo superiore (`BLACK_FIRE`) e fiamme piccole su tutte le piume (`BLACK_FLAME`), punti da `WingsRenderer.lead/surface/edge`, texture da `tools/flamegen.py`, volo libero, secondo G = picchiata con distruzione del terreno.
+- **G – Ali oscure** (`WingsSystem` / `ClientWings` / `WingsRenderer`): ali da corvo nere, sale di 15 blocchi, fuoco nero attaccato alle ali, disegnato da `WingsRenderer.drawFires` (non particelle): fiamme grandi sul bordo superiore, piccole sulle piume; texture `textures/entity/wing_fire.png` da `tools/flamegen.py`, volo libero, secondo G = picchiata con distruzione del terreno.
 - **Malakor**: personaggio con falci (kama), M1 propri, parata a braccia incrociate, prima mossa (eye-gouge).
 
 ## Note tecniche

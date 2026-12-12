@@ -99,3 +99,27 @@ if __name__ == "__main__":
     for k in range(6):
         fire(k)
     print("fire ok")
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# textures/entity/wing_fire.png: the flames burning on the wings themselves (drawn by WingsRenderer, stuck to the
+# feathers). Row 0: the six big smoky fire frames; row 1: the five small flame frames, each cell 64x64.
+
+def wing_strip():
+    for k in range(6):
+        fire(k)
+    for k in range(5):
+        frame(k)
+    strip = Image.new("RGBA", (6 * 64, 128), (0, 0, 0, 0))
+    for k in range(6):
+        strip.paste(Image.open(os.path.join(OUT, f"black_fire_{k}.png")), (k * 64, 0))
+    for k in range(5):
+        im = Image.open(os.path.join(OUT, f"black_flame_{k}.png")).resize((64, 64), Image.BILINEAR)
+        strip.paste(im, (k * 64, 64))
+    ent = os.path.join(os.path.dirname(__file__), "..", "src/main/resources/assets/bgblades/textures/entity/wing_fire.png")
+    strip.save(ent)
+
+
+if __name__ == "__main__":
+    wing_strip()
+    print("strip ok")

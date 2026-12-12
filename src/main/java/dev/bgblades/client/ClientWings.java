@@ -400,31 +400,7 @@ public final class ClientWings {
                     if (r.nextInt(3) == 0) BladeFx.add(level, ModParticles.VOID_SPARK.get(), tip, BladeFx.sphere(r, 0.04));
                 }
             }
-            // small black flames licking along the wings and off the wingtips
-            if (wp != null && wp.scale() > 0.3f) {
-                Vec3 drift = new Vec3(vel.x, Math.min(vel.y, 0.08), vel.z).scale(0.7);
-                if (drift.length() > 0.6) drift = drift.normalize().scale(0.6);  // they keep up with him, so they stay on the wings
-                // big smoky black fire licking up off the top edge of the wings
-                for (int i = 0; i < 6; i++) {
-                    Vec3 p = WingsRenderer.lead(a, r);
-                    if (p == null) break;
-                    BladeFx.add(level, ModParticles.BLACK_FIRE.get(), p.add(BladeFx.sphere(r, 0.06)).add(0, 0.18, 0), drift.add(BladeFx.sphere(r, 0.006)).add(0, 0.02, 0));
-                }
-                // smaller flames all over the feathers, in the middle of the wings
-                for (int i = 0; i < 9; i++) {
-                    Vec3 p = WingsRenderer.surface(a, r);
-                    if (p == null) break;
-                    BladeFx.add(level, ModParticles.BLACK_FLAME.get(), p.add(BladeFx.sphere(r, 0.05)), drift.add(BladeFx.sphere(r, 0.005)).add(0, 0.012, 0));
-                }
-                // and a few off the trailing edge
-                for (int i = 0; i < 3; i++) {
-                    Vec3 p = WingsRenderer.edge(a, r);
-                    if (p == null) break;
-                    BladeFx.add(level, ModParticles.BLACK_FLAME.get(), p.add(BladeFx.sphere(r, 0.04)), drift.add(BladeFx.sphere(r, 0.006)).add(0, 0.015, 0));
-                }
-                for (Vec3 tip : WingsRenderer.tips(a))
-                    BladeFx.add(level, ModParticles.BLACK_FLAME.get(), tip, drift.add(BladeFx.sphere(r, 0.006)).add(0, 0.015, 0));
-            }
+            // (the black fire burns on the wings themselves: WingsRenderer draws it, stuck to the feathers)
             // black streams off the wingtips while he moves, and darkness rising off his shoulders
             if (wp != null && wp.scale() > 0.5f) {
                 if (vel.length() > 0.12 || s.phase == WingsSystem.DIVE) {
