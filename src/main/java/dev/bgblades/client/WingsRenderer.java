@@ -145,17 +145,17 @@ public final class WingsRenderer {
             Vec3 p = E.add(dir[1].scale(L_FORE * k * f));
             Vec3 dd = trail[1].add(dir[1].scale(0.08 + 0.2 * f)).normalize();
             double len = (0.9 + 0.1 * Math.sin(f * Math.PI)) * k;
-            feather(vc, ps, p.add(nrm[1].scale(0.003 * j * k)), dd, nrm[1], len, 0.23 * k, SEC0, SEC1, bend, flut(time, 20 + j, side), light);
+            feather(vc, ps, p.add(nrm[1].scale(0.003 * j * k)), dd, nrm[1], len, 0.28 * k, SEC0, SEC1, bend, flut(time, 20 + j, side), light);
             trailEdge.add(p.add(dd.scale(len)));
         }
         // primaries fanned from the hand: the inner ones trailing, the outer ones along the hand; parted on the upstroke
         for (int j = 0; j < 10; j++) {
             double f = j / 9.0;
             Vec3 p = W.add(dir[2].scale(L_HAND * k * (0.12 + 0.88 * f)));
-            double ang = Math.toRadians((14 + 72 * f + 16 * up * f) * (1 - 0.55 * fold));
+            double ang = Math.toRadians((12 + 66 * f + 8 * up * f) * (1 - 0.55 * fold));
             Vec3 dd = trail[2].scale(Math.cos(ang)).add(dir[2].scale(Math.sin(ang))).normalize();
             double len = (1.05 + 0.62 * f - (j == 9 ? 0.22 : 0)) * k;
-            feather(vc, ps, p.add(nrm[2].scale(0.004 * (9 - j) * k)), dd, nrm[2], len, 0.17 * k, PRI0, PRI1, bend * 1.4, flut(time, 40 + j, side) * (1 + up), light);
+            feather(vc, ps, p.add(nrm[2].scale(0.004 * (9 - j) * k)), dd, nrm[2], len, 0.25 * k, PRI0, PRI1, bend * 1.4, flut(time, 40 + j, side) * (1 + up), light);
             trailEdge.add(p.add(dd.scale(len)));
         }
         // the coverts over the bases (two rows), on the upper face
@@ -173,6 +173,7 @@ public final class WingsRenderer {
         // the darkness on the edges: a smoky black rim behind the trailing edge, a night-blue shimmer on the leading edge
         for (int i = 0; i + 1 < trailEdge.size(); i++) {
             Vec3 a = trailEdge.get(i), b = trailEdge.get(i + 1);
+            if (a.distanceToSqr(b) > 0.3 * k * k) continue; // folded: the edge points are not neighbours any more
             Vec3 o = (i < 11 ? trail[1] : trail[2]).scale(0.3 * k * flick(time, i + side * 31));
             glow.add(new Glow(a.subtract(o.scale(0.25)), b.subtract(o.scale(0.25)), b.add(o), a.add(o), 0.0f, 0.0f, 0.01f, 0.8f, false));
             edges.add(BladeRenderer.toWorld(model, base, a.lerp(b, 0.5)));
