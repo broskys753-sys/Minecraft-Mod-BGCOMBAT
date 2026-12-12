@@ -129,12 +129,14 @@ sale, si allarga e svanisce in meno di un secondo, e il fumo si muove lungo il n
 
 ### Abilità 4 — Ali oscure (G)
 
-Dalla schiena spuntano **due grandi ali nere** da demone (ossa nere lucide, membrana scura con artigli), avvolte
-dall'oscurità: un bordo di fumo nero sui bordi, un debole bagliore viola scuro, nebbia nera e scintille viola che
-cadono dalle ali. Il personaggio piega le ginocchia e allarga un po' le braccia, poi con **un colpo d'ali** sale di
-**15 blocchi**. In aria **vola liberamente** (WASD, spazio per salire, shift per scendere) con le ali che sbattono e
-animazioni apposite: sospeso, in avanti, all'indietro, virata a sinistra e a destra. Dietro di sé lascia una **scia
-nera di nubi**.
+Dalla schiena spuntano **due enormi ali da corvo** (circa 3,5 blocchi ciascuna), di un nero notte lucido con riflessi
+blu-viola come le piume di un corvo: sedici remiganti primarie più uno strato fitto sotto, remiganti secondarie,
+terziarie e due file di copritrici. Sbattono come quelle di un uccello: distese nel colpo verso il basso, mezze
+chiuse in risalita con le punte che si aprono come dita, l'onda del battito che corre lungo l'ala, piume che si
+piegano e vibrano. Effetti: piume nere che cadono, un soffio d'aria e piume a ogni battito, nebbia nera, scintille blu
+notte, un bordo di fumo nero. Il personaggio piega le ginocchia e allarga un po' le braccia, poi con **un colpo d'ali**
+sale di **15 blocchi**. In aria **vola liberamente** (WASD, spazio per salire, shift per scendere) con animazioni
+apposite: sospeso, in avanti, all'indietro, virata a sinistra e a destra. Dietro di sé lascia una **scia nera di nubi**.
 
 Premendo **di nuovo G** si lancia **in picchiata** a testa in giù verso il punto in cui guarda (sempre verso il basso),
 con le ali chiuse all'indietro e una scia di nubi più fitta; all'impatto il **terreno si spacca** (solo effetti, nessun
