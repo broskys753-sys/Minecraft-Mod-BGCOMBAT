@@ -205,7 +205,7 @@ public final class SlashFx {
         for (int pass = 0; pass < 2; pass++) {
             boolean core = pass == 1;
             if (core && !rg.white) continue;
-            double w = rg.width * (core ? 0.28 : 1.0) * (0.5 + 0.5 * fade);
+            double w = rg.width * (core ? 0.5 : 1.0) * (0.5 + 0.5 * fade);
             float r = core ? 1f : 0f, g = core ? 1f : 0f, b = core ? 1f : 0.01f, a = (core ? 1f : 0.8f) * fade;
             for (int i = 0; i < seg; i++) {
                 double a0 = Math.PI * 2 * i / seg, a1 = Math.PI * 2 * (i + 1) / seg;
