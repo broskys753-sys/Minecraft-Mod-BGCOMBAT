@@ -42,7 +42,7 @@ import java.util.function.Supplier;
 public final class PhotonFx {
     private static final ResourceLocation GLOW = tex("glow"), SPARK = tex("spark"), RING = tex("ring"), SMOKE = tex("smoke"),
             SHARD = tex("shard"), DROP = tex("drop"),
-            INK_BLOT = tex("ink_blot"), INK_SWIRL = tex("ink_swirl"), INK_STROKE = tex("ink_stroke"), INK_SMOKE = tex("ink_smoke");
+            INK_BLOT = tex("ink_blot"), INK_SWIRL = tex("ink_swirl"), INK_STROKE = tex("ink_stroke"), INK_SMOKE = tex("ink_smoke"), INK_RING = tex("ink_ring");
     private static boolean broken;
 
     private PhotonFx() {}
@@ -134,129 +134,170 @@ public final class PhotonFx {
 
     // ================================================================== the black whirl (ink, no light)
     /**
-     * The black whirl, on the ground: a wide pool of black ink smoke spreading out round his feet, spirals of thin
-     * black brush lines turning in it, long black brush strokes slashed across the ground, a wall of black smoke
-     * rolling outward all round, grey stone thrown out. All alpha-blended black: darkness, not light.
+     * The black whirl, on the ground: the dark circle (a wide ring of dense black smoke with thinner dark grey smoke
+     * inside), a wall of black smoke rolling out at its rim, dark stone and black flakes thrown out. All alpha-blended
+     * black: darkness, not light.
      */
     private static final Lazy VOID_GROUND = new Lazy(() -> {
-        ParticleEmitter pool = burst(3, INK_BLOT, false, false);
-        pool.config.setStartLifetime(range(32, 40));
-        pool.config.setStartSpeed(NumberFunction.constant(0));
-        pool.config.setStartSize(new NumberFunction3(range(6.0f, 8.5f), range(6.0f, 8.5f), NumberFunction.constant(1)));
-        pool.config.setStartRotation(new NumberFunction3(NumberFunction.constant(0), NumberFunction.constant(0), range(0, 360)));
-        pool.config.shape.setShape(new Dot());
-        pool.config.renderer.setRenderMode(RendererSetting.Particle.Mode.Horizontal);
-        pool.config.colorOverLifetime.setEnable(true);
-        pool.config.colorOverLifetime.setColor(gradient(0xE8161618, 0xE0141416, 0xB0101012, 0x00000000));
-        pool.config.sizeOverLifetime.setEnable(true);
-        pool.config.sizeOverLifetime.setSize(grow(0.3f, 1.0f, true));
-        pool.config.rotationOverLifetime.setEnable(true);
-        pool.config.rotationOverLifetime.setRoll(curve(0, -40, true));
+        ParticleEmitter circle = burst(2, INK_RING, false, false);
+        circle.config.setStartLifetime(range(38, 46));
+        circle.config.setStartSpeed(NumberFunction.constant(0));
+        circle.config.setStartSize(new NumberFunction3(range(10.5f, 12.0f), range(10.5f, 12.0f), NumberFunction.constant(1)));
+        circle.config.setStartRotation(new NumberFunction3(NumberFunction.constant(0), NumberFunction.constant(0), range(0, 360)));
+        circle.config.shape.setShape(new Dot());
+        circle.config.renderer.setRenderMode(RendererSetting.Particle.Mode.Horizontal);
+        circle.config.colorOverLifetime.setEnable(true);
+        circle.config.colorOverLifetime.setColor(gradient(0xF0000000, 0xE8000000, 0xC8000000, 0x00000000));
+        circle.config.sizeOverLifetime.setEnable(true);
+        circle.config.sizeOverLifetime.setSize(grow(0.35f, 1.0f, true));
+        circle.config.rotationOverLifetime.setEnable(true);
+        circle.config.rotationOverLifetime.setRoll(curve(0, -50, true));
 
-        ParticleEmitter strokes = burst(7, INK_STROKE, false, false);
-        strokes.config.setStartLifetime(range(14, 22));
-        strokes.config.setStartSpeed(range(1f, 3f));
-        strokes.config.setStartSize(new NumberFunction3(range(4.5f, 8.0f), range(0.55f, 1.1f), NumberFunction.constant(1)));
-        strokes.config.setStartRotation(new NumberFunction3(NumberFunction.constant(0), NumberFunction.constant(0), range(0, 360)));
-        Circle sc = new Circle();
-        sc.setRadius(1.4f);
-        strokes.config.shape.setShape(sc);
-        strokes.config.renderer.setRenderMode(RendererSetting.Particle.Mode.Horizontal);
-        strokes.config.colorOverLifetime.setEnable(true);
-        strokes.config.colorOverLifetime.setColor(gradient(0xFF000000, 0xF8000000, 0x00000000));
-        strokes.config.sizeOverLifetime.setEnable(true);
-        strokes.config.sizeOverLifetime.setSize(grow(0.4f, 1.0f, true));
+        ParticleEmitter fill = burst(1, INK_BLOT, false, false);
+        fill.config.setStartLifetime(NumberFunction.constant(40));
+        fill.config.setStartSpeed(NumberFunction.constant(0));
+        fill.config.setStartSize(new NumberFunction3(NumberFunction.constant(8.5f), NumberFunction.constant(8.5f), NumberFunction.constant(1)));
+        fill.config.setStartRotation(new NumberFunction3(NumberFunction.constant(0), NumberFunction.constant(0), range(0, 360)));
+        fill.config.shape.setShape(new Dot());
+        fill.config.renderer.setRenderMode(RendererSetting.Particle.Mode.Horizontal);
+        fill.config.colorOverLifetime.setEnable(true);
+        fill.config.colorOverLifetime.setColor(gradient(0x90000000, 0x80000000, 0x60000000, 0x00000000));
+        fill.config.sizeOverLifetime.setEnable(true);
+        fill.config.sizeOverLifetime.setSize(grow(0.3f, 1.0f, true));
 
-        ParticleEmitter wall = burst(40, INK_SMOKE, false, false);
-        wall.config.setStartLifetime(range(24, 38));
-        wall.config.setStartSpeed(range(1.6f, 3.6f));
-        wall.config.setStartSize(size3(1.3f, 2.5f));
+        ParticleEmitter wall = burst(46, INK_SMOKE, false, false);
+        wall.config.setStartLifetime(range(26, 40));
+        wall.config.setStartSpeed(range(0.8f, 2.4f));
+        wall.config.setStartSize(size3(1.6f, 2.8f));
         wall.config.setStartRotation(new NumberFunction3(NumberFunction.constant(0), NumberFunction.constant(0), range(0, 360)));
         Circle wc = new Circle();
-        wc.setRadius(2.2f);
+        wc.setRadius(4.2f);
         wall.config.shape.setShape(wc);
         wall.config.physics.setEnable(true);
         wall.config.physics.setHasCollision(false);
         wall.config.physics.setFriction(NumberFunction.constant(0.9f));
-        wall.config.physics.setGravity(range(-0.25f, -0.08f));
+        wall.config.physics.setGravity(range(-0.18f, -0.04f));
         wall.config.colorOverLifetime.setEnable(true);
-        wall.config.colorOverLifetime.setColor(gradient(0xE0000000, 0xC8000000, 0x00000000));
+        wall.config.colorOverLifetime.setColor(gradient(0xC8000000, 0xB0000000, 0x00000000));
         wall.config.sizeOverLifetime.setEnable(true);
-        wall.config.sizeOverLifetime.setSize(grow(0.6f, 1.7f, true));
+        wall.config.sizeOverLifetime.setSize(grow(0.5f, 1.4f, true));
 
-        ParticleEmitter stone = burst(30, SHARD, false, false);
+        ParticleEmitter stone = burst(34, SHARD, false, false);
         stone.config.setStartLifetime(range(28, 44));
         stone.config.setStartSpeed(range(6f, 12f));
-        stone.config.setStartSize(size3(0.12f, 0.34f));
+        stone.config.setStartSize(size3(0.12f, 0.38f));
         stone.config.setStartRotation(new NumberFunction3(NumberFunction.constant(0), NumberFunction.constant(0), range(0, 360)));
         Sphere ss = new Sphere();
-        ss.setRadius(0.6f);
+        ss.setRadius(0.8f);
         stone.config.shape.setShape(ss);
         stone.config.physics.setEnable(true);
         stone.config.physics.setHasCollision(true);
         stone.config.physics.setGravity(NumberFunction.constant(1f));
         stone.config.physics.setFriction(NumberFunction.constant(0.96f));
         stone.config.colorOverLifetime.setEnable(true);
-        stone.config.colorOverLifetime.setColor(gradient(0xFF3A3A3E, 0xFF2A2A2E, 0x002A2A2E));
-        return fx(pool, strokes, wall, stone);
+        stone.config.colorOverLifetime.setColor(gradient(0xFF303034, 0xFF26262A, 0x0026262A));
+        return fx(fill, circle, wall, stone);
     });
 
-    /** The spirals of the black whirl: a layer just above the ink pool, so the black lines show on the grey smoke. */
+    /** The spirals in the middle of the dark circle: black brush lines round him, turning (a layer above the circle). */
     private static final Lazy VOID_SWIRL = new Lazy(() -> {
-        ParticleEmitter swirl = burst(3, INK_SWIRL, false, false);
-        swirl.config.setStartLifetime(range(20, 26));
-        swirl.config.setStartSpeed(NumberFunction.constant(0));
-        swirl.config.setStartSize(new NumberFunction3(range(4.4f, 6.0f), range(4.4f, 6.0f), NumberFunction.constant(1)));
-        swirl.config.setStartRotation(new NumberFunction3(NumberFunction.constant(0), NumberFunction.constant(0), range(0, 360)));
-        swirl.config.shape.setShape(new Dot());
-        swirl.config.renderer.setRenderMode(RendererSetting.Particle.Mode.Horizontal);
-        swirl.config.colorOverLifetime.setEnable(true);
-        swirl.config.colorOverLifetime.setColor(gradient(0xFF000000, 0xFF000000, 0x00000000));
-        swirl.config.sizeOverLifetime.setEnable(true);
-        swirl.config.sizeOverLifetime.setSize(grow(0.45f, 1.15f, true));
-        swirl.config.rotationOverLifetime.setEnable(true);
-        swirl.config.rotationOverLifetime.setRoll(curve(0, -230, true));
-        return fx(swirl);
+        ParticleEmitter big = burst(2, INK_SWIRL, false, false);
+        big.config.setStartLifetime(range(30, 38));
+        big.config.setStartSpeed(NumberFunction.constant(0));
+        big.config.setStartSize(new NumberFunction3(range(4.2f, 5.0f), range(4.2f, 5.0f), NumberFunction.constant(1)));
+        big.config.setStartRotation(new NumberFunction3(NumberFunction.constant(0), NumberFunction.constant(0), range(0, 360)));
+        big.config.shape.setShape(new Dot());
+        big.config.renderer.setRenderMode(RendererSetting.Particle.Mode.Horizontal);
+        big.config.colorOverLifetime.setEnable(true);
+        big.config.colorOverLifetime.setColor(gradient(0xFF000000, 0xFF000000, 0xE0000000, 0x00000000));
+        big.config.sizeOverLifetime.setEnable(true);
+        big.config.sizeOverLifetime.setSize(grow(0.5f, 1.0f, true));
+        big.config.rotationOverLifetime.setEnable(true);
+        big.config.rotationOverLifetime.setRoll(curve(0, -160, true));
+        ParticleEmitter small = burst(1, INK_SWIRL, false, false);
+        small.config.setStartLifetime(NumberFunction.constant(30));
+        small.config.setStartSpeed(NumberFunction.constant(0));
+        small.config.setStartSize(new NumberFunction3(NumberFunction.constant(2.4f), NumberFunction.constant(2.4f), NumberFunction.constant(1)));
+        small.config.setStartRotation(new NumberFunction3(NumberFunction.constant(0), NumberFunction.constant(0), range(0, 360)));
+        small.config.shape.setShape(new Dot());
+        small.config.renderer.setRenderMode(RendererSetting.Particle.Mode.Horizontal);
+        small.config.colorOverLifetime.setEnable(true);
+        small.config.colorOverLifetime.setColor(gradient(0xFF000000, 0xF0000000, 0x00000000));
+        small.config.rotationOverLifetime.setEnable(true);
+        small.config.rotationOverLifetime.setRoll(curve(0, -260, true));
+        return fx(big, small);
     });
 
-    /** The black whirl, at body height: a core of black smoke bursting out of him, black smears standing round him. */
+    /** Dark smoke hanging round him in the middle of the circle. */
     private static final Lazy VOID_CORE = new Lazy(() -> {
-        ParticleEmitter core = burst(12, INK_SMOKE, false, false);
-        core.config.setStartLifetime(range(12, 22));
-        core.config.setStartSpeed(range(2f, 5f));
-        core.config.setStartSize(size3(1.4f, 2.6f));
+        ParticleEmitter core = burst(8, INK_SMOKE, false, false);
+        core.config.setStartLifetime(range(14, 24));
+        core.config.setStartSpeed(range(1f, 3f));
+        core.config.setStartSize(size3(1.2f, 2.0f));
         Sphere cs = new Sphere();
-        cs.setRadius(0.4f);
+        cs.setRadius(0.5f);
         core.config.shape.setShape(cs);
         core.config.physics.setEnable(true);
         core.config.physics.setHasCollision(false);
         core.config.physics.setFriction(NumberFunction.constant(0.85f));
         core.config.colorOverLifetime.setEnable(true);
-        core.config.colorOverLifetime.setColor(gradient(0xF0000000, 0xD0000000, 0x00000000));
+        core.config.colorOverLifetime.setColor(gradient(0xB0000000, 0x90000000, 0x00000000));
         core.config.sizeOverLifetime.setEnable(true);
-        core.config.sizeOverLifetime.setSize(grow(0.5f, 1.5f, true));
-
-        ParticleEmitter smear = burst(6, INK_STROKE, false, false);
-        smear.config.setStartLifetime(range(10, 16));
-        smear.config.setStartSpeed(range(2f, 4f));
-        smear.config.setStartSize(new NumberFunction3(range(4.0f, 7.0f), range(0.45f, 0.9f), NumberFunction.constant(1)));
-        smear.config.setStartRotation(new NumberFunction3(NumberFunction.constant(0), NumberFunction.constant(0), range(-10, 10)));
-        Circle mc = new Circle();
-        mc.setRadius(1.6f);
-        smear.config.shape.setShape(mc);
-        smear.config.renderer.setRenderMode(RendererSetting.Particle.Mode.VerticalBillboard);
-        smear.config.colorOverLifetime.setEnable(true);
-        smear.config.colorOverLifetime.setColor(gradient(0xFF000000, 0xF0000000, 0x00000000));
-        smear.config.sizeOverLifetime.setEnable(true);
-        smear.config.sizeOverLifetime.setSize(grow(0.4f, 1.0f, true));
-        return fx(core, smear);
+        core.config.sizeOverLifetime.setSize(grow(0.5f, 1.3f, true));
+        return fx(core);
     });
 
-    /** The black whirl's darkness: the ink pool and its spirals on the ground at 'feet', the core of smoke at his body. */
-    public static void voidWhirl(Vec3 feet, float scale) {
-        play(VOID_GROUND, feet.add(0, 0.06, 0), null, scale);
-        play(VOID_SWIRL, feet.add(0, 0.14, 0), null, scale);
-        play(VOID_CORE, feet.add(0, 1.0, 0), null, scale);
+    /** One black brush stroke lying across the ground at 'at', long axis at angle 'deg' (degrees, in the ground). */
+    private static FX stroke(float deg, float len, float wid, int life) {
+        ParticleEmitter e = burst(1, INK_STROKE, false, false);
+        e.config.setStartLifetime(NumberFunction.constant(life));
+        e.config.setStartSpeed(NumberFunction.constant(0));
+        e.config.setStartSize(new NumberFunction3(NumberFunction.constant(len), NumberFunction.constant(wid), NumberFunction.constant(1)));
+        e.config.setStartRotation(new NumberFunction3(NumberFunction.constant(0), NumberFunction.constant(0), NumberFunction.constant(deg)));
+        e.config.shape.setShape(new Dot());
+        e.config.renderer.setRenderMode(RendererSetting.Particle.Mode.Horizontal);
+        e.config.colorOverLifetime.setEnable(true);
+        e.config.colorOverLifetime.setColor(gradient(0xFF000000, 0xFA000000, 0xE0000000, 0x00000000));
+        e.config.sizeOverLifetime.setEnable(true);
+        e.config.sizeOverLifetime.setSize(new NumberFunction3(curve(0.3f, 1.0f, true), NumberFunction.constant(1f), NumberFunction.constant(1f)));
+        return fx(e);
+    }
+
+    /**
+     * The black whirl: the dark circle round his feet (bigger than him by far), the spirals turning round him, smoke,
+     * stone; and the cut - long black brush strokes lying across the ground only in front of him, across the way he
+     * faces (yaw, degrees, Minecraft's).
+     */
+    public static void voidWhirl(Vec3 feet, float yawDeg, java.util.Random rnd) {
+        play(VOID_GROUND, feet.add(0, 0.05, 0), null, 1f);
+        play(VOID_SWIRL, feet.add(0, 0.12, 0), null, 1f);
+        play(VOID_CORE, feet.add(0, 0.9, 0), null, 1f);
+        double yaw = Math.toRadians(yawDeg);
+        Vec3 fwd = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw)), side = new Vec3(Math.cos(yaw), 0, Math.sin(yaw));
+        // the strokes' long axis along 'side': the angle of side in the ground plane
+        float across = (float) Math.toDegrees(Math.atan2(side.z, side.x));
+        for (int i = 0; i < 9; i++) {
+            double depth = 1.6 + rnd.nextDouble() * 2.2, off = (rnd.nextDouble() - 0.5) * 2.0;
+            Vec3 at = feet.add(fwd.scale(depth)).add(side.scale(off)).add(0, 0.16 + 0.03 * i, 0);
+            float len = 6.5f + rnd.nextFloat() * 4.5f, wid = 0.35f + rnd.nextFloat() * 0.6f;
+            float deg = across + (rnd.nextFloat() - 0.5f) * 14f + (rnd.nextBoolean() ? 180f : 0f);
+            playFx(stroke(deg, len, wid, 30 + rnd.nextInt(10)), at);
+        }
+    }
+
+    /** Plays an FX made for this once. */
+    private static void playFx(FX fx, Vec3 at) {
+        if (!on()) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        try {
+            PointEffect e = new PointEffect(fx, mc.level, at);
+            e.setScale(new Vector3f(1, 1, 1));
+            e.start();
+        } catch (Throwable t) {
+            broken = true;
+            BGBlades.LOGGER.error("[bgblades] Photon effects turned off: {}", t.toString(), t);
+        }
     }
 
     // ================================================================== the effects

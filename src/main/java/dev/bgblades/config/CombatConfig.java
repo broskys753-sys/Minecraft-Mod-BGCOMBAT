@@ -371,7 +371,7 @@ public final class CombatConfig {
     // hurt and blown away, darkness all round
     public int spinCooldownTicks = 280;
     /** The blow lands this many ticks into the turn; the whole move lasts spinTicks (shared with the clip). */
-    public int spinHitTick = 6;
+    public int spinHitTick = 5;
     public int spinTicks = 20;
     /** Reach (blocks), damage (a player has 20: 3 = 15 %), blown away / up. */
     public double spinRadius = 5.0;
@@ -538,10 +538,14 @@ public final class CombatConfig {
         active = cfg;
     }
 
-    private static final int CURRENT_VERSION = 18;
+    private static final int CURRENT_VERSION = 19;
 
     private void sanitize() {
         CombatConfig d = new CombatConfig();
+        if (configVersion < 19) {
+            // the black whirl: charged 0.2 s, then the turn and the blow
+            spinHitTick = d.spinHitTick;
+        }
         if (configVersion < 18) {
             // Malakor's transformation: the grab in 0.4 s (was 0.9 s), the spin as long as before
             mkTransformTicks = d.mkTransformTicks;

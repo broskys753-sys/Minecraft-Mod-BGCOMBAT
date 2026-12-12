@@ -110,25 +110,16 @@ public final class ClientSpin {
                         Math.cos(ang) * sp, 0.15 + r.nextDouble() * 0.35, Math.sin(ang) * sp);
             }
         }
-        // the darkness (Photon): a pool of black ink smoke spreading round his feet with spirals of brush lines turning
-        // in it, black brush strokes slashed across the ground, a wall of black smoke rolling out, stone thrown, a
-        // core of black smoke bursting out of him and black smears standing round him
+        // the darkness (Photon): the dark circle round his feet with the spirals turning round him, smoke, stone, and
+        // the cut - long black brush strokes across the ground only in front of him
         if (PhotonFx.on()) {
-            PhotonFx.voidWhirl(feet, 1.0f);
+            PhotonFx.voidWhirl(feet, a.getYRot(), new java.util.Random(r.nextLong()));
         } else {
             for (int i = 0; i < 70; i++) {
                 Vec3 d = BladeFx.sphere(r, 1.0).normalize();
                 if (d.y < -0.2) d = new Vec3(d.x, -d.y * 0.5, d.z);
                 BladeFx.add(level, ModParticles.WING_CLOUD.get(), c.add(d.scale(0.8)), d.scale(0.32 + r.nextDouble() * 0.12));
             }
-        }
-        // a few thin burning white lines: the cut
-        for (int i = 0; i < 3; i++) {
-            double ang = r.nextDouble() * Math.PI * 2;
-            Vec3 radial = new Vec3(Math.cos(ang), 0, Math.sin(ang));
-            Vec3 tangent = new Vec3(-radial.z, 0, radial.x);
-            Vec3 p = feet.add(radial.scale(1.0 + r.nextDouble() * 1.8)).add(0, 0.3 + r.nextDouble() * 0.9, 0);
-            SlashFx.line(p, tangent.add(0, (r.nextDouble() - 0.5) * 0.15, 0), radial, 1.6 + r.nextDouble() * 1.6, 0.07, 5f + r.nextFloat() * 2f);
         }
         for (int i = 0; i < 30; i++) {
             Vec3 d = BladeFx.sphere(r, 1.0);

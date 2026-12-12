@@ -75,7 +75,7 @@ LEAP = [leap_crouch, leap_air, leap_slam]
 
 
 # ============================================================================ ability 2 - the black whirl (key X)
-SPIN_HIT, SPIN_TICKS = 6, 20
+SPIN_HIT, SPIN_TICKS = 5, 20
 
 
 def _spin_arms(k=1.0):
@@ -99,14 +99,16 @@ def _wind():
 
 
 def blade_spin():
-    """20 ticks: wound up (t0-3), one full turn to the right with both blades flung out (t3-7, the blow at t6, all
-    round), low and wide at the end of the turn, held a moment, back into the stance."""
-    keys = [(0.0, STANCE(), None), (s(3), _wind(), "slow")]
+    """20 ticks: he charges the blow - wound up, twisted to the left (t0-4, 0.2 s); then one full turn to the right
+    with both blades flung out (t4-8, the blow and all its darkness at t5); low and wide at the end, held a moment,
+    back into the stance."""
+    keys = [(0.0, STANCE(), None), (s(2), _wind(), "slow"),
+            (s(4), _wind().merged(Pose(Root=J(yaw=54, pitch=-16, pos=(0, 0, -0.3)), Chest=J(yaw=24, pitch=-8))), None)]
     for i, yaw in enumerate([0, -90, -180, -270, -360]):
         p = _spin_body(yaw, 0.22, 8).merged(_spin_arms())
-        keys.append((s(3.6 + i * 0.85), p, "snap" if i == 0 else None))
+        keys.append((s(4.5 + i * 0.8), p, "snap" if i == 0 else None))
     end = _spin_body(-360, 0.3, 16).merged(_spin_arms(0.95)).merged(Pose(Head=J(pitch=14)))
-    keys += [(s(10), end, None), (s(13), end, None), (s(SPIN_TICKS), STANCE(), "slow")]
+    keys += [(s(10.5), end, None), (s(13.5), end, None), (s(SPIN_TICKS), STANCE(), "slow")]
     return Clip("blade_spin", s(SPIN_TICKS), keys, delays=SOFT_DELAYS)
 
 

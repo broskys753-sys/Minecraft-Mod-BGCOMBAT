@@ -78,5 +78,21 @@ def smoke():
     save(a, "ink_smoke.png")
 
 
+def ring():
+    """ink_ring.png 128: the dark circle - a dense band of black smoke near the rim, thinner grey smoke inside,
+    a soft smoky outer edge with lumps."""
+    N = 128
+    ys, xs = np.mgrid[0:N, 0:N] / (N - 1) * 2 - 1
+    r = np.hypot(xs, ys); th = np.arctan2(ys, xs)
+    n1 = noise(N, N, 4, 4); n2 = noise(N, N, 10, 3)
+    rim = 0.72 + 0.07 * (n1 - 0.5) * 2
+    band = np.exp(-((r - rim) / (0.2 + 0.09 * n2)) ** 2) * (0.75 + 0.35 * noise(N, N, 7, 3))
+    inner = 0.5 * np.clip((rim - r) / 0.3, 0, 1) ** 0.5 * (0.7 + 0.3 * n2)
+    outer = np.clip((0.98 - r) / 0.2, 0, 1)
+    a = np.clip(np.maximum(band * (0.8 + 0.25 * n1), inner), 0, 1) * outer
+    a = np.where(r > rim, a * (0.55 + 0.6 * n2), a)
+    save(np.clip(a, 0, 1), "ink_ring.png")
+
+
 if __name__ == "__main__":
-    blot(); swirl(); stroke(); smoke(); print("ok")
+    blot(); swirl(); stroke(); smoke(); ring(); print("ok")
