@@ -141,7 +141,11 @@ public final class ClientWings {
                 s.clip = CombatAction.WINGS_LAUNCH;
                 s.launchDone = 0;
                 Vec3 feet = a.position();
-                PhotonFx.shockwave(feet.add(0, 0.1, 0), new Vec3(0, 1, 0), 3.5);
+                for (int i = 0; i < 24; i++) {
+                    double ang = i * Math.PI * 2 / 24;
+                    Vec3 d = new Vec3(Math.cos(ang), 0, Math.sin(ang));
+                    BladeFx.add(level, ModParticles.SHADOW_TRAIL.get(), feet.add(d.scale(0.4)).add(0, 0.15, 0), d.scale(0.35));
+                }
                 dust(level, feet, r, 26, 2.4);
                 for (int i = 0; i < 26; i++) {
                     Vec3 p = feet.add(BladeFx.sphere(r, 1.2)).add(0, 0.2, 0);
@@ -191,10 +195,20 @@ public final class ClientWings {
     /** The ground breaks where he lands. */
     private static void impact(ClientLevel level, Vec3 at, RandomSource r, Minecraft mc) {
         double R = CombatConfig.get().wingsImpactRadius;
-        EffectsManager.groundFractureAt(level, at, R);
-        PhotonFx.impact(at, R);
-        PhotonFx.shockwave(at.add(0, 0.15, 0), new Vec3(0, 1, 0), R * 1.5);
-        PhotonFx.flash(at.add(0, 0.6, 0), 1.6f);
+        EffectsManager.groundFractureDark(level, at, R);
+        // no light: a black flash and rings of black smoke rolling out
+        for (int i = 0; i < 5; i++) BladeFx.add(level, ModParticles.DARK_FLASH.get(), at.add(BladeFx.sphere(r, 0.6)).add(0, 0.5, 0), Vec3.ZERO);
+        for (int k = 0; k < 3; k++) {
+            final int kk = k;
+            EffectsManager.later(k * 3, () -> {
+                for (int i = 0; i < 36; i++) {
+                    double ang = i * Math.PI * 2 / 36;
+                    Vec3 d = new Vec3(Math.cos(ang), 0, Math.sin(ang));
+                    BladeFx.add(level, kk == 1 ? ModParticles.SHADOW_TRAIL.get() : ModParticles.WING_CLOUD.get(), at.add(d.scale(0.5)).add(0, 0.2, 0),
+                            d.scale(0.55 - 0.12 * kk).add(0, 0.02, 0));
+                }
+            });
+        }
         dust(level, at, r, 80, R);
         for (int i = 0; i < 50; i++) {
             Vec3 p = at.add((r.nextDouble() - 0.5) * 2 * R * 0.6, 0.2 + r.nextDouble() * 0.6, (r.nextDouble() - 0.5) * 2 * R * 0.6);

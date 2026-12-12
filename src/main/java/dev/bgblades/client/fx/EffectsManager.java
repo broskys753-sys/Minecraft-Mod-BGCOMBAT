@@ -79,6 +79,15 @@ public final class EffectsManager {
         }
     }
 
+    /** The ground broken round a point, with no light at all (the dark moves: no Photon flash, no embers). */
+    public static void groundFractureDark(ClientLevel level, Vec3 feet, double radius) {
+        try {
+            yesman.epicfight.api.utils.LevelUtil.circleSlamFracture(null, level, new Vec3(feet.x, feet.y - 0.5, feet.z), radius, false, false);
+        } catch (Throwable t) {
+            // an Epic Fight version without the fracture
+        }
+    }
+
     /** Current shake offsets (pitch, yaw, roll) in degrees, for the camera event. */
     public static float[] cameraShake(float partialTick) {
         if (shakeTicks <= 0) return null;

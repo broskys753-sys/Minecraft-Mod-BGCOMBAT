@@ -106,7 +106,7 @@ public final class ClientLeap {
                 s.hitSent = false;
                 Vec3 feet = a.position();
                 // the take-off: the ground cracks a little, a ring of black smoke, dust
-                EffectsManager.groundFractureAt(level, feet, 1.6);
+                EffectsManager.groundFractureDark(level, feet, 1.6);
                 ring(level, feet.add(0, 0.15, 0), 20, 0.7, 0.32, ModParticles.SHADOW_TRAIL.get());
                 dust(level, feet, r, 20, 1.6);
                 sound(level, feet, SoundEvents.GENERIC_EXPLODE, 0.4f, 1.5f);
@@ -125,7 +125,7 @@ public final class ClientLeap {
     // ================================================================== the slam
     private static void slam(ClientLevel level, LivingEntity a, Vec3 c, RandomSource r, Minecraft mc) {
         double R = CombatConfig.get().leapImpactRadius;
-        EffectsManager.groundFractureAt(level, c, R + 0.6);
+        EffectsManager.groundFractureDark(level, c, R + 0.6);
         // the black flash and the shards
         for (int i = 0; i < 6; i++) BladeFx.add(level, ModParticles.DARK_FLASH.get(), c.add(BladeFx.sphere(r, 0.6)).add(0, 0.5, 0), Vec3.ZERO);
         for (int i = 0; i < 70; i++) BladeFx.add(level, ModParticles.DARK_SHARD.get(), c.add(BladeFx.sphere(r, 0.8)).add(0, 0.3, 0),
