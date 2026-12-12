@@ -76,32 +76,16 @@ rallentatore e il bersaglio si separa a metà all'altezza della vita: la metà s
 mentre gocce nere restano sospese nell'aria. Un lampo bianco riporta al gioco, dove il corpo cade in due metà.
 Durante la cinematica il bersaglio resta fermo. Config: `slashFinal`, `slashFinalCutTick`.
 
-## Abilità 2 — Infilzata nel cielo (X)
+## Abilità 2 — Vortice nero (X)
 
-Il personaggio si abbassa, si torce e tira un calcio verso l'alto, a gamba tesa. Il primo corpo davanti a lui
-(entro 3 blocchi) viene scaraventato **10 blocchi in alto**: sale stordito, roteando su se stesso, e resta sospeso
-in cima. Subito dopo il calcio il personaggio **si mette in posa** sotto di lui (si abbassa e si carica, la lama
-destra tirata indietro, lo sguardo in alto), **aspetta 0,40 secondi** e poi **si lancia contro di lui** e lo
-**infilza con la lama destra**, salendo con lui di **altri 5 blocchi**. Appena lo ha infilzato comincia a
-**ruotare velocissimo sull'asse X**: capriole in avanti attorno ai fianchi, un giro ogni 0,2 s, e il bersaglio
-infilzato gira insieme a lui (davanti, sotto, dietro, sopra). Tutti e due sono avvolti in una **tormenta nera**:
-falci di fumo nero e schegge scure che girano sulla stessa ruota e nello stesso verso. Dopo 2 secondi di rotazione **scaglia il bersaglio verso terra**,
-sempre dritto sotto di sé, in modo violento e veloce: quando tocca terra il **terreno si spacca** (l'effetto
-di Epic Fight), con polvere, sangue e un **piccolo tremolio della telecamera**. Il personaggio ricade senza danni
-da caduta. Se il calcio non prende nessuno, la mossa finisce subito e la ricarica è un terzo. Non si può parare;
-serve stare a terra e avere tutte e due le braccia. Ricarica 15 s.
-
-**Final dell'Infilzata nel cielo (se lo schianto lo ucciderebbe):** quasi subito dopo averlo scagliato verso terra,
-ancora in aria, il personaggio spara **due filamenti** neri dagli avambracci: uno si pianta nel **petto** del
-bersaglio e l'altro nelle **gambe**. **Alzando le braccia** lo **tira di nuovo su** fino alle proprie gambe, dove il
-bersaglio resta stordito, **sdraiato** a pancia in su sotto i suoi piedi, appeso ai due filamenti, con braccia e
-testa a penzoloni. Da qui parte una **cinematica a rallentatore** per chi usa la mossa (e per il bersaglio, se è un giocatore):
-inquadratura di lato e dal basso, con le bande nere da film. Il personaggio **piega lentamente le ginocchia** al
-petto per caricare il colpo, poi **stende le gambe** e lo colpisce con entrambi i piedi, spingendolo giù piano. Un
-lampo bianco, il rallentatore finisce e il bersaglio viene rimandato a terra a tutta velocità, con la visuale che
-lo segue fino all'impatto: l'impatto apre un cratere di
-terreno rotto molto più grande, con sangue ovunque e un forte tremolio della telecamera. Serve avere entrambe le
-gambe. Config: `skyFinal`, `skyFinalPullTicks`, `skyFinalChargeTicks`, `skyFinalStompSpeed`.
+Il personaggio si carica girandosi da un lato, poi fa **un giro completo su se stesso** con entrambe le lame
+spalancate: un unico colpo potente tutto attorno. Chi è entro **5 blocchi** subisce danno (fino al 15 %) e viene
+**scagliato via**. Effetti solo neri, con qualche **linea bianca accesa** per il taglio: una cupola di oscurità che si
+gonfia, cerchi bianchi tagliati nell'aria che si allargano, lunghe linee bianche di taglio, tagli neri tutto intorno,
+una fascia nera che corre a terra, il pavimento spaccato con pietre e schegge nere sparate via, anelli di fumo nero uno
+dopo l'altro e poi una cicatrice di fumo nero che resta e sale. Servono entrambe le braccia. Ricarica 14 s.
+Config: `spinRadius`, `spinDamage`, `spinPushAway`, `spinCooldownTicks`. (L'Infilzata nel cielo resta nel codice ma
+nessun tasto la avvia più.)
 
 ## Abilità 3 — Balzo oscuro (C)
 
