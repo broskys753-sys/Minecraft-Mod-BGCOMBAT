@@ -348,10 +348,10 @@ def MOUNTED(jab=0.0, sway=0.0, lean_back=0.0):
         Root=J(pitch=lean_back, roll=sway, pos=(0, 0.02, MOUNT_DROP)),
         Torso=J(pitch=-4 + jab * 2), Chest=J(pitch=-6 + jab * 3), Head=J(pitch=34),
         # arms over its head, the blades hooked down into its eyes; jab pulls them in
-        # arms up over its head and close together, the blades hooked down into its eyes without crossing (solved
-        # for the tips at the eyes)
-        Shoulder_R=J(pitch=-6, yaw=10), Arm_R=J(pitch=113 - jab * 6, yaw=-16, roll=-15), Hand_R=J(flex=64 + jab * 6), Tool_R=J(pitch=-16, yaw=134, roll=200),
-        Shoulder_L=J(pitch=-6, yaw=-10), Arm_L=J(pitch=113 - jab * 6, yaw=16, roll=15), Hand_L=J(flex=64 + jab * 6), Tool_L=J(pitch=-16, yaw=-134, roll=-200),
+        # arms raised high over its head, very close together (almost parallel), the blades hooked down into its eyes
+        # without crossing (solved for the tips at the eyes; option "C" chosen by the user)
+        Shoulder_R=J(pitch=-6, yaw=16), Arm_R=J(pitch=148 - jab * 6, yaw=-6, roll=-15), Hand_R=J(flex=-8 + jab * 6), Tool_R=J(pitch=-36, yaw=146, roll=174),
+        Shoulder_L=J(pitch=-6, yaw=-16), Arm_L=J(pitch=148 - jab * 6, yaw=6, roll=15), Hand_L=J(flex=-8 + jab * 6), Tool_L=J(pitch=-36, yaw=-146, roll=-174),
         Thigh_R=J(pitch=88, yaw=-12, roll=-10), Leg_R=J(flex=108), Thigh_L=J(pitch=88, yaw=12, roll=10), Leg_L=J(flex=108))
 
 

@@ -126,6 +126,8 @@ Config: `wingsRise`, `wingsFlySpeed`, `wingsMaxFlyTicks`, `wingsDiveSpeed`, `win
 ## Malakor (falci)
 - **3ª M1**: taglio obliquo verso l'alto (da in basso a destra a in alto a sinistra) con la punta rivolta in su lungo
   il taglio.
+- **Cavata d'occhi**: le braccia salgono molto vicine, quasi parallele sopra la testa dell'avversario, e le falci
+  scendono negli occhi senza incrociarsi.
 - **Cavata d'occhi**: durante la rotazione sulle spalle, Malakor e l'avversario ruotano perfettamente insieme.
 - **Aura delle falci**: meno marcata di prima (più trasparente, più stretta, meno scie che salgono).
 - **Effetti rossi**: tutti gli effetti di Malakor (M1, mosse e dash: scie, tagli nell'aria, gocce, nebbia,
