@@ -1,0 +1,35 @@
+# Battlegrounds Blades (bgblades)
+
+Mod Minecraft **Forge 1.20.1** basata su **Epic Fight**, in stile Roblox Battlegrounds. Si lavora sul branch `blades`.
+Dipendenze obbligatorie: Epic Fight, Photon (+ LDLib), GeckoLib (vedi `gradle.properties`).
+
+## Regole del progetto
+- Rispondi sempre in **italiano**.
+- Mai copiare asset, modelli o animazioni da Epic Fight o da altre mod: tutto deve essere originale. Immagini/video di riferimento sono solo ispirazione (salvo quando l'utente chiede esplicitamente di riprodurre un effetto come nell'immagine).
+- Gli effetti si costruiscono **in codice Java** (Photon `client/fx/PhotonFx.java`, particelle in `client/fx/*`). Per il nero usare additive=false (alpha blending).
+- **A ogni modifica** consegna la mod compilata: `bgblades-mod-X.Y.Z.zip` contenente `bgblades-X.Y.Z.jar` (copia rinominata di `build/libs/bgblades-0.1.0-test.jar`), `README.md` e `preview.png`. Incrementa la versione (ultima consegnata: 0.22.2).
+- Aggiorna `README.md` quando cambia un'abilità.
+- Se cambi il **default** di un campo già esistente in `config/CombatConfig.java`, alza `CURRENT_VERSION` e aggiungi una migrazione `if (configVersion < N)`. I campi nuovi non ne hanno bisogno.
+
+## Build
+- `./gradlew build` (Windows: `gradlew.bat build`), Java 17. Il jar esce in `build/libs/`.
+- `./gradlew runClient` avvia Minecraft di sviluppo per provare la mod.
+- La CI GitHub (`.github/workflows/build.yml`) fa build + test automatico in gioco (`AutoTest`, screenshot `bg_*.png`) e pubblica tutto sul branch `ci-output`; può essere ferma per limiti di minuti GitHub.
+
+## Animazioni
+- Le animazioni Epic Fight sono generate da Python in `tools/efanim/` (`anims_*.py`, registrate in `anims.py`).
+- Rigenera con `python3 build_anims.py <percorso biped.json di Epic Fight>`.
+- Rig in coordinate Blender: +Y avanti, +X destra, Z su; Root pitch negativo = piega in avanti.
+
+## Abilità attuali (tasti)
+- **M1**: combo con le lame, effetti neri (oscurità), sangue rosso.
+- **X – Vortice nero** (`SpinSystem` / `ClientSpin`): carica 0,2 s (4 tick), poi giro completo; il colpo al tick 5. Effetto (`PhotonFx.voidWhirl`): cerchio oscuro grande (~11 blocchi, anello nero denso al bordo, interno grigio scuro), spirali al centro, pennellate nere solo davanti e di traverso, detriti. Nessun effetto di atterraggio per ogni bersaglio (`quietLanding`).
+- **C – Balzo oscuro** (`LeapSystem` / `ClientLeap`): salto 10 avanti e 10 in alto, schianto con entrambe le spade, terreno rotto, bersagli lanciati in aria.
+- **G – Ali oscure** (`WingsSystem` / `ClientWings` / `WingsRenderer`): ali da corvo nere, sale di 15 blocchi, volo libero, secondo G = picchiata con distruzione del terreno.
+- **Malakor**: personaggio con falci (kama), M1 propri, parata a braccia incrociate, prima mossa (eye-gouge).
+
+## Note tecniche
+- Prima di usare la fracture di Epic Fight leggi il blocco a terra (altrimenti particelle a quadrati magenta).
+- Le particelle Photon in modalità `Horizontal` ignorano la rotazione dell'emitter: orientale con `startRotation`.
+- Commit: termina i messaggi con
+  `Co-Authored-By: Claude <noreply@anthropic.com>`
