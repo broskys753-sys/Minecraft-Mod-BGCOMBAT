@@ -271,7 +271,7 @@ public final class PhotonFx {
     public static void voidWhirl(Vec3 feet, float yawDeg, java.util.Random rnd) {
         play(VOID_GROUND, feet.add(0, 0.05, 0), null, 1f);
         play(VOID_SWIRL, feet.add(0, 0.12, 0), null, 1f);
-        play(VOID_CORE, feet.add(0, 0.9, 0), null, 1f);
+
         double yaw = Math.toRadians(yawDeg);
         Vec3 fwd = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw)), side = new Vec3(Math.cos(yaw), 0, Math.sin(yaw));
         // the strokes' long axis along 'side': the angle of side in the ground plane

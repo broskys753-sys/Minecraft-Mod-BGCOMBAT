@@ -154,7 +154,7 @@ public final class ClientSpin {
                     double ang = spin + i * Math.PI / 3, d = 1.2 + r.nextDouble() * 0.6;
                     Vec3 p = c.add(Math.cos(ang) * d, (r.nextDouble() - 0.5) * 0.8, Math.sin(ang) * d);
                     Vec3 v = new Vec3(-Math.sin(ang), 0, Math.cos(ang)).scale(0.25);
-                    BladeFx.add(level, i % 2 == 0 ? ModParticles.SHADOW_TRAIL.get() : ModParticles.POISON_MIST.get(), p, v);
+                    BladeFx.add(level, ModParticles.SHADOW_TRAIL.get(), p, v);
                 }
             }
         }
