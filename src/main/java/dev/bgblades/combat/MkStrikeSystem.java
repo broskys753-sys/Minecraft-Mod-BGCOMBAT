@@ -288,11 +288,12 @@ public final class MkStrikeSystem {
     private static void finalBehind(Strike c, CombatConfig cfg) {
         LivingEntity a = c.owner, t = c.target;
         Vec3 from = a.position();
-        Vec3 dir = c.pushDir;
-        Vec3 spot = t.position().add(dir.scale(cfg.mkS1BehindDistance));
-        if (!free(a, spot)) spot = t.position().add(dir.scale(cfg.mkS1BehindDistance * 0.6));
+        // at its back (the way it faces, behind it), facing the back of its neck: its body will fall away from him
+        Vec3 back = dirOfYaw(t.getYRot()).scale(-1);
+        Vec3 spot = t.position().add(back.scale(cfg.mkS1BehindDistance));
+        if (!free(a, spot)) spot = t.position().add(back.scale(cfg.mkS1BehindDistance * 0.6));
         if (!free(a, spot)) spot = from;
-        place(a, spot, yawOf(dir.scale(-1)));
+        place(a, spot, yawOf(back.scale(-1)));
         c.phase = P_FINAL;
         c.ticks = 0;
         NetworkManager.sendAction(a, CombatAction.MK_S1_FINAL, -1);
