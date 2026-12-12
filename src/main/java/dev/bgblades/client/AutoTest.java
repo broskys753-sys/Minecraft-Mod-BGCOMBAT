@@ -694,7 +694,7 @@ public final class AutoTest {
         // flying: forward for a second, then a moment hovering, looking down at the husks
         at(t + 16 + 40, () -> mc.options.keyUp.setDown(true));
         at(t + 16 + 58, () -> mc.options.keyUp.setDown(false));
-        at(t + 16 + 66, () -> mc.player.setXRot(62f));
+        at(t + 16 + 66, () -> mc.player.setXRot(78f));
         at(t + 16 + 72, () -> KeyMapping.click(KeybindManager.ABILITY_4.getKey()));
         for (int k = 2; k <= 104; k += 2) {
             final int kk = k;

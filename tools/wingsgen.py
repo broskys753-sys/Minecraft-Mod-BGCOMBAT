@@ -23,7 +23,7 @@ for i in range(9):
     v0 = rng.random(); amp = 0.04 + rng.random() * 0.05; f = 1.5 + rng.random() * 2
     line = np.abs(V - (v0 + amp * np.sin(U * f * 2 * math.pi + i) + 0.15 * U * (rng.random() - 0.5)))
     k = (np.clip(1 - line / (0.016 * (1.2 - U)), 0, 1) * np.clip(1.2 - U * 1.6, 0, 1))[..., None]
-    mem = mem * (1 - k) + np.array([0.28, 0.03, 0.16]) * k
+    mem = mem * (1 - k) + np.array([0.18, 0.02, 0.10]) * k
 bone_across = np.abs(((U - 0.52) / 0.46 * 4) % 1 - 0.5) * 2
 bone = np.stack([0.02 + 0 * U] * 3, -1)
 gl = np.clip(1 - bone_across / 0.2, 0, 1)[..., None]

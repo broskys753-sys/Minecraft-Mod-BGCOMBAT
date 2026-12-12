@@ -153,7 +153,6 @@ public final class ClientWings {
                 if (m.v() != null) s.dive = m.v();
                 sound(level, chest, SoundEvents.PHANTOM_SWOOP, 1.2f, 0.6f);
                 sound(level, chest, SoundEvents.ENDER_DRAGON_FLAP, 1.0f, 1.2f);
-                PhotonFx.dark(chest, 1.2f);
             }
             case WingsSystem.IMPACT -> {
                 s.clip = CombatAction.WINGS_LAND;
@@ -175,7 +174,6 @@ public final class ClientWings {
         }
         for (int i = 0; i < 18; i++) BladeFx.add(level, ModParticles.VOID_SPARK.get(), bk.add(BladeFx.sphere(r, 0.4)), BladeFx.sphere(r, 0.25));
         BladeFx.spray(level, bk, back(a).add(0, 0.4, 0), 10, 0.25);
-        PhotonFx.dark(bk, 1.4f);
         sound(level, bk, SoundEvents.ENDER_DRAGON_FLAP, 1.2f, 0.9f);
         sound(level, bk, SoundEvents.PLAYER_HURT_SWEET_BERRY_BUSH, 1.0f, 0.5f);
         sound(level, bk, SoundEvents.WITHER_SHOOT, 0.4f, 0.5f);
@@ -189,7 +187,6 @@ public final class ClientWings {
         PhotonFx.impact(at, R);
         PhotonFx.shockwave(at.add(0, 0.15, 0), new Vec3(0, 1, 0), R * 1.5);
         PhotonFx.flash(at.add(0, 0.6, 0), 1.6f);
-        PhotonFx.dark(at.add(0, 0.5, 0), 2.0f);
         dust(level, at, r, 80, R);
         for (int i = 0; i < 50; i++) {
             Vec3 p = at.add((r.nextDouble() - 0.5) * 2 * R * 0.6, 0.2 + r.nextDouble() * 0.6, (r.nextDouble() - 0.5) * 2 * R * 0.6);
@@ -329,7 +326,6 @@ public final class ClientWings {
                     Vec3 p = body.add(step.scale(r.nextDouble())).add(BladeFx.sphere(r, 0.35));
                     BladeFx.add(level, ModParticles.WING_CLOUD.get(), p, BladeFx.sphere(r, 0.03));
                 }
-                if (t % 3 == 0) PhotonFx.dark(body.add(step.scale(0.5)), 0.8f);
             } else if ((s.phase == WingsSystem.FLY || s.phase == WingsSystem.LAUNCH) && speed > 0.1) {
                 Vec3 behind = vel.normalize().scale(-0.8);
                 int n = speed > 0.5 ? 4 : 2;

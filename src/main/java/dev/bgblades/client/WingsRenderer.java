@@ -114,7 +114,7 @@ public final class WingsRenderer {
             // the dark violet glow along the arm (the leading edge)
             Vec3 lead0 = q[S], lead1 = q[W];
             Vec3 upN = U.scale(0.09 * k * flick(time, side));
-            glow.add(new Glow(lead0.subtract(upN), lead1.subtract(upN), lead1.add(upN), lead0.add(upN), 0.42f, 0.06f, 0.62f, 0.45f, true));
+            glow.add(new Glow(lead0.subtract(upN), lead1.subtract(upN), lead1.add(upN), lead0.add(upN), 0.30f, 0.04f, 0.46f, 0.28f, true));
         }
         EDGES.put(e.getId(), edges);
         if (!glow.isEmpty()) {
@@ -153,7 +153,7 @@ public final class WingsRenderer {
         double w = 0.22 * wp.scale() * flick(time, (int) (mid.x * 7 + mid.y * 5));
         Vec3 in = away.scale(-0.05);
         glow.add(new Glow(a.add(in), b.add(in), b.add(away.scale(w)), a.add(away.scale(w)), 0.01f, 0.0f, 0.02f, 0.85f, false));
-        glow.add(new Glow(a.add(in), b.add(in), b.add(away.scale(w * 0.45)), a.add(away.scale(w * 0.45)), 0.3f, 0.04f, 0.45f, 0.35f, true));
+        glow.add(new Glow(a.add(in), b.add(in), b.add(away.scale(w * 0.45)), a.add(away.scale(w * 0.45)), 0.22f, 0.03f, 0.34f, 0.22f, true));
         edges.add(BladeRenderer.toWorld(model, base, a.lerp(b, 0.25)));
         edges.add(BladeRenderer.toWorld(model, base, a.lerp(b, 0.75)));
     }
