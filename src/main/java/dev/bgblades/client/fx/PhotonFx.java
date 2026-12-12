@@ -147,25 +147,11 @@ public final class PhotonFx {
         pool.config.shape.setShape(new Dot());
         pool.config.renderer.setRenderMode(RendererSetting.Particle.Mode.Horizontal);
         pool.config.colorOverLifetime.setEnable(true);
-        pool.config.colorOverLifetime.setColor(gradient(0xF2000000, 0xEA000000, 0xC0000000, 0x00000000));
+        pool.config.colorOverLifetime.setColor(gradient(0xB8000000, 0xA8000000, 0x88000000, 0x00000000));
         pool.config.sizeOverLifetime.setEnable(true);
         pool.config.sizeOverLifetime.setSize(grow(0.3f, 1.0f, true));
         pool.config.rotationOverLifetime.setEnable(true);
         pool.config.rotationOverLifetime.setRoll(curve(0, -40, true));
-
-        ParticleEmitter swirl = burst(3, INK_SWIRL, false, false);
-        swirl.config.setStartLifetime(range(20, 26));
-        swirl.config.setStartSpeed(NumberFunction.constant(0));
-        swirl.config.setStartSize(new NumberFunction3(range(3.6f, 5.2f), range(3.6f, 5.2f), NumberFunction.constant(1)));
-        swirl.config.setStartRotation(new NumberFunction3(NumberFunction.constant(0), NumberFunction.constant(0), range(0, 360)));
-        swirl.config.shape.setShape(new Dot());
-        swirl.config.renderer.setRenderMode(RendererSetting.Particle.Mode.Horizontal);
-        swirl.config.colorOverLifetime.setEnable(true);
-        swirl.config.colorOverLifetime.setColor(gradient(0xFF000000, 0xFF000000, 0x00000000));
-        swirl.config.sizeOverLifetime.setEnable(true);
-        swirl.config.sizeOverLifetime.setSize(grow(0.45f, 1.15f, true));
-        swirl.config.rotationOverLifetime.setEnable(true);
-        swirl.config.rotationOverLifetime.setRoll(curve(0, -230, true));
 
         ParticleEmitter strokes = burst(7, INK_STROKE, false, false);
         strokes.config.setStartLifetime(range(14, 22));
@@ -212,7 +198,25 @@ public final class PhotonFx {
         stone.config.physics.setFriction(NumberFunction.constant(0.96f));
         stone.config.colorOverLifetime.setEnable(true);
         stone.config.colorOverLifetime.setColor(gradient(0xFF3A3A3E, 0xFF2A2A2E, 0x002A2A2E));
-        return fx(pool, swirl, strokes, wall, stone);
+        return fx(pool, strokes, wall, stone);
+    });
+
+    /** The spirals of the black whirl: a layer just above the ink pool, so the black lines show on the grey smoke. */
+    private static final Lazy VOID_SWIRL = new Lazy(() -> {
+        ParticleEmitter swirl = burst(3, INK_SWIRL, false, false);
+        swirl.config.setStartLifetime(range(20, 26));
+        swirl.config.setStartSpeed(NumberFunction.constant(0));
+        swirl.config.setStartSize(new NumberFunction3(range(4.4f, 6.0f), range(4.4f, 6.0f), NumberFunction.constant(1)));
+        swirl.config.setStartRotation(new NumberFunction3(NumberFunction.constant(0), NumberFunction.constant(0), range(0, 360)));
+        swirl.config.shape.setShape(new Dot());
+        swirl.config.renderer.setRenderMode(RendererSetting.Particle.Mode.Horizontal);
+        swirl.config.colorOverLifetime.setEnable(true);
+        swirl.config.colorOverLifetime.setColor(gradient(0xFF000000, 0xFF000000, 0x00000000));
+        swirl.config.sizeOverLifetime.setEnable(true);
+        swirl.config.sizeOverLifetime.setSize(grow(0.45f, 1.15f, true));
+        swirl.config.rotationOverLifetime.setEnable(true);
+        swirl.config.rotationOverLifetime.setRoll(curve(0, -230, true));
+        return fx(swirl);
     });
 
     /** The black whirl, at body height: a core of black smoke bursting out of him, black smears standing round him. */
@@ -251,6 +255,7 @@ public final class PhotonFx {
     /** The black whirl's darkness: the ink pool and its spirals on the ground at 'feet', the core of smoke at his body. */
     public static void voidWhirl(Vec3 feet, float scale) {
         play(VOID_GROUND, feet.add(0, 0.06, 0), null, scale);
+        play(VOID_SWIRL, feet.add(0, 0.14, 0), null, scale);
         play(VOID_CORE, feet.add(0, 1.0, 0), null, scale);
     }
 
