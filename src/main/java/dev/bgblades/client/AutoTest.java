@@ -958,6 +958,23 @@ public final class AutoTest {
                                 ce == null ? 0f : ce.getYRot(), ce == null ? 0f : ce.getXRot(), mc.player.getYRot()));
                     }
                     if (pic) shot(mc, tag + "_t" + kk);
+                    // close up on the gouge (run 1, on its shoulders, the kama in its eyes): from the front, then the side
+                    if (rr == 0 && (kk == 31 || kk == 33)) {
+                        var hs = mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(8));
+                        if (!hs.isEmpty()) {
+                            var h = hs.get(0);
+                            float yr = h.getYRot() * net.minecraft.util.Mth.DEG_TO_RAD;
+                            net.minecraft.world.phys.Vec3 f = new net.minecraft.world.phys.Vec3(-net.minecraft.util.Mth.sin(yr), 0, net.minecraft.util.Mth.cos(yr));
+                            net.minecraft.world.phys.Vec3 side = new net.minecraft.world.phys.Vec3(-f.z, 0, f.x);
+                            net.minecraft.world.phys.Vec3 eye = h.position().add(0, 1.85, 0);
+                            camAt(mc, kk == 31 ? eye.add(f.scale(1.5)).add(0, 0.35, 0) : eye.add(side.scale(1.6)).add(0, 0.3, 0), eye);
+                        }
+                    }
+                    if (rr == 0 && kk == 32) shot(mc, "mks1_close_front");
+                    if (rr == 0 && kk == 34) {
+                        shot(mc, "mks1_close_side");
+                        camAt(mc, mk.add(5.5, 2.2, 3.4), mk.add(0, 1.2, 3.4));
+                    }
                 });
             }
             t += 16 + 80;
