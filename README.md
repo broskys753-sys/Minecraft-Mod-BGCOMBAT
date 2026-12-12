@@ -103,29 +103,17 @@ lo segue fino all'impatto: l'impatto apre un cratere di
 terreno rotto molto più grande, con sangue ovunque e un forte tremolio della telecamera. Serve avere entrambe le
 gambe. Config: `skyFinal`, `skyFinalPullTicks`, `skyFinalChargeTicks`, `skyFinalStompSpeed`.
 
-## Abilità 3 — Corsa impalante (C)
+## Abilità 3 — Balzo oscuro (C)
 
-Il personaggio si abbassa in posizione (0,4 s) con la spada della fronte puntata in avanti, poi scatta a
-piena velocità (18 blocchi al secondo) nella direzione in cui guarda per 5 secondi: corre piegato in avanti a testa
-bassa, le braccia all'indietro con le lame che seguono, e lascia dietro di sé una scia nera continua. Si sterza
-con la visuale e salta da solo i blocchi che trova davanti. Quando la spada della fronte colpisce qualcuno, il
-bersaglio resta infilzato: la lama lo attraversa (la punta esce dalla schiena), sollevato da terra, piegato sulla
-spada con le mani attorno alla lama, scalcia debolmente e ha degli spasmi, sanguina e subisce danni ogni tanto,
-mentre il personaggio continua a correre fino alla fine dei 5 secondi. Allo scadere si ferma con una breve
-frenata, scrolla la testa a sinistra e a destra (il corpo infilzato segue la testa) e lo getta via. Ricarica 12 s.
-
-**Final della corsa (se la mossa ucciderebbe il bersaglio):** i colpi prima non lo uccidono mai. Dopo averlo gettato
-via, il personaggio rinfodera la lama sinistra nell'avambraccio, con uno scatto velocissimo lo raggiunge dove è
-caduto e lo prende per il collo con la mano sinistra, sollevato di mezzo blocco (il bersaglio fa la stessa animazione
-della prima abilità, mentre il personaggio lo guarda di sbieco). Dopo un istante la lama destra parte bassa dietro il
-fianco e sale con un fendente dal basso verso l'alto che lo taglia in due dall'inguine alla testa: le due metà, destra
-e sinistra, volano via ai lati in un'esplosione di sangue e restano a terra qualche secondo. Infine la lama sinistra
-riesce dall'avambraccio. Il taglio lascia una lunga linea rossa e nera verticale attraverso il corpo, un lampo
-bianco, scintille lanciate in alto lungo il fendente e un anello d'aria a terra; la lama destra lascia la sua scia
-per tutto il fendente. Config: `rushFinalEnabled`, `rushFinalDashSpeed`, `rushFinalHoldTicks`.
-
-La scia della corsa e dello scatto della final è un nastro di fumo nero: alto quanto il corpo dove è appena passato,
-sale, si allarga e svanisce in meno di un secondo, e il fumo si muove lungo il nastro.
+Il personaggio si abbassa e fa un **balzo altissimo in avanti**: avanza di **10 blocchi** arrivando a **10 blocchi di
+altezza**. Durante il salto **carica il colpo** con le braccia sopra la testa: l'oscurità viene risucchiata nelle
+lame da ogni parte (fumo nero e scintille blu notte che spiraleggiano), con una scia nera dietro di lui. Quando tocca
+terra **pianta entrambe le lame nel terreno**: il pavimento si spacca (solo effetti, nessun blocco rotto) e chi è entro
+circa 4 blocchi subisce danno (fino al 15 %) e viene **scagliato in aria**. All'impatto esplode l'oscurità: lampo nero,
+schegge nere, tre anelli di fumo nero che si allargano uno dopo l'altro, colonne di oscurità che eruttano dalle crepe,
+detriti, scintille, fumo che resta e sale per un secondo. Serve essere a terra e avere entrambe le braccia.
+Ricarica 15 s. Config: `leapDistance`, `leapHeight`, `leapImpactRadius`, `leapImpactDamage`, `leapCooldownTicks`.
+(La Corsa impalante resta nel codice ma nessun tasto la avvia più.)
 
 ### Abilità 4 — Ali oscure (G)
 
@@ -145,36 +133,11 @@ lontano. Dopo 15 s di volo la picchiata parte da sola. Niente danni da caduta. R
 Config: `wingsRise`, `wingsFlySpeed`, `wingsMaxFlyTicks`, `wingsDiveSpeed`, `wingsImpactRadius`, `wingsImpactDamage`,
 `wingsCooldownTicks`. (La Raffica di lame resta nel codice ma nessun tasto la avvia più.)
 
-### Abilità 3 — dettagli
-Config: `rushCooldownTicks`, `rushStanceTicks`, `rushRunTicks`, `rushSpeed`, `rushReach`, `rushCatchDamage`,
-`rushHoldForward`, `rushHoldLift`, `rushHoldDamage`, `rushHoldEvery`, `rushThrowDamage`.
-
-## Personaggio Malakor (`/bgblades character malakor`)
-
-Due kama demoniache, incrociate sulla schiena finché non si trasforma: lama a mezzaluna di carne cremisi, filo rosso
-luminoso con uncini, spuntone dietro la testa, manico corto avvolto da filamenti neri lucidi, e un'aura rossa marcata
-che arde intorno (fiammelle che salgono). Trasformazione (V): in 0,4 s prende le kama dalla schiena, poi le fa girare
-(la destra in senso orario e la sinistra in senso antiorario, viste da dietro, alla stessa velocità) mentre i filamenti
-neri le ricoprono e l'aura divampa. Tutti i suoi effetti (gocce, nebbia, scie, tagli, la X dello scatto) sono neri.
-
-Parata di Malakor: le braccia incrociate a X davanti al viso (la destra davanti alla sinistra), le kama impugnate con
-le lame aperte ai lati. Quarta M1: la kama destra tenuta piatta (punta in orizzontale verso destra), il braccio parte
-da sinistra e finisce a destra, e ci resta fino alla fine dell'animazione.
-
-### Malakor — Abilità 1: Cavata d'occhi (Z, trasformato)
-
-1. Taglio obliquo quasi verticale dall'alto in basso con la kama sinistra: danno, stun, il bersaglio viene spinto
-   via di circa 2,5 blocchi.
-2. Teletrasporto alle sue spalle (fumo nero sia dove era sia dove compare, sparisce in circa 0,3 s) e taglio
-   orizzontale con la kama destra: danno, stun, spinto di nuovo di circa 2,5 blocchi.
-3. Altro teletrasporto (stesso fumo): aggrappato al collo con le gambe, gli pianta entrambe le kama negli occhi,
-   lo fa ruotare di 180° in 0,6 s, poi si lancia all'indietro e cadono insieme. All'impatto il bersaglio prende
-   altro danno, rimbalza di circa 3 blocchi e cade a terra.
-
-Danno totale 15 % (0,6 + 0,6 + 0,4 + 1,4 punti vita), ricarica 15 s (5 s se il primo taglio va a vuoto). Se la
-mossa lo ucciderebbe prima, resta a 1 punto vita finché non tocca terra e muore all'impatto.
-
 ## M1 con le lame
+
+Gli effetti dei colpi sono neri (oscurità): scie e segni dei tagli neri, un lampo nero, schegge e fumo neri al posto
+del rosso. Il sangue resta rosso.
+
 
 Ogni M1 toglie il **3 %** della barra di un giocatore (0,6 punti vita; il terzo M1, a due tagli, 1,5 % + 1,5 %).
 Danno totale delle abilità di Blades sulla barra di un giocatore: Fendente d'ombra 10 %, Infilzata nel cielo 20 %,
