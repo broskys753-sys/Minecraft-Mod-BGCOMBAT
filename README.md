@@ -80,10 +80,10 @@ Durante la cinematica il bersaglio resta fermo. Config: `slashFinal`, `slashFina
 
 Il personaggio si carica girandosi da un lato, poi fa **un giro completo su se stesso** con entrambe le lame
 spalancate: un unico colpo potente tutto attorno. Chi è entro **5 blocchi** subisce danno (fino al 15 %) e viene
-**scagliato via**. Effetti solo neri, con qualche **linea bianca accesa** per il taglio: una cupola di oscurità che si
-gonfia, cerchi bianchi tagliati nell'aria che si allargano, lunghe linee bianche di taglio, tagli neri tutto intorno,
-una fascia nera che corre a terra, il pavimento spaccato con pietre e schegge nere sparate via, anelli di fumo nero uno
-dopo l'altro e poi una cicatrice di fumo nero che resta e sale. Servono entrambe le braccia. Ricarica 14 s.
+**scagliato via**. Effetti fatti con Photon, solo neri come inchiostro, con qualche sottile **linea bianca accesa** per il
+taglio: una grande pozza di fumo nero che si allarga attorno ai piedi con spirali di pennellate nere che ruotano,
+lunghe pennellate nere sul terreno, un muro di fumo nero che rotola verso l'esterno, un nucleo di fumo nero che esplode
+da lui, il pavimento spaccato con detriti. Servono entrambe le braccia. Ricarica 14 s.
 Config: `spinRadius`, `spinDamage`, `spinPushAway`, `spinCooldownTicks`. (L'Infilzata nel cielo resta nel codice ma
 nessun tasto la avvia più.)
 

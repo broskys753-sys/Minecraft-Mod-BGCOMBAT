@@ -2,6 +2,7 @@ package dev.bgblades.client;
 
 import dev.bgblades.client.fx.BladeFx;
 import dev.bgblades.client.fx.EffectsManager;
+import dev.bgblades.client.fx.PhotonFx;
 import dev.bgblades.client.fx.SlashFx;
 import dev.bgblades.combat.CombatAction;
 import dev.bgblades.combat.SpinSystem;
@@ -28,11 +29,10 @@ import java.util.Map;
 
 /**
  * Ability 2 - the black whirl, on the client. While he winds up and turns, darkness is dragged round him. The blow,
- * all round at once, black only with a few burning white cut lines: a dome of darkness swelling out of him, burning
- * white circles cut through the air round him and widening, long white cut lines across the dome, black slashes
- * standing round it, a band of black at his feet rolling out; the ground broken, stone and black shards blown out,
- * rings of black smoke rolling away one after the other; then a scar of black smoke hanging round him, darkness
- * rising out of it. A hard shake.
+ * all round at once, made with Photon in black ink: a wide pool of black ink smoke spreading round his feet with
+ * spirals of thin brush lines turning in it, black brush strokes slashed across the ground, a wall of black smoke
+ * rolling out, a core of black smoke bursting out of him and black smears standing round him; the ground broken,
+ * stone thrown; a few thin burning white lines for the cut. A hard shake.
  */
 public final class ClientSpin {
     private static final Map<Integer, Long> STATES = new HashMap<>();
@@ -102,7 +102,7 @@ public final class ClientSpin {
             ground = net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState();
         // stone blown out all round, low and fast
         if (!ground.isAir()) {
-            for (int i = 0; i < 120; i++) {
+            for (int i = 0; i < 60; i++) {
                 double ang = r.nextDouble() * Math.PI * 2, d = 0.4 + r.nextDouble() * 1.5;
                 Vec3 p = feet.add(Math.cos(ang) * d, 0.15 + r.nextDouble() * 0.4, Math.sin(ang) * d);
                 double sp = 0.5 + r.nextDouble() * 0.6;
@@ -110,64 +110,30 @@ public final class ClientSpin {
                         Math.cos(ang) * sp, 0.15 + r.nextDouble() * 0.35, Math.sin(ang) * sp);
             }
         }
-        EffectsManager.groundFractureDark(level, feet, R * 0.85);
-        // the dome of darkness swelling out of him
-        for (int i = 0; i < 70; i++) {
-            Vec3 d = BladeFx.sphere(r, 1.0).normalize();
-            if (d.y < -0.2) d = new Vec3(d.x, -d.y * 0.5, d.z);
-            BladeFx.add(level, i % 3 == 0 ? ModParticles.DARK_FLASH.get() : ModParticles.WING_CLOUD.get(), c.add(d.scale(0.8)), d.scale(0.32 + r.nextDouble() * 0.12));
+        EffectsManager.groundFractureDark(level, feet, R * 0.75);
+        // the darkness (Photon): a pool of black ink smoke spreading round his feet with spirals of brush lines turning
+        // in it, black brush strokes slashed across the ground, a wall of black smoke rolling out, stone thrown, a
+        // core of black smoke bursting out of him and black smears standing round him
+        if (PhotonFx.on()) {
+            PhotonFx.voidWhirl(feet, 1.0f);
+        } else {
+            for (int i = 0; i < 70; i++) {
+                Vec3 d = BladeFx.sphere(r, 1.0).normalize();
+                if (d.y < -0.2) d = new Vec3(d.x, -d.y * 0.5, d.z);
+                BladeFx.add(level, ModParticles.WING_CLOUD.get(), c.add(d.scale(0.8)), d.scale(0.32 + r.nextDouble() * 0.12));
+            }
         }
-        for (int i = 0; i < 4; i++) BladeFx.add(level, ModParticles.DARK_FLASH.get(), c.add(BladeFx.sphere(r, 0.4)), Vec3.ZERO);
-        // burning white circles cut round him, widening; a black band rolling out at his feet
-        SlashFx.ring(c, up, 0.8, R + 1.5, 0.22, 7f, true);
-        SlashFx.ring(c.add(0, -0.4, 0), new Vec3(0.2, 1, 0.1), 0.6, R + 0.5, 0.16, 6f, true);
-        SlashFx.ring(feet.add(0, 0.25, 0), up, 0.5, R + 0.8, 0.6, 11f, false);
-        EffectsManager.later(2, () -> SlashFx.ring(c.add(0, 0.3, 0), new Vec3(-0.15, 1, 0.2), 1.0, R + 2.0, 0.14, 6f, true));
-        EffectsManager.later(3, () -> SlashFx.ring(feet.add(0, 0.4, 0), up, 1.0, R + 2.5, 0.45, 10f, false));
-        // long white cut lines across the dome, at every angle round him
-        for (int i = 0; i < 9; i++) {
-            double ang = i * Math.PI * 2 / 9 + r.nextDouble() * 0.4;
+        // a few thin burning white lines: the cut
+        for (int i = 0; i < 3; i++) {
+            double ang = r.nextDouble() * Math.PI * 2;
             Vec3 radial = new Vec3(Math.cos(ang), 0, Math.sin(ang));
             Vec3 tangent = new Vec3(-radial.z, 0, radial.x);
-            Vec3 p = c.add(radial.scale(1.2 + r.nextDouble() * 2.2)).add(0, (r.nextDouble() - 0.4) * 1.2, 0);
-            Vec3 dir = tangent.add(0, (r.nextDouble() - 0.5) * 0.5, 0);
-            SlashFx.line(p, dir, radial, 2.6 + r.nextDouble() * 2.2, 0.16, 5f + r.nextFloat() * 3f);
+            Vec3 p = feet.add(radial.scale(1.0 + r.nextDouble() * 1.8)).add(0, 0.3 + r.nextDouble() * 0.9, 0);
+            SlashFx.line(p, tangent.add(0, (r.nextDouble() - 0.5) * 0.15, 0), radial, 1.6 + r.nextDouble() * 1.6, 0.07, 5f + r.nextFloat() * 2f);
         }
-        // black slashes standing round him
-        for (int i = 0; i < 8; i++) {
-            double ang = i * Math.PI * 2 / 8 + 0.3;
-            Vec3 p = c.add(Math.cos(ang) * 2.2, (r.nextDouble() - 0.5) * 0.8, Math.sin(ang) * 2.2);
-            SlashFx.mark(a, p, (r.nextDouble() - 0.5) * 50, 3.2, 0.22, true, 10f, false, 0.0);
-        }
-        // black shards, sparks of night
-        for (int i = 0; i < 90; i++) {
+        for (int i = 0; i < 30; i++) {
             Vec3 d = BladeFx.sphere(r, 1.0);
-            BladeFx.add(level, ModParticles.DARK_SHARD.get(), c.add(d.scale(0.5)), new Vec3(d.x, Math.abs(d.y) * 0.5, d.z).normalize().scale(0.6 + r.nextDouble() * 0.4));
-        }
-        for (int i = 0; i < 24; i++) BladeFx.add(level, ModParticles.VOID_SPARK.get(), c.add(BladeFx.sphere(r, 1.0)), BladeFx.sphere(r, 0.5));
-        // rings of black smoke rolling away, one after the other
-        for (int k = 0; k < 3; k++) {
-            final int kk = k;
-            EffectsManager.later(k * 3, () -> {
-                int n = 44;
-                for (int i = 0; i < n; i++) {
-                    double ang = i * Math.PI * 2 / n;
-                    Vec3 d = new Vec3(Math.cos(ang), 0, Math.sin(ang));
-                    BladeFx.add(level, kk == 1 ? ModParticles.SHADOW_TRAIL.get() : ModParticles.WING_CLOUD.get(),
-                            feet.add(d.scale(0.8 + kk * 0.6)).add(0, 0.25 + 0.2 * kk, 0), d.scale(0.62 - 0.14 * kk).add(0, 0.015, 0));
-                }
-            });
-        }
-        // afterwards: a scar of black smoke round him, darkness rising out of it
-        for (int k = 6; k <= 30; k += 4) {
-            EffectsManager.later(k, () -> {
-                for (int i = 0; i < 10; i++) {
-                    double ang = r.nextDouble() * Math.PI * 2, d = R * (0.55 + r.nextDouble() * 0.35);
-                    Vec3 p = feet.add(Math.cos(ang) * d, 0.15, Math.sin(ang) * d);
-                    BladeFx.add(level, ModParticles.POISON_MIST.get(), p, new Vec3(0, 0.03 + r.nextDouble() * 0.03, 0));
-                    if (i % 3 == 0) BladeFx.add(level, ModParticles.SHADOW_TRAIL.get(), p, new Vec3(0, 0.07, 0));
-                }
-            });
+            BladeFx.add(level, ModParticles.DARK_SHARD.get(), c.add(d.scale(0.5)), new Vec3(d.x, Math.abs(d.y) * 0.4, d.z).normalize().scale(0.5 + r.nextDouble() * 0.4));
         }
         sound(level, c, SoundEvents.GENERIC_EXPLODE, 1.2f, 0.75f);
         sound(level, c, SoundEvents.PLAYER_ATTACK_SWEEP, 1.4f, 0.5f);
