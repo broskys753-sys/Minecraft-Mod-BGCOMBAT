@@ -44,12 +44,26 @@ public final class WingsRenderer {
 
     private static final Map<Integer, List<Vec3>> EDGES = new HashMap<>();
     private static final Map<Integer, List<Vec3>> TIPS = new HashMap<>();
+    private static final Map<Integer, List<Vec3>> LEAD = new HashMap<>();
+    private static final Map<Integer, List<Vec3>> SURF = new HashMap<>();
 
     private WingsRenderer() {}
 
     /** A random point on the trailing edge of e's wings (world), or null. */
     public static Vec3 edge(LivingEntity e, RandomSource r) {
         List<Vec3> l = EDGES.get(e.getId());
+        return l == null || l.isEmpty() ? null : l.get(r.nextInt(l.size()));
+    }
+
+    /** A random point on the leading (top) edge of e's wings (world), or null. */
+    public static Vec3 lead(LivingEntity e, RandomSource r) {
+        List<Vec3> l = LEAD.get(e.getId());
+        return l == null || l.isEmpty() ? null : l.get(r.nextInt(l.size()));
+    }
+
+    /** A random point on the upper face of e's wings, over the feathers (world), or null. */
+    public static Vec3 surface(LivingEntity e, RandomSource r) {
+        List<Vec3> l = SURF.get(e.getId());
         return l == null || l.isEmpty() ? null : l.get(r.nextInt(l.size()));
     }
 
@@ -67,6 +81,8 @@ public final class WingsRenderer {
         if (wp == null || wp.scale() < 0.02f) {
             EDGES.remove(e.getId());
             TIPS.remove(e.getId());
+            LEAD.remove(e.getId());
+            SURF.remove(e.getId());
             return;
         }
         OpenMatrix4f m = BladeRenderer.jointMatrix(armature, poses, "Chest"), d = BladeRenderer.delta(armature, poses, "Chest");
@@ -82,17 +98,20 @@ public final class WingsRenderer {
         List<Glow> glow = new ArrayList<>();
         List<Vec3> edges = new ArrayList<>();
         List<Vec3> tips = new ArrayList<>();
+        List<Vec3> lead = new ArrayList<>(), surf = new ArrayList<>();
         float time = e.tickCount + partial;
         for (int side = 0; side < 2; side++) {
             Vec3 out = R.scale(side == 0 ? 1 : -1);
             // about the beat axis (forward) the two wings turn opposite ways, so both rise together
             Vec3 axis = side == 0 ? F.scale(-1) : F;
             Vec3 root = BladeRenderer.pos(m).add(U.scale(0.3)).subtract(F.scale(0.18)).add(out.scale(0.12));
-            Vec3 tip = wing(vc, ps, glow, edges, root, out, axis, U, F, wp, time, side, light, model, base);
+            Vec3 tip = wing(vc, ps, glow, edges, lead, surf, root, out, axis, U, F, wp, time, side, light, model, base);
             tips.add(BladeRenderer.toWorld(model, base, tip));
         }
         EDGES.put(e.getId(), edges);
         TIPS.put(e.getId(), tips);
+        LEAD.put(e.getId(), lead);
+        SURF.put(e.getId(), surf);
         if (!glow.isEmpty()) {
             VertexConsumer gd = buffer.getBuffer(RenderType.entityTranslucent(AURA_TEX));
             for (Glow g : glow) if (!g.emissive) glowQuad(gd, ps, g);
@@ -107,7 +126,7 @@ public final class WingsRenderer {
         return v.scale(c).add(a.cross(v).scale(s)).add(a.scale(a.dot(v) * (1 - c)));
     }
 
-    private static Vec3 wing(VertexConsumer vc, PoseStack.Pose ps, List<Glow> glow, List<Vec3> edges, Vec3 root, Vec3 out, Vec3 axis,
+    private static Vec3 wing(VertexConsumer vc, PoseStack.Pose ps, List<Glow> glow, List<Vec3> edges, List<Vec3> lead, List<Vec3> surf, Vec3 root, Vec3 out, Vec3 axis,
                              Vec3 U, Vec3 F, ClientWings.WingPose wp, float time, int side, int light, OpenMatrix4f model, Vec3 base) {
         double k = wp.scale();
         double phi = wp.phi(), amp = wp.amp();
@@ -132,6 +151,11 @@ public final class WingsRenderer {
             nrm[i] = n;
         }
         Vec3 S = root, E = S.add(dir[0].scale(L_HUM * k)), W = E.add(dir[1].scale(L_FORE * k)), H = W.add(dir[2].scale(L_HAND * k));
+        // where the flames burn: along the leading edge, and over the feathers (a little above the upper face)
+        Vec3[] arm = {S, E, W, H};
+        for (int i = 0; i < 3; i++)
+            for (int j = 0; j < 5; j++)
+                lead.add(BladeRenderer.toWorld(model, base, arm[i].lerp(arm[i + 1], (j + 0.5) / 5).add(nrm[i].scale(0.06 * k))));
         // the arm under the feathers
         bone(vc, ps, S, E, 0.075 * k, 0.06 * k, nrm[0], light);
         bone(vc, ps, E, W, 0.06 * k, 0.045 * k, nrm[1], light);
@@ -158,6 +182,8 @@ public final class WingsRenderer {
             double len = (0.9 + 0.1 * Math.sin(f * Math.PI)) * k;
             feather(vc, ps, p.add(nrm[1].scale(0.003 * j * k)), dd, nrm[1], len, 0.28 * k, SEC0, SEC1, bend, flut(time, 20 + j, side), light);
             trailEdge.add(p.add(dd.scale(len)));
+            for (double uu : new double[]{0.3, 0.55, 0.8})
+                surf.add(BladeRenderer.toWorld(model, base, p.add(dd.scale(len * uu)).add(nrm[1].scale(0.07 * k))));
         }
         // primaries fanned from the hand: the inner ones trailing, the outer ones along the hand; parted a little on the
         // upstroke. Sixteen on top, and a second layer of fifteen underneath, set between them: a full, dense tip
@@ -170,6 +196,9 @@ public final class WingsRenderer {
             double len = (1.05 + 0.66 * f - (j == np - 1 ? 0.2 : 0)) * k;
             feather(vc, ps, p.add(nrm[2].scale(0.003 * (np - j) * k)), dd, nrm[2], len, 0.24 * k, PRI0, PRI1, bend * 1.4, flut(time, 40 + j, side) * (1 + up), light);
             trailEdge.add(p.add(dd.scale(len)));
+            if (j % 2 == 0)
+                for (double uu : new double[]{0.3, 0.6})
+                    surf.add(BladeRenderer.toWorld(model, base, p.add(dd.scale(len * uu)).add(nrm[2].scale(0.07 * k))));
             if (j < np - 1) {
                 double f2 = (j + 0.5) / (np - 1);
                 Vec3 p2 = W.add(dir[2].scale(L_HAND * k * (0.08 + 0.92 * f2)));

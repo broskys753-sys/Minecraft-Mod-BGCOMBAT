@@ -39,6 +39,8 @@ public class CombatParticle extends TextureSheetParticle {
         // black crow feathers drifting down, turning
         CROW_FEATHER(60, 0.14f, 0f, 0.0035f, 0.93f, 1.00f, 1.00f, 1.00f, 1.0f, false, 0.07f),
         // small black flames licking off the Blades wings: black tongues with a very dark violet rim, rising and shrinking
+        // the big smoky black fire along the top edge of the Blades wings: black tongues, grey smoke, pale heat streaks
+        BLACK_FIRE(12, 0.30f, 0.35f, -0.03f, 0.86f, 1.00f, 1.00f, 1.00f, 0.92f, true, 0f),
         BLACK_FLAME(8, 0.085f, -0.5f, -0.025f, 0.85f, 1.00f, 1.00f, 1.00f, 0.95f, true, 0f),
         DEMON_AURA(11, 0.11f, 0.5f, -0.012f, 0.88f, 1.00f, 0.10f, 0.07f, 0.9f, true, 0f),
         // the shadow ability: black smoke puffs (the rush trail, the aura, the copies)
@@ -87,7 +89,7 @@ public class CombatParticle extends TextureSheetParticle {
             this.hasPhysics = style == Style.BLOOD_DROP;
         }
         if (style == Style.POISON_DROP) this.hasPhysics = true;
-        if (style == Style.DEMON_AURA || style == Style.BLACK_FLAME) this.roll = this.oRoll = 0f; // flame tongues stand upright
+        if (style == Style.DEMON_AURA || style == Style.BLACK_FLAME || style == Style.BLACK_FIRE) this.roll = this.oRoll = 0f; // flame tongues stand upright
     }
 
     @Override
