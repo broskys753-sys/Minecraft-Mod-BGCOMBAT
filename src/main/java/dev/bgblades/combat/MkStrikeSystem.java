@@ -350,7 +350,7 @@ public final class MkStrikeSystem {
             ts.knockdownZ = Double.NaN;
             ts.knockdownOnLand = false;
             ts.hoverTicks = 0;
-            ts.fallOnLanding = true;
+            ts.fallOnLanding = true; ts.quietLanding = false;
             ts.fallTicks = 50;
             ts.selfDirty = true;
             CombatSystem.setVelocity(t, fwd.scale(cfg.mkS1BounceAway).add(0, cfg.mkS1BounceUp, 0));

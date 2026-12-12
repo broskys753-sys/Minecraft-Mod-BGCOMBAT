@@ -147,7 +147,7 @@ public final class PhotonFx {
         pool.config.shape.setShape(new Dot());
         pool.config.renderer.setRenderMode(RendererSetting.Particle.Mode.Horizontal);
         pool.config.colorOverLifetime.setEnable(true);
-        pool.config.colorOverLifetime.setColor(gradient(0xB8000000, 0xA8000000, 0x88000000, 0x00000000));
+        pool.config.colorOverLifetime.setColor(gradient(0xE8161618, 0xE0141416, 0xB0101012, 0x00000000));
         pool.config.sizeOverLifetime.setEnable(true);
         pool.config.sizeOverLifetime.setSize(grow(0.3f, 1.0f, true));
         pool.config.rotationOverLifetime.setEnable(true);

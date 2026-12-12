@@ -452,7 +452,7 @@ public final class SkySystem {
         ts.knockdownZ = Double.NaN;
         ts.knockdownOnLand = false;
         ts.hoverTicks = 0;
-        ts.fallOnLanding = true;
+        ts.fallOnLanding = true; ts.quietLanding = false;
         ts.fallTicks = 60;
         ts.selfDirty = true;
         CombatSystem.setVelocity(t, v);
@@ -525,7 +525,7 @@ public final class SkySystem {
         ts.knockdownZ = Double.NaN;
         ts.knockdownOnLand = false;
         ts.hoverTicks = 0;
-        ts.fallOnLanding = true;
+        ts.fallOnLanding = true; ts.quietLanding = false;
         ts.fallTicks = 60;
         ts.selfDirty = true;
         CombatSystem.playAbilityReaction(t, CombatAction.SKY_F_STRUNG);

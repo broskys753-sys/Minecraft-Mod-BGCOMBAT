@@ -156,7 +156,7 @@ public final class LeapSystem {
             ts.knockdownZ = Double.NaN;
             ts.knockdownOnLand = false;
             ts.hoverTicks = 0;
-            ts.fallOnLanding = true;
+            ts.fallOnLanding = true; ts.quietLanding = false;
             ts.fallTicks = 45;
             ts.selfDirty = true;
             CombatSystem.setVelocity(t, away.scale(cfg.leapImpactAway).add(0, cfg.leapImpactUp * (0.8 + 0.2 * k), 0));

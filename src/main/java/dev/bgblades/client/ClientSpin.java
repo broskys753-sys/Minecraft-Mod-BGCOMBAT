@@ -110,7 +110,6 @@ public final class ClientSpin {
                         Math.cos(ang) * sp, 0.15 + r.nextDouble() * 0.35, Math.sin(ang) * sp);
             }
         }
-        EffectsManager.groundFractureDark(level, feet, R * 0.75);
         // the darkness (Photon): a pool of black ink smoke spreading round his feet with spirals of brush lines turning
         // in it, black brush strokes slashed across the ground, a wall of black smoke rolling out, stone thrown, a
         // core of black smoke bursting out of him and black smears standing round him

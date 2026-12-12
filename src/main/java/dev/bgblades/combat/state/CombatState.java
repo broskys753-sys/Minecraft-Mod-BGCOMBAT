@@ -56,6 +56,8 @@ public final class CombatState {
     public double knockdownX = Double.NaN, knockdownZ = Double.NaN;
     /** Blown away by the 4th M1: flying now, falls to the ground (knockdown animation) when it lands. */
     public boolean fallOnLanding;
+    /** When it lands from that, no impact effect of its own (moves whose own effect already covers it). */
+    public boolean quietLanding;
     /** Ticks to stay down once landed after being blown away (set by the attack). */
     public int fallTicks;
     /** No fall damage until the next landing. */

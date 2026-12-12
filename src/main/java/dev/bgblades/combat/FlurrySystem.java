@@ -250,7 +250,7 @@ public final class FlurrySystem {
         ts.knockdownZ = Double.NaN;
         ts.knockdownOnLand = false;
         ts.hoverTicks = 0;
-        ts.fallOnLanding = true;
+        ts.fallOnLanding = true; ts.quietLanding = false;
         ts.fallTicks = 50;
         ts.selfDirty = true;
         CombatSystem.setVelocity(t, look(a).scale(cfg.flurryLaunchBack).add(0, cfg.flurryLaunchUp, 0));

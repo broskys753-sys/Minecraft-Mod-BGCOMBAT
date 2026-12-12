@@ -409,7 +409,7 @@ public final class TendrilSystem {
         ts.knockdownZ = Double.NaN;
         ts.knockdownOnLand = false;
         ts.hoverTicks = 0;
-        ts.fallOnLanding = true;
+        ts.fallOnLanding = true; ts.quietLanding = false;
         ts.fallTicks = 60;
         ts.selfDirty = true;
         Vec3 vel = td.flat.scale(cfg.tendrilKickHorizontal).add(0, cfg.tendrilKickVertical, 0);

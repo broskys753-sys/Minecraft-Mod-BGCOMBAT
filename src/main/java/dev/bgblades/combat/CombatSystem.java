@@ -264,8 +264,9 @@ public final class CombatSystem {
             s.setType(CombatStateType.KNOCKDOWN, s.fallTicks > 0 ? s.fallTicks : CombatConfig.get().blastKnockdownTicks);
             if (entity instanceof Player) NetworkManager.sendAction(entity, CombatAction.KNOCKDOWN_FALL, -1);
             else playKnockdown(entity);
-            // the body hitting the ground: dust, cracks and a thud for everybody around
-            NetworkManager.sendHit(null, entity, HitKind.GROUND_SLAM, entity.position(), null);
+            // the body hitting the ground: dust, cracks and a thud for everybody around (unless the move says not)
+            if (!s.quietLanding) NetworkManager.sendHit(null, entity, HitKind.GROUND_SLAM, entity.position(), null);
+            s.quietLanding = false;
         }
         if (s.is(CombatStateType.KNOCKDOWN) && !(entity instanceof Player)) {
             // lying on the ground: no sliding (neither from velocity nor from the root motion of the knockdown
@@ -379,7 +380,7 @@ public final class CombatSystem {
                 ts.hoverTicks = 0;
                 ts.bufferedM1 = false;
                 ts.blockHeld = false;
-                ts.fallOnLanding = true; // the knockdown animation starts on landing: its root motion would stop the flight
+                ts.fallOnLanding = true; ts.quietLanding = false; // the knockdown animation starts on landing: its root motion would stop the flight
                 ts.fallTicks = cfg.blastKnockdownTicks;
                 pushAway(attacker, target, cfg.blastKnockbackHorizontal * kbScale, cfg.blastKnockbackVertical);
                 playReaction(target, CombatAction.BLAST_FLYING);

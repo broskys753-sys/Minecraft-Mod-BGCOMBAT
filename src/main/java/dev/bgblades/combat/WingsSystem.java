@@ -226,7 +226,7 @@ public final class WingsSystem {
             ts.knockdownZ = Double.NaN;
             ts.knockdownOnLand = false;
             ts.hoverTicks = 0;
-            ts.fallOnLanding = true;
+            ts.fallOnLanding = true; ts.quietLanding = false;
             ts.fallTicks = 40;
             ts.selfDirty = true;
             CombatSystem.setVelocity(t, away.scale(cfg.wingsImpactAway * k).add(0, cfg.wingsImpactUp * k, 0));

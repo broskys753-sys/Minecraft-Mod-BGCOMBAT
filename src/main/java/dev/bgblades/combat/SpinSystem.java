@@ -108,6 +108,7 @@ public final class SpinSystem {
             ts.hoverTicks = 0;
             ts.fallOnLanding = true;
             ts.fallTicks = 40;
+            ts.quietLanding = true; // one effect for the whole whirl: no impact of its own for each body
             ts.selfDirty = true;
             CombatSystem.setVelocity(t, away.scale(cfg.spinPushAway * k).add(0, cfg.spinPushUp, 0));
             if (t instanceof ServerPlayer sp) sp.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(sp));

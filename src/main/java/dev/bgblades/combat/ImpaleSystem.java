@@ -290,7 +290,7 @@ public final class ImpaleSystem {
         ts.knockdownZ = Double.NaN;
         ts.knockdownOnLand = false;
         ts.hoverTicks = 0;
-        ts.fallOnLanding = true;
+        ts.fallOnLanding = true; ts.quietLanding = false;
         ts.fallTicks = cfg.blastKnockdownTicks;
         ts.selfDirty = true;
         double kb = 1.0 - Mth.clamp(t.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE), 0.0, 1.0);
