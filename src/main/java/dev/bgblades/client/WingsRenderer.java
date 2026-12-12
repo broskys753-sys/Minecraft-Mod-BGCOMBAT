@@ -137,8 +137,8 @@ public final class WingsRenderer {
         for (Tip t : tips) {
             double h0 = hash(t.id);
             if (h0 < 0.15) continue;                                   // not every feather burns
-            double L = t.len * (0.38 + 0.24 * hash(t.id * 3 + 1)) * (0.88 + 0.12 * Math.sin(time * 0.5 + t.id));
-            double W = t.w * 0.5 * (0.55 + 0.25 * hash(t.id * 5 + 2));
+            double L = t.len * (0.48 + 0.3 * hash(t.id * 3 + 1)) * (0.88 + 0.12 * Math.sin(time * 0.5 + t.id));
+            double W = t.w * 0.5 * (1.0 + 0.35 * hash(t.id * 5 + 2));
             double ph = time * 0.35 + h0 * Math.PI * 2;
             double curl = (hash(t.id * 7 + 3) < 0.5 ? -1 : 1) * (0.3 + 0.7 * hash(t.id * 11 + 4));
             Vec3 side = t.n.cross(t.dir);

@@ -264,10 +264,10 @@ def wing_flame_tex():
     rows.append(np.dstack([np.full((H, W), 8), np.full((H, W), 6), np.full((H, W), 10), a * 240]))
     # glow: violet-black haze
     a = np.exp(-((2 * v - 1) / 0.55) ** 2)[:, None] * np.clip(u[None, :] / 0.1, 0, 1) * (1 - u[None, :] * 0.5)
-    rows.append(np.dstack([np.full((H, W), 26), np.full((H, W), 8), np.full((H, W), 40), a * 150]))
+    rows.append(np.dstack([np.full((H, W), 30), np.full((H, W), 10), np.full((H, W), 48), a * 190]))
     # core: very dark violet, strongest low down
     a = np.exp(-((2 * v - 1) / 0.45) ** 2)[:, None] * np.clip(u[None, :] / 0.12, 0, 1) * np.clip((1 - u[None, :]) / 0.6, 0, 1)
-    rows.append(np.dstack([np.full((H, W), 44), np.full((H, W), 26), np.full((H, W), 70), a * 210]))
+    rows.append(np.dstack([np.full((H, W), 62), np.full((H, W), 34), np.full((H, W), 100), a * 235]))
     img = np.vstack(rows).clip(0, 255).astype(np.uint8)
     ent = os.path.join(os.path.dirname(__file__), "..", "src/main/resources/assets/bgblades/textures/entity/wing_flame.png")
     Image.fromarray(img, "RGBA").save(ent)
