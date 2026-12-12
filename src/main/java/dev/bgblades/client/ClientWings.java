@@ -195,6 +195,7 @@ public final class ClientWings {
     /** The ground breaks where he lands. */
     private static void impact(ClientLevel level, Vec3 at, RandomSource r, Minecraft mc) {
         double R = CombatConfig.get().wingsImpactRadius;
+        dust(level, at, r, 80, R);
         EffectsManager.groundFractureDark(level, at, R);
         // no light: a black flash and rings of black smoke rolling out
         for (int i = 0; i < 5; i++) BladeFx.add(level, ModParticles.DARK_FLASH.get(), at.add(BladeFx.sphere(r, 0.6)).add(0, 0.5, 0), Vec3.ZERO);
@@ -209,7 +210,6 @@ public final class ClientWings {
                 }
             });
         }
-        dust(level, at, r, 80, R);
         for (int i = 0; i < 50; i++) {
             Vec3 p = at.add((r.nextDouble() - 0.5) * 2 * R * 0.6, 0.2 + r.nextDouble() * 0.6, (r.nextDouble() - 0.5) * 2 * R * 0.6);
             Vec3 v = new Vec3(p.x - at.x, 0, p.z - at.z).scale(0.12).add(0, 0.03 + r.nextDouble() * 0.06, 0);
@@ -228,6 +228,9 @@ public final class ClientWings {
         BlockState ground = level.getBlockState(BlockPos.containing(at.x, at.y - 0.3, at.z));
         if (ground.isAir()) ground = level.getBlockState(BlockPos.containing(at.x, at.y - 1.2, at.z));
         if (ground.isAir()) return;
+        // the broken ground of an earlier blow (Epic Fight's fracture) has no particle texture: dirt instead
+        if (!"minecraft".equals(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(ground.getBlock()).getNamespace()))
+            ground = net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState();
         for (int i = 0; i < n; i++) {
             double a = r.nextDouble() * Math.PI * 2, d = r.nextDouble() * radius;
             Vec3 p = at.add(Math.cos(a) * d, 0.15, Math.sin(a) * d);

@@ -171,10 +171,10 @@ public final class ClientMkStrike {
                 Vec3 feet = m.from() != null ? m.from() : a.position();
                 Vec3 fwd = target != null ? facing(target) : facing(a);
                 Vec3 down = feet.add(fwd.scale(-1.0));
+                dust(level, down, r);
                 EffectsManager.groundFractureAt(level, down, 2.2);
                 PhotonFx.impact(down, 2.4);
                 PhotonFx.shockwave(down.add(0, 0.1, 0), new Vec3(0, 1, 0), 3.0);
-                dust(level, down, r);
                 if (target != null) BladeFx.spray(level, eyes(target), new Vec3(0, 1, 0), 14, 0.3);
                 sound(level, down, SoundEvents.GENERIC_EXPLODE, 0.6f, 0.8f);
                 sound(level, down, SoundEvents.ANVIL_LAND, 0.4f, 0.5f);
@@ -204,6 +204,9 @@ public final class ClientMkStrike {
     private static void dust(ClientLevel level, Vec3 at, RandomSource r) {
         BlockState ground = level.getBlockState(BlockPos.containing(at.x, at.y - 0.2, at.z));
         if (ground.isAir()) return;
+        // the broken ground of an earlier blow (Epic Fight's fracture) has no particle texture: dirt instead
+        if (!"minecraft".equals(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(ground.getBlock()).getNamespace()))
+            ground = net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState();
         for (int i = 0; i < 30; i++) {
             Vec3 p = at.add((r.nextDouble() - 0.5) * 2.2, 0.1, (r.nextDouble() - 0.5) * 2.2);
             level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, ground), p.x, p.y, p.z,

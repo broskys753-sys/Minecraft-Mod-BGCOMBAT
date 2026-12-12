@@ -106,9 +106,9 @@ public final class ClientLeap {
                 s.hitSent = false;
                 Vec3 feet = a.position();
                 // the take-off: the ground cracks a little, a ring of black smoke, dust
+                dust(level, feet, r, 20, 1.6);
                 EffectsManager.groundFractureDark(level, feet, 1.6);
                 ring(level, feet.add(0, 0.15, 0), 20, 0.7, 0.32, ModParticles.SHADOW_TRAIL.get());
-                dust(level, feet, r, 20, 1.6);
                 sound(level, feet, SoundEvents.GENERIC_EXPLODE, 0.4f, 1.5f);
                 sound(level, feet, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.5f);
                 EffectsManager.shake(feet, 0.6f, 6);
@@ -125,6 +125,7 @@ public final class ClientLeap {
     // ================================================================== the slam
     private static void slam(ClientLevel level, LivingEntity a, Vec3 c, RandomSource r, Minecraft mc) {
         double R = CombatConfig.get().leapImpactRadius;
+        dust(level, c, r, 90, R + 0.5);
         EffectsManager.groundFractureDark(level, c, R + 0.6);
         // the black flash and the shards
         for (int i = 0; i < 6; i++) BladeFx.add(level, ModParticles.DARK_FLASH.get(), c.add(BladeFx.sphere(r, 0.6)).add(0, 0.5, 0), Vec3.ZERO);
@@ -132,7 +133,6 @@ public final class ClientLeap {
                 BladeFx.sphere(r, 0.45).add(0, 0.35 + r.nextDouble() * 0.4, 0));
         for (int i = 0; i < 40; i++) BladeFx.add(level, ModParticles.VOID_SPARK.get(), c.add(BladeFx.sphere(r, 1.0)).add(0, 0.4, 0),
                 BladeFx.sphere(r, 0.5).add(0, 0.3, 0));
-        dust(level, c, r, 90, R + 0.5);
         // three rings of black smoke rolling out, one after the other
         ring(level, c.add(0, 0.2, 0), 40, 0.5, 0.55, ModParticles.WING_CLOUD.get());
         EffectsManager.later(3, () -> ring(level, c.add(0, 0.25, 0), 36, 0.6, 0.4, ModParticles.SHADOW_TRAIL.get()));
@@ -182,6 +182,9 @@ public final class ClientLeap {
         BlockState ground = level.getBlockState(BlockPos.containing(at.x, at.y - 0.3, at.z));
         if (ground.isAir()) ground = level.getBlockState(BlockPos.containing(at.x, at.y - 1.2, at.z));
         if (ground.isAir()) return;
+        // the broken ground of an earlier blow (Epic Fight's fracture) has no particle texture: dirt instead
+        if (!"minecraft".equals(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(ground.getBlock()).getNamespace()))
+            ground = net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState();
         for (int i = 0; i < n; i++) {
             double a = r.nextDouble() * Math.PI * 2, d = r.nextDouble() * radius;
             Vec3 p = at.add(Math.cos(a) * d, 0.15, Math.sin(a) * d);
