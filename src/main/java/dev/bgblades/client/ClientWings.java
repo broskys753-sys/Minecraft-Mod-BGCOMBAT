@@ -402,13 +402,14 @@ public final class ClientWings {
             }
             // small black flames licking along the wings and off the wingtips
             if (wp != null && wp.scale() > 0.3f) {
-                for (int i = 0; i < 4; i++) {
+                Vec3 drift = vel.scale(0.85);  // they keep up with him, so they stay on the wings
+                for (int i = 0; i < 7; i++) {
                     Vec3 p = WingsRenderer.edge(a, r);
                     if (p == null) break;
-                    BladeFx.add(level, ModParticles.BLACK_FLAME.get(), p.add(BladeFx.sphere(r, 0.05)), BladeFx.sphere(r, 0.008).add(0, 0.02, 0));
+                    BladeFx.add(level, ModParticles.BLACK_FLAME.get(), p.add(BladeFx.sphere(r, 0.04)), drift.add(BladeFx.sphere(r, 0.006)).add(0, 0.015, 0));
                 }
                 for (Vec3 tip : WingsRenderer.tips(a))
-                    if (r.nextInt(2) == 0) BladeFx.add(level, ModParticles.BLACK_FLAME.get(), tip, BladeFx.sphere(r, 0.008).add(0, 0.02, 0));
+                    BladeFx.add(level, ModParticles.BLACK_FLAME.get(), tip, drift.add(BladeFx.sphere(r, 0.006)).add(0, 0.015, 0));
             }
             // black streams off the wingtips while he moves, and darkness rising off his shoulders
             if (wp != null && wp.scale() > 0.5f) {

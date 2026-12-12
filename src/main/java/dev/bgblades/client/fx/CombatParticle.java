@@ -39,7 +39,7 @@ public class CombatParticle extends TextureSheetParticle {
         // black crow feathers drifting down, turning
         CROW_FEATHER(60, 0.14f, 0f, 0.0035f, 0.93f, 1.00f, 1.00f, 1.00f, 1.0f, false, 0.07f),
         // small black flames licking off the Blades wings: black tongues with a very dark violet rim, rising and shrinking
-        BLACK_FLAME(14, 0.13f, -0.55f, -0.03f, 0.9f, 1.00f, 1.00f, 1.00f, 0.95f, true, 0f),
+        BLACK_FLAME(8, 0.085f, -0.5f, -0.025f, 0.85f, 1.00f, 1.00f, 1.00f, 0.95f, true, 0f),
         DEMON_AURA(11, 0.11f, 0.5f, -0.012f, 0.88f, 1.00f, 0.10f, 0.07f, 0.9f, true, 0f),
         // the shadow ability: black smoke puffs (the rush trail, the aura, the copies)
         SHADOW_TRAIL(16, 0.30f, 1.4f, -0.006f, 0.86f, 0.03f, 0.02f, 0.04f, 0.85f, false, 0.04f),
