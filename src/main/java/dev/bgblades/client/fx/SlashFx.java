@@ -85,6 +85,7 @@ public final class SlashFx {
             case BLADE_SPIN -> new float[]{4.5f, 9f, 4.5f, 9f};
             case MK_S1_CUT2 -> new float[]{2.5f, 8.5f, -1, -1};
             case MK_S1_FINAL -> new float[]{6.5f, 10.5f, 6.5f, 10.5f};
+            case MK_S2_STORM -> new float[]{5f, 65f, 5f, 65f};
             case RUSH_UPCUT -> new float[]{2.5f, 9f, -1, -1};
             case COUNTER_BURST -> new float[]{3f, 8.5f, -1, -1};
             case FL_COMBO -> new float[]{1f, 27f, 5f, 27f};
@@ -118,7 +119,7 @@ public final class SlashFx {
             tr[side].to = t + b;
             tr[side].heavy = heavy;
             tr[side].life = heavy ? 6f : 3.5f;
-            tr[side].poison = action.isMalakorAttack() || action == CombatAction.MK_S1_CUT1 || action == CombatAction.MK_S1_CUT2
+            tr[side].poison = action.isMalakorAttack() || action == CombatAction.MK_S2_STORM || action == CombatAction.MK_S1_CUT1 || action == CombatAction.MK_S1_CUT2
                     || action == CombatAction.MK_S1_FINAL;
         }
     }
@@ -185,6 +186,101 @@ public final class SlashFx {
 
     /** A straight cut through the air: a burning white line with a black edge, opening fast and fading. */
     private record Line(Vec3 c, Vec3 dir, Vec3 side, double length, double width, float born, float life) {}
+
+    /** A crescent cut stroke in the air (the storm): part of a circle round c in the plane (x, y), from angle a0 over
+     *  'sweep' radians; drawn in a few ticks from its start to its end, thick in the middle, thin at both ends, always
+     *  turned to the camera; then it shrinks from its start and fades. Red (Malakor's aura) with a bright core. */
+    private record Arc(Vec3 c, Vec3 x, Vec3 y, double radius, double grow, double a0, double sweep, double width, float born, float life) {}
+
+    private static final List<Arc> ARCS = new ArrayList<>();
+
+    /** A straight flash of a blade going through: a long thin streak, white-gold core with an orange glow. */
+    private record Flash(Vec3 c, Vec3 dir, double length, double width, float born, float life) {}
+
+    private static final List<Flash> FLASHES = new ArrayList<>();
+
+    public static void arc(Vec3 c, Vec3 normal, double radius, double grow, double a0, double sweep, double width, float life) {
+        Vec3 n = normal.normalize();
+        Vec3 x = Math.abs(n.y) < 0.9 ? n.cross(new Vec3(0, 1, 0)).normalize() : n.cross(new Vec3(1, 0, 0)).normalize();
+        Vec3 y = n.cross(x).normalize();
+        ARCS.add(new Arc(c, x, y, radius, grow, a0, sweep, width, now(0f), life));
+    }
+
+    public static void flash(Vec3 c, Vec3 dir, double length, double width, float life) {
+        FLASHES.add(new Flash(c, dir.normalize(), length, width, now(0f), life));
+    }
+
+    private static void drawArc(VertexConsumer vc, PoseStack.Pose ps, Vec3 cam, Arc ar, float age) {
+        float head = Mth.clamp(age / 1.6f, 0f, 1f);
+        head = 1f - (1f - head) * (1f - head);
+        float tail = Mth.clamp((age - ar.life * 0.45f) / (ar.life * 0.55f), 0f, 1f);
+        float fade = 1f - tail * tail;
+        if (head - tail < 0.02f) return;
+        int seg = 22;
+        Matrix4f m = ps.pose();
+        Matrix3f nm = ps.normal();
+        // passes: a wide red glow, the deep red body, a thin bright core
+        float[][] pass = {{2.4f, 1.0f, 0.10f, 0.07f, 0.38f}, {1.0f, 0.82f, 0.02f, 0.03f, 0.95f}, {0.28f, 1.0f, 0.42f, 0.32f, 0.85f}};
+        for (float[] pp : pass) {
+            Vec3 pin = null, pout = null;
+            float pa = 0;
+            for (int i = 0; i <= seg; i++) {
+                double u = tail + (head - tail) * i / (double) seg;
+                double th = ar.a0 + ar.sweep * u;
+                double rad = ar.radius * (1 + ar.grow * u);
+                Vec3 radial = ar.x.scale(Math.cos(th)).add(ar.y.scale(Math.sin(th)));
+                Vec3 tan = ar.x.scale(-Math.sin(th)).add(ar.y.scale(Math.cos(th)));
+                Vec3 p = ar.c.add(radial.scale(rad));
+                Vec3 side = tan.cross(p.subtract(cam));
+                if (side.lengthSqr() < 1e-8) side = radial;
+                side = side.normalize();
+                // crescent: thick in the middle of the stroke, sharp at both ends
+                double prof = Math.pow(Math.sin(Math.PI * u), 0.8);
+                double w = ar.width * pp[0] * prof * (0.55 + 0.45 * fade) * 0.5;
+                Vec3 in = p.subtract(side.scale(w)).subtract(cam), out = p.add(side.scale(w)).subtract(cam);
+                float a = pp[4] * fade;
+                if (pin != null) {
+                    v(vc, m, nm, pin, 0.5f, 0f, pp[1], pp[2], pp[3], pa);
+                    v(vc, m, nm, pout, 0.5f, 1f, pp[1], pp[2], pp[3], pa);
+                    v(vc, m, nm, out, 0.5f, 1f, pp[1], pp[2], pp[3], a);
+                    v(vc, m, nm, in, 0.5f, 0f, pp[1], pp[2], pp[3], a);
+                    v(vc, m, nm, in, 0.5f, 0f, pp[1], pp[2], pp[3], a);
+                    v(vc, m, nm, out, 0.5f, 1f, pp[1], pp[2], pp[3], a);
+                    v(vc, m, nm, pout, 0.5f, 1f, pp[1], pp[2], pp[3], pa);
+                    v(vc, m, nm, pin, 0.5f, 0f, pp[1], pp[2], pp[3], pa);
+                }
+                pin = in;
+                pout = out;
+                pa = a;
+            }
+        }
+    }
+
+    private static void drawFlash(VertexConsumer vc, PoseStack.Pose ps, Vec3 cam, Flash f, float age) {
+        float open = Mth.clamp(age / 0.8f, 0f, 1f);
+        float fade = Mth.clamp(age < f.life * 0.3f ? 1f : 1f - (age - f.life * 0.3f) / (f.life * 0.7f), 0f, 1f);
+        Matrix4f m = ps.pose();
+        Matrix3f nm = ps.normal();
+        Vec3 c = f.c.subtract(cam);
+        Vec3 side = f.dir.cross(f.c.subtract(cam));
+        side = side.lengthSqr() < 1e-8 ? new Vec3(0, 1, 0) : side.normalize();
+        float[][] pass = {{3.0f, 1.0f, 0.5f, 0.08f, 0.55f}, {1.0f, 1.0f, 0.86f, 0.4f, 0.95f}, {0.35f, 1.0f, 1.0f, 0.92f, 1.0f}};
+        for (float[] pp : pass) {
+            double len = f.length * (0.25 + 0.75 * open) * (pp[0] > 2 ? 1.05 : 1.0);
+            double wid = f.width * pp[0] * (0.3 + 0.7 * fade);
+            Vec3 d = f.dir.scale(len * 0.5), sd = side.scale(wid * 0.5);
+            float a = pp[4] * fade;
+            Vec3 p0 = c.subtract(d), p1 = c.add(sd), p2 = c.add(d), p3 = c.subtract(sd);
+            v(vc, m, nm, p0, 0.02f, 0.5f, pp[1], pp[2], pp[3], a);
+            v(vc, m, nm, p1, 0.5f, 1f, pp[1], pp[2], pp[3], a);
+            v(vc, m, nm, p2, 0.98f, 0.5f, pp[1], pp[2], pp[3], a);
+            v(vc, m, nm, p3, 0.5f, 0f, pp[1], pp[2], pp[3], a);
+            v(vc, m, nm, p3, 0.5f, 0f, pp[1], pp[2], pp[3], a);
+            v(vc, m, nm, p2, 0.98f, 0.5f, pp[1], pp[2], pp[3], a);
+            v(vc, m, nm, p1, 0.5f, 1f, pp[1], pp[2], pp[3], a);
+            v(vc, m, nm, p0, 0.02f, 0.5f, pp[1], pp[2], pp[3], a);
+        }
+    }
 
     private static final List<Ring> RINGS = new ArrayList<>();
     private static final List<Line> LINES = new ArrayList<>();
@@ -267,10 +363,12 @@ public final class SlashFx {
             MARKS.clear();
             RINGS.clear();
             LINES.clear();
+            ARCS.clear();
+            FLASHES.clear();
             return;
         }
         float time = now(event.getPartialTick());
-        if (TRAILS.isEmpty() && MARKS.isEmpty() && RINGS.isEmpty() && LINES.isEmpty()) return;
+        if (TRAILS.isEmpty() && MARKS.isEmpty() && RINGS.isEmpty() && LINES.isEmpty() && ARCS.isEmpty() && FLASHES.isEmpty()) return;
         Vec3 cam = event.getCamera().getPosition();
         PoseStack.Pose ps = event.getPoseStack().last();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
@@ -327,6 +425,28 @@ public final class SlashFx {
                 continue;
             }
             drawLine(buffers.getBuffer(slashType), ps, cam, ln, age);
+            drew = true;
+        }
+        Iterator<Arc> ai = ARCS.iterator();
+        while (ai.hasNext()) {
+            Arc ar = ai.next();
+            float age = time - ar.born;
+            if (age > ar.life || age < -1f) {
+                ai.remove();
+                continue;
+            }
+            drawArc(buffers.getBuffer(slashType), ps, cam, ar, age);
+            drew = true;
+        }
+        Iterator<Flash> fi = FLASHES.iterator();
+        while (fi.hasNext()) {
+            Flash f = fi.next();
+            float age = time - f.born;
+            if (age > f.life || age < -1f) {
+                fi.remove();
+                continue;
+            }
+            drawFlash(buffers.getBuffer(slashType), ps, cam, f, age);
             drew = true;
         }
         if (drew) {
@@ -424,5 +544,7 @@ public final class SlashFx {
         MARKS.clear();
         RINGS.clear();
         LINES.clear();
+        ARCS.clear();
+        FLASHES.clear();
     }
 }

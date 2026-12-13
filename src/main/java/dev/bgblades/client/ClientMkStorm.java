@@ -25,10 +25,9 @@ import java.util.Iterator;
 import java.util.Map;
 
 /**
- * Malakor's ability 2 - the storm of cuts, on the client: while he slashes, a ball of red cuts all round him (his
- * kama aura's red): fresh cuts flash everywhere inside it every tick - thick near its skin, thinner inside - with red
- * mist and drops flung off; the whistle of the kama non-stop; whoever is caught bleeds. At the end a burst of red
- * mist outward as they are thrown out.
+ * Malakor's ability 2 - the storm of cuts, on the client: while he slashes, a dome of red crescent cuts all round him
+ * (his kama aura's red), packed and overlapping, with gold flashes of the blades going through and black chips off
+ * the ground; the whistle of the kama non-stop; whoever is caught bleeds. At the end the dome bursts outward.
  */
 public final class ClientMkStorm {
     private static final Map<Integer, Long> STATES = new HashMap<>();
@@ -104,21 +103,27 @@ public final class ClientMkStorm {
         }
     }
 
-    /** One tick of the storm round a. */
+    /** One tick of the storm round a: a dome of red crescent cuts, packed and overlapping, new ones every tick;
+     *  long gold flashes of the blades going through; black chips and dust thrown off the ground. */
     private static void storm(ClientLevel level, LivingEntity a, CombatConfig cfg, RandomSource r, long t) {
-        Vec3 c = a.position().add(0, a.getBbHeight() * 0.55, 0);
+        Vec3 c = a.position().add(0, a.getBbHeight() * 0.45, 0);
         double R = cfg.mkStormRadius;
-        // fresh red cuts everywhere in the ball: most of them out near its skin, some inside
-        for (int i = 0; i < 7; i++) {
-            Vec3 d = BladeFx.sphere(r, 1.0);
-            if (d.lengthSqr() < 1e-4) continue;
-            d = d.normalize();
-            double k = i < 5 ? 0.72 + r.nextDouble() * 0.28 : 0.3 + r.nextDouble() * 0.5;
-            Vec3 p = c.add(d.scale(R * k));
-            double ang = (r.nextBoolean() ? 1 : -1) * (20 + r.nextDouble() * 50) + (r.nextBoolean() ? 0 : 180);
-            SlashFx.mark(a, p, ang, 0.9 + r.nextDouble() * 1.1, 0.07 + r.nextDouble() * 0.06, false, 5f + r.nextInt(4), true, 0.0);
+        for (int i = 0; i < 11; i++) {
+            Vec3 n = BladeFx.sphere(r, 1.0);
+            if (n.lengthSqr() < 1e-4) continue;
+            Vec3 off = BladeFx.sphere(r, 0.9).multiply(1, 0.6, 1);
+            double rad = R * (0.35 + r.nextDouble() * 0.5);
+            double sweep = Math.toRadians(90 + r.nextDouble() * 130) * (r.nextBoolean() ? 1 : -1);
+            SlashFx.arc(c.add(off), n, rad, (r.nextDouble() - 0.4) * 0.35, r.nextDouble() * Math.PI * 2, sweep,
+                    0.12 + r.nextDouble() * 0.2, 7f + r.nextInt(5));
         }
-        // red mist and drops flung off the cuts
+        // the blades flashing through: long thin gold streaks, mostly oblique
+        if (t % 2 == 0) {
+            Vec3 p = c.add(BladeFx.sphere(r, R * 0.6).multiply(1, 0.5, 1));
+            Vec3 d = new Vec3(r.nextDouble() - 0.5, (r.nextDouble() - 0.5) * 1.6, r.nextDouble() - 0.5);
+            if (d.lengthSqr() > 1e-4) SlashFx.flash(p, d, R * (1.0 + r.nextDouble() * 0.7), 0.06 + r.nextDouble() * 0.04, 4f + r.nextInt(3));
+        }
+        // red mist, drops, black chips and dust off the ground
         for (int i = 0; i < 3; i++) {
             Vec3 d = BladeFx.sphere(r, 1.0);
             if (d.lengthSqr() < 1e-4) continue;
@@ -126,33 +131,51 @@ public final class ClientMkStorm {
             BladeFx.add(level, ModParticles.MK_MIST.get(), p, d.normalize().scale(0.03));
             BladeFx.add(level, ModParticles.MK_DROP.get(), p, BladeFx.sphere(r, 0.12).add(0, 0.05, 0));
         }
+        for (int i = 0; i < 2; i++) {
+            double ang = r.nextDouble() * Math.PI * 2, d = R * (0.3 + r.nextDouble() * 0.9);
+            Vec3 g = a.position().add(Math.cos(ang) * d, 0.1, Math.sin(ang) * d);
+            BladeFx.add(level, ModParticles.DARK_SHARD.get(), g, new Vec3(Math.cos(ang) * 0.12, 0.18 + r.nextDouble() * 0.2, Math.sin(ang) * 0.12));
+            if (i == 0 && t % 3 == 0) BladeFx.add(level, ModParticles.MK_SMOKE.get(), g, new Vec3(Math.cos(ang) * 0.04, 0.02, Math.sin(ang) * 0.04));
+        }
         if (t % 2 == 0) sound(level, c, SoundEvents.PLAYER_ATTACK_SWEEP, 0.55f, 1.2f + r.nextFloat() * 0.6f);
         if (t % 6 == 0) sound(level, c, SoundEvents.TRIDENT_RIPTIDE_1, 0.35f, 1.6f + r.nextFloat() * 0.3f);
-        // whoever is caught bleeds where the cuts land
+        // whoever is caught bleeds where the cuts land, a blade flash right through it
         if (t % cfg.mkStormHitEvery == 0) {
             for (LivingEntity v : level.getEntitiesOfClass(LivingEntity.class, a.getBoundingBox().inflate(R + 1), v -> v != a && v.isAlive())) {
                 Vec3 vc = v.position().add(0, v.getBbHeight() * 0.5, 0);
                 if (vc.distanceTo(c) > R + v.getBbWidth() * 0.5) continue;
                 Vec3 at = vc.add(BladeFx.sphere(r, 0.35));
                 BladeFx.spray(level, at, at.subtract(c).normalize(), 6, 0.2);
-                SlashFx.mark(a, at, r.nextDouble() * 360, 1.1, 0.1, false, 7f, true, 0.2);
+                Vec3 d = new Vec3(r.nextDouble() - 0.5, (r.nextDouble() - 0.5) * 1.8, r.nextDouble() - 0.5);
+                if (d.lengthSqr() > 1e-4) SlashFx.flash(at, d, 3.2, 0.1, 5f);
                 sound(level, at, SoundEvents.PLAYER_ATTACK_CRIT, 0.5f, 1.3f);
                 if (v == Minecraft.getInstance().player) BloodScreen.splash(0.35f);
             }
         }
     }
 
-    /** The end: a burst of red mist and cuts thrown outward, a hard whoosh. */
+    /** The end: the dome bursts - big red crescents flung outward, flashes, red mist, a hard whoosh. */
     private static void burst(ClientLevel level, LivingEntity a) {
         RandomSource r = level.random;
         CombatConfig cfg = CombatConfig.get();
-        Vec3 c = a.position().add(0, a.getBbHeight() * 0.55, 0);
+        Vec3 c = a.position().add(0, a.getBbHeight() * 0.45, 0);
+        for (int i = 0; i < 18; i++) {
+            Vec3 n = BladeFx.sphere(r, 1.0);
+            if (n.lengthSqr() < 1e-4) continue;
+            SlashFx.arc(c.add(BladeFx.sphere(r, 0.5)), n, cfg.mkStormRadius * (0.8 + r.nextDouble() * 0.5), 0.6 + r.nextDouble() * 0.6,
+                    r.nextDouble() * Math.PI * 2, Math.toRadians(120 + r.nextDouble() * 120) * (r.nextBoolean() ? 1 : -1),
+                    0.16 + r.nextDouble() * 0.18, 12f + r.nextInt(6));
+        }
+        for (int i = 0; i < 3; i++) {
+            Vec3 d = new Vec3(r.nextDouble() - 0.5, (r.nextDouble() - 0.5) * 1.4, r.nextDouble() - 0.5);
+            if (d.lengthSqr() > 1e-4) SlashFx.flash(c.add(BladeFx.sphere(r, 0.8)), d, cfg.mkStormRadius * 1.8, 0.1, 6f);
+        }
         for (int i = 0; i < 40; i++) {
             Vec3 d = BladeFx.sphere(r, 1.0);
             if (d.lengthSqr() < 1e-4) continue;
             d = d.normalize();
             BladeFx.add(level, ModParticles.MK_MIST.get(), c.add(d.scale(cfg.mkStormRadius * 0.8)), d.scale(0.25 + r.nextDouble() * 0.15));
-            if (i % 3 == 0) BladeFx.add(level, ModParticles.MK_GLINT.get(), c.add(d.scale(cfg.mkStormRadius)), d.scale(0.2));
+            if (i % 3 == 0) BladeFx.add(level, ModParticles.DARK_SHARD.get(), c.add(d.scale(cfg.mkStormRadius * 0.6)), d.scale(0.3));
         }
         sound(level, c, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.0f, 0.6f);
         sound(level, c, SoundEvents.TRIDENT_RIPTIDE_3, 0.8f, 1.0f);

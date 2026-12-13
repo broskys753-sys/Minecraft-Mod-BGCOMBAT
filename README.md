@@ -139,9 +139,10 @@ Config: `wingsRise`, `wingsFlySpeed`, `wingsMaxFlyTicks`, `wingsDiveSpeed`, `win
   - fase 3: invariata (sulle spalle, le falci negli occhi, la caduta all'indietro).
   - **Telecamera bloccata** (in terza persona): per tutta la mossa la telecamera tiene l'angolo (rotazione e
     inclinazione) che aveva quando è partita la mossa, ma continua a seguire la posizione di Malakor.
-- **Abilità 2 — Tempesta di tagli (X)**: Malakor inarca la schiena e taglia all'impazzata, in obliquo e in ogni
-  direzione, con tutte e due le falci. Attorno a lui si forma una sfera di tagli rossi di 3 blocchi di raggio che
-  dura 3 secondi: chi ci è dentro viene tagliato di continuo (danno ogni quarto di secondo) e stordito, quindi non
+- **Abilità 2 — Tempesta di tagli (X)**: Malakor si piega in avanti, basso, e taglia all'impazzata con tutte e due
+  le falci, con ampi tagli obliqui davanti a sé; la punta di ogni falce segue sempre la direzione del taglio.
+  Attorno a lui si forma una cupola fittissima di tagli rossi a mezzaluna (raggio 3 blocchi), con lampi dorati delle
+  lame che la attraversano e schegge nere sollevate da terra; dura 3 secondi e alla fine esplode verso l'esterno: chi ci è dentro viene tagliato di continuo (danno ogni quarto di secondo) e stordito, quindi non
   riesce a uscire. Alla fine tutti quelli presi vengono spinti via all'indietro di 4-5 blocchi e restano a terra
   per circa 3 secondi. Ricarica 16 s.
 - **Senza un braccio**: le abilità 1 e 2 non partono. Le M1 si fanno con la falce che resta: con solo la destra la

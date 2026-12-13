@@ -346,51 +346,114 @@ def mk_s1_final():
 S2_WIND, S2_TICKS, S2_END = 5, 60, 8
 
 
-def S2_ARCHED(turn=0.0, bounce=0.0):
-    """Back arched, chest thrown up and out, head back, knees bent wide: the body the storm is cut from."""
+def S2_BENT(turn=0.0, bob=0.0):
+    """Bent right over forward, low, legs wide and deep, head up looking ahead: the body the storm is cut from."""
     return MK_STANCE().merged(Pose(
-        Root=J(pitch=4 + bounce * 2, yaw=turn, pos=(0, 0, -0.12 - bounce * 0.03)),
-        Torso=J(pitch=13 + bounce * 2, yaw=turn * 0.4), Chest=J(pitch=12 + bounce * 2, yaw=turn * 0.5), Head=J(pitch=-12),
-        Thigh_R=J(pitch=34, yaw=16, roll=-14), Leg_R=J(flex=58), Thigh_L=J(pitch=34, yaw=-16, roll=14), Leg_L=J(flex=58)))
+        Root=J(pitch=-30 - bob * 3, yaw=turn, pos=(0, 0, -0.28 - bob * 0.03)),
+        Torso=J(pitch=-16 - bob * 2, yaw=turn * 0.4), Chest=J(pitch=-12, yaw=turn * 0.5), Head=J(pitch=48),
+        Thigh_R=J(pitch=70, yaw=26, roll=-16), Leg_R=J(flex=88), Thigh_L=J(pitch=70, yaw=-26, roll=16), Leg_L=J(flex=88)))
 
 
-def _storm_arm(r, side):
-    """One wild oblique cut position for an arm (side 1 = right, -1 = left): anywhere from low behind to high over."""
-    pitch = r.uniform(-20, 175)
-    yaw = r.uniform(-75, 60)
-    roll = r.uniform(-35, 35)
-    tool = r.uniform(-40, 40)
-    flex = r.uniform(5, 50)
-    if side > 0:
-        return {"Arm_R": J(pitch=pitch, yaw=yaw, roll=roll), "Hand_R": J(flex=flex), "Tool_R": J(pitch=tool, roll=r.uniform(-30, 30))}
-    return {"Arm_L": J(pitch=pitch, yaw=-yaw, roll=-roll), "Hand_L": J(flex=flex), "Tool_L": J(pitch=tool, roll=r.uniform(-30, 30))}
+# The storm's cuts: for each arm (1 right, -1 left) a chain of wide oblique sweeps across the front, from
+# (shoulder pitch, shoulder yaw, arm pitch, arm yaw, arm roll, hand flex) to the next, and for each sweep the Tool
+# angles (pitch, yaw, roll) solved offline so that the blade's tip points the way the hand moves: the tip leads every
+# cut (tools: prev/gen_storm.py, seed 5).
+S2_CUTS = [
+    (1, 0, (-7.8, 8.8, 163.7, 48.4, 14.4, 37.7), (-0.6, 12.3, 67.8, -49.3, 17.8, 14.2), (-45, 155, 135)),   # q=0.99
+    (1, 1, (-0.6, 12.3, 67.8, -49.3, 17.8, 14.2), (-4.2, 11.4, 135.9, 50.6, 2.4, 30.3), (-57, 90, 225)),   # q=0.96
+    (1, 2, (-4.2, 11.4, 135.9, 50.6, 2.4, 30.3), (0.3, -2.7, 35.6, -61.5, -11.9, 28.1), (-47, 180, 135)),   # q=0.99
+    (1, 3, (0.3, -2.7, 35.6, -61.5, -11.9, 28.1), (-6.5, 10.9, 121.0, 30.6, -8.0, 27.4), (-57, 150, 270)),   # q=0.99
+    (1, 4, (-6.5, 10.9, 121.0, 30.6, -8.0, 27.4), (7.2, 12.8, 45.9, -23.9, 1.5, 33.3), (-40, 172, 152)),   # q=0.97
+    (1, 5, (7.2, 12.8, 45.9, -23.9, 1.5, 33.3), (-12.9, 9.0, 163.8, 38.9, -27.8, 38.4), (-28, 48, 213)),   # q=0.95
+    (1, 6, (-12.9, 9.0, 163.8, 38.9, -27.8, 38.4), (2.5, 0.2, 44.5, -46.9, -25.3, 14.5), (-25, 150, 130)),   # q=0.96
+    (1, 7, (2.5, 0.2, 44.5, -46.9, -25.3, 14.5), (-9.9, -1.3, 152.7, 35.0, -2.7, 22.7), (-40, 90, 225)),   # q=0.98
+    (1, 8, (-9.9, -1.3, 152.7, 35.0, -2.7, 22.7), (2.0, 0.8, 32.6, -34.6, 16.9, 36.0), (-59, 215, 180)),   # q=0.98
+    (1, 9, (2.0, 0.8, 32.6, -34.6, 16.9, 36.0), (-10.4, 9.7, 162.6, 19.9, 9.8, 32.8), (-45, 12, 180)),   # q=0.97
+    (1, 10, (-10.4, 9.7, 162.6, 19.9, 9.8, 32.8), (1.7, -1.5, 30.8, -52.6, -11.0, 15.4), (-50, 160, 135)),   # q=0.99
+    (1, 11, (1.7, -1.5, 30.8, -52.6, -11.0, 15.4), (-8.5, 0.8, 151.9, 50.2, 19.1, 22.6), (-52, 150, 270)),   # q=0.99
+    (1, 12, (-8.5, 0.8, 151.9, 50.2, 19.1, 22.6), (5.8, 6.8, 47.2, -51.5, 5.8, 26.9), (-45, 167, 135)),   # q=0.99
+    (1, 13, (5.8, 6.8, 47.2, -51.5, 5.8, 26.9), (-13.9, 4.7, 135.1, 47.6, 16.9, 17.4), (-50, 115, 225)),   # q=0.97
+    (1, 14, (-13.9, 4.7, 135.1, 47.6, 16.9, 17.4), (3.7, 6.1, 66.7, -54.6, 15.6, 19.0), (-57, 192, 135)),   # q=0.99
+    (1, 15, (3.7, 6.1, 66.7, -54.6, 15.6, 19.0), (-8.7, 0.7, 136.3, 0.9, -2.1, 20.8), (-45, 5, 180)),   # q=0.96
+    (1, 16, (-8.7, 0.7, 136.3, 0.9, -2.1, 20.8), (6.1, -1.6, 61.6, 53.8, 12.7, 14.0), (-40, 181, 213)),   # q=0.98
+    (1, 17, (6.1, -1.6, 61.6, 53.8, 12.7, 14.0), (-7.8, -5.1, 126.0, -16.4, -25.7, 11.7), (-45, 325, 180)),   # q=1.0
+    (1, 18, (-7.8, -5.1, 126.0, -16.4, -25.7, 11.7), (-2.2, 6.6, 54.3, 48.4, 3.3, 28.6), (-40, 90, 180)),   # q=1.0
+    (1, 19, (-2.2, 6.6, 54.3, 48.4, 3.3, 28.6), (-11.7, 1.4, 160.5, -39.4, 12.8, 29.7), (-30, 290, 135)),   # q=0.95
+    (-1, 0, (-13.1, 7.4, 125.0, -45.6, 5.6, 17.2), (6.5, 3.6, 44.8, 33.5, -28.2, 31.8), (-69, 137, 180)),   # q=0.94
+    (-1, 1, (6.5, 3.6, 44.8, 33.5, -28.2, 31.8), (-4.3, 7.3, 165.1, -43.9, 7.5, 20.6), (-28, -5, 175)),   # q=0.94
+    (-1, 2, (-4.3, 7.3, 165.1, -43.9, 7.5, 20.6), (-3.6, 12.5, 47.2, 51.9, 11.3, 30.2), (-45, 180, 225)),   # q=0.98
+    (-1, 3, (-3.6, 12.5, 47.2, 51.9, 11.3, 30.2), (-6.7, -2.7, 131.1, -57.1, -16.2, 12.3), (-45, 240, 135)),   # q=0.99
+    (-1, 4, (-6.7, -2.7, 131.1, -57.1, -16.2, 12.3), (0.9, -5.1, 56.5, 58.6, 1.1, 20.5), (-59, 168, 225)),   # q=0.99
+    (-1, 5, (0.9, -5.1, 56.5, 58.6, 1.1, 20.5), (-13.1, -4.6, 169.4, -3.5, 26.1, 11.6), (-35, 295, 135)),   # q=0.94
+    (-1, 6, (-13.1, -4.6, 169.4, -3.5, 26.1, 11.6), (-1.1, -5.0, 48.7, -62.2, -14.7, 22.2), (-40, 263, 180)),   # q=1.0
+    (-1, 7, (-1.1, -5.0, 48.7, -62.2, -14.7, 22.2), (-10.9, -5.0, 122.1, 51.7, -19.2, 25.3), (-38, 110, 225)),   # q=0.97
+    (-1, 8, (-10.9, -5.0, 122.1, 51.7, -19.2, 25.3), (0.8, 4.6, 32.4, -29.2, -23.5, 26.3), (-47, 175, 135)),   # q=0.97
+    (-1, 9, (0.8, 4.6, 32.4, -29.2, -23.5, 26.3), (-6.4, 5.5, 144.3, 33.9, 9.3, 38.6), (-35, 90, 225)),   # q=0.99
+    (-1, 10, (-6.4, 5.5, 144.3, 33.9, 9.3, 38.6), (5.2, 5.1, 29.4, -63.4, -22.2, 20.7), (-59, 180, 135)),   # q=0.99
+    (-1, 11, (5.2, 5.1, 29.4, -63.4, -22.2, 20.7), (-10.7, -5.8, 152.1, 35.1, 13.6, 12.9), (-52, 140, 260)),   # q=0.99
+    (-1, 12, (-10.7, -5.8, 152.1, 35.1, 13.6, 12.9), (1.8, 11.6, 48.4, -42.0, -13.4, 16.0), (-40, 150, 135)),   # q=0.99
+    (-1, 13, (1.8, 11.6, 48.4, -42.0, -13.4, 16.0), (-4.2, 10.8, 166.7, 11.1, -5.9, 14.3), (-33, 85, 225)),   # q=0.99
+    (-1, 14, (-4.2, 10.8, 166.7, 11.1, -5.9, 14.3), (6.0, 3.8, 30.0, -48.0, -24.1, 31.5), (-33, 155, 135)),   # q=0.99
+    (-1, 15, (6.0, 3.8, 30.0, -48.0, -24.1, 31.5), (-9.2, 8.1, 142.0, 53.0, 18.9, 37.7), (-50, 145, 270)),   # q=0.99
+    (-1, 16, (-9.2, 8.1, 142.0, 53.0, 18.9, 37.7), (4.2, 4.4, 42.8, -59.9, -24.8, 20.7), (-45, 180, 130)),   # q=0.99
+    (-1, 17, (4.2, 4.4, 42.8, -59.9, -24.8, 20.7), (-6.8, -4.6, 161.4, 17.0, 27.4, 36.9), (-45, 90, 225)),   # q=0.99
+    (-1, 18, (-6.8, -4.6, 161.4, 17.0, 27.4, 36.9), (6.6, -1.7, 43.9, -35.2, 7.3, 36.9), (-45, 240, 180)),   # q=1.0
+    (-1, 19, (6.6, -1.7, 43.9, -35.2, 7.3, 36.9), (-8.1, 6.9, 158.0, 23.8, -26.3, 24.5), (-45, 110, 270)),   # q=0.92
+]
+
+
+S2_CUT, S2_REGRIP = 2.2, 0.8   # ticks of each sweep, ticks to turn the kama round for the next
+
+
+def _s2_arm(side, a, t):
+    S, k = ('R', 1) if side > 0 else ('L', -1)
+    sp, sy, ap, ay, ar, fl = a
+    return {'Shoulder_' + S: J(pitch=sp, yaw=sy * k), 'Arm_' + S: J(pitch=ap, yaw=ay * k, roll=ar * k),
+            'Hand_' + S: J(flex=fl), 'Tool_' + S: J(pitch=t[0], yaw=t[1] * k, roll=t[2] * k)}
+
+
+def _lerp(a, b, u):
+    return tuple(x + (y - x) * u for x, y in zip(a, b))
+
+
+def _s2_arm_at(side, tk):
+    """Where an arm is at tick tk of the storm (0 = its start): in a sweep (fast out, slowing at the end) or turning
+    the kama round between two."""
+    cuts = [c for c in S2_CUTS if c[0] == side]
+    period = S2_CUT + S2_REGRIP
+    tk -= 0 if side > 0 else period / 2   # the left out of step with the right
+    if tk < 0:
+        c = cuts[0]
+        return _s2_arm(side, c[2], c[4])
+    i = int(tk // period)
+    if i >= len(cuts):
+        c = cuts[-1]
+        return _s2_arm(side, c[3], c[4])
+    c = cuts[i]
+    u = tk - i * period
+    if u <= S2_CUT:
+        k = u / S2_CUT
+        k = 1 - (1 - k) ** 2.2
+        return _s2_arm(side, _lerp(c[2], c[3], k), c[4])
+    nxt = cuts[i + 1] if i + 1 < len(cuts) else c
+    k = (u - S2_CUT) / S2_REGRIP
+    return _s2_arm(side, c[3], _lerp(c[4], nxt[4], k))
 
 
 def mk_s2_storm():
-    """S2_WIND + S2_TICKS + S2_END ticks: he arches back and raises both kama, then for 3 s cuts wildly, obliquely,
-    every way, the two arms out of step (a new cut every ~2.5 ticks for each), the body twisting under them; then he
-    comes back down into the stance."""
-    import random
-    r = random.Random(77)
-    keys = [(0.0, MK_STANCE(), None)]
-    wind = S2_ARCHED().merged(Pose(Shoulder_R=J(pitch=-12, yaw=-8), Arm_R=J(pitch=160, yaw=-30, roll=-20), Hand_R=J(flex=40),
-                                   Shoulder_L=J(pitch=-12, yaw=8), Arm_L=J(pitch=160, yaw=30, roll=20), Hand_L=J(flex=40)))
-    keys.append((s(S2_WIND), wind, "slow"))
-    t = S2_WIND + 1.5
-    i = 0
-    right = {}
-    left = {}
-    while t < S2_WIND + S2_TICKS - 1:
-        # each key moves one arm to a new cut (alternating), the other keeps going where it was headed
-        if i % 2 == 0:
-            right = _storm_arm(r, 1)
-        else:
-            left = _storm_arm(r, -1)
-        p = S2_ARCHED(turn=r.uniform(-22, 22), bounce=r.uniform(0, 1)).merged(Pose(**right)).merged(Pose(**left))
-        keys.append((s(t), p, "snap"))
-        t += r.uniform(1.1, 1.6)
-        i += 1
-    keys.append((s(S2_WIND + S2_TICKS), wind, None))
+    """S2_WIND + S2_TICKS + S2_END ticks: he drops low, bent right over forward, the kama drawn back; then for 3 s he
+    cuts wildly with both, wide oblique sweeps across the front one after the other, the two arms out of step, every
+    cut led by the blade's tip; the body bobs and twists under them. Then back up into the stance."""
+    import math
+    first = S2_BENT().merged(Pose(**_s2_arm(1, S2_CUTS[0][2], S2_CUTS[0][4]))).merged(
+        Pose(**_s2_arm(-1, [c for c in S2_CUTS if c[0] < 0][0][2], [c for c in S2_CUTS if c[0] < 0][0][4])))
+    keys = [(0.0, MK_STANCE(), None), (s(S2_WIND), first, "slow")]
+    tk = 0.5
+    while tk < S2_TICKS - 0.25:
+        body = S2_BENT(turn=10 * math.sin(tk * 0.9), bob=0.5 + 0.5 * math.sin(tk * 1.7))
+        p = body.merged(Pose(**_s2_arm_at(1, tk))).merged(Pose(**_s2_arm_at(-1, tk)))
+        keys.append((s(S2_WIND + tk), p, None))
+        tk += 0.5
     keys.append((s(S2_WIND + S2_TICKS + S2_END), MK_STANCE(), "slow"))
     return Clip("mk_s2_storm", s(S2_WIND + S2_TICKS + S2_END), keys, delays=SOFT_DELAYS)
 

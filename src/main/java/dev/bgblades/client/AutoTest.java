@@ -1014,7 +1014,11 @@ public final class AutoTest {
             camAt(mc, mk.add(6.5, 3.2, 6.5), mk.add(0, 1.0, 0));
         });
         at(t + 6, () -> KeyMapping.click(KeybindManager.ABILITY_2.getKey()));
-        for (int k = 8; k <= 110; k += 6) {
+        // halfway: in close, from the side and from the front (the bent back, the blades)
+        at(t + 6 + 35, () -> camAt(mc, mk.add(4.6, 1.2, 0.4), mk.add(0, 0.9, 0)));
+        at(t + 6 + 47, () -> camAt(mc, mk.add(0.6, 1.4, 4.4), mk.add(0, 0.9, 0)));
+        at(t + 6 + 59, () -> camAt(mc, mk.add(6.5, 3.2, 6.5), mk.add(0, 1.0, 0)));
+        for (int k = 8; k <= 110; k += k >= 36 && k < 58 ? 2 : 6) {
             final int kk = k;
             at(t + 6 + k, () -> {
                 shot(mc, "mkstorm_t" + kk);
