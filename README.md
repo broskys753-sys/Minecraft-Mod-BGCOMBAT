@@ -145,7 +145,23 @@ Config: `wingsRise`, `wingsFlySpeed`, `wingsMaxFlyTicks`, `wingsDiveSpeed`, `win
   lame che la attraversano e schegge nere sollevate da terra; dura 3 secondi e alla fine esplode verso l'esterno: chi ci è dentro viene tagliato di continuo (danno ogni quarto di secondo) e stordito, quindi non
   riesce a uscire. Alla fine tutti quelli presi vengono spinti via all'indietro di 4-5 blocchi e restano a terra
   per circa 3 secondi. Ricarica 16 s.
-- **Senza un braccio**: le abilità 1 e 2 non partono. Le M1 si fanno con la falce che resta: con solo la destra la
+  **Final**: chi viene ucciso dalla tempesta non viene spinto via: gli vengono tagliati entrambe le braccia, entrambe
+  le gambe e la testa, e testa, arti e busto volano in aria al rallentatore.
+- **Abilità 3 — Mietitura (C)**, circa 4,6 s, con la telecamera bloccata come nella prima mossa (in terza persona
+  l'angolo resta fermo e la telecamera segue solo la posizione):
+  1. *Preparazione*: un piede in avanti, il braccio destro alzato dietro di sé.
+  2. Il braccio destro gira a semicerchio passando dal basso e finisce davanti: taglio obliquo che sale, con la
+     punta della falce rivolta in alto lungo il taglio (danno + stordimento a chi è davanti).
+  3. Braccia unite e un giro completo lento su se stesso; a metà giro le braccia sono già alzate; alla fine un grande
+     taglio obliquo verso il basso con entrambe le falci, punte in basso lungo il taglio (danno tutto attorno).
+  4. Rotazione continua in senso antiorario per 1,5 s con le braccia unite davanti, un po' in basso, e le falci
+     rivolte a sinistra: scie di taglio rosse dalle punte. Avanza lentamente, taglia di continuo chi ha attorno e se
+     lo trascina dietro.
+  5. Il braccio destro si stacca al lato della spalla, si alza con la punta in basso e scende in un taglio obliquo
+     fino a piantare la falce nel terreno davanti a sé: terreno rotto, chi è attorno viene ferito e scagliato a circa
+     6 blocchi, a terra.
+  6. Sfila la falce dal terreno con lo stesso braccio e torna in idle. Ricarica 18 s.
+- **Senza un braccio**: le abilità 1, 2 e 3 non partono. Le M1 si fanno con la falce che resta: con solo la destra la
   2ª diventa un rovescio dal basso verso l'alto; con solo la sinistra la falce sinistra fa le sue versioni di tutti
   e quattro i colpi.
 - **Parata**: mentre para e si muove, Malakor cammina con le gambe come Blades (le braccia restano incrociate).

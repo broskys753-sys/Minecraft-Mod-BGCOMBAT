@@ -189,6 +189,32 @@ public final class TornHalves {
         while (HALVES.size() > 20) HALVES.remove(0);
     }
 
+    /**
+     * The trunk of e with nothing left on it - no head, no arms, no legs (the final of Malakor's storm): it flies up
+     * with the given velocity, turning (spin, radians a tick), in slow motion a moment, and falls.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void spawnLimbless(ClientLevel level, LivingEntity e, Vec3 vel, Vector3f spin) {
+        ResourceLocation skin;
+        try {
+            EntityRenderer r = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(e);
+            skin = r.getTextureLocation(e);
+        } catch (Throwable t) {
+            return;
+        }
+        boolean player = e instanceof Player;
+        int armW = e instanceof AbstractClientPlayer acp && "slim".equals(acp.getModelName()) ? 3 : 4;
+        byte[] cut = {dev.bgblades.combat.LimbSystem.GONE, dev.bgblades.combat.LimbSystem.GONE,
+                dev.bgblades.combat.LimbSystem.GONE, dev.bgblades.combat.LimbSystem.GONE};
+        float yaw = e.yBodyRot * Mth.DEG_TO_RAD;
+        Half body = new Half(e.position().add(0, 1.1, 0), vel, spin, skin, true, player, armW, cut, HEADLESS);
+        body.rot.rotateY(-yaw + Mth.PI);
+        body.prevRot.set(body.rot);
+        body.slow = SLOW_TICKS;
+        HALVES.add(body);
+        while (HALVES.size() > 20) HALVES.remove(0);
+    }
+
     /** One tick of a body toppling forward: true while it is still falling. */
     private static boolean toppleTick(ClientLevel level, Half h) {
         h.toppleAge++;

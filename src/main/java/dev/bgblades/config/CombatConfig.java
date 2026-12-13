@@ -358,6 +358,24 @@ public final class CombatConfig {
     public double mkStormPushUp = 0.32;
     public int mkStormDownTicks = 60;
     public int mkStormCooldownTicks = 320;
+
+    /** Malakor's ability 3 - the reaping: the first cut (in front), the big cut at the end of the slow turn (all
+     *  round), the spin (a hit every mkReaperSpinHitEvery ticks to all round within mkReaperSpinRadius, dragged along
+     *  as he advances mkReaperAdvance blocks a tick), the stab into the ground (all round within mkReaperStabRadius,
+     *  thrown out ~6 blocks and down). */
+    public float mkReaperCut1Damage = 2.5f;
+    public float mkReaperCut2Damage = 3.0f;
+    public float mkReaperSpinDamage = 0.8f;
+    public float mkReaperStabDamage = 4.0f;
+    public double mkReaperReach = 3.3;
+    public double mkReaperSpinRadius = 2.8;
+    public int mkReaperSpinHitEvery = 4;
+    public double mkReaperAdvance = 0.11;
+    public double mkReaperStabRadius = 3.4;
+    public double mkReaperPushAway = 0.95;
+    public double mkReaperPushUp = 0.34;
+    public int mkReaperDownTicks = 50;
+    public int mkReaperCooldownTicks = 360;
     /** The first cut: reach (blocks) and how wide the front (dot of the look). */
     public double mkS1Reach = 3.4;
     public double mkS1AimDot = 0.35;

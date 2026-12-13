@@ -24,7 +24,8 @@ import java.util.WeakHashMap;
  * Malakor's ability 2 - the storm of cuts (key X). He arches his back and slashes wildly, obliquely, every way, with
  * both kama: a ball of red cuts all round him, mkStormRadius blocks out, for mkStormTicks (3 s). Whoever is inside is
  * cut every mkStormHitEvery ticks and stunned (it can't get away); when the storm ends, everyone it caught is thrown
- * out, away from him, 4-5 blocks, and stays down a few seconds. Both arms needed. Server side: the clip, the cuts,
+ * out, away from him, 4-5 blocks, and stays down a few seconds - or, if the storm killed it, it is cut to pieces
+ * there (the final: arms, legs and head off, all flying). Both arms needed. Server side: the clip, the cuts,
  * the push; the clients get START / END through {@link NetworkManager.MkStormMsg} and draw the cuts.
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID)
@@ -34,6 +35,8 @@ public final class MkStormSystem {
     private static final class Storm {
         int ticks;
         final Set<LivingEntity> caught = new HashSet<>();
+        /** Those the storm would have killed: kept at 1 until the end, then cut to pieces (the final). */
+        final Set<LivingEntity> doomed = new HashSet<>();
     }
 
     private static final Map<LivingEntity, Storm> ACTIVE = new WeakHashMap<>();
@@ -59,7 +62,7 @@ public final class MkStormSystem {
         CombatState s = CombatStates.get(player);
         CombatConfig cfg = CombatConfig.get();
         if (!s.combatMode || !CombatSystem.canUseCombat(player, s) || ACTIVE.containsKey(player) || cooldownLeft(player) > 0
-                || MkStrikeSystem.isBusy(player)
+                || MkStrikeSystem.isBusy(player) || MkReaperSystem.isBusy(player)
                 || !LimbSystem.pairIntact(player, LimbSystem.ARM_R) || !(s.is(CombatStateType.IDLE) || s.is(CombatStateType.ENDLAG))) {
             NetworkManager.sendReject(player, seq);
             s.selfDirty = true;
@@ -105,7 +108,15 @@ public final class MkStormSystem {
                 }
                 if (t % cfg.mkStormHitEvery == 0) {
                     v.invulnerableTime = 0;
-                    v.hurt(ModDamageTypes.punch(a), cfg.mkStormDamage);
+                    float room = v.getHealth() + v.getAbsorptionAmount() - 1f;
+                    if (room <= cfg.mkStormDamage) {
+                        // this cut would kill it: it stays at 1 and dies cut to pieces when the storm ends
+                        st.doomed.add(v);
+                        v.hurt(ModDamageTypes.punch(a), Math.max(0.0001f, room));
+                        if (v.isAlive() && v.getHealth() < 1f) v.setHealth(1f);
+                    } else {
+                        v.hurt(ModDamageTypes.punch(a), cfg.mkStormDamage);
+                    }
                     if (v.isAlive()) CombatSystem.playAbilityReaction(v, (t / cfg.mkStormHitEvery) % 2 == 0 ? CombatAction.HIT_REACT_1 : CombatAction.HIT_REACT_2);
                 }
             }
@@ -116,10 +127,12 @@ public final class MkStormSystem {
     /** The storm is over: everyone it caught is thrown out, away from him, and stays down. */
     private static void end(LivingEntity a, Storm st, CombatConfig cfg, boolean push) {
         ACTIVE.remove(a);
+        java.util.List<LivingEntity> dead = new java.util.ArrayList<>();
         if (push) {
+            for (LivingEntity v : st.doomed) if (v.isAlive()) dead.add(v);
             Vec3 c = a.position();
             for (LivingEntity v : st.caught) {
-                if (!v.isAlive()) continue;
+                if (!v.isAlive() || st.doomed.contains(v)) continue;
                 Vec3 d = v.position().subtract(c);
                 Vec3 away = d.x * d.x + d.z * d.z < 0.04 ? a.getLookAngle().multiply(1, 0, 1).normalize() : new Vec3(d.x, 0, d.z).normalize();
                 CombatState vs = CombatStates.get(v);
@@ -137,6 +150,12 @@ public final class MkStormSystem {
                 CombatSystem.playAbilityReaction(v, CombatAction.BLAST_FLYING);
             }
         }
-        NetworkManager.sendMkStorm(a, END, cooldownLeft(a));
+        // the final: the clients see every limb and the head cut off and flying (sent before they die)
+        NetworkManager.sendMkStorm(a, END, cooldownLeft(a), dead.stream().mapToInt(LivingEntity::getId).toArray());
+        for (LivingEntity v : dead) {
+            v.invulnerableTime = 0;
+            v.hurt(ModDamageTypes.punch(a), 10000f);
+            if (v.isAlive()) v.kill();
+        }
     }
 }

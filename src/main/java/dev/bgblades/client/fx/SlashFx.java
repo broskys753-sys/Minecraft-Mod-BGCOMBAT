@@ -124,6 +124,22 @@ public final class SlashFx {
         }
     }
 
+    /** Trails for a stretch of a longer move: w = {right from, right to, left from, left to} ticks from now (-1 = no),
+     *  life = how long a piece of trail lasts (ticks), poison = Malakor's red. */
+    public static void armWindows(Entity e, float[] w, float life, boolean heavy, boolean poison) {
+        float t = now(0f);
+        Trail[] tr = TRAILS.computeIfAbsent(e.getId(), k -> new Trail[]{new Trail(), new Trail()});
+        for (int side = 0; side < 2; side++) {
+            float a = w[side * 2], b = w[side * 2 + 1];
+            if (a < 0) continue;
+            tr[side].from = t + a;
+            tr[side].to = t + b;
+            tr[side].heavy = heavy;
+            tr[side].life = life;
+            tr[side].poison = poison;
+        }
+    }
+
     /** Stops the trails of an entity (it was hit, it started something else). */
     public static void disarm(Entity e) {
         Trail[] tr = TRAILS.get(e.getId());
@@ -209,6 +225,17 @@ public final class SlashFx {
         Vec3 x = Math.abs(n.y) < 0.9 ? n.cross(new Vec3(0, 1, 0)).normalize() : n.cross(new Vec3(1, 0, 0)).normalize();
         Vec3 y = n.cross(x).normalize();
         ARCS.add(new Arc(c, x, y, radius, grow, a0, sweep, width, now(0f), life, tone));
+    }
+
+    /** A crescent cut stroke from direction 'from' to direction 'to' round c (the short way, in their plane). */
+    public static void arcFromTo(Vec3 c, Vec3 from, Vec3 to, double radius, double grow, double width, float life, float tone) {
+        Vec3 x = from.normalize();
+        Vec3 t = to.normalize();
+        Vec3 y = t.subtract(x.scale(t.dot(x)));
+        if (y.lengthSqr() < 1e-6) return;
+        y = y.normalize();
+        double sweep = Math.acos(Mth.clamp(x.dot(t), -1.0, 1.0));
+        ARCS.add(new Arc(c, x, y, radius, grow, 0.0, sweep, width, now(0f), life, tone));
     }
 
     public static void flash(Vec3 c, Vec3 dir, double length, double width, float life) {

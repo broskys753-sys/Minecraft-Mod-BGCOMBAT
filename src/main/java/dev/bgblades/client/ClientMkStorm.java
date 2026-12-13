@@ -77,6 +77,47 @@ public final class ClientMkStorm {
         // END: the storm stops, they are thrown out
         STATES.remove(m.ownerId());
         if (owner instanceof LivingEntity a) burst(level, a);
+        // the final: those it killed are cut to pieces - both arms, both legs and the head off, everything flying
+        for (int id : m.doomed()) {
+            if (level.getEntity(id) instanceof LivingEntity t) dismember(level, owner, t, mc);
+        }
+    }
+
+    private static void dismember(ClientLevel level, Entity owner, LivingEntity t, Minecraft mc) {
+        RandomSource r = level.random;
+        Vec3 c = t.position().add(0, t.getBbHeight() * 0.55, 0);
+        Vec3 away = owner == null ? new Vec3(0, 0, 1) : t.position().subtract(owner.position()).multiply(1, 0, 1);
+        away = away.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : away.normalize();
+        Vec3 side = new Vec3(-away.z, 0, away.x);
+        for (int i = 0; i < 5; i++) {
+            Vec3 n = BladeFx.sphere(r, 1.0);
+            if (n.lengthSqr() > 1e-4) SlashFx.arc(c.add(BladeFx.sphere(r, 0.3)), n, 0.8 + r.nextDouble() * 0.5, 0.1, r.nextDouble() * Math.PI * 2,
+                    Math.toRadians(140 + r.nextDouble() * 80), 0.2, 9f);
+        }
+        SlashFx.flash(c, side.add(0, 0.6, 0), 3.4, 0.12, 6f);
+        SlashFx.flash(c, side.scale(-1).add(0, 0.6, 0), 3.4, 0.12, 6f);
+        if (dev.bgblades.combat.LimbSystem.hasLimbs(t)) {
+            // each limb flung its own way (its side, away from him, up), slowed a moment like the head
+            Vec3[] dirs = {side.scale(-1), side, side.scale(-0.6).add(away.scale(0.4)), side.scale(0.6).add(away.scale(0.4))};
+            for (int limb = 0; limb < 4; limb++) {
+                Vec3 v = dirs[limb].scale(0.22 + r.nextDouble() * 0.1).add(away.scale(0.1)).add(0, 0.42 + r.nextDouble() * 0.18, 0);
+                dev.bgblades.client.fx.SeveredLimbs.fling(level, t, limb, v, 18, 0.35f);
+            }
+            Vec3 hv = away.scale(0.06).add(side.scale((r.nextDouble() - 0.5) * 0.08)).add(0, 0.66 + r.nextDouble() * 0.08, 0);
+            dev.bgblades.client.fx.SeveredLimbs.head(level, t, hv, new org.joml.Vector3f(0.05f, 0.09f, 0.04f));
+            dev.bgblades.client.fx.TornHalves.spawnLimbless(level, t, away.scale(0.16).add(0, 0.5, 0),
+                    new org.joml.Vector3f(-0.18f, (float) r.nextGaussian() * 0.06f, (float) r.nextGaussian() * 0.06f));
+            ClientImpale.markTorn(t.getId());
+            for (int i = 0; i < 5; i++) BladeFx.spray(level, c, BladeFx.sphere(r, 1.0).add(0, 0.6, 0).normalize(), 10, 0.4);
+        } else {
+            BladeFx.spray(level, c, new Vec3(0, 1, 0), 20, 0.35);
+        }
+        dev.bgblades.client.fx.PhotonFx.blood(c, side, 12, 0.24);
+        dev.bgblades.client.fx.PhotonFx.blood(c, side.scale(-1), 12, 0.24);
+        sound(level, c, SoundEvents.PLAYER_ATTACK_CRIT, 1.0f, 0.7f);
+        sound(level, c, dev.bgblades.registry.ModSounds.HIT_FINISHER.get(), 1.0f, 0.85f);
+        sound(level, c, SoundEvents.SLIME_SQUISH, 1.0f, 0.6f);
+        if (t == mc.player) BloodScreen.splash(1.0f);
     }
 
     public static void tick(Minecraft mc) {

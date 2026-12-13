@@ -458,6 +458,150 @@ def mk_s2_storm():
     return Clip("mk_s2_storm", s(S2_WIND + S2_TICKS + S2_END), keys, delays=SOFT_DELAYS)
 
 
+# ---------------------------------------------------------------------------- ability 3: the reaping
+# Timings shared with MkReaperSystem (keep in step): the step and the arm drawn back (prep), the first cut (impact
+# S3_HIT1), the arms joined and the slow full turn with the big cut (impact S3_HIT2), the spin S3_SPIN0..S3_SPIN1
+# (counter-clockwise, he advances), the right kama raised and driven into the ground (S3_STAB), pulled out, idle.
+S3_HIT1, S3_HIT2, S3_SPIN0, S3_SPIN1, S3_STAB, S3_PULL, S3_LEN = 9, 27, 31, 60, 70, 78, 92
+S3_TURNS = 4   # full turns in the spin
+
+# Tool angles (pitch, yaw, roll) per key and arm, solved offline (prev/gen_s3.py) so that each kama's tip points the
+# way the move wants it (up along the first cut, down along the big cut, to the left in the spin, down into the ground).
+S3_TOOLS = {'guard': {-1: (6, 20, -50)}, 'raise': {1: (18, 22, -40)}, 'c1a': {1: (-20, -62, 94)}, 'c1b': {1: (-32, -62, 104)}, 'hit1': {1: (-32, -62, 104)}, 'c1end': {1: (-16, -62, 80)}, 'join': {1: (-58, -64, 110), -1: (-62, 54, -120)}, 'rise': {1: (22, -64, 64), -1: (30, 54, -60)}, 'top': {1: (2, 12, 106), -1: (-6, 26, 92)}, 'cutmid': {1: (-20, 12, 26), -1: (-24, 26, 22)}, 'cut2': {1: (4, 2, 26), -1: (4, 12, 6)}, 'spin': {1: (4, -10, 52), -1: (-2, -6, 84)}, 'side': {1: (16, 36, -50), -1: (14, -2, -10)}, 'up': {1: (4, 4, -194), -1: (14, -2, -10)}, 'down': {1: (-10, 22, -302), -1: (16, -2, -10)}, 'stab': {1: (0, 20, -366), -1: (18, 0, -12)}, 'pull': {1: (72, 12, -368), -1: (18, 4, -24)}}
+
+
+def _s3_arm(side, sp, sy, ap, ay, ar, fl):
+    S = 'R' if side > 0 else 'L'
+    return {'Shoulder_' + S: J(pitch=sp, yaw=sy), 'Arm_' + S: J(pitch=ap, yaw=ay, roll=ar), 'Hand_' + S: J(flex=fl)}
+
+
+def _s3_body(yaw=0.0, crouch=0.12, lean=-8.0, step=1.0, chest_yaw=0.0):
+    """Left foot forward (step 0..1), knees bent, leaning a little."""
+    return Pose(Root=J(pitch=-4 + lean * 0.4, yaw=yaw, pos=(0, 0, -crouch)), Torso=J(pitch=lean, yaw=chest_yaw * 0.5),
+                Chest=J(pitch=lean * 0.6, yaw=chest_yaw * 0.5), Head=J(pitch=-lean * 1.2 + 8, yaw=-chest_yaw),
+                Thigh_L=J(pitch=26 + 26 * step, yaw=-10, roll=10), Leg_L=J(flex=40 + 6 * step),
+                Thigh_R=J(pitch=26 - 34 * step, yaw=10, roll=-10), Leg_R=J(flex=46 - 10 * step))
+
+
+# Arms at each key: name -> {side: (shoulder pitch, shoulder yaw, arm pitch, arm yaw, arm roll, hand flex)}
+# (Arm_R yaw - = out to the right, + = across; Arm_L yaw + = out to the left, - = across; arm pitch 0 down, 90
+# forward, 180 up, below 0 = back behind him.)
+S3_ARMS = {
+    "guard":  {-1: (-4, 4, 40, 18, 12, 40)},
+    "raise":  {1: (-14, -10, -155, -25, -10, 20)},
+    "c1a":    {1: (-6, -8, -70, -30, -10, 20)},
+    "c1b":    {1: (0, -6, 0, -35, -12, 24)},
+    "hit1":   {1: (-4, 6, 65, 0, -8, 18)},
+    "c1end":  {1: (-12, 12, 120, 30, -8, 16)},
+    "join":   {1: (-6, 10, 75, 14, -6, 20), -1: (-6, -10, 75, -14, 6, 20)},
+    "rise":   {1: (-14, 8, 168, 6, -6, 20), -1: (-14, -8, 168, -6, 6, 20)},
+    "top":    {1: (-14, 4, 174, -16, -8, 16), -1: (-14, -4, 174, -2, 8, 16)},
+    "cutmid": {1: (-6, 10, 95, 26, -6, 18), -1: (-6, 2, 95, 40, 10, 18)},
+    "cut2":   {1: (0, 12, 35, 44, -6, 22), -1: (0, 4, 35, 60, 10, 22)},
+    "spin":   {1: (-6, 12, 68, 14, -10, 24), -1: (-6, -12, 68, -14, 10, 24)},
+    "side":   {1: (-10, -8, 95, -80, -10, 20), -1: (-4, -6, 50, -8, 10, 30)},
+    "up":     {1: (-16, -6, 180, -22, -10, 14), -1: (-4, -6, 50, -8, 10, 30)},
+    "down":   {1: (-8, 6, 120, -4, -8, 16), -1: (-4, -6, 45, -6, 10, 30)},
+    "stab":   {1: (0, 12, 52, 16, -6, 12), -1: (-2, -6, 40, -4, 10, 30)},
+    "pull":   {1: (-8, 6, 78, 0, -8, 30), -1: (-4, -4, 40, 6, 10, 36)},
+}
+
+# The way each kama's tip should point at each key (rig space: +X his right, +Y forward, +Z up; Root not turned).
+S3_TIPS = {
+    "guard":  {-1: (0.3, 0.6, -0.6)},
+    "raise":  {1: (0.2, -0.6, 1.0)},
+    "c1a":    {1: (0.0, 0.3, -1.0)},
+    "c1b":    {1: (0.0, 1.0, 0.1)},
+    "hit1":   {1: (-0.35, 0.45, 0.8)},
+    "c1end":  {1: (-0.3, 0.0, 1.0)},
+    "join":   {1: (0.0, 0.3, 1.0), -1: (0.0, 0.3, 1.0)},
+    "rise":   {1: (0.0, -0.4, 1.0), -1: (0.0, -0.4, 1.0)},
+    "top":    {1: (-0.4, 0.6, -0.7), -1: (-0.4, 0.6, -0.7)},
+    "cutmid": {1: (-0.5, 0.15, -1.0), -1: (-0.5, 0.15, -1.0)},
+    "cut2":   {1: (-0.7, -0.2, -0.7), -1: (-0.7, -0.2, -0.7)},
+    "spin":   {1: (-1.0, 0.15, -0.3), -1: (-1.0, 0.15, -0.3)},
+    "side":   {1: (0.2, 0.0, 1.0), -1: (0.3, 0.6, -0.6)},
+    "up":     {1: (0.0, 0.15, -1.0), -1: (0.3, 0.6, -0.6)},
+    "down":   {1: (-0.2, 0.5, -0.85), -1: (0.3, 0.6, -0.6)},
+    "stab":   {1: (0.0, 0.45, -1.0), -1: (0.3, 0.6, -0.6)},
+    "pull":   {1: (0.0, 0.5, 0.8), -1: (0.3, 0.6, -0.6)},
+}
+
+
+def S3_KEY(name, body, left=None):
+    """The body plus the arms (and their kama) of a key; arms not in the key keep 'left' / the guard."""
+    p = MK_STANCE().merged(body)
+    arms = dict(S3_ARMS.get("guard"))
+    if left:
+        arms.update(S3_ARMS[left])
+    arms.update(S3_ARMS[name])
+    for side, a in arms.items():
+        p = p.merged(Pose(**_s3_arm(side, *a)))
+        src = name if side in S3_ARMS[name] else (left if left and side in S3_ARMS[left] else "guard")
+        t = S3_TOOLS.get(src, {}).get(side)
+        if t is not None:
+            S = 'R' if side > 0 else 'L'
+            p = p.merged(Pose(**{'Tool_' + S: J(pitch=t[0], yaw=t[1], roll=t[2])}))
+    return p
+
+
+def mk_s3_reaper():
+    """S3_LEN ticks, the third move:
+    prep  - the left foot forward (t3), the right arm swung back and up behind him (t6);
+    1     - the right arm round in a half circle going DOWN (behind, low at the side, then forward and up): an oblique
+            rising cut in front, the tip pointing up along it (impact t9);
+    2     - the arms joined in front (t13) and one slow full turn counter-clockwise (t13-28); the joined arms rise over
+            the first half and stay up; near the end the big oblique cut down with both kama, tips down along it (t27);
+    3     - counter-clockwise spin, S3_TURNS turns in 1.5 s (t31-60), arms joined in front a little low, both kama
+            pointing left and a little down (the cut trail runs off their tips); he advances (MkReaperSystem);
+    4     - the right arm out to the side of the shoulder (t63), raised high tip down (t66), the oblique cut down in
+            front into the ground before his middle (t70), stuck;
+    post  - pulled out with the same arm (t78), back to the stance."""
+    import math
+    keys = [(0.0, MK_STANCE(), None)]
+    keys.append((s(3), S3_KEY("guard", _s3_body(yaw=-6, step=1.0)), "slow"))
+    keys.append((s(6), S3_KEY("raise", _s3_body(yaw=-28, step=1.0, lean=-4, chest_yaw=-14)), "slow"))
+    keys.append((s(7.2), S3_KEY("c1a", _s3_body(yaw=-22, step=1.0, lean=-8, chest_yaw=-10)), "snap"))
+    keys.append((s(8), S3_KEY("c1b", _s3_body(yaw=-8, step=1.0, lean=-12, crouch=0.18)), None))
+    keys.append((s(S3_HIT1), S3_KEY("hit1", _s3_body(yaw=12, step=1.0, lean=-12, crouch=0.18, chest_yaw=10)), None))
+    keys.append((s(10.5), S3_KEY("c1end", _s3_body(yaw=20, step=1.0, lean=-6, chest_yaw=14)), None))
+    # 2: joined, then the slow full turn (counter-clockwise = Root yaw +)
+    keys.append((s(13), S3_KEY("join", _s3_body(yaw=0, step=0.6)), "slow"))
+
+    def turn(t):
+        u = max(0.0, min(1.0, (t - 13) / 15.0))
+        return 360.0 * (u * u * (3 - 2 * u))
+    for tk in (15, 17, 19):
+        k = (tk - 13) / 7.0
+        keys.append((s(tk), mix(S3_KEY("join", _s3_body(yaw=turn(tk), step=0.5)), S3_KEY("rise", _s3_body(yaw=turn(tk), step=0.5)), k), None))
+    keys.append((s(20), S3_KEY("rise", _s3_body(yaw=turn(20), step=0.4, lean=-2)), None))
+    keys.append((s(22), S3_KEY("rise", _s3_body(yaw=turn(22), step=0.4, lean=-2)), None))
+    keys.append((s(24), S3_KEY("top", _s3_body(yaw=turn(24), step=0.4, lean=0, chest_yaw=-10)), None))
+    keys.append((s(25.8), S3_KEY("cutmid", _s3_body(yaw=turn(25.8), step=0.6, lean=-14, crouch=0.2, chest_yaw=8)), "snap"))
+    keys.append((s(S3_HIT2 + 1), S3_KEY("cut2", _s3_body(yaw=360, step=0.7, lean=-18, crouch=0.24, chest_yaw=16)), None))
+    keys.append((s(29.5), S3_KEY("cut2", _s3_body(yaw=360, step=0.7, lean=-16, crouch=0.24, chest_yaw=16)), None))
+    # 3: the spin
+    span = S3_SPIN1 - S3_SPIN0
+    for i in range(span + 1):
+        tk = S3_SPIN0 + i
+        yaw = 360 + 360.0 * S3_TURNS * i / span
+        b = _s3_body(yaw=yaw, step=0.5 + 0.2 * math.sin(i * 0.8), lean=-10, crouch=0.2)
+        keys.append((s(tk), S3_KEY("spin", b), None))
+    # 4: out to the side, up, down into the ground
+    end_yaw = 360 + 360.0 * S3_TURNS
+    keys.append((s(63), S3_KEY("side", _s3_body(yaw=end_yaw - 10, step=0.8, lean=-6, chest_yaw=-10)), "slow"))
+    keys.append((s(66), S3_KEY("up", _s3_body(yaw=end_yaw - 18, step=1.0, lean=-2, chest_yaw=-14)), "slow"))
+    keys.append((s(68.6), S3_KEY("down", _s3_body(yaw=end_yaw - 4, step=1.0, lean=-14, crouch=0.2)), "snap"))
+    stab = S3_KEY("stab", _s3_body(yaw=end_yaw + 6, step=1.0, lean=-30, crouch=0.36, chest_yaw=6))
+    keys.append((s(S3_STAB), stab, None))
+    keys.append((s(S3_PULL - 2), S3_KEY("stab", _s3_body(yaw=end_yaw + 6, step=1.0, lean=-28, crouch=0.34, chest_yaw=6)), None))
+    keys.append((s(S3_PULL), S3_KEY("pull", _s3_body(yaw=end_yaw, step=0.8, lean=-12, crouch=0.2)), "snap"))
+    keys.append((s(81), S3_KEY("pull", _s3_body(yaw=end_yaw, step=0.6, lean=-8, crouch=0.16)), None))
+    stance = MK_STANCE().merged(Pose(Root=J(pitch=-6, yaw=end_yaw, pos=(0, 0, -0.09))))
+    keys.append((s(S3_LEN), stance, "slow"))
+    return Clip("mk_s3_reaper", s(S3_LEN), keys, delays=SOFT_DELAYS)
+
+
 # ---------------------------------------------------------------------------- one arm left
 def mk_oa_m1_2():
     """13 ticks, right kama only (the left arm lost): the 2nd M1 as a rising backhand, from low across on the left
@@ -552,5 +696,5 @@ def mk_s1_toppled():
 MALAKOR = [mk_transform, mk_sheathe, mk_m1_1, mk_m1_2, mk_m1_3, mk_m1_4, mk_dash, mk_dash_x,
            mk_block_start, mk_block_hold, mk_block_impact,
            mk_s1_cut1, mk_s1_cut2, mk_s1_mount, mk_s1_fall, mk_s1_gouged, mk_s1_toppled, mk_s1_final,
-           mk_s2_storm, mk_oa_m1_2, mk_oa_m1_2_l, mk_oa_m1_3_l, mk_oa_m1_4_l]
+           mk_s2_storm, mk_s3_reaper, mk_oa_m1_2, mk_oa_m1_2_l, mk_oa_m1_3_l, mk_oa_m1_4_l]
 MALAKOR_LOCOMOTION = [mk_idle, mk_walk, mk_run]

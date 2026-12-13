@@ -86,6 +86,20 @@ public final class CombatHud {
                 g.fill(mx, ay, mx + asz, ay + 1, 0xFFB01020);
                 g.drawString(font, "X", mx + asz / 2 - font.width("X") / 2, ay + 4, 0xFFFFFFFF, true);
             }
+            // ability 3 (C), the reaping
+            int cx = mx + asz + 4;
+            float rcd = dev.bgblades.client.ClientMkReaper.cooldownFraction();
+            g.fill(cx - 1, ay - 1, cx + asz + 1, ay + asz + 1, BACK);
+            if (rcd > 0f) {
+                int fh = Math.round(asz * (1f - rcd));
+                if (fh > 0) g.fill(cx, ay + asz - fh, cx + asz, ay + asz, CHARGING);
+                String sc = String.valueOf((dev.bgblades.client.ClientMkReaper.cooldownLeft() + 19) / 20);
+                g.drawString(font, sc, cx + asz / 2 - font.width(sc) / 2, ay + 4, 0xFFFFFFFF, true);
+            } else {
+                g.fill(cx, ay, cx + asz, ay + asz, 0xFF0A0A0C);
+                g.fill(cx, ay, cx + asz, ay + 1, 0xFFB01020);
+                g.drawString(font, "C", cx + asz / 2 - font.width("C") / 2, ay + 4, 0xFFFFFFFF, true);
+            }
         }
         if (abilities) {
         float acd = dev.bgblades.client.ClientSlash.cooldownFraction();

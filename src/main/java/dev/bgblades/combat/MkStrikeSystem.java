@@ -102,7 +102,7 @@ public final class MkStrikeSystem {
         CombatConfig cfg = CombatConfig.get();
         if (!s.combatMode || !CombatSystem.canUseCombat(player, s) || CharacterSystem.of(player) != CharacterType.MALAKOR
                 || !LimbSystem.pairIntact(player, LimbSystem.ARM_R) || ACTIVE.containsKey(player) || cooldownLeft(player) > 0
-                || MkStormSystem.isBusy(player) || !(s.is(CombatStateType.IDLE) || s.is(CombatStateType.ENDLAG))) {
+                || MkStormSystem.isBusy(player) || MkReaperSystem.isBusy(player) || !(s.is(CombatStateType.IDLE) || s.is(CombatStateType.ENDLAG))) {
             NetworkManager.sendReject(player, seq);
             s.selfDirty = true;
             return;

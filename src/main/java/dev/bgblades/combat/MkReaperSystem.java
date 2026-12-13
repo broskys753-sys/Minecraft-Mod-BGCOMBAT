@@ -1,0 +1,194 @@
+package dev.bgblades.combat;
+
+import dev.bgblades.BGBlades;
+import dev.bgblades.combat.state.CombatState;
+import dev.bgblades.combat.state.CombatStateType;
+import dev.bgblades.combat.state.CombatStates;
+import dev.bgblades.config.CombatConfig;
+import dev.bgblades.network.NetworkManager;
+import dev.bgblades.registry.ModDamageTypes;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+
+/**
+ * Malakor's ability 3 - the reaping (key C), one clip (mk_s3_reaper) and this timeline, in ticks:
+ * <ul>
+ *   <li>0-6 the step and the right arm drawn back; HIT1 the rising cut in front (cut and stunned);</li>
+ *   <li>13-28 the arms joined, the slow full turn, the big cut down at HIT2 (all round);</li>
+ *   <li>SPIN0-SPIN1 the counter-clockwise spin (1.5 s): he advances (his client moves him), everyone round him is cut
+ *   every mkReaperSpinHitEvery ticks and dragged along with him;</li>
+ *   <li>STAB the kama driven into the ground in front of him: everyone round him cut and thrown ~6 blocks out, down;</li>
+ *   <li>pulled out, back in the stance at LEN.</li>
+ * </ul>
+ * Both arms needed. The clients get START / END ({@link NetworkManager.MkReaperMsg}) and play everything else from
+ * the clock (ClientMkReaper), the camera's angle locked for the whole move like ability 1.
+ */
+@Mod.EventBusSubscriber(modid = BGBlades.MOD_ID)
+public final class MkReaperSystem {
+    public static final int START = 0, END = 1;
+    /** Same numbers as tools/efanim anims_malakor.py (S3_*). */
+    public static final int HIT1 = 9, HIT2 = 27, SPIN0 = 31, SPIN1 = 60, STAB = 70, PULL = 78, LEN = 92;
+
+    private static final class Reap {
+        int ticks;
+        Vec3 fwd;
+        final Map<LivingEntity, Vec3> dragged = new HashMap<>();
+    }
+
+    private static final Map<LivingEntity, Reap> ACTIVE = new WeakHashMap<>();
+    private static final Map<LivingEntity, Long> READY_AT = new WeakHashMap<>();
+
+    private MkReaperSystem() {}
+
+    public static boolean isBusy(LivingEntity e) {
+        return ACTIVE.containsKey(e);
+    }
+
+    public static int cooldownLeft(LivingEntity e) {
+        Long at = READY_AT.get(e);
+        return at == null ? 0 : (int) Math.max(0, at - e.level().getGameTime());
+    }
+
+    public static void resetCooldown(LivingEntity e) {
+        READY_AT.remove(e);
+    }
+
+    /** The key: Malakor, both arms. */
+    public static void request(ServerPlayer player, int seq) {
+        CombatState s = CombatStates.get(player);
+        CombatConfig cfg = CombatConfig.get();
+        if (!s.combatMode || !CombatSystem.canUseCombat(player, s) || ACTIVE.containsKey(player) || cooldownLeft(player) > 0
+                || MkStrikeSystem.isBusy(player) || MkStormSystem.isBusy(player)
+                || !LimbSystem.pairIntact(player, LimbSystem.ARM_R) || !(s.is(CombatStateType.IDLE) || s.is(CombatStateType.ENDLAG))) {
+            NetworkManager.sendReject(player, seq);
+            s.selfDirty = true;
+            return;
+        }
+        s.blockHeld = false;
+        s.bufferedM1 = false;
+        Reap r = new Reap();
+        Vec3 look = Vec3.directionFromRotation(0, player.getYRot());
+        r.fwd = new Vec3(look.x, 0, look.z).normalize();
+        ACTIVE.put(player, r);
+        READY_AT.put(player, player.level().getGameTime() + cfg.mkReaperCooldownTicks);
+        NetworkManager.sendAction(player, CombatAction.MK_S3_REAPER, -1);
+        NetworkManager.sendMkReaper(player, START, cooldownLeft(player));
+    }
+
+    private static List<LivingEntity> around(LivingEntity a, double r) {
+        Vec3 c = a.position();
+        return a.level().getEntitiesOfClass(LivingEntity.class, a.getBoundingBox().inflate(r + 1),
+                v -> v != a && v.isAlive() && v.isAttackable() && !v.isSpectator() && !(v instanceof Player p && p.isCreative())
+                        && v.position().subtract(c).multiply(1, 0, 1).length() <= r + v.getBbWidth() * 0.5
+                        && Math.abs(v.getY() - a.getY()) < 2.5);
+    }
+
+    private static void cut(LivingEntity a, LivingEntity v, float dmg, int stun, CombatAction react) {
+        v.invulnerableTime = 0;
+        v.hurt(ModDamageTypes.punch(a), dmg);
+        if (!v.isAlive()) return;
+        stun(v, stun);
+        CombatSystem.playAbilityReaction(v, react);
+    }
+
+    private static void stun(LivingEntity v, int ticks) {
+        CombatState vs = CombatStates.get(v);
+        if (vs.is(CombatStateType.KNOCKDOWN)) return;
+        vs.setType(CombatStateType.HITSTUN, ticks);
+        vs.selfDirty = true;
+    }
+
+    @SubscribeEvent
+    public static void onTick(LivingEvent.LivingTickEvent event) {
+        LivingEntity a = event.getEntity();
+        if (a.level().isClientSide) return;
+        Reap r = ACTIVE.get(a);
+        if (r == null) return;
+        CombatConfig cfg = CombatConfig.get();
+        int t = ++r.ticks;
+        if (!a.isAlive() || LimbSystem.isDowned(a)) {
+            end(a);
+            return;
+        }
+        if (t == HIT1) {
+            // the rising cut: in front of him
+            for (LivingEntity v : around(a, cfg.mkReaperReach)) {
+                Vec3 d = v.position().subtract(a.position()).multiply(1, 0, 1);
+                if (d.lengthSqr() > 0.04 && d.normalize().dot(r.fwd) < 0.15) continue;
+                cut(a, v, cfg.mkReaperCut1Damage, 24, CombatAction.HIT_REACT_1);
+            }
+        }
+        if (t == HIT2) {
+            for (LivingEntity v : around(a, cfg.mkReaperReach)) cut(a, v, cfg.mkReaperCut2Damage, 16, CombatAction.HIT_REACT_2);
+        }
+        if (t >= SPIN0 && t <= SPIN1) {
+            // the spin: whoever comes near is caught, cut again and again, and carried along round him
+            for (LivingEntity v : around(a, cfg.mkReaperSpinRadius)) {
+                if (!r.dragged.containsKey(v)) {
+                    Vec3 off = v.position().subtract(a.position()).multiply(1, 0, 1);
+                    double len = off.length();
+                    off = len < 1e-3 ? r.fwd.scale(1.6) : off.scale(Math.max(1.2, Math.min(2.0, len)) / len);
+                    r.dragged.put(v, off);
+                }
+            }
+            int k = 0;
+            for (Map.Entry<LivingEntity, Vec3> en : r.dragged.entrySet()) {
+                LivingEntity v = en.getKey();
+                if (!v.isAlive()) continue;
+                Vec3 want = a.position().add(en.getValue());
+                Vec3 vel = want.subtract(v.position()).multiply(0.6, 0, 0.6).add(r.fwd.scale(cfg.mkReaperAdvance));
+                CombatSystem.setVelocity(v, new Vec3(vel.x, Math.min(0, v.getDeltaMovement().y), vel.z));
+                if (v instanceof ServerPlayer sp) sp.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(sp));
+                stun(v, cfg.mkReaperSpinHitEvery + 8);
+                if ((t - SPIN0) % cfg.mkReaperSpinHitEvery == 0) {
+                    cut(a, v, cfg.mkReaperSpinDamage, cfg.mkReaperSpinHitEvery + 8, k++ % 2 == 0 ? CombatAction.HIT_REACT_1 : CombatAction.HIT_REACT_2);
+                }
+            }
+            if (t == SPIN1) for (LivingEntity v : r.dragged.keySet()) if (v.isAlive()) stun(v, STAB - SPIN1 + 4);
+        }
+        if (t > SPIN1 && t < STAB) {
+            // still held where the spin left them
+            for (LivingEntity v : r.dragged.keySet()) if (v.isAlive()) v.setDeltaMovement(v.getDeltaMovement().multiply(0.3, 1, 0.3));
+        }
+        if (t == STAB) {
+            // the kama into the ground: everyone round him cut and thrown out, down
+            for (LivingEntity v : around(a, cfg.mkReaperStabRadius)) {
+                v.invulnerableTime = 0;
+                v.hurt(ModDamageTypes.punch(a), cfg.mkReaperStabDamage);
+                if (!v.isAlive()) continue;
+                Vec3 d = v.position().subtract(a.position());
+                Vec3 away = d.x * d.x + d.z * d.z < 0.04 ? r.fwd : new Vec3(d.x, 0, d.z).normalize();
+                CombatState vs = CombatStates.get(v);
+                vs.setType(CombatStateType.KNOCKDOWN, cfg.mkReaperDownTicks + 20);
+                vs.knockdownX = Double.NaN;
+                vs.knockdownZ = Double.NaN;
+                vs.knockdownOnLand = false;
+                vs.hoverTicks = 0;
+                vs.fallOnLanding = true;
+                vs.fallTicks = cfg.mkReaperDownTicks;
+                vs.quietLanding = true;
+                vs.selfDirty = true;
+                CombatSystem.setVelocity(v, away.scale(cfg.mkReaperPushAway).add(0, cfg.mkReaperPushUp, 0));
+                if (v instanceof ServerPlayer sp) sp.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(sp));
+                CombatSystem.playAbilityReaction(v, CombatAction.BLAST_FLYING);
+            }
+            r.dragged.clear();
+        }
+        if (t >= LEN) end(a);
+    }
+
+    private static void end(LivingEntity a) {
+        ACTIVE.remove(a);
+        NetworkManager.sendMkReaper(a, END, cooldownLeft(a));
+    }
+}

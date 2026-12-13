@@ -1028,6 +1028,75 @@ public final class AutoTest {
             });
         }
         t += 6 + 120;
+        // the storm's final: two husks it kills (low on health) are cut to pieces, a healthy one is thrown out
+        at(t, () -> {
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            mc.player.connection.sendCommand("clear @s");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", mk.x, mk.y, mk.z));
+            double[][] at = {{2, 0, 3}, {-2, 0, 3}, {0, 2, 200}};
+            for (double[] o : at)
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,"
+                        + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:%.1ff}", mk.x + o[0], mk.y, mk.z + o[1], o[2]));
+            serverRun(mc, srv -> dev.bgblades.combat.MkStormSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
+            ClientMkStorm.resetCooldown();
+            camAt(mc, mk.add(5.5, 2.2, -4.5), mk.add(0, 1.2, 0));
+        });
+        at(t + 4, () -> KeyMapping.click(KeybindManager.ABILITY_2.getKey()));
+        for (int k : new int[]{62, 66, 68, 70, 72, 75, 80, 86, 94}) {
+            final int kk = k;
+            at(t + 4 + k, () -> {
+                shot(mc, "mkstormfin_t" + kk);
+                if (kk == 62 || kk == 70) mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(14))
+                        .forEach(h -> logLocal(mc, String.format(java.util.Locale.ROOT, "mkstormfin t%d husk hp=%.1f alive=%s pos=%.1f,%.1f,%.1f",
+                                kk, h.getHealth(), h.isAlive(), h.getX(), h.getY(), h.getZ())));
+            });
+        }
+        t += 4 + 100;
+        // ability 3 - the reaping: two husks in front (one close, one farther along his way), one at his side;
+        // run 0 seen from the side (camera placed), run 1 in third person with the camera's angle locked
+        for (int run = 0; run < 2; run++) {
+            final int rr = run;
+            at(t, () -> {
+                mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+                mc.player.connection.sendCommand("clear @s");
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", mk.x, mk.y, mk.z));
+                double[][] at = {{0, 2.0}, {0.6, 4.5}, {-2.2, 0.4}};
+                for (double[] o : at)
+                    mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
+                            + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:200f}", mk.x + o[0], mk.y, mk.z + o[1]));
+                serverRun(mc, srv -> dev.bgblades.combat.MkReaperSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
+                ClientMkReaper.resetCooldown();
+                if (rr == 0) {
+                    camAt(mc, mk.add(6.0, 1.6, 2.5), mk.add(0, 1.0, 2.5));
+                } else {
+                    camReset(mc);
+                    mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                    mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 20", mk.x, mk.y, mk.z));
+                }
+            });
+            at(t + 6, () -> KeyMapping.click(KeybindManager.ABILITY_3.getKey()));
+            int[] pics = rr == 0 ? new int[]{3, 6, 8, 9, 10, 13, 17, 20, 24, 26, 27, 28, 30, 33, 36, 40, 45, 50, 55, 60, 63, 66, 68, 70, 71, 74, 78, 82, 92}
+                    : new int[]{9, 27, 36, 48, 60, 70, 80};
+            for (int k : pics) {
+                final int kk = k;
+                at(t + 6 + kk, () -> {
+                    shot(mc, (rr == 0 ? "mks3_t" : "mks3cam_t") + kk);
+                    if (kk == 9 || kk == 27 || kk == 45 || kk == 60 || kk == 70 || kk == 92) {
+                        logLocal(mc, String.format(java.util.Locale.ROOT, "mks3 run%d t%d busy=%s lock=%s yaw=%.1f", rr, kk, ClientMkReaper.isBusy(mc.player),
+                                MkCamLock.active(), mc.player.getYRot()));
+                        mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(16))
+                                .forEach(h -> logLocal(mc, String.format(java.util.Locale.ROOT, "mks3 run%d t%d husk hp=%.1f pos=%.2f,%.2f,%.2f dist=%.2f",
+                                        rr, kk, h.getHealth(), h.getX(), h.getY(), h.getZ(), h.distanceTo(mc.player))));
+                    }
+                });
+            }
+            t += 6 + 110;
+        }
+        at(t, () -> {
+            camReset(mc);
+            mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+        });
+        t += 4;
         // Malakor with one arm (the left cut off): his four M1s with the right kama
         at(t, () -> {
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");

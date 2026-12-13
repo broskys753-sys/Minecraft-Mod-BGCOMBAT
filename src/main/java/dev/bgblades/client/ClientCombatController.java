@@ -191,7 +191,7 @@ public final class ClientCombatController {
         while (mc.options.keySwapOffhand.consumeClick()) { }
 
         // the dark wings: nothing else - but in flight G again is the dive
-        if (ClientWings.isBusy(player) || ClientLeap.isBusy(player) || ClientSpin.isBusy(player) || ClientMkStorm.isBusy(player)) {
+        if (ClientWings.isBusy(player) || ClientLeap.isBusy(player) || ClientSpin.isBusy(player) || ClientMkStorm.isBusy(player) || ClientMkReaper.isBusy(player)) {
             while (KeybindManager.DASH.consumeClick()) { }
             while (KeybindManager.ABILITY_1.consumeClick()) { }
             while (KeybindManager.ABILITY_2.consumeClick()) { }
@@ -458,7 +458,21 @@ public final class ClientCombatController {
     }
 
     /** Ability 3 - the dark leap: asked to the server (on the ground, both arms; the jump is flown by ClientLeap). */
+    /** Malakor's ability 3 - the reaping: asked to the server. Needs both arms. */
+    private void tryMkReaper(LocalPlayer player) {
+        if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;
+        if (ClientMkReaper.cooldownLeft() > 0 || ClientMkReaper.isBusy(player) || ClientMkStrike.isBusy(player) || ClientMkStorm.isBusy(player)) return;
+        if (ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_R, 0f) != dev.bgblades.combat.LimbSystem.INTACT
+                || ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_L, 0f) != dev.bgblades.combat.LimbSystem.INTACT) return;
+        seq++;
+        NetworkManager.sendToServer(new NetworkManager.AbilityMsg(2, seq));
+    }
+
     private void tryLeap(LocalPlayer player) {
+        if (ClientCharacters.isMalakor(player)) {
+            tryMkReaper(player);
+            return;
+        }
         if (ClientCharacters.of(player) != dev.bgblades.combat.CharacterType.BLADES) return;
         if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;
         if (ClientLeap.cooldownLeft() > 0 || ClientLeap.isBusy(player) || !player.onGround()) return;
