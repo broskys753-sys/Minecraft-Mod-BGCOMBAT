@@ -983,6 +983,9 @@ public final class AutoTest {
         t += 4;
         // Malakor's parry while walking: the legs walk under the crossed arms (side view)
         at(t, () -> {
+            mc.player.connection.sendCommand("gamerule doMobLoot false");
+            mc.player.connection.sendCommand("kill @e[type=minecraft:item]");
+            mc.player.connection.sendCommand("clear @s");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", mk.x, mk.y, mk.z));
             camAt(mc, mk.add(3.2, 0.6, 2.0), mk.add(0, 1.0, 1.6));
         });
@@ -1000,6 +1003,7 @@ public final class AutoTest {
         // ability 2 - the storm of cuts: four husks inside the ball (2 blocks round him), one outside (5 blocks)
         at(t, () -> {
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            mc.player.connection.sendCommand("clear @s");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", mk.x, mk.y, mk.z));
             double[][] at = {{2, 0}, {-2, 0}, {0, 2}, {0, -2}, {5, 0}};
             for (double[] o : at)
@@ -1023,6 +1027,7 @@ public final class AutoTest {
         // Malakor with one arm (the left cut off): his four M1s with the right kama
         at(t, () -> {
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            mc.player.connection.sendCommand("clear @s");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", mk.x, mk.y, mk.z));
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
                     + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:200f}", mk.x, mk.y, mk.z + 2.2));
