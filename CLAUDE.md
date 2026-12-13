@@ -7,7 +7,7 @@ Dipendenze obbligatorie: Epic Fight, Photon (+ LDLib), GeckoLib (vedi `gradle.pr
 - Rispondi sempre in **italiano**.
 - Mai copiare asset, modelli o animazioni da Epic Fight o da altre mod: tutto deve essere originale. Immagini/video di riferimento sono solo ispirazione (salvo quando l'utente chiede esplicitamente di riprodurre un effetto come nell'immagine).
 - Gli effetti si costruiscono **in codice Java** (Photon `client/fx/PhotonFx.java`, particelle in `client/fx/*`). Per il nero usare additive=false (alpha blending).
-- **A ogni modifica** consegna la mod compilata: `bgblades-mod-X.Y.Z.zip` contenente `bgblades-X.Y.Z.jar` (copia rinominata di `build/libs/bgblades-0.1.0-test.jar`), `README.md` e `preview.png`. Incrementa la versione (ultima consegnata: 0.26.1).
+- **A ogni modifica** consegna la mod compilata: `bgblades-mod-X.Y.Z.zip` contenente `bgblades-X.Y.Z.jar` (copia rinominata di `build/libs/bgblades-0.1.0-test.jar`), `README.md` e `preview.png`. Incrementa la versione (ultima consegnata: 0.27.0).
 - Aggiorna `README.md` quando cambia un'abilità.
 - Se cambi il **default** di un campo già esistente in `config/CombatConfig.java`, alza `CURRENT_VERSION` e aggiungi una migrazione `if (configVersion < N)`. I campi nuovi non ne hanno bisogno.
 

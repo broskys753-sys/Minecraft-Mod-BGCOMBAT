@@ -372,7 +372,7 @@ public final class CombatConfig {
     public int mkReaperSpinHitEvery = 4;
     public double mkReaperAdvance = 0.11;
     public double mkReaperStabRadius = 3.4;
-    public double mkReaperPushAway = 0.95;
+    public double mkReaperPushAway = 0.8;
     public double mkReaperPushUp = 0.34;
     public int mkReaperDownTicks = 50;
     public int mkReaperCooldownTicks = 360;
