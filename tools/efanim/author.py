@@ -16,7 +16,9 @@ import json
 import math
 import numpy as np
 
-CHANNELS = ("pitch", "yaw", "roll", "flex", "px", "py", "pz")
+CHANNELS = ("pitch", "yaw", "roll", "flex", "px", "py", "pz", "tilt", "lift")
+# Root only: tilt = a roll of the whole body about the forward axis applied outside yaw/pitch/roll (degrees, + = to
+# his right side down... see local_matrices); lift = height added AFTER grounding (a hover the floor does not undo).
 HINGES = {"Hand_R": 1.0, "Hand_L": 1.0, "Leg_R": -1.0, "Leg_L": -1.0}  # sign of local-X rotation for +flex
 
 
@@ -81,8 +83,12 @@ class Pose(dict):
         return p
 
 
-def J(pitch=0.0, yaw=0.0, roll=0.0, flex=None, pos=None):
+def J(pitch=0.0, yaw=0.0, roll=0.0, flex=None, pos=None, tilt=None, lift=None):
     d = {"pitch": pitch, "yaw": yaw, "roll": roll}
+    if tilt is not None:
+        d["tilt"] = tilt
+    if lift is not None:
+        d["lift"] = lift
     if flex is not None:
         d["flex"] = flex
     if pos is not None:
@@ -180,7 +186,10 @@ class Clip:
         base = rig.pos[:, 2].min()
         corr = []
         for t in ts:
-            v = rig.skin(rig.fk(local_matrices(rig, self.raw_pose_at(t))))
+            raw = self.raw_pose_at(t)
+            if "Root" in raw and raw["Root"].get("lift"):
+                raw["Root"] = dict(raw["Root"], lift=0.0)   # the hover is not undone by the floor
+            v = rig.skin(rig.fk(local_matrices(rig, raw)))
             corr.append(base - v[:, 2].min())
         self._ground = (ts, corr)
 
@@ -204,12 +213,14 @@ def local_matrices(rig, pose):
         if ch:
             B = rig.bind[j][:3, :3]
             R = char_rot(ch.get("pitch", 0.0), ch.get("yaw", 0.0), ch.get("roll", 0.0))
+            if j == "Root" and ch.get("tilt", 0.0):
+                R = ry(math.radians(ch["tilt"])) @ R
             rot = rest[:3, :3] @ (B.T @ R @ B)
             if j in HINGES and ch.get("flex", 0.0):
                 rot = rot @ rx(math.radians(HINGES[j] * ch["flex"]))
             m[:3, :3] = rot
             if j == "Root":
-                m[:3, 3] = rest[:3, 3] + np.array([ch.get("px", 0.0), ch.get("py", 0.0), ch.get("pz", 0.0)])
+                m[:3, 3] = rest[:3, 3] + np.array([ch.get("px", 0.0), ch.get("py", 0.0), ch.get("pz", 0.0) + ch.get("lift", 0.0)])
         local[j] = m
     return local
 

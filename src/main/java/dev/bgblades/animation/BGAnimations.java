@@ -121,6 +121,8 @@ public final class BGAnimations {
             case MK_S1_FINAL -> 0.02f;
             case MK_S2_STORM -> 0.06f;
             case MK_S3_REAPER -> 0.05f;
+            case MK_S3_MISS -> 0.03f;
+            case MK_S3_FINAL -> 0.0f;
             case MK_OA_M1_2, MK_OA_M1_2_L, MK_OA_M1_3_L, MK_OA_M1_4_L -> 0.03f;
             case MK_S1_MOUNT, MK_S1_FALL, MK_S1_TOPPLED -> 0.02f;
             case MK_S1_GOUGED -> 0.05f;

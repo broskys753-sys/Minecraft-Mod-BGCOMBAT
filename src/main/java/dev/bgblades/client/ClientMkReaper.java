@@ -5,6 +5,7 @@ import dev.bgblades.client.fx.BloodScreen;
 import dev.bgblades.client.fx.DustFx;
 import dev.bgblades.client.fx.EffectsManager;
 import dev.bgblades.client.fx.SlashFx;
+import dev.bgblades.client.fx.SeveredLimbs;
 import dev.bgblades.combat.MkReaperSystem;
 import dev.bgblades.config.CombatConfig;
 import dev.bgblades.network.NetworkManager;
@@ -36,8 +37,13 @@ import java.util.Map;
 public final class ClientMkReaper {
     private static final class State {
         final long start;
-        final float yaw;
+        float yaw;
         final Vec3 fwd, right;
+        /** The final: its victim, when it began, where the victim lies (for the shaking), the head on the point. */
+        int victim = -1;
+        long finalStart;
+        Vec3 victimBase;
+        java.util.function.Consumer<Vec3> releaseHead;
 
         State(long start, float yaw) {
             this.start = start;
@@ -84,6 +90,22 @@ public final class ClientMkReaper {
             readyAt = ticks + m.cooldown();
             if (m.phase() == MkReaperSystem.START) cooldownTotal = Math.max(1, m.cooldown());
         }
+        if (m.phase() == MkReaperSystem.FINAL) {
+            State st = STATES.get(m.ownerId());
+            if (st != null) {
+                st.victim = m.target();
+                st.finalStart = ticks;
+                SeveredLimbs.slowFor(level, m.target(), MkReaperSystem.F_SLIDE);
+                Entity v = level.getEntity(m.target());
+                if (v != null) {
+                    Vec3 at = v.position().add(0, v.getBbHeight() * 0.55, 0);
+                    sound(level, at, SoundEvents.PLAYER_ATTACK_CRIT, 1f, 0.6f);
+                    sound(level, at, dev.bgblades.registry.ModSounds.HIT_FINISHER.get(), 1f, 0.8f);
+                    for (int i = 0; i < 4; i++) BladeFx.spray(level, at, BladeFx.sphere(level.random, 1.0).add(0, 0.4, 0).normalize(), 10, 0.3);
+                }
+            }
+            return;
+        }
         if (m.phase() == MkReaperSystem.START) {
             if (owner == null) return;
             STATES.put(m.ownerId(), new State(ticks, owner.getYRot()));
@@ -109,13 +131,14 @@ public final class ClientMkReaper {
             Entity e = level.getEntity(en.getKey());
             State st = en.getValue();
             int age = (int) (ticks - st.start);
-            if (!(e instanceof LivingEntity a) || !a.isAlive() || age > MkReaperSystem.LEN + 30) {
+            if (!(e instanceof LivingEntity a) || !a.isAlive() || age > MkReaperSystem.STAB + MkReaperSystem.F_LEN + 30) {
                 if (e == mc.player) MkCamLock.stop(mc);
                 it.remove();
                 continue;
             }
             if (a == mc.player) hold(mc, st, age);
-            fx(level, a, st, age, mc);
+            if (st.victim < 0 || age <= MkReaperSystem.STAB) fx(level, a, st, age, mc);
+            if (st.victim >= 0) finalFx(level, a, st, mc);
         }
     }
 
@@ -129,7 +152,30 @@ public final class ClientMkReaper {
         p.setYHeadRot(st.yaw);
         p.yHeadRotO = st.yaw;
         Vec3 v = p.getDeltaMovement();
-        if (age >= MkReaperSystem.SPIN0 && age < MkReaperSystem.SPIN1) {
+        if (st.victim >= 0) {
+            // the final: walks up to the one lying there, facing its head
+            Entity vic = p.level().getEntity(st.victim);
+            int ft = (int) (ticks - st.finalStart);
+            if (vic instanceof LivingEntity lv) {
+                Vec3 head = headOf(lv);
+                Vec3 d = head.subtract(p.position()).multiply(1, 0, 1);
+                if (ft >= MkReaperSystem.F_PULL && d.lengthSqr() > 0.01) {
+                    st.yaw = (float) (Mth.atan2(-d.x, d.z) * Mth.RAD_TO_DEG);
+                }
+                if (ft >= MkReaperSystem.F_WALK0 && ft < MkReaperSystem.F_WALK1) {
+                    Vec3 spot = head.subtract(d.normalize().scale(1.25));
+                    Vec3 go = spot.subtract(p.position()).multiply(1, 0, 1);
+                    double left = MkReaperSystem.F_WALK1 - ft;
+                    Vec3 step = go.scale(1.0 / Math.max(1.0, left));
+                    if (step.length() > 0.3) step = step.normalize().scale(0.3);
+                    p.setDeltaMovement(step.x, v.y, step.z);
+                } else {
+                    p.setDeltaMovement(0, Math.min(0, v.y), 0);
+                }
+            } else {
+                p.setDeltaMovement(0, Math.min(0, v.y), 0);
+            }
+        } else if (age >= MkReaperSystem.SPIN0 && age < MkReaperSystem.SPIN1) {
             Vec3 f = st.fwd.scale(CombatConfig.get().mkReaperAdvance);
             p.setDeltaMovement(f.x, v.y, f.z);
         } else {
@@ -141,6 +187,23 @@ public final class ClientMkReaper {
             p.connection.send(new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.PosRot(p.getX(), p.getY(), p.getZ(),
                     st.yaw, p.getXRot(), p.onGround()));
         }
+    }
+
+    /** Where the head of a body lying there is (its Head joint), else about. */
+    private static Vec3 headOf(LivingEntity v) {
+        Vec3 h = ClientFxJoints.joint(v, "Head");
+        return h != null ? h : v.position().add(0, 0.3, 0);
+    }
+
+    /** The twirl of the right kama in his hand (radians, counter-clockwise), raised before the head: 0 otherwise. */
+    public static float twirl(LivingEntity e, float partial) {
+        State st = STATES.get(e.getId());
+        if (st == null || st.victim < 0) return 0f;
+        float ft = ticks - st.finalStart + partial - 1f;
+        float a = MkReaperSystem.F_WALK1, b = MkReaperSystem.F_HEAD - 1.5f;
+        if (ft <= a || ft >= b) return 0f;
+        float u = (ft - a) / (b - a);
+        return -(float) (Math.PI * 2 * 2 * (u * u * (3 - 2 * u)));
     }
 
     private static List<LivingEntity> near(ClientLevel level, LivingEntity a, double r) {
@@ -189,18 +252,30 @@ public final class ClientMkReaper {
             for (LivingEntity v : near(level, a, cfg.mkReaperReach)) hit(level, a, v, to.subtract(from).normalize(), mc, true);
         }
         if (age == MkReaperSystem.SPIN0 - 1) SlashFx.armWindows(a, new float[]{0.5f, 30.5f, 0.5f, 30.5f}, 5f, true, true);
+        if (age == 30) {
+            // the jump
+            sound(level, pos, SoundEvents.PLAYER_ATTACK_SWEEP, 0.8f, 0.6f);
+            for (int i = 0; i < 8; i++) BladeFx.add(level, ModParticles.DUST_PUFF.get(), pos.add(BladeFx.sphere(r, 0.4).multiply(1, 0, 1)), BladeFx.sphere(r, 0.08).add(0, 0.05, 0));
+        }
         if (age >= MkReaperSystem.SPIN0 && age < MkReaperSystem.SPIN1) {
-            // the spin: red cut trails sweeping round him off the tips (counter-clockwise), a little low
+            // the spin in the air, turned over on his side: the red cuts go round in a vertical wheel in front of
+            // him (the front going down), the kama scraping the ground at the bottom of the wheel
             int k = age - MkReaperSystem.SPIN0;
             double turn = Math.PI * 2 * 4 * k / (MkReaperSystem.SPIN1 - MkReaperSystem.SPIN0);
-            Vec3 c = pos.add(0, 0.85, 0);
+            Vec3 c = pos.add(0, 0.65, 0);
             for (int i = 0; i < 2; i++) {
                 double a0 = -turn + i * Math.PI + r.nextDouble() * 0.4;
-                // from behind the tip (counter-clockwise = the angle going down) up to it
-                Vec3 x = f.scale(Math.cos(a0 + 2.1)).add(rt.scale(Math.sin(a0 + 2.1)));
-                Vec3 x2 = f.scale(Math.cos(a0)).add(rt.scale(Math.sin(a0)));
-                SlashFx.arcFromTo(c.add(0, -0.1 + r.nextDouble() * 0.25, 0), x, x2, 1.6 + r.nextDouble() * 0.45, 0.05, 0.16 + r.nextDouble() * 0.1, 6f,
+                Vec3 x = f.scale(Math.cos(a0 + 2.1)).add(up.scale(Math.sin(a0 + 2.1)));
+                Vec3 x2 = f.scale(Math.cos(a0)).add(up.scale(Math.sin(a0)));
+                SlashFx.arcFromTo(c.add(rt.scale(-0.25 + r.nextDouble() * 0.5)), x, x2, 1.35 + r.nextDouble() * 0.35, 0.05, 0.16 + r.nextDouble() * 0.1, 6f,
                         r.nextFloat() < 0.3f ? 0.55f : 1f);
+            }
+            Vec3 tip = dev.bgblades.client.KamaRenderer.tip(a, true);
+            if (tip != null && tip.y < pos.y + 0.2) {
+                Vec3 g = new Vec3(tip.x, pos.y + 0.05, tip.z);
+                var gst = level.getBlockState(BlockPos.containing(g.x, pos.y - 0.2, g.z));
+                if (!gst.isAir()) DustFx.burst(level, g, f.add(0, 0.6, 0).normalize(), gst, 4);
+                BladeFx.add(level, ModParticles.DARK_SHARD.get(), g, f.scale(0.2).add(0, 0.2, 0));
             }
             if (k % 4 == 0) {
                 for (int i = 0; i < 10; i++) {
@@ -219,8 +294,7 @@ public final class ClientMkReaper {
                 }
             }
         }
-        if (age == 63) sound(level, pos, SoundEvents.ARMOR_EQUIP_IRON, 0.7f, 0.9f);
-        if (age == 66) SlashFx.armWindows(a, new float[]{1.5f, 4.5f, -1, -1}, 6f, true, true);
+        if (age == MkReaperSystem.SPIN1) SlashFx.armWindows(a, new float[]{0.5f, 4.5f, -1, -1}, 6f, true, true);
         if (age == MkReaperSystem.STAB) {
             Vec3 at = pos.add(f.scale(1.25)).add(0, 0.05, 0);
             Vec3 c = pos.add(0, 1.4, 0).add(f.scale(0.4));
@@ -256,6 +330,62 @@ public final class ClientMkReaper {
             if (!state.isAir()) DustFx.burst(level, at, up, state, 10);
             for (int i = 0; i < 6; i++) BladeFx.add(level, ModParticles.DARK_SHARD.get(), at, BladeFx.sphere(r, 0.2).add(0, 0.25, 0));
             sound(level, at, SoundEvents.TRIDENT_RETURN, 0.8f, 1.2f);
+        }
+    }
+
+    /** The final, every tick from the stab: the one lying there shakes, staring at him; the head on the point. */
+    private static void finalFx(ClientLevel level, LivingEntity a, State st, Minecraft mc) {
+        int ft = (int) (ticks - st.finalStart);
+        Entity ve = level.getEntity(st.victim);
+        if (!(ve instanceof LivingEntity v)) return;
+        RandomSource r = level.random;
+        if (ft >= MkReaperSystem.F_SLIDE - 2 && ft < MkReaperSystem.F_RIP && v.isAlive()) {
+            // shaking with fear, the eyes on him as he comes
+            if (st.victimBase == null || ft == MkReaperSystem.F_SLIDE) st.victimBase = v.position();
+            double j = 0.028;
+            v.setPos(st.victimBase.x + (r.nextDouble() - 0.5) * j * 2, st.victimBase.y, st.victimBase.z + (r.nextDouble() - 0.5) * j * 2);
+            Vec3 d = a.position().subtract(v.position());
+            float yaw = (float) (Mth.atan2(-d.x, d.z) * Mth.RAD_TO_DEG);
+            v.setYHeadRot(yaw);
+            v.yHeadRotO = yaw;
+            if (ft % 7 == 0) BladeFx.bleed(level, v.position().add(0, 0.2, 0), 2);
+        }
+        if (ft == MkReaperSystem.F_PULL) sound(level, a.position(), SoundEvents.TRIDENT_RETURN, 0.8f, 1.2f);
+        if (ft > MkReaperSystem.F_WALK0 && ft < MkReaperSystem.F_WALK1 && ft % 5 == 0) sound(level, a.position(), SoundEvents.ARMOR_EQUIP_LEATHER, 0.5f, 0.7f);
+        if (ft > MkReaperSystem.F_WALK1 && ft < MkReaperSystem.F_HEAD - 1 && ft % 2 == 0) {
+            Vec3 tip = dev.bgblades.client.KamaRenderer.tip(a, true);
+            if (tip != null) BladeFx.add(level, ModParticles.MK_MIST.get(), tip, Vec3.ZERO);
+            sound(level, a.position().add(0, 2, 0), SoundEvents.PLAYER_ATTACK_SWEEP, 0.4f, 1.7f);
+        }
+        if (ft == MkReaperSystem.F_HEAD) {
+            Vec3 h = headOf(v);
+            BladeFx.spray(level, h, new Vec3(0, 1, 0), 22, 0.35);
+            dev.bgblades.client.fx.BloodStains.pool(level, v.position(), 1.0);
+            SlashFx.flash(h.add(0, 0.6, 0), new Vec3(0, -1, 0.2), 2.4, 0.1, 4f);
+            sound(level, h, SoundEvents.PLAYER_ATTACK_CRIT, 1.0f, 0.5f);
+            sound(level, h, SoundEvents.TRIDENT_HIT, 1.0f, 0.7f);
+            sound(level, h, SoundEvents.SLIME_SQUISH, 1.0f, 0.6f);
+            EffectsManager.shake(h, 0.8f, 6);
+            if (v == mc.player) BloodScreen.splash(1.0f);
+        }
+        if (ft == MkReaperSystem.F_RIP) {
+            // the head comes off on the point
+            Vec3 h = headOf(v);
+            ClientLimbs.decapitate(v);
+            st.releaseHead = SeveredLimbs.impaledHead(level, v, () -> dev.bgblades.client.KamaRenderer.tip(a, true));
+            dev.bgblades.client.fx.PhotonFx.blood(h, new Vec3(0, 1, 0), 18, 0.3);
+            for (int i = 0; i < 3; i++) BladeFx.spray(level, h, BladeFx.sphere(r, 1.0).add(0, 0.8, 0).normalize(), 12, 0.35);
+            sound(level, h, SoundEvents.SLIME_SQUISH, 1.2f, 0.5f);
+            sound(level, h, dev.bgblades.registry.ModSounds.HIT_FINISHER.get(), 1.0f, 0.75f);
+        }
+        if (ft == MkReaperSystem.F_FLING && st.releaseHead != null) {
+            // a snap of the arm back: the head flies off the point, behind him
+            Vec3 back = st.fwd.scale(-1);
+            float yr = st.yaw * Mth.DEG_TO_RAD;
+            back = new Vec3(Mth.sin(yr), 0, -Mth.cos(yr));
+            st.releaseHead.accept(back.scale(0.55).add(0, 0.42, 0));
+            st.releaseHead = null;
+            sound(level, a.position().add(0, 2, 0), SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.6f);
         }
     }
 

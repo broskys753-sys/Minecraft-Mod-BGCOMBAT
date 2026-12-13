@@ -150,20 +150,25 @@ Config: `wingsRise`, `wingsFlySpeed`, `wingsMaxFlyTicks`, `wingsDiveSpeed`, `win
   per circa 3 secondi. Ricarica 16 s.
   **Final**: chi viene ucciso dalla tempesta non viene spinto via: gli vengono tagliati entrambe le braccia, entrambe
   le gambe e la testa, e testa, arti e busto volano in aria al rallentatore.
-- **Abilità 3 — Mietitura (C)**, circa 4,6 s, con la telecamera bloccata come nella prima mossa (in terza persona
-  l'angolo resta fermo e la telecamera segue solo la posizione):
+- **Abilità 3 — Mietitura (C)**, con la telecamera bloccata come nella prima mossa (in terza persona l'angolo resta
+  fermo e la telecamera segue solo la posizione):
   1. *Preparazione*: un piede in avanti, il braccio destro alzato dietro di sé.
   2. Il braccio destro gira a semicerchio passando dal basso e finisce davanti: taglio obliquo che sale, con la
-     punta della falce rivolta in alto lungo il taglio (danno + stordimento a chi è davanti).
+     punta della falce rivolta in alto lungo il taglio (danno + stordimento a chi è davanti). **Se non colpisce
+     nessuno, la mossa finisce qui.**
   3. Braccia unite e un giro completo lento su se stesso; a metà giro le braccia sono già alzate; alla fine un grande
      taglio obliquo verso il basso con entrambe le falci, punte in basso lungo il taglio (danno tutto attorno).
-  4. Rotazione continua in senso antiorario per 1,5 s con le braccia unite davanti, un po' in basso, e le falci
-     rivolte a sinistra: scie di taglio rosse dalle punte. Avanza lentamente, taglia di continuo chi ha attorno e se
-     lo trascina dietro.
-  5. Il braccio destro si stacca al lato della spalla, si alza con la punta in basso e scende in un taglio obliquo
-     fino a piantare la falce nel terreno davanti a sé: terreno rotto, chi è attorno viene ferito e scagliato a circa
-     6 blocchi, a terra.
-  6. Sfila la falce dal terreno con lo stesso braccio e torna in idle. Ricarica 18 s.
+  4. Un salto, poi la rotazione di 1,5 s girata di 90° verso sinistra: sdraiato su un fianco a mezz'aria, un quarto
+     di blocco da terra, ruota su se stesso e le falci girano in una ruota verticale davanti a lui (scie rosse, le
+     punte che graffiano il terreno). Avanza lentamente, taglia chi ha attorno e se lo trascina dietro.
+  5. Atterra in modo fluido piantando la falce destra nel terreno: chi è vicino viene ferito e scagliato a circa 6
+     blocchi. Dopo 0,3 s sfila la falce e torna in idle.
+  
+  **Final** (se il colpo nel terreno uccide): l'avversario più vicino viene spinto avanti di circa 2 blocchi al
+  rallentatore mentre braccia e gambe gli vengono tagliate e volano via; resta a terra tremante, con lo sguardo
+  fisso su Malakor. Malakor sfila la falce, gli si avvicina camminando, alza il braccio destro facendo roteare la falce
+  in senso antiorario e gli pianta la punta nella testa (hitlag di 2 tick), strappa la testa che resta infilzata
+  sulla falce e poi, con uno scatto del braccio all'indietro, la fa volare via. Poi torna in idle.
 - **Senza un braccio**: le abilità 1, 2 e 3 non partono. Le M1 si fanno con la falce che resta: con solo la destra la
   2ª diventa un rovescio dal basso verso l'alto; con solo la sinistra la falce sinistra fa le sue versioni di tutti
   e quattro i colpi.

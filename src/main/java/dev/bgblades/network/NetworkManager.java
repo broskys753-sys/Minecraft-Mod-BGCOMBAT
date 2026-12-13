@@ -375,12 +375,12 @@ public final class NetworkManager {
     }
 
     /** Malakor's ability 3 - the reaping: phase (MkReaperSystem.*: START / END) and the cooldown left. */
-    public record MkReaperMsg(int ownerId, int phase, int cooldown) {
+    public record MkReaperMsg(int ownerId, int phase, int cooldown, int target) {
         static void encode(MkReaperMsg m, FriendlyByteBuf b) {
-            b.writeVarInt(m.ownerId); b.writeByte(m.phase); b.writeVarInt(m.cooldown);
+            b.writeVarInt(m.ownerId); b.writeByte(m.phase); b.writeVarInt(m.cooldown); b.writeVarInt(m.target);
         }
         static MkReaperMsg decode(FriendlyByteBuf b) {
-            return new MkReaperMsg(b.readVarInt(), b.readByte(), b.readVarInt());
+            return new MkReaperMsg(b.readVarInt(), b.readByte(), b.readVarInt(), b.readVarInt());
         }
         static void handle(MkReaperMsg m, Supplier<NetworkEvent.Context> ctx) {
             DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.ClientMkReaper.onMessage(m));
@@ -388,7 +388,12 @@ public final class NetworkManager {
     }
 
     public static void sendMkReaper(LivingEntity owner, int phase, int cooldown) {
-        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> owner), new MkReaperMsg(owner.getId(), phase, cooldown));
+        sendMkReaper(owner, phase, cooldown, -1);
+    }
+
+    /** target: the victim of the final (phase FINAL). */
+    public static void sendMkReaper(LivingEntity owner, int phase, int cooldown, int target) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> owner), new MkReaperMsg(owner.getId(), phase, cooldown, target));
     }
 
     public static void sendSpin(LivingEntity owner, int phase, int cooldown, Vec3 v) {

@@ -135,6 +135,11 @@ public final class KamaRenderer {
             // the same turn in both (mirrored) hands: the two spin mirror-wise, the right clockwise and the left
             // anticlockwise seen from behind, at the same speed
             if (spin != 0f) f = spun(f, spin);
+            // the twirl in his hand (the reaping final: raised high, the right kama turning before it comes down)
+            if (right) {
+                float tw = ClientMkReaper.twirl(e, partial);
+                if (tw != 0f) f = spun(f, tw);
+            }
             Vec3[] pts = kama(vc, ps, f, light, coat, time + (right ? 0f : 37f), aura, glow);
             Vec3 tipW = BladeRenderer.toWorld(model, base, pts[0]), rootW = BladeRenderer.toWorld(model, base, pts[1]);
             points[right ? 0 : 1] = tipW;

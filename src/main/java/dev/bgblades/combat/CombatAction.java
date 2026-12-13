@@ -200,6 +200,8 @@ public enum CombatAction {
     /** Malakor's ability 2: back arched, wild oblique cuts every way with both kama for 3 s (the storm of cuts). */
     MK_S2_STORM("mk_s2_storm"),
     MK_S3_REAPER("mk_s3_reaper"),
+    MK_S3_MISS("mk_s3_miss"),
+    MK_S3_FINAL("mk_s3_final"),
     /** Malakor with one arm left: the 2nd M1 with the right kama (a rising backhand). */
     MK_OA_M1_2("mk_oa_m1_2"),
     /** Malakor with only the left arm: the left kama's own versions of the 2nd, 3rd and 4th M1 (mirrors). */

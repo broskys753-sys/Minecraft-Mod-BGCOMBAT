@@ -35,13 +35,22 @@ import java.util.WeakHashMap;
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID)
 public final class MkReaperSystem {
-    public static final int START = 0, END = 1;
-    /** Same numbers as tools/efanim anims_malakor.py (S3_*). */
-    public static final int HIT1 = 9, HIT2 = 27, SPIN0 = 31, SPIN1 = 60, STAB = 70, PULL = 78, LEN = 92;
+    public static final int START = 0, END = 1, FINAL = 2;
+    /** Same numbers as tools/efanim anims_malakor.py (S3_*): the spin is in the air (a jump at 30), he lands with the
+     *  kama in the ground at STAB. */
+    public static final int HIT1 = 9, HIT2 = 27, SPIN0 = 33, SPIN1 = 63, STAB = 67, PULL = 73, LEN = 82;
+    /** The final (mk_s3_final), ticks from STAB: the one it would kill is thrown 2 blocks on in slow motion with its
+     *  arms and legs cut off (F_SLIDE ticks), lies there shaking; he pulls the kama out, walks up to it, drives the kama
+     *  into its head (F_HEAD), tears the head off (F_RIP), flings it away (F_FLING); idle at F_LEN. = anims_malakor F_*. */
+    public static final int F_SLIDE = 20, F_PULL = 6, F_WALK0 = 11, F_WALK1 = 31, F_HEAD = 38, F_RIP = 41, F_FLING = 51, F_LEN = 64;
 
     private static final class Reap {
         int ticks;
         Vec3 fwd;
+        boolean hitFirst;
+        /** The final: the one lying there, where it was thrown from and to. */
+        LivingEntity victim;
+        Vec3 slideFrom, slideTo;
         final Map<LivingEntity, Vec3> dragged = new HashMap<>();
     }
 
@@ -126,7 +135,18 @@ public final class MkReaperSystem {
                 Vec3 d = v.position().subtract(a.position()).multiply(1, 0, 1);
                 if (d.lengthSqr() > 0.04 && d.normalize().dot(r.fwd) < 0.15) continue;
                 cut(a, v, cfg.mkReaperCut1Damage, 24, CombatAction.HIT_REACT_1);
+                r.hitFirst = true;
             }
+            if (!r.hitFirst) {
+                // nobody: the move ends with the first cut
+                NetworkManager.sendAction(a, CombatAction.MK_S3_MISS, -1);
+                end(a);
+                return;
+            }
+        }
+        if (r.victim != null) {
+            finalTick(a, r, t - STAB);
+            return;
         }
         if (t == HIT2) {
             for (LivingEntity v : around(a, cfg.mkReaperReach)) cut(a, v, cfg.mkReaperCut2Damage, 16, CombatAction.HIT_REACT_2);
@@ -170,8 +190,21 @@ public final class MkReaperSystem {
             for (LivingEntity v : r.dragged.keySet()) if (v.isAlive()) v.setDeltaMovement(v.getDeltaMovement().multiply(0.3, 1, 0.3));
         }
         if (t == STAB) {
-            // the kama into the ground: everyone round him cut and thrown out, down
+            // the kama into the ground: everyone round him cut and thrown out, down - but the nearest one it would
+            // kill gets the final
+            LivingEntity doomed = null;
+            double best = 1e9;
             for (LivingEntity v : around(a, cfg.mkReaperStabRadius)) {
+                if (v.getHealth() + v.getAbsorptionAmount() > cfg.mkReaperStabDamage || !LimbSystem.hasLimbs(v)) continue;
+                double dd = v.distanceToSqr(a);
+                if (dd < best) {
+                    best = dd;
+                    doomed = v;
+                }
+            }
+            if (doomed != null) startFinal(a, r, doomed);
+            for (LivingEntity v : around(a, cfg.mkReaperStabRadius)) {
+                if (v == doomed) continue;
                 v.invulnerableTime = 0;
                 v.hurt(ModDamageTypes.punch(a), cfg.mkReaperStabDamage);
                 if (!v.isAlive()) continue;
@@ -193,11 +226,83 @@ public final class MkReaperSystem {
             }
             r.dragged.clear();
         }
-        if (t >= LEN) end(a);
+        if (t >= LEN && r.victim == null) end(a);
+    }
+
+    /** The final starts: the victim thrown 2 blocks on (slow), its arms and legs cut off; it is kept alive. */
+    private static void startFinal(LivingEntity a, Reap r, LivingEntity v) {
+        r.victim = v;
+        v.invulnerableTime = 0;
+        if (v.getHealth() > 2f) v.setHealth(2f);
+        Vec3 d = v.position().subtract(a.position()).multiply(1, 0, 1);
+        Vec3 away = d.lengthSqr() < 0.04 ? r.fwd : d.normalize();
+        r.slideFrom = v.position();
+        Vec3 to = v.position().add(away.scale(2.0));
+        if (!v.level().noCollision(v, v.getBoundingBox().move(away.scale(2.0)))) to = v.position().add(away.scale(0.8));
+        r.slideTo = to;
+        r.dragged.remove(v);
+        CombatState vs = CombatStates.get(v);
+        vs.setType(CombatStateType.HITSTUN, F_LEN + 10);
+        vs.selfDirty = true;
+        // the clients first (the cut limbs fly slow), then the cuts
+        NetworkManager.sendAction(a, CombatAction.MK_S3_FINAL, -1);
+        NetworkManager.sendMkReaper(a, FINAL, cooldownLeft(a), v.getId());
+        for (int limb = 0; limb < 4; limb++) LimbSystem.forceCut(v, limb, LimbSystem.GONE);
+        FINAL_VICTIMS.add(v);
+    }
+
+    private static void finalTick(LivingEntity a, Reap r, int ft) {
+        LivingEntity v = r.victim;
+        if (v.isAlive()) {
+            if (ft <= F_SLIDE) {
+                // thrown on, slow
+                double u = Math.min(1.0, ft / (double) F_SLIDE);
+                u = 1 - (1 - u) * (1 - u);
+                Vec3 p = r.slideFrom.lerp(r.slideTo, u);
+                v.setPos(p.x, v.getY(), p.z);
+                if (v instanceof ServerPlayer sp) sp.connection.teleport(p.x, v.getY(), p.z, sp.getYRot(), sp.getXRot());
+            }
+            v.setDeltaMovement(0, Math.min(0, v.getDeltaMovement().y), 0);
+            if (v.getHealth() < 1f) v.setHealth(1f);
+            CombatState vs = CombatStates.get(v);
+            if (!vs.is(CombatStateType.HITSTUN)) {
+                vs.setType(CombatStateType.HITSTUN, 10);
+                vs.selfDirty = true;
+            }
+            if (ft == F_HEAD) {
+                v.invulnerableTime = 0;
+                v.hurt(ModDamageTypes.punch(a), 0.01f);
+                if (v.getHealth() < 1f) v.setHealth(1f);
+            }
+        }
+        if (ft >= F_LEN) {
+            // it was dead from the moment the head came off: now it really is
+            FINAL_VICTIMS.remove(v);
+            if (v.isAlive()) {
+                v.invulnerableTime = 0;
+                v.hurt(ModDamageTypes.punch(a), 10000f);
+                if (v.isAlive()) v.kill();
+            }
+            end(a);
+        }
+    }
+
+    /** Victims of a final in progress: nothing else kills them before it is over (bleeding, other hits). */
+    private static final java.util.Set<LivingEntity> FINAL_VICTIMS = java.util.Collections.newSetFromMap(new WeakHashMap<>());
+
+    @SubscribeEvent
+    public static void onDeath(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
+        LivingEntity e = event.getEntity();
+        if (!e.level().isClientSide && FINAL_VICTIMS.contains(e) && !(event.getSource().getEntity() instanceof LivingEntity src && ACTIVE.containsKey(src)
+                && ACTIVE.get(src).ticks >= STAB + F_LEN)) {
+            event.setCanceled(true);
+            e.setHealth(1f);
+        }
     }
 
     private static void end(LivingEntity a) {
-        ACTIVE.remove(a);
+        Reap r = ACTIVE.remove(a);
+        if (r != null && r.victim != null) FINAL_VICTIMS.remove(r.victim);
         NetworkManager.sendMkReaper(a, END, cooldownLeft(a));
     }
 }

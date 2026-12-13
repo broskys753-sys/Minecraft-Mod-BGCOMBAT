@@ -61,6 +61,8 @@ public final class SeveredLimbs {
         /** Slow motion: for its first slowTicks ticks it moves at 'slow' of its speed. */
         int slowTicks;
         float slow = 1f;
+        /** Stuck on something (a kama's point): where it is held, until let go. */
+        java.util.function.Supplier<Vec3> held;
 
         Piece(Vec3 pos, Vec3 vel, Vector3f spin, ResourceLocation skin, int u, int v, int w, int kind) {
             this.pos = pos; this.prevPos = pos; this.vel = vel; this.spin = spin; this.skin = skin;
@@ -75,7 +77,47 @@ public final class SeveredLimbs {
     /** The limb just cut flies off (from = what was left of it before, to = what is left now). */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void spawn(ClientLevel level, LivingEntity e, int limb, byte from, byte to, Vec3 dir) {
-        make(level, e, limb, from, to, dir, null);
+        Piece p = make(level, e, limb, from, to, dir, null);
+        long[] sl = SLOW_FOR.get(e.getId());
+        if (p != null && sl != null && level.getGameTime() <= sl[0]) {
+            p.slowTicks = (int) sl[1];
+            p.slow = 0.3f;
+        }
+    }
+
+    /** entity id -> {until game time, slow ticks}: limbs cut off it in that time fly in slow motion. */
+    private static final java.util.Map<Integer, long[]> SLOW_FOR = new java.util.HashMap<>();
+
+    /** The limbs cut off e in the next few ticks fly in slow motion (at 0.3 of the speed for slowTicks ticks). */
+    public static void slowFor(ClientLevel level, int entityId, int slowTicks) {
+        SLOW_FOR.put(entityId, new long[]{level.getGameTime() + 6, slowTicks});
+    }
+
+    /**
+     * A head torn off and held on a point (Malakor's reaping final): it stays where 'holder' says (the kama's tip)
+     * until the returned release is called with the velocity it flies off with.
+     */
+    public static java.util.function.Consumer<Vec3> impaledHead(ClientLevel level, LivingEntity e, java.util.function.Supplier<Vec3> holder) {
+        ResourceLocation skin;
+        try {
+            EntityRenderer r = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(e);
+            skin = r.getTextureLocation(e);
+        } catch (Throwable t) {
+            return v -> {};
+        }
+        Vec3 at = holder.get();
+        if (at == null) at = e.position().add(0, 0.4, 0);
+        Piece p = new Piece(at, Vec3.ZERO, new Vector3f(), skin, 0, 0, 8, HEAD);
+        p.rot.rotateY(-e.getYHeadRot() * Mth.DEG_TO_RAD).rotateX(0.5f);
+        p.prevRot.set(p.rot);
+        p.held = holder;
+        if (PIECES.size() >= MAX) PIECES.remove(0);
+        PIECES.add(p);
+        return vel -> {
+            p.held = null;
+            p.vel = vel;
+            p.spin.set(0.35f, 0.12f, 0.2f);
+        };
     }
 
     /**
@@ -181,6 +223,15 @@ public final class SeveredLimbs {
             }
             if (p.age > LIFE - SINK) {
                 p.pos = p.pos.add(0, -0.006, 0); // sinks away
+                continue;
+            }
+            if (p.held != null) {
+                Vec3 at = p.held.get();
+                if (at != null) {
+                    p.pos = at;
+                    if (p.age < 3) p.prevPos = at;
+                }
+                if (p.age % 2 == 0) BladeFx.bleed(level, p.pos.add(0, -0.15, 0), 1);
                 continue;
             }
             if (p.restTicks > 0) {

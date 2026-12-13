@@ -1076,13 +1076,13 @@ public final class AutoTest {
                 }
             });
             at(t + 6, () -> KeyMapping.click(KeybindManager.ABILITY_3.getKey()));
-            int[] pics = rr == 0 ? new int[]{3, 6, 8, 9, 10, 13, 17, 20, 24, 26, 27, 28, 30, 33, 36, 40, 45, 50, 55, 60, 63, 66, 68, 70, 71, 74, 78, 82, 92}
-                    : new int[]{9, 27, 36, 48, 60, 70, 80};
+            int[] pics = rr == 0 ? new int[]{3, 6, 9, 13, 20, 27, 29, 30, 31, 32, 33, 35, 37, 40, 45, 50, 55, 60, 63, 64, 65, 66, 67, 70, 73, 76, 82}
+                    : new int[]{9, 27, 32, 40, 52, 63, 67, 76};
             for (int k : pics) {
                 final int kk = k;
                 at(t + 6 + kk, () -> {
                     shot(mc, (rr == 0 ? "mks3_t" : "mks3cam_t") + kk);
-                    if (kk == 9 || kk == 27 || kk == 45 || kk == 60 || kk == 70 || kk == 92) {
+                    if (kk == 9 || kk == 27 || kk == 45 || kk == 63 || kk == 67 || kk == 82) {
                         logLocal(mc, String.format(java.util.Locale.ROOT, "mks3 run%d t%d busy=%s lock=%s yaw=%.1f", rr, kk, ClientMkReaper.isBusy(mc.player),
                                 MkCamLock.active(), mc.player.getYRot()));
                         serverRun(mc, srv -> {
@@ -1097,6 +1097,52 @@ public final class AutoTest {
             }
             t += 6 + 110;
         }
+        // the reaping's first cut finds nobody: the move stops there
+        at(t, () -> {
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            camReset(mc);
+            mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", mk.x, mk.y, mk.z));
+            serverRun(mc, srv -> dev.bgblades.combat.MkReaperSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
+            ClientMkReaper.resetCooldown();
+        });
+        at(t + 4, () -> KeyMapping.click(KeybindManager.ABILITY_3.getKey()));
+        for (int k : new int[]{8, 12, 16, 22}) {
+            final int kk = k;
+            at(t + 4 + kk, () -> {
+                logLocal(mc, "mks3miss t" + kk + " busy=" + ClientMkReaper.isBusy(mc.player));
+                shot(mc, "mks3miss_t" + kk);
+            });
+        }
+        t += 30;
+        // the reaping's final: one husk in front, brought low enough before the stab to die of it
+        at(t, () -> {
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", mk.x, mk.y, mk.z));
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
+                    + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:200f}", mk.x, mk.y, mk.z + 2.0));
+            serverRun(mc, srv -> dev.bgblades.combat.MkReaperSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
+            ClientMkReaper.resetCooldown();
+            camAt(mc, mk.add(5.2, 1.8, 4.5), mk.add(0, 0.6, 4.8));
+        });
+        at(t + 6, () -> KeyMapping.click(KeybindManager.ABILITY_3.getKey()));
+        at(t + 6 + dev.bgblades.combat.MkReaperSystem.STAB - 2, () -> serverRun(mc, srv -> {
+            var sp = srv.getPlayerList().getPlayers().get(0);
+            for (var h : sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, sp.getBoundingBox().inflate(10))) h.setHealth(3f);
+        }));
+        for (int k = 0; k <= 70; k += 2) {
+            final int kk = k;
+            at(t + 6 + dev.bgblades.combat.MkReaperSystem.STAB + kk, () -> {
+                shot(mc, "mks3fin_f" + kk);
+                if (kk % 10 == 0 || kk == 38 || kk == 44 || kk == 52) {
+                    mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(16))
+                            .forEach(h -> logLocal(mc, String.format(java.util.Locale.ROOT, "mks3fin f%d husk hp=%.1f alive=%s downed=%s pos=%.2f,%.2f,%.2f player=%.2f,%.2f yaw=%.1f busy=%s",
+                                    kk, h.getHealth(), h.isAlive(), ClientLimbs.isDowned(h), h.getX(), h.getY(), h.getZ(), mc.player.getX(), mc.player.getZ(),
+                                    mc.player.getYRot(), ClientMkReaper.isBusy(mc.player))));
+                }
+            });
+        }
+        t += 6 + dev.bgblades.combat.MkReaperSystem.STAB + 80;
         at(t, () -> {
             camReset(mc);
             mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
