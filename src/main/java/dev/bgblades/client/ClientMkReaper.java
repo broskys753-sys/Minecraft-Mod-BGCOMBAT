@@ -135,6 +135,12 @@ public final class ClientMkReaper {
         } else {
             p.setDeltaMovement(0, Math.min(0, v.y), 0);
         }
+        // while the locked camera (a stand) is the camera entity, vanilla stops sending his position to the server:
+        // send it ourselves, so the server knows where he has advanced to (the hits, the drag)
+        if (mc.getCameraEntity() != p) {
+            p.connection.send(new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.PosRot(p.getX(), p.getY(), p.getZ(),
+                    st.yaw, p.getXRot(), p.onGround()));
+        }
     }
 
     private static List<LivingEntity> near(ClientLevel level, LivingEntity a, double r) {
