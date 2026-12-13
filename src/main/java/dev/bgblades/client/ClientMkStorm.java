@@ -115,13 +115,13 @@ public final class ClientMkStorm {
             double rad = R * (0.35 + r.nextDouble() * 0.5);
             double sweep = Math.toRadians(90 + r.nextDouble() * 130) * (r.nextBoolean() ? 1 : -1);
             SlashFx.arc(c.add(off), n, rad, (r.nextDouble() - 0.4) * 0.35, r.nextDouble() * Math.PI * 2, sweep,
-                    0.12 + r.nextDouble() * 0.2, 7f + r.nextInt(5));
+                    0.12 + r.nextDouble() * 0.2, 7f + r.nextInt(5), r.nextFloat() < 0.3f ? 0.45f + r.nextFloat() * 0.25f : 0.85f + r.nextFloat() * 0.15f);
         }
         // the blades flashing through: long thin gold streaks, mostly oblique
         if (t % 2 == 0) {
             Vec3 p = c.add(BladeFx.sphere(r, R * 0.6).multiply(1, 0.5, 1));
             Vec3 d = new Vec3(r.nextDouble() - 0.5, (r.nextDouble() - 0.5) * 1.6, r.nextDouble() - 0.5);
-            if (d.lengthSqr() > 1e-4) SlashFx.flash(p, d, R * (1.0 + r.nextDouble() * 0.7), 0.06 + r.nextDouble() * 0.04, 4f + r.nextInt(3));
+            if (d.lengthSqr() > 1e-4) SlashFx.flash(p, d, R * (1.3 + r.nextDouble() * 0.8), 0.08 + r.nextDouble() * 0.05, 4f + r.nextInt(3));
         }
         // red mist, drops, black chips and dust off the ground
         for (int i = 0; i < 3; i++) {

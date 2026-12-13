@@ -190,7 +190,7 @@ public final class SlashFx {
     /** A crescent cut stroke in the air (the storm): part of a circle round c in the plane (x, y), from angle a0 over
      *  'sweep' radians; drawn in a few ticks from its start to its end, thick in the middle, thin at both ends, always
      *  turned to the camera; then it shrinks from its start and fades. Red (Malakor's aura) with a bright core. */
-    private record Arc(Vec3 c, Vec3 x, Vec3 y, double radius, double grow, double a0, double sweep, double width, float born, float life) {}
+    private record Arc(Vec3 c, Vec3 x, Vec3 y, double radius, double grow, double a0, double sweep, double width, float born, float life, float tone) {}
 
     private static final List<Arc> ARCS = new ArrayList<>();
 
@@ -200,10 +200,15 @@ public final class SlashFx {
     private static final List<Flash> FLASHES = new ArrayList<>();
 
     public static void arc(Vec3 c, Vec3 normal, double radius, double grow, double a0, double sweep, double width, float life) {
+        arc(c, normal, radius, grow, a0, sweep, width, life, 1f);
+    }
+
+    /** tone: 1 = bright blood red, lower = darker crimson. */
+    public static void arc(Vec3 c, Vec3 normal, double radius, double grow, double a0, double sweep, double width, float life, float tone) {
         Vec3 n = normal.normalize();
         Vec3 x = Math.abs(n.y) < 0.9 ? n.cross(new Vec3(0, 1, 0)).normalize() : n.cross(new Vec3(1, 0, 0)).normalize();
         Vec3 y = n.cross(x).normalize();
-        ARCS.add(new Arc(c, x, y, radius, grow, a0, sweep, width, now(0f), life));
+        ARCS.add(new Arc(c, x, y, radius, grow, a0, sweep, width, now(0f), life, tone));
     }
 
     public static void flash(Vec3 c, Vec3 dir, double length, double width, float life) {
@@ -220,7 +225,9 @@ public final class SlashFx {
         Matrix4f m = ps.pose();
         Matrix3f nm = ps.normal();
         // passes: a wide red glow, the deep red body, a thin bright core
-        float[][] pass = {{2.4f, 1.0f, 0.10f, 0.07f, 0.38f}, {1.0f, 0.82f, 0.02f, 0.03f, 0.95f}, {0.28f, 1.0f, 0.42f, 0.32f, 0.85f}};
+        float k = ar.tone;
+        float[][] pass = {{2.0f, 1.0f * k, 0.08f * k, 0.06f * k, 0.28f}, {1.0f, 0.88f * k, 0.02f, 0.03f, 0.95f},
+                {0.3f, 1.0f, 0.18f + 0.3f * k, 0.12f + 0.22f * k, 0.8f * k}};
         for (float[] pp : pass) {
             Vec3 pin = null, pout = null;
             float pa = 0;
