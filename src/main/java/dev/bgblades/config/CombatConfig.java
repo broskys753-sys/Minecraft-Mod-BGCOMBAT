@@ -401,8 +401,8 @@ public final class CombatConfig {
     // hurt and blown away, darkness all round
     public int spinCooldownTicks = 280;
     /** The blow lands this many ticks into the turn; the whole move lasts spinTicks (shared with the clip). */
-    public int spinHitTick = 5;
-    public int spinTicks = 20;
+    public int spinHitTick = 22;
+    public int spinTicks = 40;
     /** Reach (blocks), damage (a player has 20: 3 = 15 %), blown away / up. */
     public double spinRadius = 5.0;
     public float spinDamage = 3.0f;
@@ -568,10 +568,15 @@ public final class CombatConfig {
         active = cfg;
     }
 
-    private static final int CURRENT_VERSION = 19;
+    private static final int CURRENT_VERSION = 20;
 
     private void sanitize() {
         CombatConfig d = new CombatConfig();
+        if (configVersion < 20) {
+            // the black whirl remade: the charge, the turning faster and faster, the blow at 1.1 s
+            spinHitTick = d.spinHitTick;
+            spinTicks = d.spinTicks;
+        }
         if (configVersion < 19) {
             // the black whirl: charged 0.2 s, then the turn and the blow
             spinHitTick = d.spinHitTick;

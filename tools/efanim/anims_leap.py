@@ -75,7 +75,7 @@ LEAP = [leap_crouch, leap_air, leap_slam]
 
 
 # ============================================================================ ability 2 - the black whirl (key X)
-SPIN_HIT, SPIN_TICKS = 5, 20
+SPIN_HIT, SPIN_TICKS, SPIN_WIND = 22, 40, 6   # = CombatConfig spinHitTick / spinTicks, ClientSpin.WIND
 
 
 def _spin_arms(k=1.0):
@@ -98,18 +98,48 @@ def _wind():
         Shoulder_L=J(pitch=-4, yaw=-4), Arm_L=J(pitch=40, yaw=70, roll=30), Hand_L=J(flex=40)))
 
 
+def _spin_turn(t):
+    """Degrees turned at tick t, Root yaw (- = clockwise, to his right), the same curve as ClientSpin.turn: wound a
+    little the other way, then faster and faster, three full turns by the blow, then slowing."""
+    import math
+    wind = 46.0
+    if t < SPIN_WIND:
+        return wind * t / SPIN_WIND
+    total = 3 * 360 + wind
+    if t <= SPIN_HIT:
+        return wind - total * ((t - SPIN_WIND) / (SPIN_HIT - SPIN_WIND)) ** 1.5
+    return wind - total
+
+
 def blade_spin():
-    """20 ticks: he charges the blow - wound up, twisted to the left (t0-4, 0.2 s); then one full turn to the right
-    with both blades flung out (t4-8, the blow and all its darkness at t5); low and wide at the end, held a moment,
-    back into the stance."""
-    keys = [(0.0, STANCE(), None), (s(2), _wind(), "slow"),
-            (s(4), _wind().merged(Pose(Root=J(yaw=54, pitch=-16, pos=(0, 0, -0.3)), Chest=J(yaw=24, pitch=-8))), None)]
-    for i, yaw in enumerate([0, -90, -180, -270, -360]):
-        p = _spin_body(yaw, 0.22, 8).merged(_spin_arms())
-        keys.append((s(4.5 + i * 0.8), p, "snap" if i == 0 else None))
-    end = _spin_body(-360, 0.3, 16).merged(_spin_arms(0.95)).merged(Pose(Head=J(pitch=14)))
-    keys += [(s(10.5), end, None), (s(13.5), end, None), (s(SPIN_TICKS), STANCE(), "slow")]
+    """SPIN_TICKS ticks, like the reference: he charges (crouched, wound up to the left, blades drawn back, t0-6),
+    then starts to turn to the right and turns faster and faster with both blades flung out, low (t6-22: the little
+    black circle, then the big one round his feet), three full turns by the blow (t22, all the darkness); he slows,
+    holds low and wide a moment and comes back up into the stance."""
+    keys = [(0.0, STANCE(), None), (s(3), _wind().merged(Pose(Root=J(yaw=_spin_turn(3), pitch=-14, pos=(0, 0, -0.24)))), "slow"),
+            (s(SPIN_WIND), _wind().merged(Pose(Root=J(yaw=_spin_turn(SPIN_WIND), pitch=-16, pos=(0, 0, -0.3)), Chest=J(yaw=24, pitch=-8))), "slow")]
+    tk = SPIN_WIND + 0.5
+    while tk <= SPIN_HIT + 0.01:
+        k = min(1.0, (tk - SPIN_WIND) / 3.0)
+        body = _spin_body(_spin_turn(tk), 0.22 + 0.06 * k, 8 + 4 * k)
+        arms = _spin_arms(0.7 + 0.3 * k)
+        p = body.merged(arms) if k >= 1 else mix(_wind().merged(Pose(Root=J(yaw=_spin_turn(tk), pitch=-16, pos=(0, 0, -0.3)))), body.merged(arms), k)
+        keys.append((s(tk), p, None))
+        tk += 0.5
+    for tk in (SPIN_HIT + 2, SPIN_HIT + 4, SPIN_HIT + 8):
+        keys.append((s(tk), _spin_body(_spin_turn(tk), 0.32, 16).merged(_spin_arms(0.95)).merged(Pose(Head=J(pitch=14))), None))
+    keys.append((s(SPIN_HIT + 11), _spin_body(_spin_turn(SPIN_HIT + 11), 0.3, 14).merged(_spin_arms(0.9)).merged(Pose(Head=J(pitch=12))), None))
+    stance = STANCE().merged(Pose(Root=J(yaw=-1080)))
+    keys.append((s(SPIN_TICKS), stance, "slow"))
     return Clip("blade_spin", s(SPIN_TICKS), keys, delays=SOFT_DELAYS)
+
+
+def mix(a, b, k):
+    p = Pose()
+    for j in set(a) | set(b):
+        ca, cb = a.get(j, {}), b.get(j, {})
+        p[j] = {c: ca.get(c, 0.0) * (1 - k) + cb.get(c, 0.0) * k for c in set(ca) | set(cb)}
+    return p
 
 
 LEAP = LEAP + [blade_spin]

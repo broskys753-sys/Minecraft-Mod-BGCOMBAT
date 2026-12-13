@@ -82,7 +82,7 @@ public final class SlashFx {
             case MK_OA_M1_4_L -> new float[]{-1, -1, 3.5f, 9.5f};
             case MK_DASH_X -> new float[]{1.5f, 6f, 1.5f, 6f};
             case MK_S1_CUT1 -> new float[]{-1, -1, 1.5f, 7f};
-            case BLADE_SPIN -> new float[]{4.5f, 9f, 4.5f, 9f};
+            case BLADE_SPIN -> new float[]{6f, 23f, 6f, 23f};
             case MK_S1_CUT2 -> new float[]{2.5f, 8.5f, -1, -1};
             case MK_S1_FINAL -> new float[]{6.5f, 10.5f, 6.5f, 10.5f};
             case MK_S2_STORM -> new float[]{5f, 65f, 5f, 65f};
@@ -206,12 +206,17 @@ public final class SlashFx {
     /** A crescent cut stroke in the air (the storm): part of a circle round c in the plane (x, y), from angle a0 over
      *  'sweep' radians; drawn in a few ticks from its start to its end, thick in the middle, thin at both ends, always
      *  turned to the camera; then it shrinks from its start and fades. Red (Malakor's aura) with a bright core. */
-    private record Arc(Vec3 c, Vec3 x, Vec3 y, double radius, double grow, double a0, double sweep, double width, float born, float life, float tone) {}
+    private record Arc(Vec3 c, Vec3 x, Vec3 y, double radius, double grow, double a0, double sweep, double width, float born, float life, float tone, int style) {}
+
+    /** Arc styles (bits): DARK = black ink (alpha blended) instead of red; FLAT = lying in its own plane (on the
+     *  ground) instead of turned to the camera; UNIFORM = the same width all along (a band, not a crescent);
+     *  HOLD = it stays whole and fades where it is (ground scars) instead of shrinking from its start. */
+    public static final int DARK = 1, FLAT = 2, UNIFORM = 4, HOLD = 8;
 
     private static final List<Arc> ARCS = new ArrayList<>();
 
     /** A straight flash of a blade going through: a long thin streak, white-gold core with an orange glow. */
-    private record Flash(Vec3 c, Vec3 dir, double length, double width, float born, float life) {}
+    private record Flash(Vec3 c, Vec3 dir, double length, double width, float born, float life, boolean dark) {}
 
     private static final List<Flash> FLASHES = new ArrayList<>();
 
@@ -224,7 +229,7 @@ public final class SlashFx {
         Vec3 n = normal.normalize();
         Vec3 x = Math.abs(n.y) < 0.9 ? n.cross(new Vec3(0, 1, 0)).normalize() : n.cross(new Vec3(1, 0, 0)).normalize();
         Vec3 y = n.cross(x).normalize();
-        ARCS.add(new Arc(c, x, y, radius, grow, a0, sweep, width, now(0f), life, tone));
+        ARCS.add(new Arc(c, x, y, radius, grow, a0, sweep, width, now(0f), life, tone, 0));
     }
 
     /** A crescent cut stroke from direction 'from' to direction 'to' round c (the short way, in their plane). */
@@ -235,26 +240,47 @@ public final class SlashFx {
         if (y.lengthSqr() < 1e-6) return;
         y = y.normalize();
         double sweep = Math.acos(Mth.clamp(x.dot(t), -1.0, 1.0));
-        ARCS.add(new Arc(c, x, y, radius, grow, 0.0, sweep, width, now(0f), life, tone));
+        ARCS.add(new Arc(c, x, y, radius, grow, 0.0, sweep, width, now(0f), life, tone, 0));
     }
 
     public static void flash(Vec3 c, Vec3 dir, double length, double width, float life) {
-        FLASHES.add(new Flash(c, dir.normalize(), length, width, now(0f), life));
+        FLASHES.add(new Flash(c, dir.normalize(), length, width, now(0f), life, false));
+    }
+
+    /** A black streak (ink) instead of the gold one. */
+    public static void darkFlash(Vec3 c, Vec3 dir, double length, double width, float life) {
+        FLASHES.add(new Flash(c, dir.normalize(), length, width, now(0f), life, true));
+    }
+
+    /**
+     * An arc round c in the horizontal plane (normal up), at angle a0 (radians from the x axis 'east', toward
+     * 'south'... in the frame given by fx/fz: a0 measured from fx toward fz) over sweep, styled (DARK | FLAT | ...).
+     */
+    public static void arcStyled(Vec3 c, Vec3 x, Vec3 y, double radius, double grow, double a0, double sweep, double width, float life, int style) {
+        ARCS.add(new Arc(c, x.normalize(), y.normalize(), radius, grow, a0, sweep, width, now(0f), life, 1f, style));
     }
 
     private static void drawArc(VertexConsumer vc, PoseStack.Pose ps, Vec3 cam, Arc ar, float age) {
+        boolean dark = (ar.style & DARK) != 0, flat = (ar.style & FLAT) != 0, uniform = (ar.style & UNIFORM) != 0, hold = (ar.style & HOLD) != 0;
         float head = Mth.clamp(age / 1.6f, 0f, 1f);
         head = 1f - (1f - head) * (1f - head);
         float tail = Mth.clamp((age - ar.life * 0.45f) / (ar.life * 0.55f), 0f, 1f);
         float fade = 1f - tail * tail;
+        if (hold) {
+            float k2 = Mth.clamp((age - ar.life * 0.5f) / (ar.life * 0.5f), 0f, 1f);
+            fade = 1f - k2;
+            tail = 0f;
+        }
         if (head - tail < 0.02f) return;
-        int seg = 22;
         Matrix4f m = ps.pose();
         Matrix3f nm = ps.normal();
         // passes: a wide red glow, the deep red body, a thin bright core
         float k = ar.tone;
-        float[][] pass = {{2.0f, 1.0f * k, 0.08f * k, 0.06f * k, 0.28f}, {1.0f, 0.88f * k, 0.02f, 0.03f, 0.95f},
+        float[][] pass = dark
+                ? new float[][]{{1.8f, 0.1f, 0.1f, 0.11f, 0.3f * k}, {1.0f, 0.015f, 0.015f, 0.02f, 0.95f * k}}
+                : new float[][]{{2.0f, 1.0f * k, 0.08f * k, 0.06f * k, 0.28f}, {1.0f, 0.88f * k, 0.02f, 0.03f, 0.95f},
                 {0.3f, 1.0f, 0.18f + 0.3f * k, 0.12f + 0.22f * k, 0.8f * k}};
+        int seg = Math.max(22, (int) (Math.abs(ar.sweep) * 12));
         for (float[] pp : pass) {
             Vec3 pin = null, pout = null;
             float pa = 0;
@@ -265,11 +291,11 @@ public final class SlashFx {
                 Vec3 radial = ar.x.scale(Math.cos(th)).add(ar.y.scale(Math.sin(th)));
                 Vec3 tan = ar.x.scale(-Math.sin(th)).add(ar.y.scale(Math.cos(th)));
                 Vec3 p = ar.c.add(radial.scale(rad));
-                Vec3 side = tan.cross(p.subtract(cam));
+                Vec3 side = flat ? radial : tan.cross(p.subtract(cam));
                 if (side.lengthSqr() < 1e-8) side = radial;
                 side = side.normalize();
-                // crescent: thick in the middle of the stroke, sharp at both ends
-                double prof = Math.pow(Math.sin(Math.PI * u), 0.8);
+                // crescent: thick in the middle of the stroke, sharp at both ends (a band: the same all along)
+                double prof = uniform ? 1.0 : Math.pow(Math.sin(Math.PI * u), 0.8);
                 double w = ar.width * pp[0] * prof * (0.55 + 0.45 * fade) * 0.5;
                 Vec3 in = p.subtract(side.scale(w)).subtract(cam), out = p.add(side.scale(w)).subtract(cam);
                 float a = pp[4] * fade;
@@ -298,7 +324,8 @@ public final class SlashFx {
         Vec3 c = f.c.subtract(cam);
         Vec3 side = f.dir.cross(f.c.subtract(cam));
         side = side.lengthSqr() < 1e-8 ? new Vec3(0, 1, 0) : side.normalize();
-        float[][] pass = {{3.0f, 1.0f, 0.5f, 0.08f, 0.55f}, {1.0f, 1.0f, 0.86f, 0.4f, 0.95f}, {0.35f, 1.0f, 1.0f, 0.92f, 1.0f}};
+        float[][] pass = f.dark ? new float[][]{{2.6f, 0.12f, 0.12f, 0.13f, 0.35f}, {1.0f, 0.01f, 0.01f, 0.015f, 0.95f}}
+                : new float[][]{{3.0f, 1.0f, 0.5f, 0.08f, 0.55f}, {1.0f, 1.0f, 0.86f, 0.4f, 0.95f}, {0.35f, 1.0f, 1.0f, 0.92f, 1.0f}};
         for (float[] pp : pass) {
             double len = f.length * (0.25 + 0.75 * open) * (pp[0] > 2 ? 1.05 : 1.0);
             double wid = f.width * pp[0] * (0.3 + 0.7 * fade);

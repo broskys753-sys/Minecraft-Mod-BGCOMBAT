@@ -7,7 +7,7 @@ Dipendenze obbligatorie: Epic Fight, Photon (+ LDLib), GeckoLib (vedi `gradle.pr
 - Rispondi sempre in **italiano**.
 - Mai copiare asset, modelli o animazioni da Epic Fight o da altre mod: tutto deve essere originale. Immagini/video di riferimento sono solo ispirazione (salvo quando l'utente chiede esplicitamente di riprodurre un effetto come nell'immagine).
 - Gli effetti si costruiscono **in codice Java** (Photon `client/fx/PhotonFx.java`, particelle in `client/fx/*`). Per il nero usare additive=false (alpha blending).
-- **A ogni modifica** consegna la mod compilata: `bgblades-mod-X.Y.Z.zip` contenente `bgblades-X.Y.Z.jar` (copia rinominata di `build/libs/bgblades-0.1.0-test.jar`), `README.md` e `preview.png`. Incrementa la versione (ultima consegnata: 0.27.0).
+- **A ogni modifica** consegna la mod compilata: `bgblades-mod-X.Y.Z.zip` contenente `bgblades-X.Y.Z.jar` (copia rinominata di `build/libs/bgblades-0.1.0-test.jar`), `README.md` e `preview.png`. Incrementa la versione (ultima consegnata: 0.28.0).
 - Aggiorna `README.md` quando cambia un'abilità.
 - Se cambi il **default** di un campo già esistente in `config/CombatConfig.java`, alza `CURRENT_VERSION` e aggiungi una migrazione `if (configVersion < N)`. I campi nuovi non ne hanno bisogno.
 
@@ -23,7 +23,7 @@ Dipendenze obbligatorie: Epic Fight, Photon (+ LDLib), GeckoLib (vedi `gradle.pr
 
 ## Abilità attuali (tasti)
 - **M1**: combo con le lame, effetti neri (oscurità), sangue rosso.
-- **X – Vortice nero** (`SpinSystem` / `ClientSpin`): carica 0,2 s (4 tick), poi giro completo; il colpo al tick 5. Effetto (`PhotonFx.voidWhirl`): cerchio oscuro grande (~11 blocchi, anello nero denso al bordo, interno grigio scuro), spirali al centro, pennellate nere solo davanti e di traverso, detriti. Nessun effetto di atterraggio per ogni bersaglio (`quietLanding`).
+- **X – Vortice nero** (`SpinSystem` / `ClientSpin`, clip `blade_spin` in anims_leap): rifatto come il video di riferimento dell'utente (vista dall'alto), tutto nero e tutto che ruota nel verso del corpo (orario, `ClientSpin.turn` = `_spin_turn` del clip): carica 0-6, giro sempre più veloce, mini cerchio nero 12-15, anello grande 15-22, colpo a `spinHitTick` 22 (disco nero, colonna, schizzi, anello di perle), tagli neri a spirale sul terreno che restano ~4 s (`SlashFx.arcStyled` con stili `DARK|FLAT|UNIFORM|HOLD`, `SlashFx.darkFlash`). Fine a `spinTicks` 40 (config v20).
 - **C – Balzo oscuro** (`LeapSystem` / `ClientLeap`): salto 10 avanti e 10 in alto, schianto con entrambe le spade, terreno rotto, bersagli lanciati in aria.
 - **G – Ali oscure** (`WingsSystem` / `ClientWings` / `WingsRenderer`): ali da corvo nere, sale di 15 blocchi, le piume continuano in fiamme nere (prolungamento delle remiganti, stile concept "Fiamma Nera", animate) disegnate da `WingsRenderer.drawFlames`; texture `textures/entity/wing_flame.png` da `tools/flamegen.py` (`wing_flame_tex`), volo libero, secondo G = picchiata con distruzione del terreno.
 - **Malakor**: personaggio con falci (kama), M1 propri, parata a braccia incrociate. Tutti i suoi effetti (M1, mosse, dash) sono nel rosso dell'aura delle falci (particelle `MK_DROP`/`MK_MIST`/`MK_GLINT`/`MK_SMOKE`, scie e segni `poison` rossi in `SlashFx`); solo il liquame della trasformazione resta nero.

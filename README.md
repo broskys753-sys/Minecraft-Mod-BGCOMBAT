@@ -82,12 +82,15 @@ Durante la cinematica il bersaglio resta fermo. Config: `slashFinal`, `slashFina
 
 ## Abilità 2 — Vortice nero (X)
 
-Il personaggio si carica girandosi da un lato, poi fa **un giro completo su se stesso** con entrambe le lame
-spalancate: un unico colpo potente tutto attorno. Chi è entro **5 blocchi** subisce danno (fino al 15 %) e viene
-**scagliato via**. Effetti fatti con Photon, solo neri come inchiostro, con qualche sottile **linea bianca accesa** per il
-taglio: una grande pozza di fumo nero che si allarga attorno ai piedi con spirali di pennellate nere che ruotano,
-lunghe pennellate nere sul terreno, un muro di fumo nero che rotola verso l'esterno, un nucleo di fumo nero che esplode
-da lui, il pavimento spaccato con detriti. Servono entrambe le braccia. Ricarica 14 s.
+Rifatta come nel video di riferimento, con tutti gli effetti **neri**, che girano nello stesso verso del personaggio
+(orario visto dall'alto). Il personaggio **si carica** accovacciato (0,3 s, un piccolo vortice scuro ai piedi e
+puntini neri che gli girano attorno), poi **inizia a girare** sempre più veloce con le lame spalancate: prima un
+**piccolo cerchio nero** che frusta attorno a lui, poi un **anello nero più grande** che ruota ai suoi piedi con anelli
+di vento che si allargano. Dopo tre giri (1,1 s) il **colpo**: un enorme disco nero esplode sul terreno, una colonna
+nera sale dritta, inchiostro nero schizza tutto attorno; un anello di perle nere gli gira intorno e svanisce. Sul
+terreno restano per qualche secondo **tagli neri a spirale** (mezzelune che si arricciano nel verso del giro) e
+schizzi d'inchiostro. Chi è entro **5 blocchi** subisce danno (fino al 15 %) e viene **scagliato via**.
+Servono entrambe le braccia. Ricarica 14 s.
 Config: `spinRadius`, `spinDamage`, `spinPushAway`, `spinCooldownTicks`. (L'Infilzata nel cielo resta nel codice ma
 nessun tasto la avvia più.)
 

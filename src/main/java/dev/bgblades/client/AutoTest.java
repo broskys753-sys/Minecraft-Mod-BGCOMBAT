@@ -505,7 +505,7 @@ public final class AutoTest {
         // a second run seen from the ground
         for (int run = 0; run < 2; run++) {
             final String tag = run == 0 ? "spin" : "spinlow";
-            final Vec3 camOff = run == 0 ? new Vec3(5.5, 6.0, -5.5) : new Vec3(6.5, 1.2, 1.0);
+            final Vec3 camOff = run == 0 ? new Vec3(1.2, 11.0, -1.2) : new Vec3(6.5, 1.6, 1.0);
             at(t, () -> {
                 mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
                 mc.player.connection.sendCommand("kill @e[type=minecraft:item]");
@@ -522,9 +522,10 @@ public final class AutoTest {
                 camAt(mc, arena.add(camOff), arena.add(0, 0.8, 0));
             });
             at(t + 14, () -> KeyMapping.click(KeybindManager.ABILITY_2.getKey()));
-            for (int k = 1; k <= 40; k++) {
+            for (int k = 1; k <= 100; k++) {
                 final int kk = k;
-                if (k > 16 && k % 3 != 0) continue;
+                if (k > 30 && k % 6 != 0) continue;
+                if (k <= 30 && run == 1 && k % 2 != 0) continue;
                 at(t + 14 + k, () -> {
                     if (kk % 3 == 0) serverRun(mc, srv -> {
                         var sp = srv.getPlayerList().getPlayers().get(0);
@@ -536,7 +537,7 @@ public final class AutoTest {
                     shot(mc, tag + "_t" + kk);
                 });
             }
-            t += 14 + 46;
+            t += 14 + 106;
         }
         at(t, () -> {
             camReset(mc);
