@@ -72,6 +72,20 @@ public final class CombatHud {
                 g.fill(ax, ay, ax + asz, ay + 1, 0xFFB01020);
                 g.drawString(font, "Z", ax + asz / 2 - font.width("Z") / 2, ay + 4, 0xFFFFFFFF, true);
             }
+            // ability 2 (X), the storm of cuts, next to it
+            int mx = ax + asz + 4;
+            float scd = dev.bgblades.client.ClientMkStorm.cooldownFraction();
+            g.fill(mx - 1, ay - 1, mx + asz + 1, ay + asz + 1, BACK);
+            if (scd > 0f) {
+                int fh = Math.round(asz * (1f - scd));
+                if (fh > 0) g.fill(mx, ay + asz - fh, mx + asz, ay + asz, CHARGING);
+                String sx = String.valueOf((dev.bgblades.client.ClientMkStorm.cooldownLeft() + 19) / 20);
+                g.drawString(font, sx, mx + asz / 2 - font.width(sx) / 2, ay + 4, 0xFFFFFFFF, true);
+            } else {
+                g.fill(mx, ay, mx + asz, ay + asz, 0xFF0A0A0C);
+                g.fill(mx, ay, mx + asz, ay + 1, 0xFFB01020);
+                g.drawString(font, "X", mx + asz / 2 - font.width("X") / 2, ay + 4, 0xFFFFFFFF, true);
+            }
         }
         if (abilities) {
         float acd = dev.bgblades.client.ClientSlash.cooldownFraction();

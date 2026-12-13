@@ -981,6 +981,74 @@ public final class AutoTest {
         }
         at(t, () -> mc.player.connection.sendCommand("kill @e[type=minecraft:husk]"));
         t += 4;
+        // Malakor's parry while walking: the legs walk under the crossed arms (side view)
+        at(t, () -> {
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", mk.x, mk.y, mk.z));
+            camAt(mc, mk.add(3.2, 0.6, 2.0), mk.add(0, 1.0, 1.6));
+        });
+        at(t + 3, () -> KeybindManager.BLOCK.setDown(true));
+        at(t + 8, () -> mc.options.keyUp.setDown(true));
+        for (int k : new int[]{12, 14, 16, 18}) {
+            final int kk = k;
+            at(t + k, () -> shot(mc, "mk_block_walk_t" + kk));
+        }
+        at(t + 20, () -> {
+            mc.options.keyUp.setDown(false);
+            KeybindManager.BLOCK.setDown(false);
+        });
+        t += 26;
+        // ability 2 - the storm of cuts: four husks inside the ball (2 blocks round him), one outside (5 blocks)
+        at(t, () -> {
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", mk.x, mk.y, mk.z));
+            double[][] at = {{2, 0}, {-2, 0}, {0, 2}, {0, -2}, {5, 0}};
+            for (double[] o : at)
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,"
+                        + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:200f}", mk.x + o[0], mk.y, mk.z + o[1]));
+            serverRun(mc, srv -> dev.bgblades.combat.MkStormSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
+            ClientMkStorm.resetCooldown();
+            camAt(mc, mk.add(6.5, 3.2, 6.5), mk.add(0, 1.0, 0));
+        });
+        at(t + 6, () -> KeyMapping.click(KeybindManager.ABILITY_2.getKey()));
+        for (int k = 8; k <= 110; k += 6) {
+            final int kk = k;
+            at(t + 6 + k, () -> {
+                shot(mc, "mkstorm_t" + kk);
+                if (kk % 12 == 2) mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(14))
+                        .forEach(h -> logLocal(mc, String.format(java.util.Locale.ROOT, "mkstorm t%d husk hp=%.1f pos=%.1f,%.1f,%.1f dist=%.2f busy=%s",
+                                kk, h.getHealth(), h.getX(), h.getY(), h.getZ(), h.distanceTo(mc.player), ClientMkStorm.isBusy(mc.player))));
+            });
+        }
+        t += 6 + 120;
+        // Malakor with one arm (the left cut off): his four M1s with the right kama
+        at(t, () -> {
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", mk.x, mk.y, mk.z));
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
+                    + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:200f}", mk.x, mk.y, mk.z + 2.2));
+            serverRun(mc, server -> dev.bgblades.combat.LimbSystem.forceCut(server.getPlayerList().getPlayer(mc.player.getUUID()), 1, (byte) 2));
+        });
+        at(t + 6, () -> camAt(mc, mk.add(3.4, 0.8, 0.8), mk.add(0, 1.1, 1.0)));
+        int[] mkOa = {0, 10, 20, 32};
+        for (int i = 0; i < 4; i++) {
+            final int p0 = t + 10 + mkOa[i];
+            final int ii = i + 1;
+            at(p0, () -> {
+                logLocal(mc, "mk onearm press " + ii + " oneArmRight=" + ClientLimbs.oneArmRight(mc.player));
+                ClientCombatController.INSTANCE.interceptAttack();
+            });
+            for (int k : new int[]{2, 4, 6}) {
+                final int kk = k;
+                at(p0 + k, () -> shot(mc, "mk_oa_m1_" + ii + "_t" + kk));
+            }
+        }
+        // abilities 1 and 2 refused with one arm
+        at(t + 70, () -> KeyMapping.click(KeybindManager.ABILITY_1.getKey()));
+        at(t + 72, () -> KeyMapping.click(KeybindManager.ABILITY_2.getKey()));
+        at(t + 76, () -> logLocal(mc, "mk onearm abilities refused: gouge=" + ClientMkStrike.isBusy(mc.player) + " storm=" + ClientMkStorm.isBusy(mc.player)));
+        t += 84;
+        at(t, () -> mc.player.connection.sendCommand("kill @e[type=minecraft:husk]"));
+        t += 4;
         // running with the kama, then back to normal (the kama go back on the back)
         at(t, () -> {
             camReset(mc);

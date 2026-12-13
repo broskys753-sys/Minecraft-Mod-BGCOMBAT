@@ -341,6 +341,82 @@ def mk_s1_final():
     return Clip("mk_s1_final", s(S1_F_END), keys, delays=SLASH_DELAYS)
 
 
+# ---------------------------------------------------------------------------- ability 2 - the storm of cuts (X)
+# Timings shared with MkStormSystem (CombatConfig): the wind-up S2_WIND, the storm S2_TICKS, then S2_END to settle.
+S2_WIND, S2_TICKS, S2_END = 5, 60, 8
+
+
+def S2_ARCHED(turn=0.0, bounce=0.0):
+    """Back arched, chest thrown up and out, head back, knees bent wide: the body the storm is cut from."""
+    return MK_STANCE().merged(Pose(
+        Root=J(pitch=4 + bounce * 2, yaw=turn, pos=(0, 0, -0.12 - bounce * 0.03)),
+        Torso=J(pitch=13 + bounce * 2, yaw=turn * 0.4), Chest=J(pitch=12 + bounce * 2, yaw=turn * 0.5), Head=J(pitch=-12),
+        Thigh_R=J(pitch=34, yaw=16, roll=-14), Leg_R=J(flex=58), Thigh_L=J(pitch=34, yaw=-16, roll=14), Leg_L=J(flex=58)))
+
+
+def _storm_arm(r, side):
+    """One wild oblique cut position for an arm (side 1 = right, -1 = left): anywhere from low behind to high over."""
+    pitch = r.uniform(-20, 175)
+    yaw = r.uniform(-75, 60)
+    roll = r.uniform(-35, 35)
+    tool = r.uniform(-40, 40)
+    flex = r.uniform(5, 50)
+    if side > 0:
+        return {"Arm_R": J(pitch=pitch, yaw=yaw, roll=roll), "Hand_R": J(flex=flex), "Tool_R": J(pitch=tool, roll=r.uniform(-30, 30))}
+    return {"Arm_L": J(pitch=pitch, yaw=-yaw, roll=-roll), "Hand_L": J(flex=flex), "Tool_L": J(pitch=tool, roll=r.uniform(-30, 30))}
+
+
+def mk_s2_storm():
+    """S2_WIND + S2_TICKS + S2_END ticks: he arches back and raises both kama, then for 3 s cuts wildly, obliquely,
+    every way, the two arms out of step (a new cut every ~2.5 ticks for each), the body twisting under them; then he
+    comes back down into the stance."""
+    import random
+    r = random.Random(77)
+    keys = [(0.0, MK_STANCE(), None)]
+    wind = S2_ARCHED().merged(Pose(Shoulder_R=J(pitch=-12, yaw=-8), Arm_R=J(pitch=160, yaw=-30, roll=-20), Hand_R=J(flex=40),
+                                   Shoulder_L=J(pitch=-12, yaw=8), Arm_L=J(pitch=160, yaw=30, roll=20), Hand_L=J(flex=40)))
+    keys.append((s(S2_WIND), wind, "slow"))
+    t = S2_WIND + 1.5
+    i = 0
+    right = {}
+    left = {}
+    while t < S2_WIND + S2_TICKS - 1:
+        # each key moves one arm to a new cut (alternating), the other keeps going where it was headed
+        if i % 2 == 0:
+            right = _storm_arm(r, 1)
+        else:
+            left = _storm_arm(r, -1)
+        p = S2_ARCHED(turn=r.uniform(-22, 22), bounce=r.uniform(0, 1)).merged(Pose(**right)).merged(Pose(**left))
+        keys.append((s(t), p, "snap"))
+        t += r.uniform(1.1, 1.6)
+        i += 1
+    keys.append((s(S2_WIND + S2_TICKS), wind, None))
+    keys.append((s(S2_WIND + S2_TICKS + S2_END), MK_STANCE(), "slow"))
+    return Clip("mk_s2_storm", s(S2_WIND + S2_TICKS + S2_END), keys, delays=SOFT_DELAYS)
+
+
+# ---------------------------------------------------------------------------- one arm left
+def mk_oa_m1_2():
+    """13 ticks, right kama only (the left arm lost): the 2nd M1 as a rising backhand, from low across on the left
+    up to high on the right (impact t4)."""
+    wind = mk_at(BODY(turn=30, lean=14, crouch=0.18, shift=-0.04), Pose(Shoulder_R=J(pitch=6, yaw=10), Arm_R=J(pitch=22, yaw=56, roll=-10),
+                                                                        Hand_R=J(flex=20), Tool_R=J(pitch=-30)))
+    hit = mk_at(BODY(turn=-26, lean=2, crouch=0.1, shift=0.04, step=0.16), Pose(Shoulder_R=J(pitch=-14, yaw=-10), Arm_R=J(pitch=138, yaw=-44, roll=-16),
+                                                                                  Hand_R=J(flex=14), Tool_R=J(pitch=24)))
+    foll = mk_at(BODY(turn=-32, lean=0, crouch=0.1, step=0.18), Pose(Arm_R=J(pitch=154, yaw=-56, roll=-18), Hand_R=J(flex=20), Tool_R=J(pitch=28)))
+    keys = [(0.0, MK_STANCE(), None), (s(2), wind, "slow"), (s(4), hit, "snap"), (s(7), foll, None), (s(13), MK_STANCE(), None)]
+    return Clip("mk_oa_m1_2", s(13), keys, delays=SLASH_DELAYS)
+
+
+def _mk_mirror(clip, name):
+    return Clip(name, clip.length, [(t, p.mirrored(), sh) for t, p, sh in clip.keys], delays=SLASH_DELAYS)
+
+
+def mk_oa_m1_2_l(): return _mk_mirror(mk_oa_m1_2(), "mk_oa_m1_2_l")
+def mk_oa_m1_3_l(): return _mk_mirror(mk_m1_3(), "mk_oa_m1_3_l")
+def mk_oa_m1_4_l(): return _mk_mirror(mk_m1_4(), "mk_oa_m1_4_l")
+
+
 def MOUNTED(jab=0.0, sway=0.0, lean_back=0.0):
     """Sitting on the victim's shoulders facing the way it faces: the thighs out round its neck, the shins locked in
     front of its chest; bent over its head, both kama hooked down into its eyes. jab 0..1 drives the points in."""
@@ -412,5 +488,6 @@ def mk_s1_toppled():
 
 MALAKOR = [mk_transform, mk_sheathe, mk_m1_1, mk_m1_2, mk_m1_3, mk_m1_4, mk_dash, mk_dash_x,
            mk_block_start, mk_block_hold, mk_block_impact,
-           mk_s1_cut1, mk_s1_cut2, mk_s1_mount, mk_s1_fall, mk_s1_gouged, mk_s1_toppled, mk_s1_final]
+           mk_s1_cut1, mk_s1_cut2, mk_s1_mount, mk_s1_fall, mk_s1_gouged, mk_s1_toppled, mk_s1_final,
+           mk_s2_storm, mk_oa_m1_2, mk_oa_m1_2_l, mk_oa_m1_3_l, mk_oa_m1_4_l]
 MALAKOR_LOCOMOTION = [mk_idle, mk_walk, mk_run]

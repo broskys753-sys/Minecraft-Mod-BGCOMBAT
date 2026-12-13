@@ -346,6 +346,18 @@ public final class CombatConfig {
     // Malakor ability 1 - the eye gouge (key Z): the slanted cut, teleport behind and the flat cut, teleport onto its
     // shoulders, kama in its eyes, a half turn, thrown over backward together; it bounces off the ground
     public int mkS1CooldownTicks = 300;
+    /** Malakor's ability 2 - the storm of cuts: the wind-up (back arched), how long the storm lasts, its reach
+     *  (a ball round him), a cut every mkStormHitEvery ticks for whoever is inside, then the push out and how long
+     *  they stay down. */
+    public int mkStormWindup = 5;
+    public int mkStormTicks = 60;
+    public double mkStormRadius = 3.0;
+    public int mkStormHitEvery = 5;
+    public float mkStormDamage = 0.6f;
+    public double mkStormPushAway = 0.85;
+    public double mkStormPushUp = 0.32;
+    public int mkStormDownTicks = 60;
+    public int mkStormCooldownTicks = 320;
     /** The first cut: reach (blocks) and how wide the front (dot of the look). */
     public double mkS1Reach = 3.4;
     public double mkS1AimDot = 0.35;

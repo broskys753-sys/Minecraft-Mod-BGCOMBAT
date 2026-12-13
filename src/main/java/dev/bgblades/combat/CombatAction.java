@@ -196,7 +196,15 @@ public enum CombatAction {
     /** The victim pulled over backward. */
     MK_S1_TOPPLED("mk_s1_toppled"),
     /** The final of ability 1: behind it, arms crossed out to the left; two flat cuts (head, pelvis); the kama turn once. */
-    MK_S1_FINAL("mk_s1_final");
+    MK_S1_FINAL("mk_s1_final"),
+    /** Malakor's ability 2: back arched, wild oblique cuts every way with both kama for 3 s (the storm of cuts). */
+    MK_S2_STORM("mk_s2_storm"),
+    /** Malakor with one arm left: the 2nd M1 with the right kama (a rising backhand). */
+    MK_OA_M1_2("mk_oa_m1_2"),
+    /** Malakor with only the left arm: the left kama's own versions of the 2nd, 3rd and 4th M1 (mirrors). */
+    MK_OA_M1_2_L("mk_oa_m1_2_l"),
+    MK_OA_M1_3_L("mk_oa_m1_3_l"),
+    MK_OA_M1_4_L("mk_oa_m1_4_l");
 
     private static final CombatAction[] VALUES = values();
 
@@ -301,6 +309,12 @@ public enum CombatAction {
             case M1_2 -> rightArm ? OA_M1_2 : OA_M1_2_L;
             case M1_3 -> rightArm ? OA_M1_3 : OA_M1_3_L;
             case M1_4 -> rightArm ? OA_M1_4 : OA_M1_4_L;
+            // Malakor: whatever the missing kama did, the one left does (the 1st, 3rd and 4th are the right kama's,
+            // the 2nd the left's)
+            case MK_M1_1 -> rightArm ? MK_M1_1 : MK_M1_2;
+            case MK_M1_2 -> rightArm ? MK_OA_M1_2 : MK_OA_M1_2_L;
+            case MK_M1_3 -> rightArm ? MK_M1_3 : MK_OA_M1_3_L;
+            case MK_M1_4 -> rightArm ? MK_M1_4 : MK_OA_M1_4_L;
             default -> this;
         };
     }

@@ -191,7 +191,7 @@ public final class ClientCombatController {
         while (mc.options.keySwapOffhand.consumeClick()) { }
 
         // the dark wings: nothing else - but in flight G again is the dive
-        if (ClientWings.isBusy(player) || ClientLeap.isBusy(player) || ClientSpin.isBusy(player)) {
+        if (ClientWings.isBusy(player) || ClientLeap.isBusy(player) || ClientSpin.isBusy(player) || ClientMkStorm.isBusy(player)) {
             while (KeybindManager.DASH.consumeClick()) { }
             while (KeybindManager.ABILITY_1.consumeClick()) { }
             while (KeybindManager.ABILITY_2.consumeClick()) { }
@@ -488,8 +488,22 @@ public final class ClientCombatController {
         NetworkManager.sendToServer(new NetworkManager.AbilityMsg(3, seq));
     }
 
+    /** Malakor's ability 2 - the storm of cuts: asked to the server (it runs the whole thing). Needs both arms. */
+    private void tryMkStorm(LocalPlayer player) {
+        if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;
+        if (ClientMkStorm.cooldownLeft() > 0 || ClientMkStorm.isBusy(player) || ClientMkStrike.isBusy(player)) return;
+        if (ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_R, 0f) != dev.bgblades.combat.LimbSystem.INTACT
+                || ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_L, 0f) != dev.bgblades.combat.LimbSystem.INTACT) return;
+        seq++;
+        NetworkManager.sendToServer(new NetworkManager.AbilityMsg(1, seq));
+    }
+
     /** Ability 2 - the black whirl: asked to the server (it turns him and deals the blow). Needs both arms. */
     private void trySpin(LocalPlayer player) {
+        if (ClientCharacters.isMalakor(player)) {
+            tryMkStorm(player);
+            return;
+        }
         if (ClientCharacters.of(player) != dev.bgblades.combat.CharacterType.BLADES) return;
         if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;
         if (ClientSpin.cooldownLeft() > 0 || ClientSpin.isBusy(player)) return;

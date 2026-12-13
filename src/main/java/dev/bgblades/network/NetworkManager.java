@@ -193,9 +193,10 @@ public final class NetworkManager {
         static AbilityMsg decode(FriendlyByteBuf b) { return new AbilityMsg(b.readVarInt(), b.readVarInt()); }
         static void handle(AbilityMsg m, Supplier<NetworkEvent.Context> ctx) {
             ServerPlayer p = ctx.get().getSender();
-            // Malakor: ability 1 is the eye gouge (the others are not his yet)
+            // Malakor: ability 1 is the eye gouge, ability 2 the storm of cuts (the others are not his yet)
             if (p != null && dev.bgblades.combat.CharacterSystem.of(p) == dev.bgblades.combat.CharacterType.MALAKOR) {
                 if (m.ability == 0) dev.bgblades.combat.MkStrikeSystem.request(p, m.seq);
+                else if (m.ability == 1) dev.bgblades.combat.MkStormSystem.request(p, m.seq);
                 else if (m.ability != 10) sendReject(p, m.seq);
                 return;
             }
@@ -348,6 +349,23 @@ public final class NetworkManager {
             DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.ClientSpin.onMessage(m));
         }
         public Vec3 v() { return hasV ? new Vec3(x, y, z) : null; }
+    }
+
+    /** Malakor's ability 2 - the storm of cuts: phase (MkStormSystem.*) and the cooldown left. */
+    public record MkStormMsg(int ownerId, int phase, int cooldown) {
+        static void encode(MkStormMsg m, FriendlyByteBuf b) {
+            b.writeVarInt(m.ownerId); b.writeByte(m.phase); b.writeVarInt(m.cooldown);
+        }
+        static MkStormMsg decode(FriendlyByteBuf b) {
+            return new MkStormMsg(b.readVarInt(), b.readByte(), b.readVarInt());
+        }
+        static void handle(MkStormMsg m, Supplier<NetworkEvent.Context> ctx) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.ClientMkStorm.onMessage(m));
+        }
+    }
+
+    public static void sendMkStorm(LivingEntity owner, int phase, int cooldown) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> owner), new MkStormMsg(owner.getId(), phase, cooldown));
     }
 
     public static void sendSpin(LivingEntity owner, int phase, int cooldown, Vec3 v) {
@@ -569,6 +587,7 @@ public final class NetworkManager {
         CHANNEL.messageBuilder(WingsMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(WingsMsg::encode).decoder(WingsMsg::decode).consumerMainThread(WingsMsg::handle).add();
         CHANNEL.messageBuilder(WingsHitMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(WingsHitMsg::encode).decoder(WingsHitMsg::decode).consumerMainThread(WingsHitMsg::handle).add();
         CHANNEL.messageBuilder(SpinMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(SpinMsg::encode).decoder(SpinMsg::decode).consumerMainThread(SpinMsg::handle).add();
+        CHANNEL.messageBuilder(MkStormMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(MkStormMsg::encode).decoder(MkStormMsg::decode).consumerMainThread(MkStormMsg::handle).add();
         CHANNEL.messageBuilder(LeapMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(LeapMsg::encode).decoder(LeapMsg::decode).consumerMainThread(LeapMsg::handle).add();
         CHANNEL.messageBuilder(LeapHitMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(LeapHitMsg::encode).decoder(LeapHitMsg::decode).consumerMainThread(LeapHitMsg::handle).add();
         CHANNEL.messageBuilder(MkStrikeMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(MkStrikeMsg::encode).decoder(MkStrikeMsg::decode).consumerMainThread(MkStrikeMsg::handle).add();

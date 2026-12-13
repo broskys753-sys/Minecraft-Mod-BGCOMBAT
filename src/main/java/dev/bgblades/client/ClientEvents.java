@@ -41,6 +41,7 @@ public final class ClientEvents {
             ClientWings.tick(mc);
             ClientLeap.tick(mc);
             ClientSpin.tick(mc);
+            ClientMkStorm.tick(mc);
             ClientSlash.tick(mc);
             dev.bgblades.client.fx.SeveredLimbs.tick(mc);
             dev.bgblades.client.fx.TornHalves.tick(mc);
