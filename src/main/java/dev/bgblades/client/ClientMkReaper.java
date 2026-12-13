@@ -226,7 +226,7 @@ public final class ClientMkReaper {
             BlockPos below = BlockPos.containing(at.x, pos.y - 0.2, at.z);
             var state = level.getBlockState(below);
             if (!state.isAir()) DustFx.burst(level, at, up, state, 26);
-            BladeFx.add(level, ModParticles.WIND_RING.get(), at, new Vec3(0, 3.4, 0));
+            BladeFx.add(level, ModParticles.WIND_RING.get(), at, new Vec3(0, 1.8, 0));
             for (int i = 0; i < 16; i++) BladeFx.add(level, ModParticles.DARK_SHARD.get(), at.add(BladeFx.sphere(r, 0.3)), BladeFx.sphere(r, 0.3).add(0, 0.3, 0));
             for (int i = 0; i < 12; i++) {
                 double an = i * Math.PI * 2 / 12;

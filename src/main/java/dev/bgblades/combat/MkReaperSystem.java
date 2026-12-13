@@ -145,10 +145,19 @@ public final class MkReaperSystem {
             for (Map.Entry<LivingEntity, Vec3> en : r.dragged.entrySet()) {
                 LivingEntity v = en.getKey();
                 if (!v.isAlive()) continue;
+                // carried along: put where it is held round him (as far as it gets without going into a wall)
                 Vec3 want = a.position().add(en.getValue());
-                Vec3 vel = want.subtract(v.position()).multiply(0.6, 0, 0.6).add(r.fwd.scale(cfg.mkReaperAdvance));
-                CombatSystem.setVelocity(v, new Vec3(vel.x, Math.min(0, v.getDeltaMovement().y), vel.z));
-                if (v instanceof ServerPlayer sp) sp.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(sp));
+                Vec3 step = want.subtract(v.position()).multiply(0.7, 0, 0.7);
+                Vec3 to = v.position().add(step);
+                if (v.level().noCollision(v, v.getBoundingBox().move(step))) {
+                    if (v instanceof ServerPlayer sp) {
+                        sp.connection.teleport(to.x, to.y, to.z, sp.getYRot(), sp.getXRot());
+                    } else {
+                        if (v instanceof net.minecraft.world.entity.Mob mob) MobControl.hold(mob);
+                        v.setPos(to.x, to.y, to.z);
+                    }
+                }
+                v.setDeltaMovement(0, Math.min(0, v.getDeltaMovement().y), 0);
                 stun(v, cfg.mkReaperSpinHitEvery + 8);
                 if ((t - SPIN0) % cfg.mkReaperSpinHitEvery == 0) {
                     cut(a, v, cfg.mkReaperSpinDamage, cfg.mkReaperSpinHitEvery + 8, k++ % 2 == 0 ? CombatAction.HIT_REACT_1 : CombatAction.HIT_REACT_2);

@@ -1067,7 +1067,7 @@ public final class AutoTest {
                 serverRun(mc, srv -> dev.bgblades.combat.MkReaperSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
                 ClientMkReaper.resetCooldown();
                 if (rr == 0) {
-                    camAt(mc, mk.add(6.0, 1.6, 2.5), mk.add(0, 1.0, 2.5));
+                    camAt(mc, mk.add(4.2, 1.3, 2.2), mk.add(0, 1.0, 2.0));
                 } else {
                     camReset(mc);
                     mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
@@ -1084,6 +1084,10 @@ public final class AutoTest {
                     if (kk == 9 || kk == 27 || kk == 45 || kk == 60 || kk == 70 || kk == 92) {
                         logLocal(mc, String.format(java.util.Locale.ROOT, "mks3 run%d t%d busy=%s lock=%s yaw=%.1f", rr, kk, ClientMkReaper.isBusy(mc.player),
                                 MkCamLock.active(), mc.player.getYRot()));
+                        serverRun(mc, srv -> {
+                            var sp = srv.getPlayerList().getPlayers().get(0);
+                            BGBlades.LOGGER.info("[autotest] mks3 run{} t{} server player={} busy={}", rr, kk, sp.position(), dev.bgblades.combat.MkReaperSystem.isBusy(sp));
+                        });
                         mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(16))
                                 .forEach(h -> logLocal(mc, String.format(java.util.Locale.ROOT, "mks3 run%d t%d husk hp=%.1f pos=%.2f,%.2f,%.2f dist=%.2f",
                                         rr, kk, h.getHealth(), h.getX(), h.getY(), h.getZ(), h.distanceTo(mc.player))));
