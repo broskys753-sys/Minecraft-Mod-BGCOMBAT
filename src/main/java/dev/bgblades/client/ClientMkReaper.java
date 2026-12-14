@@ -177,7 +177,8 @@ public final class ClientMkReaper {
             } else {
                 p.setDeltaMovement(0, Math.min(0, v.y), 0);
             }
-        } else if (age >= MkReaperSystem.SPIN0 && age < MkReaperSystem.SPIN1) {
+        } else if (age >= MkReaperSystem.JUMP && age < MkReaperSystem.SPIN1) {
+            // he goes forward through the jump and the spin alike
             Vec3 f = st.fwd.scale(CombatConfig.get().mkReaperAdvance);
             p.setDeltaMovement(f.x, v.y, f.z);
         } else {
@@ -253,7 +254,7 @@ public final class ClientMkReaper {
             EffectsManager.shake(c, 0.7f, 6);
             for (LivingEntity v : near(level, a, cfg.mkReaperReach)) hit(level, a, v, to.subtract(from).normalize(), mc, true);
         }
-        if (age == MkReaperSystem.SPIN0 - 1) SlashFx.armWindows(a, new float[]{0.5f, 30.5f, 0.5f, 30.5f}, 5f, true, true);
+        if (age == MkReaperSystem.SPIN0 - 1) SlashFx.armWindows(a, new float[]{0.5f, MkReaperSystem.SPIN1 - MkReaperSystem.SPIN0 + 1.5f, 0.5f, MkReaperSystem.SPIN1 - MkReaperSystem.SPIN0 + 1.5f}, 5f, true, true);
         if (age == MkReaperSystem.JUMP) {
             // the jump
             sound(level, pos, SoundEvents.PLAYER_ATTACK_SWEEP, 0.8f, 0.6f);
@@ -263,7 +264,7 @@ public final class ClientMkReaper {
             // the spin in the air, turned over on his side: the red cuts go round in a vertical wheel in front of
             // him (the front going down), a block and a half up
             int k = age - MkReaperSystem.SPIN0;
-            double turn = Math.PI * 2 * 4 * k / (MkReaperSystem.SPIN1 - MkReaperSystem.SPIN0);
+            double turn = Math.toRadians(MkReaperSystem.SPIN_RATE * k);
             Vec3 c = pos.add(0, 1.5 + 0.4, 0);   // a block and a half up (anims_malakor S3_HOVER)
             for (int i = 0; i < 2; i++) {
                 double a0 = -turn + i * Math.PI + r.nextDouble() * 0.4;
@@ -296,7 +297,7 @@ public final class ClientMkReaper {
                 }
             }
         }
-        if (age == MkReaperSystem.SPIN1) SlashFx.armWindows(a, new float[]{0.5f, 4.5f, -1, -1}, 6f, true, true);
+        if (age == MkReaperSystem.SPIN1) SlashFx.armWindows(a, new float[]{0.5f, MkReaperSystem.STAB - MkReaperSystem.SPIN1 + 0.5f, -1, -1}, 6f, true, true);
         if (age == MkReaperSystem.STAB) {
             Vec3 at = pos.add(f.scale(1.25)).add(0, 0.05, 0);
             Vec3 c = pos.add(0, 1.4, 0).add(f.scale(0.4));

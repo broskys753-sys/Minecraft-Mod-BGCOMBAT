@@ -1076,13 +1076,13 @@ public final class AutoTest {
                 }
             });
             at(t + 6, () -> KeyMapping.click(KeybindManager.ABILITY_3.getKey()));
-            int[] pics = rr == 0 ? new int[]{3, 9, 27, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 44, 50, 60, 71, 73, 75, 81, 90}
-                    : new int[]{9, 27, 35, 44, 60, 71, 75, 84};
+            int[] pics = rr == 0 ? new int[]{3, 9, 27, 31, 33, 35, 37, 39, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 55, 58, 67}
+                    : new int[]{9, 27, 35, 41, 44, 48, 52, 60};
             for (int k : pics) {
                 final int kk = k;
                 at(t + 6 + kk, () -> {
                     shot(mc, (rr == 0 ? "mks3_t" : "mks3cam_t") + kk);
-                    if (kk == 9 || kk == 27 || kk == 50 || kk == 71 || kk == 75 || kk == 90) {
+                    if (kk == 9 || kk == 27 || kk == 33 || kk == 41 || kk == 46 || kk == 52 || kk == 67) {
                         logLocal(mc, String.format(java.util.Locale.ROOT, "mks3 run%d t%d busy=%s lock=%s yaw=%.1f", rr, kk, ClientMkReaper.isBusy(mc.player),
                                 MkCamLock.active(), mc.player.getYRot()));
                         serverRun(mc, srv -> {
@@ -1126,7 +1126,7 @@ public final class AutoTest {
             camAt(mc, mk.add(7.0, 2.4, 6.0), mk.add(0, 0.8, 7.0));
         });
         at(t + 6, () -> KeyMapping.click(KeybindManager.ABILITY_3.getKey()));
-        for (int k : new int[]{9, 20, 27, 33, 41, 55, 70}) {
+        for (int k : new int[]{9, 20, 27, 33, 41, 46, 50}) {
             final int kk = k;
             at(t + 6 + kk, () -> mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(16))
                     .forEach(h -> logLocal(mc, String.format(java.util.Locale.ROOT, "mks3fin pre t%d husk hp=%.1f pos=%.2f,%.2f,%.2f", kk, h.getHealth(), h.getX(), h.getY(), h.getZ()))));

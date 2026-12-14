@@ -38,7 +38,9 @@ public final class MkReaperSystem {
     public static final int START = 0, END = 1, FINAL = 2;
     /** Same numbers as tools/efanim anims_malakor.py (S3_*): the spin is in the air (a jump: crouch from 30, off the ground at JUMP), he lands with the
      *  kama in the ground at STAB. */
-    public static final int HIT1 = 9, HIT2 = 27, JUMP = 33, SPIN0 = 41, SPIN1 = 71, STAB = 75, PULL = 81, LEN = 90;
+    public static final int HIT1 = 9, HIT2 = 27, JUMP = 33, SPIN0 = 41, SPIN1 = 46, STAB = 52, PULL = 58, LEN = 67;
+    /** The spin's speed (degrees a tick, = anims_malakor S3_SPIN_RATE). */
+    public static final float SPIN_RATE = 48f;
     /** The final (mk_s3_final), ticks from STAB: the one it kills is thrown ~6 blocks on in slow motion with its
      *  arms and legs cut off (F_SLIDE ticks), lies there shaking; he pulls the kama out, walks up to it, drives the kama
      *  into its head (F_HEAD), tears the head off (F_RIP), flings it away (F_FLING); idle at F_LEN. = anims_malakor F_*. */
