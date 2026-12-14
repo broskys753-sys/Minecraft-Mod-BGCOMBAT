@@ -160,7 +160,7 @@ Config: `wingsRise`, `wingsFlySpeed`, `wingsMaxFlyTicks`, `wingsDiveSpeed`, `win
      nessuno, la mossa finisce qui.**
   3. Braccia unite e un giro completo lento su se stesso; a metà giro le braccia sono già alzate; alla fine un grande
      taglio obliquo verso il basso con entrambe le falci, punte in basso lungo il taglio (danno tutto attorno).
-  4. Un salto alto, poi la rotazione di 1,5 s girata di 90° verso sinistra: sdraiato su un fianco a mezz'aria, un
+  4. Un salto alto e fluido (si raccoglie, si stacca da terra e si gira sul fianco mentre sale), poi la rotazione di 1,5 s girata di 90° verso sinistra: sdraiato su un fianco a mezz'aria, un
      blocco e mezzo da terra, ruota su se stesso e le falci girano in una ruota verticale davanti a lui (scie rosse). Avanza lentamente, taglia chi ha attorno e se lo trascina dietro.
   5. Atterra in modo fluido piantando la falce destra nel terreno: chi è vicino viene ferito e scagliato a circa 6
      blocchi. Dopo 0,3 s sfila la falce e torna in idle.

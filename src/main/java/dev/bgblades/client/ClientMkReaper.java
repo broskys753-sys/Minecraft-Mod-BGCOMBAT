@@ -252,7 +252,7 @@ public final class ClientMkReaper {
             for (LivingEntity v : near(level, a, cfg.mkReaperReach)) hit(level, a, v, to.subtract(from).normalize(), mc, true);
         }
         if (age == MkReaperSystem.SPIN0 - 1) SlashFx.armWindows(a, new float[]{0.5f, 30.5f, 0.5f, 30.5f}, 5f, true, true);
-        if (age == 30) {
+        if (age == MkReaperSystem.JUMP) {
             // the jump
             sound(level, pos, SoundEvents.PLAYER_ATTACK_SWEEP, 0.8f, 0.6f);
             for (int i = 0; i < 8; i++) BladeFx.add(level, ModParticles.DUST_PUFF.get(), pos.add(BladeFx.sphere(r, 0.4).multiply(1, 0, 1)), BladeFx.sphere(r, 0.08).add(0, 0.05, 0));
