@@ -148,7 +148,9 @@ Config: `wingsRise`, `wingsFlySpeed`, `wingsMaxFlyTicks`, `wingsDiveSpeed`, `win
   lame che la attraversano e schegge nere sollevate da terra; dura 3 secondi e alla fine esplode verso l'esterno: chi ci è dentro viene tagliato di continuo (danno ogni quarto di secondo) e stordito, quindi non
   riesce a uscire. Alla fine tutti quelli presi vengono spinti via all'indietro di 4-5 blocchi e restano a terra
   per circa 3 secondi. Ricarica 16 s.
-  **Final**: chi viene ucciso dalla tempesta non viene spinto via: gli vengono tagliati entrambe le braccia, entrambe
+  Chi è preso nella tempesta resta fermo dov'è per tutta la durata (niente spinte a metà mossa) e viene scagliato
+  via solo alla fine.
+  **Final**: chi ha una vita minore o uguale al danno totale della tempesta (quando viene preso) non viene spinto via: gli vengono tagliati entrambe le braccia, entrambe
   le gambe e la testa, e testa, arti e busto volano in aria al rallentatore.
 - **Abilità 3 — Mietitura (C)**, con la telecamera bloccata come nella prima mossa (in terza persona l'angolo resta
   fermo e la telecamera segue solo la posizione):
@@ -158,17 +160,20 @@ Config: `wingsRise`, `wingsFlySpeed`, `wingsMaxFlyTicks`, `wingsDiveSpeed`, `win
      nessuno, la mossa finisce qui.**
   3. Braccia unite e un giro completo lento su se stesso; a metà giro le braccia sono già alzate; alla fine un grande
      taglio obliquo verso il basso con entrambe le falci, punte in basso lungo il taglio (danno tutto attorno).
-  4. Un salto, poi la rotazione di 1,5 s girata di 90° verso sinistra: sdraiato su un fianco a mezz'aria, un quarto
-     di blocco da terra, ruota su se stesso e le falci girano in una ruota verticale davanti a lui (scie rosse, le
-     punte che graffiano il terreno). Avanza lentamente, taglia chi ha attorno e se lo trascina dietro.
+  4. Un salto alto, poi la rotazione di 1,5 s girata di 90° verso sinistra: sdraiato su un fianco a mezz'aria, un
+     blocco e mezzo da terra, ruota su se stesso e le falci girano in una ruota verticale davanti a lui (scie rosse). Avanza lentamente, taglia chi ha attorno e se lo trascina dietro.
   5. Atterra in modo fluido piantando la falce destra nel terreno: chi è vicino viene ferito e scagliato a circa 6
      blocchi. Dopo 0,3 s sfila la falce e torna in idle.
   
-  **Final** (se il colpo nel terreno uccide): l'avversario più vicino viene spinto avanti di circa 2 blocchi al
-  rallentatore mentre braccia e gambe gli vengono tagliate e volano via; resta a terra tremante, con lo sguardo
-  fisso su Malakor. Malakor sfila la falce, gli si avvicina camminando, alza il braccio destro facendo roteare la falce
+  I colpiti non vengono più sbalzati via tra una fase e l'altra: restano dove sono e la mossa li prende tutta.
+  **Final** (se la vita del bersaglio, quando viene colpito la prima volta, è minore o uguale al danno totale della
+  mossa): l'avversario più vicino viene spinto avanti di circa 6 blocchi al rallentatore (circa 2 s) mentre braccia e
+  gambe gli vengono tagliate e volano via; cade a terra e resta lì tremante, con lo sguardo fisso su Malakor.
+  Malakor sfila la falce, gli si avvicina camminando lentamente, alza il braccio destro facendo roteare la falce
   in senso antiorario e gli pianta la punta nella testa (hitlag di 2 tick), strappa la testa che resta infilzata
   sulla falce e poi, con uno scatto del braccio all'indietro, la fa volare via. Poi torna in idle.
+- **Debug**: chi ha l'effetto Resistenza 255 non perde mai arti (0 %), qualunque sia la gamerule
+  `limbLossPercentage`.
 - **Senza un braccio**: le abilità 1, 2 e 3 non partono. Le M1 si fanno con la falce che resta: con solo la destra la
   2ª diventa un rovescio dal basso verso l'alto; con solo la sinistra la falce sinistra fa le sue versioni di tutti
   e quattro i colpi.

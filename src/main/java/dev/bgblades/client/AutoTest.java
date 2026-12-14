@@ -1034,7 +1034,7 @@ public final class AutoTest {
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
             mc.player.connection.sendCommand("clear @s");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", mk.x, mk.y, mk.z));
-            double[][] at = {{2, 0, 3}, {-2, 0, 3}, {0, 2, 200}};
+            double[][] at = {{2, 0, 3}, {-2, 0, 7}, {0, 2, 200}};
             for (double[] o : at)
                 mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,"
                         + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:%.1ff}", mk.x + o[0], mk.y, mk.z + o[1], o[2]));
@@ -1120,21 +1120,22 @@ public final class AutoTest {
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", mk.x, mk.y, mk.z));
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
-                    + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:200f}", mk.x, mk.y, mk.z + 2.0));
+                    + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:15f}", mk.x, mk.y, mk.z + 2.0));
             serverRun(mc, srv -> dev.bgblades.combat.MkReaperSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
             ClientMkReaper.resetCooldown();
-            camAt(mc, mk.add(5.2, 1.8, 4.5), mk.add(0, 0.6, 4.8));
+            camAt(mc, mk.add(7.0, 2.4, 6.0), mk.add(0, 0.8, 7.0));
         });
         at(t + 6, () -> KeyMapping.click(KeybindManager.ABILITY_3.getKey()));
-        at(t + 6 + dev.bgblades.combat.MkReaperSystem.STAB - 2, () -> serverRun(mc, srv -> {
-            var sp = srv.getPlayerList().getPlayers().get(0);
-            for (var h : sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, sp.getBoundingBox().inflate(10))) h.setHealth(3f);
-        }));
-        for (int k = 0; k <= 70; k += 2) {
+        for (int k : new int[]{9, 20, 27, 30, 33, 45, 60}) {
+            final int kk = k;
+            at(t + 6 + kk, () -> mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(16))
+                    .forEach(h -> logLocal(mc, String.format(java.util.Locale.ROOT, "mks3fin pre t%d husk hp=%.1f pos=%.2f,%.2f,%.2f", kk, h.getHealth(), h.getX(), h.getY(), h.getZ()))));
+        }
+        for (int k = 0; k <= 100; k += 3) {
             final int kk = k;
             at(t + 6 + dev.bgblades.combat.MkReaperSystem.STAB + kk, () -> {
                 shot(mc, "mks3fin_f" + kk);
-                if (kk % 10 == 0 || kk == 38 || kk == 44 || kk == 52) {
+                if (kk % 15 == 0 || kk == 39 || kk == 66 || kk == 72 || kk == 81) {
                     mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(16))
                             .forEach(h -> logLocal(mc, String.format(java.util.Locale.ROOT, "mks3fin f%d husk hp=%.1f alive=%s downed=%s pos=%.2f,%.2f,%.2f player=%.2f,%.2f yaw=%.1f busy=%s",
                                     kk, h.getHealth(), h.isAlive(), ClientLimbs.isDowned(h), h.getX(), h.getY(), h.getZ(), mc.player.getX(), mc.player.getZ(),
@@ -1142,7 +1143,7 @@ public final class AutoTest {
                 }
             });
         }
-        t += 6 + dev.bgblades.combat.MkReaperSystem.STAB + 80;
+        t += 6 + dev.bgblades.combat.MkReaperSystem.STAB + 108;
         at(t, () -> {
             camReset(mc);
             mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);

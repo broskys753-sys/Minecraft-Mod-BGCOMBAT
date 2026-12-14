@@ -35,8 +35,11 @@ public final class MkStormSystem {
     private static final class Storm {
         int ticks;
         final Set<LivingEntity> caught = new HashSet<>();
-        /** Those the storm would have killed: kept at 1 until the end, then cut to pieces (the final). */
+        /** Those the storm kills (their health when caught no more than the storm's whole damage): kept at 1 or
+         *  more until the end, then cut to pieces (the final). */
         final Set<LivingEntity> doomed = new HashSet<>();
+        /** Where each one caught is held (it does not move until the end, whatever hits it). */
+        final Map<LivingEntity, Vec3> anchor = new java.util.HashMap<>();
     }
 
     private static final Map<LivingEntity, Storm> ACTIVE = new WeakHashMap<>();
@@ -97,31 +100,60 @@ public final class MkStormSystem {
             for (LivingEntity v : a.level().getEntitiesOfClass(LivingEntity.class, a.getBoundingBox().inflate(r + 1),
                     v -> v != a && v.isAlive() && v.isAttackable() && !v.isSpectator() && !(v instanceof Player p && p.isCreative()))) {
                 Vec3 vc = v.position().add(0, v.getBbHeight() * 0.5, 0);
-                if (vc.distanceTo(c) > r + v.getBbWidth() * 0.5) continue;
+                if (vc.distanceTo(c) > r + v.getBbWidth() * 0.5 || st.caught.contains(v)) continue;
+                // caught: held where it is until the end; doomed if all the storm's cuts would kill it
                 st.caught.add(v);
-                // caught in the storm: it can't get out
-                v.setDeltaMovement(v.getDeltaMovement().multiply(0.2, 1, 0.2));
+                st.anchor.put(v, v.position());
+                if (v.getHealth() + v.getAbsorptionAmount() <= totalDamage(cfg)) st.doomed.add(v);
+            }
+            int k = 0;
+            for (LivingEntity v : st.caught) {
+                if (!v.isAlive()) continue;
                 CombatState vs = CombatStates.get(v);
-                if (!vs.is(CombatStateType.KNOCKDOWN)) {
-                    vs.setType(CombatStateType.HITSTUN, cfg.mkStormHitEvery + 4);
-                    vs.selfDirty = true;
-                }
+                vs.setType(CombatStateType.HITSTUN, cfg.mkStormHitEvery + 4);
+                vs.selfDirty = true;
                 if (t % cfg.mkStormHitEvery == 0) {
                     v.invulnerableTime = 0;
-                    float room = v.getHealth() + v.getAbsorptionAmount() - 1f;
-                    if (room <= cfg.mkStormDamage) {
-                        // this cut would kill it: it stays at 1 and dies cut to pieces when the storm ends
-                        st.doomed.add(v);
-                        v.hurt(ModDamageTypes.punch(a), Math.max(0.0001f, room));
-                        if (v.isAlive() && v.getHealth() < 1f) v.setHealth(1f);
-                    } else {
-                        v.hurt(ModDamageTypes.punch(a), cfg.mkStormDamage);
-                    }
-                    if (v.isAlive()) CombatSystem.playAbilityReaction(v, (t / cfg.mkStormHitEvery) % 2 == 0 ? CombatAction.HIT_REACT_1 : CombatAction.HIT_REACT_2);
+                    v.hurt(ModDamageTypes.punch(a), cfg.mkStormDamage);
+                    if (st.doomed.contains(v) && v.getHealth() < 1f) v.setHealth(1f);
+                    if (v.isAlive()) CombatSystem.playAbilityReaction(v, (k++ + t / cfg.mkStormHitEvery) % 2 == 0 ? CombatAction.HIT_REACT_1 : CombatAction.HIT_REACT_2);
                 }
+                hold(v, st.anchor.get(v));
             }
         }
         if (t >= cfg.mkStormTicks) end(a, st, cfg, true);
+    }
+
+    /** All the storm can do to one caught from its start: every cut. */
+    private static float totalDamage(CombatConfig cfg) {
+        return cfg.mkStormDamage * ((cfg.mkStormTicks + cfg.mkStormHitEvery - 1) / cfg.mkStormHitEvery);
+    }
+
+    /** Keeps one caught exactly where it was caught: no knockback from the cuts, no sliding out. */
+    private static void hold(LivingEntity v, Vec3 at) {
+        if (at == null) return;
+        Vec3 dv = v.getDeltaMovement();
+        v.setDeltaMovement(0, Math.min(0, dv.y), 0);
+        v.hurtMarked = false;
+        double dx = v.getX() - at.x, dz = v.getZ() - at.z;
+        if (dx * dx + dz * dz > 0.0004) {
+            if (v instanceof net.minecraft.server.level.ServerPlayer sp) sp.connection.teleport(at.x, v.getY(), at.z, sp.getYRot(), sp.getXRot());
+            else v.setPos(at.x, v.getY(), at.z);
+        }
+    }
+
+    /** The doomed do not die before the storm is over (the final kills them). */
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGHEST)
+    public static void onDeath(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
+        LivingEntity e = event.getEntity();
+        if (e.level().isClientSide) return;
+        for (Storm st : ACTIVE.values()) {
+            if (st.doomed.contains(e)) {
+                event.setCanceled(true);
+                e.setHealth(1f);
+                return;
+            }
+        }
     }
 
     /** The storm is over: everyone it caught is thrown out, away from him, and stays down. */

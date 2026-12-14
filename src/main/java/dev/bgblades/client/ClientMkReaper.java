@@ -259,10 +259,10 @@ public final class ClientMkReaper {
         }
         if (age >= MkReaperSystem.SPIN0 && age < MkReaperSystem.SPIN1) {
             // the spin in the air, turned over on his side: the red cuts go round in a vertical wheel in front of
-            // him (the front going down), the kama scraping the ground at the bottom of the wheel
+            // him (the front going down), a block and a half up
             int k = age - MkReaperSystem.SPIN0;
             double turn = Math.PI * 2 * 4 * k / (MkReaperSystem.SPIN1 - MkReaperSystem.SPIN0);
-            Vec3 c = pos.add(0, 0.65, 0);
+            Vec3 c = pos.add(0, 1.5 + 0.4, 0);   // a block and a half up (anims_malakor S3_HOVER)
             for (int i = 0; i < 2; i++) {
                 double a0 = -turn + i * Math.PI + r.nextDouble() * 0.4;
                 Vec3 x = f.scale(Math.cos(a0 + 2.1)).add(up.scale(Math.sin(a0 + 2.1)));

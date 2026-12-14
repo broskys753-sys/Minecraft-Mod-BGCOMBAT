@@ -39,10 +39,12 @@ public final class MkReaperSystem {
     /** Same numbers as tools/efanim anims_malakor.py (S3_*): the spin is in the air (a jump at 30), he lands with the
      *  kama in the ground at STAB. */
     public static final int HIT1 = 9, HIT2 = 27, SPIN0 = 33, SPIN1 = 63, STAB = 67, PULL = 73, LEN = 82;
-    /** The final (mk_s3_final), ticks from STAB: the one it would kill is thrown 2 blocks on in slow motion with its
+    /** The final (mk_s3_final), ticks from STAB: the one it kills is thrown ~6 blocks on in slow motion with its
      *  arms and legs cut off (F_SLIDE ticks), lies there shaking; he pulls the kama out, walks up to it, drives the kama
      *  into its head (F_HEAD), tears the head off (F_RIP), flings it away (F_FLING); idle at F_LEN. = anims_malakor F_*. */
-    public static final int F_SLIDE = 20, F_PULL = 6, F_WALK0 = 11, F_WALK1 = 31, F_HEAD = 38, F_RIP = 41, F_FLING = 51, F_LEN = 64;
+    public static final int F_SLIDE = 40, F_PULL = 6, F_WALK0 = 14, F_WALK1 = 60, F_HEAD = 67, F_RIP = 70, F_FLING = 80, F_LEN = 93;
+    /** How far the final throws its victim on (blocks, slow motion over F_SLIDE). */
+    public static final double F_THROW = 6.0;
 
     private static final class Reap {
         int ticks;
@@ -52,6 +54,10 @@ public final class MkReaperSystem {
         LivingEntity victim;
         Vec3 slideFrom, slideTo;
         final Map<LivingEntity, Vec3> dragged = new HashMap<>();
+        /** Everyone the move has hit, with its health when first hit (the final: no more than the whole move's
+         *  damage) - kept alive until the stab; and where each is held between the hits (no knockback). */
+        final Map<LivingEntity, Float> firstHp = new HashMap<>();
+        final Map<LivingEntity, Vec3> anchor = new HashMap<>();
     }
 
     private static final Map<LivingEntity, Reap> ACTIVE = new WeakHashMap<>();
@@ -102,9 +108,14 @@ public final class MkReaperSystem {
                         && Math.abs(v.getY() - a.getY()) < 2.5);
     }
 
-    private static void cut(LivingEntity a, LivingEntity v, float dmg, int stun, CombatAction react) {
+    private static void cut(LivingEntity a, Reap r, LivingEntity v, float dmg, int stun, CombatAction react) {
+        r.firstHp.putIfAbsent(v, v.getHealth() + v.getAbsorptionAmount());
+        r.anchor.putIfAbsent(v, v.position());
         v.invulnerableTime = 0;
         v.hurt(ModDamageTypes.punch(a), dmg);
+        // no knockback: they stay where the move wants them, for the next phase
+        v.setDeltaMovement(0, Math.min(0, v.getDeltaMovement().y), 0);
+        v.hurtMarked = false;
         if (!v.isAlive()) return;
         stun(v, stun);
         CombatSystem.playAbilityReaction(v, react);
@@ -134,7 +145,7 @@ public final class MkReaperSystem {
             for (LivingEntity v : around(a, cfg.mkReaperReach)) {
                 Vec3 d = v.position().subtract(a.position()).multiply(1, 0, 1);
                 if (d.lengthSqr() > 0.04 && d.normalize().dot(r.fwd) < 0.15) continue;
-                cut(a, v, cfg.mkReaperCut1Damage, 24, CombatAction.HIT_REACT_1);
+                cut(a, r, v, cfg.mkReaperCut1Damage, 24, CombatAction.HIT_REACT_1);
                 r.hitFirst = true;
             }
             if (!r.hitFirst) {
@@ -149,7 +160,16 @@ public final class MkReaperSystem {
             return;
         }
         if (t == HIT2) {
-            for (LivingEntity v : around(a, cfg.mkReaperReach)) cut(a, v, cfg.mkReaperCut2Damage, 16, CombatAction.HIT_REACT_2);
+            for (LivingEntity v : around(a, cfg.mkReaperReach)) cut(a, r, v, cfg.mkReaperCut2Damage, 16, CombatAction.HIT_REACT_2);
+        }
+        if (t < SPIN0 || (t > SPIN1 && t < STAB)) {
+            // held where they were hit until the spin takes them (and where the spin left them until the stab)
+            for (Map.Entry<LivingEntity, Vec3> en : r.anchor.entrySet()) {
+                LivingEntity v = en.getKey();
+                if (!v.isAlive()) continue;
+                hold(v, en.getValue());
+                stun(v, 6);
+            }
         }
         if (t >= SPIN0 && t <= SPIN1) {
             // the spin: whoever comes near is caught, cut again and again, and carried along round him
@@ -180,14 +200,14 @@ public final class MkReaperSystem {
                 v.setDeltaMovement(0, Math.min(0, v.getDeltaMovement().y), 0);
                 stun(v, cfg.mkReaperSpinHitEvery + 8);
                 if ((t - SPIN0) % cfg.mkReaperSpinHitEvery == 0) {
-                    cut(a, v, cfg.mkReaperSpinDamage, cfg.mkReaperSpinHitEvery + 8, k++ % 2 == 0 ? CombatAction.HIT_REACT_1 : CombatAction.HIT_REACT_2);
+                    cut(a, r, v, cfg.mkReaperSpinDamage, cfg.mkReaperSpinHitEvery + 8, k++ % 2 == 0 ? CombatAction.HIT_REACT_1 : CombatAction.HIT_REACT_2);
                 }
             }
-            if (t == SPIN1) for (LivingEntity v : r.dragged.keySet()) if (v.isAlive()) stun(v, STAB - SPIN1 + 4);
-        }
-        if (t > SPIN1 && t < STAB) {
-            // still held where the spin left them
-            for (LivingEntity v : r.dragged.keySet()) if (v.isAlive()) v.setDeltaMovement(v.getDeltaMovement().multiply(0.3, 1, 0.3));
+            if (t == SPIN1) {
+                for (LivingEntity v : r.dragged.keySet()) if (v.isAlive()) stun(v, STAB - SPIN1 + 4);
+                for (LivingEntity v : r.dragged.keySet()) r.anchor.put(v, v.position());
+                for (Map.Entry<LivingEntity, Vec3> en : r.anchor.entrySet()) en.setValue(en.getKey().position());
+            }
         }
         if (t == STAB) {
             // the kama into the ground: everyone round him cut and thrown out, down - but the nearest one it would
@@ -195,7 +215,8 @@ public final class MkReaperSystem {
             LivingEntity doomed = null;
             double best = 1e9;
             for (LivingEntity v : around(a, cfg.mkReaperStabRadius)) {
-                if (v.getHealth() + v.getAbsorptionAmount() > cfg.mkReaperStabDamage || !LimbSystem.hasLimbs(v)) continue;
+                float hp = r.firstHp.getOrDefault(v, v.getHealth() + v.getAbsorptionAmount());
+                if (hp > totalDamage(cfg) || !LimbSystem.hasLimbs(v)) continue;
                 double dd = v.distanceToSqr(a);
                 if (dd < best) {
                     best = dd;
@@ -229,7 +250,25 @@ public final class MkReaperSystem {
         if (t >= LEN && r.victim == null) end(a);
     }
 
-    /** The final starts: the victim thrown 2 blocks on (slow), its arms and legs cut off; it is kept alive. */
+    /** All the move can do to one caught from its first cut: the two cuts, every hit of the spin, the stab. */
+    private static float totalDamage(CombatConfig cfg) {
+        int spinHits = (SPIN1 - SPIN0) / Math.max(1, cfg.mkReaperSpinHitEvery) + 1;
+        return cfg.mkReaperCut1Damage + cfg.mkReaperCut2Damage + cfg.mkReaperSpinDamage * spinHits + cfg.mkReaperStabDamage;
+    }
+
+    /** Keeps v where it is held: no knockback, no sliding away. */
+    private static void hold(LivingEntity v, Vec3 at) {
+        Vec3 dv = v.getDeltaMovement();
+        v.setDeltaMovement(0, Math.min(0, dv.y), 0);
+        v.hurtMarked = false;
+        double dx = v.getX() - at.x, dz = v.getZ() - at.z;
+        if (dx * dx + dz * dz > 0.0004) {
+            if (v instanceof ServerPlayer sp) sp.connection.teleport(at.x, v.getY(), at.z, sp.getYRot(), sp.getXRot());
+            else v.setPos(at.x, v.getY(), at.z);
+        }
+    }
+
+    /** The final starts: the victim thrown ~6 blocks on (slow), its arms and legs cut off; it is kept alive. */
     private static void startFinal(LivingEntity a, Reap r, LivingEntity v) {
         r.victim = v;
         v.invulnerableTime = 0;
@@ -237,9 +276,12 @@ public final class MkReaperSystem {
         Vec3 d = v.position().subtract(a.position()).multiply(1, 0, 1);
         Vec3 away = d.lengthSqr() < 0.04 ? r.fwd : d.normalize();
         r.slideFrom = v.position();
-        Vec3 to = v.position().add(away.scale(2.0));
-        if (!v.level().noCollision(v, v.getBoundingBox().move(away.scale(2.0)))) to = v.position().add(away.scale(0.8));
-        r.slideTo = to;
+        double far = 0;
+        for (double k = 0.5; k <= F_THROW + 1e-6; k += 0.5) {
+            if (!v.level().noCollision(v, v.getBoundingBox().move(away.scale(k)).move(0, 0.1, 0))) break;
+            far = k;
+        }
+        r.slideTo = v.position().add(away.scale(far));
         r.dragged.remove(v);
         CombatState vs = CombatStates.get(v);
         vs.setType(CombatStateType.HITSTUN, F_LEN + 10);
@@ -254,15 +296,21 @@ public final class MkReaperSystem {
     private static void finalTick(LivingEntity a, Reap r, int ft) {
         LivingEntity v = r.victim;
         if (v.isAlive()) {
+            double vy = (v.getDeltaMovement().y - 0.08) * 0.98;
+            if (v.onGround() && vy < 0) vy = -0.08;
             if (ft <= F_SLIDE) {
-                // thrown on, slow
+                // thrown on, slow (and down onto the ground: it falls as it goes)
                 double u = Math.min(1.0, ft / (double) F_SLIDE);
+                double u0 = Math.max(0.0, (ft - 1) / (double) F_SLIDE);
                 u = 1 - (1 - u) * (1 - u);
-                Vec3 p = r.slideFrom.lerp(r.slideTo, u);
-                v.setPos(p.x, v.getY(), p.z);
-                if (v instanceof ServerPlayer sp) sp.connection.teleport(p.x, v.getY(), p.z, sp.getYRot(), sp.getXRot());
+                u0 = 1 - (1 - u0) * (1 - u0);
+                Vec3 step = r.slideTo.subtract(r.slideFrom).scale(u - u0);
+                v.move(net.minecraft.world.entity.MoverType.SELF, new Vec3(step.x, vy, step.z));
+            } else {
+                v.move(net.minecraft.world.entity.MoverType.SELF, new Vec3(0, vy, 0));
             }
-            v.setDeltaMovement(0, Math.min(0, v.getDeltaMovement().y), 0);
+            if (v instanceof ServerPlayer sp) sp.connection.teleport(v.getX(), v.getY(), v.getZ(), sp.getYRot(), sp.getXRot());
+            v.setDeltaMovement(0, v.onGround() ? 0 : vy, 0);
             if (v.getHealth() < 1f) v.setHealth(1f);
             CombatState vs = CombatStates.get(v);
             if (!vs.is(CombatStateType.HITSTUN)) {
@@ -290,13 +338,23 @@ public final class MkReaperSystem {
     /** Victims of a final in progress: nothing else kills them before it is over (bleeding, other hits). */
     private static final java.util.Set<LivingEntity> FINAL_VICTIMS = java.util.Collections.newSetFromMap(new WeakHashMap<>());
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGHEST)
     public static void onDeath(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
         LivingEntity e = event.getEntity();
-        if (!e.level().isClientSide && FINAL_VICTIMS.contains(e) && !(event.getSource().getEntity() instanceof LivingEntity src && ACTIVE.containsKey(src)
+        if (e.level().isClientSide) return;
+        if (FINAL_VICTIMS.contains(e) && !(event.getSource().getEntity() instanceof LivingEntity src && ACTIVE.containsKey(src)
                 && ACTIVE.get(src).ticks >= STAB + F_LEN)) {
             event.setCanceled(true);
             e.setHealth(1f);
+            return;
+        }
+        // whoever the move has hit does not die before the stab (it may yet get the final)
+        for (Reap r : ACTIVE.values()) {
+            if (r.ticks < STAB && r.firstHp.containsKey(e)) {
+                event.setCanceled(true);
+                e.setHealth(1f);
+                return;
+            }
         }
     }
 

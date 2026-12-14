@@ -208,6 +208,9 @@ public final class LimbSystem {
         // a hit; the damage itself does not wear the limb down any more
         CombatConfig cfg = CombatConfig.get();
         if (amount <= 0f || target.getRandom().nextFloat() >= dev.bgblades.registry.ModGameRules.limbLossChance(target.level())) return;
+        // debugging: Resistance 255 (amplifier 254 or more) = never loses a limb, whatever the game rule says
+        net.minecraft.world.effect.MobEffectInstance res = target.getEffect(net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE);
+        if (res != null && res.getAmplifier() >= 254) return;
         float full = limb < 2 ? cfg.limbHpArm : cfg.limbHpLeg;
         byte to;
         if (l.cut[limb] == INTACT && !(heavy && target.getRandom().nextFloat() < cfg.limbHeavyWholeChance)) {
@@ -320,6 +323,12 @@ public final class LimbSystem {
         if (l.downed && e.isAlive()) {
             Vec3 v = e.getDeltaMovement();
             e.setDeltaMovement(0, v.y, 0);
+            // a mob put down has no AI - and a mob with no AI does not fall: let it drop to the ground itself
+            if (e instanceof Mob m && m.isNoAi() && !e.onGround()) {
+                double vy = (v.y - 0.08) * 0.98;
+                e.move(net.minecraft.world.entity.MoverType.SELF, new Vec3(0, vy, 0));
+                e.setDeltaMovement(0, e.onGround() ? 0 : vy, 0);
+            }
             if (++l.bleedClock >= Math.max(1, cfg.bleedInterval)) {
                 l.bleedClock = 0;
                 e.invulnerableTime = 0;

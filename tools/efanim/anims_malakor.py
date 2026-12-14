@@ -463,11 +463,11 @@ def mk_s2_storm():
 # S3_HIT1), the arms joined and the slow full turn with the big cut (impact S3_HIT2), the spin S3_SPIN0..S3_SPIN1
 # (counter-clockwise, he advances), the right kama raised and driven into the ground (S3_STAB), pulled out, idle.
 S3_HIT1, S3_HIT2, S3_SPIN0, S3_SPIN1, S3_STAB, S3_PULL, S3_LEN = 9, 27, 33, 63, 67, 73, 82
-S3_HOVER = 0.25   # the spin in the air: the body a quarter block off the ground
+S3_HOVER = 1.5    # the spin in the air: the body a block and a half off the ground
 # The final (mk_s3_final, from the stab): pulled out, walks to the fallen one (F_WALK0-F_WALK1), raises the right arm
 # twirling the kama, drives it into the head (F_HEAD, 2 ticks of hitlag), tears the head off (F_RIP), holds it up on
 # the point and flings it off behind with a snap of the arm (F_FLING); idle by F_LEN. = MkReaperSystem.F_*
-F_PULL, F_WALK0, F_WALK1, F_HEAD, F_RIP, F_FLING, F_LEN = 6, 11, 31, 38, 41, 51, 64
+F_PULL, F_WALK0, F_WALK1, F_HEAD, F_RIP, F_FLING, F_LEN = 6, 14, 60, 67, 70, 80, 93
 S3_TURNS = 4   # full turns in the spin
 
 # Tool angles (pitch, yaw, roll) per key and arm, solved offline (prev/gen_s3.py) so that each kama's tip points the
@@ -597,18 +597,18 @@ def mk_s3_reaper():
         p["Root"] = dict(p.get("Root", {}), tilt=tilt, lift=lift)
         return p
     keys.append((s(30.5), air(S3_KEY("spin", _s3_body(yaw=360, step=0.8, lean=-12, crouch=0.3)), 0, 0), "slow"))
-    keys.append((s(32), air(S3_KEY("spin", _s3_body(yaw=360 + 30, step=0.3, lean=-6, crouch=0.0)), -40, 1.0), None))
+    keys.append((s(32), air(S3_KEY("spin", _s3_body(yaw=360 + 30, step=0.3, lean=-6, crouch=0.0)), -40, 2.5), None))
     span = S3_SPIN1 - S3_SPIN0
     for i in range(span + 1):
         tk = S3_SPIN0 + i
         yaw = 360 + 60 + 360.0 * S3_TURNS * i / span
         b = _s3_body(yaw=yaw, step=0.5 + 0.2 * math.sin(i * 0.8), lean=-10, crouch=0.0)
-        keys.append((s(tk), air(S3_KEY("spin", b), -90, S3_HOVER + (0.35 if i == 0 else 0.0)), None))
+        keys.append((s(tk), air(S3_KEY("spin", b), -90, S3_HOVER + (0.6 if i == 0 else 0.2 if i == 1 else 0.0)), None))
     # 4: comes down out of it upright, smoothly, onto his feet with the right kama driven into the ground in front
     end_yaw = 360 + 60 + 360.0 * S3_TURNS
     land_yaw = 360.0 * round(end_yaw / 360.0 + 0.5)
-    keys.append((s(S3_SPIN1 + 2), air(S3_KEY("up", _s3_body(yaw=end_yaw + 70, step=0.6, lean=-4, crouch=0.05)), -40, 0.45), None))
-    keys.append((s(S3_STAB - 0.8), air(S3_KEY("down", _s3_body(yaw=land_yaw - 4, step=1.0, lean=-16, crouch=0.24)), -4, 0.08), None))
+    keys.append((s(S3_SPIN1 + 2), air(S3_KEY("up", _s3_body(yaw=end_yaw + 70, step=0.6, lean=-4, crouch=0.05)), -40, 1.1), None))
+    keys.append((s(S3_STAB - 0.8), air(S3_KEY("down", _s3_body(yaw=land_yaw - 4, step=1.0, lean=-16, crouch=0.24)), -4, 0.12), None))
     keys.append((s(S3_STAB), air(S3_KEY("stab", _s3_body(yaw=land_yaw, step=1.0, lean=-30, crouch=0.38, chest_yaw=6)), 0, 0), None))
     keys.append((s(S3_PULL - 1), S3_KEY("stab", _s3_body(yaw=land_yaw, step=1.0, lean=-28, crouch=0.34, chest_yaw=6)), None))
     keys.append((s(S3_PULL + 1.5), S3_KEY("pull", _s3_body(yaw=land_yaw, step=0.8, lean=-12, crouch=0.2)), "snap"))
@@ -649,7 +649,7 @@ def mk_s3_final():
     walk_arms = MK_STANCE()
     tk = F_WALK0 + 1
     while tk <= F_WALK1 - 1:
-        ph = (tk - F_WALK0) * 2 * math.pi / 10.0
+        ph = (tk - F_WALK0) * 2 * math.pi / 16.0   # slow, heavy steps
         p = S3_KEY("pull", Pose()).merged(walk_arms).merged(_walk_legs(ph))
         p = p.merged(Pose(Torso=J(pitch=-6, yaw=4 * math.sin(ph)), Head=J(pitch=10)))
         keys.append((s(tk), p, None))
