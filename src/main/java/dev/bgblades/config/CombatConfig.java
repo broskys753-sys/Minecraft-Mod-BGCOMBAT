@@ -376,6 +376,15 @@ public final class CombatConfig {
     public double mkReaperPushUp = 0.34;
     public int mkReaperDownTicks = 50;
     public int mkReaperCooldownTicks = 360;
+
+    /** Malakor's ability 4 - the counter: the cuts in the air (3), the blast, the throw (blocks a tick, up). */
+    public float mkCounterCutDamage = 2.0f;
+    public float mkCounterBlastDamage = 4.0f;
+    public double mkCounterLift = 3.0;
+    public double mkCounterThrow = 0.95;
+    public double mkCounterThrowUp = 0.25;
+    public int mkCounterDownTicks = 50;
+    public int mkCounterCooldownTicks = 300;
     /** The first cut: reach (blocks) and how wide the front (dot of the look). */
     public double mkS1Reach = 3.4;
     public double mkS1AimDot = 0.35;

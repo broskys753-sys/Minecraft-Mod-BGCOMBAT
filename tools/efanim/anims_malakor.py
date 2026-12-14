@@ -474,7 +474,7 @@ S3_SPIN_RATE = 48.0   # degrees a tick of the spin in the air (it lasts only 0.2
 
 # Tool angles (pitch, yaw, roll) per key and arm, solved offline (prev/gen_s3.py) so that each kama's tip points the
 # way the move wants it (up along the first cut, down along the big cut, to the left in the spin, down into the ground).
-S3_TOOLS = {'guard': {-1: (6, 20, -50)}, 'raise': {1: (18, 22, -40)}, 'c1a': {1: (-20, -62, 94)}, 'c1b': {1: (-32, -62, 104)}, 'hit1': {1: (-32, -62, 104)}, 'c1end': {1: (-16, -62, 80)}, 'join': {1: (-58, -64, 110), -1: (-62, 54, -120)}, 'rise': {1: (22, -64, 64), -1: (30, 54, -60)}, 'top': {1: (2, 12, 106), -1: (-6, 26, 92)}, 'cutmid': {1: (-20, 12, 26), -1: (-24, 26, 22)}, 'cut2': {1: (4, 2, 26), -1: (4, 12, 6)}, 'spin': {1: (4, -10, 52), -1: (-2, -6, 84)}, 'side': {1: (16, 36, -50), -1: (14, -2, -10)}, 'up': {1: (4, 4, -194), -1: (14, -2, -10)}, 'down': {1: (-10, 22, -302), -1: (16, -2, -10)}, 'stab': {1: (0, 20, -366), -1: (18, 0, -12)}, 'pull': {1: (72, 12, -368), -1: (18, 4, -24)}, 'rip': {1: (52, 12, -368), -1: (18, 6, -24)}, 'snap': {1: (-26, 12, -368), -1: (20, 8, -24)}}
+S3_TOOLS = {'guard': {-1: (6, 20, -50)}, 'raise': {1: (18, 22, -40)}, 'c1a': {1: (-20, -62, 94)}, 'c1b': {1: (-32, -62, 104)}, 'hit1': {1: (-32, -62, 104)}, 'c1end': {1: (-16, -62, 80)}, 'join': {1: (-58, -64, 110), -1: (-62, 54, -120)}, 'rise': {1: (22, -64, 64), -1: (30, 54, -60)}, 'top': {1: (2, 12, 106), -1: (-6, 26, 92)}, 'cutmid': {1: (-20, 12, 26), -1: (-24, 26, 22)}, 'cut2': {1: (4, 2, 26), -1: (4, 12, 6)}, 'spin': {1: (4, -10, 52), -1: (-2, -6, 84)}, 'side': {1: (16, 36, -50), -1: (14, -2, -10)}, 'up': {1: (4, 4, -194), -1: (14, -2, -10)}, 'down': {1: (-10, 22, -302), -1: (16, -2, -10)}, 'stab': {1: (0, 20, -366), -1: (18, 0, -12)}, 'pull': {1: (72, 12, -368), -1: (18, 4, -24)}, 'rip': {1: (52, 12, -368), -1: (18, 6, -24)}, 'snap': {1: (-26, 12, -368), -1: (20, 8, -24)}, 'cstance': {1: (16, 6, -356), -1: (-6, 4, 2)}}
 
 
 def _s3_arm(side, sp, sy, ap, ay, ar, fl):
@@ -513,6 +513,7 @@ S3_ARMS = {
     "pull":   {1: (-8, 6, 78, 0, -8, 30), -1: (-4, -4, 40, 6, 10, 36)},
     "rip":    {1: (-12, 6, 128, 2, -8, 20), -1: (-4, -4, 36, 6, 10, 36)},
     "snap":   {1: (-6, -8, -48, -22, -10, 24), -1: (-4, -4, 30, 6, 10, 36)},
+    "cstance": {1: (-8, -12, 92, -82, -12, 14), -1: (-4, -8, 72, -24, 14, 40)},
 }
 
 # The way each kama's tip should point at each key (rig space: +X his right, +Y forward, +Z up; Root not turned).
@@ -536,6 +537,7 @@ S3_TIPS = {
     "pull":   {1: (0.0, 0.5, 0.8), -1: (0.3, 0.6, -0.6)},
     "rip":    {1: (0.0, 0.55, 0.85), -1: (0.3, 0.6, -0.6)},
     "snap":   {1: (0.0, -0.8, 0.6), -1: (0.3, 0.6, -0.6)},
+    "cstance": {1: (1.0, 0.1, 0.3), -1: (0.2, 0.6, -0.7)},
 }
 
 
@@ -679,6 +681,58 @@ def mk_s3_final():
     return Clip("mk_s3_final", s(F_LEN), keys, delays=SOFT_DELAYS)
 
 
+# ---------------------------------------------------------------------------- ability 4: the counter
+# = MkCounterSystem: the stance (mk_s4_stance) - the window from S4_WIN0 to S4_WIN1, over at S4_LEN if nobody
+# strikes; the counter (mk_s4_counter, from the blow it catches): the one who struck lifted into the air in front of
+# him, a low spin, the jump up to it (C_JUMP), three cuts in the air (C_H1-C_H3), the blast (C_BLAST), down
+# (C_LAND), it is thrown away (C_THROW), idle by C_LEN.
+S4_WIN0, S4_WIN1, S4_LEN = 4, 24, 32
+C_JUMP, C_H1, C_H2, C_H3, C_BLAST, C_LAND, C_THROW, C_LEN = 12, 17, 19, 21, 23, 29, 34, 44
+
+
+def _air(p, lift, tilt=0.0):
+    p = Pose(**{k: dict(v) for k, v in p.items()})
+    p["Root"] = dict(p.get("Root", {}), tilt=tilt, lift=lift)
+    return p
+
+
+def mk_s4_stance():
+    """S4_LEN ticks: a flare (crouched, arms crossed, t2), then the stance - low, legs wide, the right arm out to his
+    side with the kama held straight out from it (its aura flaring, ClientMkCounter), the left kama on guard before his
+    chest - held, breathing, until S4_WIN1; then back into the stance."""
+    keys = [(0.0, MK_STANCE(), None),
+            (s(2), S3_KEY("join", _s3_body(yaw=0, step=0.6, lean=-14, crouch=0.24)), "snap")]
+    for tk, bob in ((5, 0.0), (10, 1.0), (15, 0.0), (20, 1.0), (S4_WIN1, 0.0)):
+        keys.append((s(tk), S3_KEY("cstance", _s3_body(yaw=-22, step=0.9, lean=-6 - 2 * bob, crouch=0.22 + 0.03 * bob, chest_yaw=-10)),
+                     "slow" if tk == 5 else None))
+    keys.append((s(S4_LEN), MK_STANCE(), "slow"))
+    return Clip("mk_s4_stance", s(S4_LEN), keys, delays=SOFT_DELAYS)
+
+
+def mk_s4_counter():
+    """C_LEN ticks, from the blow the stance caught: a jolt, a low spin (two turns, counter-clockwise) under the one
+    lifted into the air before him, a crouch and the jump up to it, three cuts there (down, down, the big one across),
+    the arms flung out in the blast, the fall back down onto his feet, and up into the stance."""
+    keys = [(0.0, S3_KEY("cstance", _s3_body(yaw=-22, step=0.9, lean=2, crouch=0.18, chest_yaw=-6)), None)]
+    for i in range(9):
+        tk = 2 + i
+        keys.append((s(tk), S3_KEY("spin", _s3_body(yaw=90.0 * i, step=0.6, lean=-16, crouch=0.32)), "slow" if i == 0 else None))
+    keys.append((s(C_JUMP - 0.5), _air(S3_KEY("join", _s3_body(yaw=720, step=0.8, lean=-18, crouch=0.42)), 0.0), "slow"))
+    keys.append((s(C_JUMP + 1.5), _air(S3_KEY("rise", _s3_body(yaw=720, step=0.4, lean=-4, crouch=0.0)), 1.3), None))
+    keys.append((s(C_H1 - 1.5), _air(S3_KEY("top", _s3_body(yaw=716, step=0.4, lean=0, crouch=0.0, chest_yaw=-10)), 2.4), None))
+    keys.append((s(C_H1), _air(S3_KEY("cut2", _s3_body(yaw=724, step=0.5, lean=-16, crouch=0.0, chest_yaw=14)), 2.5), "snap"))
+    keys.append((s(C_H2 - 0.8), _air(S3_KEY("rise", _s3_body(yaw=716, step=0.5, lean=-2, crouch=0.0, chest_yaw=-8)), 2.5), None))
+    keys.append((s(C_H2), _air(S3_KEY("cutmid", _s3_body(yaw=726, step=0.5, lean=-14, crouch=0.0, chest_yaw=12)), 2.5), "snap"))
+    keys.append((s(C_H3 - 0.8), _air(S3_KEY("top", _s3_body(yaw=710, step=0.5, lean=0, crouch=0.0, chest_yaw=-16)), 2.5), None))
+    keys.append((s(C_H3), _air(S3_KEY("cut2", _s3_body(yaw=732, step=0.5, lean=-20, crouch=0.0, chest_yaw=18)), 2.45), "snap"))
+    keys.append((s(C_BLAST), _air(S3_KEY("rise", _s3_body(yaw=720, step=0.3, lean=4, crouch=0.0)), 2.3), None))
+    keys.append((s(C_BLAST + 3), _air(S3_KEY("pull", _s3_body(yaw=720, step=0.6, lean=-6, crouch=0.0)), 1.2), None))
+    keys.append((s(C_LAND), _air(S3_KEY("cut2", _s3_body(yaw=720, step=1.0, lean=-20, crouch=0.38)), 0.0), None))
+    keys.append((s(C_THROW + 2), S3_KEY("pull", _s3_body(yaw=720, step=0.8, lean=-8, crouch=0.14)), "slow"))
+    keys.append((s(C_LEN), MK_STANCE().merged(Pose(Root=J(pitch=-6, yaw=720, pos=(0, 0, -0.09)))), "slow"))
+    return Clip("mk_s4_counter", s(C_LEN), keys, delays=SOFT_DELAYS)
+
+
 # ---------------------------------------------------------------------------- one arm left
 def mk_oa_m1_2():
     """13 ticks, right kama only (the left arm lost): the 2nd M1 as a rising backhand, from low across on the left
@@ -773,5 +827,5 @@ def mk_s1_toppled():
 MALAKOR = [mk_transform, mk_sheathe, mk_m1_1, mk_m1_2, mk_m1_3, mk_m1_4, mk_dash, mk_dash_x,
            mk_block_start, mk_block_hold, mk_block_impact,
            mk_s1_cut1, mk_s1_cut2, mk_s1_mount, mk_s1_fall, mk_s1_gouged, mk_s1_toppled, mk_s1_final,
-           mk_s2_storm, mk_s3_reaper, mk_s3_miss, mk_s3_final, mk_oa_m1_2, mk_oa_m1_2_l, mk_oa_m1_3_l, mk_oa_m1_4_l]
+           mk_s2_storm, mk_s3_reaper, mk_s3_miss, mk_s3_final, mk_s4_stance, mk_s4_counter, mk_oa_m1_2, mk_oa_m1_2_l, mk_oa_m1_3_l, mk_oa_m1_4_l]
 MALAKOR_LOCOMOTION = [mk_idle, mk_walk, mk_run]

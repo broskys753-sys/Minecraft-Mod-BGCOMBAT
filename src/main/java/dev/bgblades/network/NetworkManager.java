@@ -198,6 +198,7 @@ public final class NetworkManager {
                 if (m.ability == 0) dev.bgblades.combat.MkStrikeSystem.request(p, m.seq);
                 else if (m.ability == 1) dev.bgblades.combat.MkStormSystem.request(p, m.seq);
                 else if (m.ability == 2) dev.bgblades.combat.MkReaperSystem.request(p, m.seq);
+                else if (m.ability == 3) dev.bgblades.combat.MkCounterSystem.request(p, m.seq);
                 else if (m.ability != 10) sendReject(p, m.seq);
                 return;
             }
@@ -372,6 +373,24 @@ public final class NetworkManager {
     /** doomed: the ids of those the storm kills (the final: cut to pieces). */
     public static void sendMkStorm(LivingEntity owner, int phase, int cooldown, int[] doomed) {
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> owner), new MkStormMsg(owner.getId(), phase, cooldown, doomed));
+    }
+
+    /** Malakor's ability 4 - the counter: phase (MkCounterSystem.*: START / COUNTER / END), the cooldown left, the
+     *  one it caught (COUNTER). */
+    public record MkCounterMsg(int ownerId, int phase, int cooldown, int target) {
+        static void encode(MkCounterMsg m, FriendlyByteBuf b) {
+            b.writeVarInt(m.ownerId); b.writeByte(m.phase); b.writeVarInt(m.cooldown); b.writeVarInt(m.target);
+        }
+        static MkCounterMsg decode(FriendlyByteBuf b) {
+            return new MkCounterMsg(b.readVarInt(), b.readByte(), b.readVarInt(), b.readVarInt());
+        }
+        static void handle(MkCounterMsg m, Supplier<NetworkEvent.Context> ctx) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.ClientMkCounter.onMessage(m));
+        }
+    }
+
+    public static void sendMkCounter(LivingEntity owner, int phase, int cooldown, int target) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> owner), new MkCounterMsg(owner.getId(), phase, cooldown, target));
     }
 
     /** Malakor's ability 3 - the reaping: phase (MkReaperSystem.*: START / END) and the cooldown left. */
@@ -620,6 +639,7 @@ public final class NetworkManager {
         CHANNEL.messageBuilder(LeapHitMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(LeapHitMsg::encode).decoder(LeapHitMsg::decode).consumerMainThread(LeapHitMsg::handle).add();
         CHANNEL.messageBuilder(MkStrikeMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(MkStrikeMsg::encode).decoder(MkStrikeMsg::decode).consumerMainThread(MkStrikeMsg::handle).add();
         CHANNEL.messageBuilder(MkReaperMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(MkReaperMsg::encode).decoder(MkReaperMsg::decode).consumerMainThread(MkReaperMsg::handle).add();
+        CHANNEL.messageBuilder(MkCounterMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(MkCounterMsg::encode).decoder(MkCounterMsg::decode).consumerMainThread(MkCounterMsg::handle).add();
     }
 
     // ================================================================== senders

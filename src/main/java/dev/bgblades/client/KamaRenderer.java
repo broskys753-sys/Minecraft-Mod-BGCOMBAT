@@ -124,8 +124,10 @@ public final class KamaRenderer {
         Vec3[] points = POINTS.computeIfAbsent(e.getId(), k -> new Vec3[10]);
         java.util.List<Glow> glow = new java.util.ArrayList<>();
         // the aura: faint while they sleep on his back, flaring up as the filaments cover them
-        float aura = 0.3f + 0.7f * coat;
+        float aura0 = 0.3f + 0.7f * coat;
         for (boolean right : new boolean[]{true, false}) {
+            // the counter's stance: the aura flares (the right kama's most)
+            float aura = aura0 * ClientMkCounter.auraBoost(e, right, partial);
             if (inHands && ClientLimbs.shownCut(e, right ? LimbSystem.ARM_R : LimbSystem.ARM_L, partial) != LimbSystem.INTACT) {
                 points[right ? 0 : 1] = null;
                 continue; // the hand that held it is gone
@@ -299,7 +301,7 @@ public final class KamaRenderer {
             for (int layer = 0; layer < 2; layer++) {
                 boolean hot = layer == 1;
                 double rr = hot ? R * 0.42 : R;
-                float cr = 1.0f, cg = hot ? 0.34f : 0.04f, cb = hot ? 0.28f : 0.03f, al = (hot ? 0.6f : 0.9f) * aura * AURA_ALPHA;
+                float cr = 1.0f, cg = hot ? 0.34f : 0.04f, cb = hot ? 0.28f : 0.03f, al = Math.min(1f, (hot ? 0.6f : 0.9f) * aura * AURA_ALPHA);
                 for (int i = 0; i < N; i++) {
                     double fl0 = flick(time, i), fl1 = flick(time, i + 1);
                     float u0 = (float) i / N, u1 = (float) (i + 1) / N;
@@ -529,7 +531,7 @@ public final class KamaRenderer {
                 if (r.nextInt(14) == 0) MalakorFx.drip(level, tip);
                 if (r.nextInt(22) == 0) MalakorFx.glint(level, tip);
                 // wisps rising off it: AURA_WISPS a tick on average
-                float w = AURA_WISPS;
+                float w = AURA_WISPS * ClientMkCounter.auraBoost(e, right, 0f) * ClientMkCounter.auraBoost(e, right, 0f);
                 while (w >= 1f) { auraWisp(level, e, right, r); w -= 1f; }
                 if (r.nextFloat() < w) auraWisp(level, e, right, r);
             }

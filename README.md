@@ -174,9 +174,18 @@ Config: `wingsRise`, `wingsFlySpeed`, `wingsMaxFlyTicks`, `wingsDiveSpeed`, `win
   camminando lentamente, alza il braccio destro facendo roteare la falce
   in senso antiorario e gli pianta la punta nella testa (hitlag di 2 tick), strappa la testa che resta infilzata
   sulla falce e poi, con uno scatto del braccio all'indietro, la fa volare via. Poi torna in idle.
+- **Abilità 4 — Contrattacco (G)**: Malakor si mette in posa (un lampo rosso con schegge nere e un vortice scuro
+  ai piedi, poi basso, gambe larghe, il braccio destro teso di lato con la falce in fuori e l'aura che divampa come
+  una lunga lama rossa, la falce sinistra in guardia davanti al petto) per circa un secondo. Se nessuno lo colpisce
+  in quel momento torna semplicemente in idle. Se qualcuno lo colpisce, il colpo non gli fa nulla e parte il
+  **contrattacco**: un lampo, chi l'ha colpito viene sollevato in aria davanti a lui e tenuto lì; Malakor gira basso
+  sotto di lui (un anello di tagli rossi), salta, lo taglia tre volte in aria (l'ultimo è una grande X con una linea
+  rossa verticale), un'esplosione rossa con piume nere e fumo, ricade a terra; l'avversario resta un attimo sospeso
+  in una nuvola di tagli e poi viene scagliato via e resta a terra. Durante il contrattacco Malakor non può essere
+  colpito. Servono entrambe le braccia. Ricarica 15 s.
 - **Debug**: chi ha l'effetto Resistenza 255 non perde mai arti (0 %), qualunque sia la gamerule
   `limbLossPercentage`.
-- **Senza un braccio**: le abilità 1, 2 e 3 non partono. Le M1 si fanno con la falce che resta: con solo la destra la
+- **Senza un braccio**: le abilità 1, 2, 3 e 4 non partono. Le M1 si fanno con la falce che resta: con solo la destra la
   2ª diventa un rovescio dal basso verso l'alto; con solo la sinistra la falce sinistra fa le sue versioni di tutti
   e quattro i colpi.
 - **Parata**: mentre para e si muove, Malakor cammina con le gambe come Blades (le braccia restano incrociate).

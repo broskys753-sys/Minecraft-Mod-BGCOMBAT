@@ -65,7 +65,7 @@ public final class MkStormSystem {
         CombatState s = CombatStates.get(player);
         CombatConfig cfg = CombatConfig.get();
         if (!s.combatMode || !CombatSystem.canUseCombat(player, s) || ACTIVE.containsKey(player) || cooldownLeft(player) > 0
-                || MkStrikeSystem.isBusy(player) || MkReaperSystem.isBusy(player)
+                || MkStrikeSystem.isBusy(player) || MkReaperSystem.isBusy(player) || MkCounterSystem.isBusy(player)
                 || !LimbSystem.pairIntact(player, LimbSystem.ARM_R) || !(s.is(CombatStateType.IDLE) || s.is(CombatStateType.ENDLAG))) {
             NetworkManager.sendReject(player, seq);
             s.selfDirty = true;

@@ -100,6 +100,20 @@ public final class CombatHud {
                 g.fill(cx, ay, cx + asz, ay + 1, 0xFFB01020);
                 g.drawString(font, "C", cx + asz / 2 - font.width("C") / 2, ay + 4, 0xFFFFFFFF, true);
             }
+            // ability 4 (G), the counter
+            int gx = cx + asz + 4;
+            float gcd = dev.bgblades.client.ClientMkCounter.cooldownFraction();
+            g.fill(gx - 1, ay - 1, gx + asz + 1, ay + asz + 1, BACK);
+            if (gcd > 0f) {
+                int fh = Math.round(asz * (1f - gcd));
+                if (fh > 0) g.fill(gx, ay + asz - fh, gx + asz, ay + asz, CHARGING);
+                String sg = String.valueOf((dev.bgblades.client.ClientMkCounter.cooldownLeft() + 19) / 20);
+                g.drawString(font, sg, gx + asz / 2 - font.width(sg) / 2, ay + 4, 0xFFFFFFFF, true);
+            } else {
+                g.fill(gx, ay, gx + asz, ay + asz, 0xFF0A0A0C);
+                g.fill(gx, ay, gx + asz, ay + 1, 0xFFB01020);
+                g.drawString(font, "G", gx + asz / 2 - font.width("G") / 2, ay + 4, 0xFFFFFFFF, true);
+            }
         }
         if (abilities) {
         float acd = dev.bgblades.client.ClientSlash.cooldownFraction();
