@@ -167,9 +167,10 @@ Config: `wingsRise`, `wingsFlySpeed`, `wingsMaxFlyTicks`, `wingsDiveSpeed`, `win
   
   I colpiti non vengono più sbalzati via tra una fase e l'altra: restano dove sono e la mossa li prende tutta.
   **Final** (se la vita del bersaglio, quando viene colpito la prima volta, è minore o uguale al danno totale della
-  mossa): l'avversario più vicino viene spinto avanti di circa 6 blocchi al rallentatore (circa 2 s) mentre braccia e
-  gambe gli vengono tagliate e volano via; cade a terra e resta lì tremante, con lo sguardo fisso su Malakor.
-  Malakor sfila la falce, gli si avvicina camminando lentamente, alza il braccio destro facendo roteare la falce
+  mossa): per circa 2 s **tutto va al rallentatore** – l'avversario spinto avanti di circa 6 blocchi, braccia e gambe
+  tagliate che volano sparpagliate in ogni direzione, la sua caduta, i tagli e Malakor stesso che sfila lentamente la
+  falce. Poi l'avversario resta a terra tremante, con lo sguardo fisso su Malakor, che solo allora gli si avvicina
+  camminando lentamente, alza il braccio destro facendo roteare la falce
   in senso antiorario e gli pianta la punta nella testa (hitlag di 2 tick), strappa la testa che resta infilzata
   sulla falce e poi, con uno scatto del braccio all'indietro, la fa volare via. Poi torna in idle.
 - **Debug**: chi ha l'effetto Resistenza 255 non perde mai arti (0 %), qualunque sia la gamerule

@@ -80,8 +80,13 @@ public final class SeveredLimbs {
         Piece p = make(level, e, limb, from, to, dir, null);
         long[] sl = SLOW_FOR.get(e.getId());
         if (p != null && sl != null && level.getGameTime() <= sl[0]) {
+            // the reaping final: in slow motion, and every limb its own way (all round, up)
             p.slowTicks = (int) sl[1];
-            p.slow = 0.3f;
+            p.slow = 0.33f;
+            double ang = level.random.nextDouble() * Math.PI * 2;
+            p.vel = new Vec3(Math.cos(ang) * (0.2 + level.random.nextDouble() * 0.2), 0.35 + level.random.nextDouble() * 0.3,
+                    Math.sin(ang) * (0.2 + level.random.nextDouble() * 0.2));
+            p.spin.set((float) level.random.nextGaussian() * 0.5f, (float) level.random.nextGaussian() * 0.5f, (float) level.random.nextGaussian() * 0.5f);
         }
     }
 

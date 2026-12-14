@@ -95,11 +95,13 @@ public final class ClientMkReaper {
             if (st != null) {
                 st.victim = m.target();
                 st.finalStart = ticks;
-                SeveredLimbs.slowFor(level, m.target(), MkReaperSystem.F_SLIDE);
+                SeveredLimbs.slowFor(level, m.target(), MkReaperSystem.F_SLOW);
+                SlashFx.slowMo(level.getGameTime() + MkReaperSystem.F_SLOW, 0.33f);
                 Entity v = level.getEntity(m.target());
                 if (v != null) {
                     Vec3 at = v.position().add(0, v.getBbHeight() * 0.55, 0);
-                    sound(level, at, SoundEvents.PLAYER_ATTACK_CRIT, 1f, 0.6f);
+                    sound(level, at, SoundEvents.PLAYER_ATTACK_CRIT, 1f, 0.5f);
+                    sound(level, at, SoundEvents.WARDEN_HEARTBEAT, 1f, 0.6f);
                     sound(level, at, dev.bgblades.registry.ModSounds.HIT_FINISHER.get(), 1f, 0.8f);
                     for (int i = 0; i < 4; i++) BladeFx.spray(level, at, BladeFx.sphere(level.random, 1.0).add(0, 0.4, 0).normalize(), 10, 0.3);
                 }

@@ -58,9 +58,32 @@ public final class SlashFx {
     /** entity id -> {right trail, left trail} */
     private static final Map<Integer, Trail[]> TRAILS = new HashMap<>();
 
+    /** The cuts' own clock: the game's, except in a slow motion (slowMo), when it runs at 'slowScale'. */
+    private static double clock;
+    private static long clockAt = Long.MIN_VALUE;
+    private static long slowUntil;
+    private static float slowScale = 1f;
+
+    /** Slow motion for the cuts (trails, arcs, flashes, marks) until game time 'until', at 'scale' of the speed. */
+    public static void slowMo(long until, float scale) {
+        slowUntil = until;
+        slowScale = scale;
+    }
+
     private static float now(float partial) {
         ClientLevel level = Minecraft.getInstance().level;
-        return level == null ? 0f : (level.getGameTime() % 100000L) + partial;
+        if (level == null) return 0f;
+        long gt = level.getGameTime();
+        if (clockAt == Long.MIN_VALUE || gt < clockAt || gt - clockAt > 200) {
+            clock = gt % 100000L;
+            clockAt = gt;
+        }
+        while (clockAt < gt) {
+            clock += clockAt < slowUntil ? slowScale : 1.0;
+            clockAt++;
+        }
+        float k = gt < slowUntil ? slowScale : 1f;
+        return (float) (clock % 100000.0) + partial * k;
     }
 
     /** When each blade of this attack is cutting: {right from, right to, left from, left to} in ticks after the start. */

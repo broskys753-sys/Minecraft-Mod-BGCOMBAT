@@ -114,6 +114,13 @@ def downed_fall():
     return Clip("downed_fall", s(14), keys, delays=SOFT_DELAYS, grounded=False)
 
 
+def downed_fall_slow():
+    """downed_fall three times slower: the fall in the slow motion of Malakor's reaping final (~2 s)."""
+    c = downed_fall()
+    keys = [(t * 3, p, sh) for (t, p, sh) in c.keys]
+    return Clip("downed_fall_slow", c.length * 3, keys, delays=SOFT_DELAYS, grounded=False)
+
+
 def downed():
     """Lying there, bleeding: breathing hard, head rolling, one arm then the other clawing the ground (loop)."""
     keys = [(0.0, LYING(0, 0, 0), None), (s(10), LYING(1, 0.6, 0.8), None), (s(20), LYING(0, -0.3, 0), None),
@@ -164,5 +171,5 @@ def regen_getup():
     return Clip("regen_getup", s(24), keys, delays=SOFT_DELAYS, grounded=False)
 
 
-LIMBS = [oa_m1_1, oa_m1_2, oa_m1_3, oa_m1_4, oa_m1_1_l, oa_m1_2_l, oa_m1_3_l, oa_m1_4_l,
+LIMBS = [downed_fall_slow, oa_m1_1, oa_m1_2, oa_m1_3, oa_m1_4, oa_m1_1_l, oa_m1_2_l, oa_m1_3_l, oa_m1_4_l,
          downed_fall, downed, regen, regen_downed, regen_getup]

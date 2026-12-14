@@ -468,7 +468,8 @@ S3_HOVER = 1.5    # the spin in the air: the body a block and a half off the gro
 # The final (mk_s3_final, from the stab): pulled out, walks to the fallen one (F_WALK0-F_WALK1), raises the right arm
 # twirling the kama, drives it into the head (F_HEAD, 2 ticks of hitlag), tears the head off (F_RIP), holds it up on
 # the point and flings it off behind with a snap of the arm (F_FLING); idle by F_LEN. = MkReaperSystem.F_*
-F_PULL, F_WALK0, F_WALK1, F_HEAD, F_RIP, F_FLING, F_LEN = 6, 14, 60, 67, 70, 80, 93
+F_PULL, F_WALK0, F_WALK1, F_HEAD, F_RIP, F_FLING, F_LEN = 18, 40, 86, 93, 96, 106, 119
+F_SLOW = 40   # the slow motion (everything: him, the one thrown, the limbs): the stab and the pull, slowed to ~1/3
 S3_TURNS = 4   # full turns in the spin
 
 # Tool angles (pitch, yaw, roll) per key and arm, solved offline (prev/gen_s3.py) so that each kama's tip points the
@@ -647,9 +648,11 @@ def mk_s3_final():
     and held there 2 ticks (the hitlag), the head torn off on the point (F_RIP) and held up, then a sharp snap of the
     arm back that flings it off (F_FLING), back into the stance."""
     import math
+    # the slow motion (to F_SLOW): the kama stays in the ground, then comes out, slowly, as the one hit flies
     keys = [(0.0, S3_KEY("stab", _s3_body(yaw=0, step=1.0, lean=-30, crouch=0.38, chest_yaw=6)), None),
-            (s(F_PULL - 1), S3_KEY("stab", _s3_body(yaw=0, step=1.0, lean=-28, crouch=0.34, chest_yaw=6)), None),
-            (s(F_PULL + 1.5), S3_KEY("pull", _s3_body(yaw=0, step=0.8, lean=-12, crouch=0.2)), "snap"),
+            (s(F_PULL - 4), S3_KEY("stab", _s3_body(yaw=0, step=1.0, lean=-28, crouch=0.34, chest_yaw=6)), None),
+            (s(F_PULL + 6), S3_KEY("pull", _s3_body(yaw=0, step=0.8, lean=-12, crouch=0.2)), "slow"),
+            (s(F_SLOW - 4), S3_KEY("pull", _s3_body(yaw=0, step=0.5, lean=-9, crouch=0.12)), "slow"),
             (s(F_WALK0), S3_KEY("pull", _s3_body(yaw=0, step=0.3, lean=-8, crouch=0.08)), None)]
     # the walk: kama low at his sides, slow heavy steps
     walk_arms = MK_STANCE()

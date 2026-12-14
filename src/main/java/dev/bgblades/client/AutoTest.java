@@ -1131,11 +1131,11 @@ public final class AutoTest {
             at(t + 6 + kk, () -> mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(16))
                     .forEach(h -> logLocal(mc, String.format(java.util.Locale.ROOT, "mks3fin pre t%d husk hp=%.1f pos=%.2f,%.2f,%.2f", kk, h.getHealth(), h.getX(), h.getY(), h.getZ()))));
         }
-        for (int k = 0; k <= 100; k += 3) {
+        for (int k = 0; k <= 126; k += 3) {
             final int kk = k;
             at(t + 6 + dev.bgblades.combat.MkReaperSystem.STAB + kk, () -> {
                 shot(mc, "mks3fin_f" + kk);
-                if (kk % 15 == 0 || kk == 39 || kk == 66 || kk == 72 || kk == 81) {
+                if (kk % 15 == 0 || kk == 39 || kk == 93 || kk == 96 || kk == 108) {
                     mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(16))
                             .forEach(h -> logLocal(mc, String.format(java.util.Locale.ROOT, "mks3fin f%d husk hp=%.1f alive=%s downed=%s pos=%.2f,%.2f,%.2f player=%.2f,%.2f yaw=%.1f busy=%s",
                                     kk, h.getHealth(), h.isAlive(), ClientLimbs.isDowned(h), h.getX(), h.getY(), h.getZ(), mc.player.getX(), mc.player.getZ(),
@@ -1143,7 +1143,7 @@ public final class AutoTest {
                 }
             });
         }
-        t += 6 + dev.bgblades.combat.MkReaperSystem.STAB + 108;
+        t += 6 + dev.bgblades.combat.MkReaperSystem.STAB + 134;
         at(t, () -> {
             camReset(mc);
             mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);

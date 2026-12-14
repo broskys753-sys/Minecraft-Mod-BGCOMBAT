@@ -42,7 +42,9 @@ public final class MkReaperSystem {
     /** The final (mk_s3_final), ticks from STAB: the one it kills is thrown ~6 blocks on in slow motion with its
      *  arms and legs cut off (F_SLIDE ticks), lies there shaking; he pulls the kama out, walks up to it, drives the kama
      *  into its head (F_HEAD), tears the head off (F_RIP), flings it away (F_FLING); idle at F_LEN. = anims_malakor F_*. */
-    public static final int F_SLIDE = 40, F_PULL = 6, F_WALK0 = 14, F_WALK1 = 60, F_HEAD = 67, F_RIP = 70, F_FLING = 80, F_LEN = 93;
+    public static final int F_SLIDE = 40, F_PULL = 18, F_WALK0 = 40, F_WALK1 = 86, F_HEAD = 93, F_RIP = 96, F_FLING = 106, F_LEN = 119;
+    /** The slow motion at the start of the final (everything in it: him, the victim, its limbs, the cuts). */
+    public static final int F_SLOW = 40;
     /** How far the final throws its victim on (blocks, slow motion over F_SLIDE). */
     public static final double F_THROW = 6.0;
 
@@ -289,8 +291,10 @@ public final class MkReaperSystem {
         // the clients first (the cut limbs fly slow), then the cuts
         NetworkManager.sendAction(a, CombatAction.MK_S3_FINAL, -1);
         NetworkManager.sendMkReaper(a, FINAL, cooldownLeft(a), v.getId());
-        for (int limb = 0; limb < 4; limb++) LimbSystem.forceCut(v, limb, LimbSystem.GONE);
         FINAL_VICTIMS.add(v);
+        for (int limb = 0; limb < 4; limb++) LimbSystem.forceCut(v, limb, LimbSystem.GONE);
+        // its fall, slowed like everything else
+        CombatSystem.playReaction(v, CombatAction.DOWNED_FALL_SLOW);
     }
 
     private static void finalTick(LivingEntity a, Reap r, int ft) {
@@ -333,6 +337,10 @@ public final class MkReaperSystem {
             }
             end(a);
         }
+    }
+
+    public static boolean isFinalVictim(LivingEntity e) {
+        return FINAL_VICTIMS.contains(e);
     }
 
     /** Victims of a final in progress: nothing else kills them before it is over (bleeding, other hits). */

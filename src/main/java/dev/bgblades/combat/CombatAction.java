@@ -67,6 +67,7 @@ public enum CombatAction {
     OA_M1_4_L("oa_m1_4_l"),
     /** Both legs cut: falling down, then lying there (loop). */
     DOWNED_FALL("downed_fall"),
+    DOWNED_FALL_SLOW("downed_fall_slow"),
     DOWNED("downed"),
     /** Regeneration standing / lying, and getting up after it. */
     REGEN("regen"),

@@ -64,6 +64,8 @@ public final class LimbSystem {
         public final byte[] cut = new byte[4];
         public final float[] hp = new float[4];
         public boolean downed;
+        /** Entity tick it went down (the slow fall of the reaping final is not cut short by the lying pose). */
+        int downedAt;
         /** Ticks left of the regeneration (growing back, then getting up), 0 = none. */
         public int regenLeft;
         public int regenTotal;
@@ -250,6 +252,7 @@ public final class LimbSystem {
     }
 
     private static void onDowned(LivingEntity e, Limbs l) {
+        l.downedAt = e.tickCount;
         e.refreshDimensions();
         e.setDeltaMovement(0, Math.min(0, e.getDeltaMovement().y), 0);
         CombatState s = CombatStates.get(e);
@@ -259,7 +262,7 @@ public final class LimbSystem {
             mob.getNavigation().stop();
             mob.setTarget(null);
             mob.setNoAi(true);
-            CombatSystem.playReaction(e, CombatAction.DOWNED_FALL);
+            CombatSystem.playReaction(e, MkReaperSystem.isFinalVictim(e) ? CombatAction.DOWNED_FALL_SLOW : CombatAction.DOWNED_FALL);
         }
     }
 
@@ -335,7 +338,8 @@ public final class LimbSystem {
                 e.hurt(ModDamageTypes.bleed(e), e instanceof Player ? cfg.bleedDamagePlayer : cfg.bleedDamageMob);
             }
             // mobs: keep them lying there (Epic Fight's own animations would stand them up)
-            if (!(e instanceof Player) && e.tickCount % 30 == 0) CombatSystem.playReaction(e, CombatAction.DOWNED);
+            if (!(e instanceof Player) && e.tickCount % 30 == 0 && !(MkReaperSystem.isFinalVictim(e) && e.tickCount - l.downedAt < 50))
+                CombatSystem.playReaction(e, CombatAction.DOWNED);
         }
     }
 
