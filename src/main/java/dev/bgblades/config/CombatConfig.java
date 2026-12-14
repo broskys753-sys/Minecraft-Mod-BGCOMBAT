@@ -365,7 +365,7 @@ public final class CombatConfig {
      *  thrown out ~6 blocks and down). */
     public float mkReaperCut1Damage = 2.5f;
     public float mkReaperCut2Damage = 3.0f;
-    public float mkReaperSpinDamage = 0.8f;
+    public float mkReaperSpinDamage = 3.2f;
     public float mkReaperStabDamage = 4.0f;
     public double mkReaperReach = 3.3;
     public double mkReaperSpinRadius = 2.8;
@@ -568,10 +568,14 @@ public final class CombatConfig {
         active = cfg;
     }
 
-    private static final int CURRENT_VERSION = 20;
+    private static final int CURRENT_VERSION = 21;
 
     private void sanitize() {
         CombatConfig d = new CombatConfig();
+        if (configVersion < 21) {
+            // the reaping's spin is now short (2 hits instead of 8): each hit does what four did
+            mkReaperSpinDamage = d.mkReaperSpinDamage;
+        }
         if (configVersion < 20) {
             // the black whirl remade: the charge, the turning faster and faster, the blow at 1.1 s
             spinHitTick = d.spinHitTick;

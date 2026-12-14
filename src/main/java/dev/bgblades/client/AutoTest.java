@@ -1120,7 +1120,7 @@ public final class AutoTest {
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", mk.x, mk.y, mk.z));
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
-                    + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:15f}", mk.x, mk.y, mk.z + 2.0));
+                    + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:14f}", mk.x, mk.y, mk.z + 2.0));
             serverRun(mc, srv -> dev.bgblades.combat.MkReaperSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
             ClientMkReaper.resetCooldown();
             camAt(mc, mk.add(7.0, 2.4, 6.0), mk.add(0, 0.8, 7.0));
