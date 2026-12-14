@@ -134,7 +134,7 @@ public final class BGAnimations {
             case WINGS_HOVER, WINGS_FLY_FWD, WINGS_FLY_BACK, WINGS_FLY_LEFT, WINGS_FLY_RIGHT -> 0.25f;
             case OA_M1_1, OA_M1_2, OA_M1_3, OA_M1_1_L, OA_M1_2_L, OA_M1_3_L -> 0.03f;
             case OA_M1_4, OA_M1_4_L -> 0.04f;
-            case DOWNED_FALL -> 0.05f;
+            case DOWNED_FALL, DOWNED_FALL_SLOW -> 0.05f;
             case DOWNED -> 0.15f;
             case REGEN, REGEN_DOWNED -> 0.12f;
             case REGEN_GETUP -> 0.08f;
