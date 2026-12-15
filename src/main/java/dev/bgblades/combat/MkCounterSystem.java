@@ -207,7 +207,7 @@ public final class MkCounterSystem {
         stun(t, ct <= C_PUSH1 ? 6 : 2);
         if (ct == C_HIT) cut(a, t, cfg.mkCounterCutDamage);
         if (ct > C_SEQ0 && ct <= C_SEQ1) {
-            cut(a, t, ct == C_SEQ1 ? cfg.mkCounterBlastDamage : cfg.mkCounterSeqDamage);
+            cut(a, t, (float) (ct == C_SEQ1 ? cfg.mkCounterBlastDamage : cfg.mkCounterSeqDamage));
             if (t.isAlive() && ct % 2 == 0) CombatSystem.playAbilityReaction(t, ct % 4 == 0 ? CombatAction.HIT_REACT_2 : CombatAction.HIT_REACT_1);
         }
         if (ct == C_PUSH0 && t.isAlive()) CombatSystem.playAbilityReaction(t, CombatAction.MK_S4_PUSHED);
