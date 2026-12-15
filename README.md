@@ -174,18 +174,19 @@ Config: `wingsRise`, `wingsFlySpeed`, `wingsMaxFlyTicks`, `wingsDiveSpeed`, `win
   camminando lentamente, alza il braccio destro facendo roteare la falce
   in senso antiorario e gli pianta la punta nella testa (hitlag di 2 tick), strappa la testa che resta infilzata
   sulla falce e poi, con uno scatto del braccio all'indietro, la fa volare via. Poi torna in idle.
-- **Abilità 4 — Contrattacco (G)**, rifatto seguendo i due video di riferimento. Un lampo rosso (anche lo schermo di
-  chi è vicino si tinge di rosso un istante) con schegge nere e un vortice scuro ai piedi, e subito Malakor spalanca
-  **entrambe le braccia di lato**, rivolto in avanti, con la falce destra tesa in fuori e l'aura che divampa come una
-  lunga lama rossa; per un attimo diventa tutto rosso. Se nessuno lo colpisce, dopo circa un secondo abbassa il braccio
-  destro di traverso, si piega in avanti accovacciato come per riporre la falce e torna in idle.
+- **Abilità 4 — Contrattacco (G)**, rifatto seguendo i video di riferimento. Un lampo rosso (anche lo schermo di
+  chi è vicino si tinge di rosso un istante) con schegge nere e un vortice scuro ai piedi, e Malakor apre con
+  morbidezza **entrambe le braccia di lato**, la falce destra tesa in fuori e l'aura che divampa come una lunga lama
+  rossa. Se nessuno lo colpisce, dopo circa un secondo abbassa il braccio destro di traverso, si inchina come per
+  riporre la falce e torna in idle (tutto in un unico movimento fluido).
   Se qualcuno lo colpisce mentre è in posa, il colpo non gli fa nulla (lampo, schermo rosso) e parte il
-  **contrattacco**: Malakor, tutto rosso, viene sbalzato in alto girando su se stesso, ricade e gira basso (un anello
-  di tagli); poi chi l'ha colpito viene strappato in aria davanti a lui; un taglio che sale dal basso (una colonna
-  rossa e nera da terra fino a lui), altri due tagli verso l'alto a X, un'esplosione rossa con piume nere e fumo; resta
-  sospeso nella nuvola di tagli mentre Malakor è sotto di lui, poi viene scagliato via e resta a terra; in aria restano
-  il fumo e una sottile linea rossa. Durante il contrattacco Malakor non può essere colpito. Servono entrambe le
-  braccia. Ricarica 15 s.
+  **contrattacco**: Malakor scatta basso e velocissimo **attraverso** chi l'ha colpito e finisce circa 3 blocchi
+  dietro di lui (non attraversa i muri), tagliandolo di traverso mentre passa e lasciando una **lunga scia rossa**
+  lungo tutto il percorso. Resta immobile, di spalle, con le braccia aperte: per chi è coinvolto (Malakor o la
+  vittima) la telecamera passa a un'inquadratura fissa di lato su tutti e due. Il taglio sul bersaglio fuma e brilla,
+  poi **si apre**: un'esplosione di tagli rossi e neri, un grande fendente diagonale, schegge nere, piume e fumo; la
+  vittima viene scagliata sopra Malakor e resta a terra. Sul terreno restano fumo e sottili linee rosse. Durante il
+  contrattacco Malakor non può essere colpito. Servono entrambe le braccia. Ricarica 15 s.
 - **Debug**: chi ha l'effetto Resistenza 255 non perde mai arti (0 %), qualunque sia la gamerule
   `limbLossPercentage`.
 - **Senza un braccio**: le abilità 1, 2, 3 e 4 non partono. Le M1 si fanno con la falce che resta: con solo la destra la
