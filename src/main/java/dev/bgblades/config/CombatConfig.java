@@ -383,6 +383,8 @@ public final class CombatConfig {
     public double mkCounterLift = 2.2;
     public double mkCounterThrow = 0.95;
     public double mkCounterThrowUp = 0.25;
+    /** The counter remade (0.36): how high the one who struck is thrown when the cut opens on it (over him). */
+    public double mkCounterBoomUp = 0.7;
     public int mkCounterDownTicks = 50;
     public int mkCounterCooldownTicks = 300;
     /** The first cut: reach (blocks) and how wide the front (dot of the look). */

@@ -4,6 +4,7 @@ import dev.bgblades.BGBlades;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
@@ -33,6 +34,11 @@ public final class MkCamLock {
     private static float yaw, pitch;
     private static boolean front;
     private static int age;
+    /** A fixed shot (the counter's cut): where the camera stands, what it looks at, for how long; whether the lock
+     *  was taken only for it (then it ends with it). */
+    private static Vec3 shotAt, shotLook;
+    private static int shotTicks;
+    private static boolean shotOnly;
 
     private MkCamLock() {}
 
@@ -59,6 +65,33 @@ public final class MkCamLock {
         mc.setCameraEntity(cam);
     }
 
+    /** A cut to a fixed shot for a few ticks (any camera mode), then back to how it was. */
+    public static void cinema(Minecraft mc, Vec3 at, Vec3 look, int ticks) {
+        if (mc.player == null || mc.level == null) return;
+        if (cam == null) {
+            begin(mc);
+            if (cam == null) {
+                // first person: take the camera anyway, just for the shot
+                yaw = mc.player.getViewYRot(1f);
+                pitch = mc.player.getViewXRot(1f);
+                front = false;
+                prev = mc.getCameraEntity();
+                prevType = mc.options.getCameraType();
+                cam = new ArmorStand(mc.level, mc.player.getX(), mc.player.getY(), mc.player.getZ());
+                cam.setInvisible(true);
+                cam.noPhysics = true;
+                age = 0;
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                mc.setCameraEntity(cam);
+            }
+            shotOnly = true;
+        }
+        shotAt = at;
+        shotLook = look;
+        shotTicks = ticks;
+        place(mc, 1f);
+    }
+
     /** The move is over: the camera back to normal. */
     public static void stop(Minecraft mc) {
         if (cam == null) return;
@@ -66,16 +99,39 @@ public final class MkCamLock {
         if (prevType != null) mc.options.setCameraType(prevType);
         cam = null;
         prev = null;
+        shotTicks = 0;
+        shotOnly = false;
     }
 
     static void tick(Minecraft mc) {
         if (cam == null) return;
-        if (mc.player == null || mc.level == null || !mc.player.isAlive() || ++age > MAX_TICKS || mc.getCameraEntity() != cam) stop(mc);
+        if (mc.player == null || mc.level == null || !mc.player.isAlive() || ++age > MAX_TICKS || mc.getCameraEntity() != cam) {
+            stop(mc);
+            return;
+        }
+        if (shotTicks > 0 && --shotTicks == 0 && shotOnly) stop(mc);
     }
 
     /** Behind (or, in the front view, in front of) his eyes along the locked angle, pulled in before a wall. */
     private static void place(Minecraft mc, float partial) {
         if (cam == null || mc.player == null || mc.level == null) return;
+        if (shotTicks > 0 && shotAt != null) {
+            Vec3 d = shotLook.subtract(shotAt);
+            float sy = (float) (Mth.atan2(-d.x, d.z) * Mth.RAD_TO_DEG);
+            float sp = (float) (-Mth.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)) * Mth.RAD_TO_DEG);
+            double y0 = shotAt.y - cam.getEyeHeight();
+            cam.setPos(shotAt.x, y0, shotAt.z);
+            cam.xo = cam.xOld = shotAt.x;
+            cam.yo = cam.yOld = y0;
+            cam.zo = cam.zOld = shotAt.z;
+            cam.setYRot(sy);
+            cam.yRotO = sy;
+            cam.setYHeadRot(sy);
+            cam.yHeadRotO = sy;
+            cam.setXRot(sp);
+            cam.xRotO = sp;
+            return;
+        }
         Vec3 eye = mc.player.getEyePosition(partial);
         Vec3 look = Vec3.directionFromRotation(pitch, yaw);
         Vec3 want = front ? eye.add(look.scale(DISTANCE)) : eye.subtract(look.scale(DISTANCE));
