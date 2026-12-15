@@ -385,6 +385,8 @@ public final class CombatConfig {
     public double mkCounterThrowUp = 0.25;
     /** The counter remade (0.36): how high the one who struck is thrown when the cut opens on it (over him). */
     public double mkCounterBoomUp = 0.7;
+    /** The counter (0.37): each of the quick cuts that run through it after the hit-lag (the last one is mkCounterBlastDamage). */
+    public double mkCounterSeqDamage = 1.0;
     public int mkCounterDownTicks = 50;
     public int mkCounterCooldownTicks = 300;
     /** The first cut: reach (blocks) and how wide the front (dot of the look). */

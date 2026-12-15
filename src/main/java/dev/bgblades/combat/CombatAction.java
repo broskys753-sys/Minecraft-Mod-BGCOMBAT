@@ -205,6 +205,7 @@ public enum CombatAction {
     MK_S3_FINAL("mk_s3_final"),
     MK_S4_STANCE("mk_s4_stance"),
     MK_S4_COUNTER("mk_s4_counter"),
+    MK_S4_PUSHED("mk_s4_pushed"),
     /** Malakor with one arm left: the 2nd M1 with the right kama (a rising backhand). */
     MK_OA_M1_2("mk_oa_m1_2"),
     /** Malakor with only the left arm: the left kama's own versions of the 2nd, 3rd and 4th M1 (mirrors). */

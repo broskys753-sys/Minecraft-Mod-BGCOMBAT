@@ -25,9 +25,9 @@ import java.util.Map;
 /**
  * Malakor's ability 4 - the counter, on the client (the clock of {@link MkCounterSystem}): the flare as he takes the
  * stance (red burst, black shards, a dark swirl at his feet), the stance held with the right kama's aura flaring (a
- * long red blade of it, KamaRenderer); the counter - the flash of the blow caught, the dash through it leaving a long
- * red streak, the cut across it as he passes, the still moment (a fixed shot from the side for the two of them), the
- * cut opening on it in a blast of red and black cuts, shards, feathers and smoke, thin red lines left on the ground.
+ * long red blade of it, KamaRenderer); the counter - the flash of the blow caught, the back flip (a red wheel, dust),
+ * the crossed kama glinting, the dash, the scissor cut and its hit-lag (sparks hanging still), the long red streak
+ * of the dash on past it, the quick red cuts running through it, the dust of its push back.
  */
 public final class ClientMkCounter {
     private static final class State {
@@ -36,7 +36,7 @@ public final class ClientMkCounter {
         int target = -1;
         float yaw;
         /** Where it stood, where he started the dash. */
-        Vec3 held, from;
+        Vec3 held, from, dashFrom;
 
         State(long start, float yaw) {
             this.start = start;
@@ -79,7 +79,7 @@ public final class ClientMkCounter {
         float t = ticks - st.start + partial;
         if (st.counterAt >= 0) {
             float ct = ticks - st.counterAt + partial;
-            return ct < MkCounterSystem.C_BOOM + 4 ? 1.8f : Math.max(1f, 1.8f - (ct - MkCounterSystem.C_BOOM - 4) * 0.08f);
+            return ct < MkCounterSystem.C_PAST + 2 ? 1.8f : Math.max(1f, 1.8f - (ct - MkCounterSystem.C_PAST - 2) * 0.08f);
         }
         float k;
         if (t < 3) k = t / 3f;
@@ -128,7 +128,7 @@ public final class ClientMkCounter {
     public static boolean tinted(Entity e) {
         State st = STATES.get(e.getId());
         if (st == null) return false;
-        if (st.counterAt >= 0) return ticks - st.counterAt <= MkCounterSystem.C_BOOM + 2;
+        if (st.counterAt >= 0) return ticks - st.counterAt <= MkCounterSystem.C_PAST;
         long t = ticks - st.start;
         return t >= 8 && t <= 14;
     }
@@ -272,124 +272,105 @@ public final class ClientMkCounter {
         RandomSource r = level.random;
         Entity te = level.getEntity(st.target);
         Vec3 tc = te != null ? te.position().add(0, te.getBbHeight() * 0.5, 0) : st.held.add(0, 1.0, 0);
+        Vec3 neck = te != null ? te.position().add(0, te.getBbHeight() * 0.8, 0) : tc.add(0, 0.5, 0);
         Vec3 feet = a.position();
         float yr = st.yaw * Mth.DEG_TO_RAD;
         Vec3 f = new Vec3(-Mth.sin(yr), 0, Mth.cos(yr)), rt = new Vec3(-f.z, 0, f.x);
-        if (ct >= MkCounterSystem.C_DASH0 && ct <= MkCounterSystem.C_DASH1) {
+        if (ct == MkCounterSystem.C_FLIP0 || ct == MkCounterSystem.C_FLIP1) {
+            // off the ground / down again: dust
+            for (int i = 0; i < 6; i++) BladeFx.add(level, ModParticles.DUST_PUFF.get(), feet.add(BladeFx.sphere(r, 0.4).multiply(1, 0, 1)).add(0, 0.1, 0),
+                    BladeFx.sphere(r, 0.06).multiply(1, 0, 1).add(0, 0.02, 0));
+            sound(level, feet, ct == MkCounterSystem.C_FLIP0 ? SoundEvents.PLAYER_ATTACK_SWEEP : SoundEvents.ARMOR_EQUIP_NETHERITE, 0.9f, 1.4f);
+        }
+        if (ct > MkCounterSystem.C_FLIP0 && ct < MkCounterSystem.C_FLIP1) {
+            // the flip: a red wheel turning backward round him, black shards and red mist shed
+            Vec3 c = feet.add(0, 1.2, 0);
+            SlashFx.arcStyled(c, f, UP, 1.1, 0, (ct - 2) * 1.0, 1.6, 0.12, 4f, ct % 2 == 0 ? SlashFx.DARK : 0);
+            for (int i = 0; i < 3; i++) BladeFx.add(level, i == 0 ? ModParticles.DARK_SHARD.get() : ModParticles.MK_MIST.get(),
+                    c.add(BladeFx.sphere(r, 0.5)), f.scale(0.05));
+        }
+        if (ct >= MkCounterSystem.C_FLIP1 && ct < MkCounterSystem.C_DASH0) {
+            // the crossed kama: glints at the points, red mist rising
+            for (boolean right : new boolean[] {true, false}) {
+                Vec3 tip = KamaRenderer.tip(a, right);
+                if (tip != null) BladeFx.add(level, ModParticles.MK_GLINT.get(), tip, Vec3.ZERO);
+            }
+            BladeFx.add(level, ModParticles.MK_MIST.get(), feet.add(BladeFx.sphere(r, 0.4).multiply(1, 0, 1)).add(0, 0.3 + r.nextDouble(), 0), new Vec3(0, 0.05, 0));
+            if (ct == MkCounterSystem.C_SET) sound(level, feet, SoundEvents.TRIDENT_RIPTIDE_1, 0.8f, 1.3f);
+        }
+        if (ct == MkCounterSystem.C_DASH0) {
+            st.dashFrom = feet;
+            sound(level, feet, SoundEvents.TRIDENT_RIPTIDE_2, 1.0f, 1.5f);
+            sound(level, feet, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.6f);
+        }
+        if ((ct >= MkCounterSystem.C_DASH0 && ct <= MkCounterSystem.C_HIT) || (ct > MkCounterSystem.C_GO && ct <= MkCounterSystem.C_PAST)) {
             // the dash: an afterimage of red and black left along the way
             Vec3 c = feet.add(0, 0.9, 0);
             for (int i = 0; i < 6; i++) {
-                Vec3 p = c.subtract(f.scale(r.nextDouble() * 1.6)).add(BladeFx.sphere(r, 0.35));
+                Vec3 p = c.subtract(f.scale(r.nextDouble() * 1.8)).add(BladeFx.sphere(r, 0.35));
                 BladeFx.add(level, i % 2 == 0 ? ModParticles.DARK_SHARD.get() : ModParticles.MK_MIST.get(), p, f.scale(-0.05));
             }
             BladeFx.add(level, ModParticles.DUST_PUFF.get(), feet.add(0, 0.1, 0), f.scale(-0.1).add(0, 0.03, 0));
-            if (ct == MkCounterSystem.C_DASH0) {
-                sound(level, feet, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.6f);
-                sound(level, feet, SoundEvents.TRIDENT_RIPTIDE_2, 0.8f, 1.4f);
-            }
         }
-        if (ct == MkCounterSystem.C_PASS) {
-            // the cut across it as he passes: wide red crescents flat through it, a flash, blood flung on ahead
-            SlashFx.arcStyled(tc, f, rt, 2.2, 0.2, -1.2, 2.4, 0.4, 10f, SlashFx.FLAT);
-            SlashFx.arcStyled(tc.add(0, 0.3, 0), f, rt, 1.7, 0.2, 1.2, -2.4, 0.22, 9f, SlashFx.FLAT | SlashFx.DARK);
-            SlashFx.redFlash(tc, f.add(0, 0.12, 0), 5.0, 0.16, 6f);
-            SlashFx.ring(tc, f, 0.3, 1.8, 0.14, 4f, true);
-            for (int i = 0; i < 16; i++) BladeFx.add(level, ModParticles.MK_GLINT.get(), tc, BladeFx.sphere(r, 0.45));
-            BladeFx.spray(level, tc, f, 14, 0.4);
-            sound(level, tc, SoundEvents.PLAYER_ATTACK_CRIT, 1.0f, 0.7f);
-            sound(level, tc, dev.bgblades.registry.ModSounds.HIT_FINISHER.get(), 0.8f, 1.4f);
-            EffectsManager.shake(tc, 1.0f, 6);
+        if (ct == MkCounterSystem.C_HIT) {
+            // the scissor cut: two level crescents sweeping open from the middle through its neck, a white ring, sparks
+            SlashFx.arcStyled(neck, f, rt, 1.8, 0.1, 0.0, 1.7, 0.3, 9f, SlashFx.FLAT);
+            SlashFx.arcStyled(neck, f, rt, 1.8, 0.1, 0.0, -1.7, 0.3, 9f, SlashFx.FLAT);
+            SlashFx.arcStyled(neck.add(0, -0.1, 0), f, rt, 1.5, 0.1, 0.0, 1.5, 0.12, 8f, SlashFx.FLAT | SlashFx.DARK);
+            SlashFx.arcStyled(neck.add(0, -0.1, 0), f, rt, 1.5, 0.1, 0.0, -1.5, 0.12, 8f, SlashFx.FLAT | SlashFx.DARK);
+            SlashFx.redFlash(neck, rt, 4.2, 0.14, 6f);
+            SlashFx.ring(neck, f, 0.3, 2.2, 0.16, 5f, true);
+            for (int i = 0; i < 18; i++) BladeFx.add(level, ModParticles.MK_GLINT.get(), neck, BladeFx.sphere(r, 0.5));
+            BladeFx.spray(level, neck, rt, 8, 0.35);
+            BladeFx.spray(level, neck, rt.scale(-1), 8, 0.35);
+            sound(level, neck, SoundEvents.PLAYER_ATTACK_CRIT, 1.0f, 0.6f);
+            sound(level, neck, dev.bgblades.registry.ModSounds.HIT_FINISHER.get(), 1.0f, 1.1f);
+            EffectsManager.shake(neck, 1.2f, 5);
             if (te == mc.player) BloodScreen.splash(0.5f);
         }
-        if (ct == MkCounterSystem.C_DASH1 && st.from != null) {
-            // the long red streak along the whole way, through it and past it
-            Vec3 a0 = st.from.add(0, 1.0, 0).subtract(f.scale(1.0)), a1 = feet.add(0, 1.0, 0).add(f.scale(1.5));
+        if (ct > MkCounterSystem.C_HIT && ct <= MkCounterSystem.C_GO) {
+            // the hit-lag: sparks hanging still on the cut
+            BladeFx.add(level, ModParticles.MK_GLINT.get(), neck.add(rt.scale((r.nextDouble() - 0.5) * 1.4)), Vec3.ZERO);
+        }
+        if (ct == MkCounterSystem.C_PAST && st.dashFrom != null) {
+            // the long red streak of the whole dash, through it and on past it
+            Vec3 a0 = st.dashFrom.add(0, 1.0, 0).subtract(f.scale(0.8)), a1 = feet.add(0, 1.0, 0).add(f.scale(1.2));
             Vec3 mid = a0.add(a1).scale(0.5);
             double len = a1.subtract(a0).length();
-            SlashFx.redFlash(mid, f, len, 0.18, 14f);
-            SlashFx.redFlash(mid.add(0, 0.05, 0), f, len * 1.15, 0.05, 30f);
-            SlashFx.darkFlash(mid.add(0, -0.08, 0), f, len * 0.9, 0.07, 12f);
-            for (int i = 0; i < 10; i++) {
-                Vec3 p = a0.lerp(a1, r.nextDouble());
-                BladeFx.add(level, ModParticles.WING_CLOUD.get(), p.add(BladeFx.sphere(r, 0.3)), BladeFx.sphere(r, 0.02));
-            }
-            sound(level, feet, SoundEvents.TRIDENT_HIT_GROUND, 1.0f, 0.6f);
-            EffectsManager.shake(feet, 0.8f, 5);
-            cinema(mc, a, te, st, f, rt);
+            SlashFx.redFlash(mid, f, len, 0.16, 12f);
+            SlashFx.redFlash(mid.add(0, 0.05, 0), f, len * 1.1, 0.04, 26f);
+            SlashFx.darkFlash(mid.add(0, -0.08, 0), f, len * 0.9, 0.06, 10f);
+            sound(level, feet, SoundEvents.TRIDENT_HIT_GROUND, 1.0f, 0.7f);
         }
-        if (ct > MkCounterSystem.C_DASH1 && ct < MkCounterSystem.C_BOOM) {
-            // the still moment: the cut on it smoulders, red sparks and thin cracks of light gathering
-            if (ct % 2 == 0) BladeFx.add(level, ModParticles.MK_GLINT.get(), tc.add(BladeFx.sphere(r, 0.4)), Vec3.ZERO);
-            BladeFx.add(level, ModParticles.MK_MIST.get(), tc.add(BladeFx.sphere(r, 0.5)), new Vec3(0, 0.02, 0));
-            if (ct >= MkCounterSystem.C_BOOM - 4) {
+        if (ct > MkCounterSystem.C_SEQ0 && ct <= MkCounterSystem.C_SEQ1) {
+            // the quick cuts running through it, one after another
+            boolean last = ct == MkCounterSystem.C_SEQ1;
+            for (int i = 0; i < (last ? 4 : 2); i++) {
                 Vec3 d = BladeFx.sphere(r, 1.0);
-                if (d.lengthSqr() > 1e-4) SlashFx.redFlash(tc.add(BladeFx.sphere(r, 0.25)), d, 0.9 + (ct - MkCounterSystem.C_BOOM + 4) * 0.35, 0.03, 3f);
-            }
-            if (ct == MkCounterSystem.C_BOOM - 3) sound(level, tc, SoundEvents.WARDEN_HEARTBEAT, 1.0f, 1.4f);
-        }
-        if (ct == MkCounterSystem.C_BOOM) {
-            // the cut opens: a blast of red and black cuts round it, a great diagonal stroke, shards, feathers, smoke
-            for (int i = 0; i < 18; i++) {
-                Vec3 n = BladeFx.sphere(r, 1.0);
-                if (n.lengthSqr() > 1e-4) SlashFx.arcStyled(tc.add(BladeFx.sphere(r, 0.4)), n.cross(UP).lengthSqr() > 1e-4 ? n.cross(UP).normalize() : rt,
-                        n.normalize(), 1.0 + r.nextDouble() * 1.3, 0.3, r.nextDouble() * Math.PI * 2, Math.toRadians(140 + r.nextDouble() * 120),
-                        0.2 + r.nextDouble() * 0.2, 10f + r.nextInt(6), i % 3 == 0 ? SlashFx.DARK : 0);
-            }
-            Vec3 diag = f.add(rt.scale(0.4)).add(0, 0.9, 0);
-            SlashFx.redFlash(tc, diag, 8.0, 0.3, 8f);
-            SlashFx.darkFlash(tc, diag, 6.5, 0.12, 9f);
-            SlashFx.redFlash(tc, f.add(0, -0.15, 0), 7.0, 0.12, 7f);
-            SlashFx.ring(tc, f, 0.4, 3.2, 0.22, 6f, true);
-            for (int i = 0; i < 36; i++) {
-                Vec3 d = BladeFx.sphere(r, 1.0);
-                if (d.lengthSqr() < 1e-4) continue;
+                if (d.lengthSqr() < 1e-3) continue;
                 d = d.normalize();
-                BladeFx.add(level, ModParticles.DARK_SHARD.get(), tc, d.scale(0.45 + r.nextDouble() * 0.35));
-                if (i % 2 == 0) BladeFx.add(level, ModParticles.CROW_FEATHER.get(), tc.add(d.scale(0.5)), d.scale(0.25 + r.nextDouble() * 0.2));
-                if (i % 3 == 0) BladeFx.add(level, ModParticles.WING_CLOUD.get(), tc.add(d.scale(0.6)), d.scale(0.08));
-                if (i % 3 == 1) BladeFx.add(level, ModParticles.MK_MIST.get(), tc.add(d.scale(0.8)), d.scale(0.15));
+                Vec3 c = tc.add(BladeFx.sphere(r, 0.3));
+                SlashFx.redFlash(c, d, last ? 4.0 : 2.8, last ? 0.12 : 0.08, 5f);
+                Vec3 n = d.cross(UP).lengthSqr() > 1e-3 ? d.cross(UP).normalize() : rt;
+                SlashFx.arcStyled(c, d, n, 0.8 + r.nextDouble() * 0.5, 0.1, -1.2, 2.4, 0.18, 6f, i % 2 == 0 ? 0 : SlashFx.DARK);
+                BladeFx.spray(level, c, d, 5, 0.3);
             }
-            for (int i = 0; i < 4; i++) BladeFx.spray(level, tc, BladeFx.sphere(r, 1.0).normalize(), 10, 0.35);
-            sound(level, tc, SoundEvents.GENERIC_EXPLODE, 0.9f, 1.2f);
-            sound(level, tc, dev.bgblades.registry.ModSounds.HIT_FINISHER.get(), 1.0f, 0.8f);
-            sound(level, tc, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.5f);
-            EffectsManager.shake(tc, 1.5f, 10);
-            if (te == mc.player) BloodScreen.splash(1.0f);
-        }
-        if (ct == MkCounterSystem.C_BOOM + 2) {
-            // left behind: smoke where it stood, thin red lines standing on the ground round him a while
-            for (int i = 0; i < 14; i++) BladeFx.add(level, ModParticles.WING_CLOUD.get(), st.held.add(0, 0.8, 0).add(BladeFx.sphere(r, 1.0)), BladeFx.sphere(r, 0.02));
-            for (int i = 0; i < 5; i++) {
-                Vec3 p = feet.add(f.scale(-1.0 - r.nextDouble() * 2.5)).add(rt.scale((r.nextDouble() - 0.5) * 3.0));
-                double h = 0.8 + r.nextDouble() * 1.4;
-                SlashFx.redFlash(p.add(0, h * 0.5, 0), UP.add(BladeFx.sphere(r, 0.15)), h, 0.025, 40f + r.nextInt(15));
+            for (int i = 0; i < 3; i++) BladeFx.add(level, ModParticles.DARK_SHARD.get(), tc, BladeFx.sphere(r, 0.35));
+            sound(level, tc, SoundEvents.PLAYER_ATTACK_SWEEP, 0.9f, 1.2f + r.nextFloat() * 0.4f);
+            sound(level, tc, SoundEvents.PLAYER_ATTACK_CRIT, 0.7f, 1.3f);
+            if (last) {
+                SlashFx.ring(tc, f, 0.4, 2.6, 0.2, 5f, true);
+                for (int i = 0; i < 12; i++) BladeFx.add(level, ModParticles.MK_MIST.get(), tc, BladeFx.sphere(r, 0.25));
+                sound(level, tc, dev.bgblades.registry.ModSounds.HIT_FINISHER.get(), 1.0f, 0.8f);
+                EffectsManager.shake(tc, 1.0f, 6);
             }
+            if (te == mc.player) BloodScreen.splash(last ? 0.8f : 0.3f);
         }
-        if (ct > MkCounterSystem.C_BOOM && ct < MkCounterSystem.C_BOOM + 14 && te != null) {
-            // it flies off trailing smoke and feathers
-            BladeFx.add(level, ModParticles.WING_CLOUD.get(), tc.add(BladeFx.sphere(r, 0.3)), Vec3.ZERO);
-            if (ct % 2 == 0) BladeFx.add(level, ModParticles.CROW_FEATHER.get(), tc, BladeFx.sphere(r, 0.08));
+        if (ct >= MkCounterSystem.C_PUSH0 && ct <= MkCounterSystem.C_PUSH1 && te != null) {
+            // pushed back on its feet: dust off its feet, red mist trailing
+            BladeFx.add(level, ModParticles.DUST_PUFF.get(), te.position().add(0, 0.1, 0), f.scale(-0.08).add(0, 0.03, 0));
+            BladeFx.add(level, ModParticles.MK_MIST.get(), tc.add(BladeFx.sphere(r, 0.3)), Vec3.ZERO);
+            if (ct == MkCounterSystem.C_PUSH0) sound(level, tc, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.0f, 0.7f);
         }
-    }
-
-    /** The still moment as a fixed shot from the side (for him or the one he cut): low, square to the line of the dash,
-     *  both of them in it - him with his back to it, it with the cut on it - until a little after the cut opens. */
-    private static void cinema(Minecraft mc, LivingEntity a, Entity te, State st, Vec3 f, Vec3 rt) {
-        if (mc.player == null || (mc.player != a && mc.player != te) || mc.level == null) return;
-        Vec3 tp = te != null ? te.position() : st.held;
-        Vec3 mid = tp.add(a.position()).scale(0.5).add(0, 1.0, 0);
-        double span = Math.max(3.0, tp.distanceTo(a.position()));
-        Vec3 want = null;
-        for (int side : new int[] {1, -1}) {
-            Vec3 at = mid.add(rt.scale(side * (span * 0.9 + 2.4))).add(f.scale(-0.6)).add(0, 0.3, 0);
-            var hit = mc.level.clip(new net.minecraft.world.level.ClipContext(mid, at, net.minecraft.world.level.ClipContext.Block.VISUAL,
-                    net.minecraft.world.level.ClipContext.Fluid.NONE, mc.player));
-            if (hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS) {
-                want = at;
-                break;
-            }
-        }
-        if (want == null) return;
-        MkCamLock.cinema(mc, want, mid.add(0, -0.1, 0), MkCounterSystem.C_BOOM - MkCounterSystem.C_DASH1 + 8);
     }
 }
