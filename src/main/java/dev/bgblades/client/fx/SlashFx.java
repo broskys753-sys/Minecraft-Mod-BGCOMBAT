@@ -239,7 +239,7 @@ public final class SlashFx {
     private static final List<Arc> ARCS = new ArrayList<>();
 
     /** A straight flash of a blade going through: a long thin streak, white-gold core with an orange glow. */
-    private record Flash(Vec3 c, Vec3 dir, double length, double width, float born, float life, boolean dark) {}
+    private record Flash(Vec3 c, Vec3 dir, double length, double width, float born, float life, boolean dark, boolean red) {}
 
     private static final List<Flash> FLASHES = new ArrayList<>();
 
@@ -267,12 +267,17 @@ public final class SlashFx {
     }
 
     public static void flash(Vec3 c, Vec3 dir, double length, double width, float life) {
-        FLASHES.add(new Flash(c, dir.normalize(), length, width, now(0f), life, false));
+        FLASHES.add(new Flash(c, dir.normalize(), length, width, now(0f), life, false, false));
     }
 
     /** A black streak (ink) instead of the gold one. */
     public static void darkFlash(Vec3 c, Vec3 dir, double length, double width, float life) {
-        FLASHES.add(new Flash(c, dir.normalize(), length, width, now(0f), life, true));
+        FLASHES.add(new Flash(c, dir.normalize(), length, width, now(0f), life, true, false));
+    }
+
+    /** A red streak (Malakor's red, a bright core) instead of the gold one. */
+    public static void redFlash(Vec3 c, Vec3 dir, double length, double width, float life) {
+        FLASHES.add(new Flash(c, dir.normalize(), length, width, now(0f), life, false, true));
     }
 
     /**
@@ -348,6 +353,7 @@ public final class SlashFx {
         Vec3 side = f.dir.cross(f.c.subtract(cam));
         side = side.lengthSqr() < 1e-8 ? new Vec3(0, 1, 0) : side.normalize();
         float[][] pass = f.dark ? new float[][]{{2.6f, 0.12f, 0.12f, 0.13f, 0.35f}, {1.0f, 0.01f, 0.01f, 0.015f, 0.95f}}
+                : f.red ? new float[][]{{2.8f, 1.0f, 0.08f, 0.06f, 0.5f}, {1.0f, 0.9f, 0.02f, 0.03f, 0.95f}, {0.3f, 1.0f, 0.5f, 0.45f, 0.9f}}
                 : new float[][]{{3.0f, 1.0f, 0.5f, 0.08f, 0.55f}, {1.0f, 1.0f, 0.86f, 0.4f, 0.95f}, {0.35f, 1.0f, 1.0f, 0.92f, 1.0f}};
         for (float[] pp : pass) {
             double len = f.length * (0.25 + 0.75 * open) * (pp[0] > 2 ? 1.05 : 1.0);

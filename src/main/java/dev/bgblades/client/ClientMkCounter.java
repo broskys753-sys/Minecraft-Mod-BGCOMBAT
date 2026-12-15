@@ -202,7 +202,7 @@ public final class ClientMkCounter {
         Vec3 c = a.position().add(0, 1.1, 0);
         for (int i = 0; i < 6; i++) {
             Vec3 d = BladeFx.sphere(r, 1.0);
-            if (d.lengthSqr() > 1e-4) SlashFx.flash(c, d, 2.6, 0.08, 4f);
+            if (d.lengthSqr() > 1e-4) SlashFx.redFlash(c, d, 2.6, 0.08, 4f);
         }
         SlashFx.ring(c, UP, 0.4, 2.6, 0.18, 5f, true);
         for (int i = 0; i < 20; i++) BladeFx.add(level, ModParticles.MK_GLINT.get(), c, BladeFx.sphere(r, 0.5));
@@ -306,7 +306,7 @@ public final class ClientMkCounter {
         if (ct == MkCounterSystem.C_H1) {
             // the rising cut: a pillar of red and black from the ground up through it
             Vec3 mid = new Vec3(tc.x, (feet.y + tc.y) * 0.5 + 0.5, tc.z);
-            SlashFx.flash(mid, UP, tc.y - feet.y + 2.5, 0.2, 7f);
+            SlashFx.redFlash(mid, UP, tc.y - feet.y + 2.5, 0.2, 7f);
             SlashFx.darkFlash(mid, UP, tc.y - feet.y + 3.5, 0.09, 8f);
             SlashFx.arcFromTo(tc.subtract(f.scale(0.8)), UP.scale(-1).add(f.scale(0.2)), UP.add(f.scale(0.2)), 1.6, 0.1, 0.34, 8f, 1f);
         }
@@ -315,13 +315,13 @@ public final class ClientMkCounter {
             Vec3 from = ct == MkCounterSystem.C_H2 ? rt.scale(-0.7).add(UP.scale(0.8)) : rt.scale(0.7).add(UP.scale(0.8));
             Vec3 to = from.scale(-1).add(f.scale(0.3));
             SlashFx.arcFromTo(tc.subtract(f.scale(0.6)), from, to, big ? 2.4 : 1.7, 0.1, big ? 0.44 : 0.3, 9f, 1f);
-            SlashFx.flash(tc, to.subtract(from), big ? 4.6 : 3.2, 0.09, 5f);
+            SlashFx.redFlash(tc, to.subtract(from), big ? 4.6 : 3.2, 0.09, 5f);
             if (big) {
                 // the big one across: an X, and a line of red straight up and down through it
                 Vec3 from2 = rt.scale(-0.7).add(UP.scale(0.8));
                 SlashFx.arcFromTo(tc.subtract(f.scale(0.6)), from2, from2.scale(-1).add(f.scale(0.3)), 2.4, 0.1, 0.44, 9f, 0.6f);
-                SlashFx.flash(tc, from2.scale(-1).subtract(from2), 4.6, 0.09, 5f);
-                SlashFx.flash(tc, UP, 7.0, 0.14, 6f);
+                SlashFx.redFlash(tc, from2.scale(-1).subtract(from2), 4.6, 0.09, 5f);
+                SlashFx.redFlash(tc, UP, 7.0, 0.14, 6f);
                 EffectsManager.shake(tc, 0.9f, 6);
             }
             BladeFx.spray(level, tc, to.subtract(from).normalize(), big ? 16 : 10, 0.3);
@@ -365,7 +365,7 @@ public final class ClientMkCounter {
             // thrown away: the smoke stays up there, a thin red line hanging down out of it a while
             for (int i = 0; i < 16; i++) BladeFx.add(level, ModParticles.WING_CLOUD.get(), tc.add(BladeFx.sphere(r, 0.9)), BladeFx.sphere(r, 0.02));
             Vec3 line = new Vec3(tc.x, (feet.y + tc.y) * 0.5 + 0.4, tc.z);
-            SlashFx.flash(line, UP, tc.y - feet.y + 1.4, 0.035, 45f);
+            SlashFx.redFlash(line, UP, tc.y - feet.y + 1.4, 0.035, 45f);
             sound(level, tc, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.0f, 0.6f);
         }
     }
