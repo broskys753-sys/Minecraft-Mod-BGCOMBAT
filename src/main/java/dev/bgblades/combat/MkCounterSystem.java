@@ -22,23 +22,26 @@ import java.util.WeakHashMap;
 
 /**
  * Malakor's ability 4 - the counter (key G). He takes a stance (mk_s4_stance): if anyone strikes him between WIN0 and
- * WIN1 the blow does nothing and the counter starts (mk_s4_counter) - the one who struck is lifted into the air in
- * front of him and held there; he spins low beneath it, jumps up, cuts it three times (C_H1-C_H3), a blast (C_BLAST),
- * comes down; it hangs there a moment in the cloud of cuts and is thrown away, down (C_THROW). If nobody strikes, the
+ * WIN1 the blow does nothing and the counter starts (mk_s4_counter) - the one who struck is held while he hops and
+ * spins low, then yanked up into the air before him; a rising cut and two more up at it (C_H1-C_H3), a blast
+ * (C_BLAST); it hangs there a moment in the cloud of cuts and is thrown away, down (C_THROW). If nobody strikes, the
  * stance just ends (LEN). Both arms needed. Numbers = anims_malakor S4_* / C_*.
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID)
 public final class MkCounterSystem {
     public static final int START = 0, COUNTER = 1, END = 2;
-    public static final int WIN0 = 4, WIN1 = 24, LEN = 32;
-    public static final int C_LIFT = 8, C_JUMP = 12, C_H1 = 17, C_H2 = 19, C_H3 = 21, C_BLAST = 23, C_LAND = 29, C_THROW = 34, C_LEN = 44;
+    public static final int WIN0 = 3, WIN1 = 22, LEN = 38;
+    /** The counter, ticks from the blow caught: he hops up turning (to 6), spins low (to 11), the one who struck is
+     *  yanked up into the air before him (C_YANK), the rising cut (C_H1), two cuts up at it (C_H2, C_H3), the blast
+     *  (C_BLAST), it hangs there, it is thrown away (C_THROW), idle (C_LEN). */
+    public static final int C_YANK = 12, C_H1 = 13, C_H2 = 15, C_H3 = 17, C_BLAST = 19, C_THROW = 32, C_LEN = 40;
 
     private static final class Counter {
         int ticks;
         /** The counter: who struck, when it began (ticks), where it is held, which way it is thrown. */
         LivingEntity target;
         int ct = -1;
-        Vec3 held, fwd;
+        Vec3 held, fwd, from;
         double groundY;
     }
 
@@ -102,7 +105,8 @@ public final class MkCounterSystem {
         Vec3 d = t.position().subtract(a.position()).multiply(1, 0, 1);
         c.fwd = d.lengthSqr() < 1e-3 ? Vec3.directionFromRotation(0, a.getYRot()).multiply(1, 0, 1).normalize() : d.normalize();
         c.groundY = a.getY();
-        c.held = a.position().add(c.fwd.scale(1.6));
+        c.from = t.position();
+        c.held = a.position().add(c.fwd.scale(1.1));
         // he turns to face it
         float yaw = (float) (Math.atan2(-c.fwd.x, c.fwd.z) * 180 / Math.PI);
         a.setYRot(yaw);
@@ -146,14 +150,14 @@ public final class MkCounterSystem {
         int ct = ++c.ct;
         LivingEntity t = c.target;
         if (t.isAlive() && ct < C_THROW) {
-            // lifted into the air before him and held there
-            double u = Math.min(1.0, ct / (double) C_LIFT);
-            u = 1 - (1 - u) * (1 - u);
-            double y = c.groundY + cfg.mkCounterLift * u;
-            if (t instanceof ServerPlayer sp) sp.connection.teleport(c.held.x, y, c.held.z, sp.getYRot(), sp.getXRot());
+            // held where it stood while he whirls; then yanked up into the air before him and held there
+            double u = ct < C_YANK ? 0.0 : Math.min(1.0, (ct - C_YANK + 1) / 2.0);
+            Vec3 at = c.from.lerp(new Vec3(c.held.x, c.groundY + cfg.mkCounterLift, c.held.z), u);
+            if (ct < C_YANK) at = new Vec3(c.from.x, t.getY(), c.from.z);
+            if (t instanceof ServerPlayer sp) sp.connection.teleport(at.x, at.y, at.z, sp.getYRot(), sp.getXRot());
             else {
                 if (t instanceof Mob m) MobControl.hold(m);
-                t.setPos(c.held.x, y, c.held.z);
+                t.setPos(at.x, at.y, at.z);
             }
             t.setDeltaMovement(Vec3.ZERO);
             t.hurtMarked = false;

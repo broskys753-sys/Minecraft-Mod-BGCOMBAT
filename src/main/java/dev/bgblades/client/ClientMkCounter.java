@@ -100,6 +100,7 @@ public final class ClientMkCounter {
             if (owner instanceof LivingEntity a) {
                 STATES.put(m.ownerId(), new State(ticks, a.getYRot()));
                 flare(level, a);
+                screenFlash(a);
             }
             return;
         }
@@ -115,9 +116,58 @@ public final class ClientMkCounter {
             st.yaw = (float) (Mth.atan2(-d.x, d.z) * Mth.RAD_TO_DEG);
             st.held = a.position().add(d.scale(1.6));
             caught(level, a);
+            screenFlash(a);
             return;
         }
         STATES.remove(m.ownerId());
+    }
+
+    private static final int C_YANK = MkCounterSystem.C_YANK;
+
+    /** Turned red a moment (the hurt overlay, set only while he is drawn: ClientMkCounter.Render). */
+    public static boolean tinted(Entity e) {
+        State st = STATES.get(e.getId());
+        if (st == null) return false;
+        if (st.counterAt >= 0) return ticks - st.counterAt <= MkCounterSystem.C_BLAST + 1;
+        long t = ticks - st.start;
+        return t >= 8 && t <= 14;
+    }
+
+    /** The screen flashes red for whoever is near when he takes the stance or catches a blow. */
+    private static long flashAt = -100;
+
+    private static void screenFlash(Entity a) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null && mc.player.distanceTo(a) < 18) flashAt = ticks;
+    }
+
+    @net.minecraftforge.fml.common.Mod.EventBusSubscriber(modid = dev.bgblades.BGBlades.MOD_ID, value = net.minecraftforge.api.distmarker.Dist.CLIENT)
+    public static final class Render {
+        private static final Map<LivingEntity, Integer> SAVED = new java.util.IdentityHashMap<>();
+
+        @net.minecraftforge.eventbus.api.SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGHEST)
+        public static void onRender(net.minecraftforge.client.event.RenderLivingEvent.Pre<?, ?> event) {
+            LivingEntity e = event.getEntity();
+            if (!tinted(e)) return;
+            SAVED.putIfAbsent(e, e.hurtTime);
+            e.hurtTime = Math.max(e.hurtTime, 6);
+        }
+
+        @net.minecraftforge.eventbus.api.SubscribeEvent
+        public static void onStage(net.minecraftforge.client.event.RenderLevelStageEvent event) {
+            if (event.getStage() != net.minecraftforge.client.event.RenderLevelStageEvent.Stage.AFTER_ENTITIES || SAVED.isEmpty()) return;
+            SAVED.forEach((e, h) -> e.hurtTime = h);
+            SAVED.clear();
+        }
+
+        @net.minecraftforge.eventbus.api.SubscribeEvent
+        public static void onGui(net.minecraftforge.client.event.RenderGuiEvent.Post event) {
+            float k = 1f - (ticks - flashAt + event.getPartialTick()) / 6f;
+            if (k <= 0f) return;
+            int alpha = (int) (Mth.clamp(k, 0f, 1f) * 0.45f * 255);
+            var g = event.getGuiGraphics();
+            g.fill(0, 0, g.guiWidth(), g.guiHeight(), (alpha << 24) | 0xFF2838);
+        }
     }
 
     private static void sound(ClientLevel level, Vec3 at, SoundEvent ev, float vol, float pitch) {
@@ -225,8 +275,18 @@ public final class ClientMkCounter {
         Vec3 feet = a.position();
         float yr = st.yaw * Mth.DEG_TO_RAD;
         Vec3 f = new Vec3(-Mth.sin(yr), 0, Mth.cos(yr)), rt = new Vec3(-f.z, 0, f.x);
-        if (ct >= 1 && ct <= 5) {
-            // the red burst on the one lifted
+        if (ct >= 1 && ct <= 6) {
+            // thrown up turning: red cuts whirling round him, black shards circling
+            Vec3 c = feet.add(0, 1.0 + Math.sin(ct / 6.0 * Math.PI), 0);
+            Vec3 n = BladeFx.sphere(r, 1.0);
+            if (n.lengthSqr() > 1e-4) SlashFx.arc(c, n, 0.9 + r.nextDouble() * 0.4, 0.1, r.nextDouble() * Math.PI * 2, Math.toRadians(150), 0.18, 6f);
+            for (int i = 0; i < 3; i++) {
+                double an = ct * 0.9 + i * 2.1;
+                BladeFx.add(level, ModParticles.DARK_SHARD.get(), c.add(f.scale(Math.cos(an) * 1.1)).add(rt.scale(Math.sin(an) * 1.1)), UP.scale(0.05));
+            }
+        }
+        if (ct >= C_YANK && ct <= C_YANK + 3) {
+            // the red burst on the one yanked up
             for (int i = 0; i < 3; i++) {
                 Vec3 n = BladeFx.sphere(r, 1.0);
                 if (n.lengthSqr() > 1e-4) SlashFx.arc(tc.add(BladeFx.sphere(r, 0.3)), n, 0.7 + r.nextDouble() * 0.6, 0.1, r.nextDouble() * Math.PI * 2,
@@ -235,16 +295,20 @@ public final class ClientMkCounter {
             for (int i = 0; i < 6; i++) BladeFx.add(level, ModParticles.DARK_SHARD.get(), tc, BladeFx.sphere(r, 0.4));
             BladeFx.add(level, ModParticles.MK_MIST.get(), tc, BladeFx.sphere(r, 0.05));
         }
-        if (ct >= 2 && ct <= 10) {
+        if (ct >= 6 && ct <= 11) {
             // the ring of cuts round him as he spins low (counter-clockwise)
-            double th = -(ct - 2) * Math.PI / 2;
+            double th = -(ct - 6) * Math.PI * 0.4;
             SlashFx.arcStyled(feet.add(0, 0.25, 0), f, rt, 1.7, 0, th + Math.PI * 0.6, -2.2, 0.12, 4f, SlashFx.FLAT);
             SlashFx.arcStyled(feet.add(0, 0.45, 0), f, rt, 2.1, 0, th, -2.0, 0.05, 4f, SlashFx.FLAT);
             if (ct % 2 == 0) sound(level, feet, SoundEvents.PLAYER_ATTACK_SWEEP, 0.7f, 1.3f);
         }
-        if (ct == MkCounterSystem.C_JUMP) {
-            for (int i = 0; i < 10; i++) BladeFx.add(level, ModParticles.DUST_PUFF.get(), feet.add(BladeFx.sphere(r, 0.5).multiply(1, 0, 1)), BladeFx.sphere(r, 0.1).add(0, 0.05, 0));
-            sound(level, feet, SoundEvents.PLAYER_ATTACK_SWEEP, 0.8f, 0.6f);
+        if (ct == C_YANK) sound(level, tc, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.0f, 0.7f);
+        if (ct == MkCounterSystem.C_H1) {
+            // the rising cut: a pillar of red and black from the ground up through it
+            Vec3 mid = new Vec3(tc.x, (feet.y + tc.y) * 0.5 + 0.5, tc.z);
+            SlashFx.flash(mid, UP, tc.y - feet.y + 2.5, 0.2, 7f);
+            SlashFx.darkFlash(mid, UP, tc.y - feet.y + 3.5, 0.09, 8f);
+            SlashFx.arcFromTo(tc.subtract(f.scale(0.8)), UP.scale(-1).add(f.scale(0.2)), UP.add(f.scale(0.2)), 1.6, 0.1, 0.34, 8f, 1f);
         }
         if (ct == MkCounterSystem.C_H1 || ct == MkCounterSystem.C_H2 || ct == MkCounterSystem.C_H3) {
             boolean big = ct == MkCounterSystem.C_H3;
@@ -298,12 +362,11 @@ public final class ClientMkCounter {
             BladeFx.add(level, ModParticles.WING_CLOUD.get(), tc.add(BladeFx.sphere(r, 0.7)), BladeFx.sphere(r, 0.02));
         }
         if (ct == MkCounterSystem.C_THROW) {
-            for (int i = 0; i < 12; i++) BladeFx.add(level, ModParticles.WING_CLOUD.get(), tc.add(BladeFx.sphere(r, 0.9)), BladeFx.sphere(r, 0.03));
+            // thrown away: the smoke stays up there, a thin red line hanging down out of it a while
+            for (int i = 0; i < 16; i++) BladeFx.add(level, ModParticles.WING_CLOUD.get(), tc.add(BladeFx.sphere(r, 0.9)), BladeFx.sphere(r, 0.02));
+            Vec3 line = new Vec3(tc.x, (feet.y + tc.y) * 0.5 + 0.4, tc.z);
+            SlashFx.flash(line, UP, tc.y - feet.y + 1.4, 0.035, 45f);
             sound(level, tc, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.0f, 0.6f);
-        }
-        if (ct == MkCounterSystem.C_LAND) {
-            for (int i = 0; i < 8; i++) BladeFx.add(level, ModParticles.DUST_PUFF.get(), feet.add(BladeFx.sphere(r, 0.5).multiply(1, 0, 1)), BladeFx.sphere(r, 0.08).add(0, 0.03, 0));
-            sound(level, feet, SoundEvents.GENERIC_SMALL_FALL, 1.0f, 0.8f);
         }
     }
 }

@@ -1171,13 +1171,13 @@ public final class AutoTest {
                     }
                 }));
             }
-            int[] pics = rr == 0 ? new int[]{1, 2, 4, 8, 14, 20, 26, 30, 34}
-                    : new int[]{10, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 48, 54};
+            int[] pics = rr == 0 ? new int[]{1, 2, 4, 8, 12, 16, 22, 25, 28, 31, 34, 38}
+                    : new int[]{10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 22, 23, 24, 25, 26, 27, 28, 30, 32, 36, 40, 44, 48, 54, 60};
             for (int k : pics) {
                 final int kk = k;
                 at(t + 6 + kk, () -> {
                     shot(mc, (rr == 0 ? "mkcounter_idle_t" : "mkcounter_t") + kk);
-                    if (kk % 10 == 0 || kk == 14 || kk == 44)
+                    if (kk % 10 == 0 || kk == 14 || kk == 44 || kk == 48)
                         mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(16))
                                 .forEach(h -> logLocal(mc, String.format(java.util.Locale.ROOT, "mkcounter run%d t%d husk hp=%.1f pos=%.2f,%.2f,%.2f busy=%s player hp=%.1f",
                                         rr, kk, h.getHealth(), h.getX(), h.getY(), h.getZ(), ClientMkCounter.isBusy(mc.player), mc.player.getHealth())));

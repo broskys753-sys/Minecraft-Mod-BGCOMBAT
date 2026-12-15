@@ -380,7 +380,7 @@ public final class CombatConfig {
     /** Malakor's ability 4 - the counter: the cuts in the air (3), the blast, the throw (blocks a tick, up). */
     public float mkCounterCutDamage = 2.0f;
     public float mkCounterBlastDamage = 4.0f;
-    public double mkCounterLift = 3.0;
+    public double mkCounterLift = 2.2;
     public double mkCounterThrow = 0.95;
     public double mkCounterThrowUp = 0.25;
     public int mkCounterDownTicks = 50;
@@ -577,10 +577,14 @@ public final class CombatConfig {
         active = cfg;
     }
 
-    private static final int CURRENT_VERSION = 21;
+    private static final int CURRENT_VERSION = 22;
 
     private void sanitize() {
         CombatConfig d = new CombatConfig();
+        if (configVersion < 22) {
+            // the counter remade: the one who struck is held lower, within reach of his cuts from the ground
+            mkCounterLift = d.mkCounterLift;
+        }
         if (configVersion < 21) {
             // the reaping's spin is now short (2 hits instead of 8): each hit does what four did
             mkReaperSpinDamage = d.mkReaperSpinDamage;
