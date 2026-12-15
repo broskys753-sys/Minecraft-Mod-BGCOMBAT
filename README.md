@@ -180,13 +180,18 @@ Config: `wingsRise`, `wingsFlySpeed`, `wingsMaxFlyTicks`, `wingsDiveSpeed`, `win
   rossa. Se nessuno lo colpisce, dopo circa un secondo abbassa il braccio destro di traverso, si inchina come per
   riporre la falce e torna in idle (tutto in un unico movimento fluido).
   Se qualcuno lo colpisce mentre è in posa, il colpo non gli fa nulla (lampo, schermo rosso) e parte il
-  **contrattacco**: Malakor scatta basso e velocissimo **attraverso** chi l'ha colpito e finisce circa 3 blocchi
-  dietro di lui (non attraversa i muri), tagliandolo di traverso mentre passa e lasciando una **lunga scia rossa**
-  lungo tutto il percorso. Resta immobile, di spalle, con le braccia aperte: per chi è coinvolto (Malakor o la
-  vittima) la telecamera passa a un'inquadratura fissa di lato su tutti e due. Il taglio sul bersaglio fuma e brilla,
-  poi **si apre**: un'esplosione di tagli rossi e neri, un grande fendente diagonale, schegge nere, piume e fumo; la
-  vittima viene scagliata sopra Malakor e resta a terra. Sul terreno restano fumo e sottili linee rosse. Durante il
-  contrattacco Malakor non può essere colpito. Servono entrambe le braccia. Ricarica 15 s.
+  **contrattacco**; chi l'ha colpito resta immobilizzato, incapace di muoversi, fino alla fine:
+  1. Malakor fa una rapida **capriola all'indietro**, arretrando di 4 blocchi (una ruota rossa, polvere).
+  2. Si rialza subito, in modo fluido, con la schiena leggermente piegata all'indietro e le **falci incrociate a
+     forbice** (la posa della final della prima mossa).
+  3. **Scatta** all'istante verso l'avversario, piegato in avanti, e appena lo raggiunge lo colpisce con un **taglio
+     orizzontale a forbice**: **hitlag** di 0,2 s in cui restano fermi tutti e due. Poi Malakor prosegue lo scatto
+     fino a **5 blocchi dietro** l'avversario, lasciando una lunga scia rossa, mentre nel corpo dell'avversario compare
+     una rapida **sequenza di tagli rossi** che lo attraversano, lo stordiscono e lo danneggiano. La sequenza dura un
+     po' più dello scatto; nel frattempo Malakor torna in idle, in modo veloce ma fluido.
+  4. Infine l'avversario viene **spinto 5 blocchi indietro** (più o meno dove si trova Malakor) senza cadere: durante
+     la spinta ha testa e gambe piegate all'indietro, alla fine le piega in avanti; resta stordito per tutta la spinta.
+  Durante il contrattacco Malakor non può essere colpito. Servono entrambe le braccia. Ricarica 15 s.
 - **Debug**: chi ha l'effetto Resistenza 255 non perde mai arti (0 %), qualunque sia la gamerule
   `limbLossPercentage`.
 - **Senza un braccio**: le abilità 1, 2, 3 e 4 non partono. Le M1 si fanno con la falce che resta: con solo la destra la
