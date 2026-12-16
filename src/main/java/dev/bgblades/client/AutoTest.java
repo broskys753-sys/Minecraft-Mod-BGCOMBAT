@@ -1248,10 +1248,10 @@ public final class AutoTest {
         });
         at(t + 10, () -> {
             logLocal(mc, "kr character=" + ClientCharacters.of(mc.player) + " transformed=" + ClientCombatController.INSTANCE.isTransformed());
-            camAt(mc, kr.add(0.9, 1.1, 1.3), kr.add(0, 1.0, 0));
+            camAt(mc, kr.add(0.5, 1.1, 2.0), kr.add(0, 1.0, 0));
         });
         at(t + 14, () -> shot(mc, "kr_chains_front"));
-        at(t + 15, () -> camAt(mc, kr.add(1.3, 1.0, 0.0), kr.add(0, 0.9, 0)));
+        at(t + 15, () -> camAt(mc, kr.add(2.0, 1.0, 0.1), kr.add(0, 0.9, 0)));
         at(t + 18, () -> shot(mc, "kr_chains_side"));
         at(t + 19, () -> camAt(mc, kr.add(2.6, 0.7, 3.0), kr.add(0, 1.0, 0)));
         at(t + 22, () -> KeyMapping.click(KeybindManager.TRANSFORM.getKey()));
@@ -1261,12 +1261,12 @@ public final class AutoTest {
         }
         at(t + 22 + 48, () -> {
             logLocal(mc, "kr transformed=" + ClientCombatController.INSTANCE.isTransformed());
-            camAt(mc, kr.add(0.6, 1.2, 1.6), kr.add(0, 1.0, 0));
+            camAt(mc, kr.add(0.6, 1.2, 2.2), kr.add(0, 1.1, 0));
         });
         at(t + 22 + 51, () -> shot(mc, "kr_close_front"));
-        at(t + 22 + 52, () -> camAt(mc, kr.add(1.7, 1.0, 0.1), kr.add(0, 1.0, 0.1)));
+        at(t + 22 + 52, () -> camAt(mc, kr.add(2.2, 1.1, 0.4), kr.add(0, 1.1, 0.2)));
         at(t + 22 + 55, () -> shot(mc, "kr_close_side"));
-        at(t + 22 + 56, () -> camAt(mc, kr.add(-0.2, 1.5, -1.8), kr.add(0, 1.0, 0)));
+        at(t + 22 + 56, () -> camAt(mc, kr.add(-0.4, 1.4, -2.3), kr.add(0, 1.0, 0)));
         at(t + 22 + 59, () -> shot(mc, "kr_close_back"));
         t += 22 + 62;
         // running then stopping: the loose chains swing

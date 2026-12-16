@@ -126,6 +126,24 @@ lontano. Dopo 15 s di volo la picchiata parte da sola. Niente danni da caduta. R
 Config: `wingsRise`, `wingsFlySpeed`, `wingsMaxFlyTicks`, `wingsDiveSpeed`, `wingsImpactRadius`, `wingsImpactDamage`,
 `wingsCooldownTicks`. (La Raffica di lame resta nel codice ma nessun tasto la avvia più.)
 
+## Kryos (mannaie di ghiaccio) — nuovo personaggio (0.41)
+Si sceglie con `/bgblades character kryos` (o col tasto che cambia personaggio).
+- **Catene**: una catena di ferro è arrotolata attorno a ciascun avambraccio, dal gomito al polso; dal polso pende
+  un tratto di catena libero, simulato con una fisica vera (inerzia, gravità, attrito dell'aria, anelli che non si
+  allungano, si appoggia e striscia sul terreno, non attraversa il corpo): oscilla, segue i movimenti e si
+  assesta quando ci si ferma.
+- **Mannaie**: da trasformato tiene in ogni pugno una mannaia di ghiaccio come nell'immagine: impugnatura fasciata
+  di cuoio, pomolo ad anello, guardia d'acciaio con le estremità piegate verso la lama, lama larga di ghiaccio
+  azzurro trasparente con crepe, scheggiata sul filo, ghiaccioli e un bagliore freddo. Il tratto libero della catena
+  entra nell'anello del pomolo e pende in un'ansa sotto il pugno.
+- **Trasformazione (V)**, a tema ghiaccio (2 s): si piega in basso con gli avambracci incrociati davanti al petto
+  mentre il freddo si raccoglie (neve che gli turbina intorno, il terreno che brina); di colpo spalanca le braccia e
+  dal terreno esplode un anello di **spuntoni di ghiaccio**; le estremità delle catene schioccano nei pugni e le
+  **mannaie si congelano** dall'anello alla punta (scintille, scricchiolii); le alza, le incrocia davanti al viso
+  (un'onda di gelo, gli spuntoni si frantumano) e le abbassa in guardia. Quando le ripone, le mannaie
+  **si frantumano** in schegge.
+- Per ora usa le M1 del Blade Demon e non ha ancora abilità (Z/X/C/G).
+
 ## Malakor (falci)
 - **Danni (0.40)**, in percentuale della barra della vita dell'avversario (la vita massima): ogni **M1** toglie il
   **3 %** (anche il calcio volante in aria); la **prima mossa** in tutto il **20 %**, la **seconda** il **12 %**, la
