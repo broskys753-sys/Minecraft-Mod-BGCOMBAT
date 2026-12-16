@@ -98,11 +98,8 @@ public final class IceFx {
     /** A cold glint. */
     public static void sparkle(ClientLevel level, Vec3 at) {
         RandomSource r = level.random;
-        for (int i = 0; i < 2; i++) {
-            Vec3 p = at.add(BladeFx.sphere(r, 0.06));
-            level.addParticle(ParticleTypes.SCRAPE, p.x, p.y, p.z, 0, 0, 0);
-        }
-        level.addParticle(ParticleTypes.END_ROD, at.x, at.y, at.z, 0, 0.005, 0);
+        Vec3 p = at.add(BladeFx.sphere(r, 0.06));
+        level.addParticle(ParticleTypes.WAX_OFF, p.x, p.y, p.z, 0, 0, 0);
     }
 
     /** A flat ring of snow and mist rushing out from 'at'. */

@@ -58,7 +58,7 @@ public final class CleaverRenderer {
 
     // the cleaver (model units)
     private static final double GRIP_BACK = 0.11, GRIP_FRONT = 0.07, RING_R = 0.04, RING_WIRE = 0.011, HANDLE_R = 0.026;
-    private static final double GUARD_AT = 0.085, BLADE_AT = 0.1, BLADE_LEN = 0.74, BLADE_W0 = 0.15, BLADE_W1 = 0.25, SPINE_T = 0.024;
+    private static final double GUARD_AT = 0.085, BLADE_AT = 0.1, BLADE_LEN = 0.72, BLADE_W0 = 0.2, BLADE_W1 = 0.31, SPINE_T = 0.024;
     private static final int BLADE_SEGS = 10;
     // the chain: the coil round the forearm and the loose length
     private static final double LINK = 0.058, LINK_HW = 0.025, LINK_WIRE = 0.0105, COIL_R = 0.19, COIL_TURNS = 3.2;
@@ -680,7 +680,7 @@ public final class CleaverRenderer {
         if (on && animated && t <= T_DONE) {
             if (t < T_BURST) {
                 // the cold drawn in: snow and frost spiralling in to him, the ground whitening
-                for (int i = 0; i < 6; i++) {
+                for (int i = 0; i < 4; i++) {
                     double ang = r.nextDouble() * Math.PI * 2, rad = 2.2 + r.nextDouble() * 1.2;
                     Vec3 p = feet.add(Math.cos(ang) * rad, 0.2 + r.nextDouble() * 1.8, Math.sin(ang) * rad);
                     Vec3 v = feet.add(0, 1.0, 0).subtract(p).scale(0.09).add(-Math.sin(ang) * 0.08, 0, Math.cos(ang) * 0.08);
@@ -748,9 +748,9 @@ public final class CleaverRenderer {
             for (boolean right : new boolean[]{true, false}) {
                 Vec3 p = along(e, right, r.nextDouble());
                 if (p == null) continue;
-                if (r.nextInt(3) == 0) IceFx.mist(level, p, 1, 0.04);
-                if (r.nextInt(12) == 0) level.addParticle(ParticleTypes.SNOWFLAKE, p.x, p.y, p.z, 0, -0.02, 0);
-                if (r.nextInt(25) == 0) IceFx.sparkle(level, tip(e, right) != null ? tip(e, right) : p);
+                if (r.nextInt(7) == 0) IceFx.mist(level, p, 1, 0.04);
+                if (r.nextInt(16) == 0) level.addParticle(ParticleTypes.SNOWFLAKE, p.x, p.y, p.z, 0, -0.02, 0);
+                if (r.nextInt(40) == 0) IceFx.sparkle(level, tip(e, right) != null ? tip(e, right) : p);
             }
         } else if (animated && t == T_SHATTER) {
             // put away: the cleavers shatter
