@@ -132,10 +132,14 @@ Si sceglie con `/bgblades character kryos` (o col tasto che cambia personaggio).
   un tratto di catena libero, simulato con una fisica vera (inerzia, gravità, attrito dell'aria, anelli che non si
   allungano, si appoggia e striscia sul terreno, non attraversa il corpo): oscilla, segue i movimenti e si
   assesta quando ci si ferma.
-- **Mannaie**: da trasformato tiene in ogni pugno una mannaia di ghiaccio come nell'immagine: impugnatura fasciata
-  di cuoio, pomolo ad anello, guardia d'acciaio con le estremità piegate verso la lama, lama larga di ghiaccio
-  azzurro, in 3D (dorso spesso, nervatura e smussi fino al filo sottile), con crepe, scheggiata sul filo, cristalli di ghiaccio che spuntano dal dorso, ghiaccioli, un'aura fredda blu che tremola attorno alla lama, nebbia gelata che ne cola e una scia di neve e scintille quando la si muove. Il tratto libero della catena
-  entra nell'anello del pomolo e pende in un'ansa sotto il pugno.
+- **Mannaie** (0.42, copiate dall'immagine dell'utente): impugnatura lunga fasciata di cuoio scuro con collari
+  d'acciaio, pomolo ad anello d'acciaio brinato che brilla di freddo (con ghiaccioli), guardia d'acciaio lunga con
+  le due estremità piegate a punta verso la lama e ghiaccioli appesi; lama larga da mannaia in ghiaccio azzurro in
+  3D: dorso dritto e spesso con un gradino vicino alla guardia, scanalatura centrale, smusso brinato chiaro lungo il
+  filo e lungo la punta tagliata in obliquo, scheggiature sul filo, crepe bianche che brillano di azzurro dentro il
+  ghiaccio, ghiaccioli che pendono dalla lama. Attorno alla lama **fiamme fredde blu** che lambiscono dorso, filo,
+  facce e punta, schegge di ghiaccio che fluttuano ruotando, lingue di fuoco azzurro e nebbia gelata che si
+  staccano. Le catene sono d'acciaio brinato con ghiaccioli appesi agli anelli.
 - **Le due mannaie** (una per mano) stanno incrociate sulla schiena finché non si trasforma; le catene libere pendono
   dai polsi.
 - **Trasformazione (V)** (1,1 s): porta entrambe le mani dietro le spalle, afferra le impugnature e **sfila le due

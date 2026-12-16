@@ -92,7 +92,73 @@ def glow():
     im.save(OUT + "kryos_glow.png")
 
 
+def ice2():
+    """kryos_ice.png redone after the reference: deep clear blue at the core, lighter frosted toward the faces' edges,
+    a network of white cracks (fine, branching, some bolder) and cyan glowing patches inside. And kryos_cracks.png:
+    only the cracks and the inner glow (alpha), drawn over the blade, glowing."""
+    W, H = 128, 256
+    base = Image.new("RGBA", (W, H))
+    px = base.load()
+    for y in range(H):
+        for x in range(W):
+            n = random.random()
+            e = abs(x / (W - 1) - 0.5) * 2
+            r = 60 + 120 * e ** 2 + 18 * n
+            g = 150 + 85 * e ** 2 + 12 * n
+            b = 245 + 10 * n
+            px[x, y] = (clamp(r), clamp(g), clamp(b), 255)
+    cr = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(cr)
+    def crack(x, y, ang, depth, width, alpha):
+        for seg in range(random.randint(5, 10)):
+            ang += random.uniform(-0.7, 0.7)
+            l = random.uniform(5, 14)
+            x2, y2 = x + math.cos(ang) * l, y + math.sin(ang) * l
+            d.line([(x, y), (x2, y2)], fill=(235, 252, 255, alpha), width=width)
+            if depth > 0 and random.random() < 0.22:
+                crack(x2, y2, ang + random.choice([-1, 1]) * random.uniform(0.5, 1.2), depth - 1, 1, int(alpha * 0.8))
+            x, y = x2, y2
+    for k in range(11):
+        crack(random.uniform(0, W), random.uniform(0, H), random.uniform(0, math.pi * 2), 1, 2 if k < 4 else 1, 240 if k < 6 else 180)
+    glowc = cr.filter(ImageFilter.GaussianBlur(2.2))
+    # cyan glowing patches deep in the ice
+    blob = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    bd = ImageDraw.Draw(blob)
+    for k in range(9):
+        x, y, r0 = random.uniform(0, W), random.uniform(0, H), random.uniform(8, 20)
+        bd.ellipse([x - r0, y - r0, x + r0, y + r0], fill=(120, 235, 255, 120))
+    blob = blob.filter(ImageFilter.GaussianBlur(7))
+    tinted = Image.new("RGBA", (W, H), (110, 225, 255, 0))
+    tinted.putalpha(glowc.getchannel("A"))
+    over = Image.alpha_composite(blob, tinted)
+    over = Image.alpha_composite(over, cr)
+    full = Image.alpha_composite(base, over)
+    full.save(OUT + "kryos_ice.png")
+    over.save(OUT + "kryos_cracks.png")
+
+
+def flame():
+    """kryos_flame.png (64x64): tongues of cold blue fire - u along the blade, v 0 = the tips, 1 = the base."""
+    W, H = 64, 64
+    im = Image.new("RGBA", (W, H))
+    px = im.load()
+    hts = []
+    for x in range(W):
+        hts.append(0.45 + 0.35 * math.sin(x * 0.45) * math.sin(x * 0.13 + 1) + 0.2 * random.random())
+    for y in range(H):
+        for x in range(W):
+            v = 1 - y / (H - 1)          # 0 at the base, 1 at the top
+            hgt = hts[x]
+            a = 0.0 if v > hgt else (1 - v / hgt) ** 1.4
+            a *= 0.85 + 0.15 * random.random()
+            px[x, y] = (255, 255, 255, clamp(255 * a))
+    im = im.filter(ImageFilter.GaussianBlur(1.2))
+    im.save(OUT + "kryos_flame.png")
+
+
 if __name__ == "__main__":
     atlas()
     ice()
     glow()
+    ice2()
+    flame()

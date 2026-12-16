@@ -1268,6 +1268,11 @@ public final class AutoTest {
         at(t + 22 + 55, () -> shot(mc, "kr_close_side"));
         at(t + 22 + 56, () -> camAt(mc, kr.add(-0.4, 1.4, -2.3), kr.add(0, 1.0, 0)));
         at(t + 22 + 59, () -> shot(mc, "kr_close_back"));
+        at(t + 22 + 60, () -> {
+            Vec3 hand = ClientFxJoints.joint(mc.player, "Tool_R");
+            if (hand != null) camAt(mc, hand.add(0.9, 0.35, 0.9), hand.add(0, -0.1, 0));
+        });
+        at(t + 22 + 61, () -> shot(mc, "kr_blade_close"));
         t += 22 + 62;
         // running then stopping: the loose chains swing
         at(t, () -> {
