@@ -289,7 +289,7 @@ public final class CleaverRenderer {
             if (DEBUG && e.tickCount % 20 == 0) BGBlades.LOGGER.info("[autotest] kryos ice failed", ex);
         }
         if (!TRAIL_Q.isEmpty()) {
-            GLOW_VC = buffer.getBuffer(RenderType.entityTranslucentEmissive(TRAIL));
+            GLOW_VC = buffer.getBuffer(RenderType.eyes(TRAIL)); // additive: a sheet of light
             for (Runnable r : TRAIL_Q) r.run();
         }
         if (!CRACK_Q.isEmpty()) {
@@ -362,7 +362,7 @@ public final class CleaverRenderer {
                 for (int k = 0; k < 4; k++) {
                     int j = pass == 0 ? k : 3 - k;
                     float w = al[j];
-                    vc.vertex(mm, (float) p[j].x, (float) p[j].y, (float) p[j].z).color(0.35f + 0.6f * w * w, 0.72f + 0.28f * w, 1f, Math.min(1f, 1.15f * w))
+                    vc.vertex(mm, (float) p[j].x, (float) p[j].y, (float) p[j].z).color((0.18f + 0.6f * w * w) * w, (0.55f + 0.35f * w) * w, 1f * w, w)
                             .uv(u[j], v[j]).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(FULL_BRIGHT).normal(nm, 0f, 1f, 0f).endVertex();
                 }
             }

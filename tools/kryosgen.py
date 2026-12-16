@@ -184,7 +184,8 @@ def trail():
             a = min(1.0, a + 0.9 * rim + 0.7 * lick)
             if v > 0.97:
                 a *= (1 - v) / 0.03 * 0.6 + lick
-            px[x, y] = (255, 255, 255, clamp(255 * a))
+            # premultiplied: drawn additively (RenderType.eyes), the brightness is the light
+            px[x, y] = (clamp(255 * a), clamp(255 * a), clamp(255 * a), clamp(255 * a))
     im = im.filter(ImageFilter.GaussianBlur(0.6))
     im.save(OUT + "kryos_trail.png")
 
