@@ -253,6 +253,42 @@ public final class TornHalves {
         while (HALVES.size() > 20) HALVES.remove(0);
     }
 
+    /**
+     * The body of e without its head, lying on its back where it lay (the eye gouge's final): its head was toward
+     * 'head'; the neck keeps pouring a while.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void spawnHeadlessLying(ClientLevel level, LivingEntity e, Vec3 head) {
+        ResourceLocation skin;
+        try {
+            EntityRenderer r = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(e);
+            skin = r.getTextureLocation(e);
+        } catch (Throwable t) {
+            return;
+        }
+        boolean player = e instanceof Player;
+        int armW = e instanceof AbstractClientPlayer acp && "slim".equals(acp.getModelName()) ? 3 : 4;
+        byte[] cut = new byte[4];
+        ClientLimbs.View v = ClientLimbs.view(e);
+        if (v != null) System.arraycopy(v.cut, 0, cut, 0, 4);
+        Vec3 hd = head.subtract(e.position()).multiply(1, 0, 1);
+        if (hd.lengthSqr() < 1e-4) hd = Vec3.directionFromRotation(0, e.getYRot());
+        hd = hd.normalize();
+        // toppled forward (rotateX(-90)) the head goes the way it faces: on its back (rotateX(+90)) it goes the other way
+        Vec3 fwd = hd.scale(-1);
+        float yaw = (float) Mth.atan2(-fwd.x, fwd.z);
+        Half body = new Half(e.position().add(0, 0.13, 0), Vec3.ZERO, new Vector3f(), skin, true, player, armW, cut, HEADLESS);
+        body.yawRad = -yaw + Mth.PI;
+        body.rot.rotateY(body.yawRad).rotateX(Mth.HALF_PI);
+        body.prevRot.set(body.rot);
+        body.feet = e.position();
+        body.fwd = fwd;
+        body.landed = true;
+        body.restTicks = 1;
+        HALVES.add(body);
+        while (HALVES.size() > 20) HALVES.remove(0);
+    }
+
     /** One tick of a body toppling forward: true while it is still falling. */
     private static boolean toppleTick(ClientLevel level, Half h) {
         h.toppleAge++;

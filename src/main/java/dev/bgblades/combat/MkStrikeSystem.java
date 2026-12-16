@@ -28,20 +28,23 @@ import java.util.WeakHashMap;
  * Malakor's ability 1 - the eye gouge (key Z, transformed). A cut down at a slant close to the vertical with the
  * left kama: it hurts, stuns and shoves the body ahead of him 2-3 blocks. He vanishes in black smoke and comes out
  * of black smoke right behind it, and cuts flat with the right kama: hurt, stunned, shoved on again. Black smoke once
- * more: he is on its shoulders, legs locked round its neck, and drives both kama into its eyes; he turns it half
- * round (0.6 s), then throws himself over backward and the two go down together; it hits the ground hard and
- * bounces about 3 blocks away, and falls. If the whole move would kill it, nothing before the fall lets it die
- * (it is kept at 1): it dies when it hits the ground. Server side; the clients get the phases (and where he
+ * more: he is behind its back and kicks it (mk_s1_kick): it flies about 4 blocks and goes down. If the whole move would
+ * kill it (it is kept at 1 till then), the final (mk_s1_final, FK_*): the kick sends it rolling slowly 2 blocks along the
+ * ground (mk_s1_rolled), he walks up to it, steps on it (it stops on its back), raises the right kama back twirling
+ * it, stabs its head, tears it off, flings it away, takes the foot off. Server side; the clients get the phases (and where he
  * vanished and came out) through {@link NetworkManager.MkStrikeMsg}.
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID)
 public final class MkStrikeSystem {
     /** Phases (sent to the clients). */
     public static final int CUT1 = 0, MISS = 1, HIT1 = 2, TP1 = 3, HIT2 = 4, TP2 = 5, GOUGE = 6, SPIN = 7, FALL = 8, IMPACT = 9, END = 10,
-            F_TP = 11, F_CUT = 12;
+            F_TP = 11, F_CUT = 12, K_TP = 13, KICK = 14, F_KICK = 15, F_STEP = 16, F_HEAD = 17, F_RIP = 18, F_FLING = 19;
+    /** The kick (mk_s1_kick) and the final (mk_s1_final) = anims_malakor K_* / FK_*. */
+    public static final int K_KICK = 4, K_END = 14, FK_KICK = 4, FK_WALK0 = 12, FK_WALK1 = 40, FK_STEP = 42, FK_HEAD = 56, FK_RIP = 59,
+            FK_FLING = 68, FK_OFF = 72, FK_END = 82;
     /** Internal phases. */
     private static final int P_CUT1 = 0, P_MISS = 1, P_PUSH1 = 2, P_CUT2 = 3, P_PUSH2 = 4, P_MOUNT = 5, P_SPIN = 6, P_FALL = 7, P_RECOVER = 8,
-            P_FINAL = 9;
+            P_FINAL = 9, P_KICK = 10;
     /** Ticks of the clips (tools/efanim/anims_malakor.py): cut 1 lands, cut 2 lands, the gouge, the turn, the fall, the rest. */
     public static final int HIT1_TICK = 6, HIT2_TICK = 6, GOUGE_TICK = 4, MOUNT_TICKS = 8, SPIN_TICKS = 12, FALL_TICKS = 10, RECOVER_TICKS = 14;
     /** The final (mk_s1_final): held in the crossed pose F_HOLD ticks, the two flat cuts at F_CUT_TICK, back in the stance at F_END. */
@@ -61,6 +64,9 @@ public final class MkStrikeSystem {
         double scale = 1.0;
         Vec3 feet;
         boolean flightGiven, couldFly;
+        /** The final: the way it is kicked, the way its body lies (head that way), where it rolls from and to, where he
+         *  walks from and to. */
+        Vec3 kickDir, lieDir, rollFrom, rollTo, walkFrom, walkTo;
 
         Strike(LivingEntity owner) {
             this.owner = owner;
@@ -146,7 +152,7 @@ public final class MkStrikeSystem {
                 if (c.ticks >= cfg.mkS1TeleportAfter) {
                     if (c.phase == P_PUSH1) behind(c, cfg);
                     else if (c.lethal) finalBehind(c, cfg);   // it would die: the final instead of the gouge
-                    else mount(c, cfg);
+                    else kickBehind(c, cfg);
                 }
             }
             case P_CUT2 -> {
@@ -179,12 +185,13 @@ public final class MkStrikeSystem {
             case P_RECOVER -> {
                 if (c.ticks >= RECOVER_TICKS) finish(c);
             }
-            case P_FINAL -> {
+            case P_KICK -> {
                 a.setDeltaMovement(0, Math.min(0, a.getDeltaMovement().y), 0);
-                if (c.target != null) hold(c.target, c.target.position(), c.target.getYRot());
-                if (c.ticks == F_CUT_TICK && c.target != null) finalCut(c);
-                if (c.ticks >= F_END) finish(c);
+                if (c.target != null && c.ticks < K_KICK) hold(c.target, c.target.position(), c.target.getYRot());
+                if (c.ticks == K_KICK && c.target != null) kick(c, cfg);
+                if (c.ticks >= K_END) finish(c);
             }
+            case P_FINAL -> finalTick(c, cfg);
             default -> { }
         }
     }
@@ -236,7 +243,7 @@ public final class MkStrikeSystem {
         c.target = t;
         HELD.put(t, c);
         // would the whole move kill it? then it lives (at 1) until it hits the ground
-        c.lethal = t.getHealth() + t.getAbsorptionAmount() <= cfg.mkS1Cut1Damage + cfg.mkS1Cut2Damage + cfg.mkS1GougeDamage + cfg.mkS1SlamDamage;
+        c.lethal = t.getHealth() + t.getAbsorptionAmount() <= cfg.mkS1Cut1Damage + cfg.mkS1Cut2Damage + cfg.mkS1KickDamage;
         CombatState ts = CombatStates.get(t);
         ts.setType(CombatStateType.HITSTUN, 120);
         ts.selfDirty = true;
@@ -298,6 +305,118 @@ public final class MkStrikeSystem {
         c.ticks = 0;
         NetworkManager.sendAction(a, CombatAction.MK_S1_FINAL, -1);
         send(c, F_TP, from, spot);
+    }
+
+    /** Black smoke: out behind its back, facing it, and the kick (mk_s1_kick). */
+    private static void kickBehind(Strike c, CombatConfig cfg) {
+        LivingEntity a = c.owner, t = c.target;
+        Vec3 from = a.position();
+        Vec3 back = dirOfYaw(t.getYRot()).scale(-1);
+        Vec3 spot = t.position().add(back.scale(cfg.mkS1BehindDistance));
+        if (!free(a, spot)) spot = t.position().add(back.scale(cfg.mkS1BehindDistance * 0.6));
+        if (!free(a, spot)) spot = from;
+        place(a, spot, yawOf(back.scale(-1)));
+        hold(t, t.position(), t.getYRot());
+        c.phase = P_KICK;
+        c.ticks = 0;
+        NetworkManager.sendAction(a, CombatAction.MK_S1_KICK, -1);
+        send(c, K_TP, from, spot);
+    }
+
+    /** The kick lands: it flies off about 4 blocks and goes down. */
+    private static void kick(Strike c, CombatConfig cfg) {
+        LivingEntity a = c.owner, t = c.target;
+        Vec3 dir = t.position().subtract(a.position()).multiply(1, 0, 1);
+        dir = dir.lengthSqr() < 1e-4 ? look(a) : dir.normalize();
+        HELD.remove(t);
+        t.setNoGravity(false);
+        send(c, KICK, null, null);
+        t.invulnerableTime = 0;
+        t.hurt(ModDamageTypes.punch(a), cfg.mkS1KickDamage);
+        NO_FALL_UNTIL.put(t, t.level().getGameTime() + 60);
+        if (t.isAlive()) {
+            CombatState ts = CombatStates.get(t);
+            ts.setType(CombatStateType.KNOCKDOWN, 60);
+            ts.knockdownX = Double.NaN;
+            ts.knockdownZ = Double.NaN;
+            ts.knockdownOnLand = false;
+            ts.hoverTicks = 0;
+            ts.fallOnLanding = true;
+            ts.quietLanding = false;
+            ts.fallTicks = 40;
+            ts.selfDirty = true;
+            CombatSystem.setVelocity(t, dir.scale(cfg.mkS1KickPush).add(0, cfg.mkS1KickUp, 0));
+            if (t instanceof ServerPlayer sp) sp.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(sp));
+            CombatSystem.playAbilityReaction(t, CombatAction.BLAST_FLYING);
+        }
+        c.target = null;
+    }
+
+    /** The final, tick by tick (FK_*): the kick, the roll, the walk, the foot, the head. */
+    private static void finalTick(Strike c, CombatConfig cfg) {
+        LivingEntity a = c.owner, t = c.target;
+        int ft = c.ticks;
+        a.setDeltaMovement(0, Math.min(0, a.getDeltaMovement().y), 0);
+        if (t != null && ft < FK_KICK) hold(t, t.position(), t.getYRot());
+        if (ft == FK_KICK && t != null) {
+            // kicked over: it lies across the way it goes (its left side toward it) and rolls that way
+            Vec3 k = t.position().subtract(a.position()).multiply(1, 0, 1);
+            k = k.lengthSqr() < 1e-4 ? look(a) : k.normalize();
+            c.kickDir = k;
+            c.lieDir = new Vec3(-k.z, 0, k.x);
+            c.rollFrom = t.position();
+            double far = 0;
+            for (double d = 0.25; d <= cfg.mkS1RollDistance + 1e-6; d += 0.25) {
+                if (!t.level().noCollision(t, t.getBoundingBox().move(k.scale(d)).move(0, 0.05, 0))) break;
+                far = d;
+            }
+            c.rollTo = c.rollFrom.add(k.scale(far));
+            hurtKept(c, cfg.mkS1KickDamage);
+            if (t.isAlive()) CombatSystem.playAbilityReaction(t, CombatAction.MK_S1_ROLLED);
+            send(c, F_KICK, null, null);
+        }
+        if (t != null && c.rollFrom != null && ft > FK_KICK && ft < FK_RIP) {
+            double u = Math.min(1.0, (ft - FK_KICK) / (double) (FK_STEP - FK_KICK));
+            u = 1 - (1 - u) * (1 - u);
+            hold(t, c.rollFrom.lerp(c.rollTo, u), yawOf(c.lieDir));
+            CombatState ts = CombatStates.get(t);
+            if (!ts.is(CombatStateType.HITSTUN)) {
+                ts.setType(CombatStateType.HITSTUN, 20);
+                ts.selfDirty = true;
+            }
+        }
+        if (c.rollTo != null) {
+            // the walk up to it (slow), to its side by its chest, then he turns to its head
+            Vec3 head = c.rollTo.add(c.lieDir.scale(0.7));
+            if (ft == FK_WALK0) {
+                c.walkFrom = a.position();
+                Vec3 to = c.rollTo.add(c.lieDir.scale(0.2)).subtract(c.kickDir.scale(0.85));
+                c.walkTo = new Vec3(to.x, a.getY(), to.z);
+                if (!free(a, c.walkTo)) c.walkTo = c.walkFrom;
+            }
+            if (c.walkFrom != null && ft > FK_WALK0 && ft <= FK_WALK1) {
+                double u = (ft - FK_WALK0) / (double) (FK_WALK1 - FK_WALK0);
+                place(a, c.walkFrom.lerp(c.walkTo, u), yawOf(c.kickDir));
+            } else if (c.walkTo != null && ft > FK_WALK1 && ft <= FK_STEP) {
+                float y0 = yawOf(c.kickDir), y1 = yawOf(head.subtract(c.walkTo).multiply(1, 0, 1));
+                float k = (ft - FK_WALK1) / (float) (FK_STEP - FK_WALK1);
+                place(a, c.walkTo, y0 + Mth.wrapDegrees(y1 - y0) * k);
+            }
+        }
+        if (ft == FK_STEP) send(c, F_STEP, null, null);
+        if (ft == FK_HEAD) send(c, F_HEAD, null, null);
+        if (ft == FK_RIP && t != null) {
+            // the head comes off on the point: it is dead (the clients show the body lying there without it)
+            send(c, F_RIP, null, null);
+            HELD.remove(t);
+            t.setNoGravity(false);
+            t.invulnerableTime = 0;
+            t.hurt(ModDamageTypes.punch(a), 10000f);
+            if (t.isAlive()) t.kill();
+            c.target = null;
+        }
+        if (ft == FK_FLING) send(c, F_FLING, null, null);
+        if (ft >= FK_END) finish(c);
     }
 
     /**

@@ -938,10 +938,11 @@ public final class AutoTest {
                 }
             });
             at(t + 16, () -> KeyMapping.click(KeybindManager.ABILITY_1.getKey()));
-            for (int k = 1; k <= 72; k++) {
+            final int kmax = rr == 1 ? 136 : 72;
+            for (int k = 1; k <= kmax; k++) {
                 final int kk = k;
-                // run 2 is lethal: the final (behind it again, the two flat cuts, the head flying off)
-                boolean pic = rr == 0 ? (k <= 30 || k % 2 == 0) : rr == 1 ? (k >= 18 && k <= 66 && k % 2 == 0) : (k <= 60 && k % 4 == 0);
+                // run 2 is lethal: the final (the kick, the roll, the foot, the head)
+                boolean pic = rr == 0 ? (k <= 50 && k % 2 == 0) : rr == 1 ? (k >= 18 && k % 3 == 0) : (k <= 60 && k % 4 == 0);
                 at(t + 16 + k, () -> {
                     serverRun(mc, srv -> {
                         var sp = srv.getPlayerList().getPlayers().get(0);
@@ -960,7 +961,7 @@ public final class AutoTest {
                     }
                     if (pic) shot(mc, tag + "_t" + kk);
                     // close up on the gouge (run 1, on its shoulders, the kama in its eyes): from the front, then the side
-                    if (rr == 0 && (kk == 31 || kk == 33)) {
+                    if (false) {
                         var hs = mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(8));
                         if (!hs.isEmpty()) {
                             var h = hs.get(0);
@@ -971,14 +972,10 @@ public final class AutoTest {
                             camAt(mc, kk == 31 ? eye.add(f.scale(1.5)).add(0, 0.35, 0) : eye.add(side.scale(1.6)).add(0, 0.3, 0), eye);
                         }
                     }
-                    if (rr == 0 && kk == 32) shot(mc, "mks1_close_front");
-                    if (rr == 0 && kk == 34) {
-                        shot(mc, "mks1_close_side");
-                        camAt(mc, mk.add(5.5, 2.2, 3.4), mk.add(0, 1.2, 3.4));
-                    }
+
                 });
             }
-            t += 16 + 80;
+            t += 16 + (rr == 1 ? 144 : 80);
         }
         at(t, () -> mc.player.connection.sendCommand("kill @e[type=minecraft:husk]"));
         t += 4;

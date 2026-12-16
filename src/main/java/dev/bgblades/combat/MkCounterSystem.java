@@ -32,7 +32,9 @@ import java.util.WeakHashMap;
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID)
 public final class MkCounterSystem {
-    public static final int START = 0, COUNTER = 1, END = 2, FINAL = 3;
+    public static final int START = 0, COUNTER = 1, END = 2, FINAL = 3, COUNTER_FIN = 4;
+    /** The final's hit-lag on the scissor cut (ticks, both still) = anims_malakor C_FIN_LAG. */
+    public static final int FIN_LAG = 4;
     public static final int WIN0 = 3, WIN1 = 22, LEN = 38;
     /** The counter, ticks from the blow caught (= anims_malakor C_*). */
     public static final int C_FLIP0 = 1, C_FLIP1 = 8, C_SET = 10, C_DASH0 = 12, C_HIT = 14, C_GO = 14, C_PAST = 17,
@@ -125,8 +127,13 @@ public final class MkCounterSystem {
         a.setYBodyRot(yaw);
         a.setYHeadRot(yaw);
         stun(t, C_LEN);
-        NetworkManager.sendAction(a, CombatAction.MK_S4_COUNTER, -1);
-        NetworkManager.sendMkCounter(a, COUNTER, cooldownLeft(a), t.getId());
+        // would it not live through the counter? then the final: cut in two at the waist after a hit-lag
+        CombatConfig cfg = CombatConfig.get();
+        float total = cfg.mkCounterCutDamage + (float) cfg.mkCounterBlastDamage;
+        for (int k = C_SEQ0 + 1; k < C_SEQ1; k++) if (k % 2 == 0) total += (float) cfg.mkCounterSeqDamage;
+        c.fin = t.getHealth() + t.getAbsorptionAmount() <= total;
+        NetworkManager.sendAction(a, c.fin ? CombatAction.MK_S4_COUNTER_FIN : CombatAction.MK_S4_COUNTER, -1);
+        NetworkManager.sendMkCounter(a, c.fin ? COUNTER_FIN : COUNTER, cooldownLeft(a), t.getId());
     }
 
     /** From 'at' along 'dir' up to 'len' blocks, stopping short of a wall. */
@@ -185,8 +192,26 @@ public final class MkCounterSystem {
             if (c.ticks >= LEN) end(a);
             return;
         }
-        int ct = ++c.ct;
+        int ct0 = ++c.ct;
         LivingEntity t = c.target;
+        // the final's hit-lag: both still on the cut, then everything after it later by FIN_LAG
+        int lag = c.fin ? FIN_LAG : 0;
+        if (c.fin && ct0 > C_HIT && ct0 <= C_HIT + lag) {
+            put(a, new Vec3(c.hit.x, a.getY(), c.hit.z));
+            if (t.isAlive()) {
+                put(t, new Vec3(c.from.x, t.getY(), c.from.z));
+                stun(t, 6);
+            }
+            if (ct0 == C_HIT + lag && t.isAlive()) {
+                // the scissor cut takes it in two at the waist (the clients show the halves)
+                NetworkManager.sendMkCounter(a, FINAL, cooldownLeft(a), t.getId());
+                t.invulnerableTime = 0;
+                t.hurt(ModDamageTypes.punch(a), 10000f);
+                if (t.isAlive()) t.kill();
+            }
+            return;
+        }
+        int ct = ct0 > C_HIT ? ct0 - lag : ct0;
         // where he is: the flip back, still, the dash at it, still through the hit-lag, on past it
         Vec3 me = null;
         if (ct >= C_FLIP0 && ct <= C_FLIP1) me = c.home.lerp(c.back, ease((ct - C_FLIP0 + 1) / (double) (C_FLIP1 - C_FLIP0 + 1)));
@@ -197,17 +222,11 @@ public final class MkCounterSystem {
             me = c.hit.lerp(c.past, 1 - (1 - u) * (1 - u));
         }
         if (me != null) put(a, new Vec3(me.x, a.getY(), me.z));
-        if (ct == C_HIT && t.isAlive() && !c.fin) {
-            float total = cfg.mkCounterCutDamage + (float) cfg.mkCounterBlastDamage;
-            for (int k = C_SEQ0 + 1; k < C_SEQ1; k++) if (k % 2 == 0) total += (float) cfg.mkCounterSeqDamage;
-            if (t.getHealth() <= total) {
-                // the final: the scissor cut takes it in two at the waist (the clients show the halves)
-                c.fin = true;
-                NetworkManager.sendMkCounter(a, FINAL, cooldownLeft(a), t.getId());
-                t.invulnerableTime = 0;
-                t.hurt(ModDamageTypes.punch(a), 10000f);
-                if (t.isAlive()) t.kill();
-            }
+        if (c.fin && t.isAlive()) {
+            // the final: held, no cuts (the hit-lag and the cut in two come after C_HIT)
+            put(t, new Vec3(c.from.x, t.getY(), c.from.z));
+            stun(t, 6);
+            return;
         }
         if (!t.isAlive()) {
             if (ct >= (c.fin ? C_IDLE : C_LEN)) end(a);

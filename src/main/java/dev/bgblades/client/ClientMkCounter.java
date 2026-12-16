@@ -58,6 +58,13 @@ public final class ClientMkCounter {
         return e != null && STATES.containsKey(e.getId());
     }
 
+    /** Held still, the view locked: the stance and the counter up to the end of his dash (then he is free to move). */
+    public static boolean isLocked(Entity e) {
+        State st = e == null ? null : STATES.get(e.getId());
+        if (st == null) return false;
+        return st.counterAt < 0 || ticks - st.counterAt <= MkCounterSystem.C_PAST + (st.fin ? MkCounterSystem.FIN_LAG : 0);
+    }
+
     public static void resetCooldown() {
         readyAt = 0;
     }
@@ -107,11 +114,12 @@ public final class ClientMkCounter {
             }
             return;
         }
-        if (m.phase() == MkCounterSystem.COUNTER) {
+        if (m.phase() == MkCounterSystem.COUNTER || m.phase() == MkCounterSystem.COUNTER_FIN) {
             State st = STATES.get(m.ownerId());
             Entity t = level.getEntity(m.target());
             if (st == null || !(owner instanceof LivingEntity a)) return;
             st.counterAt = ticks;
+            st.fin = m.phase() == MkCounterSystem.COUNTER_FIN;
             st.target = m.target();
             Vec3 d = t != null ? t.position().subtract(a.position()).multiply(1, 0, 1) : Vec3.directionFromRotation(0, a.getYRot());
             if (d.lengthSqr() < 1e-4) d = Vec3.directionFromRotation(0, a.getYRot());
@@ -264,7 +272,7 @@ public final class ClientMkCounter {
                 it.remove();
                 continue;
             }
-            if (a == mc.player) {
+            if (a == mc.player && isLocked(a)) {
                 var p = mc.player;
                 if (st.counterAt >= 0) {
                     p.setYRot(st.yaw);
@@ -311,6 +319,14 @@ public final class ClientMkCounter {
         Vec3 feet = a.position();
         float yr = st.yaw * Mth.DEG_TO_RAD;
         Vec3 f = new Vec3(-Mth.sin(yr), 0, Mth.cos(yr)), rt = new Vec3(-f.z, 0, f.x);
+        // the final's hit-lag: sparks hanging still on the cut; everything after it comes FIN_LAG later
+        if (st.fin && ct > MkCounterSystem.C_HIT) {
+            if (ct <= MkCounterSystem.C_HIT + MkCounterSystem.FIN_LAG) {
+                for (int i = 0; i < 2; i++) BladeFx.add(level, ModParticles.MK_GLINT.get(), neck.add(rt.scale((r.nextDouble() - 0.5) * 1.6)), Vec3.ZERO);
+                return;
+            }
+            ct -= MkCounterSystem.FIN_LAG;
+        }
         if (ct == MkCounterSystem.C_FLIP0 || ct == MkCounterSystem.C_FLIP1) {
             // off the ground / down again: dust
             for (int i = 0; i < 6; i++) BladeFx.add(level, ModParticles.DUST_PUFF.get(), feet.add(BladeFx.sphere(r, 0.4).multiply(1, 0, 1)).add(0, 0.1, 0),

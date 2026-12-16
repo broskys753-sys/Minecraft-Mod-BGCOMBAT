@@ -118,13 +118,14 @@ public final class BGAnimations {
             case MK_BLOCK_HOLD -> 0.05f;
             case MK_BLOCK_IMPACT -> 0.04f;
             case MK_S1_CUT1, MK_S1_CUT2 -> 0.03f;
-            case MK_S1_FINAL -> 0.02f;
+            case MK_S1_FINAL, MK_S1_KICK -> 0.02f;
+            case MK_S1_ROLLED -> 0.03f;
             case MK_S2_STORM -> 0.06f;
             case MK_S3_REAPER -> 0.05f;
             case MK_S3_MISS -> 0.03f;
             case MK_S3_FINAL -> 0.0f;
             case MK_S4_STANCE -> 0.04f;
-            case MK_S4_COUNTER -> 0.02f;
+            case MK_S4_COUNTER, MK_S4_COUNTER_FIN -> 0.02f;
             case MK_S4_PUSHED -> 0.03f;
             case MK_OA_M1_2, MK_OA_M1_2_L, MK_OA_M1_3_L, MK_OA_M1_4_L -> 0.03f;
             case MK_S1_MOUNT, MK_S1_FALL, MK_S1_TOPPLED -> 0.02f;

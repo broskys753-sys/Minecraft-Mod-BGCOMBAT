@@ -139,7 +139,7 @@ public final class KamaRenderer {
             if (spin != 0f) f = spun(f, spin);
             // the twirl in his hand (the reaping final: raised high, the right kama turning before it comes down)
             if (right) {
-                float tw = ClientMkReaper.twirl(e, partial);
+                float tw = ClientMkReaper.twirl(e, partial) + ClientMkStrike.twirl(e, partial);
                 if (tw != 0f) f = spun(f, tw);
             }
             Vec3[] pts = kama(vc, ps, f, light, coat, time + (right ? 0f : 37f), aura, glow);

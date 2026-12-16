@@ -257,6 +257,13 @@ S1_HIT1, S1_HIT2, S1_GOUGE, S1_SPIN, S1_FALL = 6, 6, 4, 12, 10
 # The final (the move would kill): behind it again, held S1_F_HOLD ticks in the crossed pose, the two flat cuts land at
 # S1_F_CUT (head and pelvis), then one turn of both kama back into the stance by S1_F_END.
 S1_F_HOLD, S1_F_CUT, S1_F_END = 6, 8, 18
+# 0.39: after the two cuts he comes out of the smoke behind it and kicks it (K_KICK, back in the stance by K_END):
+# it is thrown 4 blocks and goes down. The final (= MkStrikeSystem FK_*): the kick (FK_KICK) sends it rolling slowly
+# 2 blocks (mk_s1_rolled), he walks up to it (FK_WALK0-FK_WALK1), steps on it (FK_STEP: it stops, on its back),
+# raises the right kama back twirling it, stabs the head (FK_HEAD, 2 ticks of hit-lag), tears it off (FK_RIP),
+# flings it away (FK_FLING), takes the foot off (FK_OFF), the stance (FK_END).
+K_KICK, K_END = 4, 14
+FK_KICK, FK_WALK0, FK_WALK1, FK_STEP, FK_HEAD, FK_RIP, FK_FLING, FK_OFF, FK_END = 4, 12, 40, 42, 56, 59, 68, 72, 82
 MOUNT_DROP = -0.62          # hips lowered to sit (entity placed on the victim's neck, MkStrikeSystem)
 
 
@@ -318,27 +325,84 @@ def _twirl(pose, turn):
     return p
 
 
-def mk_s1_final():
-    """18 ticks: he comes out of the smoke already crossed and holds it 0.3 s (t0-6); both arms sweep open at once,
-    one level scissor cut through the neck (impact t8); then both kama turn once in his hands while he settles back
-    into the stance (t8-18, 0.5 s)."""
-    a = mix(F_CUT(1.0), MK_STANCE(), 0.35)
-    b = mix(F_CUT(1.0), MK_STANCE(), 0.7)
-    stance = MK_STANCE()
+def _kick(k):
+    """The kick from behind: k 0 = ready, 0.5 = the knee drawn up, 1 = the leg driven straight out (a push kick),
+    leaning back a little, the kama out at his sides."""
+    chamber = min(1.0, k * 2.0)
+    out = max(0.0, k * 2.0 - 1.0)
+    p = MK_STANCE().merged(Pose(Thigh_R=J(pitch=10 + 70 * chamber + 8 * out, yaw=4, roll=-6), Leg_R=J(flex=20 + 90 * chamber - 105 * out),
+                                Thigh_L=J(pitch=8, yaw=-10, roll=8), Leg_L=J(flex=22 + 6 * chamber)))
+    return _root(p, pitch=4 + 10 * out + 4 * chamber)
 
-    def tools(p, k, turn):
-        q = Pose()
-        for j in p:
-            q[j] = dict(p[j])
-        for t, src in (("Tool_R", _F_TOOL_R), ("Tool_L", _F_TOOL_L)):
-            dst = dict(stance.get(t, {}))
-            q[t] = {c: src.get(c, 0.0) * (1 - k) + dst.get(c, 0.0) * k for c in set(src) | set(dst)}
-            q[t]["pitch"] = q[t].get("pitch", 0.0) - turn
-        return q
-    keys = [(0.0, F_CROSSED(0.0), None), (s(S1_F_HOLD), F_CROSSED(1.0), "slow"), (s(S1_F_CUT), F_CUT(0.0), "snap"),
-            (s(10), F_CUT(1.0), None),
-            (s(12.5), tools(a, 0.3, 120), None), (s(15), tools(b, 0.65, 240), None), (s(S1_F_END), tools(stance, 1.0, 360), None)]
-    return Clip("mk_s1_final", s(S1_F_END), keys, delays=SLASH_DELAYS)
+
+def mk_s1_kick():
+    """K_END ticks: out of the smoke behind it, the knee drawn up, the kick (K_KICK), the leg back down, the stance."""
+    keys = [(0.0, _kick(0.0), None), (s(2), _kick(0.5), None), (s(K_KICK), _kick(1.0), "snap"), (s(K_KICK + 2), _kick(1.0), None),
+            (s(K_KICK + 5), _kick(0.45), None), (s(K_END), MK_STANCE(), "slow")]
+    return Clip("mk_s1_kick", s(K_END), keys, delays=SOFT_DELAYS)
+
+
+def _foot_on(p):
+    """The right foot raised forward onto the one lying there."""
+    return p.merged(Pose(Thigh_R=J(pitch=58, yaw=-14, roll=-6), Leg_R=J(flex=62)))
+
+
+def mk_s1_final():
+    """FK_END ticks, the final of the eye gouge (= MkStrikeSystem FK_*): the kick from behind (FK_KICK), a slow
+    heavy walk up to it rolling away (FK_WALK0-FK_WALK1; the server moves him), the foot down on it (FK_STEP); the right
+    arm raised back high while the kama twirls (ClientMkStrike.twirl), bent forward and down into its head (FK_HEAD),
+    held 2 ticks (hit-lag), the head torn off on the point (FK_RIP) and held up, a snap of the arm that flings it
+    (FK_FLING), the foot off it (FK_OFF), back into the stance."""
+    import math
+    keys = [(0.0, _kick(0.0), None), (s(2), _kick(0.5), None), (s(FK_KICK), _kick(1.0), "snap"), (s(FK_KICK + 2), _kick(1.0), None),
+            (s(FK_KICK + 5), _kick(0.4), None), (s(FK_WALK0), MK_STANCE(), "slow")]
+    tk = FK_WALK0 + 1
+    while tk <= FK_WALK1 - 1:
+        ph = (tk - FK_WALK0) * 2 * math.pi / 14.0
+        p = MK_STANCE().merged(_walk_legs(ph)).merged(Pose(Torso=J(pitch=-6, yaw=4 * math.sin(ph)), Head=J(pitch=10)))
+        keys.append((s(tk), p, None))
+        tk += 1
+    keys.append((s(FK_WALK1), MK_STANCE(), None))
+    keys.append((s(FK_STEP), _foot_on(MK_STANCE().merged(Pose(Root=J(pos=(0, 0, -0.04))))), "snap"))
+    keys.append((s(FK_STEP + 3), _foot_on(S3_KEY("side", _s3_body(yaw=-8, step=0.3, lean=-4, chest_yaw=-8))), "slow"))
+    keys.append((s(FK_HEAD - 2), _foot_on(S3_KEY("up", _s3_body(yaw=-14, step=0.3, lean=4, chest_yaw=-12))), "slow"))
+    keys.append((s(FK_HEAD - 0.8), _foot_on(S3_KEY("down", _s3_body(yaw=-2, step=0.3, lean=-18, crouch=0.14))), "snap"))
+    head = _foot_on(S3_KEY("stab", _s3_body(yaw=4, step=0.3, lean=-34, crouch=0.22, chest_yaw=6)))
+    keys.append((s(FK_HEAD), head, None))
+    keys.append((s(FK_HEAD + 2), head, None))   # the hit-lag
+    keys.append((s(FK_RIP + 1), _foot_on(S3_KEY("pull", _s3_body(yaw=0, step=0.3, lean=-18, crouch=0.16))), "snap"))
+    keys.append((s(FK_RIP + 4), _foot_on(S3_KEY("rip", _s3_body(yaw=-4, step=0.3, lean=-4, crouch=0.08, chest_yaw=-4))), None))
+    keys.append((s(FK_FLING - 1), _foot_on(S3_KEY("rip", _s3_body(yaw=-6, step=0.3, lean=-2, crouch=0.06, chest_yaw=-6))), None))
+    keys.append((s(FK_FLING + 1), _foot_on(S3_KEY("snap", _s3_body(yaw=-24, step=0.3, lean=4, crouch=0.08, chest_yaw=-24))), "snap"))
+    keys.append((s(FK_OFF), _foot_on(S3_KEY("snap", _s3_body(yaw=-20, step=0.3, lean=2, crouch=0.08, chest_yaw=-20))), None))
+    keys.append((s(FK_OFF + 4), S3_KEY("snap", _s3_body(yaw=-12, step=0.5, lean=0, crouch=0.08, chest_yaw=-12)), "slow"))
+    keys.append((s(FK_END), MK_STANCE(), "slow"))
+    return Clip("mk_s1_final", s(FK_END), _unwrap(keys), delays=SOFT_DELAYS)
+
+
+def _lying(tilt, turn=0.0, fall=1.0):
+    """The one kicked: fall 0..1 from standing (still turned 'turn' degrees left, the way it faced) to flat on its
+    front, head ahead (its forward is across the way it goes); tilt = rolled about its length (- = over to its left:
+    -180 flat on its back)."""
+    p = RELAXED().merged(Pose(Shoulder_R=J(pitch=-4), Arm_R=J(pitch=6, roll=-8), Shoulder_L=J(pitch=-4), Arm_L=J(pitch=6, roll=8),
+                              Head=J(pitch=-10 * fall)))
+    return _root(p, pitch=-90 * fall, yaw=turn, tilt=tilt)
+
+
+def mk_s1_rolled():
+    """The final of the eye gouge, on the one kicked (from FK_KICK): down flat at once, then it rolls over and over
+    along the ground, slower and slower, a turn and a half (the server moves it 2 blocks), and stops on its back
+    where his foot comes down (FK_STEP); it lies there, pinned, to the end."""
+    roll_end = FK_STEP - FK_KICK
+    keys = [(0.0, _lying(0, 90, 0.0), None), (s(1.5), _lying(0, 50, 0.55), None), (s(3.5), _lying(0, 0, 1.0), None)]
+    n = 10
+    for i in range(1, n + 1):
+        u = i / n
+        k = 1 - (1 - u) ** 2
+        keys.append((s(3.5 + (roll_end - 3.5) * u), _lying(-540 * k), None))
+    keys.append((s(roll_end + 2), _lying(-540).merged(Pose(Head=J(pitch=-20), Chest=J(pitch=-6))), None))
+    keys.append((s(FK_END), _lying(-540), None))
+    return Clip("mk_s1_rolled", s(FK_END), keys)
 
 
 # ---------------------------------------------------------------------------- ability 2 - the storm of cuts (X)
@@ -699,6 +763,7 @@ S4_WIN0, S4_WIN1, S4_LEN = 3, 22, 38
 # (C_HIT-C_SEQ1), back to idle (C_IDLE); it is pushed 5 blocks back (C_PUSH0-C_PUSH1, mk_s4_pushed).
 C_FLIP0, C_FLIP1, C_SET, C_DASH0, C_HIT, C_PAST, C_IDLE = 1, 8, 10, 12, 14, 17, 24
 C_PUSH0, C_PUSH1 = 31, 39
+C_FIN_LAG = 4   # the final's hit-lag on the scissor cut (0.2 s)
 
 
 def _unwrap(keys):
@@ -771,7 +836,7 @@ def _tuck(k):
                 Torso=J(pitch=12 * k), Chest=J(pitch=10 * k), Head=J(pitch=14 * k))
 
 
-def mk_s4_counter():
+def mk_s4_counter(lag=0, name="mk_s4_counter"):
     """C_IDLE ticks, from the blow caught (= MkCounterSystem C_*): a quick back flip, knees tucked, the kama crossed
     before him (the server carries him 4 blocks back, C_FLIP0-C_FLIP1); up at once, smoothly, into the crossed pose of
     the eye gouge's final, his back bent a little backward (C_SET); the dash bent forward (C_DASH0), the scissor cut
@@ -795,11 +860,19 @@ def mk_s4_counter():
              (s(C_DASH0 + 1), _root(MK_STANCE().merged(BODY(lean=24, crouch=0.22, step=0.12)).merged(tense), pitch=360), None),
              (s(C_HIT - 0.4), _root(MK_STANCE().merged(BODY(lean=26, crouch=0.24, step=0.14)).merged(tense), pitch=360), None),
              # the scissor cut, swept open as he goes straight on through it
-             (s(C_HIT), _root(MK_STANCE().merged(BODY(lean=22, crouch=0.24, step=0.14)).merged(cut), pitch=360), "snap"),
-             (s(C_PAST), _root(MK_STANCE().merged(BODY(lean=16, crouch=0.2, step=0.06)).merged(follow), pitch=360), None),
-             (s(C_PAST + 3), _root(mix(MK_STANCE().merged(BODY(lean=10, crouch=0.16)).merged(follow), MK_STANCE(), 0.55), pitch=360), None),
-             (s(C_IDLE), _root(MK_STANCE(), pitch=360), "slow")]
-    return Clip("mk_s4_counter", s(C_IDLE), _unwrap(keys))
+             (s(C_HIT), _root(MK_STANCE().merged(BODY(lean=22, crouch=0.24, step=0.14)).merged(cut), pitch=360), "snap")]
+    if lag:
+        # the final's hit-lag: dead still on the cut
+        keys.append((s(C_HIT + lag), _root(MK_STANCE().merged(BODY(lean=22, crouch=0.24, step=0.14)).merged(cut), pitch=360), None))
+    keys += [(s(C_PAST + lag), _root(MK_STANCE().merged(BODY(lean=16, crouch=0.2, step=0.06)).merged(follow), pitch=360), None),
+             (s(C_PAST + 3 + lag), _root(mix(MK_STANCE().merged(BODY(lean=10, crouch=0.16)).merged(follow), MK_STANCE(), 0.55), pitch=360), None),
+             (s(C_IDLE + lag), _root(MK_STANCE(), pitch=360), "slow")]
+    return Clip(name, s(C_IDLE + lag), _unwrap(keys))
+
+
+def mk_s4_counter_fin():
+    """The counter's final: the same, with the hit-lag on the scissor cut (C_FIN_LAG ticks, both dead still)."""
+    return mk_s4_counter(C_FIN_LAG, "mk_s4_counter_fin")
 
 
 def _pushed(arch):
@@ -917,6 +990,6 @@ def mk_s1_toppled():
 
 MALAKOR = [mk_transform, mk_sheathe, mk_m1_1, mk_m1_2, mk_m1_3, mk_m1_4, mk_dash, mk_dash_x,
            mk_block_start, mk_block_hold, mk_block_impact,
-           mk_s1_cut1, mk_s1_cut2, mk_s1_mount, mk_s1_fall, mk_s1_gouged, mk_s1_toppled, mk_s1_final,
-           mk_s2_storm, mk_s3_reaper, mk_s3_miss, mk_s3_final, mk_s4_stance, mk_s4_counter, mk_s4_pushed, mk_oa_m1_2, mk_oa_m1_2_l, mk_oa_m1_3_l, mk_oa_m1_4_l]
+           mk_s1_cut1, mk_s1_cut2, mk_s1_mount, mk_s1_fall, mk_s1_gouged, mk_s1_toppled, mk_s1_final, mk_s1_kick, mk_s1_rolled,
+           mk_s2_storm, mk_s3_reaper, mk_s3_miss, mk_s3_final, mk_s4_stance, mk_s4_counter, mk_s4_counter_fin, mk_s4_pushed, mk_oa_m1_2, mk_oa_m1_2_l, mk_oa_m1_3_l, mk_oa_m1_4_l]
 MALAKOR_LOCOMOTION = [mk_idle, mk_walk, mk_run]

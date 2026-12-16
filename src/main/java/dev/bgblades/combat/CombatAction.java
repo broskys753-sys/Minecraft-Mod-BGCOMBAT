@@ -198,6 +198,8 @@ public enum CombatAction {
     MK_S1_TOPPLED("mk_s1_toppled"),
     /** The final of ability 1: behind it, arms crossed out to the left; two flat cuts (head, pelvis); the kama turn once. */
     MK_S1_FINAL("mk_s1_final"),
+    MK_S1_KICK("mk_s1_kick"),
+    MK_S1_ROLLED("mk_s1_rolled"),
     /** Malakor's ability 2: back arched, wild oblique cuts every way with both kama for 3 s (the storm of cuts). */
     MK_S2_STORM("mk_s2_storm"),
     MK_S3_REAPER("mk_s3_reaper"),
@@ -205,6 +207,7 @@ public enum CombatAction {
     MK_S3_FINAL("mk_s3_final"),
     MK_S4_STANCE("mk_s4_stance"),
     MK_S4_COUNTER("mk_s4_counter"),
+    MK_S4_COUNTER_FIN("mk_s4_counter_fin"),
     MK_S4_PUSHED("mk_s4_pushed"),
     /** Malakor with one arm left: the 2nd M1 with the right kama (a rising backhand). */
     MK_OA_M1_2("mk_oa_m1_2"),

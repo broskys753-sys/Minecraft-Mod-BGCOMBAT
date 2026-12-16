@@ -43,6 +43,9 @@ public final class ClientMkStrike {
         Vec3 feet;
         double scale = 1.0;
         long spinAt = -1;
+        /** The final (0.39): when he came out behind it (its ticks count from there), the head on his kama. */
+        long finalAt = -1;
+        java.util.function.Consumer<Vec3> releaseHead;
     }
 
     private static final Map<Integer, State> STATES = new HashMap<>();
@@ -60,7 +63,9 @@ public final class ClientMkStrike {
     public static boolean isHeld(Entity e) {
         if (e == null) return false;
         for (State s : STATES.values())
-            if (s.targetId == e.getId() && s.phase >= MkStrikeSystem.HIT1 && s.phase < MkStrikeSystem.IMPACT) return true;
+            if (s.targetId == e.getId() && ((s.phase >= MkStrikeSystem.HIT1 && s.phase < MkStrikeSystem.IMPACT)
+                    || s.phase == MkStrikeSystem.F_TP || s.phase == MkStrikeSystem.K_TP || s.phase == MkStrikeSystem.F_KICK
+                    || s.phase == MkStrikeSystem.F_STEP || s.phase == MkStrikeSystem.F_HEAD)) return true;
         return false;
     }
 
@@ -174,7 +179,7 @@ public final class ClientMkStrike {
                     EffectsManager.shake(eyes, 0.5f, 6);
                 }
             }
-            case MkStrikeSystem.F_TP -> {
+            case MkStrikeSystem.F_TP, MkStrikeSystem.K_TP -> {
                 Vec3 from = m.from(), to = m.to();
                 if (from != null) smoke(level, from, a.getBbHeight());
                 if (to != null) smoke(level, to, a.getBbHeight());
@@ -183,11 +188,59 @@ public final class ClientMkStrike {
                     sound(level, to, SoundEvents.ENDERMAN_TELEPORT, 0.7f, 0.45f);
                     sound(level, to, SoundEvents.FIRE_EXTINGUISH, 0.5f, 0.5f);
                 }
-                SlashFx.arm(a, CombatAction.MK_S1_FINAL);
-                EffectsManager.later(MkStrikeSystem.F_CUT_TICK - 1, () -> {
-                    sound(level, chest(a), SoundEvents.PLAYER_ATTACK_SWEEP, 1.1f, 0.8f);
-                    sound(level, chest(a), SoundEvents.TRIDENT_RIPTIDE_1, 0.6f, 1.4f);
-                });
+                if (m.phase() == MkStrikeSystem.F_TP) s.finalAt = ticks;
+            }
+            case MkStrikeSystem.KICK, MkStrikeSystem.F_KICK -> {
+                if (target != null) kicked(level, a, target, mc, m.phase() == MkStrikeSystem.KICK);
+            }
+            case MkStrikeSystem.F_STEP -> {
+                if (target != null) {
+                    Vec3 at = target.position().add(0, 0.2, 0);
+                    dust(level, at, r);
+                    BladeFx.spray(level, at.add(0, 0.2, 0), new Vec3(0, 1, 0), 10, 0.2);
+                    sound(level, at, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.0f, 0.6f);
+                    sound(level, at, SoundEvents.ANVIL_LAND, 0.25f, 0.5f);
+                    EffectsManager.shake(at, 0.7f, 6);
+                    if (target == mc.player) BloodScreen.splash(0.4f);
+                }
+            }
+            case MkStrikeSystem.F_HEAD -> {
+                if (target instanceof LivingEntity v) {
+                    Vec3 h = headOf(v);
+                    BladeFx.spray(level, h, new Vec3(0, 1, 0), 22, 0.35);
+                    SlashFx.redFlash(h.add(0, 0.6, 0), new Vec3(0, -1, 0.2), 2.4, 0.1, 4f);
+                    sound(level, h, SoundEvents.PLAYER_ATTACK_CRIT, 1.0f, 0.5f);
+                    sound(level, h, SoundEvents.TRIDENT_HIT, 1.0f, 0.7f);
+                    sound(level, h, SoundEvents.SLIME_SQUISH, 1.0f, 0.6f);
+                    EffectsManager.shake(h, 0.8f, 6);
+                    if (v == mc.player) BloodScreen.splash(1.0f);
+                }
+            }
+            case MkStrikeSystem.F_RIP -> {
+                if (target instanceof LivingEntity v) {
+                    // the head comes off on the point; the body lies there without it and a pool of blood spreads out
+                    Vec3 h = headOf(v);
+                    if (dev.bgblades.combat.LimbSystem.hasLimbs(v)) {
+                        dev.bgblades.client.fx.TornHalves.spawnHeadlessLying(level, v, h);
+                        ClientLimbs.decapitate(v);
+                        s.releaseHead = SeveredLimbs.impaledHead(level, v, () -> KamaRenderer.tip(a, true));
+                        ClientImpale.markTorn(v.getId());
+                    }
+                    Vec3 neck = v.position().add(h.subtract(v.position()).multiply(1, 0, 1).scale(0.75));
+                    dev.bgblades.client.fx.BloodStains.spreadingPool(level, neck, 3.4, 110);
+                    PhotonFx.blood(h, new Vec3(0, 1, 0), 18, 0.3);
+                    for (int i = 0; i < 3; i++) BladeFx.spray(level, h, BladeFx.sphere(r, 1.0).add(0, 0.8, 0).normalize(), 12, 0.35);
+                    sound(level, h, SoundEvents.SLIME_SQUISH, 1.2f, 0.5f);
+                    sound(level, h, dev.bgblades.registry.ModSounds.HIT_FINISHER.get(), 1.0f, 0.75f);
+                }
+            }
+            case MkStrikeSystem.F_FLING -> {
+                if (s.releaseHead != null) {
+                    Vec3 back = facing(a).scale(-1);
+                    s.releaseHead.accept(back.scale(0.55).add(0, 0.42, 0));
+                    s.releaseHead = null;
+                    sound(level, a.position().add(0, 2, 0), SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.6f);
+                }
             }
             case MkStrikeSystem.F_CUT -> {
                 if (target instanceof LivingEntity t) finalCut(level, a, t, mc);
@@ -302,6 +355,40 @@ public final class ClientMkStrike {
         }
     }
 
+    /** The kick lands on its back: a thud, dust, blood, and (the plain kick) it flies off. */
+    private static void kicked(ClientLevel level, LivingEntity a, Entity t, Minecraft mc, boolean plain) {
+        Vec3 at = chest(t);
+        Vec3 d = t.position().subtract(a.position()).multiply(1, 0, 1);
+        d = d.lengthSqr() < 1e-4 ? facing(a) : d.normalize();
+        MalakorFx.landed(level, a, t, at, CombatAction.MK_S1_KICK);
+        PhotonFx.impact(at, 1.4);
+        PhotonFx.shockwave(at, d, 1.6);
+        BladeFx.spray(level, at, d, 12, 0.3);
+        for (int i = 0; i < 10; i++) BladeFx.add(level, ModParticles.MK_MIST.get(), at, BladeFx.sphere(level.random, 0.25).add(d.scale(0.15)));
+        sound(level, at, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.2f, 0.6f);
+        sound(level, at, SoundEvents.PLAYER_ATTACK_STRONG, 1.0f, 0.7f);
+        sound(level, at, dev.bgblades.registry.ModSounds.HIT_FINISHER.get(), 0.8f, plain ? 1.0f : 0.8f);
+        EffectsManager.shake(at, plain ? 1.0f : 1.2f, 8);
+        if (t == mc.player) BloodScreen.splash(0.5f);
+    }
+
+    /** Where the head of a body is (its Head joint), else about. */
+    private static Vec3 headOf(LivingEntity v) {
+        Vec3 h = ClientFxJoints.joint(v, "Head");
+        return h != null ? h : v.position().add(0, 0.3, 0);
+    }
+
+    /** The twirl of the right kama in his hand (the final: foot on it, the arm raised back before the head): radians. */
+    public static float twirl(LivingEntity e, float partial) {
+        State st = STATES.get(e.getId());
+        if (st == null || st.finalAt < 0) return 0f;
+        float ft = ticks - st.finalAt + partial - 1f;
+        float a = MkStrikeSystem.FK_STEP + 1, b = MkStrikeSystem.FK_HEAD - 1.5f;
+        if (ft <= a || ft >= b) return 0f;
+        float u = (ft - a) / (b - a);
+        return -(float) (Math.PI * 2 * 2 * (u * u * (3 - 2 * u)));
+    }
+
     /** Where its eyes are: the front of its head. */
     private static Vec3 eyes(Entity t) {
         return t.getEyePosition().add(facing(t).scale(0.26));
@@ -339,7 +426,7 @@ public final class ClientMkStrike {
         // on its shoulders: his own client holds still (the server places him every tick)
         State own = mc.player == null ? null : STATES.get(mc.player.getId());
         if (own != null && ((own.phase >= MkStrikeSystem.TP2 && own.phase < MkStrikeSystem.IMPACT)
-                || own.phase == MkStrikeSystem.F_TP || own.phase == MkStrikeSystem.F_CUT)) {
+                || own.phase == MkStrikeSystem.F_TP || own.phase == MkStrikeSystem.F_CUT || own.phase >= MkStrikeSystem.K_TP)) {
             mc.player.setDeltaMovement(Vec3.ZERO);
             mc.player.fallDistance = 0;
         }
