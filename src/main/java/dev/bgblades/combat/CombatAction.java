@@ -171,6 +171,14 @@ public enum CombatAction {
     KR_TRANSFORM("kr_transform"),
     /** The cleavers shattered. */
     KR_SHEATHE("kr_sheathe"),
+    /** Kryos' M1s: the cleavers thrown on their chains (KryosM1). Right cleaver lashed out and swung across to the right. */
+    KR_M1_1("kr_m1_1"),
+    /** The left one, across to the left. */
+    KR_M1_2("kr_m1_2"),
+    /** The right one whirled up over him and brought down far ahead. */
+    KR_M1_3("kr_m1_3"),
+    /** Both: out wide, up in a V, down crossing (the finisher). */
+    KR_M1_4("kr_m1_4"),
     /** The kama put back on the back. */
     MK_SHEATHE("mk_sheathe"),
     /** Right kama: high right -> low left. */
@@ -230,7 +238,7 @@ public enum CombatAction {
     }
 
     public boolean isAttack() {
-        return ordinal() <= M1_4_AIR_KICK.ordinal() || this == DASH_SLASH || isMalakorAttack();
+        return ordinal() <= M1_4_AIR_KICK.ordinal() || this == DASH_SLASH || isMalakorAttack() || KryosM1.is(this);
     }
 
     public boolean isTransform() {
@@ -251,6 +259,10 @@ public enum CombatAction {
             return switch (this) {
                 case TRANSFORM -> KR_TRANSFORM;
                 case RETRACT -> KR_SHEATHE;
+                case M1_1, AIR_M1_1 -> KR_M1_1;
+                case M1_2, AIR_M1_2 -> KR_M1_2;
+                case M1_3, AIR_M1_3 -> KR_M1_3;
+                case M1_4, M1_4_AIR_KICK -> KR_M1_4;
                 default -> this;
             };
         }
@@ -295,6 +307,9 @@ public enum CombatAction {
     public CombatAction stunReaction(int window) {
         return switch (this) {
             case M1_1, AIR_M1_1 -> STUN_HEAD_R; // right blade, cutting across from the target's left
+            case KR_M1_1 -> STUN_HEAD_L;
+            case KR_M1_2 -> STUN_HEAD_R;
+            case KR_M1_3 -> STUN_BODY;
             case M1_2, AIR_M1_2 -> STUN_HEAD_L; // left blade, the other way
             case M1_3 -> window == 0 ? STUN_BODY : STUN_GUT; // the X: first cut rocks the body, the second folds it
             case DASH_SLASH, MK_DASH_X -> STUN_DAZED;
@@ -310,16 +325,16 @@ public enum CombatAction {
     }
 
     public boolean isFinisher() {
-        return this == M1_4 || this == M1_4_AIR_KICK || this == MK_M1_4;
+        return this == M1_4 || this == M1_4_AIR_KICK || this == MK_M1_4 || this == KR_M1_4;
     }
 
     /** 0..3 position in the combo for attacks, -1 otherwise. */
     public int comboIndex() {
         return switch (this) {
-            case M1_1, AIR_M1_1, MK_M1_1 -> 0;
-            case M1_2, AIR_M1_2, MK_M1_2 -> 1;
-            case M1_3, AIR_M1_3, MK_M1_3 -> 2;
-            case M1_4, M1_4_AIR_KICK, MK_M1_4 -> 3;
+            case M1_1, AIR_M1_1, MK_M1_1, KR_M1_1 -> 0;
+            case M1_2, AIR_M1_2, MK_M1_2, KR_M1_2 -> 1;
+            case M1_3, AIR_M1_3, MK_M1_3, KR_M1_3 -> 2;
+            case M1_4, M1_4_AIR_KICK, MK_M1_4, KR_M1_4 -> 3;
             default -> -1;
         };
     }

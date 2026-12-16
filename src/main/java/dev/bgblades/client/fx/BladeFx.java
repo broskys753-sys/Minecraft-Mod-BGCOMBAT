@@ -111,6 +111,20 @@ public final class BladeFx {
             MalakorFx.landed(level, attacker, target, at, action);
             return;
         }
+        if (dev.bgblades.combat.KryosM1.is(action)) {
+            // Kryos' cleaver bites: a burst of the cold blue fire, a little blood, ice and steel ringing
+            PhotonFx.coldFlame(at, 1.8f);
+            PhotonFx.coldFlame(at.add(0, 0.3, 0), 1.3f);
+            spray(level, at, at.subtract(attacker.position()).multiply(1, 0, 1).normalize(), 8, 0.22);
+            sound(level, at, SoundEvents.PLAYER_ATTACK_CRIT, 0.9f, 1.3f);
+            sound(level, at, SoundEvents.GLASS_HIT, 0.8f, 0.7f);
+            sound(level, at, SoundEvents.CHAIN_HIT, 0.6f, 1.2f);
+            if (action == CombatAction.KR_M1_4) {
+                PhotonFx.coldFlame(at, 2.4f);
+                sound(level, at, SoundEvents.AMETHYST_CLUSTER_BREAK, 1.0f, 0.6f);
+            }
+            return;
+        }
         RandomSource r = level.random;
         Boolean oneArm = dev.bgblades.client.ClientLimbs.oneArmRight(attacker);
         if (oneArm != null && (action == CombatAction.M1_3 || action == CombatAction.M1_4)) {

@@ -73,6 +73,14 @@ public record AttackDefinition(
             return new AttackDefinition(action, -1, new HitWindow[]{new HitWindow(st, st + a, cfg.mkDashXDamage)},
                     st + a + cfg.mkDashXRecovery, cfg.mkDashXHitboxScale);
         }
+        if (dev.bgblades.combat.KryosM1.is(action)) {
+            // Kryos: the cleavers thrown on their chains - long reach, the hits wherever they pass (KryosM1)
+            int i = action.comboIndex();
+            int[][] w = dev.bgblades.combat.KryosM1.windows(action);
+            HitWindow[] hw = new HitWindow[w.length];
+            for (int k = 0; k < w.length; k++) hw[k] = new HitWindow(w[k][0], w[k][1], cfg.m1Damage[i]);
+            return new AttackDefinition(action, i, hw, dev.bgblades.combat.KryosM1.total(action), 1.0f);
+        }
         if (action.isMalakorAttack()) {
             int i = action.comboIndex(), st = cfg.mkM1Startup[i], a = cfg.mkM1Active[i];
             return new AttackDefinition(action, i, new HitWindow[]{new HitWindow(st, st + a, cfg.mkM1Damage[i])},

@@ -368,7 +368,7 @@ public final class CombatSystem {
         HitKind kind;
         CombatAction reaction = null;
         switch (action) {
-            case M1_4, MK_M1_4 -> {
+            case M1_4, MK_M1_4, KR_M1_4 -> {
                 // execution slash: thrown several blocks back out of control (it flies, limbs loose), slammed into the
                 // ground where it lands, lies there, then gets up (pinned from the landing on)
                 kind = HitKind.FINISHER;

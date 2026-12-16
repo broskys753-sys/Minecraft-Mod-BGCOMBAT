@@ -156,7 +156,22 @@ def flame():
     im.save(OUT + "kryos_flame.png")
 
 
+def trail():
+    """kryos_trail.png (64x32): a soft band of light - bright in the middle across (v), wispy along (u)."""
+    W, H = 64, 32
+    im = Image.new("RGBA", (W, H))
+    px = im.load()
+    for y in range(H):
+        for x in range(W):
+            v = y / (H - 1)
+            a = math.sin(math.pi * v) ** 1.6
+            a *= 0.75 + 0.25 * math.sin(x * 0.5 + math.sin(y * 0.4) * 2)
+            px[x, y] = (255, 255, 255, clamp(255 * a))
+    im.save(OUT + "kryos_trail.png")
+
+
 if __name__ == "__main__":
+    trail()
     atlas()
     ice()
     glow()

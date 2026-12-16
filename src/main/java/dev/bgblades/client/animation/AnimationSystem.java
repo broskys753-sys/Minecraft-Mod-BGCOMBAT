@@ -95,6 +95,7 @@ public final class AnimationSystem {
             if (prevAnim != null && (prev.base() == CombatAction.BLOCK_HOLD)) animator.stopPlaying(prevAnim);
         }
         animator.playAnimation(anim, 0.0F);
+        if (dev.bgblades.combat.KryosM1.is(action)) dev.bgblades.client.CleaverRenderer.onThrow(entity, action);
         CURRENT.put(entity, action);
         AGE.put(entity, 0);
     }

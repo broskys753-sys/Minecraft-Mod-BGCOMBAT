@@ -71,6 +71,10 @@ public final class CleaverRenderer {
     // the chain: the coil round the forearm and the loose length
     private static final double LINK = 0.058, LINK_HW = 0.025, LINK_WIRE = 0.0105, COIL_R = 0.19, COIL_TURNS = 3.2;
     private static final int LOOSE_LINKS = 16;
+    /** Nodes of the simulated loose chain (it is drawn as real links along them, whatever its length). */
+    private static final int CHAIN_NODES = 24;
+    /** Its length at rest (blocks). */
+    private static final double LOOSE_LEN = LOOSE_LINKS * LINK;
     // texture columns (kryos.png)
     private static final float U_LEATHER0 = 0f, U_LEATHER1 = 0.24f, U_STEEL0 = 0.26f, U_STEEL1 = 0.48f, U_IRON0 = 0.51f, U_IRON1 = 0.74f,
             U_FROST0 = 0.77f, U_FROST1 = 0.98f;
@@ -81,6 +85,31 @@ public final class CleaverRenderer {
     private static final Map<Integer, Vec3[]> POINTS = new HashMap<>();
     /** entity id -> the two loose chains (right, left). */
     private static final Map<Integer, ChainSim[]> CHAINS = new HashMap<>();
+    /** entity id -> the M1 being played (the cleavers thrown on their chains) and the game time it started. */
+    private static final Map<Integer, Object[]> THROWS = new HashMap<>();
+    /** entity id -> the trails of the two thrown cleavers: samples {tip, root, nanos}. */
+    private static final Map<Integer, java.util.ArrayDeque<Object[]>[]> TRAILS = new HashMap<>();
+    private static final ResourceLocation TRAIL = new ResourceLocation(BGBlades.MOD_ID, "textures/entity/kryos_trail.png");
+    private static final java.util.List<Runnable> TRAIL_Q = new java.util.ArrayList<>();
+
+    /** An M1 of Kryos starts (AnimationSystem.playAction): its cleavers fly from now on. */
+    public static void onThrow(LivingEntity e, dev.bgblades.combat.CombatAction a) {
+        THROWS.put(e.getId(), new Object[]{a, e.level().getGameTime()});
+    }
+
+    /** The M1 being thrown and how far into it (ticks), or null. */
+    private static Object[] throwing(LivingEntity e, float partial) {
+        Object[] th = THROWS.get(e.getId());
+        if (th == null) return null;
+        dev.bgblades.combat.CombatAction a = (dev.bgblades.combat.CombatAction) th[0];
+        double t = e.level().getGameTime() - (Long) th[1] + partial;
+        if (t > dev.bgblades.combat.KryosM1.total(a) + 1 || dev.bgblades.client.animation.AnimationSystem.current(e) != a) {
+            THROWS.remove(e.getId());
+            return null;
+        }
+        return new Object[]{a, t};
+    }
+
     /** entity id -> the two points of the last tick (to see the cleavers swung). */
     private static final Map<Integer, Vec3[]> LAST_TIPS = new HashMap<>();
 
@@ -136,6 +165,10 @@ public final class CleaverRenderer {
         java.util.List<Runnable> glow = new java.util.ArrayList<>();
         CRACK_Q.clear();
         FLAME_Q.clear();
+        TRAIL_Q.clear();
+        TRAIL_Q.clear();
+        Object[] th = held ? throwing(e, partial) : null;
+        float yawNow = Mth.rotLerp(partial, e.yRotO, e.getYRot());
         long now = System.nanoTime();
         for (boolean right : new boolean[]{true, false}) {
             if (ClientLimbs.shownCut(e, right ? LimbSystem.ARM_R : LimbSystem.ARM_L, partial) != LimbSystem.INTACT) {
@@ -163,8 +196,32 @@ public final class CleaverRenderer {
             final Vec3[] coilF = coil;
             ice.add(() -> chainIcicles(ICE_VC, ps, coilF, 4, 1));
             Vec3 anchorM = coil[coil.length - 1];
-            // ---- the cleaver
+            // ---- the cleaver: in the fist, on the back, or flying on its chain (an M1)
             Frame f = held ? handFrame(armature, poses, right, fwd0) : backFrame(armature, poses, right, right0, fwd0);
+            Vec3 thrownW = null;
+            if (held && th != null) {
+                dev.bgblades.combat.CombatAction act = (dev.bgblades.combat.CombatAction) th[0];
+                double tt = (Double) th[1];
+                thrownW = dev.bgblades.combat.KryosM1.world(act, right, tt, base, yawNow);
+                if (thrownW != null) {
+                    Vec3 ahead = dev.bgblades.combat.KryosM1.world(act, right, tt + 0.3, base, yawNow);
+                    Vec3 behind = dev.bgblades.combat.KryosM1.world(act, right, tt - 0.3, base, yawNow);
+                    Vec3 wristW = BladeRenderer.toWorld(model, base, anchorM);
+                    Vec3 hW = thrownW.subtract(wristW);
+                    if (hW.lengthSqr() < 1e-4) hW = new Vec3(0, -1, 0);
+                    hW = hW.normalize();
+                    Vec3 vW = (ahead != null ? ahead : thrownW).subtract(behind != null ? behind : thrownW);
+                    Vec3 bW = vW.subtract(hW.scale(hW.dot(vW)));
+                    if (bW.lengthSqr() < 1e-6) bW = new Vec3(0, -1, 0).subtract(hW.scale(-hW.y));
+                    if (bW.lengthSqr() < 1e-6) bW = new Vec3(1, 0, 0);
+                    bW = bW.normalize();
+                    // the grip there: the blade out along the pull of the chain, its edge leading the swing
+                    Vec3 gM = toModel(inv, base, thrownW);
+                    Vec3 hM = toModel(inv, base, thrownW.add(hW)).subtract(gM).normalize();
+                    Vec3 bM = toModel(inv, base, thrownW.add(bW)).subtract(gM).normalize();
+                    f = new Frame(gM, hM, bM, hM.cross(bM).normalize());
+                }
+            }
             if (DEBUG && e == net.minecraft.client.Minecraft.getInstance().player && e.tickCount % 20 == 0 && right && e.tickCount != lastLog) {
                 lastLog = e.tickCount;
                 BGBlades.LOGGER.info("[autotest] kryos draw grow={} held={} frame={} coil={} age={} on={}", grow, held, f != null, coil.length,
@@ -192,11 +249,32 @@ public final class CleaverRenderer {
             ChainSim sim = sims[right ? 0 : 1];
             Vec3 anchorW = BladeRenderer.toWorld(model, base, anchorM);
             Vec3 endW = ringM != null ? BladeRenderer.toWorld(model, base, ringM) : null;
+            if (thrownW != null && endW != null) {
+                double want = endW.distanceTo(anchorW) * 1.05 + 0.15;
+                sim.seg = Math.max(LOOSE_LEN, want) / sim.n;
+            } else {
+                sim.seg = LOOSE_LEN / sim.n;
+            }
             sim.step(e, anchorW, endW, now);
+            // the trail of a thrown cleaver: a ribbon of cold light along where the blade passed
+            java.util.ArrayDeque<Object[]>[] trails = TRAILS.computeIfAbsent(e.getId(), k -> new java.util.ArrayDeque[]{new java.util.ArrayDeque<>(), new java.util.ArrayDeque<>()});
+            java.util.ArrayDeque<Object[]> tr = trails[right ? 0 : 1];
+            if (thrownW != null && points[right ? 0 : 1] != null && points[right ? 2 : 3] != null) {
+                Object[] lastS = tr.peekLast();
+                if (lastS == null || (Long) lastS[2] < now - 4_000_000L)
+                    tr.addLast(new Object[]{points[right ? 0 : 1], points[right ? 2 : 3], now});
+            }
+            while (!tr.isEmpty() && (Long) tr.peekFirst()[2] < now - TRAIL_NANOS) tr.removeFirst();
+            if (tr.size() >= 2) {
+                Object[][] smp = tr.toArray(new Object[0][]);
+                TRAIL_Q.add(() -> trail(GLOW_VC, ps, inv, base, smp, now));
+            }
             Vec3[] loose = new Vec3[sim.n + 1];
             for (int i = 0; i <= sim.n; i++) loose[i] = toModel(inv, base, sim.lerped(i));
             loose[0] = anchorM;
             if (ringM != null) loose[sim.n] = ringM;
+            // real links all along it, however far it has paid out
+            loose = resample(loose, LINK);
             links(vc, ps, loose, cx, light);
             final Vec3[] looseF = loose;
             ice.add(() -> chainIcicles(ICE_VC, ps, looseF, 3, 2));
@@ -208,6 +286,10 @@ public final class CleaverRenderer {
             }
         } catch (Throwable ex) {
             if (DEBUG && e.tickCount % 20 == 0) BGBlades.LOGGER.info("[autotest] kryos ice failed", ex);
+        }
+        if (!TRAIL_Q.isEmpty()) {
+            GLOW_VC = buffer.getBuffer(RenderType.entityTranslucentEmissive(TRAIL));
+            for (Runnable r : TRAIL_Q) r.run();
         }
         if (!CRACK_Q.isEmpty()) {
             GLOW_VC = buffer.getBuffer(RenderType.entityTranslucentEmissive(CRACKS));
@@ -232,6 +314,59 @@ public final class CleaverRenderer {
     private static final java.util.List<Runnable> CRACK_Q = new java.util.ArrayList<>(), FLAME_Q = new java.util.ArrayList<>();
     private static final boolean DEBUG = Boolean.getBoolean("bgblades.autotest");
     private static int lastLog = -1;
+
+    /** How long a trail lasts (nanoseconds). */
+    private static final long TRAIL_NANOS = 220_000_000L;
+
+    /** Points along a polyline 'step' apart (by length along it). */
+    private static Vec3[] resample(Vec3[] p, double step) {
+        java.util.List<Vec3> out = new java.util.ArrayList<>();
+        out.add(p[0]);
+        double carry = 0;
+        for (int i = 0; i + 1 < p.length; i++) {
+            Vec3 a = p[i], b = p[i + 1];
+            double len = a.distanceTo(b);
+            if (len < 1e-9) continue;
+            double d = step - carry;
+            while (d <= len) {
+                out.add(a.lerp(b, d / len));
+                d += step;
+            }
+            carry = len - (d - step);
+        }
+        if (out.get(out.size() - 1).distanceToSqr(p[p.length - 1]) > 1e-6) out.add(p[p.length - 1]);
+        return out.toArray(new Vec3[0]);
+    }
+
+    /**
+     * The trail: a ribbon from each sample's blade root to its point, ice-blue, white at the newest, fading out over
+     * TRAIL_NANOS (emissive).
+     */
+    private static void trail(VertexConsumer vc, PoseStack.Pose ps, OpenMatrix4f inv, Vec3 base, Object[][] smp, long now) {
+        Matrix4f mm = ps.pose();
+        Matrix3f nm = ps.normal();
+        for (int i = 0; i + 1 < smp.length; i++) {
+            Vec3 t0 = toModel(inv, base, (Vec3) smp[i][0]), r0 = toModel(inv, base, (Vec3) smp[i][1]);
+            Vec3 t1 = toModel(inv, base, (Vec3) smp[i + 1][0]), r1 = toModel(inv, base, (Vec3) smp[i + 1][1]);
+            float a0 = 1f - (now - (Long) smp[i][2]) / (float) TRAIL_NANOS, a1 = 1f - (now - (Long) smp[i + 1][2]) / (float) TRAIL_NANOS;
+            a0 = Mth.clamp(a0, 0f, 1f);
+            a1 = Mth.clamp(a1, 0f, 1f);
+            // the ribbon a little wider than the blade, out past its point
+            Vec3 o0 = t0.add(t0.subtract(r0).scale(0.25)), o1 = t1.add(t1.subtract(r1).scale(0.25));
+            Vec3 i0 = r0.add(r0.subtract(t0).scale(0.1)), i1 = r1.add(r1.subtract(t1).scale(0.1));
+            float u0 = i / (float) smp.length, u1 = (i + 1) / (float) smp.length;
+            Vec3[] p = {i0, o0, o1, i1};
+            float[] u = {u0, u0, u1, u1}, v = {0f, 1f, 1f, 0f}, al = {a0, a0, a1, a1};
+            for (int pass = 0; pass < 2; pass++) {
+                for (int k = 0; k < 4; k++) {
+                    int j = pass == 0 ? k : 3 - k;
+                    float w = al[j];
+                    vc.vertex(mm, (float) p[j].x, (float) p[j].y, (float) p[j].z).color(0.45f + 0.55f * w * w, 0.8f + 0.2f * w, 1f, 0.9f * w)
+                            .uv(u[j], v[j]).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(FULL_BRIGHT).normal(nm, 0f, 1f, 0f).endVertex();
+                }
+            }
+        }
+    }
 
     /** World -> Epic Fight model space (the inverse of BladeRenderer.toWorld). */
     private static Vec3 toModel(OpenMatrix4f inv, Vec3 base, Vec3 w) {
@@ -758,7 +893,9 @@ public final class CleaverRenderer {
      * node goes with the wrist; with a cleaver in the fist its last node is held in the pommel ring.
      */
     static final class ChainSim {
-        final int n = LOOSE_LINKS;
+        final int n = CHAIN_NODES;
+        /** The rest length of one segment: the chain pays out and in as the cleaver is thrown and pulled back. */
+        double seg = LOOSE_LEN / CHAIN_NODES;
         final double[] x = new double[n + 1], y = new double[n + 1], z = new double[n + 1];
         final double[] px = new double[n + 1], py = new double[n + 1], pz = new double[n + 1];
         /** Positions at the end of the frame before (for drawing between frames nothing is needed: drawn each frame). */
@@ -776,14 +913,14 @@ public final class CleaverRenderer {
         void reset(Vec3 a) {
             for (int i = 0; i <= n; i++) {
                 x[i] = px[i] = a.x;
-                y[i] = py[i] = a.y - i * LINK;
+                y[i] = py[i] = a.y - i * seg;
                 z[i] = pz[i] = a.z;
             }
             ready = true;
         }
 
         void step(LivingEntity e, Vec3 a, Vec3 b, long now) {
-            if (!ready || lastA == null || a.distanceToSqr(lastA) > 4.0 || lastNanos < 0 || now - lastNanos > 500_000_000L) {
+            if (!ready || lastA == null || a.distanceToSqr(lastA) > 9.0 || lastNanos < 0 || now - lastNanos > 500_000_000L) {
                 reset(a);
                 lastA = a;
                 lastB = b;
@@ -845,7 +982,7 @@ public final class CleaverRenderer {
             double dx = x[i + 1] - x[i], dy = y[i + 1] - y[i], dz = z[i + 1] - z[i];
             double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
             if (d < 1e-9) return;
-            double diff = (d - LINK) / d;
+            double diff = (d - seg) / d;
             x[i] += dx * diff * w;
             y[i] += dy * diff * w;
             z[i] += dz * diff * w;
@@ -934,6 +1071,33 @@ public final class CleaverRenderer {
             return;
         }
         if (on) {
+            // thrown on their chains: the cold fire streams off the flying cleavers
+            Object[] thr = throwing(e, 0f);
+            if (thr != null) {
+                dev.bgblades.combat.CombatAction act = (dev.bgblades.combat.CombatAction) thr[0];
+                double tt = (Double) thr[1];
+                for (boolean right : new boolean[]{true, false}) {
+                    Vec3 w = dev.bgblades.combat.KryosM1.world(act, right, tt, e.position(), e.getYRot());
+                    if (w != null) dev.bgblades.client.fx.PhotonFx.coldFlame(w, 1.1f);
+                    if (dev.bgblades.combat.KryosM1.world(act, right, tt - 1, e.position(), e.getYRot()) == null && w != null)
+                        sound(level, w, SoundEvents.CHAIN_HIT, 0.6f, 1.4f);
+                }
+                if (act == dev.bgblades.combat.CombatAction.KR_M1_3 && (int) tt == 8) {
+                    Vec3 g = dev.bgblades.combat.KryosM1.world(act, true, 7.6, e.position(), e.getYRot());
+                    if (g != null) {
+                        dev.bgblades.client.fx.PhotonFx.coldFlame(g, 2.2f);
+                        sound(level, g, SoundEvents.GLASS_BREAK, 0.6f, 0.7f);
+                    }
+                }
+                if (act == dev.bgblades.combat.CombatAction.KR_M1_4 && (int) tt == 10) {
+                    for (boolean right : new boolean[]{true, false}) {
+                        Vec3 g = dev.bgblades.combat.KryosM1.world(act, right, 9.6, e.position(), e.getYRot());
+                        if (g != null) dev.bgblades.client.fx.PhotonFx.coldFlame(g, 2.4f);
+                    }
+                    sound(level, feet, SoundEvents.GLASS_BREAK, 0.8f, 0.6f);
+                    sound(level, feet, SoundEvents.AMETHYST_CLUSTER_BREAK, 0.9f, 0.7f);
+                }
+            }
             // the cleavers held: the cold fire burning all along them; swung, it streams off them
             Vec3[] last = LAST_TIPS.computeIfAbsent(e.getId(), k -> new Vec3[2]);
             for (boolean right : new boolean[]{true, false}) {
@@ -980,6 +1144,8 @@ public final class CleaverRenderer {
     public static void clear() {
         POINTS.clear();
         CHAINS.clear();
+        THROWS.clear();
+        TRAILS.clear();
         LAST_TIPS.clear();
     }
 }

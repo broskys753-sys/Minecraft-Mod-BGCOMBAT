@@ -1298,18 +1298,34 @@ public final class AutoTest {
             final int kk = k;
             at(t + k, () -> shot(mc, "kr_stop_t" + kk));
         }
-        // an M1 or two
-        at(t + 36, () -> ClientCombatController.INSTANCE.interceptAttack());
-        at(t + 40, () -> shot(mc, "kr_m1_a"));
-        at(t + 46, () -> ClientCombatController.INSTANCE.interceptAttack());
-        at(t + 50, () -> shot(mc, "kr_m1_b"));
-        // put away: the cleavers shatter
-        at(t + 62, () -> KeyMapping.click(KeybindManager.TRANSFORM.getKey()));
+        // the four M1s: the cleavers thrown on their chains (a husk 3.5 blocks ahead to hit), seen from behind him
+        at(t + 30, () -> {
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", kr.x, kr.y, kr.z));
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
+                    + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:200f}", kr.x + 1.0, kr.y, kr.z + 3.5));
+            camAt(mc, kr.add(-1.6, 3.2, -4.2), kr.add(0, 1.0, 2.0));
+        });
+        int[] krM1 = {36, 52, 68, 85};
+        for (int i = 0; i < 4; i++) {
+            final int ii = i + 1;
+            at(t + krM1[i], () -> ClientCombatController.INSTANCE.interceptAttack());
+            for (int k : new int[]{3, 5, 6, 7, 8, 9, 10, 12}) {
+                final int kk = k;
+                at(t + krM1[i] + k, () -> shot(mc, "kr_m1_" + ii + "_t" + kk));
+            }
+        }
+        at(t + 108, () -> mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(12))
+                .forEach(h -> logLocal(mc, String.format(java.util.Locale.ROOT, "kr m1 husk hp=%.1f pos=%.2f,%.2f", h.getHealth(), h.getX(), h.getZ()))));
+        // put away
+        at(t + 112, () -> {
+            camAt(mc, kr.add(2.6, 0.7, 3.0), kr.add(0, 1.0, 0));
+            KeyMapping.click(KeybindManager.TRANSFORM.getKey());
+        });
         for (int k : new int[]{3, 6, 8, 12, 20}) {
             final int kk = k;
-            at(t + 62 + k, () -> shot(mc, "kr_sheathe_t" + kk));
+            at(t + 112 + k, () -> shot(mc, "kr_sheathe_t" + kk));
         }
-        t += 90;
+        t += 140;
         at(t, () -> {
             BGBlades.LOGGER.info("[autotest] done, closing");
             mc.stop();
