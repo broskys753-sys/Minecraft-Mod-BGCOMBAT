@@ -116,7 +116,7 @@ public final class MkReaperSystem {
         r.firstHp.putIfAbsent(v, v.getHealth() + v.getAbsorptionAmount());
         r.anchor.putIfAbsent(v, v.position());
         v.invulnerableTime = 0;
-        v.hurt(ModDamageTypes.punch(a), dmg);
+        v.hurt(ModDamageTypes.punch(a), dmg * share(v, CombatConfig.get()));
         // no knockback: they stay where the move wants them, for the next phase
         v.setDeltaMovement(0, Math.min(0, v.getDeltaMovement().y), 0);
         v.hurtMarked = false;
@@ -220,7 +220,7 @@ public final class MkReaperSystem {
             double best = 1e9;
             for (LivingEntity v : around(a, cfg.mkReaperStabRadius)) {
                 float hp = r.firstHp.getOrDefault(v, v.getHealth() + v.getAbsorptionAmount());
-                if (hp > totalDamage(cfg) || !LimbSystem.hasLimbs(v)) continue;
+                if (hp > v.getMaxHealth() * cfg.mkS3DamagePercent / 100f || !LimbSystem.hasLimbs(v)) continue;
                 double dd = v.distanceToSqr(a);
                 if (dd < best) {
                     best = dd;
@@ -231,7 +231,7 @@ public final class MkReaperSystem {
             for (LivingEntity v : around(a, cfg.mkReaperStabRadius)) {
                 if (v == doomed) continue;
                 v.invulnerableTime = 0;
-                v.hurt(ModDamageTypes.punch(a), cfg.mkReaperStabDamage);
+                v.hurt(ModDamageTypes.punch(a), cfg.mkReaperStabDamage * share(v, cfg));
                 if (!v.isAlive()) continue;
                 Vec3 d = v.position().subtract(a.position());
                 Vec3 away = d.x * d.x + d.z * d.z < 0.04 ? r.fwd : new Vec3(d.x, 0, d.z).normalize();
@@ -258,6 +258,12 @@ public final class MkReaperSystem {
     private static float totalDamage(CombatConfig cfg) {
         int spinHits = (SPIN1 - SPIN0) / Math.max(1, cfg.mkReaperSpinHitEvery) + 1;
         return cfg.mkReaperCut1Damage + cfg.mkReaperCut2Damage + cfg.mkReaperSpinDamage * spinHits + cfg.mkReaperStabDamage;
+    }
+
+    /** The configured damages turned into the move's share of the life bar (mkS3DamagePercent for all of it). */
+    private static float share(LivingEntity v, CombatConfig cfg) {
+        float total = totalDamage(cfg);
+        return total <= 0f ? 0f : v.getMaxHealth() * cfg.mkS3DamagePercent / 100f / total;
     }
 
     /** Keeps v where it is held: no knockback, no sliding away. */

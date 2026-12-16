@@ -87,7 +87,7 @@ public final class M1System {
             }
             for (LivingEntity target : HitboxSystem.findTargets(attacker, def)) {
                 // once per target PER WINDOW: the two punches of the 3rd M1 each land separately
-                if (s.hitThisAttack.add(target.getId() * 4 + w)) CombatSystem.applyHit(attacker, target, def, hit.damage(), w);
+                if (s.hitThisAttack.add(target.getId() * 4 + w)) CombatSystem.applyHit(attacker, target, def, damageFor(attacker, target, def, hit.damage()), w);
             }
         }
         if (t >= def.totalTicks()) {
@@ -98,5 +98,12 @@ public final class M1System {
                 s.setType(CombatStateType.IDLE, -1);
             }
         }
+    }
+
+    /** Malakor's M1s (and his flying kick in the air): a fixed share of the target's life bar. */
+    private static float damageFor(LivingEntity attacker, LivingEntity target, AttackDefinition def, float base) {
+        CombatAction act = def.action();
+        if (CharacterSystem.of(attacker) != CharacterType.MALAKOR || act == CombatAction.MK_DASH_X || act == CombatAction.DASH_SLASH) return base;
+        return target.getMaxHealth() * CombatConfig.get().mkM1DamagePercent / 100f;
     }
 }

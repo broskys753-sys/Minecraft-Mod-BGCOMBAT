@@ -518,6 +518,13 @@ public final class CombatConfig {
     public int[] mkM1Active = {2, 2, 2, 3};
     public int[] mkM1Recovery = {6, 6, 6, 10};
     public float[] mkM1Damage = {2.5f, 2.5f, 3.0f, 4.0f};
+    /** 0.40: Malakor's damage as a percentage of the target's whole life bar (max health). Each M1 (also the flying
+     *  kick in the air); each move in all (its parts keep the proportions of the mk* damages above). */
+    public float mkM1DamagePercent = 3f;
+    public float mkS1DamagePercent = 20f;
+    public float mkS2DamagePercent = 12f;
+    public float mkS3DamagePercent = 15f;
+    public float mkS4DamagePercent = 15f;
     /** Every Malakor cut that lands poisons: Poison I for this long (ticks). */
     public int mkPoisonTicks = 50;
     public int mkPoisonAmplifier = 0;

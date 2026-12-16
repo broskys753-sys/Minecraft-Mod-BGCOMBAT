@@ -127,6 +127,14 @@ Config: `wingsRise`, `wingsFlySpeed`, `wingsMaxFlyTicks`, `wingsDiveSpeed`, `win
 `wingsCooldownTicks`. (La Raffica di lame resta nel codice ma nessun tasto la avvia più.)
 
 ## Malakor (falci)
+- **Danni (0.40)**, in percentuale della barra della vita dell'avversario (la vita massima): ogni **M1** toglie il
+  **3 %** (anche il calcio volante in aria); la **prima mossa** in tutto il **20 %**, la **seconda** il **12 %**, la
+  **terza** il **15 %**, la **quarta** il **15 %** (i colpi di ogni mossa si dividono il totale). Le final scattano
+  quando la vita dell'avversario è minore o uguale al danno totale della mossa.
+  Config: `mkM1DamagePercent`, `mkS1DamagePercent`, `mkS2DamagePercent`, `mkS3DamagePercent`, `mkS4DamagePercent`.
+- **Parata**: la **seconda mossa** (Tempesta di tagli) **si può parare**: chi para rivolto verso Malakor non viene
+  preso e ogni taglio consuma la guardia, finché non si rompe. La **prima** e la **terza** mossa **non si possono
+  parare**.
 - **3ª M1**: taglio obliquo verso l'alto (da in basso a destra a in alto a sinistra) con la punta rivolta in su lungo
   il taglio.
 - **Cavata d'occhi**: le braccia salgono molto vicine, quasi parallele sopra la testa dell'avversario, e le falci

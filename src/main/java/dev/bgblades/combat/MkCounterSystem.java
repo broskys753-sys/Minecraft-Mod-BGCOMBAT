@@ -50,6 +50,8 @@ public final class MkCounterSystem {
         Vec3 fwd, from, home, back, hit, past, pushTo;
         /** The final: cut in two at the waist as he reaches it (it would not live through the counter). */
         boolean fin;
+        /** The configured damages turned into the move's share of its life bar (mkS4DamagePercent for all of it). */
+        float share = 1f;
         double groundY;
     }
 
@@ -131,7 +133,8 @@ public final class MkCounterSystem {
         CombatConfig cfg = CombatConfig.get();
         float total = cfg.mkCounterCutDamage + (float) cfg.mkCounterBlastDamage;
         for (int k = C_SEQ0 + 1; k < C_SEQ1; k++) if (k % 2 == 0) total += (float) cfg.mkCounterSeqDamage;
-        c.fin = t.getHealth() + t.getAbsorptionAmount() <= total;
+        c.share = total <= 0f ? 0f : t.getMaxHealth() * cfg.mkS4DamagePercent / 100f / total;
+        c.fin = t.getHealth() + t.getAbsorptionAmount() <= t.getMaxHealth() * cfg.mkS4DamagePercent / 100f;
         NetworkManager.sendAction(a, c.fin ? CombatAction.MK_S4_COUNTER_FIN : CombatAction.MK_S4_COUNTER, -1);
         NetworkManager.sendMkCounter(a, c.fin ? COUNTER_FIN : COUNTER, cooldownLeft(a), t.getId());
     }
@@ -240,9 +243,9 @@ public final class MkCounterSystem {
         }
         // stunned to the end, and a while after it: no hitting back or running off at once
         stun(t, ct >= C_LEN ? cfg.mkCounterAfterStun : ct <= C_PUSH1 ? 6 : 2);
-        if (ct == C_HIT) cut(a, t, cfg.mkCounterCutDamage);
+        if (ct == C_HIT) cut(a, t, cfg.mkCounterCutDamage * c.share);
         if (ct > C_SEQ0 && ct <= C_SEQ1 && (ct % 2 == 0 || ct == C_SEQ1)) {
-            cut(a, t, (float) (ct == C_SEQ1 ? cfg.mkCounterBlastDamage : cfg.mkCounterSeqDamage));
+            cut(a, t, (float) (ct == C_SEQ1 ? cfg.mkCounterBlastDamage : cfg.mkCounterSeqDamage) * c.share);
             if (t.isAlive() && ct % 4 == 0) CombatSystem.playAbilityReaction(t, ct % 8 == 0 ? CombatAction.HIT_REACT_2 : CombatAction.HIT_REACT_1);
         }
         if (ct == C_PUSH0 && t.isAlive()) CombatSystem.playAbilityReaction(t, CombatAction.MK_S4_PUSHED);

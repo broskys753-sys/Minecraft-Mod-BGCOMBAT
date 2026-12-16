@@ -243,7 +243,7 @@ public final class MkStrikeSystem {
         c.target = t;
         HELD.put(t, c);
         // would the whole move kill it? then it lives (at 1) until it hits the ground
-        c.lethal = t.getHealth() + t.getAbsorptionAmount() <= cfg.mkS1Cut1Damage + cfg.mkS1Cut2Damage + cfg.mkS1KickDamage;
+        c.lethal = t.getHealth() + t.getAbsorptionAmount() <= t.getMaxHealth() * cfg.mkS1DamagePercent / 100f;
         CombatState ts = CombatStates.get(t);
         ts.setType(CombatStateType.HITSTUN, 120);
         ts.selfDirty = true;
@@ -332,7 +332,7 @@ public final class MkStrikeSystem {
         t.setNoGravity(false);
         send(c, KICK, null, null);
         t.invulnerableTime = 0;
-        t.hurt(ModDamageTypes.punch(a), cfg.mkS1KickDamage);
+        t.hurt(ModDamageTypes.punch(a), cfg.mkS1KickDamage * share(t, cfg));
         NO_FALL_UNTIL.put(t, t.level().getGameTime() + 60);
         if (t.isAlive()) {
             CombatState ts = CombatStates.get(t);
@@ -531,6 +531,7 @@ public final class MkStrikeSystem {
     private static void hurtKept(Strike c, float amount) {
         LivingEntity t = c.target, a = c.owner;
         if (t == null) return;
+        amount *= share(t, CombatConfig.get());
         if (c.lethal) {
             float room = t.getHealth() + t.getAbsorptionAmount() - 1f;
             if (room <= 0f) {
@@ -544,6 +545,12 @@ public final class MkStrikeSystem {
         t.invulnerableTime = 0;
         t.hurt(ModDamageTypes.punch(a), amount);
         if (c.lethal && t.isAlive() && t.getHealth() < 1f) t.setHealth(1f);
+    }
+
+    /** The configured damages turned into the move's share of the life bar (mkS1DamagePercent for all of it). */
+    private static float share(LivingEntity t, CombatConfig cfg) {
+        float total = cfg.mkS1Cut1Damage + cfg.mkS1Cut2Damage + cfg.mkS1KickDamage;
+        return total <= 0f ? 0f : t.getMaxHealth() * cfg.mkS1DamagePercent / 100f / total;
     }
 
     /** A held body: still, where it is put, facing yaw. */

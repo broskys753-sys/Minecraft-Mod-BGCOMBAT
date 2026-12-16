@@ -101,10 +101,20 @@ public final class MkStormSystem {
                     v -> v != a && v.isAlive() && v.isAttackable() && !v.isSpectator() && !(v instanceof Player p && p.isCreative()))) {
                 Vec3 vc = v.position().add(0, v.getBbHeight() * 0.5, 0);
                 if (vc.distanceTo(c) > r + v.getBbWidth() * 0.5 || st.caught.contains(v)) continue;
+                // it can be parried: one blocking toward him is not caught, each cut takes its guard (till it breaks)
+                CombatState bs = CombatStates.get(v);
+                if (BlockSystem.blocks(v, bs, a.position())) {
+                    if (t % cfg.mkStormHitEvery == 0) {
+                        HitKind kind = BlockSystem.absorb(v, bs, 1, a.level().getGameTime());
+                        bs.selfDirty = true;
+                        NetworkManager.sendHit(a, v, kind, v.position().add(0, v.getBbHeight() * 0.6, 0));
+                    }
+                    continue;
+                }
                 // caught: held where it is until the end; doomed if all the storm's cuts would kill it
                 st.caught.add(v);
                 st.anchor.put(v, v.position());
-                if (v.getHealth() + v.getAbsorptionAmount() <= totalDamage(cfg)) st.doomed.add(v);
+                if (v.getHealth() + v.getAbsorptionAmount() <= v.getMaxHealth() * cfg.mkS2DamagePercent / 100f) st.doomed.add(v);
             }
             int k = 0;
             for (LivingEntity v : st.caught) {
@@ -114,7 +124,7 @@ public final class MkStormSystem {
                 vs.selfDirty = true;
                 if (t % cfg.mkStormHitEvery == 0) {
                     v.invulnerableTime = 0;
-                    v.hurt(ModDamageTypes.punch(a), cfg.mkStormDamage);
+                    v.hurt(ModDamageTypes.punch(a), cfg.mkStormDamage * v.getMaxHealth() * cfg.mkS2DamagePercent / 100f / Math.max(1e-4f, totalDamage(cfg)));
                     if (st.doomed.contains(v) && v.getHealth() < 1f) v.setHealth(1f);
                     if (v.isAlive()) CombatSystem.playAbilityReaction(v, (k++ + t / cfg.mkStormHitEvery) % 2 == 0 ? CombatAction.HIT_REACT_1 : CombatAction.HIT_REACT_2);
                 }
