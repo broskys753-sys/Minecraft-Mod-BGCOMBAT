@@ -53,10 +53,12 @@ public final class CleaverRenderer {
     private static final int FULL_BRIGHT = 0xF000F0;
     /** The ice lights itself a little (it glows cold), so it never goes black in the shade. */
     private static final int ICE_LIGHT = 0xD000D0;
-    /** kr_transform (= anims_kryos): the burst, the chains into the fists, the blades freezing (to T_FORMED), crossed, done. */
-    public static final int T_BURST = 11, T_WHIP = 14, T_FORM = 16, T_FORMED = 28, T_CROSS = 31, T_DONE = 40;
-    /** kr_sheathe: the cleavers shatter at this tick. */
-    public static final int T_SHATTER = 6;
+    /** kr_transform (= anims_kryos): the hands on the grips behind the shoulders, the cleavers pulled out, done. */
+    public static final int T_GRAB = 7, T_DRAWN = 11, T_DONE = 22;
+    /** kr_sheathe: the cleavers back on the back at this tick. */
+    public static final int T_PUTBACK = 10;
+    /** How long the frost takes to run down a blade as it comes out (ticks). */
+    private static final float FROST_RUN = 5f;
 
     // the cleaver (model units)
     private static final double GRIP_BACK = 0.11, GRIP_FRONT = 0.07, RING_R = 0.04, RING_WIRE = 0.011, HANDLE_R = 0.026;
@@ -95,24 +97,27 @@ public final class CleaverRenderer {
     private record Frame(Vec3 g, Vec3 h, Vec3 b, Vec3 n) {}
 
     // ================================================================== state
-    /** How far the blades have frozen out (0..1), whether the cleaver is in the fist at all. */
-    private static float grow(LivingEntity e, float partial) {
+    /** In his fists (true) or crossed on his back (false). */
+    private static boolean inHands(LivingEntity e, float partial) {
         float age = BladeClient.age(e, partial);
         boolean on = BladeClient.stateOn(e), animated = BladeClient.animated(e);
-        if (age < 0) return -1f;
-        if (on) {
-            if (!animated) return 1f;
-            if (age < T_WHIP) return -1f;
-            return Mth.clamp((age - T_FORM) / (float) (T_FORMED - T_FORM), 0f, 1f);
-        }
-        return animated && age < T_SHATTER ? 1f : -1f;
+        if (age < 0) return false;
+        if (on) return !animated || age >= T_GRAB;
+        return animated && age < T_PUTBACK;
+    }
+
+    /** The frost running down the blades as they are pulled out: 0 -> 1 (1 = settled). */
+    private static float frost(LivingEntity e, float partial) {
+        float age = BladeClient.age(e, partial);
+        if (age < 0 || !BladeClient.stateOn(e) || !BladeClient.animated(e)) return 1f;
+        return Mth.clamp((age - T_GRAB) / FROST_RUN, 0f, 1f);
     }
 
     // ================================================================== drawing
     static void draw(LivingEntityPatch<?> patch, LivingEntity e, PoseStack poseStack, MultiBufferSource buffer, int light,
                      OpenMatrix4f[] poses, float partial, Armature armature) {
-        float grow = grow(e, partial);
-        boolean held = grow >= 0f;
+        boolean held = inHands(e, partial);
+        float grow = frost(e, partial);
         float time = e.tickCount + partial;
         Vec3 right0 = BladeRenderer.restRight(armature);
         Vec3 fwd0 = UP0.cross(right0).normalize();
@@ -151,7 +156,7 @@ public final class CleaverRenderer {
             links(vc, ps, coil, cx, light);
             Vec3 anchorM = coil[coil.length - 1];
             // ---- the cleaver
-            Frame f = held ? handFrame(armature, poses, right, fwd0) : null;
+            Frame f = held ? handFrame(armature, poses, right, fwd0) : backFrame(armature, poses, right, right0, fwd0);
             if (DEBUG && e == net.minecraft.client.Minecraft.getInstance().player && e.tickCount % 20 == 0 && right && e.tickCount != lastLog) {
                 lastLog = e.tickCount;
                 BGBlades.LOGGER.info("[autotest] kryos draw grow={} held={} frame={} coil={} age={} on={}", grow, held, f != null, coil.length,
@@ -160,16 +165,17 @@ public final class CleaverRenderer {
             Vec3 ringM = null;
             if (f != null) {
                 ringM = f.g.subtract(f.h.scale(GRIP_BACK + RING_R * 0.9));
+                if (!held) ringM = null; // on the back: the chain hangs free
                 Vec3[] pts;
                 try {
-                    pts = cleaver(vc, ps, f, light, grow, time, ice, glow, buffer);
+                    pts = cleaver(vc, ps, f, light, grow, time, held, ice, glow, buffer);
                 } catch (Throwable ex) {
                     if (DEBUG) BGBlades.LOGGER.info("[autotest] kryos cleaver failed", ex);
                     throw ex;
                 }
                 points[right ? 0 : 1] = BladeRenderer.toWorld(model, base, pts[0]);
                 points[right ? 2 : 3] = BladeRenderer.toWorld(model, base, pts[1]);
-                points[right ? 4 : 5] = BladeRenderer.toWorld(model, base, ringM);
+                points[right ? 4 : 5] = ringM != null ? BladeRenderer.toWorld(model, base, ringM) : null;
             } else {
                 points[right ? 0 : 1] = null;
                 points[right ? 2 : 3] = null;
@@ -222,6 +228,22 @@ public final class CleaverRenderer {
         if (b.lengthSqr() < 1e-6) return null;
         b = b.normalize();
         return new Frame(BladeRenderer.pos(m), h, b, h.cross(b).normalize());
+    }
+
+    /** On the back: the two crossed in an X, the grips up behind the shoulders, the blades down and out by the hips. */
+    private static Frame backFrame(Armature armature, OpenMatrix4f[] poses, boolean right, Vec3 right0, Vec3 fwd0) {
+        OpenMatrix4f m = BladeRenderer.jointMatrix(armature, poses, "Chest"), d = BladeRenderer.delta(armature, poses, "Chest");
+        if (m == null || d == null) return null;
+        Vec3 U = BladeRenderer.dir(d, UP0), F = BladeRenderer.dir(d, fwd0), R = BladeRenderer.dir(d, right0);
+        if (U == null || F == null || R == null) return null;
+        double sg = right ? 1 : -1;
+        // the grip behind the shoulder (where the hand takes it), the blade down across the back to the other hip,
+        // its edge out, its flat against the back
+        Vec3 g = BladeRenderer.pos(m).add(U.scale(0.3)).subtract(F.scale(0.24)).add(R.scale(0.2 * sg));
+        Vec3 h = U.scale(-0.88).add(R.scale(-0.48 * sg)).normalize();
+        Vec3 b = R.scale(0.88 * sg).add(U.scale(0.48)).normalize();
+        b = b.subtract(h.scale(h.dot(b))).normalize();
+        return new Frame(g, h, b, h.cross(b).normalize());
     }
 
     /** Points of a helix round the forearm (from t0 to t1 along it), one a link apart. */
@@ -301,7 +323,7 @@ public final class CleaverRenderer {
      * Draws one cleaver; returns {point, blade root} (model space). The ice goes into 'ice', the cold glow into 'glow'
      * (drawn after, in their own buffers). grow 0..1: how far the blade has frozen out from the guard.
      */
-    private static Vec3[] cleaver(VertexConsumer vc, PoseStack.Pose ps, Frame f, int light, float grow, float time,
+    private static Vec3[] cleaver(VertexConsumer vc, PoseStack.Pose ps, Frame f, int light, float grow, float time, boolean held,
                                   java.util.List<Runnable> ice, java.util.List<Runnable> glow, MultiBufferSource buffer) {
         Vec3 g = f.g, h = f.h, b = f.b, n = f.n;
         // ---- the grip: leather wound round it, ridges where the strips cross
@@ -331,12 +353,12 @@ public final class CleaverRenderer {
         if (grow > 0.001f) {
             Vec3 root = g.add(h.scale(BLADE_AT));
             int N = BLADE_SEGS;
-            double L = BLADE_LEN * grow;
+            double L = BLADE_LEN;
             Vec3[] sp = new Vec3[N + 1], ed = new Vec3[N + 1], rd = new Vec3[N + 1];
             double[] ts = new double[N + 1], tr = new double[N + 1];
             for (int i = 0; i <= N; i++) {
                 double u = i / (double) N;
-                double w = BLADE_W0 + (BLADE_W1 - BLADE_W0) * u * grow;
+                double w = BLADE_W0 + (BLADE_W1 - BLADE_W0) * u;
                 double spineLen = L * (1 - 0.13 * u * u);
                 // chips out of the edge
                 double chip = (i > 0 && i < N) ? 0.014 * Math.max(0, Math.sin(i * 12.9 + 1.3)) * Math.sin(i * 4.1 + 0.4) : 0;
@@ -401,7 +423,8 @@ public final class CleaverRenderer {
                 for (int layer = 0; layer < 2; layer++) {
                     boolean hot = layer == 1;
                     double R = hot ? 0.035 : 0.085;
-                    float cr = hot ? 0.75f : 0.35f, cg = hot ? 0.95f : 0.7f, cb = 1f, al = hot ? 0.55f : 0.42f;
+                    float cr = hot ? 0.75f : 0.35f, cg = hot ? 0.95f : 0.7f, cb = 1f, al = (hot ? 0.55f : 0.42f) * (held ? 1f : 0.45f)
+                            * (front < 1f ? 1.6f : 1f);
                     for (int i = 0; i < N; i++) {
                         double fl0 = flick(time, i), fl1 = flick(time, i + 1);
                         glowQuad(gcv, ps, SP[i], SP[i + 1], SP[i + 1].subtract(b.scale(R * fl1)), SP[i].subtract(b.scale(R * fl0)), cr, cg, cb, al);
@@ -415,8 +438,9 @@ public final class CleaverRenderer {
                     glowQuad(gcv, ps, tp.subtract(wv), tp.add(wv), tp2.add(wv.scale(0.3)), tp2.subtract(wv.scale(0.3)), cr, cg, cb, al);
                 }
                 if (front < 1f) {
-                    // the freezing front: a bright white band
-                    Vec3 c = SP[N].lerp(ED[N], 0.5), w = ED[N].subtract(SP[N]).scale(0.75);
+                    // the frost running down the blade as it comes out: a bright white band sweeping to the point
+                    int k = Math.min(N, Math.round(front * N));
+                    Vec3 c = SP[k].lerp(ED[k], 0.5), w = ED[k].subtract(SP[k]).scale(0.8);
                     glowQuad(gcv, ps, c.subtract(w).subtract(h.scale(0.05)), c.subtract(w).add(h.scale(0.05)), c.add(w).add(h.scale(0.05)),
                             c.add(w).subtract(h.scale(0.05)), 0.9f, 0.97f, 1f, 0.9f);
                 }
@@ -732,68 +756,69 @@ public final class CleaverRenderer {
         RandomSource r = level.random;
         Vec3 feet = e.position();
         if (on && animated && t <= T_DONE) {
-            if (t < T_BURST) {
-                // the cold drawn in: snow and frost spiralling in to him, the ground whitening
-                for (int i = 0; i < 4; i++) {
-                    double ang = r.nextDouble() * Math.PI * 2, rad = 2.2 + r.nextDouble() * 1.2;
-                    Vec3 p = feet.add(Math.cos(ang) * rad, 0.2 + r.nextDouble() * 1.8, Math.sin(ang) * rad);
-                    Vec3 v = feet.add(0, 1.0, 0).subtract(p).scale(0.09).add(-Math.sin(ang) * 0.08, 0, Math.cos(ang) * 0.08);
-                    level.addParticle(ParticleTypes.SNOWFLAKE, p.x, p.y, p.z, v.x, v.y, v.z);
-                }
-                IceFx.mist(level, feet.add(0, 0.6, 0), 3, 0.5);
-                if (t == 1) IceFx.frostPatch(level, feet, 3.2f, T_DONE + 40);
-                if (t % 3 == 0) sound(level, feet, SoundEvents.POWDER_SNOW_STEP, 0.8f, 0.6f + t * 0.03f);
-                if (t == 2) sound(level, feet, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0f, 0.6f);
-            }
-            if (t == T_BURST) {
-                // the ice bursts out of the ground in a ring round him
-                IceFx.spikeRing(level, e, 11, T_CROSS - T_BURST + 1);
-                IceFx.shockwave(level, feet.add(0, 0.1, 0), 3.0);
-                sound(level, feet, SoundEvents.GLASS_BREAK, 1.2f, 0.5f);
-                sound(level, feet, SoundEvents.AMETHYST_CLUSTER_BREAK, 1.2f, 0.6f);
-                sound(level, feet, SoundEvents.PLAYER_HURT_FREEZE, 1.0f, 0.7f);
-                EffectsManager.shake(feet, 1.0f, 8);
-            }
-            if (t == T_WHIP) {
-                // the chains lash up into the fists: the cleavers' grips and rings appear in a flash of frost
-                sound(level, feet, SoundEvents.CHAIN_HIT, 1.2f, 0.8f);
-                sound(level, feet, SoundEvents.CHAIN_PLACE, 1.0f, 1.2f);
+            if (t < T_GRAB) {
+                // the cleavers on his back breathe cold: frost forming, a thread of vapour sinking off them
                 for (boolean right : new boolean[]{true, false}) {
-                    Vec3 hand = ClientFxJoints.joint(e, right ? "Tool_R" : "Tool_L");
-                    if (hand != null) IceFx.burst(level, hand, 8, 0.12);
+                    Vec3 p = along(e, right, r.nextDouble());
+                    if (p != null && r.nextBoolean()) IceFx.mist(level, p, 1, 0.05);
+                }
+                if (t == T_GRAB - 2) {
+                    sound(level, feet.add(0, 1.6, 0), SoundEvents.ARMOR_EQUIP_CHAIN, 1.0f, 0.8f);
+                    sound(level, feet.add(0, 1.6, 0), SoundEvents.CHAIN_HIT, 0.7f, 1.2f);
                 }
             }
-            if (t >= T_FORM && t <= T_FORMED) {
-                // freezing out from the guard to the point: sparkles and crackling at the front
-                float k = (t - T_FORM) / (float) (T_FORMED - T_FORM);
+            if (t == T_GRAB) {
+                // pulled off the back: the ice grinding out, the chains snapping taut into the rings
+                sound(level, feet.add(0, 1.6, 0), SoundEvents.GLASS_HIT, 1.0f, 0.6f);
+                sound(level, feet.add(0, 1.6, 0), SoundEvents.CHAIN_PLACE, 1.0f, 0.9f);
+                sound(level, feet.add(0, 1.6, 0), SoundEvents.AMETHYST_BLOCK_STEP, 1.0f, 0.7f);
+            }
+            if (t >= T_GRAB && t <= T_DRAWN + 6) {
+                // the frost runs down each blade as it comes out: rime cracking off in flakes and splinters, vapour
+                // streaming behind, snow in its wake, glints where the frost reaches
+                float k = Mth.clamp((t - T_GRAB) / FROST_RUN, 0f, 1f);
                 for (boolean right : new boolean[]{true, false}) {
-                    Vec3 p = along(e, right, 1.0);
-                    if (p == null) continue;
-                    level.addParticle(ParticleTypes.SNOWFLAKE, p.x, p.y, p.z, (r.nextDouble() - 0.5) * 0.05, 0.02, (r.nextDouble() - 0.5) * 0.05);
-                    IceFx.sparkle(level, p);
-                    if (r.nextBoolean()) IceFx.mist(level, p, 1, 0.1);
+                    Vec3 front = along(e, right, k);
+                    if (front == null) continue;
+                    IceFx.sparkle(level, front);
+                    IceFx.mist(level, front, 2, 0.06);
+                    for (int i = 0; i < 3; i++) {
+                        Vec3 p = along(e, right, r.nextDouble() * Math.max(0.15, k));
+                        if (p == null) continue;
+                        IceFx.flake(level, p);
+                        level.addParticle(ParticleTypes.SNOWFLAKE, p.x, p.y, p.z, (r.nextDouble() - 0.5) * 0.04, -0.02, (r.nextDouble() - 0.5) * 0.04);
+                    }
                 }
-                if (t % 2 == 0) sound(level, feet.add(0, 1.2, 0), SoundEvents.AMETHYST_BLOCK_STEP, 0.9f, 0.8f + k * 0.9f);
-                if (t % 4 == 0) sound(level, feet.add(0, 1.2, 0), SoundEvents.GLASS_HIT, 0.5f, 1.2f + k * 0.6f);
+                if (t % 2 == 0 && t < T_DRAWN + 2) sound(level, feet.add(0, 1.4, 0), SoundEvents.AMETHYST_BLOCK_STEP, 0.7f, 1.0f + (t - T_GRAB) * 0.12f);
             }
-            if (t == T_CROSS) {
-                // crossed before the face: the cold bursts out as a ring, the spikes shatter
-                IceFx.shatterSpikes(level, e);
-                IceFx.shockwave(level, feet.add(0, 1.2, 0), 4.0);
+            if (t == T_DRAWN) {
+                // out: a burst of cold off both blades - dense vapour, splinters of ice, snow - and the air freezes round him
                 for (boolean right : new boolean[]{true, false}) {
-                    Vec3 tp = tip(e, right);
-                    if (tp != null) IceFx.burst(level, tp, 10, 0.15);
+                    for (int i = 0; i < 5; i++) {
+                        Vec3 p = along(e, right, i / 4.0);
+                        if (p == null) continue;
+                        IceFx.burst(level, p, 5, 0.1);
+                        IceFx.vapour(level, p, 3);
+                    }
                 }
-                sound(level, feet, SoundEvents.GLASS_BREAK, 1.2f, 0.8f);
-                sound(level, feet, SoundEvents.AMETHYST_BLOCK_CHIME, 1.2f, 0.6f);
-                EffectsManager.shake(feet, 0.8f, 6);
+                IceFx.frostPatch(level, feet, 2.2f, 120);
+                IceFx.groundVapour(level, feet, 1.6);
+                sound(level, feet, SoundEvents.GLASS_BREAK, 0.7f, 1.3f);
+                sound(level, feet, SoundEvents.AMETHYST_CLUSTER_BREAK, 1.0f, 0.7f);
+                sound(level, feet, SoundEvents.PLAYER_HURT_FREEZE, 0.8f, 0.8f);
+                sound(level, feet, SoundEvents.POWDER_SNOW_BREAK, 1.0f, 0.7f);
+                EffectsManager.shake(feet, 0.5f, 5);
             }
-            if (t == T_DONE - 3) {
+            if (t > T_DRAWN && t <= T_DRAWN + 10 && t % 2 == 0) {
+                // the cold vapour rolling down off the blades and spreading over the ground round him
+                IceFx.groundVapour(level, feet, 1.2 + (t - T_DRAWN) * 0.08);
+            }
+            if (t == T_DONE - 2) {
                 for (boolean right : new boolean[]{true, false}) {
                     Vec3 tp = tip(e, right);
                     if (tp != null) IceFx.sparkle(level, tp);
                 }
-                sound(level, feet, SoundEvents.AMETHYST_BLOCK_CHIME, 1.0f, 1.5f);
+                sound(level, feet, SoundEvents.AMETHYST_BLOCK_CHIME, 0.9f, 1.5f);
             }
             return;
         }
@@ -821,15 +846,14 @@ public final class CleaverRenderer {
                 if (r.nextInt(16) == 0) level.addParticle(ParticleTypes.SNOWFLAKE, p.x, p.y, p.z, 0, -0.02, 0);
                 if (r.nextInt(40) == 0) IceFx.sparkle(level, tip(e, right) != null ? tip(e, right) : p);
             }
-        } else if (animated && t == T_SHATTER) {
-            // put away: the cleavers shatter
+        } else if (animated && t == T_PUTBACK) {
+            // back on the back: a puff of cold, the chains clinking
             for (boolean right : new boolean[]{true, false}) {
-                Vec3 a = along(e, right, 0.0), b = along(e, right, 1.0);
-                if (a == null || b == null) continue;
-                for (int i = 0; i < 4; i++) IceFx.burst(level, a.lerp(b, i / 3.0), 6, 0.12);
+                Vec3 p = along(e, right, 0.5);
+                if (p != null) IceFx.vapour(level, p, 2);
             }
-            sound(level, feet, SoundEvents.GLASS_BREAK, 1.0f, 1.0f);
-            sound(level, feet, SoundEvents.CHAIN_FALL, 0.8f, 1.0f);
+            sound(level, feet.add(0, 1.4, 0), SoundEvents.CHAIN_PLACE, 0.8f, 1.1f);
+            sound(level, feet.add(0, 1.4, 0), SoundEvents.GLASS_HIT, 0.5f, 1.4f);
         }
     }
 

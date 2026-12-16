@@ -1255,7 +1255,7 @@ public final class AutoTest {
         at(t + 18, () -> shot(mc, "kr_chains_side"));
         at(t + 19, () -> camAt(mc, kr.add(2.6, 0.7, 3.0), kr.add(0, 1.0, 0)));
         at(t + 22, () -> KeyMapping.click(KeybindManager.TRANSFORM.getKey()));
-        for (int k : new int[]{2, 5, 8, 11, 12, 14, 15, 17, 20, 24, 28, 31, 32, 35, 40, 46}) {
+        for (int k : new int[]{2, 5, 7, 8, 9, 10, 11, 12, 13, 14, 16, 18, 22, 30}) {
             final int kk = k;
             at(t + 22 + k, () -> shot(mc, "kr_tr_t" + kk));
         }

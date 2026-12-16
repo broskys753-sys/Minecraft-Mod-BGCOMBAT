@@ -136,12 +136,14 @@ Si sceglie con `/bgblades character kryos` (o col tasto che cambia personaggio).
   di cuoio, pomolo ad anello, guardia d'acciaio con le estremità piegate verso la lama, lama larga di ghiaccio
   azzurro, in 3D (dorso spesso, nervatura e smussi fino al filo sottile), con crepe, scheggiata sul filo, cristalli di ghiaccio che spuntano dal dorso, ghiaccioli, un'aura fredda blu che tremola attorno alla lama, nebbia gelata che ne cola e una scia di neve e scintille quando la si muove. Il tratto libero della catena
   entra nell'anello del pomolo e pende in un'ansa sotto il pugno.
-- **Trasformazione (V)**, a tema ghiaccio (2 s): si piega in basso con gli avambracci incrociati davanti al petto
-  mentre il freddo si raccoglie (neve che gli turbina intorno, il terreno che brina); di colpo spalanca le braccia e
-  dal terreno esplode un anello di **spuntoni di ghiaccio**; le estremità delle catene schioccano nei pugni e le
-  **mannaie si congelano** dall'anello alla punta (scintille, scricchiolii); le alza, le incrocia davanti al viso
-  (un'onda di gelo, gli spuntoni si frantumano) e le abbassa in guardia. Quando le ripone, le mannaie
-  **si frantumano** in schegge.
+- **Le due mannaie** (una per mano) stanno incrociate sulla schiena finché non si trasforma; le catene libere pendono
+  dai polsi.
+- **Trasformazione (V)** (1,1 s): porta entrambe le mani dietro le spalle, afferra le impugnature e **sfila le due
+  mannaie** sopra le spalle, poi le abbassa di lato e si mette in guardia. Mentre escono, la brina corre lungo le
+  lame dalla guardia alla punta (una banda bianca luminosa) staccando scaglie e schegge di ghiaccio, con vapore freddo
+  e neve; appena fuori, uno sbuffo di gelo esplode dalle lame, il terreno attorno a lui si copre di brina e un vapore
+  freddo e pesante scende e striscia sul terreno. Le catene si tendono ed entrano negli anelli dei pomoli. Suoni di
+  ghiaccio che scricchiola, catene, vetro. Quando le ripone tornano sulla schiena con uno sbuffo di freddo.
 - Per ora usa le M1 del Blade Demon e non ha ancora abilità (Z/X/C/G).
 
 ## Malakor (falci)

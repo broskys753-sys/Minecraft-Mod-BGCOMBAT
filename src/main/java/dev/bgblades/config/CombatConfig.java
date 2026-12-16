@@ -514,7 +514,7 @@ public final class CombatConfig {
     public int mkTransformTicks = 38;
     public int mkSheatheTicks = 24;
     /** Kryos (0.41): the transformation (kr_transform) and the cleavers shattered (kr_sheathe). */
-    public int krTransformTicks = 40;
+    public int krTransformTicks = 22;
     public int krSheatheTicks = 16;
     /** The 4 kama M1s: each cut lands one tick after the kama reaches its target in the animation. */
     public int[] mkM1Startup = {5, 5, 4, 6};

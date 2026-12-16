@@ -95,6 +95,36 @@ public final class IceFx {
         mist(level, at, 3, 0.15);
     }
 
+    /** A flake of rime cracking off: a tiny splinter of ice falling. */
+    public static void flake(ClientLevel level, Vec3 at) {
+        RandomSource r = level.random;
+        BlockParticleOption shard = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.PACKED_ICE.defaultBlockState());
+        Vec3 v = BladeFx.sphere(r, 0.04);
+        level.addParticle(shard, at.x, at.y, at.z, v.x, v.y - 0.02, v.z);
+    }
+
+    /** Dense cold vapour: white, slow, sinking (cold air is heavy). */
+    public static void vapour(ClientLevel level, Vec3 at, int n) {
+        RandomSource r = level.random;
+        for (int i = 0; i < n; i++) {
+            Vec3 p = at.add(BladeFx.sphere(r, 0.08));
+            level.addParticle(ParticleTypes.CLOUD, p.x, p.y, p.z, (r.nextDouble() - 0.5) * 0.02, -0.03 - r.nextDouble() * 0.02, (r.nextDouble() - 0.5) * 0.02);
+            level.addParticle(MIST, p.x, p.y, p.z, 0, -0.02, 0);
+        }
+    }
+
+    /** Cold vapour lying on the ground round 'at', creeping outward to about 'reach'. */
+    public static void groundVapour(ClientLevel level, Vec3 at, double reach) {
+        RandomSource r = level.random;
+        for (int i = 0; i < 10; i++) {
+            double a = r.nextDouble() * Math.PI * 2, d = reach * (0.3 + 0.7 * r.nextDouble());
+            double sp = 0.02 + r.nextDouble() * 0.03;
+            level.addParticle(ParticleTypes.CLOUD, at.x + Math.cos(a) * d * 0.4, at.y + 0.08, at.z + Math.sin(a) * d * 0.4,
+                    Math.cos(a) * sp, 0.0, Math.sin(a) * sp);
+            if (i % 2 == 0) level.addParticle(MIST, at.x + Math.cos(a) * d, at.y + 0.1, at.z + Math.sin(a) * d, 0, 0, 0);
+        }
+    }
+
     /** A cold glint. */
     public static void sparkle(ClientLevel level, Vec3 at) {
         RandomSource r = level.random;
