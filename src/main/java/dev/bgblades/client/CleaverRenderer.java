@@ -64,8 +64,10 @@ public final class CleaverRenderer {
 
     // the cleaver (model units)
     private static final double GRIP_BACK = 0.15, GRIP_FRONT = 0.08, RING_R = 0.046, RING_WIRE = 0.013, HANDLE_R = 0.027;
-    private static final double GUARD_AT = 0.095, BLADE_AT = 0.11, BLADE_LEN = 0.74, BLADE_W0 = 0.22, BLADE_W1 = 0.33, SPINE_T = 0.036;
-    private static final int BLADE_SEGS = 10;
+    private static final double GUARD_AT = 0.095, BLADE_AT = 0.11, BLADE_LEN = 0.8, BLADE_W0 = 0.13, BLADE_W1 = 0.3, SPINE_T = 0.034;
+    /** Where along it the blade is widest (the belly); from there the edge sweeps round up to the point. */
+    private static final double BELLY = 0.62;
+    private static final int BLADE_SEGS = 16;
     // the chain: the coil round the forearm and the loose length
     private static final double LINK = 0.058, LINK_HW = 0.025, LINK_WIRE = 0.0105, COIL_R = 0.19, COIL_TURNS = 3.2;
     private static final int LOOSE_LINKS = 16;
@@ -419,16 +421,26 @@ public final class CleaverRenderer {
         final double F0 = 0.36, F1 = 0.43, BV = 0.8;
         Vec3[] sp = new Vec3[N + 1], ed = new Vec3[N + 1];
         double[] ts = new double[N + 1];
+        // the shape of General Kai's blades (Kung Fu Panda 3): a broad single-edged dao - narrow at the guard, the edge
+        // swelling out into a deep belly toward the end, then sweeping round and up to a sharp point on the line of the
+        // back; the back runs nearly straight, curving a little toward the edge at the end; the whole blade sweeps
+        // gently back like a sabre
         for (int i = 0; i <= N; i++) {
             double u = i / (double) N;
-            double w = BLADE_W0 + (BLADE_W1 - BLADE_W0) * u;
-            // the step cut in the spine by the guard: narrower there
-            double step = u < 0.12 ? 0.035 : 0;
-            double spineLen = L * (1 - 0.16 * u * u);
-            double chip = (i > 0 && i < N) ? 0.016 * Math.max(0, Math.sin(i * 12.9 + 1.3)) * Math.abs(Math.sin(i * 4.1 + 0.4)) : 0;
-            sp[i] = root.add(h.scale(spineLen * u)).subtract(b.scale(0.05 - step));
-            ed[i] = root.add(h.scale(L * u)).add(b.scale(w - 0.05 - chip));
-            ts[i] = SPINE_T * (1 - 0.25 * u) + 0.008;
+            double w;
+            if (u <= BELLY) w = BLADE_W0 + (BLADE_W1 - BLADE_W0) * Math.pow(u / BELLY, 1.25);
+            else {
+                double q = (u - BELLY) / (1 - BELLY);
+                w = BLADE_W1 * Math.pow(Math.cos(q * Math.PI / 2), 0.75);
+            }
+            double sweep = 0.05 * u * u;                    // the sabre's sweep back
+            double hook = u > 0.8 ? 0.03 * Math.pow((u - 0.8) / 0.2, 2) : 0; // the back curving down to the point
+            double chip = (i > 1 && i < N - 1) ? 0.012 * Math.max(0, Math.sin(i * 12.9 + 1.3)) * Math.abs(Math.sin(i * 4.1 + 0.4)) : 0;
+            Vec3 along = root.add(h.scale(L * u));
+            sp[i] = along.subtract(b.scale(0.04 + sweep - hook));
+            ed[i] = along.add(b.scale(Math.max(0.004, w - 0.04 - sweep + hook * 0.4 - chip)));
+            if (i == N) ed[i] = sp[i].add(b.scale(0.004));
+            ts[i] = SPINE_T * (1 - 0.35 * u) + 0.007;
         }
         final Vec3[] SP = sp, ED = ed;
         final double[] TS = ts;
@@ -451,11 +463,6 @@ public final class CleaverRenderer {
                 solid(ic, ps, SP[i].add(n.scale(TS[i])), SP[i + 1].add(n.scale(TS[i + 1])),
                         SP[i + 1].subtract(n.scale(TS[i + 1])), SP[i].subtract(n.scale(TS[i])), 0.85f, 0.95f, v0, v1, b.scale(-1), 0.82f, 0.92f, 1f);
             }
-            // the step in the spine
-            int st = Math.max(1, (int) Math.round(0.12 * N));
-            Vec3 sA = SP[st - 1], sB = SP[st];
-            solid(ic, ps, sA.add(n.scale(TS[st])), sB.add(n.scale(TS[st])), sB.subtract(n.scale(TS[st])), sA.subtract(n.scale(TS[st])),
-                    0.85f, 0.95f, 0.1f, 0.2f, h.scale(-1), 0.8f, 0.9f, 1f);
             // the root against the guard
             Vec3[] r0 = section(SP[0], ED[0], n, TS[0], F0, F1, BV), r1 = section(SP[0], ED[0], n.scale(-1), TS[0], F0, F1, BV);
             for (int k = 0; k < 4; k++)
@@ -486,13 +493,14 @@ public final class CleaverRenderer {
             }
         });
         // cold blue fire licking off it: tongues rising off the spine, the edge and the end, flickering and running
-        float sh = time * 0.035f;
-        float fire = (held ? 1f : 0.45f) * (front < 1f ? 1.4f : 1f);
+        float sh = time * 0.06f;
+        float fire = (held ? 1f : 0.5f) * (front < 1f ? 1.5f : 1f);
         FLAME_Q.add(() -> {
-            for (int layer = 0; layer < 2; layer++) {
-                boolean core = layer == 1;
-                double R = core ? 0.06 : 0.13;
-                float cr = core ? 0.7f : 0.25f, cg = core ? 0.95f : 0.62f, al = (core ? 0.75f : 0.6f) * fire;
+            for (int layer = 0; layer < 3; layer++) {
+                boolean core = layer == 2;
+                double R = layer == 0 ? 0.3 : layer == 1 ? 0.19 : 0.09;
+                float cr = layer == 0 ? 0.12f : layer == 1 ? 0.3f : 0.75f, cg = layer == 0 ? 0.42f : layer == 1 ? 0.68f : 0.97f;
+                float al = (layer == 0 ? 0.45f : layer == 1 ? 0.8f : 0.95f) * fire;
                 for (int i = 0; i < N; i++) {
                     double fl0 = flick(time, i), fl1 = flick(time, i + 1);
                     float u0 = (float) i / N * 0.5f + sh + layer * 0.3f, u1 = (float) (i + 1) / N * 0.5f + sh + layer * 0.3f;
@@ -512,21 +520,6 @@ public final class CleaverRenderer {
                         tp.subtract(w).add(h.scale(R * 1.3 * flick(time, N + 5))), sh, sh + 0.5f, 1f, 0f, cr, cg, 1f, al);
             }
         });
-        // splinters of ice floating round the blade, turning slowly
-        if (held) {
-            ice.add(() -> {
-                for (int k = 0; k < 6; k++) {
-                    double u = 0.15 + 0.75 * ((k * 0.37) % 1.0);
-                    double side = (k % 2 == 0 ? 1 : -1);
-                    double bob = Math.sin(time * 0.08 + k * 1.7);
-                    Vec3 base = SP[0].lerp(SP[N], u).lerp(ED[0].lerp(ED[N], u), (k % 3) / 2.0 * 1.1 - 0.05)
-                            .add(n.scale(side * (0.07 + 0.03 * bob))).add(b.scale(((k % 3) - 1) * 0.08)).add(UP0.scale(0.02 * bob));
-                    double ang = time * 0.06 + k;
-                    Vec3 d = h.scale(Math.cos(ang)).add(n.scale(Math.sin(ang))).normalize();
-                    shard(ICE_VC, ps, base, d, b, 0.022 + 0.008 * (k % 3));
-                }
-            });
-        }
         // the frost running down it as it comes out: a bright white band sweeping to the point
         glow.add(() -> {
             VertexConsumer gcv = GLOW_VC;
@@ -904,16 +897,9 @@ public final class CleaverRenderer {
         RandomSource r = level.random;
         Vec3 feet = e.position();
         if (on && animated && t <= T_DONE) {
-            if (t < T_GRAB) {
-                // the cleavers on his back breathe cold: frost forming, a thread of vapour sinking off them
-                for (boolean right : new boolean[]{true, false}) {
-                    Vec3 p = along(e, right, r.nextDouble());
-                    if (p != null && r.nextBoolean()) IceFx.mist(level, p, 1, 0.05);
-                }
-                if (t == T_GRAB - 2) {
-                    sound(level, feet.add(0, 1.6, 0), SoundEvents.ARMOR_EQUIP_CHAIN, 1.0f, 0.8f);
-                    sound(level, feet.add(0, 1.6, 0), SoundEvents.CHAIN_HIT, 0.7f, 1.2f);
-                }
+            if (t == T_GRAB - 2) {
+                sound(level, feet.add(0, 1.6, 0), SoundEvents.ARMOR_EQUIP_CHAIN, 1.0f, 0.8f);
+                sound(level, feet.add(0, 1.6, 0), SoundEvents.CHAIN_HIT, 0.7f, 1.2f);
             }
             if (t == T_GRAB) {
                 // pulled off the back: the ice grinding out, the chains snapping taut into the rings
@@ -922,88 +908,60 @@ public final class CleaverRenderer {
                 sound(level, feet.add(0, 1.6, 0), SoundEvents.AMETHYST_BLOCK_STEP, 1.0f, 0.7f);
             }
             if (t >= T_GRAB && t <= T_DRAWN + 6) {
-                // the frost runs down each blade as it comes out: rime cracking off in flakes and splinters, vapour
-                // streaming behind, snow in its wake, glints where the frost reaches
+                // the cold fire catching along each blade as it comes out, from the guard to the point
                 float k = Mth.clamp((t - T_GRAB) / FROST_RUN, 0f, 1f);
                 for (boolean right : new boolean[]{true, false}) {
-                    Vec3 front = along(e, right, k);
-                    if (front == null) continue;
-                    IceFx.sparkle(level, front);
-                    IceFx.mist(level, front, 2, 0.06);
                     for (int i = 0; i < 3; i++) {
-                        Vec3 p = along(e, right, r.nextDouble() * Math.max(0.15, k));
-                        if (p == null) continue;
-                        IceFx.flake(level, p);
-                        level.addParticle(ParticleTypes.SNOWFLAKE, p.x, p.y, p.z, (r.nextDouble() - 0.5) * 0.04, -0.02, (r.nextDouble() - 0.5) * 0.04);
+                        Vec3 p = along(e, right, r.nextDouble() * Math.max(0.2, k));
+                        if (p != null) dev.bgblades.client.fx.PhotonFx.coldFlame(p, 1.0f + 0.4f * r.nextFloat());
                     }
                 }
                 if (t % 2 == 0 && t < T_DRAWN + 2) sound(level, feet.add(0, 1.4, 0), SoundEvents.AMETHYST_BLOCK_STEP, 0.7f, 1.0f + (t - T_GRAB) * 0.12f);
             }
             if (t == T_DRAWN) {
-                // out: a burst of cold off both blades - dense vapour, splinters of ice, snow - and the air freezes round him
+                // out: the cold fire flares up all along both blades
                 for (boolean right : new boolean[]{true, false}) {
-                    for (int i = 0; i < 5; i++) {
-                        Vec3 p = along(e, right, i / 4.0);
-                        if (p == null) continue;
-                        IceFx.burst(level, p, 5, 0.1);
-                        IceFx.vapour(level, p, 3);
+                    for (int i = 0; i < 6; i++) {
+                        Vec3 p = along(e, right, i / 5.0);
+                        if (p != null) dev.bgblades.client.fx.PhotonFx.coldFlame(p, 1.8f);
                     }
                 }
-                IceFx.frostPatch(level, feet, 2.2f, 120);
-                IceFx.groundVapour(level, feet, 1.6);
-                sound(level, feet, SoundEvents.GLASS_BREAK, 0.7f, 1.3f);
+                sound(level, feet, SoundEvents.SOUL_ESCAPE, 1.2f, 0.7f);
+                sound(level, feet, SoundEvents.FIRECHARGE_USE, 0.6f, 0.5f);
                 sound(level, feet, SoundEvents.AMETHYST_CLUSTER_BREAK, 1.0f, 0.7f);
                 sound(level, feet, SoundEvents.PLAYER_HURT_FREEZE, 0.8f, 0.8f);
-                sound(level, feet, SoundEvents.POWDER_SNOW_BREAK, 1.0f, 0.7f);
                 EffectsManager.shake(feet, 0.5f, 5);
             }
-            if (t > T_DRAWN && t <= T_DRAWN + 10 && t % 2 == 0) {
-                // the cold vapour rolling down off the blades and spreading over the ground round him
-                IceFx.groundVapour(level, feet, 1.2 + (t - T_DRAWN) * 0.08);
-            }
-            if (t == T_DONE - 2) {
-                for (boolean right : new boolean[]{true, false}) {
-                    Vec3 tp = tip(e, right);
-                    if (tp != null) IceFx.sparkle(level, tp);
-                }
-                sound(level, feet, SoundEvents.AMETHYST_BLOCK_CHIME, 0.9f, 1.5f);
-            }
+            if (t == T_DONE - 2) sound(level, feet, SoundEvents.AMETHYST_BLOCK_CHIME, 0.9f, 1.5f);
             return;
         }
         if (on) {
-            // the cleavers held: cold mist sinking off them, a snowflake now and then, glints; swung, a trail of frost
+            // the cleavers held: the cold fire burning all along them; swung, it streams off them
             Vec3[] last = LAST_TIPS.computeIfAbsent(e.getId(), k -> new Vec3[2]);
             for (boolean right : new boolean[]{true, false}) {
                 Vec3 tp = tip(e, right);
                 Vec3 prev = last[right ? 0 : 1];
                 last[right ? 0 : 1] = tp;
-                if (tp != null && prev != null && tp.distanceToSqr(prev) > 0.06 && tp.distanceToSqr(prev) < 9) {
-                    Vec3 v = tp.subtract(prev);
-                    for (int i = 0; i < 4; i++) {
-                        Vec3 at = along(e, right, 0.4 + 0.6 * r.nextDouble());
-                        if (at == null) continue;
-                        Vec3 q = at.subtract(v.scale(r.nextDouble()));
-                        level.addParticle(ParticleTypes.SNOWFLAKE, q.x, q.y, q.z, v.x * 0.05, v.y * 0.05, v.z * 0.05);
-                        IceFx.mist(level, q, 1, 0.03);
-                    }
-                    if (r.nextInt(3) == 0) IceFx.sparkle(level, tp);
+                for (int i = 0; i < 2; i++) {
+                    Vec3 p = along(e, right, 0.15 + 0.85 * r.nextDouble());
+                    if (p != null) dev.bgblades.client.fx.PhotonFx.coldFlame(p, 0.9f + 0.4f * r.nextFloat());
                 }
-                Vec3 p = along(e, right, r.nextDouble());
-                if (p == null) continue;
-                if (r.nextInt(7) == 0) IceFx.mist(level, p, 1, 0.04);
-                // the cold blue fire: now and then a tongue of it rises off the blade
-                if (r.nextInt(4) == 0) level.addParticle(ParticleTypes.SOUL_FIRE_FLAME, p.x, p.y, p.z, (r.nextDouble() - 0.5) * 0.01, 0.015, (r.nextDouble() - 0.5) * 0.01);
-                if (r.nextInt(16) == 0) level.addParticle(ParticleTypes.SNOWFLAKE, p.x, p.y, p.z, 0, -0.02, 0);
-                if (r.nextInt(40) == 0) IceFx.sparkle(level, tip(e, right) != null ? tip(e, right) : p);
+                if (tp != null && prev != null && tp.distanceToSqr(prev) > 0.06 && tp.distanceToSqr(prev) < 9) {
+                    for (int i = 0; i < 3; i++) {
+                        Vec3 p = along(e, right, 0.4 + 0.6 * r.nextDouble());
+                        if (p != null) dev.bgblades.client.fx.PhotonFx.coldFlame(p, 1.2f);
+                    }
+                }
             }
+            if (r.nextInt(50) == 0) sound(level, feet.add(0, 1.0, 0), SoundEvents.SOUL_ESCAPE, 0.25f, 0.6f);
         } else if (animated && t == T_PUTBACK) {
-            // back on the back: a puff of cold, the chains clinking
+            // back on the back: the fire dies down with a last flicker, the chains clinking
             for (boolean right : new boolean[]{true, false}) {
                 Vec3 p = along(e, right, 0.5);
-                if (p != null) IceFx.vapour(level, p, 2);
+                if (p != null) dev.bgblades.client.fx.PhotonFx.coldFlame(p, 1.2f);
             }
             sound(level, feet.add(0, 1.4, 0), SoundEvents.CHAIN_PLACE, 0.8f, 1.1f);
-            sound(level, feet.add(0, 1.4, 0), SoundEvents.GLASS_HIT, 0.5f, 1.4f);
+            sound(level, feet.add(0, 1.4, 0), SoundEvents.FIRE_EXTINGUISH, 0.5f, 1.4f);
         }
     }
 

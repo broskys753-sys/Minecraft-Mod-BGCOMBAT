@@ -578,6 +578,41 @@ public final class PhotonFx {
         return fx(glow, shard);
     });
 
+    /**
+     * Kryos' cold fire: a few tongues of blue flame licking up off a point (white-cyan at the root, deep blue, gone),
+     * rising and shrinking, with a soft blue glow under them. Played every tick along his blades.
+     */
+    private static final Lazy COLD_FLAME = new Lazy(() -> {
+        ParticleEmitter flame = burst(3, GLOW, true, true);
+        flame.config.setStartLifetime(range(7, 13));
+        flame.config.setStartSpeed(range(0.2f, 0.7f));
+        flame.config.setStartSize(size3(0.16f, 0.27f));
+        Sphere s = new Sphere();
+        s.setRadius(0.05f);
+        flame.config.shape.setShape(s);
+        flame.config.physics.setEnable(true);
+        flame.config.physics.setHasCollision(false);
+        flame.config.physics.setGravity(NumberFunction.constant(-0.35f));
+        flame.config.physics.setFriction(NumberFunction.constant(0.86f));
+        flame.config.colorOverLifetime.setEnable(true);
+        flame.config.colorOverLifetime.setColor(gradient(0xFFE0FFFF, 0xE070D8FF, 0xA02A80FF, 0x500C3CC0, 0x00061840));
+        flame.config.sizeOverLifetime.setEnable(true);
+        flame.config.sizeOverLifetime.setSize(grow(1.0f, 0.25f, false));
+        ParticleEmitter glow = burst(1, GLOW, true, true);
+        glow.config.setStartLifetime(range(4, 7));
+        glow.config.setStartSpeed(NumberFunction.constant(0));
+        glow.config.setStartSize(size3(0.35f, 0.5f));
+        glow.config.shape.setShape(new Dot());
+        glow.config.colorOverLifetime.setEnable(true);
+        glow.config.colorOverLifetime.setColor(gradient(0x6040B0FF, 0x302070E0, 0x00103080));
+        return fx(flame, glow);
+    });
+
+    /** Kryos' cold fire bursting up off a point ('scale' its size). */
+    public static void coldFlame(Vec3 at, float scale) {
+        play(COLD_FLAME, at, null, scale);
+    }
+
     // ================================================================== playing them
     /**
      * A cut's crescent of light round 'at', 'radius' wide, in the plane whose normal is 'normal', starting from

@@ -132,21 +132,19 @@ Si sceglie con `/bgblades character kryos` (o col tasto che cambia personaggio).
   un tratto di catena libero, simulato con una fisica vera (inerzia, gravità, attrito dell'aria, anelli che non si
   allungano, si appoggia e striscia sul terreno, non attraversa il corpo): oscilla, segue i movimenti e si
   assesta quando ci si ferma.
-- **Mannaie** (0.42, copiate dall'immagine dell'utente): impugnatura lunga fasciata di cuoio scuro con collari
-  d'acciaio, pomolo ad anello d'acciaio brinato che brilla di freddo (con ghiaccioli), guardia d'acciaio lunga con
-  le due estremità piegate a punta verso la lama e ghiaccioli appesi; lama larga da mannaia in ghiaccio azzurro in
-  3D: dorso dritto e spesso con un gradino vicino alla guardia, scanalatura centrale, smusso brinato chiaro lungo il
-  filo e lungo la punta tagliata in obliquo, scheggiature sul filo, crepe bianche che brillano di azzurro dentro il
-  ghiaccio, ghiaccioli che pendono dalla lama. Attorno alla lama **fiamme fredde blu** che lambiscono dorso, filo,
-  facce e punta, schegge di ghiaccio che fluttuano ruotando, lingue di fuoco azzurro e nebbia gelata che si
-  staccano. Le catene sono d'acciaio brinato con ghiaccioli appesi agli anelli.
+- **Spade** (0.43): impugnatura lunga fasciata di cuoio scuro con collari d'acciaio, pomolo ad anello d'acciaio
+  brinato (con ghiaccioli), guardia d'acciaio lunga con le estremità piegate a punta verso la lama. La **lama ha la
+  forma delle spade del Generale Kai** (Kung Fu Panda 3): un dao largo a un filo, stretto alla guardia, che si allarga
+  in un ventre profondo verso la fine e risale con una curva fino a una punta affilata sulla linea del dorso, il tutto
+  leggermente ricurvo come una sciabola; in ghiaccio azzurro 3D con scanalatura, smusso brinato lungo il filo, crepe
+  che brillano di azzurro e ghiaccioli. Attorno alla lama **fiamme fredde blu** intense (tre strati che tremolano e
+  scorrono) e lingue di fuoco azzurro fatte con **Photon** che salgono di continuo lungo la lama e si allungano
+  quando la si muove. Niente più particelle bianche/azzurre attorno alla spada né cubetti di ghiaccio.
 - **Le due mannaie** (una per mano) stanno incrociate sulla schiena finché non si trasforma; le catene libere pendono
   dai polsi.
 - **Trasformazione (V)** (1,1 s): porta entrambe le mani dietro le spalle, afferra le impugnature e **sfila le due
-  mannaie** sopra le spalle, poi le abbassa di lato e si mette in guardia. Mentre escono, la brina corre lungo le
-  lame dalla guardia alla punta (una banda bianca luminosa) staccando scaglie e schegge di ghiaccio, con vapore freddo
-  e neve; appena fuori, uno sbuffo di gelo esplode dalle lame, il terreno attorno a lui si copre di brina e un vapore
-  freddo e pesante scende e striscia sul terreno. Le catene si tendono ed entrano negli anelli dei pomoli. Suoni di
+  mannaie** sopra le spalle, poi le abbassa di lato e si mette in guardia. Mentre escono, il fuoco freddo blu si accende lungo le
+  lame dalla guardia alla punta e, appena fuori, divampa su tutte e due. Le catene si tendono ed entrano negli anelli dei pomoli. Suoni di
   ghiaccio che scricchiola, catene, vetro. Quando le ripone tornano sulla schiena con uno sbuffo di freddo.
 - Per ora usa le M1 del Blade Demon e non ha ancora abilità (Z/X/C/G).
 
