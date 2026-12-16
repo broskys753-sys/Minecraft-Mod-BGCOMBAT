@@ -270,7 +270,7 @@ public final class TornHalves {
         level.playLocalSound(h.pos.x, h.pos.y, h.pos.z, SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.NEUTRAL, 0.9f, 0.6f, false);
         level.playLocalSound(h.pos.x, h.pos.y, h.pos.z, SoundEvents.SLIME_SQUISH, SoundSource.NEUTRAL, 1.0f, 0.5f, false);
         if (h.top) BloodStains.fan(level, h.feet.add(h.fwd.scale(1.45)), h.fwd, 2.4);
-        else BloodStains.spreadingPool(level, h.pos.add(h.fwd.scale(0.5)), 2.6, 90);
+        else BloodStains.spreadingPool(level, h.pos.add(h.fwd.scale(0.6)), 3.4, 100);
         BladeFx.spray(level, neck, h.fwd.add(0, 0.2, 0).normalize(), 14, 0.25);
         h.landed = true;
         h.restTicks = 1;

@@ -185,12 +185,17 @@ Config: `wingsRise`, `wingsFlySpeed`, `wingsMaxFlyTicks`, `wingsDiveSpeed`, `win
   2. Si rialza subito, in modo fluido, con la schiena leggermente piegata all'indietro e le **falci incrociate a
      forbice** (la posa della final della prima mossa).
   3. **Scatta** all'istante verso l'avversario, piegato in avanti, e appena lo raggiunge lo colpisce con un **taglio
-     orizzontale a forbice**: **hitlag** di 0,2 s in cui restano fermi tutti e due. Poi Malakor prosegue lo scatto
-     fino a **5 blocchi dietro** l'avversario, lasciando una lunga scia rossa, mentre nel corpo dell'avversario compare
-     una rapida **sequenza di tagli rossi** che lo attraversano, lo stordiscono e lo danneggiano. La sequenza dura un
-     po' più dello scatto; nel frattempo Malakor torna in idle, in modo veloce ma fluido.
+     orizzontale a forbice** senza fermarsi: prosegue lo scatto fino a **5 blocchi dietro** l'avversario, lasciando
+     una lunga scia rossa, mentre nel corpo dell'avversario compare una rapida **sequenza di tagli rossi** (circa
+     0,8 s) che lo attraversano, lo stordiscono e lo danneggiano. Nel frattempo Malakor torna in idle, in modo
+     veloce ma fluido.
   4. Infine l'avversario viene **spinto 5 blocchi indietro** (più o meno dove si trova Malakor) senza cadere: durante
-     la spinta ha testa e gambe piegate all'indietro, alla fine le piega in avanti; resta stordito per tutta la spinta.
+     la spinta ha testa e gambe piegate all'indietro, alla fine le piega in avanti. Resta stordito per tutta la mossa
+     e per **1,5 secondi dopo** (non può attaccare né scappare subito).
+  - **Final**: se l'avversario non sopravvivrebbe al contrattacco, il taglio a forbice lo **taglia a metà**: la metà
+    superiore vola in aria ruotando e ricade a terra, la metà inferiore resta in piedi un attimo e cade lentamente in
+    avanti fino al terreno; dall'estremità tagliata si allarga per qualche secondo una **pozza di sangue**, sempre
+    più lentamente, finché si ferma. Malakor prosegue lo scatto e torna in idle.
   Durante il contrattacco Malakor non può essere colpito. Servono entrambe le braccia. Ricarica 15 s.
 - **Debug**: chi ha l'effetto Resistenza 255 non perde mai arti (0 %), qualunque sia la gamerule
   `limbLossPercentage`.
