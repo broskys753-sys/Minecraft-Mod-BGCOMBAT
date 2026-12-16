@@ -51,6 +51,8 @@ public final class CleaverRenderer {
     private static final ResourceLocation ICE = new ResourceLocation(BGBlades.MOD_ID, "textures/entity/kryos_ice.png");
     private static final ResourceLocation GLOW = new ResourceLocation(BGBlades.MOD_ID, "textures/entity/kryos_glow.png");
     private static final int FULL_BRIGHT = 0xF000F0;
+    /** The ice lights itself a little (it glows cold), so it never goes black in the shade. */
+    private static final int ICE_LIGHT = 0xD000D0;
     /** kr_transform (= anims_kryos): the burst, the chains into the fists, the blades freezing (to T_FORMED), crossed, done. */
     public static final int T_BURST = 11, T_WHIP = 14, T_FORM = 16, T_FORMED = 28, T_CROSS = 31, T_DONE = 40;
     /** kr_sheathe: the cleavers shatter at this tick. */
@@ -58,7 +60,7 @@ public final class CleaverRenderer {
 
     // the cleaver (model units)
     private static final double GRIP_BACK = 0.11, GRIP_FRONT = 0.07, RING_R = 0.04, RING_WIRE = 0.011, HANDLE_R = 0.026;
-    private static final double GUARD_AT = 0.085, BLADE_AT = 0.1, BLADE_LEN = 0.72, BLADE_W0 = 0.2, BLADE_W1 = 0.31, SPINE_T = 0.024;
+    private static final double GUARD_AT = 0.085, BLADE_AT = 0.1, BLADE_LEN = 0.72, BLADE_W0 = 0.2, BLADE_W1 = 0.31, SPINE_T = 0.04;
     private static final int BLADE_SEGS = 10;
     // the chain: the coil round the forearm and the loose length
     private static final double LINK = 0.058, LINK_HW = 0.025, LINK_WIRE = 0.0105, COIL_R = 0.19, COIL_TURNS = 3.2;
@@ -73,6 +75,8 @@ public final class CleaverRenderer {
     private static final Map<Integer, Vec3[]> POINTS = new HashMap<>();
     /** entity id -> the two loose chains (right, left). */
     private static final Map<Integer, ChainSim[]> CHAINS = new HashMap<>();
+    /** entity id -> the two points of the last tick (to see the cleavers swung). */
+    private static final Map<Integer, Vec3[]> LAST_TIPS = new HashMap<>();
 
     private CleaverRenderer() {}
 
@@ -183,7 +187,7 @@ public final class CleaverRenderer {
         }
         try {
             if (!ice.isEmpty()) {
-                ICE_VC = buffer.getBuffer(RenderType.entityTranslucent(ICE));
+                ICE_VC = buffer.getBuffer(RenderType.entityCutoutNoCull(ICE));
                 for (Runnable r : ice) r.run();
             }
         } catch (Throwable ex) {
@@ -322,73 +326,93 @@ public final class CleaverRenderer {
             gp[i] = gc.add(b.scale(s * reach)).add(h.scale(hook));
         }
         for (int i = 0; i < gs; i++) box(vc, ps, gp[i], gp[i + 1], b, n, 0.012 - 0.004 * Math.abs(i - gs / 2.0) / (gs / 2.0), 0.022, light);
-        // ---- the blade: a broad slab of ice, spine straight, the edge widening, the point cut slant
+        // ---- the blade: a thick 3D slab of ice (a heavy spine, a ridge, bevels down to a keen edge), spine straight,
+        //      the edge widening, the point cut slant; crystals of ice growing out along the spine, icicles under it
         if (grow > 0.001f) {
             Vec3 root = g.add(h.scale(BLADE_AT));
             int N = BLADE_SEGS;
             double L = BLADE_LEN * grow;
-            Vec3[] sp = new Vec3[N + 1], ed = new Vec3[N + 1], md = new Vec3[N + 1];
-            double[] ts = new double[N + 1];
+            Vec3[] sp = new Vec3[N + 1], ed = new Vec3[N + 1], rd = new Vec3[N + 1];
+            double[] ts = new double[N + 1], tr = new double[N + 1];
             for (int i = 0; i <= N; i++) {
                 double u = i / (double) N;
                 double w = BLADE_W0 + (BLADE_W1 - BLADE_W0) * u * grow;
-                // the slant cut at the point: the spine shorter than the edge
-                double spineLen = L * (1 - 0.13 * u * u), edgeLen = L;
-                double chip = (i > 0 && i < N) ? 0.012 * Math.sin(i * 12.9 + 1.3) * Math.sin(i * 4.1) : 0;
+                double spineLen = L * (1 - 0.13 * u * u);
+                // chips out of the edge
+                double chip = (i > 0 && i < N) ? 0.014 * Math.max(0, Math.sin(i * 12.9 + 1.3)) * Math.sin(i * 4.1 + 0.4) : 0;
                 sp[i] = root.add(h.scale(spineLen * u)).subtract(b.scale(0.035));
-                ed[i] = root.add(h.scale(edgeLen * u)).add(b.scale(w - 0.035 + chip));
-                md[i] = sp[i].lerp(ed[i], 0.42);
-                ts[i] = SPINE_T * (1 - 0.35 * u) + 0.004;
+                ed[i] = root.add(h.scale(L * u)).add(b.scale(w - 0.035 - Math.abs(chip)));
+                rd[i] = sp[i].lerp(ed[i], 0.38);
+                ts[i] = SPINE_T * (1 - 0.3 * u) + 0.008;   // half-thickness at the spine
+                tr[i] = ts[i] * 1.15;                     // at the ridge
             }
-            final Vec3[] SP = sp, ED = ed, MD = md;
-            final double[] TS = ts;
+            final Vec3[] SP = sp, ED = ed, RD = rd;
+            final double[] TS = ts, TR = tr;
             float front = grow;
             ice.add(() -> {
                 VertexConsumer ic = ICE_VC;
                 for (int i = 0; i < N; i++) {
                     float v0 = (float) i / N, v1 = (float) (i + 1) / N;
-                    // two faceted sides: spine -> ridge (thick), ridge -> edge (thin)
                     for (int side = -1; side <= 1; side += 2) {
-                        Vec3 nn = n.scale(side);
-                        Vec3 a0 = SP[i].add(n.scale(side * TS[i] * 0.55)), a1 = SP[i + 1].add(n.scale(side * TS[i + 1] * 0.55));
-                        Vec3 m0 = MD[i].add(n.scale(side * TS[i])), m1 = MD[i + 1].add(n.scale(side * TS[i + 1]));
-                        Vec3 e0 = ED[i].add(n.scale(side * 0.003)), e1 = ED[i + 1].add(n.scale(side * 0.003));
-                        iceFace(ic, ps, a0, a1, m1, m0, 0f, 0.42f, v0, v1, nn.add(b.scale(-0.2)).normalize(), 0.78f, 0.9f, 1f, 0.82f);
-                        iceFace(ic, ps, m0, m1, e1, e0, 0.42f, 1f, v0, v1, nn.add(b.scale(0.25)).normalize(), 0.86f, 0.96f, 1f, 0.7f);
+                        Vec3 ns = n.scale(side);
+                        Vec3 a0 = SP[i].add(ns.scale(TS[i])), a1 = SP[i + 1].add(ns.scale(TS[i + 1]));
+                        Vec3 r0 = RD[i].add(ns.scale(TR[i])), r1 = RD[i + 1].add(ns.scale(TR[i + 1]));
+                        Vec3 e0 = ED[i], e1 = ED[i + 1];
+                        // the flat by the spine, then the long bevel down to the edge (lighter, catching the light)
+                        solid(ic, ps, a0, a1, r1, r0, 0.05f, 0.4f, v0, v1, ns.add(b.scale(-0.15)).normalize(), 0.62f, 0.82f, 1f);
+                        solid(ic, ps, r0, r1, e1, e0, 0.4f, 0.95f, v0, v1, ns.add(b.scale(0.45)).normalize(), 0.78f, 0.93f, 1f);
                     }
-                    // the spine
-                    iceFace(ic, ps, SP[i].add(n.scale(TS[i] * 0.55)), SP[i + 1].add(n.scale(TS[i + 1] * 0.55)),
-                            SP[i + 1].subtract(n.scale(TS[i + 1] * 0.55)), SP[i].subtract(n.scale(TS[i] * 0.55)), 0f, 0.1f, v0, v1,
-                            b.scale(-1), 0.7f, 0.85f, 1f, 0.9f);
+                    // the spine: a broad flat back
+                    solid(ic, ps, SP[i].add(n.scale(TS[i])), SP[i + 1].add(n.scale(TS[i + 1])),
+                            SP[i + 1].subtract(n.scale(TS[i + 1])), SP[i].subtract(n.scale(TS[i])), 0f, 0.08f, v0, v1, b.scale(-1), 0.5f, 0.72f, 0.95f);
+                    // the keen edge: a thin bright line of frost
+                    Vec3 f0 = ED[i].add(b.scale(0.006)), f1 = ED[i + 1].add(b.scale(0.006));
+                    solid(ic, ps, ED[i].add(n.scale(0.003)), ED[i + 1].add(n.scale(0.003)), f1, f0, 0.97f, 1f, v0, v1, n, 0.93f, 0.98f, 1f);
+                    solid(ic, ps, ED[i].subtract(n.scale(0.003)), ED[i + 1].subtract(n.scale(0.003)), f1, f0, 0.97f, 1f, v0, v1, n.scale(-1), 0.93f, 0.98f, 1f);
                 }
-                // the slant end, and the frost on the face still freezing
-                Vec3 nt = h.scale(1);
-                iceFace(ic, ps, SP[N].add(n.scale(TS[N] * 0.55)), MD[N].add(n.scale(TS[N])), MD[N].subtract(n.scale(TS[N])),
-                        SP[N].subtract(n.scale(TS[N] * 0.55)), 0f, 0.4f, 0.9f, 1f, nt, front < 1f ? 1f : 0.8f, front < 1f ? 1f : 0.92f, 1f, 0.9f);
-                iceFace(ic, ps, MD[N].add(n.scale(TS[N])), ED[N], ED[N], MD[N].subtract(n.scale(TS[N])), 0.4f, 1f, 0.9f, 1f, nt,
-                        0.85f, 0.95f, 1f, 0.9f);
-                // icicles under the edge, frozen pointing down along it
+                // the root against the guard and the slant end (closed: a solid block of ice)
+                for (int end = 0; end < 2; end++) {
+                    int k = end == 0 ? 0 : N;
+                    Vec3 nn = end == 0 ? h.scale(-1) : h.add(b.scale(-0.3)).normalize();
+                    float c = end == 1 && front < 1f ? 1f : 0.85f;
+                    solid(ic, ps, SP[k].add(n.scale(TS[k])), RD[k].add(n.scale(TR[k])), RD[k].subtract(n.scale(TR[k])), SP[k].subtract(n.scale(TS[k])),
+                            0.1f, 0.4f, 0.9f, 1f, nn, c * 0.8f, c * 0.94f, 1f);
+                    solid(ic, ps, RD[k].add(n.scale(TR[k])), ED[k], ED[k], RD[k].subtract(n.scale(TR[k])), 0.4f, 0.9f, 0.9f, 1f, nn, c * 0.85f, c * 0.96f, 1f);
+                }
+                // crystals of ice growing out of the spine, leaning back toward the grip
+                for (int i : new int[]{2, 4, 5, 7}) {
+                    if (i >= N) continue;
+                    double hgt = (0.035 + 0.02 * ((i * 7) % 3)) * front;
+                    Vec3 dir = b.scale(-0.85).add(h.scale(-0.35)).add(n.scale(((i % 2) * 2 - 1) * 0.25)).normalize();
+                    crystal(ic, ps, SP[i], dir, n, hgt, 0.012);
+                }
+                // icicles under the edge (frozen running along it) and under the guard
                 for (int i : new int[]{2, 4, 6, 8}) {
                     if (i > N) continue;
-                    Vec3 at = ED[i];
-                    double len = (0.03 + 0.02 * ((i * 5) % 3)) * front;
-                    icicle(ic, ps, at, b.scale(0.75).add(h.scale(-0.35)).normalize(), n, len, 0.009);
+                    double len = (0.035 + 0.02 * ((i * 5) % 3)) * front;
+                    crystal(ic, ps, ED[i], b.scale(0.75).add(h.scale(-0.35)).normalize(), n, len, 0.01);
                 }
-                // and under the guard
-                icicle(ic, ps, gc.add(b.scale(0.12)).add(h.scale(0.03)), b, n, 0.035, 0.008);
-                icicle(ic, ps, gc.add(b.scale(-0.1)).add(h.scale(0.03)), b.scale(-1), n, 0.03, 0.008);
+                crystal(ic, ps, gc.add(b.scale(0.13)).add(h.scale(0.04)), b, n, 0.04, 0.009);
+                crystal(ic, ps, gc.add(b.scale(-0.11)).add(h.scale(0.04)), b.scale(-1), n, 0.035, 0.009);
             });
-            // the cold glow round it: a soft blue halo across the blade, flickering
+            // the cold aura: ribbons of blue light flickering off the spine and the edge, across the blade, past the point
             glow.add(() -> {
                 VertexConsumer gcv = GLOW_VC;
-                for (int i = 0; i < N; i++) {
-                    double fl0 = flick(time, i), fl1 = flick(time, i + 1);
-                    double r0 = 0.07 * fl0, r1 = 0.07 * fl1;
-                    Vec3 c0 = SP[i].lerp(ED[i], 0.5), c1 = SP[i + 1].lerp(ED[i + 1], 0.5);
-                    Vec3 w0 = ED[i].subtract(SP[i]).scale(0.5 + r0 * 3), w1 = ED[i + 1].subtract(SP[i + 1]).scale(0.5 + r1 * 3);
-                    glowQuad(gcv, ps, c0.subtract(w0), c1.subtract(w1), c1.add(w1), c0.add(w0), 0.45f, 0.75f, 1f, 0.32f);
-                    glowQuad(gcv, ps, c0.subtract(n.scale(r0 * 1.6)), c1.subtract(n.scale(r1 * 1.6)), c1.add(n.scale(r1 * 1.6)), c0.add(n.scale(r0 * 1.6)),
-                            0.45f, 0.75f, 1f, 0.22f);
+                for (int layer = 0; layer < 2; layer++) {
+                    boolean hot = layer == 1;
+                    double R = hot ? 0.035 : 0.085;
+                    float cr = hot ? 0.75f : 0.35f, cg = hot ? 0.95f : 0.7f, cb = 1f, al = hot ? 0.55f : 0.42f;
+                    for (int i = 0; i < N; i++) {
+                        double fl0 = flick(time, i), fl1 = flick(time, i + 1);
+                        glowQuad(gcv, ps, SP[i], SP[i + 1], SP[i + 1].subtract(b.scale(R * fl1)), SP[i].subtract(b.scale(R * fl0)), cr, cg, cb, al);
+                        glowQuad(gcv, ps, ED[i], ED[i + 1], ED[i + 1].add(b.scale(R * fl1)), ED[i].add(b.scale(R * fl0)), cr, cg, cb, al);
+                        Vec3 c0 = SP[i].lerp(ED[i], 0.45), c1 = SP[i + 1].lerp(ED[i + 1], 0.45);
+                        double k0 = (TR[i] + R) * fl0 * 1.3, k1 = (TR[i + 1] + R) * fl1 * 1.3;
+                        glowQuad(gcv, ps, c0.subtract(n.scale(k0)), c1.subtract(n.scale(k1)), c1.add(n.scale(k1)), c0.add(n.scale(k0)), cr, cg, cb, al * 0.7f);
+                    }
+                    Vec3 tp = SP[N].lerp(ED[N], 0.6), tp2 = tp.add(h.scale(R * 1.4 * flick(time, N + 3)));
+                    Vec3 wv = ED[N].subtract(SP[N]).scale(0.5);
+                    glowQuad(gcv, ps, tp.subtract(wv), tp.add(wv), tp2.add(wv.scale(0.3)), tp2.subtract(wv.scale(0.3)), cr, cg, cb, al);
                 }
                 if (front < 1f) {
                     // the freezing front: a bright white band
@@ -400,6 +424,36 @@ public final class CleaverRenderer {
             return new Vec3[]{SP[N].lerp(ED[N], 0.7), root.add(b.scale(0.05))};
         }
         return new Vec3[]{g.add(h.scale(BLADE_AT)), g.add(h.scale(BLADE_AT))};
+    }
+
+    /** A face of ice (solid, lit by its own cold light), drawn from both sides. */
+    private static void solid(VertexConsumer vc, PoseStack.Pose ps, Vec3 p0, Vec3 p1, Vec3 p2, Vec3 p3, float u0, float u1, float v0, float v1,
+                              Vec3 n, float r, float g, float b) {
+        Matrix4f mm = ps.pose();
+        Matrix3f nm = ps.normal();
+        Vec3[] p = {p0, p1, p2, p3};
+        float[] u = {u0, u0, u1, u1}, v = {v0, v1, v1, v0};
+        for (int pass = 0; pass < 2; pass++) {
+            for (int k = 0; k < 4; k++) {
+                int i = pass == 0 ? k : 3 - k;
+                vert(vc, mm, nm, p[i], u[i], v[i], pass == 0 ? n : n.scale(-1), r, g, b, 1f, ICE_LIGHT);
+            }
+        }
+    }
+
+    /** A pointed crystal of ice (a four-sided prism ending in a point) from 'at' along d. */
+    private static void crystal(VertexConsumer vc, PoseStack.Pose ps, Vec3 at, Vec3 d, Vec3 ref, double len, double r) {
+        Vec3 x = ref.subtract(d.scale(d.dot(ref)));
+        if (x.lengthSqr() < 1e-8) return;
+        x = x.normalize();
+        Vec3 y = d.cross(x).normalize(), mid = at.add(d.scale(len * 0.6)), tp = at.add(d.scale(len));
+        for (int k = 0; k < 4; k++) {
+            double a0 = Math.PI * 2 * k / 4 + Math.PI / 4, a1 = Math.PI * 2 * (k + 1) / 4 + Math.PI / 4;
+            Vec3 d0 = x.scale(Math.cos(a0)).add(y.scale(Math.sin(a0))), d1 = x.scale(Math.cos(a1)).add(y.scale(Math.sin(a1)));
+            Vec3 nn = d0.add(d1).normalize();
+            solid(vc, ps, at.add(d0.scale(r)), mid.add(d0.scale(r)), mid.add(d1.scale(r)), at.add(d1.scale(r)), 0.3f, 0.6f, 0.2f, 0.6f, nn, 0.7f, 0.88f, 1f);
+            solid(vc, ps, mid.add(d0.scale(r)), tp, tp, mid.add(d1.scale(r)), 0.3f, 0.6f, 0.6f, 0.8f, nn.add(d).normalize(), 0.88f, 0.97f, 1f);
+        }
     }
 
     private static double flick(float time, int i) {
@@ -744,8 +798,23 @@ public final class CleaverRenderer {
             return;
         }
         if (on) {
-            // the cleavers held: cold mist sinking off them, a snowflake now and then, glints
+            // the cleavers held: cold mist sinking off them, a snowflake now and then, glints; swung, a trail of frost
+            Vec3[] last = LAST_TIPS.computeIfAbsent(e.getId(), k -> new Vec3[2]);
             for (boolean right : new boolean[]{true, false}) {
+                Vec3 tp = tip(e, right);
+                Vec3 prev = last[right ? 0 : 1];
+                last[right ? 0 : 1] = tp;
+                if (tp != null && prev != null && tp.distanceToSqr(prev) > 0.06 && tp.distanceToSqr(prev) < 9) {
+                    Vec3 v = tp.subtract(prev);
+                    for (int i = 0; i < 4; i++) {
+                        Vec3 at = along(e, right, 0.4 + 0.6 * r.nextDouble());
+                        if (at == null) continue;
+                        Vec3 q = at.subtract(v.scale(r.nextDouble()));
+                        level.addParticle(ParticleTypes.SNOWFLAKE, q.x, q.y, q.z, v.x * 0.05, v.y * 0.05, v.z * 0.05);
+                        IceFx.mist(level, q, 1, 0.03);
+                    }
+                    if (r.nextInt(3) == 0) IceFx.sparkle(level, tp);
+                }
                 Vec3 p = along(e, right, r.nextDouble());
                 if (p == null) continue;
                 if (r.nextInt(7) == 0) IceFx.mist(level, p, 1, 0.04);
@@ -781,5 +850,6 @@ public final class CleaverRenderer {
     public static void clear() {
         POINTS.clear();
         CHAINS.clear();
+        LAST_TIPS.clear();
     }
 }

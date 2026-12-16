@@ -134,7 +134,7 @@ Si sceglie con `/bgblades character kryos` (o col tasto che cambia personaggio).
   assesta quando ci si ferma.
 - **Mannaie**: da trasformato tiene in ogni pugno una mannaia di ghiaccio come nell'immagine: impugnatura fasciata
   di cuoio, pomolo ad anello, guardia d'acciaio con le estremità piegate verso la lama, lama larga di ghiaccio
-  azzurro trasparente con crepe, scheggiata sul filo, ghiaccioli e un bagliore freddo. Il tratto libero della catena
+  azzurro, in 3D (dorso spesso, nervatura e smussi fino al filo sottile), con crepe, scheggiata sul filo, cristalli di ghiaccio che spuntano dal dorso, ghiaccioli, un'aura fredda blu che tremola attorno alla lama, nebbia gelata che ne cola e una scia di neve e scintille quando la si muove. Il tratto libero della catena
   entra nell'anello del pomolo e pende in un'ansa sotto il pugno.
 - **Trasformazione (V)**, a tema ghiaccio (2 s): si piega in basso con gli avambracci incrociati davanti al petto
   mentre il freddo si raccoglie (neve che gli turbina intorno, il terreno che brina); di colpo spalanca le braccia e
