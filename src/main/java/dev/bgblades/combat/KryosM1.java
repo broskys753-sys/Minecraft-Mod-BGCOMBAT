@@ -132,7 +132,7 @@ public final class KryosM1 {
                     Vec3 bp = world(a, right, t - 1 + k / 6.0, feet, yaw);
                     if (bp == null) continue;
                     Vec3 from = sh.add(bp.subtract(sh).scale(0.3));
-                    if (near(c, from, bp, 0.5 + v.getBbWidth() * 0.5, hy + 0.3)) {
+                    if (near3(v, from, bp, 0.5)) {
                         out.add(v);
                         break;
                     }
@@ -140,6 +140,13 @@ public final class KryosM1 {
             }
         }
         return out;
+    }
+
+    /** Does the segment a-b pass within 'pad' of v's box (in 3D: an overhead slam comes down through it)? */
+    private static boolean near3(LivingEntity v, Vec3 a, Vec3 b, double pad) {
+        AABB box = v.getBoundingBox().inflate(pad);
+        if (box.contains(a) || box.contains(b)) return true;
+        return box.clip(a, b).isPresent();
     }
 
     /** Is c within 'reach' (sideways) and 'hy' (up and down) of the segment a-b? */
