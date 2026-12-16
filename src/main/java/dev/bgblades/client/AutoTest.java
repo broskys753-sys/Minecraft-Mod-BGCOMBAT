@@ -1245,6 +1245,7 @@ public final class AutoTest {
             mc.player.connection.sendCommand("bgblades character kryos");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", kr.x, kr.y, kr.z));
             mc.player.connection.sendCommand("effect give @s minecraft:resistance 600 255 true");
+            serverRun(mc, server -> dev.bgblades.combat.LimbSystem.forceRestore(server.getPlayerList().getPlayer(mc.player.getUUID())));
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
         });
         at(t + 10, () -> {

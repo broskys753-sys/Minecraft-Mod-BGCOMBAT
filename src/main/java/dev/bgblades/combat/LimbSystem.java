@@ -444,6 +444,23 @@ public final class LimbSystem {
     }
 
     // ================================================================== test hook
+    /** Every limb whole again at once (automated test). */
+    public static void forceRestore(LivingEntity target) {
+        Limbs l = STATES.get(target);
+        if (l == null) return;
+        CombatConfig cfg = CombatConfig.get();
+        for (int i = 0; i < 4; i++) {
+            l.cut[i] = INTACT;
+            l.grow[i] = 0;
+            l.hp[i] = i < 2 ? cfg.limbHpArm : cfg.limbHpLeg;
+        }
+        boolean wasDowned = l.downed;
+        l.downed = false;
+        applyAttributes(target, l);
+        if (wasDowned) target.refreshDimensions();
+        NetworkManager.sendLimbs(target, l, -1, INTACT, Vec3.ZERO);
+    }
+
     /** Cuts a limb directly (automated test / commands). */
     public static void forceCut(LivingEntity target, int limb, byte to) {
         Limbs l = getOrCreate(target);
