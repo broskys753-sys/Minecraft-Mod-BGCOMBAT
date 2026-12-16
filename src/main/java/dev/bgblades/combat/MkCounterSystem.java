@@ -24,18 +24,19 @@ import java.util.WeakHashMap;
  * Malakor's ability 4 - the counter (key G). He takes a stance (mk_s4_stance): if anyone strikes him between WIN0 and
  * WIN1 the blow does nothing and the counter starts (mk_s4_counter) - the one who struck is held where it stood, unable
  * to move, to the end; he flips back 4 blocks (C_FLIP0-C_FLIP1), takes the crossed pose (C_SET), dashes at it
- * (C_DASH0), the scissor cut as he reaches it (C_HIT), the hit-lag (both still to C_GO), on to 5 blocks behind it
+ * (C_DASH0), the scissor cut as he reaches it (C_HIT, no hit-lag; the final if it would not live through it: cut in two at
+ * the waist), straight on to 5 blocks behind it
  * (C_PAST) while the cuts run through it (C_SEQ0-C_SEQ1); then it is pushed 5 blocks back, on its feet
  * (C_PUSH0-C_PUSH1, mk_s4_pushed). If nobody strikes, the
  * stance just ends (LEN). Both arms needed. Numbers = anims_malakor S4_* / C_*.
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID)
 public final class MkCounterSystem {
-    public static final int START = 0, COUNTER = 1, END = 2;
+    public static final int START = 0, COUNTER = 1, END = 2, FINAL = 3;
     public static final int WIN0 = 3, WIN1 = 22, LEN = 38;
     /** The counter, ticks from the blow caught (= anims_malakor C_*). */
-    public static final int C_FLIP0 = 1, C_FLIP1 = 8, C_SET = 10, C_DASH0 = 12, C_HIT = 14, C_GO = 18, C_PAST = 21,
-            C_IDLE = 28, C_SEQ0 = 18, C_SEQ1 = 23, C_PUSH0 = 24, C_PUSH1 = 32, C_LEN = 34;
+    public static final int C_FLIP0 = 1, C_FLIP1 = 8, C_SET = 10, C_DASH0 = 12, C_HIT = 14, C_GO = 14, C_PAST = 17,
+            C_IDLE = 24, C_SEQ0 = 14, C_SEQ1 = 30, C_PUSH0 = 31, C_PUSH1 = 39, C_LEN = 40;
     /** The flip back, how far past it he ends up, how far it is pushed (blocks). */
     public static final double BACK = 4.0, PAST = 5.0, PUSH = 5.0;
 
@@ -45,6 +46,8 @@ public final class MkCounterSystem {
         LivingEntity target;
         int ct = -1;
         Vec3 fwd, from, home, back, hit, past, pushTo;
+        /** The final: cut in two at the waist as he reaches it (it would not live through the counter). */
+        boolean fin;
         double groundY;
     }
 
@@ -194,8 +197,20 @@ public final class MkCounterSystem {
             me = c.hit.lerp(c.past, 1 - (1 - u) * (1 - u));
         }
         if (me != null) put(a, new Vec3(me.x, a.getY(), me.z));
+        if (ct == C_HIT && t.isAlive() && !c.fin) {
+            float total = cfg.mkCounterCutDamage + (float) cfg.mkCounterBlastDamage;
+            for (int k = C_SEQ0 + 1; k < C_SEQ1; k++) if (k % 2 == 0) total += (float) cfg.mkCounterSeqDamage;
+            if (t.getHealth() <= total) {
+                // the final: the scissor cut takes it in two at the waist (the clients show the halves)
+                c.fin = true;
+                NetworkManager.sendMkCounter(a, FINAL, cooldownLeft(a), t.getId());
+                t.invulnerableTime = 0;
+                t.hurt(ModDamageTypes.punch(a), 10000f);
+                if (t.isAlive()) t.kill();
+            }
+        }
         if (!t.isAlive()) {
-            if (ct >= C_LEN) end(a);
+            if (ct >= (c.fin ? C_IDLE : C_LEN)) end(a);
             return;
         }
         // it: still where it stood, then pushed back on its feet; it cannot move to the end
@@ -204,11 +219,12 @@ public final class MkCounterSystem {
             Vec3 at = c.from.lerp(c.pushTo, 1 - Math.pow(1 - (ct - C_PUSH0) / (double) (C_PUSH1 - C_PUSH0), 2));
             put(t, new Vec3(at.x, t.getY(), at.z));
         }
-        stun(t, ct <= C_PUSH1 ? 6 : 2);
+        // stunned to the end, and a while after it: no hitting back or running off at once
+        stun(t, ct >= C_LEN ? cfg.mkCounterAfterStun : ct <= C_PUSH1 ? 6 : 2);
         if (ct == C_HIT) cut(a, t, cfg.mkCounterCutDamage);
-        if (ct > C_SEQ0 && ct <= C_SEQ1) {
+        if (ct > C_SEQ0 && ct <= C_SEQ1 && (ct % 2 == 0 || ct == C_SEQ1)) {
             cut(a, t, (float) (ct == C_SEQ1 ? cfg.mkCounterBlastDamage : cfg.mkCounterSeqDamage));
-            if (t.isAlive() && ct % 2 == 0) CombatSystem.playAbilityReaction(t, ct % 4 == 0 ? CombatAction.HIT_REACT_2 : CombatAction.HIT_REACT_1);
+            if (t.isAlive() && ct % 4 == 0) CombatSystem.playAbilityReaction(t, ct % 8 == 0 ? CombatAction.HIT_REACT_2 : CombatAction.HIT_REACT_1);
         }
         if (ct == C_PUSH0 && t.isAlive()) CombatSystem.playAbilityReaction(t, CombatAction.MK_S4_PUSHED);
         if (ct >= C_LEN) end(a);

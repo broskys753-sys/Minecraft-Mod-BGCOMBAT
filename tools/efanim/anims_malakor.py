@@ -695,10 +695,10 @@ def mk_s3_final():
 S4_WIN0, S4_WIN1, S4_LEN = 3, 22, 38
 # the counter (from the blow caught) = MkCounterSystem: a quick back flip 4 blocks away (C_FLIP0-C_FLIP1), up at once
 # into the crossed pose leaning back a little (C_SET), the dash at it (C_DASH0) bent forward, the scissor cut as he
-# reaches it (C_HIT) and the hit-lag (both still to C_GO), on through it to 5 blocks behind it (C_PAST), the cuts
-# through it (C_SEQ0-C_SEQ1), back to idle (C_IDLE); it is pushed 5 blocks back (C_PUSH0-C_PUSH1, mk_s4_pushed).
-C_FLIP0, C_FLIP1, C_SET, C_DASH0, C_HIT, C_GO, C_PAST, C_IDLE = 1, 8, 10, 12, 14, 18, 21, 28
-C_PUSH0, C_PUSH1 = 24, 32
+# reaches it (C_HIT, no hit-lag), straight on through it to 5 blocks behind it (C_PAST), the cuts through it
+# (C_HIT-C_SEQ1), back to idle (C_IDLE); it is pushed 5 blocks back (C_PUSH0-C_PUSH1, mk_s4_pushed).
+C_FLIP0, C_FLIP1, C_SET, C_DASH0, C_HIT, C_PAST, C_IDLE = 1, 8, 10, 12, 14, 17, 24
+C_PUSH0, C_PUSH1 = 31, 39
 
 
 def _unwrap(keys):
@@ -775,7 +775,7 @@ def mk_s4_counter():
     """C_IDLE ticks, from the blow caught (= MkCounterSystem C_*): a quick back flip, knees tucked, the kama crossed
     before him (the server carries him 4 blocks back, C_FLIP0-C_FLIP1); up at once, smoothly, into the crossed pose of
     the eye gouge's final, his back bent a little backward (C_SET); the dash bent forward (C_DASH0), the scissor cut
-    swept open as he reaches it (C_HIT), held dead still through the hit-lag (to C_GO), the follow-through as he goes
+    swept open as he reaches it (C_HIT), the follow-through as he goes straight
     on past it (C_PAST), and quickly but smoothly back into the stance (C_IDLE)."""
     crossed = _arms_of(F_CROSSED(0.0))
     tense = _arms_of(F_CROSSED(1.0))
@@ -794,10 +794,8 @@ def mk_s4_counter():
              # the dash, bent forward
              (s(C_DASH0 + 1), _root(MK_STANCE().merged(BODY(lean=24, crouch=0.22, step=0.12)).merged(tense), pitch=360), None),
              (s(C_HIT - 0.4), _root(MK_STANCE().merged(BODY(lean=26, crouch=0.24, step=0.14)).merged(tense), pitch=360), None),
-             # the scissor cut, and dead still through the hit-lag
+             # the scissor cut, swept open as he goes straight on through it
              (s(C_HIT), _root(MK_STANCE().merged(BODY(lean=22, crouch=0.24, step=0.14)).merged(cut), pitch=360), "snap"),
-             (s(C_GO), _root(MK_STANCE().merged(BODY(lean=22, crouch=0.24, step=0.14)).merged(cut), pitch=360), None),
-             # on through it
              (s(C_PAST), _root(MK_STANCE().merged(BODY(lean=16, crouch=0.2, step=0.06)).merged(follow), pitch=360), None),
              (s(C_PAST + 3), _root(mix(MK_STANCE().merged(BODY(lean=10, crouch=0.16)).merged(follow), MK_STANCE(), 0.55), pitch=360), None),
              (s(C_IDLE), _root(MK_STANCE(), pitch=360), "slow")]

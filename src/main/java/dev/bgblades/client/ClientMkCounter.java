@@ -37,6 +37,8 @@ public final class ClientMkCounter {
         float yaw;
         /** Where it stood, where he started the dash. */
         Vec3 held, from, dashFrom;
+        /** The final: it was cut in two at the waist (no cuts after, no push). */
+        boolean fin;
 
         State(long start, float yaw) {
             this.start = start;
@@ -121,7 +123,40 @@ public final class ClientMkCounter {
             screenFlash(a);
             return;
         }
+        if (m.phase() == MkCounterSystem.FINAL) {
+            State st = STATES.get(m.ownerId());
+            if (st != null) st.fin = true;
+            if (owner instanceof LivingEntity a && level.getEntity(m.target()) instanceof LivingEntity t) waistCut(level, a, t, st, mc);
+            return;
+        }
         STATES.remove(m.ownerId());
+    }
+
+    /**
+     * The final: the scissor cut takes it in two at the waist - the top half flies up into the air spinning, the legs
+     * topple slowly forward and a pool of blood wells out of them (TornHalves.spawnWaistCut).
+     */
+    private static void waistCut(ClientLevel level, LivingEntity a, LivingEntity t, State st, Minecraft mc) {
+        RandomSource r = level.random;
+        Vec3 waist = t.position().add(0, t.getBbHeight() * 0.42, 0);
+        float yr = (st != null ? st.yaw : a.getYRot()) * Mth.DEG_TO_RAD;
+        Vec3 f = new Vec3(-Mth.sin(yr), 0, Mth.cos(yr)), rt = new Vec3(-f.z, 0, f.x);
+        SlashFx.redFlash(waist, rt, 4.6, 0.2, 8f);
+        SlashFx.redFlash(waist, f, 5.0, 0.08, 14f);
+        SlashFx.ring(waist, UP, 0.3, 2.4, 0.18, 6f, true);
+        if (dev.bgblades.combat.LimbSystem.hasLimbs(t)) {
+            Vec3 vel = f.scale(0.1).add(rt.scale((r.nextDouble() - 0.5) * 0.06)).add(0, 0.62 + r.nextDouble() * 0.08, 0);
+            dev.bgblades.client.fx.TornHalves.spawnWaistCut(level, t, vel, 30);
+            ClientImpale.markTorn(t.getId());
+        }
+        for (int i = 0; i < 5; i++) BladeFx.spray(level, waist, UP.add(BladeFx.sphere(r, 0.5)).normalize(), 12, 0.4);
+        BladeFx.spray(level, waist, rt, 14, 0.4);
+        BladeFx.spray(level, waist, rt.scale(-1), 14, 0.4);
+        sound(level, waist, SoundEvents.TRIDENT_HIT, 1.0f, 0.7f);
+        sound(level, waist, SoundEvents.SLIME_SQUISH, 1.0f, 0.5f);
+        sound(level, waist, dev.bgblades.registry.ModSounds.HIT_FINISHER.get(), 1.0f, 0.8f);
+        EffectsManager.shake(waist, 1.4f, 10);
+        if (t == mc.player) BloodScreen.splash(1.0f);
     }
 
     /** Turned red a moment (the hurt overlay, set only while he is drawn: ClientMkCounter.Render). */
@@ -342,10 +377,10 @@ public final class ClientMkCounter {
             SlashFx.darkFlash(mid.add(0, -0.08, 0), f, len * 0.9, 0.06, 10f);
             sound(level, feet, SoundEvents.TRIDENT_HIT_GROUND, 1.0f, 0.7f);
         }
-        if (ct > MkCounterSystem.C_SEQ0 && ct <= MkCounterSystem.C_SEQ1) {
+        if (ct > MkCounterSystem.C_SEQ0 && ct <= MkCounterSystem.C_SEQ1 && !st.fin) {
             // the quick cuts running through it, one after another
             boolean last = ct == MkCounterSystem.C_SEQ1;
-            for (int i = 0; i < (last ? 4 : 2); i++) {
+            for (int i = 0; i < (last ? 4 : 1 + (ct % 2)); i++) {
                 Vec3 d = BladeFx.sphere(r, 1.0);
                 if (d.lengthSqr() < 1e-3) continue;
                 d = d.normalize();
@@ -366,7 +401,7 @@ public final class ClientMkCounter {
             }
             if (te == mc.player) BloodScreen.splash(last ? 0.8f : 0.3f);
         }
-        if (ct >= MkCounterSystem.C_PUSH0 && ct <= MkCounterSystem.C_PUSH1 && te != null) {
+        if (ct >= MkCounterSystem.C_PUSH0 && ct <= MkCounterSystem.C_PUSH1 && te != null && !st.fin) {
             // pushed back on its feet: dust off its feet, red mist trailing
             BladeFx.add(level, ModParticles.DUST_PUFF.get(), te.position().add(0, 0.1, 0), f.scale(-0.08).add(0, 0.03, 0));
             BladeFx.add(level, ModParticles.MK_MIST.get(), tc.add(BladeFx.sphere(r, 0.3)), Vec3.ZERO);

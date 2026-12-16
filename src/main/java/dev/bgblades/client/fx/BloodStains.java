@@ -50,6 +50,8 @@ public final class BloodStains {
         final double stretch;
         final int row, col, light;
         final float born, life;
+        /** Spreading out slowly over this many ticks, slower and slower (0 = the usual quick splash). */
+        float spread;
 
         Stain(Vec3 pos, Vec3 normal, Vec3 u, Vec3 v, double size, double stretch, int row, int col, int light, float born, float life) {
             this.pos = pos; this.normal = normal; this.u = u; this.v = v; this.size = size; this.stretch = stretch;
@@ -183,6 +185,18 @@ public final class BloodStains {
         }
     }
 
+    /** A pool of blood welling out from pos (ground under it, if any) and spreading over 'ticks', slowing down all
+     *  the while until it stops at 'size'. */
+    public static void spreadingPool(ClientLevel level, Vec3 pos, double size, int ticks) {
+        BlockHitResult hit = level.clip(new ClipContext(pos.add(0, 0.5, 0), pos.add(0, -2.5, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null));
+        if (hit.getType() != HitResult.Type.BLOCK || hit.getDirection() != Direction.UP) return;
+        add(level, hit.getLocation(), Direction.UP, null, POOL, size, 1.0);
+        Stain s = STAINS.get(STAINS.size() - 1);
+        Stain t = new Stain(s.pos, s.normal, s.u, s.v, size, 1.0, POOL, s.col, s.light, s.born, ticks + 260f);
+        t.spread = ticks;
+        STAINS.set(STAINS.size() - 1, t);
+    }
+
     /** A wide pool where a body lies or blood pours out (ground under pos, if any). */
     public static void pool(ClientLevel level, Vec3 pos, double size) {
         BlockHitResult hit = level.clip(new ClipContext(pos.add(0, 0.5, 0), pos.add(0, -2.5, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null));
@@ -219,6 +233,10 @@ public final class BloodStains {
             float alpha = age > s.life - FADE ? (s.life - age) / FADE : 1f;
             float shade = 1f - 0.4f * Mth.clamp(age / s.life, 0f, 1f); // drying: darker
             double grow = 0.55 + 0.45 * Math.min(1f, age / 5f);       // splashes out in a quarter of a second
+            if (s.spread > 0) {
+                float k = Mth.clamp(age / s.spread, 0f, 1f);
+                grow = 0.06 + 0.94 * (1 - Math.pow(1 - k, 3));         // welling out, slower and slower, then still
+            }
             double hu = s.size * 0.5 * grow * s.stretch, hv = s.size * 0.5 * grow;
             Vec3 c = s.pos.subtract(cam);
             Vec3 a = s.u.scale(hu), b = s.v.scale(hv);

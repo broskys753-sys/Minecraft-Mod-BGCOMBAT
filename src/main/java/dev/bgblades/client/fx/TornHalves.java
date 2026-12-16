@@ -215,6 +215,44 @@ public final class TornHalves {
         while (HALVES.size() > 20) HALVES.remove(0);
     }
 
+    /**
+     * The body of e cut in two at the waist (the counter's final): the top half flies up into the air spinning
+     * ('topVel'), the legs stay on their feet a moment and topple slowly forward over them ('ticks'), and from the
+     * cut end of them lying there a pool of blood wells out for a few seconds, slower and slower, and stops.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void spawnWaistCut(ClientLevel level, LivingEntity e, Vec3 topVel, int ticks) {
+        ResourceLocation skin;
+        try {
+            EntityRenderer r = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(e);
+            skin = r.getTextureLocation(e);
+        } catch (Throwable t) {
+            return;
+        }
+        boolean player = e instanceof Player;
+        int armW = e instanceof AbstractClientPlayer acp && "slim".equals(acp.getModelName()) ? 3 : 4;
+        byte[] cut = new byte[4];
+        ClientLimbs.View v = ClientLimbs.view(e);
+        if (v != null) System.arraycopy(v.cut, 0, cut, 0, 4);
+        float yaw = e.yBodyRot * Mth.DEG_TO_RAD;
+        var rnd = level.random;
+        Half top = new Half(e.position().add(0, 0.75, 0), topVel,
+                new Vector3f(-0.32f + (float) rnd.nextGaussian() * 0.05f, (float) rnd.nextGaussian() * 0.1f, (float) rnd.nextGaussian() * 0.08f),
+                skin, true, player, armW, cut.clone());
+        top.rot.rotateY(-yaw + Mth.PI);
+        top.prevRot.set(top.rot);
+        HALVES.add(top);
+        Half legs = new Half(e.position().add(0, 0.75, 0), Vec3.ZERO, new Vector3f(), skin, false, player, armW, cut.clone());
+        legs.yawRad = -yaw + Mth.PI;
+        legs.rot.rotateY(legs.yawRad);
+        legs.prevRot.set(legs.rot);
+        legs.feet = e.position();
+        legs.fwd = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
+        legs.topple = Math.max(4, ticks);
+        HALVES.add(legs);
+        while (HALVES.size() > 20) HALVES.remove(0);
+    }
+
     /** One tick of a body toppling forward: true while it is still falling. */
     private static boolean toppleTick(ClientLevel level, Half h) {
         h.toppleAge++;
@@ -224,13 +262,15 @@ public final class TornHalves {
         // the waist swings round the feet; lying, it rests on its front (half the body's depth above the ground)
         h.pos = h.feet.add(up.scale(0.75)).add(0, 0.13 * Math.sin(th), 0);
         h.rot.identity().rotateY(h.yawRad).rotateX((float) -th);
-        Vec3 neck = h.feet.add(up.scale(1.5)).add(0, 0.13 * Math.sin(th), 0);
+        // the end that bleeds: the neck of a headless body, the cut waist of the legs
+        Vec3 neck = h.top ? h.feet.add(up.scale(1.5)).add(0, 0.13 * Math.sin(th), 0) : h.pos;
         if (h.toppleAge % 2 == 0) BladeFx.bleed(level, neck, 2);
         if (k < 1f) return true;
         // down: the thud, and the blood fans out of the neck ahead of it
         level.playLocalSound(h.pos.x, h.pos.y, h.pos.z, SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.NEUTRAL, 0.9f, 0.6f, false);
         level.playLocalSound(h.pos.x, h.pos.y, h.pos.z, SoundEvents.SLIME_SQUISH, SoundSource.NEUTRAL, 1.0f, 0.5f, false);
-        BloodStains.fan(level, h.feet.add(h.fwd.scale(1.45)), h.fwd, 2.4);
+        if (h.top) BloodStains.fan(level, h.feet.add(h.fwd.scale(1.45)), h.fwd, 2.4);
+        else BloodStains.spreadingPool(level, h.pos.add(h.fwd.scale(0.5)), 2.6, 90);
         BladeFx.spray(level, neck, h.fwd.add(0, 0.2, 0).normalize(), 14, 0.25);
         h.landed = true;
         h.restTicks = 1;

@@ -1149,20 +1149,21 @@ public final class AutoTest {
             mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
         });
         t += 4;
-        // ability 4 - the counter: first nobody strikes (the stance and back), then a husk strikes him in the stance
-        for (int run = 0; run < 2; run++) {
+        // ability 4 - the counter: first nobody strikes (the stance and back), then a husk strikes him in the stance,
+        // then a weak husk strikes him (the final: cut in two at the waist)
+        for (int run = 0; run < 3; run++) {
             final int rr = run;
             at(t, () -> {
                 mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
                 mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", mk.x, mk.y, mk.z));
                 mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
-                        + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:200f}", mk.x, mk.y, mk.z + 2.2));
+                        + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:%.1ff}", mk.x, mk.y, mk.z + 2.2, rr == 2 ? 8.0 : 200.0));
                 serverRun(mc, srv -> dev.bgblades.combat.MkCounterSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
                 ClientMkCounter.resetCooldown();
                 camAt(mc, mk.add(5.5, 2.4, 3.5), mk.add(0, 1.6, 1.6));
             });
             at(t + 6, () -> KeyMapping.click(KeybindManager.ABILITY_4.getKey()));
-            if (rr == 1) {
+            if (rr >= 1) {
                 at(t + 6 + 10, () -> serverRun(mc, srv -> {
                     var sp = srv.getPlayerList().getPlayers().get(0);
                     for (var h : sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, sp.getBoundingBox().inflate(6))) {
@@ -1172,18 +1173,20 @@ public final class AutoTest {
                 }));
             }
             int[] pics = rr == 0 ? new int[]{1, 2, 4, 8, 12, 16, 22, 25, 28, 31, 34, 38}
-                    : new int[]{14, 17, 19, 21, 23, 25, 27, 29, 31, 32, 33, 35, 37, 38, 39, 40, 41, 43, 45, 47, 49, 52, 56, 60};
+                    : rr == 1 ? new int[]{14, 17, 19, 21, 23, 25, 27, 29, 31, 33, 35, 37, 39, 41, 43, 45, 47, 49, 51, 53, 56, 60, 66, 72}
+                    : new int[]{22, 24, 25, 26, 28, 30, 33, 36, 40, 45, 50, 56, 62, 70, 80, 95};
             for (int k : pics) {
                 final int kk = k;
                 at(t + 6 + kk, () -> {
-                    shot(mc, (rr == 0 ? "mkcounter_idle_t" : "mkcounter_t") + kk);
+                    shot(mc, (rr == 0 ? "mkcounter_idle_t" : rr == 1 ? "mkcounter_t" : "mkcounterfin_t") + kk);
+                    if (rr == 2 && (kk == 30 || kk == 50)) dev.bgblades.client.fx.TornHalves.log();
                     if (kk % 10 == 0 || kk == 14 || kk == 44 || kk == 48)
                         mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(16))
                                 .forEach(h -> logLocal(mc, String.format(java.util.Locale.ROOT, "mkcounter run%d t%d husk hp=%.1f pos=%.2f,%.2f,%.2f busy=%s player hp=%.1f",
                                         rr, kk, h.getHealth(), h.getX(), h.getY(), h.getZ(), ClientMkCounter.isBusy(mc.player), mc.player.getHealth())));
                 });
             }
-            t += 6 + 70;
+            t += 6 + (rr == 2 ? 100 : 80);
         }
         // Malakor with one arm (the left cut off): his four M1s with the right kama
         at(t, () -> {
