@@ -198,7 +198,7 @@ public final class CleaverRenderer {
             Vec3 anchorM = coil[coil.length - 1];
             // ---- the cleaver: in the fist, on the back, or flying on its chain (an M1)
             Frame f = held ? handFrame(armature, poses, right, fwd0) : backFrame(armature, poses, right, right0, fwd0);
-            Vec3 thrownW = null;
+            Vec3 thrownW = null, sheetInW = null;
             if (held && th != null) {
                 dev.bgblades.combat.CombatAction act = (dev.bgblades.combat.CombatAction) th[0];
                 double tt = (Double) th[1];
@@ -207,6 +207,7 @@ public final class CleaverRenderer {
                     Vec3 ahead = dev.bgblades.combat.KryosM1.world(act, right, tt + 0.3, base, yawNow);
                     Vec3 behind = dev.bgblades.combat.KryosM1.world(act, right, tt - 0.3, base, yawNow);
                     Vec3 wristW = BladeRenderer.toWorld(model, base, anchorM);
+                    sheetInW = wristW.add(thrownW.subtract(wristW).scale(0.3));
                     Vec3 hW = thrownW.subtract(wristW);
                     if (hW.lengthSqr() < 1e-4) hW = new Vec3(0, -1, 0);
                     hW = hW.normalize();
@@ -250,7 +251,7 @@ public final class CleaverRenderer {
             Vec3 anchorW = BladeRenderer.toWorld(model, base, anchorM);
             Vec3 endW = ringM != null ? BladeRenderer.toWorld(model, base, ringM) : null;
             if (thrownW != null && endW != null) {
-                double want = endW.distanceTo(anchorW) * 1.05 + 0.15;
+                double want = endW.distanceTo(anchorW) * 1.02 + 0.05;
                 sim.seg = Math.max(LOOSE_LEN, want) / sim.n;
             } else {
                 sim.seg = LOOSE_LEN / sim.n;
@@ -259,10 +260,10 @@ public final class CleaverRenderer {
             // the trail of a thrown cleaver: a ribbon of cold light along where the blade passed
             java.util.ArrayDeque<Object[]>[] trails = TRAILS.computeIfAbsent(e.getId(), k -> new java.util.ArrayDeque[]{new java.util.ArrayDeque<>(), new java.util.ArrayDeque<>()});
             java.util.ArrayDeque<Object[]> tr = trails[right ? 0 : 1];
-            if (thrownW != null && points[right ? 0 : 1] != null && points[right ? 2 : 3] != null) {
+            if (thrownW != null && points[right ? 0 : 1] != null && sheetInW != null) {
                 Object[] lastS = tr.peekLast();
                 if (lastS == null || (Long) lastS[2] < now - 4_000_000L)
-                    tr.addLast(new Object[]{points[right ? 0 : 1], points[right ? 2 : 3], now});
+                    tr.addLast(new Object[]{points[right ? 0 : 1], sheetInW, now});
             }
             while (!tr.isEmpty() && (Long) tr.peekFirst()[2] < now - TRAIL_NANOS) tr.removeFirst();
             if (tr.size() >= 2) {
@@ -316,7 +317,7 @@ public final class CleaverRenderer {
     private static int lastLog = -1;
 
     /** How long a trail lasts (nanoseconds). */
-    private static final long TRAIL_NANOS = 220_000_000L;
+    private static final long TRAIL_NANOS = 300_000_000L;
 
     /** Points along a polyline 'step' apart (by length along it). */
     private static Vec3[] resample(Vec3[] p, double step) {
@@ -352,8 +353,8 @@ public final class CleaverRenderer {
             a0 = Mth.clamp(a0, 0f, 1f);
             a1 = Mth.clamp(a1, 0f, 1f);
             // the ribbon a little wider than the blade, out past its point
-            Vec3 o0 = t0.add(t0.subtract(r0).scale(0.25)), o1 = t1.add(t1.subtract(r1).scale(0.25));
-            Vec3 i0 = r0.add(r0.subtract(t0).scale(0.1)), i1 = r1.add(r1.subtract(t1).scale(0.1));
+            Vec3 o0 = t0.add(t0.subtract(r0).scale(0.12)), o1 = t1.add(t1.subtract(r1).scale(0.12));
+            Vec3 i0 = r0, i1 = r1;
             float u0 = i / (float) smp.length, u1 = (i + 1) / (float) smp.length;
             Vec3[] p = {i0, o0, o1, i1};
             float[] u = {u0, u0, u1, u1}, v = {0f, 1f, 1f, 0f}, al = {a0, a0, a1, a1};
@@ -361,7 +362,7 @@ public final class CleaverRenderer {
                 for (int k = 0; k < 4; k++) {
                     int j = pass == 0 ? k : 3 - k;
                     float w = al[j];
-                    vc.vertex(mm, (float) p[j].x, (float) p[j].y, (float) p[j].z).color(0.45f + 0.55f * w * w, 0.8f + 0.2f * w, 1f, 0.9f * w)
+                    vc.vertex(mm, (float) p[j].x, (float) p[j].y, (float) p[j].z).color(0.35f + 0.6f * w * w, 0.72f + 0.28f * w, 1f, Math.min(1f, 1.15f * w))
                             .uv(u[j], v[j]).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(FULL_BRIGHT).normal(nm, 0f, 1f, 0f).endVertex();
                 }
             }
@@ -1078,20 +1079,25 @@ public final class CleaverRenderer {
                 double tt = (Double) thr[1];
                 for (boolean right : new boolean[]{true, false}) {
                     Vec3 w = dev.bgblades.combat.KryosM1.world(act, right, tt, e.position(), e.getYRot());
-                    if (w != null) dev.bgblades.client.fx.PhotonFx.coldFlame(w, 1.1f);
+                    if (w != null) {
+                        dev.bgblades.client.fx.PhotonFx.coldFlame(w, 1.1f);
+                        // the chain burns too, out towards the blade
+                        Vec3 sh = e.position().add(0, 1.3, 0);
+                        dev.bgblades.client.fx.PhotonFx.coldFlame(sh.add(w.subtract(sh).scale(0.55 + 0.3 * e.getRandom().nextDouble())), 0.7f);
+                    }
                     if (dev.bgblades.combat.KryosM1.world(act, right, tt - 1, e.position(), e.getYRot()) == null && w != null)
                         sound(level, w, SoundEvents.CHAIN_HIT, 0.6f, 1.4f);
                 }
-                if (act == dev.bgblades.combat.CombatAction.KR_M1_3 && (int) tt == 8) {
-                    Vec3 g = dev.bgblades.combat.KryosM1.world(act, true, 7.6, e.position(), e.getYRot());
+                if (act == dev.bgblades.combat.CombatAction.KR_M1_3 && (int) tt == 10) {
+                    Vec3 g = dev.bgblades.combat.KryosM1.world(act, true, 9.6, e.position(), e.getYRot());
                     if (g != null) {
                         dev.bgblades.client.fx.PhotonFx.coldFlame(g, 2.2f);
                         sound(level, g, SoundEvents.GLASS_BREAK, 0.6f, 0.7f);
                     }
                 }
-                if (act == dev.bgblades.combat.CombatAction.KR_M1_4 && (int) tt == 10) {
+                if (act == dev.bgblades.combat.CombatAction.KR_M1_4 && (int) tt == 13) {
                     for (boolean right : new boolean[]{true, false}) {
-                        Vec3 g = dev.bgblades.combat.KryosM1.world(act, right, 9.6, e.position(), e.getYRot());
+                        Vec3 g = dev.bgblades.combat.KryosM1.world(act, right, 13.1, e.position(), e.getYRot());
                         if (g != null) dev.bgblades.client.fx.PhotonFx.coldFlame(g, 2.4f);
                     }
                     sound(level, feet, SoundEvents.GLASS_BREAK, 0.8f, 0.6f);

@@ -1309,7 +1309,7 @@ public final class AutoTest {
         for (int i = 0; i < 4; i++) {
             final int ii = i + 1;
             at(t + krM1[i], () -> ClientCombatController.INSTANCE.interceptAttack());
-            for (int k : new int[]{3, 5, 6, 7, 8, 9, 10, 12}) {
+            for (int k : new int[]{3, 5, 6, 7, 8, 9, 10, 12, 13}) {
                 final int kk = k;
                 at(t + krM1[i] + k, () -> shot(mc, "kr_m1_" + ii + "_t" + kk));
             }

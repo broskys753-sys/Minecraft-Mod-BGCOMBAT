@@ -23,15 +23,26 @@ public final class KryosM1 {
     /** A key: tick, angle (degrees, 0 = ahead, + = right), distance out (blocks), height (blocks). */
     private record Key(double t, double ang, double r, double y) {}
 
+    /** 1: hurled straight ahead from behind the head, the chain taut at the target, yanked back. */
     private static final Key[] M1_1_R = {
-            new Key(3, -20, 0.6, 1.3), new Key(4.5, -35, 3.0, 1.45), new Key(5.5, -30, 5.0, 1.3), new Key(7, 25, 5.2, 1.2),
-            new Key(8.5, 80, 4.8, 1.1), new Key(10, 60, 2.5, 1.2), new Key(11.5, 40, 0.6, 1.15)};
+            new Key(3.2, 15, 0.4, 2.0), new Key(4.2, 4, 2.6, 1.7), new Key(5.2, 0, 5.4, 1.45), new Key(6.2, 0, 6.0, 1.35),
+            new Key(7.4, 3, 5.3, 1.3), new Key(8.6, 18, 2.6, 1.2), new Key(9.8, 35, 0.8, 1.0), new Key(10.5, 40, 0.4, 0.95)};
+    /** 2: the left one swung round flat and low, from behind on the left across the front to the right. */
+    private static final Key[] M1_2_L = {
+            new Key(3.2, -120, 0.6, 1.0), new Key(4.5, -100, 3.6, 0.8), new Key(5.5, -60, 5.4, 0.55), new Key(6.6, -10, 5.8, 0.45),
+            new Key(7.7, 40, 5.6, 0.45), new Key(8.8, 80, 4.8, 0.6), new Key(9.8, 60, 2.6, 0.9), new Key(11, 10, 0.8, 1.0),
+            new Key(11.6, -10, 0.4, 1.0)};
+    /** 3: hurled ahead like a javelin, the long chain raised up on the right and brought down into the ground ahead. */
     private static final Key[] M1_3_R = {
-            new Key(3, 30, 0.6, 1.5), new Key(4.5, 20, 1.2, 3.6), new Key(5.5, 10, 2.8, 4.6), new Key(6.5, 6, 4.4, 3.2),
-            new Key(7.5, 4, 5.0, 0.35), new Key(9, 4, 4.6, 0.3), new Key(10.5, 12, 2.0, 1.0), new Key(12, 30, 0.6, 1.2)};
+            new Key(3.2, 40, 0.5, 1.6), new Key(4.3, 6, 3.0, 1.6), new Key(5.3, 0, 5.8, 1.5), new Key(6.2, 8, 5.6, 2.8),
+            new Key(7.2, 22, 4.6, 5.0), new Key(8.4, 14, 5.0, 3.6), new Key(9.5, -8, 5.2, 0.35), new Key(11, -8, 5.0, 0.3),
+            new Key(12.2, 12, 2.2, 1.0), new Key(13.2, 35, 0.5, 1.1)};
+    /** 4 (the right one; the left mirrored): whirled up behind and over, down in front, flung out wide to the side,
+     * raised into a V, brought down crossing to the other side into the ground (the X), yanked back. */
     private static final Key[] M1_4_R = {
-            new Key(3, 40, 0.6, 1.2), new Key(5, 95, 4.2, 1.1), new Key(6.5, 72, 4.6, 2.8), new Key(8, 35, 4.2, 4.6),
-            new Key(9.5, -12, 4.8, 0.4), new Key(11, -15, 4.6, 0.3), new Key(13, 10, 2.0, 1.1), new Key(14.5, 40, 0.6, 1.2)};
+            new Key(3.2, 100, 0.6, 0.5), new Key(4.4, 150, 3.0, 2.2), new Key(5.5, 120, 2.6, 5.0), new Key(6.5, 50, 3.6, 4.8),
+            new Key(7.5, 20, 5.0, 2.2), new Key(8.6, 55, 5.6, 1.2), new Key(10, 95, 5.6, 1.3), new Key(11.5, 60, 4.6, 4.6),
+            new Key(13, -14, 5.2, 0.35), new Key(14.5, -14, 5.0, 0.3), new Key(15.8, 15, 2.2, 1.1), new Key(17, 40, 0.5, 1.1)};
 
     private KryosM1() {}
 
@@ -42,8 +53,9 @@ public final class KryosM1 {
     /** How long the attack lasts (ticks). */
     public static int total(CombatAction a) {
         return switch (a) {
-            case KR_M1_3 -> 15;
-            case KR_M1_4 -> 18;
+            case KR_M1_2 -> 15;
+            case KR_M1_3 -> 16;
+            case KR_M1_4 -> 20;
             default -> 14;
         };
     }
@@ -51,16 +63,17 @@ public final class KryosM1 {
     /** The hit windows {start, end} (ticks). */
     public static int[][] windows(CombatAction a) {
         return switch (a) {
-            case KR_M1_3 -> new int[][]{{5, 10}};
-            case KR_M1_4 -> new int[][]{{5, 9}, {9, 12}};
-            default -> new int[][]{{4, 10}};
+            case KR_M1_2 -> new int[][]{{4, 10}};
+            case KR_M1_3 -> new int[][]{{4, 7}, {7, 12}};
+            case KR_M1_4 -> new int[][]{{4, 11}, {11, 15}};
+            default -> new int[][]{{4, 9}};
         };
     }
 
     private static Key[] path(CombatAction a, boolean right) {
         return switch (a) {
             case KR_M1_1 -> right ? M1_1_R : null;
-            case KR_M1_2 -> right ? null : mirror(M1_1_R);
+            case KR_M1_2 -> right ? null : M1_2_L;
             case KR_M1_3 -> right ? M1_3_R : null;
             case KR_M1_4 -> right ? M1_4_R : mirror(M1_4_R);
             default -> null;

@@ -157,16 +157,35 @@ def flame():
 
 
 def trail():
-    """kryos_trail.png (64x32): a soft band of light - bright in the middle across (v), wispy along (u)."""
-    W, H = 64, 32
+    """kryos_trail.png (128x64): the sheet of cold fire a thrown cleaver leaves (u along the swing, v from the chain
+    (0) out to the blade (1)): fine streaks of fire running along the swing, thin at the chain, thick and bright out at
+    the blade, a white-hot rim, ragged licks off the outer edge."""
+    W, H = 128, 64
+    rnd = random.Random(31)
+    streaks = [(rnd.random(), rnd.uniform(0.004, 0.02), rnd.uniform(0.4, 1.0), rnd.uniform(0, 6.28), rnd.uniform(0.05, 0.2))
+               for _ in range(70)]
     im = Image.new("RGBA", (W, H))
     px = im.load()
     for y in range(H):
+        v = y / (H - 1)
         for x in range(W):
-            v = y / (H - 1)
-            a = math.sin(math.pi * v) ** 1.6
-            a *= 0.75 + 0.25 * math.sin(x * 0.5 + math.sin(y * 0.4) * 2)
+            u = x / (W - 1)
+            env = v ** 1.3  # thin at the chain, thick at the blade
+            a = 0.0
+            for (c, w, k, ph, wob) in streaks:
+                cy = c + wob * 0.15 * math.sin(u * 9 + ph)
+                d = abs(v - cy)
+                if d < w * 3:
+                    a += k * math.exp(-(d / w) ** 2) * (0.6 + 0.4 * math.sin(u * 23 + ph * 3))
+            a = min(1.0, a * 0.9) * env ** 0.8 + 0.12 * env
+            # the bright rim along the outer edge, and ragged licks past it
+            rim = math.exp(-((v - 0.9) / 0.05) ** 2)
+            lick = max(0.0, math.sin(u * 37 + math.sin(u * 11) * 3)) ** 6 * math.exp(-((v - 0.97) / 0.04) ** 2)
+            a = min(1.0, a + 0.9 * rim + 0.7 * lick)
+            if v > 0.97:
+                a *= (1 - v) / 0.03 * 0.6 + lick
             px[x, y] = (255, 255, 255, clamp(255 * a))
+    im = im.filter(ImageFilter.GaussianBlur(0.6))
     im.save(OUT + "kryos_trail.png")
 
 
