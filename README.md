@@ -146,7 +146,18 @@ Si sceglie con `/bgblades character kryos` (o col tasto che cambia personaggio).
   mannaie** sopra le spalle, poi le abbassa di lato e si mette in guardia. Mentre escono, il fuoco freddo blu si accende lungo le
   lame dalla guardia alla punta e, appena fuori, divampa su tutte e due. Le catene si tendono ed entrano negli anelli dei pomoli. Suoni di
   ghiaccio che scricchiola, catene, vetro. Quando le ripone tornano sulla schiena con uno sbuffo di freddo.
-- Per ora usa le M1 del Blade Demon e non ha ancora abilità (Z/X/C/G).
+- **M1 (0.44)**, copiate dal video dell'utente (lame lanciate sulle catene): le mannaie **volano sulle catene** fino a
+  ~5 blocchi e tornano in mano.
+  1. **1ª**: lancia la destra in avanti e la frusta in un ampio arco orizzontale da sinistra a destra, poi la tira indietro.
+  2. **2ª**: lo stesso con la sinistra, da destra a sinistra.
+  3. **3ª**: la destra sale sopra la testa e si schianta a terra davanti a lui (fiammata fredda e ghiaccio che si spezza).
+  4. **4ª (finisher)**: tutte e due aperte ai lati, sollevate in alto a V e **schiantate incrociate a X** davanti a
+     lui; stende il bersaglio.
+  La **catena si srotola** dal polso mentre la lama vola (lunghezza variabile, fisica vera: si tende in volo, fa la
+  pancia e si riavvolge al ritorno) ed è fatta di anelli veri per tutta la lunghezza. Colpisce la lama e anche la
+  catena tesa che spazza. Effetti: **scie blu/ghiaccio** luminose dietro le lame che svaniscono in ~0,2 s, fuoco
+  freddo Photon che si stacca dalle lame in volo, suoni di catena, vetro e ghiaccio all'impatto.
+- Non ha ancora abilità (Z/X/C/G).
 
 ## Malakor (falci)
 - **Danni (0.40)**, in percentuale della barra della vita dell'avversario (la vita massima): ogni **M1** toglie il

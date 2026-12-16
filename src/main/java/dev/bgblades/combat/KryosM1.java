@@ -115,14 +115,28 @@ public final class KryosM1 {
             if (p1 == null) p1 = p0;
             // sampled along the swing (it can cover several blocks in a tick)
             Vec3 pm = world(a, right, t - 0.5, feet, yaw);
-            AABB box = new AABB(p0, p1).minmax(pm != null ? new AABB(pm, pm) : new AABB(p0, p0)).inflate(1.3);
+            AABB box = new AABB(p0, p1).minmax(pm != null ? new AABB(pm, pm) : new AABB(p0, p0)).minmax(new AABB(feet, feet.add(0, 1.3, 0))).inflate(1.3);
             for (LivingEntity v : attacker.level().getEntitiesOfClass(LivingEntity.class, box,
                     v -> v != attacker && v.isAlive() && v.isAttackable() && !v.isSpectator() && !(v instanceof Player pl && pl.isCreative()))) {
                 if (out.contains(v)) continue;
                 Vec3 c = v.position().add(0, v.getBbHeight() * 0.5, 0);
                 double reach = 0.9 + v.getBbWidth() * 0.5;
                 double hy = v.getBbHeight() * 0.5 + 0.4;
-                if (near(c, p0, pm != null ? pm : p1, reach, hy) || near(c, pm != null ? pm : p0, p1, reach, hy)) out.add(v);
+                if (near(c, p0, pm != null ? pm : p1, reach, hy) || near(c, pm != null ? pm : p0, p1, reach, hy)) {
+                    out.add(v);
+                    continue;
+                }
+                // the taut chain sweeps too: what is between him and the blade is caught by it (as in the video)
+                Vec3 sh = feet.add(0, 1.3, 0);
+                for (int k = 0; k <= 6; k++) {
+                    Vec3 bp = world(a, right, t - 1 + k / 6.0, feet, yaw);
+                    if (bp == null) continue;
+                    Vec3 from = sh.add(bp.subtract(sh).scale(0.3));
+                    if (near(c, from, bp, 0.5 + v.getBbWidth() * 0.5, hy + 0.3)) {
+                        out.add(v);
+                        break;
+                    }
+                }
             }
         }
         return out;
