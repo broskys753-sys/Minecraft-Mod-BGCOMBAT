@@ -139,7 +139,15 @@ Config: `wingsRise`, `wingsFlySpeed`, `wingsMaxFlyTicks`, `wingsDiveSpeed`, `win
 - **Abilità 1 — Cavare gli occhi (Z)**, più lenta:
   - fase 1: il primo taglio con la falce sinistra va a velocità costante (lineare) e dura 0,3 s;
   - fase 2: teletrasportato dietro l'avversario, il secondo taglio piatto è un po' più lento;
-  - fase 3: invariata (sulle spalle, le falci negli occhi, la caduta all'indietro).
+  - fase 3 (0.39): Malakor si teletrasporta dietro l'avversario e gli dà un **calcio** che lo spinge via di circa
+    4 blocchi e lo butta a terra.
+  - **Final** (se la mossa lo ucciderebbe): teletrasporto dietro e calcio, che lo manda a terra **rotolando
+    lentamente** su sé stesso per circa 2 blocchi (come giù da una collina, ma in piano). Malakor gli si avvicina
+    camminando piano e quando lo raggiunge **lo blocca calpestandolo con un piede**: l'avversario resta sdraiato a
+    pancia in su, incastrato. Malakor alza il braccio destro all'indietro facendo roteare la falce, si piega in
+    avanti e **gli infilza la testa**, la stacca dal corpo (come nella final della terza mossa) e la lancia via, poi
+    toglie il piede e torna in idle. Dal collo del cadavere si allarga per qualche secondo una pozza di sangue,
+    sempre più lentamente. La telecamera resta bloccata dall'inizio alla fine.
   - **Telecamera bloccata** (in terza persona): per tutta la mossa la telecamera tiene l'angolo (rotazione e
     inclinazione) che aveva quando è partita la mossa, ma continua a seguire la posizione di Malakor.
 - **Abilità 2 — Tempesta di tagli (X)**: Malakor si piega in avanti, basso, e taglia all'impazzata con tutte e due
@@ -192,10 +200,12 @@ Config: `wingsRise`, `wingsFlySpeed`, `wingsMaxFlyTicks`, `wingsDiveSpeed`, `win
   4. Infine l'avversario viene **spinto 5 blocchi indietro** (più o meno dove si trova Malakor) senza cadere: durante
      la spinta ha testa e gambe piegate all'indietro, alla fine le piega in avanti. Resta stordito per tutta la mossa
      e per **1,5 secondi dopo** (non può attaccare né scappare subito).
-  - **Final**: se l'avversario non sopravvivrebbe al contrattacco, il taglio a forbice lo **taglia a metà**: la metà
-    superiore vola in aria ruotando e ricade a terra, la metà inferiore resta in piedi un attimo e cade lentamente in
-    avanti fino al terreno; dall'estremità tagliata si allarga per qualche secondo una **pozza di sangue**, sempre
-    più lentamente, finché si ferma. Malakor prosegue lo scatto e torna in idle.
+  - Finito lo scatto, la telecamera torna libera e Malakor può già muoversi.
+  - **Final**: se l'avversario non sopravvivrebbe al contrattacco, il taglio a forbice ha un **hitlag** di 0,2 s
+    (tutti e due fermi), poi lo **taglia a metà**: la metà superiore vola in aria ruotando e ricade a terra, la metà
+    inferiore resta in piedi un attimo e cade lentamente in avanti fino al terreno; dall'estremità tagliata si
+    allarga per qualche secondo una **pozza di sangue**, sempre più lentamente, finché si ferma. Malakor prosegue lo
+    scatto e torna in idle.
   Durante il contrattacco Malakor non può essere colpito. Servono entrambe le braccia. Ricarica 15 s.
 - **Debug**: chi ha l'effetto Resistenza 255 non perde mai arti (0 %), qualunque sia la gamerule
   `limbLossPercentage`.

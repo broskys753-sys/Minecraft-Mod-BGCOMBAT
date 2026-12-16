@@ -227,7 +227,7 @@ public final class ClientMkStrike {
                         ClientImpale.markTorn(v.getId());
                     }
                     Vec3 neck = v.position().add(h.subtract(v.position()).multiply(1, 0, 1).scale(0.75));
-                    dev.bgblades.client.fx.BloodStains.spreadingPool(level, neck, 3.4, 110);
+                    dev.bgblades.client.fx.BloodStains.spreadingPool(level, neck, 5.0, 120);
                     PhotonFx.blood(h, new Vec3(0, 1, 0), 18, 0.3);
                     for (int i = 0; i < 3; i++) BladeFx.spray(level, h, BladeFx.sphere(r, 1.0).add(0, 0.8, 0).normalize(), 12, 0.35);
                     sound(level, h, SoundEvents.SLIME_SQUISH, 1.2f, 0.5f);

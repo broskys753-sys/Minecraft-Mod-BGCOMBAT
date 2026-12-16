@@ -413,7 +413,7 @@ public final class CombatConfig {
     public double mkS1BounceUp = 0.42;
     /** 0.39: the kick from behind that ends the move (it goes down about 4 blocks away). */
     public float mkS1KickDamage = 1.8f;
-    public double mkS1KickPush = 0.5;
+    public double mkS1KickPush = 0.78;
     public double mkS1KickUp = 0.3;
     /** 0.39: the final's kick sends it rolling this far (blocks). */
     public double mkS1RollDistance = 2.0;
