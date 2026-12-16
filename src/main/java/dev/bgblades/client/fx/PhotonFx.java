@@ -583,10 +583,10 @@ public final class PhotonFx {
      * rising and shrinking, with a soft blue glow under them. Played every tick along his blades.
      */
     private static final Lazy COLD_FLAME = new Lazy(() -> {
-        ParticleEmitter flame = burst(3, GLOW, true, true);
-        flame.config.setStartLifetime(range(7, 13));
-        flame.config.setStartSpeed(range(0.2f, 0.7f));
-        flame.config.setStartSize(size3(0.16f, 0.27f));
+        ParticleEmitter flame = burst(2, GLOW, true, true);
+        flame.config.setStartLifetime(range(6, 11));
+        flame.config.setStartSpeed(range(0.2f, 0.6f));
+        flame.config.setStartSize(size3(0.08f, 0.14f));
         Sphere s = new Sphere();
         s.setRadius(0.05f);
         flame.config.shape.setShape(s);
@@ -595,16 +595,16 @@ public final class PhotonFx {
         flame.config.physics.setGravity(NumberFunction.constant(-0.35f));
         flame.config.physics.setFriction(NumberFunction.constant(0.86f));
         flame.config.colorOverLifetime.setEnable(true);
-        flame.config.colorOverLifetime.setColor(gradient(0xFFE0FFFF, 0xE070D8FF, 0xA02A80FF, 0x500C3CC0, 0x00061840));
+        flame.config.colorOverLifetime.setColor(gradient(0xB080E0FF, 0x9040A8FF, 0x601C68E0, 0x300A30A0, 0x00061840));
         flame.config.sizeOverLifetime.setEnable(true);
         flame.config.sizeOverLifetime.setSize(grow(1.0f, 0.25f, false));
         ParticleEmitter glow = burst(1, GLOW, true, true);
         glow.config.setStartLifetime(range(4, 7));
         glow.config.setStartSpeed(NumberFunction.constant(0));
-        glow.config.setStartSize(size3(0.35f, 0.5f));
+        glow.config.setStartSize(size3(0.16f, 0.24f));
         glow.config.shape.setShape(new Dot());
         glow.config.colorOverLifetime.setEnable(true);
-        glow.config.colorOverLifetime.setColor(gradient(0x6040B0FF, 0x302070E0, 0x00103080));
+        glow.config.colorOverLifetime.setColor(gradient(0x302E90F0, 0x181A50C0, 0x00103080));
         return fx(flame, glow);
     });
 

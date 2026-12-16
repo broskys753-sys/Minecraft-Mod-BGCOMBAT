@@ -911,19 +911,17 @@ public final class CleaverRenderer {
                 // the cold fire catching along each blade as it comes out, from the guard to the point
                 float k = Mth.clamp((t - T_GRAB) / FROST_RUN, 0f, 1f);
                 for (boolean right : new boolean[]{true, false}) {
-                    for (int i = 0; i < 3; i++) {
-                        Vec3 p = along(e, right, r.nextDouble() * Math.max(0.2, k));
-                        if (p != null) dev.bgblades.client.fx.PhotonFx.coldFlame(p, 1.0f + 0.4f * r.nextFloat());
-                    }
+                    Vec3 p = along(e, right, r.nextDouble() * Math.max(0.2, k));
+                    if (p != null) dev.bgblades.client.fx.PhotonFx.coldFlame(p, 1.0f + 0.3f * r.nextFloat());
                 }
                 if (t % 2 == 0 && t < T_DRAWN + 2) sound(level, feet.add(0, 1.4, 0), SoundEvents.AMETHYST_BLOCK_STEP, 0.7f, 1.0f + (t - T_GRAB) * 0.12f);
             }
             if (t == T_DRAWN) {
                 // out: the cold fire flares up all along both blades
                 for (boolean right : new boolean[]{true, false}) {
-                    for (int i = 0; i < 6; i++) {
-                        Vec3 p = along(e, right, i / 5.0);
-                        if (p != null) dev.bgblades.client.fx.PhotonFx.coldFlame(p, 1.8f);
+                    for (int i = 0; i < 4; i++) {
+                        Vec3 p = along(e, right, i / 3.0);
+                        if (p != null) dev.bgblades.client.fx.PhotonFx.coldFlame(p, 1.4f);
                     }
                 }
                 sound(level, feet, SoundEvents.SOUL_ESCAPE, 1.2f, 0.7f);
@@ -942,14 +940,14 @@ public final class CleaverRenderer {
                 Vec3 tp = tip(e, right);
                 Vec3 prev = last[right ? 0 : 1];
                 last[right ? 0 : 1] = tp;
-                for (int i = 0; i < 2; i++) {
+                if (r.nextBoolean()) {
                     Vec3 p = along(e, right, 0.15 + 0.85 * r.nextDouble());
-                    if (p != null) dev.bgblades.client.fx.PhotonFx.coldFlame(p, 0.9f + 0.4f * r.nextFloat());
+                    if (p != null) dev.bgblades.client.fx.PhotonFx.coldFlame(p, 0.8f + 0.4f * r.nextFloat());
                 }
                 if (tp != null && prev != null && tp.distanceToSqr(prev) > 0.06 && tp.distanceToSqr(prev) < 9) {
-                    for (int i = 0; i < 3; i++) {
+                    for (int i = 0; i < 2; i++) {
                         Vec3 p = along(e, right, 0.4 + 0.6 * r.nextDouble());
-                        if (p != null) dev.bgblades.client.fx.PhotonFx.coldFlame(p, 1.2f);
+                        if (p != null) dev.bgblades.client.fx.PhotonFx.coldFlame(p, 1.0f);
                     }
                 }
             }
