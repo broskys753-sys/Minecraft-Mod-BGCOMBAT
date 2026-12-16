@@ -1248,10 +1248,10 @@ public final class AutoTest {
         });
         at(t + 10, () -> {
             logLocal(mc, "kr character=" + ClientCharacters.of(mc.player) + " transformed=" + ClientCombatController.INSTANCE.isTransformed());
-            camAt(mc, kr.add(1.6, 0.9, 2.2), kr.add(0, 1.0, 0));
+            camAt(mc, kr.add(0.9, 1.1, 1.3), kr.add(0, 1.0, 0));
         });
         at(t + 14, () -> shot(mc, "kr_chains_front"));
-        at(t + 15, () -> camAt(mc, kr.add(2.0, 0.9, 0.0), kr.add(0, 0.9, 0)));
+        at(t + 15, () -> camAt(mc, kr.add(1.3, 1.0, 0.0), kr.add(0, 0.9, 0)));
         at(t + 18, () -> shot(mc, "kr_chains_side"));
         at(t + 19, () -> camAt(mc, kr.add(2.6, 0.7, 3.0), kr.add(0, 1.0, 0)));
         at(t + 22, () -> KeyMapping.click(KeybindManager.TRANSFORM.getKey()));

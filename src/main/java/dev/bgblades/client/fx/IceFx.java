@@ -192,7 +192,7 @@ public final class IceFx {
         while (it.hasNext()) {
             Spike s = it.next();
             s.age++;
-            if (s.age == s.life) {
+            if (s.age >= s.life) {
                 // shatter: shards fly out, glass breaking
                 RandomSource r = level.random;
                 BlockParticleOption shard = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ICE.defaultBlockState());

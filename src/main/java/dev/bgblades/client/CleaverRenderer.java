@@ -61,7 +61,7 @@ public final class CleaverRenderer {
     private static final double GUARD_AT = 0.085, BLADE_AT = 0.1, BLADE_LEN = 0.74, BLADE_W0 = 0.15, BLADE_W1 = 0.25, SPINE_T = 0.024;
     private static final int BLADE_SEGS = 10;
     // the chain: the coil round the forearm and the loose length
-    private static final double LINK = 0.05, LINK_HW = 0.021, LINK_WIRE = 0.0085, COIL_R = 0.158, COIL_TURNS = 3.6;
+    private static final double LINK = 0.058, LINK_HW = 0.025, LINK_WIRE = 0.0105, COIL_R = 0.19, COIL_TURNS = 3.2;
     private static final int LOOSE_LINKS = 16;
     // texture columns (kryos.png)
     private static final float U_LEATHER0 = 0f, U_LEATHER1 = 0.24f, U_STEEL0 = 0.26f, U_STEEL1 = 0.48f, U_IRON0 = 0.51f, U_IRON1 = 0.74f,
@@ -148,10 +148,21 @@ public final class CleaverRenderer {
             Vec3 anchorM = coil[coil.length - 1];
             // ---- the cleaver
             Frame f = held ? handFrame(armature, poses, right, fwd0) : null;
+            if (DEBUG && e == net.minecraft.client.Minecraft.getInstance().player && e.tickCount % 20 == 0 && right && e.tickCount != lastLog) {
+                lastLog = e.tickCount;
+                BGBlades.LOGGER.info("[autotest] kryos draw grow={} held={} frame={} coil={} age={} on={}", grow, held, f != null, coil.length,
+                        BladeClient.age(e, partial), BladeClient.stateOn(e));
+            }
             Vec3 ringM = null;
             if (f != null) {
                 ringM = f.g.subtract(f.h.scale(GRIP_BACK + RING_R * 0.9));
-                Vec3[] pts = cleaver(vc, ps, f, light, grow, time, ice, glow, buffer);
+                Vec3[] pts;
+                try {
+                    pts = cleaver(vc, ps, f, light, grow, time, ice, glow, buffer);
+                } catch (Throwable ex) {
+                    if (DEBUG) BGBlades.LOGGER.info("[autotest] kryos cleaver failed", ex);
+                    throw ex;
+                }
                 points[right ? 0 : 1] = BladeRenderer.toWorld(model, base, pts[0]);
                 points[right ? 2 : 3] = BladeRenderer.toWorld(model, base, pts[1]);
                 points[right ? 4 : 5] = BladeRenderer.toWorld(model, base, ringM);
@@ -170,10 +181,13 @@ public final class CleaverRenderer {
             if (ringM != null) loose[sim.n] = ringM;
             links(vc, ps, loose, cx, light);
         }
-        if (!ice.isEmpty()) {
-            VertexConsumer ic = buffer.getBuffer(RenderType.entityTranslucent(ICE));
-            ICE_VC = ic;
-            for (Runnable r : ice) r.run();
+        try {
+            if (!ice.isEmpty()) {
+                ICE_VC = buffer.getBuffer(RenderType.entityTranslucent(ICE));
+                for (Runnable r : ice) r.run();
+            }
+        } catch (Throwable ex) {
+            if (DEBUG && e.tickCount % 20 == 0) BGBlades.LOGGER.info("[autotest] kryos ice failed", ex);
         }
         if (!glow.isEmpty()) {
             GLOW_VC = buffer.getBuffer(RenderType.entityTranslucentEmissive(GLOW));
@@ -184,6 +198,8 @@ public final class CleaverRenderer {
     }
 
     private static VertexConsumer ICE_VC, GLOW_VC;
+    private static final boolean DEBUG = Boolean.getBoolean("bgblades.autotest");
+    private static int lastLog = -1;
 
     /** World -> Epic Fight model space (the inverse of BladeRenderer.toWorld). */
     private static Vec3 toModel(OpenMatrix4f inv, Vec3 base, Vec3 w) {
