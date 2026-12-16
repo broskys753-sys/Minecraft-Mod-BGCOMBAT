@@ -1,0 +1,769 @@
+package dev.bgblades.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.bgblades.BGBlades;
+import dev.bgblades.client.fx.EffectsManager;
+import dev.bgblades.client.fx.IceFx;
+import dev.bgblades.combat.LimbSystem;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+import yesman.epicfight.api.model.Armature;
+import yesman.epicfight.api.utils.math.OpenMatrix4f;
+import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
+
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+
+/**
+ * Kryos' weapons, drawn from the body in Epic Fight's model space (+Y up, +X the body's right, -Z forward; 1 unit =
+ * 1 block), like Malakor's kama:
+ * <ul>
+ *   <li>an iron chain wound round each forearm, elbow to wrist (always), and from the wrist a loose length of it hanging
+ *   free - a real chain simulated in the world (verlet: inertia, gravity, air drag, links that do not stretch, the
+ *   ground and his body pushing it away), so it swings, trails and drapes as he moves;</li>
+ *   <li>once he transforms, an ice cleaver in each fist: a leather-wound grip, a ring for a pommel, a steel guard with
+ *   its ends hooked toward the blade, and a broad blade of clear blue ice, cracked, chipped along the edge, icicles
+ *   under it, glowing cold - the loose end of the chain runs into the pommel ring (so it hangs in a sagging loop under
+ *   the fist). They freeze out of the chains during the transformation (kr_transform), from the ring to the point, and
+ *   shatter when he puts them away.</li>
+ * </ul>
+ */
+public final class CleaverRenderer {
+    private static final ResourceLocation TEX = new ResourceLocation(BGBlades.MOD_ID, "textures/entity/kryos.png");
+    private static final ResourceLocation ICE = new ResourceLocation(BGBlades.MOD_ID, "textures/entity/kryos_ice.png");
+    private static final ResourceLocation GLOW = new ResourceLocation(BGBlades.MOD_ID, "textures/entity/kryos_glow.png");
+    private static final int FULL_BRIGHT = 0xF000F0;
+    /** kr_transform (= anims_kryos): the burst, the chains into the fists, the blades freezing (to T_FORMED), crossed, done. */
+    public static final int T_BURST = 11, T_WHIP = 14, T_FORM = 16, T_FORMED = 28, T_CROSS = 31, T_DONE = 40;
+    /** kr_sheathe: the cleavers shatter at this tick. */
+    public static final int T_SHATTER = 6;
+
+    // the cleaver (model units)
+    private static final double GRIP_BACK = 0.11, GRIP_FRONT = 0.07, RING_R = 0.04, RING_WIRE = 0.011, HANDLE_R = 0.026;
+    private static final double GUARD_AT = 0.085, BLADE_AT = 0.1, BLADE_LEN = 0.74, BLADE_W0 = 0.15, BLADE_W1 = 0.25, SPINE_T = 0.024;
+    private static final int BLADE_SEGS = 10;
+    // the chain: the coil round the forearm and the loose length
+    private static final double LINK = 0.05, LINK_HW = 0.021, LINK_WIRE = 0.0085, COIL_R = 0.158, COIL_TURNS = 3.6;
+    private static final int LOOSE_LINKS = 16;
+    // texture columns (kryos.png)
+    private static final float U_LEATHER0 = 0f, U_LEATHER1 = 0.24f, U_STEEL0 = 0.26f, U_STEEL1 = 0.48f, U_IRON0 = 0.51f, U_IRON1 = 0.74f,
+            U_FROST0 = 0.77f, U_FROST1 = 0.98f;
+
+    private static final Vec3 UP0 = new Vec3(0, 1, 0);
+
+    /** entity id -> {right tip, left tip, right root, left root, right pommel, left pommel} (world), last drawn. */
+    private static final Map<Integer, Vec3[]> POINTS = new HashMap<>();
+    /** entity id -> the two loose chains (right, left). */
+    private static final Map<Integer, ChainSim[]> CHAINS = new HashMap<>();
+
+    private CleaverRenderer() {}
+
+    public static Vec3 tip(LivingEntity e, boolean right) {
+        Vec3[] p = POINTS.get(e.getId());
+        return p == null ? null : p[right ? 0 : 1];
+    }
+
+    /** A point on a cleaver's blade (world), k 0..1 from the root to the point, or null. */
+    public static Vec3 along(LivingEntity e, boolean right, double k) {
+        Vec3[] p = POINTS.get(e.getId());
+        if (p == null || p[right ? 0 : 1] == null || p[right ? 2 : 3] == null) return null;
+        return p[right ? 2 : 3].lerp(p[right ? 0 : 1], k);
+    }
+
+    private record Frame(Vec3 g, Vec3 h, Vec3 b, Vec3 n) {}
+
+    // ================================================================== state
+    /** How far the blades have frozen out (0..1), whether the cleaver is in the fist at all. */
+    private static float grow(LivingEntity e, float partial) {
+        float age = BladeClient.age(e, partial);
+        boolean on = BladeClient.stateOn(e), animated = BladeClient.animated(e);
+        if (age < 0) return -1f;
+        if (on) {
+            if (!animated) return 1f;
+            if (age < T_WHIP) return -1f;
+            return Mth.clamp((age - T_FORM) / (float) (T_FORMED - T_FORM), 0f, 1f);
+        }
+        return animated && age < T_SHATTER ? 1f : -1f;
+    }
+
+    // ================================================================== drawing
+    static void draw(LivingEntityPatch<?> patch, LivingEntity e, PoseStack poseStack, MultiBufferSource buffer, int light,
+                     OpenMatrix4f[] poses, float partial, Armature armature) {
+        float grow = grow(e, partial);
+        boolean held = grow >= 0f;
+        float time = e.tickCount + partial;
+        Vec3 right0 = BladeRenderer.restRight(armature);
+        Vec3 fwd0 = UP0.cross(right0).normalize();
+        PoseStack.Pose ps = poseStack.last();
+        OpenMatrix4f model = patch.getModelMatrix(partial);
+        OpenMatrix4f inv = OpenMatrix4f.invert(model, null);
+        Vec3 base = new Vec3(Mth.lerp(partial, e.xo, e.getX()), Mth.lerp(partial, e.yo, e.getY()), Mth.lerp(partial, e.zo, e.getZ()));
+        VertexConsumer vc = buffer.getBuffer(RenderType.entityCutoutNoCull(TEX));
+        Vec3[] points = POINTS.computeIfAbsent(e.getId(), k -> new Vec3[6]);
+        ChainSim[] sims = CHAINS.computeIfAbsent(e.getId(), k -> new ChainSim[]{new ChainSim(), new ChainSim()});
+        java.util.List<Runnable> ice = new java.util.ArrayList<>();
+        java.util.List<Runnable> glow = new java.util.ArrayList<>();
+        long now = System.nanoTime();
+        for (boolean right : new boolean[]{true, false}) {
+            if (ClientLimbs.shownCut(e, right ? LimbSystem.ARM_R : LimbSystem.ARM_L, partial) != LimbSystem.INTACT) {
+                points[right ? 0 : 1] = null;
+                continue;
+            }
+            OpenMatrix4f em = BladeRenderer.jointMatrix(armature, poses, right ? "Hand_R" : "Hand_L");
+            OpenMatrix4f tm = BladeRenderer.jointMatrix(armature, poses, right ? "Tool_R" : "Tool_L");
+            OpenMatrix4f ed = BladeRenderer.delta(armature, poses, right ? "Hand_R" : "Hand_L");
+            if (em == null || tm == null || ed == null) continue;
+            Vec3 elbow = BladeRenderer.pos(em), wrist = BladeRenderer.pos(tm);
+            Vec3 axis = wrist.subtract(elbow);
+            double fl = axis.length();
+            if (fl < 1e-4) continue;
+            axis = axis.scale(1 / fl);
+            // ---- the coil round the forearm
+            Vec3 cx = BladeRenderer.dir(ed, fwd0);
+            if (cx == null) cx = fwd0;
+            cx = cx.subtract(axis.scale(axis.dot(cx)));
+            if (cx.lengthSqr() < 1e-6) cx = right0.subtract(axis.scale(axis.dot(right0)));
+            cx = cx.normalize();
+            Vec3 cy = axis.cross(cx).normalize();
+            Vec3[] coil = coil(elbow, axis, cx, cy, fl * 0.12, fl * 0.95, right ? 1 : -1);
+            links(vc, ps, coil, cx, light);
+            Vec3 anchorM = coil[coil.length - 1];
+            // ---- the cleaver
+            Frame f = held ? handFrame(armature, poses, right, fwd0) : null;
+            Vec3 ringM = null;
+            if (f != null) {
+                ringM = f.g.subtract(f.h.scale(GRIP_BACK + RING_R * 0.9));
+                Vec3[] pts = cleaver(vc, ps, f, light, grow, time, ice, glow, buffer);
+                points[right ? 0 : 1] = BladeRenderer.toWorld(model, base, pts[0]);
+                points[right ? 2 : 3] = BladeRenderer.toWorld(model, base, pts[1]);
+                points[right ? 4 : 5] = BladeRenderer.toWorld(model, base, ringM);
+            } else {
+                points[right ? 0 : 1] = null;
+                points[right ? 2 : 3] = null;
+            }
+            // ---- the loose chain, in the world, then back into the model to be drawn
+            ChainSim sim = sims[right ? 0 : 1];
+            Vec3 anchorW = BladeRenderer.toWorld(model, base, anchorM);
+            Vec3 endW = ringM != null ? BladeRenderer.toWorld(model, base, ringM) : null;
+            sim.step(e, anchorW, endW, now);
+            Vec3[] loose = new Vec3[sim.n + 1];
+            for (int i = 0; i <= sim.n; i++) loose[i] = toModel(inv, base, sim.lerped(i));
+            loose[0] = anchorM;
+            if (ringM != null) loose[sim.n] = ringM;
+            links(vc, ps, loose, cx, light);
+        }
+        if (!ice.isEmpty()) {
+            VertexConsumer ic = buffer.getBuffer(RenderType.entityTranslucent(ICE));
+            ICE_VC = ic;
+            for (Runnable r : ice) r.run();
+        }
+        if (!glow.isEmpty()) {
+            GLOW_VC = buffer.getBuffer(RenderType.entityTranslucentEmissive(GLOW));
+            for (Runnable r : glow) r.run();
+        }
+        ICE_VC = null;
+        GLOW_VC = null;
+    }
+
+    private static VertexConsumer ICE_VC, GLOW_VC;
+
+    /** World -> Epic Fight model space (the inverse of BladeRenderer.toWorld). */
+    private static Vec3 toModel(OpenMatrix4f inv, Vec3 base, Vec3 w) {
+        Vec3 d = w.subtract(base);
+        return OpenMatrix4f.transform(inv, new Vec3(-d.x, d.y, -d.z));
+    }
+
+    /** In the fist: gripped like a sword (the handle out of the fist, the edge down with the arm hanging). */
+    private static Frame handFrame(Armature armature, OpenMatrix4f[] poses, boolean right, Vec3 fwd0) {
+        String tool = right ? "Tool_R" : "Tool_L";
+        OpenMatrix4f m = BladeRenderer.jointMatrix(armature, poses, tool), d = BladeRenderer.delta(armature, poses, tool);
+        if (m == null || d == null) return null;
+        Vec3 h = BladeRenderer.dir(d, fwd0), b0 = BladeRenderer.dir(d, UP0.scale(-1));
+        if (h == null || b0 == null) return null;
+        Vec3 b = b0.subtract(h.scale(h.dot(b0)));
+        if (b.lengthSqr() < 1e-6) return null;
+        b = b.normalize();
+        return new Frame(BladeRenderer.pos(m), h, b, h.cross(b).normalize());
+    }
+
+    /** Points of a helix round the forearm (from t0 to t1 along it), one a link apart. */
+    private static Vec3[] coil(Vec3 elbow, Vec3 axis, Vec3 cx, Vec3 cy, double t0, double t1, int handed) {
+        java.util.List<Vec3> out = new java.util.ArrayList<>();
+        int fine = 400;
+        Vec3 last = null;
+        for (int i = 0; i <= fine; i++) {
+            double u = i / (double) fine;
+            double a = u * Math.PI * 2 * COIL_TURNS * handed;
+            // a little loose and uneven, like a chain wound by hand
+            double r = COIL_R * (1 + 0.05 * Math.sin(u * 23.0));
+            Vec3 p = elbow.add(axis.scale(t0 + (t1 - t0) * u)).add(cx.scale(Math.cos(a) * r)).add(cy.scale(Math.sin(a) * r));
+            if (last == null || p.distanceTo(last) >= LINK || i == fine) {
+                if (last == null || p.distanceTo(last) > LINK * 0.5) {
+                    out.add(p);
+                    last = p;
+                }
+            }
+        }
+        return out.toArray(new Vec3[0]);
+    }
+
+    /**
+     * Chain links along a polyline (one link per segment), each an oval ring of round wire, every other one turned a
+     * quarter round its length so they hang through each other. 'ref' starts the turn (carried along the chain).
+     */
+    private static void links(VertexConsumer vc, PoseStack.Pose ps, Vec3[] p, Vec3 ref, int light) {
+        Vec3 side = ref;
+        for (int i = 0; i + 1 < p.length; i++) {
+            Vec3 a = p[i], b = p[i + 1];
+            Vec3 u = b.subtract(a);
+            double len = u.length();
+            if (len < 1e-5) continue;
+            u = u.scale(1 / len);
+            // carry the side along without twisting (parallel transport), then a quarter turn every other link
+            Vec3 s0 = side.subtract(u.scale(u.dot(side)));
+            if (s0.lengthSqr() < 1e-6) s0 = Math.abs(u.y) < 0.9 ? UP0.cross(u) : new Vec3(1, 0, 0).cross(u);
+            s0 = s0.normalize();
+            side = s0;
+            Vec3 sd = i % 2 == 0 ? s0 : u.cross(s0).normalize();
+            link(vc, ps, a.add(b).scale(0.5), u, sd, len * 0.5 + LINK_WIRE * 1.6, LINK_HW, light, i);
+        }
+    }
+
+    /** One link: an oval of wire round c, its length along u, its width along sd. */
+    private static void link(VertexConsumer vc, PoseStack.Pose ps, Vec3 c, Vec3 u, Vec3 sd, double hl, double hw, int light, int k) {
+        int segs = 8, sides = 4;
+        Vec3 w = u.cross(sd).normalize();
+        Vec3[] prev = null;
+        float shade = 0.82f + 0.18f * ((k * 7) % 5) / 4f;
+        for (int i = 0; i <= segs; i++) {
+            double th = Math.PI * 2 * i / segs;
+            // a stadium-ish oval: flatter along the sides
+            double cu = Math.cos(th), su = Math.sin(th);
+            Vec3 at = c.add(u.scale(Math.signum(cu) * Math.pow(Math.abs(cu), 0.8) * hl)).add(sd.scale(Math.signum(su) * Math.pow(Math.abs(su), 0.8) * hw));
+            Vec3 radial = u.scale(cu / hl).add(sd.scale(su / hw)).normalize();
+            Vec3[] ring = new Vec3[sides];
+            for (int j = 0; j < sides; j++) {
+                double ph = Math.PI * 2 * j / sides + Math.PI / 4;
+                ring[j] = at.add(radial.scale(Math.cos(ph) * LINK_WIRE)).add(w.scale(Math.sin(ph) * LINK_WIRE));
+            }
+            if (prev != null) {
+                for (int j = 0; j < sides; j++) {
+                    int j2 = (j + 1) % sides;
+                    double ph = Math.PI * 2 * (j + 0.5) / sides + Math.PI / 4;
+                    Vec3 nn = radial.scale(Math.cos(ph)).add(w.scale(Math.sin(ph)));
+                    float ua = U_IRON0 + (U_IRON1 - U_IRON0) * j / sides, ub = U_IRON0 + (U_IRON1 - U_IRON0) * (j + 1) / sides;
+                    face(vc, ps, prev[j], prev[j2], ring[j2], ring[j], ua, ub, 0.2f, 0.8f, nn, shade, shade, shade, shade, shade, shade, light);
+                }
+            }
+            prev = ring;
+        }
+    }
+
+    /**
+     * Draws one cleaver; returns {point, blade root} (model space). The ice goes into 'ice', the cold glow into 'glow'
+     * (drawn after, in their own buffers). grow 0..1: how far the blade has frozen out from the guard.
+     */
+    private static Vec3[] cleaver(VertexConsumer vc, PoseStack.Pose ps, Frame f, int light, float grow, float time,
+                                  java.util.List<Runnable> ice, java.util.List<Runnable> glow, MultiBufferSource buffer) {
+        Vec3 g = f.g, h = f.h, b = f.b, n = f.n;
+        // ---- the grip: leather wound round it, ridges where the strips cross
+        Vec3 h0 = g.subtract(h.scale(GRIP_BACK)), h1 = g.add(h.scale(GRIP_FRONT));
+        tube(vc, ps, h0, h1, HANDLE_R, h, b, U_LEATHER0, U_LEATHER1, 1f, 1f, 1f, light);
+        for (int i = 0; i < 6; i++) {
+            Vec3 c = h0.add(h.scale(0.012 + i * (GRIP_BACK + GRIP_FRONT - 0.024) / 5));
+            tube(vc, ps, c.subtract(h.scale(0.006)), c.add(h.scale(0.006)), HANDLE_R * 1.13, h, b, U_LEATHER0, U_LEATHER1, 0.8f, 0.8f, 0.8f, light);
+        }
+        // ---- the pommel: a steel ring (the chain runs into it)
+        Vec3 rc = h0.subtract(h.scale(RING_R * 0.9));
+        torus(vc, ps, rc, h, b, RING_R, RING_WIRE, light);
+        tube(vc, ps, h0.subtract(h.scale(0.012)), h0.add(h.scale(0.004)), HANDLE_R * 1.25, h, b, U_STEEL0, U_STEEL1, 0.85f, 0.88f, 0.95f, light);
+        // ---- the guard: a steel bar across, its two ends hooked toward the blade
+        Vec3 gc = g.add(h.scale(GUARD_AT));
+        int gs = 8;
+        Vec3[] gp = new Vec3[gs + 1];
+        for (int i = 0; i <= gs; i++) {
+            double s = -1 + 2.0 * i / gs; // -1 = the spine side, +1 = the edge side
+            double reach = s < 0 ? 0.11 : 0.13;
+            double hook = Math.pow(Math.abs(s), 3) * 0.055;
+            gp[i] = gc.add(b.scale(s * reach)).add(h.scale(hook));
+        }
+        for (int i = 0; i < gs; i++) box(vc, ps, gp[i], gp[i + 1], b, n, 0.012 - 0.004 * Math.abs(i - gs / 2.0) / (gs / 2.0), 0.022, light);
+        // ---- the blade: a broad slab of ice, spine straight, the edge widening, the point cut slant
+        if (grow > 0.001f) {
+            Vec3 root = g.add(h.scale(BLADE_AT));
+            int N = BLADE_SEGS;
+            double L = BLADE_LEN * grow;
+            Vec3[] sp = new Vec3[N + 1], ed = new Vec3[N + 1], md = new Vec3[N + 1];
+            double[] ts = new double[N + 1];
+            for (int i = 0; i <= N; i++) {
+                double u = i / (double) N;
+                double w = BLADE_W0 + (BLADE_W1 - BLADE_W0) * u * grow;
+                // the slant cut at the point: the spine shorter than the edge
+                double spineLen = L * (1 - 0.13 * u * u), edgeLen = L;
+                double chip = (i > 0 && i < N) ? 0.012 * Math.sin(i * 12.9 + 1.3) * Math.sin(i * 4.1) : 0;
+                sp[i] = root.add(h.scale(spineLen * u)).subtract(b.scale(0.035));
+                ed[i] = root.add(h.scale(edgeLen * u)).add(b.scale(w - 0.035 + chip));
+                md[i] = sp[i].lerp(ed[i], 0.42);
+                ts[i] = SPINE_T * (1 - 0.35 * u) + 0.004;
+            }
+            final Vec3[] SP = sp, ED = ed, MD = md;
+            final double[] TS = ts;
+            float front = grow;
+            ice.add(() -> {
+                VertexConsumer ic = ICE_VC;
+                for (int i = 0; i < N; i++) {
+                    float v0 = (float) i / N, v1 = (float) (i + 1) / N;
+                    // two faceted sides: spine -> ridge (thick), ridge -> edge (thin)
+                    for (int side = -1; side <= 1; side += 2) {
+                        Vec3 nn = n.scale(side);
+                        Vec3 a0 = SP[i].add(n.scale(side * TS[i] * 0.55)), a1 = SP[i + 1].add(n.scale(side * TS[i + 1] * 0.55));
+                        Vec3 m0 = MD[i].add(n.scale(side * TS[i])), m1 = MD[i + 1].add(n.scale(side * TS[i + 1]));
+                        Vec3 e0 = ED[i].add(n.scale(side * 0.003)), e1 = ED[i + 1].add(n.scale(side * 0.003));
+                        iceFace(ic, ps, a0, a1, m1, m0, 0f, 0.42f, v0, v1, nn.add(b.scale(-0.2)).normalize(), 0.78f, 0.9f, 1f, 0.82f);
+                        iceFace(ic, ps, m0, m1, e1, e0, 0.42f, 1f, v0, v1, nn.add(b.scale(0.25)).normalize(), 0.86f, 0.96f, 1f, 0.7f);
+                    }
+                    // the spine
+                    iceFace(ic, ps, SP[i].add(n.scale(TS[i] * 0.55)), SP[i + 1].add(n.scale(TS[i + 1] * 0.55)),
+                            SP[i + 1].subtract(n.scale(TS[i + 1] * 0.55)), SP[i].subtract(n.scale(TS[i] * 0.55)), 0f, 0.1f, v0, v1,
+                            b.scale(-1), 0.7f, 0.85f, 1f, 0.9f);
+                }
+                // the slant end, and the frost on the face still freezing
+                Vec3 nt = h.scale(1);
+                iceFace(ic, ps, SP[N].add(n.scale(TS[N] * 0.55)), MD[N].add(n.scale(TS[N])), MD[N].subtract(n.scale(TS[N])),
+                        SP[N].subtract(n.scale(TS[N] * 0.55)), 0f, 0.4f, 0.9f, 1f, nt, front < 1f ? 1f : 0.8f, front < 1f ? 1f : 0.92f, 1f, 0.9f);
+                iceFace(ic, ps, MD[N].add(n.scale(TS[N])), ED[N], ED[N], MD[N].subtract(n.scale(TS[N])), 0.4f, 1f, 0.9f, 1f, nt,
+                        0.85f, 0.95f, 1f, 0.9f);
+                // icicles under the edge, frozen pointing down along it
+                for (int i : new int[]{2, 4, 6, 8}) {
+                    if (i > N) continue;
+                    Vec3 at = ED[i];
+                    double len = (0.03 + 0.02 * ((i * 5) % 3)) * front;
+                    icicle(ic, ps, at, b.scale(0.75).add(h.scale(-0.35)).normalize(), n, len, 0.009);
+                }
+                // and under the guard
+                icicle(ic, ps, gc.add(b.scale(0.12)).add(h.scale(0.03)), b, n, 0.035, 0.008);
+                icicle(ic, ps, gc.add(b.scale(-0.1)).add(h.scale(0.03)), b.scale(-1), n, 0.03, 0.008);
+            });
+            // the cold glow round it: a soft blue halo across the blade, flickering
+            glow.add(() -> {
+                VertexConsumer gcv = GLOW_VC;
+                for (int i = 0; i < N; i++) {
+                    double fl0 = flick(time, i), fl1 = flick(time, i + 1);
+                    double r0 = 0.07 * fl0, r1 = 0.07 * fl1;
+                    Vec3 c0 = SP[i].lerp(ED[i], 0.5), c1 = SP[i + 1].lerp(ED[i + 1], 0.5);
+                    Vec3 w0 = ED[i].subtract(SP[i]).scale(0.5 + r0 * 3), w1 = ED[i + 1].subtract(SP[i + 1]).scale(0.5 + r1 * 3);
+                    glowQuad(gcv, ps, c0.subtract(w0), c1.subtract(w1), c1.add(w1), c0.add(w0), 0.45f, 0.75f, 1f, 0.32f);
+                    glowQuad(gcv, ps, c0.subtract(n.scale(r0 * 1.6)), c1.subtract(n.scale(r1 * 1.6)), c1.add(n.scale(r1 * 1.6)), c0.add(n.scale(r0 * 1.6)),
+                            0.45f, 0.75f, 1f, 0.22f);
+                }
+                if (front < 1f) {
+                    // the freezing front: a bright white band
+                    Vec3 c = SP[N].lerp(ED[N], 0.5), w = ED[N].subtract(SP[N]).scale(0.75);
+                    glowQuad(gcv, ps, c.subtract(w).subtract(h.scale(0.05)), c.subtract(w).add(h.scale(0.05)), c.add(w).add(h.scale(0.05)),
+                            c.add(w).subtract(h.scale(0.05)), 0.9f, 0.97f, 1f, 0.9f);
+                }
+            });
+            return new Vec3[]{SP[N].lerp(ED[N], 0.7), root.add(b.scale(0.05))};
+        }
+        return new Vec3[]{g.add(h.scale(BLADE_AT)), g.add(h.scale(BLADE_AT))};
+    }
+
+    private static double flick(float time, int i) {
+        return 1 + 0.2 * Math.sin(time * 0.7 + i * 1.9) + 0.1 * Math.sin(time * 1.9 + i * 0.7);
+    }
+
+    /** A thin pointed cone of ice from 'at' along d. */
+    private static void icicle(VertexConsumer vc, PoseStack.Pose ps, Vec3 at, Vec3 d, Vec3 ref, double len, double r) {
+        Vec3 x = ref.subtract(d.scale(d.dot(ref)));
+        if (x.lengthSqr() < 1e-8) return;
+        x = x.normalize();
+        Vec3 y = d.cross(x).normalize(), tp = at.add(d.scale(len));
+        for (int k = 0; k < 4; k++) {
+            double a0 = Math.PI * 2 * k / 4, a1 = Math.PI * 2 * (k + 1) / 4;
+            Vec3 d0 = x.scale(Math.cos(a0)).add(y.scale(Math.sin(a0))), d1 = x.scale(Math.cos(a1)).add(y.scale(Math.sin(a1)));
+            iceFace(vc, ps, at.add(d0.scale(r)), at.add(d1.scale(r)), tp, tp, 0.5f, 0.7f, 0f, 0.2f, d0.add(d1).normalize(), 0.9f, 0.97f, 1f, 0.85f);
+        }
+    }
+
+    /** A steel ring (the pommel), in the plane of h and b. */
+    private static void torus(VertexConsumer vc, PoseStack.Pose ps, Vec3 c, Vec3 h, Vec3 b, double R, double r, int light) {
+        int segs = 12, sides = 5;
+        Vec3 w = h.cross(b).normalize();
+        Vec3[] prev = null;
+        for (int i = 0; i <= segs; i++) {
+            double th = Math.PI * 2 * i / segs;
+            Vec3 radial = h.scale(Math.cos(th)).add(b.scale(Math.sin(th)));
+            Vec3 at = c.add(radial.scale(R));
+            Vec3[] ring = new Vec3[sides];
+            for (int j = 0; j < sides; j++) {
+                double ph = Math.PI * 2 * j / sides;
+                ring[j] = at.add(radial.scale(Math.cos(ph) * r)).add(w.scale(Math.sin(ph) * r));
+            }
+            if (prev != null) {
+                for (int j = 0; j < sides; j++) {
+                    int j2 = (j + 1) % sides;
+                    double ph = Math.PI * 2 * (j + 0.5) / sides;
+                    Vec3 nn = radial.scale(Math.cos(ph)).add(w.scale(Math.sin(ph)));
+                    face(vc, ps, prev[j], prev[j2], ring[j2], ring[j], U_STEEL0, U_STEEL1, 0.1f, 0.9f, nn, 0.85f, 0.9f, 0.98f, 0.85f, 0.9f, 0.98f, light);
+                }
+            }
+            prev = ring;
+        }
+    }
+
+    /** A bar of steel from a to b2: half-height hh across (along the other axis), half-depth hd along n. */
+    private static void box(VertexConsumer vc, PoseStack.Pose ps, Vec3 a, Vec3 b2, Vec3 bref, Vec3 n, double hh, double hd, int light) {
+        Vec3 d = b2.subtract(a);
+        if (d.lengthSqr() < 1e-10) return;
+        d = d.normalize();
+        Vec3 x = n.subtract(d.scale(d.dot(n))).normalize();
+        Vec3 y = d.cross(x).normalize();
+        Vec3[] o = {x.scale(hd).add(y.scale(hh)), x.scale(-hd).add(y.scale(hh)), x.scale(-hd).add(y.scale(-hh)), x.scale(hd).add(y.scale(-hh))};
+        for (int k = 0; k < 4; k++) {
+            int k2 = (k + 1) % 4;
+            Vec3 nn = o[k].add(o[k2]).normalize();
+            face(vc, ps, a.add(o[k]), b2.add(o[k]), b2.add(o[k2]), a.add(o[k2]), U_STEEL0, U_STEEL1, 0.2f, 0.8f, nn,
+                    0.8f, 0.84f, 0.92f, 0.8f, 0.84f, 0.92f, light);
+        }
+    }
+
+    /** An octagonal tube a -> b of radius r. */
+    private static void tube(VertexConsumer vc, PoseStack.Pose ps, Vec3 a, Vec3 b2, double r, Vec3 h, Vec3 ref,
+                             float u0, float u1, float cr, float cg, float cbl, int light) {
+        Vec3 x = ref.subtract(h.scale(h.dot(ref)));
+        if (x.lengthSqr() < 1e-8) return;
+        x = x.normalize();
+        Vec3 y = h.cross(x).normalize();
+        int sides = 8;
+        for (int k = 0; k < sides; k++) {
+            double a0 = Math.PI * 2 * k / sides, a1 = Math.PI * 2 * (k + 1) / sides;
+            Vec3 d0 = x.scale(Math.cos(a0)).add(y.scale(Math.sin(a0))), d1 = x.scale(Math.cos(a1)).add(y.scale(Math.sin(a1)));
+            float ua = u0 + (u1 - u0) * k / sides, ub = u0 + (u1 - u0) * (k + 1) / sides;
+            face(vc, ps, a.add(d0.scale(r)), a.add(d1.scale(r)), b2.add(d1.scale(r)), b2.add(d0.scale(r)), ua, ub, 0f, 1f, d0.add(d1).normalize(),
+                    cr, cg, cbl, cr, cg, cbl, light);
+        }
+        for (int end = 0; end < 2; end++) {
+            Vec3 c = end == 0 ? a : b2;
+            Vec3 nn = end == 0 ? h.scale(-1) : h;
+            for (int k = 0; k < sides; k += 2) {
+                double a0 = Math.PI * 2 * k / sides, a1 = Math.PI * 2 * (k + 1) / sides, a2 = Math.PI * 2 * (k + 2) / sides;
+                face(vc, ps, c, c.add(x.scale(Math.cos(a0) * r)).add(y.scale(Math.sin(a0) * r)), c.add(x.scale(Math.cos(a1) * r)).add(y.scale(Math.sin(a1) * r)),
+                        c.add(x.scale(Math.cos(a2) * r)).add(y.scale(Math.sin(a2) * r)), u0, u1, 0f, 0.2f, nn, cr, cg, cbl, cr, cg, cbl, light);
+            }
+        }
+    }
+
+    private static void face(VertexConsumer vc, PoseStack.Pose ps, Vec3 p0, Vec3 p1, Vec3 p2, Vec3 p3, float u0, float u1, float v0, float v1,
+                             Vec3 n, float r0, float g0, float b0, float r1, float g1, float b1, int light) {
+        Matrix4f mm = ps.pose();
+        Matrix3f nm = ps.normal();
+        vert(vc, mm, nm, p0, u0, v0, n, r0, g0, b0, 1f, light);
+        vert(vc, mm, nm, p1, u0, v1, n, r0, g0, b0, 1f, light);
+        vert(vc, mm, nm, p2, u1, v1, n, r1, g1, b1, 1f, light);
+        vert(vc, mm, nm, p3, u1, v0, n, r1, g1, b1, 1f, light);
+    }
+
+    /** A face of ice: see-through, lit by its own cold light, drawn from both sides. */
+    private static void iceFace(VertexConsumer vc, PoseStack.Pose ps, Vec3 p0, Vec3 p1, Vec3 p2, Vec3 p3, float u0, float u1, float v0, float v1,
+                                Vec3 n, float r, float g, float b, float a) {
+        Matrix4f mm = ps.pose();
+        Matrix3f nm = ps.normal();
+        Vec3[] p = {p0, p1, p2, p3};
+        float[] u = {u0, u0, u1, u1}, v = {v0, v1, v1, v0};
+        for (int pass = 0; pass < 2; pass++) {
+            for (int k = 0; k < 4; k++) {
+                int i = pass == 0 ? k : 3 - k;
+                vert(vc, mm, nm, p[i], u[i], v[i], pass == 0 ? n : n.scale(-1), r, g, b, a, FULL_BRIGHT);
+            }
+        }
+    }
+
+    private static void glowQuad(VertexConsumer vc, PoseStack.Pose ps, Vec3 p0, Vec3 p1, Vec3 p2, Vec3 p3, float r, float g, float b, float a) {
+        Matrix4f mm = ps.pose();
+        Matrix3f nm = ps.normal();
+        Vec3[] p = {p0, p1, p2, p3};
+        float[] u = {0f, 0f, 1f, 1f}, v = {0f, 1f, 1f, 0f};
+        for (int pass = 0; pass < 2; pass++) {
+            for (int k = 0; k < 4; k++) {
+                int i = pass == 0 ? k : 3 - k;
+                vc.vertex(mm, (float) p[i].x, (float) p[i].y, (float) p[i].z).color(r, g, b, Mth.clamp(a, 0f, 1f)).uv(u[i], v[i])
+                        .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(FULL_BRIGHT).normal(nm, 0f, 1f, 0f).endVertex();
+            }
+        }
+    }
+
+    private static void vert(VertexConsumer vc, Matrix4f m, Matrix3f nm, Vec3 p, float u, float v, Vec3 n, float r, float g, float b, float a, int light) {
+        vc.vertex(m, (float) p.x, (float) p.y, (float) p.z).color(r, g, b, a).uv(u, v)
+                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(nm, (float) n.x, (float) n.y, (float) n.z).endVertex();
+    }
+
+    // ================================================================== the loose chain (world space)
+    /**
+     * A length of chain hanging from the wrist: LOOSE_LINKS links of LINK each, stepped every frame with a fixed small
+     * time step (position verlet): gravity, a little air drag, the links held to their length (no stretch), the ground
+     * under it (it lies and slides on blocks with friction) and his body (it does not swing through his legs). Its first
+     * node goes with the wrist; with a cleaver in the fist its last node is held in the pommel ring.
+     */
+    static final class ChainSim {
+        final int n = LOOSE_LINKS;
+        final double[] x = new double[n + 1], y = new double[n + 1], z = new double[n + 1];
+        final double[] px = new double[n + 1], py = new double[n + 1], pz = new double[n + 1];
+        /** Positions at the end of the frame before (for drawing between frames nothing is needed: drawn each frame). */
+        Vec3 lastA, lastB;
+        long lastNanos = -1;
+        boolean ready;
+
+        private static final double DT = 1.0 / 120.0, G = 15.0, DRAG = 0.992, NODE_R = 0.018;
+        private static final int ITER = 14;
+
+        Vec3 lerped(int i) {
+            return new Vec3(x[i], y[i], z[i]);
+        }
+
+        void reset(Vec3 a) {
+            for (int i = 0; i <= n; i++) {
+                x[i] = px[i] = a.x;
+                y[i] = py[i] = a.y - i * LINK;
+                z[i] = pz[i] = a.z;
+            }
+            ready = true;
+        }
+
+        void step(LivingEntity e, Vec3 a, Vec3 b, long now) {
+            if (!ready || lastA == null || a.distanceToSqr(lastA) > 4.0 || lastNanos < 0 || now - lastNanos > 500_000_000L) {
+                reset(a);
+                lastA = a;
+                lastB = b;
+                lastNanos = now;
+                return;
+            }
+            double dt = (now - lastNanos) / 1e9;
+            if (dt < 0.001) return; // drawn twice in one frame
+            lastNanos = now;
+            dt = Math.min(dt, 0.1);
+            int steps = Math.max(1, (int) Math.ceil(dt / DT));
+            double h = dt / steps;
+            Vec3 a0 = lastA, b0 = lastB != null ? lastB : b;
+            for (int s = 1; s <= steps; s++) {
+                double k = s / (double) steps;
+                Vec3 A = a0.lerp(a, k);
+                Vec3 B = b == null ? null : (b0 == null ? b : b0.lerp(b, k));
+                integrate(h);
+                for (int it = 0; it < ITER; it++) {
+                    x[0] = A.x;
+                    y[0] = A.y;
+                    z[0] = A.z;
+                    if (B != null) {
+                        x[n] = B.x;
+                        y[n] = B.y;
+                        z[n] = B.z;
+                    }
+                    for (int i = 0; i < n; i++) constrain(i, i == 0 ? 0.0 : (B != null && i + 1 == n ? 1.0 : 0.5));
+                }
+                collide(e);
+                x[0] = A.x;
+                y[0] = A.y;
+                z[0] = A.z;
+                if (B != null) {
+                    x[n] = B.x;
+                    y[n] = B.y;
+                    z[n] = B.z;
+                }
+            }
+            lastA = a;
+            lastB = b;
+        }
+
+        private void integrate(double h) {
+            double gy = -G * h * h;
+            for (int i = 1; i <= n; i++) {
+                double vx = (x[i] - px[i]) * DRAG, vy = (y[i] - py[i]) * DRAG, vz = (z[i] - pz[i]) * DRAG;
+                px[i] = x[i];
+                py[i] = y[i];
+                pz[i] = z[i];
+                x[i] += vx;
+                y[i] += vy + gy;
+                z[i] += vz;
+            }
+        }
+
+        /** Holds link i (node i to i+1) to its length; w = how much of the correction node i takes (0..1). */
+        private void constrain(int i, double w) {
+            double dx = x[i + 1] - x[i], dy = y[i + 1] - y[i], dz = z[i + 1] - z[i];
+            double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            if (d < 1e-9) return;
+            double diff = (d - LINK) / d;
+            x[i] += dx * diff * w;
+            y[i] += dy * diff * w;
+            z[i] += dz * diff * w;
+            x[i + 1] -= dx * diff * (1 - w);
+            y[i + 1] -= dy * diff * (1 - w);
+            z[i + 1] -= dz * diff * (1 - w);
+        }
+
+        /** The ground (any block it is in: pushed up on top of it, rubbing) and his body (a column it is pushed out of). */
+        private void collide(LivingEntity e) {
+            var level = e.level();
+            double cx = e.getX(), cz = e.getZ(), y0 = e.getY() + 0.1, y1 = e.getY() + e.getBbHeight() - 0.35;
+            double R = 0.2;
+            BlockPos.MutableBlockPos bp = new BlockPos.MutableBlockPos();
+            for (int i = 1; i <= n; i++) {
+                bp.set(Mth.floor(x[i]), Mth.floor(y[i] - NODE_R), Mth.floor(z[i]));
+                BlockState st = level.getBlockState(bp);
+                if (!st.isAir()) {
+                    VoxelShape sh = st.getCollisionShape(level, bp);
+                    if (!sh.isEmpty()) {
+                        double top = bp.getY() + sh.max(net.minecraft.core.Direction.Axis.Y);
+                        if (y[i] - NODE_R < top && y[i] > bp.getY() - 0.5) {
+                            y[i] = top + NODE_R;
+                            if (py[i] < y[i]) py[i] = y[i] - (y[i] - py[i]) * 0.2;
+                            // friction on the ground
+                            px[i] = Mth.lerp(0.55, px[i], x[i]);
+                            pz[i] = Mth.lerp(0.55, pz[i], z[i]);
+                        }
+                    }
+                }
+                if (i >= 2 && y[i] > y0 && y[i] < y1) {
+                    double dx = x[i] - cx, dz = z[i] - cz, d = Math.sqrt(dx * dx + dz * dz);
+                    if (d < R) {
+                        if (d < 1e-6) {
+                            dx = 1;
+                            dz = 0;
+                            d = 1;
+                        }
+                        x[i] = cx + dx / d * R;
+                        z[i] = cz + dz / d * R;
+                    }
+                }
+            }
+        }
+    }
+
+    // ================================================================== effects (from BladeClient's tick)
+    static void tickFx(ClientLevel level, LivingEntity e, boolean on, boolean animated, int t) {
+        RandomSource r = level.random;
+        Vec3 feet = e.position();
+        if (on && animated && t <= T_DONE) {
+            if (t < T_BURST) {
+                // the cold drawn in: snow and frost spiralling in to him, the ground whitening
+                for (int i = 0; i < 6; i++) {
+                    double ang = r.nextDouble() * Math.PI * 2, rad = 2.2 + r.nextDouble() * 1.2;
+                    Vec3 p = feet.add(Math.cos(ang) * rad, 0.2 + r.nextDouble() * 1.8, Math.sin(ang) * rad);
+                    Vec3 v = feet.add(0, 1.0, 0).subtract(p).scale(0.09).add(-Math.sin(ang) * 0.08, 0, Math.cos(ang) * 0.08);
+                    level.addParticle(ParticleTypes.SNOWFLAKE, p.x, p.y, p.z, v.x, v.y, v.z);
+                }
+                IceFx.mist(level, feet.add(0, 0.6, 0), 3, 0.5);
+                if (t == 1) IceFx.frostPatch(level, feet, 3.2f, T_DONE + 40);
+                if (t % 3 == 0) sound(level, feet, SoundEvents.POWDER_SNOW_STEP, 0.8f, 0.6f + t * 0.03f);
+                if (t == 2) sound(level, feet, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0f, 0.6f);
+            }
+            if (t == T_BURST) {
+                // the ice bursts out of the ground in a ring round him
+                IceFx.spikeRing(level, e, 11, T_CROSS - T_BURST + 1);
+                IceFx.shockwave(level, feet.add(0, 0.1, 0), 3.0);
+                sound(level, feet, SoundEvents.GLASS_BREAK, 1.2f, 0.5f);
+                sound(level, feet, SoundEvents.AMETHYST_CLUSTER_BREAK, 1.2f, 0.6f);
+                sound(level, feet, SoundEvents.PLAYER_HURT_FREEZE, 1.0f, 0.7f);
+                EffectsManager.shake(feet, 1.0f, 8);
+            }
+            if (t == T_WHIP) {
+                // the chains lash up into the fists: the cleavers' grips and rings appear in a flash of frost
+                sound(level, feet, SoundEvents.CHAIN_HIT, 1.2f, 0.8f);
+                sound(level, feet, SoundEvents.CHAIN_PLACE, 1.0f, 1.2f);
+                for (boolean right : new boolean[]{true, false}) {
+                    Vec3 hand = ClientFxJoints.joint(e, right ? "Tool_R" : "Tool_L");
+                    if (hand != null) IceFx.burst(level, hand, 8, 0.12);
+                }
+            }
+            if (t >= T_FORM && t <= T_FORMED) {
+                // freezing out from the guard to the point: sparkles and crackling at the front
+                float k = (t - T_FORM) / (float) (T_FORMED - T_FORM);
+                for (boolean right : new boolean[]{true, false}) {
+                    Vec3 p = along(e, right, 1.0);
+                    if (p == null) continue;
+                    level.addParticle(ParticleTypes.SNOWFLAKE, p.x, p.y, p.z, (r.nextDouble() - 0.5) * 0.05, 0.02, (r.nextDouble() - 0.5) * 0.05);
+                    IceFx.sparkle(level, p);
+                    if (r.nextBoolean()) IceFx.mist(level, p, 1, 0.1);
+                }
+                if (t % 2 == 0) sound(level, feet.add(0, 1.2, 0), SoundEvents.AMETHYST_BLOCK_STEP, 0.9f, 0.8f + k * 0.9f);
+                if (t % 4 == 0) sound(level, feet.add(0, 1.2, 0), SoundEvents.GLASS_HIT, 0.5f, 1.2f + k * 0.6f);
+            }
+            if (t == T_CROSS) {
+                // crossed before the face: the cold bursts out as a ring, the spikes shatter
+                IceFx.shatterSpikes(level, e);
+                IceFx.shockwave(level, feet.add(0, 1.2, 0), 4.0);
+                for (boolean right : new boolean[]{true, false}) {
+                    Vec3 tp = tip(e, right);
+                    if (tp != null) IceFx.burst(level, tp, 10, 0.15);
+                }
+                sound(level, feet, SoundEvents.GLASS_BREAK, 1.2f, 0.8f);
+                sound(level, feet, SoundEvents.AMETHYST_BLOCK_CHIME, 1.2f, 0.6f);
+                EffectsManager.shake(feet, 0.8f, 6);
+            }
+            if (t == T_DONE - 3) {
+                for (boolean right : new boolean[]{true, false}) {
+                    Vec3 tp = tip(e, right);
+                    if (tp != null) IceFx.sparkle(level, tp);
+                }
+                sound(level, feet, SoundEvents.AMETHYST_BLOCK_CHIME, 1.0f, 1.5f);
+            }
+            return;
+        }
+        if (on) {
+            // the cleavers held: cold mist sinking off them, a snowflake now and then, glints
+            for (boolean right : new boolean[]{true, false}) {
+                Vec3 p = along(e, right, r.nextDouble());
+                if (p == null) continue;
+                if (r.nextInt(3) == 0) IceFx.mist(level, p, 1, 0.04);
+                if (r.nextInt(12) == 0) level.addParticle(ParticleTypes.SNOWFLAKE, p.x, p.y, p.z, 0, -0.02, 0);
+                if (r.nextInt(25) == 0) IceFx.sparkle(level, tip(e, right) != null ? tip(e, right) : p);
+            }
+        } else if (animated && t == T_SHATTER) {
+            // put away: the cleavers shatter
+            for (boolean right : new boolean[]{true, false}) {
+                Vec3 a = along(e, right, 0.0), b = along(e, right, 1.0);
+                if (a == null || b == null) continue;
+                for (int i = 0; i < 4; i++) IceFx.burst(level, a.lerp(b, i / 3.0), 6, 0.12);
+            }
+            sound(level, feet, SoundEvents.GLASS_BREAK, 1.0f, 1.0f);
+            sound(level, feet, SoundEvents.CHAIN_FALL, 0.8f, 1.0f);
+        }
+    }
+
+    private static void sound(ClientLevel level, Vec3 at, SoundEvent s, float vol, float pitch) {
+        level.playLocalSound(at.x, at.y, at.z, s, SoundSource.PLAYERS, vol, pitch, false);
+    }
+
+    /** Forgets the chains of bodies not drawn for a while (gone, or out of sight). */
+    public static void prune() {
+        long now = System.nanoTime();
+        Iterator<Map.Entry<Integer, ChainSim[]>> it = CHAINS.entrySet().iterator();
+        while (it.hasNext()) {
+            ChainSim[] s = it.next().getValue();
+            if (s[0].lastNanos > 0 && now - s[0].lastNanos > 10_000_000_000L) it.remove();
+        }
+    }
+
+    public static void clear() {
+        POINTS.clear();
+        CHAINS.clear();
+    }
+}

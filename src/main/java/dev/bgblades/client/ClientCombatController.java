@@ -342,7 +342,8 @@ public final class ClientCombatController {
             BladeClient.onLocalTransform(player, true);
         } else {
             if (type == CombatStateType.ATTACKING && attack != null
-                    && (attack.action() == CombatAction.TRANSFORM || attack.action() == CombatAction.MK_TRANSFORM)) return;
+                    && (attack.action() == CombatAction.TRANSFORM || attack.action() == CombatAction.MK_TRANSFORM
+                    || attack.action() == CombatAction.KR_TRANSFORM)) return;
             combatModeEnabled = false;
             syncCombatMode();
             if (type == CombatStateType.ATTACKING || type == CombatStateType.BLOCKING) setType(CombatStateType.IDLE, -1);

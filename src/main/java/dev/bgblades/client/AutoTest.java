@@ -1239,6 +1239,67 @@ public final class AutoTest {
             at(t + 40 + k, () -> shot(mc, "mk_sheathe_t" + kk));
         }
         t += 80;
+        // ---------------------------------------------------------------- Kryos: the chains, the transformation, the cleavers
+        final Vec3 kr = new Vec3(base.x - 8, base.y, base.z + 20);
+        at(t, () -> {
+            mc.player.connection.sendCommand("bgblades character kryos");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", kr.x, kr.y, kr.z));
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+        });
+        at(t + 10, () -> {
+            logLocal(mc, "kr character=" + ClientCharacters.of(mc.player) + " transformed=" + ClientCombatController.INSTANCE.isTransformed());
+            camAt(mc, kr.add(1.6, 0.9, 2.2), kr.add(0, 1.0, 0));
+        });
+        at(t + 14, () -> shot(mc, "kr_chains_front"));
+        at(t + 15, () -> camAt(mc, kr.add(2.0, 0.9, 0.0), kr.add(0, 0.9, 0)));
+        at(t + 18, () -> shot(mc, "kr_chains_side"));
+        at(t + 19, () -> camAt(mc, kr.add(2.6, 0.7, 3.0), kr.add(0, 1.0, 0)));
+        at(t + 22, () -> KeyMapping.click(KeybindManager.TRANSFORM.getKey()));
+        for (int k : new int[]{2, 5, 8, 11, 12, 14, 15, 17, 20, 24, 28, 31, 32, 35, 40, 46}) {
+            final int kk = k;
+            at(t + 22 + k, () -> shot(mc, "kr_tr_t" + kk));
+        }
+        at(t + 22 + 48, () -> {
+            logLocal(mc, "kr transformed=" + ClientCombatController.INSTANCE.isTransformed());
+            camAt(mc, kr.add(0.6, 1.2, 1.6), kr.add(0, 1.0, 0));
+        });
+        at(t + 22 + 51, () -> shot(mc, "kr_close_front"));
+        at(t + 22 + 52, () -> camAt(mc, kr.add(1.7, 1.0, 0.1), kr.add(0, 1.0, 0.1)));
+        at(t + 22 + 55, () -> shot(mc, "kr_close_side"));
+        at(t + 22 + 56, () -> camAt(mc, kr.add(-0.2, 1.5, -1.8), kr.add(0, 1.0, 0)));
+        at(t + 22 + 59, () -> shot(mc, "kr_close_back"));
+        t += 22 + 62;
+        // running then stopping: the loose chains swing
+        at(t, () -> {
+            camReset(mc);
+            mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            mc.options.keyUp.setDown(true);
+            mc.options.keySprint.setDown(true);
+        });
+        for (int k : new int[]{8, 12, 16}) {
+            final int kk = k;
+            at(t + k, () -> shot(mc, "kr_run_t" + kk));
+        }
+        at(t + 18, () -> {
+            mc.options.keyUp.setDown(false);
+            mc.options.keySprint.setDown(false);
+        });
+        for (int k : new int[]{19, 20, 21, 22, 24, 27, 32}) {
+            final int kk = k;
+            at(t + k, () -> shot(mc, "kr_stop_t" + kk));
+        }
+        // an M1 or two
+        at(t + 36, () -> ClientCombatController.INSTANCE.interceptAttack());
+        at(t + 40, () -> shot(mc, "kr_m1_a"));
+        at(t + 46, () -> ClientCombatController.INSTANCE.interceptAttack());
+        at(t + 50, () -> shot(mc, "kr_m1_b"));
+        // put away: the cleavers shatter
+        at(t + 62, () -> KeyMapping.click(KeybindManager.TRANSFORM.getKey()));
+        for (int k : new int[]{3, 6, 8, 12, 20}) {
+            final int kk = k;
+            at(t + 62 + k, () -> shot(mc, "kr_sheathe_t" + kk));
+        }
+        t += 90;
         at(t, () -> {
             BGBlades.LOGGER.info("[autotest] done, closing");
             mc.stop();

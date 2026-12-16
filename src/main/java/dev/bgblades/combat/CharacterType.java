@@ -5,7 +5,9 @@ public enum CharacterType {
     /** The blade demon: forearm blades and horns, impale (Z) and tendrils (X). */
     BLADES("Blade Demon"),
     /** Malakor: two kama carried on the back, coated in poison when transformed. */
-    MALAKOR("Malakor");
+    MALAKOR("Malakor"),
+    /** Kryos: two cleavers of ice on chains wound round his forearms (no abilities yet). */
+    KRYOS("Kryos");
 
     public final String displayName;
 

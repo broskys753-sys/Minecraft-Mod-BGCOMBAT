@@ -26,6 +26,10 @@ public final class ClientCharacters {
         return of(e) == CharacterType.MALAKOR;
     }
 
+    public static boolean isKryos(Entity e) {
+        return of(e) == CharacterType.KRYOS;
+    }
+
     public static void clear() {
         BY_ID.clear();
     }

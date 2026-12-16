@@ -143,6 +143,12 @@ public final class BladeRenderer {
     private static void draw(LivingEntityPatch<?> patch, LivingEntity e, PoseStack poseStack, MultiBufferSource buffer,
                              int light, OpenMatrix4f[] poses, float partial) {
         if (e.isInvisible() || poses == null) return;
+        if (ClientCharacters.isKryos(e)) {
+            // Kryos: the chains round his forearms (the loose ends swinging), the ice cleavers when transformed
+            Armature am = patch.getArmature();
+            if (am != null) CleaverRenderer.draw(patch, e, poseStack, buffer, light, poses, partial, am);
+            return;
+        }
         if (ClientCharacters.isMalakor(e)) {
             // Malakor: no blades nor horns - his two kama, on his back or in his hands
             Armature am = patch.getArmature();

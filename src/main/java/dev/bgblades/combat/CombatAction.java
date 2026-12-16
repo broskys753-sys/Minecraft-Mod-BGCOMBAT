@@ -166,6 +166,11 @@ public enum CombatAction {
     // ---------------------------------------------------------------- Malakor (two poison kama)
     /** The kama pulled off the back (0.9 s), spun while the poison covers them (1.5 s), into the hunched stance. */
     MK_TRANSFORM("mk_transform"),
+    // ---------------------------------------------------------------- Kryos (two ice cleavers on chains)
+    /** The cold drawn in, the ice spikes, the chains into the fists, the cleavers frozen out of them (2 s). */
+    KR_TRANSFORM("kr_transform"),
+    /** The cleavers shattered. */
+    KR_SHEATHE("kr_sheathe"),
     /** The kama put back on the back. */
     MK_SHEATHE("mk_sheathe"),
     /** Right kama: high right -> low left. */
@@ -229,7 +234,7 @@ public enum CombatAction {
     }
 
     public boolean isTransform() {
-        return this == TRANSFORM || this == RETRACT || this == MK_TRANSFORM || this == MK_SHEATHE;
+        return this == TRANSFORM || this == RETRACT || this == MK_TRANSFORM || this == MK_SHEATHE || this == KR_TRANSFORM || this == KR_SHEATHE;
     }
 
     /** Malakor's cuts: they poison what they hit. */
@@ -242,6 +247,13 @@ public enum CombatAction {
      * the flat cut, or in the air Blades' flying kick), forward dash and dash cut. Everything else is shared.
      */
     public CombatAction forCharacter(CharacterType c) {
+        if (c == CharacterType.KRYOS) {
+            return switch (this) {
+                case TRANSFORM -> KR_TRANSFORM;
+                case RETRACT -> KR_SHEATHE;
+                default -> this;
+            };
+        }
         if (c != CharacterType.MALAKOR) return this;
         return switch (this) {
             case M1_1, AIR_M1_1 -> MK_M1_1;

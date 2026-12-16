@@ -57,6 +57,8 @@ public record AttackDefinition(
                 case TRANSFORM -> cfg.transformTicks;
                 case MK_TRANSFORM -> cfg.mkTransformTicks;
                 case MK_SHEATHE -> cfg.mkSheatheTicks;
+                case KR_TRANSFORM -> cfg.krTransformTicks;
+                case KR_SHEATHE -> cfg.krSheatheTicks;
                 default -> cfg.retractTicks;
             };
             return new AttackDefinition(action, -1, new HitWindow[0], t, 1.0f);

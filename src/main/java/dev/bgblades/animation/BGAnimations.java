@@ -111,6 +111,8 @@ public final class BGAnimations {
             case SKY_F_STOMP_SLOW -> 0.05f;
             case MK_TRANSFORM -> 0.1f;
             case MK_SHEATHE -> 0.08f;
+            case KR_TRANSFORM -> 0.1f;
+            case KR_SHEATHE -> 0.06f;
             case MK_M1_1, MK_M1_2, MK_M1_3 -> 0.03f;
             case MK_M1_4, MK_DASH_X -> 0.04f;
             case MK_DASH -> 0.05f;
