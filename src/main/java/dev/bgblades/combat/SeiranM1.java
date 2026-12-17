@@ -9,7 +9,7 @@ import java.util.List;
 
 /**
  * Seiran's M1s (bare hands, after the user's reference video; the clips sr_m1_1..4 in tools/efanim/anims_seiran.py
- * use the same ticks): 1 a coiled straight right punch, 2 a fist hammered into the ground, 3 a forward flip ending
+ * use the same ticks): 1 a coiled straight right punch, 2 the same straight punch with the left arm, 3 a forward flip ending
  * in a heel driven down, 4 a spinning hook, a flurry of six punches and a last straight right (the finisher).
  * <p>
  * Each hit window is a ball of force at (angle round him, distance out, height) in front of him: what is inside it
@@ -20,7 +20,7 @@ public final class SeiranM1 {
     private record W(int start, int end, double ang, double r, double y, double radius, float share) {}
 
     private static final W[] M1_1 = {new W(3, 6, 0, 2.0, 1.2, 1.7, 1f)};
-    private static final W[] M1_2 = {new W(4, 7, 0, 1.8, 0.4, 1.7, 1f)};
+    private static final W[] M1_2 = {new W(3, 6, 0, 2.0, 1.2, 1.7, 1f)};
     private static final W[] M1_3 = {new W(7, 11, 0, 1.7, 0.8, 1.6, 1f)};
     private static final W[] M1_4 = {new W(2, 5, 20, 1.6, 1.2, 1.9, 0.5f),
             new W(6, 7, 0, 2.0, 1.3, 1.8, 0.25f), new W(7, 9, 0, 2.0, 1.4, 1.8, 0.25f), new W(9, 10, 0, 2.0, 1.1, 1.8, 0.25f),

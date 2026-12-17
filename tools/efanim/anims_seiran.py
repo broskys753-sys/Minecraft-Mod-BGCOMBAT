@@ -1,6 +1,6 @@
 """Seiran: a bare-handed fighter (original character). His M1s follow the moves of the user's reference video
 (timed from it: video seconds x 20 = ticks): 1 a coiled straight right punch (a blue burst and rings of force),
-2 a drop and a right fist hammered into the ground, 3 a spring up into a forward flip ending in a heel driven down,
+2 the same straight punch with the left arm, 3 a spring up into a forward flip ending in a heel driven down,
 4 a spinning hook, a flurry of alternating punches and a last straight right (the finisher).
 The hits and the effects use the same tick numbers (combat/SeiranM1.java, client/fx/SeiranFx.java)."""
 from author import Pose, J, Clip
@@ -37,23 +37,22 @@ def sr_sheathe():
 
 # ---- 1 (video 0.36-0.90): coil to the right, the right fist at the ribs; the hips snap round and the right fist
 # drives straight out at chest height with a lunge (hit 3.5); held; he sinks, the right hand up by the head.
-def sr_m1_1():
+def _m1_1_keys():
     coil = P(_w(turn=-36, lean=4, crouch=0.52, shift=0.7), _arm("R", -18, yaw=0, roll=-28, flex=112), _arm("L", 72, yaw=12, roll=-10, flex=40))
     punch = P(_w(turn=30, lean=14, crouch=0.45, fwd=0.25, shift=-0.8), _arm("R", 90, yaw=8, roll=-4, flex=2, sh=(8, 10)), _arm("L", -10, yaw=0, roll=-26, flex=112))
     held = P(_w(turn=26, lean=14, crouch=0.47, fwd=0.24, shift=-0.8), _arm("R", 86, yaw=10, roll=-6, flex=8, sh=(6, 8)), _arm("L", -6, yaw=0, roll=-26, flex=110))
     sink = P(_w(turn=6, lean=18, crouch=0.62, fwd=0.12), _arm("R", 132, yaw=-10, roll=-30, flex=120), _arm("L", 40, yaw=10, roll=-14, flex=90))
-    keys = [(0.0, STANCE(), None), (s(2), coil, "slow"), (s(3.5), punch, "snap"), (s(6), held, None), (s(9), sink, None),
-            (s(13), STANCE(), "slow")]
+    return [(s(2), coil, "slow"), (s(3.5), punch, "snap"), (s(6), held, None), (s(9), sink, None)]
+
+
+def sr_m1_1():
+    keys = [(0.0, STANCE(), None)] + _m1_1_keys() + [(s(13), STANCE(), "slow")]
     return Clip("sr_m1_1", s(13), keys, delays=REAL_DELAYS)
 
 
-# ---- 2 (video 0.83-1.23): the right fist raised high as he drops, then the whole body folds down and the fist is
-# hammered into the ground ahead (hit 4.5), the left hand down on the ground; stays low; comes up.
+# ---- 2 (0.50, asked by the user): the same punch with the other arm - the left one, every pose mirrored.
 def sr_m1_2():
-    raise_ = P(_w(turn=-10, lean=22, crouch=0.75), _arm("R", 166, yaw=-10, roll=-30, flex=60, sh=(-12, 0)), _arm("L", 40, yaw=10, roll=-14, flex=70))
-    smash = P(_w(turn=6, lean=70, crouch=1.0, fwd=0.35), _arm("R", 26, yaw=6, roll=-6, flex=4), _arm("L", 30, yaw=4, roll=-30, flex=50)).merged(Pose(Head=J(pitch=10)))
-    low = P(_w(turn=4, lean=62, crouch=1.0, fwd=0.33), _arm("R", 22, yaw=6, roll=-8, flex=14), _arm("L", 26, yaw=4, roll=-30, flex=54)).merged(Pose(Head=J(pitch=10)))
-    keys = [(0.0, STANCE(), None), (s(2.5), raise_, "slow"), (s(4.5), smash, "snap"), (s(8), low, None), (s(13), STANCE(), "slow")]
+    keys = [(0.0, STANCE(), None)] + [(t, p.mirrored(), e) for t, p, e in _m1_1_keys()] + [(s(13), STANCE(), "slow")]
     return Clip("sr_m1_2", s(13), keys, delays=REAL_DELAYS)
 
 

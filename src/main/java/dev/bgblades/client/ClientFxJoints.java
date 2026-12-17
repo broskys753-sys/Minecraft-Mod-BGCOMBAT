@@ -20,18 +20,24 @@ public final class ClientFxJoints {
 
     /** A point given in a joint's own frame (e.g. down the lower leg to the foot), in the world now. */
     public static Vec3 point(LivingEntity e, String name, Vec3 local) {
+        return point(e, name, local, 1f);
+    }
+
+    /** The same, between the last tick and this one ('partial'): smooth from frame to frame. */
+    public static Vec3 point(LivingEntity e, String name, Vec3 local, float partial) {
         try {
             LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(e, LivingEntityPatch.class);
             if (patch == null || patch.getAnimator() == null) return null;
             Armature armature = patch.getArmature();
             Joint joint = armature.searchJointByName(name);
-            Pose pose = patch.getAnimator().getPose(1f);
+            Pose pose = patch.getAnimator().getPose(partial);
             if (joint == null || pose == null) return null;
             OpenMatrix4f jt = armature.getBoundTransformFor(pose, joint);
-            Vec3 m = OpenMatrix4f.transform(patch.getModelMatrix(1f), OpenMatrix4f.transform(jt, local));
+            Vec3 m = OpenMatrix4f.transform(patch.getModelMatrix(partial), OpenMatrix4f.transform(jt, local));
             // Epic Fight's renderer turns the model 180 degrees round Y before the model matrix
             Vec3 off = new Vec3(-m.x, m.y, -m.z);
-            return off.lengthSqr() > 9.0 ? null : e.position().add(off);
+            Vec3 base = partial >= 1f ? e.position() : new Vec3(Mth.lerp(partial, e.xo, e.getX()), Mth.lerp(partial, e.yo, e.getY()), Mth.lerp(partial, e.zo, e.getZ()));
+            return off.lengthSqr() > 9.0 ? null : base.add(off);
         } catch (Throwable t) {
             return null;
         }

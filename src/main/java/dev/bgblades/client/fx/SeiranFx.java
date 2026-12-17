@@ -40,8 +40,10 @@ import java.util.Map;
 /**
  * Seiran's blue strikes (after the effects of the user's reference video), all drawn here:
  * <ul>
+ * <li>the striking forearm lit up bright blue (haze, core, rings running down it, spiralling glints) and Kryos'
+ * cold blue fire on the fists;</li>
  * <li>a burst at the fist (a white-hot star with cyan spikes) and rings inside rings of force flying out from it,
- * a ragged white spiked edge (M1 1);</li>
+ * a ragged white spiked edge, speed lines, a blue haze (M1 1 right, M1 2 left);</li>
  * <li>the fist in the ground: rings flat on the ground, a burst, earth and dust thrown up, blue drops (M1 2);</li>
  * <li>the leg's path in the flip: a ribbon, cyan in the middle with a black edge, the heel's impact (M1 3);</li>
  * <li>the hook's ribbon, a ball of blue light with a ring at each blow of the flurry, and the last punch: a huge
@@ -73,16 +75,47 @@ public final class SeiranFx {
         ACTIVE.put(e.getId(), new Object[]{a, e.level().getGameTime(), -1});
         if (a == CombatAction.SR_M1_3) track(e, "Leg_R", new Vec3(0, -0.72, 0), 4, 11.5f, 0.65f);
         if (a == CombatAction.SR_M1_4) track(e, "Tool_R", Vec3.ZERO, 1.2f, 4.8f, 0.5f);
+        // the limb that strikes lights up, bright blue, from just before the blow to just after
+        switch (a) {
+            case SR_M1_1 -> glow(e, true, false, 0.5f, 9f);
+            case SR_M1_2 -> glow(e, false, false, 0.5f, 9f);
+            case SR_M1_3 -> glow(e, true, true, 2f, 12f);
+            case SR_M1_4 -> {
+                glow(e, true, false, 0f, 22f);
+                glow(e, false, false, 4.5f, 15f);
+            }
+            default -> {}
+        }
     }
 
     /** Every client tick for a Seiran in his stance (BladeClient): the events of what he is doing, the glints. */
     public static void tickFx(ClientLevel level, LivingEntity e, boolean on, int sinceToggle) {
         RandomSource r = level.random;
-        if (on && sinceToggle > 18 && e.tickCount % 5 == 0) {
-            for (String h : new String[]{"Tool_R", "Tool_L"}) {
-                Vec3 p = ClientFxJoints.joint(e, h);
-                if (p != null && r.nextFloat() < 0.6f)
-                    sprite(p.add(sph(r, 0.12)), new Vec3(0, 0.02, 0), null, SPARK, true, 0.12f, 0.02f, 10, ICE, 0.9f);
+        if (on && sinceToggle > 9) {
+            // the cold blue fire burning on his fists (Kryos' flames), stronger on the arm that strikes
+            for (boolean right : new boolean[]{true, false}) {
+                Vec3 p = ClientFxJoints.joint(e, right ? "Tool_R" : "Tool_L");
+                if (p == null) continue;
+                float g = glowNow(e, right, false);
+                PhotonFx.coldFlame(p, 0.75f + 0.9f * g);
+                if (g > 0.3f) {
+                    Vec3 el = ClientFxJoints.joint(e, right ? "Hand_R" : "Hand_L");
+                    if (el != null) {
+                        PhotonFx.coldFlame(el.add(p.subtract(el).scale(0.5)), 0.7f * g);
+                        // sparks thrown off the lit forearm
+                        for (int i = 0; i < 2; i++) {
+                            Vec3 q = el.add(p.subtract(el).scale(r.nextDouble()));
+                            sprite(q, sph(r, 0.06).add(0, 0.02, 0), null, SPARK, true, 0.13f, 0.02f, 7 + r.nextInt(5), r.nextBoolean() ? CYAN : WHITE, 1f);
+                        }
+                    }
+                }
+                if (e.tickCount % 4 == 0 && r.nextFloat() < 0.5f)
+                    sprite(p.add(sph(r, 0.12)), new Vec3(0, 0.025, 0), null, SPARK, true, 0.12f, 0.02f, 10, ICE, 0.9f);
+            }
+            float gl = glowNow(e, true, true);
+            if (gl > 0.3f) {
+                Vec3 foot = ClientFxJoints.point(e, "Leg_R", new Vec3(0, -0.72, 0));
+                if (foot != null) PhotonFx.coldFlame(foot, 1.1f * gl);
             }
         }
         Object[] st = ACTIVE.get(e.getId());
@@ -130,8 +163,8 @@ public final class SeiranFx {
                 if (t == 2) sound(level, feet, SoundEvents.PLAYER_ATTACK_SWEEP, 0.5f, 1.6f);
             }
             case SR_M1_2 -> {
-                if (t == 5) groundSmash(level, e, feet.add(f.scale(1.6)), 1.0f);
-                if (t == 3) sound(level, feet, SoundEvents.PLAYER_ATTACK_SWEEP, 0.5f, 1.3f);
+                if (t == 4) punchBlast(level, e, fist(e, false, 0.35), f, 1.0f);
+                if (t == 2) sound(level, feet, SoundEvents.PLAYER_ATTACK_SWEEP, 0.5f, 1.7f);
             }
             case SR_M1_3 -> {
                 if (t == 4) sound(level, feet, SoundEvents.PLAYER_ATTACK_SWEEP, 0.7f, 0.9f);
@@ -195,6 +228,18 @@ public final class SeiranFx {
 
     /** A punch's blast at p going along f: the burst, rings inside rings of force, the white spiked edge, glints. */
     private static void punchBlast(ClientLevel level, LivingEntity e, Vec3 p, Vec3 f, float k) {
+        RandomSource r = level.random;
+        // speed lines shot forward out of the blow, the cold fire bursting off the fist, a lingering blue haze,
+        // a ripple along the ground under it
+        Vec3 side = new Vec3(-f.z, 0, f.x), up = new Vec3(0, 1, 0);
+        for (int i = 0; i < 14 * k; i++) {
+            Vec3 d = f.add(side.scale(r.nextGaussian() * 0.35)).add(up.scale(r.nextGaussian() * 0.3)).normalize();
+            STREAKS.add(new Streak(p.add(sph(r, 0.25)), d, (float) (0.5 + r.nextDouble() * 0.6) * k, 0.6f + r.nextFloat() * 0.8f, 0.05f + r.nextFloat() * 0.05f,
+                    now(0f) + r.nextFloat() * 1.5f, 5 + r.nextInt(3), r.nextFloat() < 0.35f ? WHITE : CYAN));
+        }
+        for (int i = 0; i < 3; i++) PhotonFx.coldFlame(p.add(f.scale(0.3 * i)), 1.5f * k);
+        sprite(p.add(f.scale(0.6)), f.scale(0.03), null, ORB, true, 1.2f * k, 2.6f * k, 14, DEEP, 0.35f);
+        sprite(new Vec3(p.x, e.getY() + 0.05, p.z).add(f.scale(0.5)), Vec3.ZERO, up, RING, true, 0.3f * k, 2.4f * k, 9, CYAN, 0.6f);
         sprite(p, Vec3.ZERO, null, BURST, true, 0.5f * k, 2.8f * k, 6, CYAN, 1f);
         sprite(p, Vec3.ZERO, null, BURST, true, 0.3f * k, 1.5f * k, 4, WHITE, 1f);
         Vec3 c = p.add(f.scale(0.4));
@@ -255,7 +300,38 @@ public final class SeiranFx {
     // ================================================================== the pieces
     /** A picture (billboard when normal is null, else lying across 'normal'), growing s0 -> s1, fading. */
     private record Sprite(Vec3 pos, Vec3 vel, Vec3 normal, ResourceLocation tex, boolean add, float s0, float s1, float born, float life,
-                          float[] col, float alpha, float gravity, float spin) {}
+                          float[] col, float alpha, float gravity, float spin, float spinRate) {}
+
+    /** A speed line: shot from pos along dir at 'speed' blocks a tick, 'length' long. */
+    private record Streak(Vec3 pos, Vec3 dir, float speed, float length, float width, float born, float life, float[] col) {}
+
+    /** A limb lit up: elbow -> fist (or knee -> foot), from 'from' to 'to' ticks after 'start'. */
+    private record Glow(int id, boolean right, boolean leg, float start, float from, float to) {}
+
+    private static final List<Streak> STREAKS = new ArrayList<>();
+    private static final List<Glow> GLOWS = new ArrayList<>();
+
+    private static void glow(LivingEntity e, boolean right, boolean leg, float from, float to) {
+        GLOWS.removeIf(g -> g.id == e.getId() && g.right == right && g.leg == leg);
+        GLOWS.add(new Glow(e.getId(), right, leg, now(0f), from, to));
+    }
+
+    /** How lit that limb is now (0..1): up in 1.5 ticks, down over 3. */
+    private static float glowNow(LivingEntity e, boolean right, boolean leg) {
+        return glowNow(e.getId(), right, leg, now(0f));
+    }
+
+    private static float glowNow(int id, boolean right, boolean leg, float time) {
+        float best = 0f;
+        for (Glow g : GLOWS) {
+            if (g.id != id || g.right != right || g.leg != leg) continue;
+            float age = time - g.start;
+            float k = Mth.clamp((age - g.from) / 1.5f, 0f, 1f) * Mth.clamp((g.to - age) / 3f + 1f, 0f, 1f);
+            if (age > g.to) k = Mth.clamp(1f - (age - g.to) / 3f, 0f, 1f);
+            best = Math.max(best, k);
+        }
+        return best;
+    }
 
     /** A white ink crescent round c in the plane (x, y): radius r0 -> r1, from angle a0 over sweep, 'delay' ticks late. */
     private record Crescent(Vec3 c, Vec3 x, Vec3 y, float r0, float r1, float a0, float sweep, float width, float born, float life) {}
@@ -294,12 +370,12 @@ public final class SeiranFx {
 
     private static void sprite(Vec3 p, Vec3 v, Vec3 n, ResourceLocation tex, boolean add, float s0, float s1, float life, float[] col, float alpha, float gravity) {
         SPRITES.add(new Sprite(p, v, n == null ? null : n.normalize(), tex, add, s0, s1, now(0f), life, col, alpha, gravity,
-                (float) (Math.random() * Math.PI * 2)));
+                (float) (Math.random() * Math.PI * 2), tex == RING ? 0.18f : tex == BURST ? 0.05f : tex == ORB ? -0.12f : 0f));
     }
 
     private static void ring(Vec3 c, Vec3 n, float r0, float r1, float life, float delay) {
         SPRITES.add(new Sprite(c, Vec3.ZERO, n.normalize(), RING, true, r0 * 2, r1 * 2, now(0f) + delay, life, CYAN, 1f, 0f,
-                (float) (Math.random() * Math.PI * 2)));
+                (float) (Math.random() * Math.PI * 2), (Math.random() < 0.5 ? -1 : 1) * 0.22f));
     }
 
     private static void crescent(Vec3 c, Vec3 x, Vec3 y, float r0, float r1, float a0, float sweep, float width, float life, float delay) {
@@ -321,9 +397,11 @@ public final class SeiranFx {
             CRESCENTS.clear();
             TRACKS.clear();
             ACTIVE.clear();
+            STREAKS.clear();
+            GLOWS.clear();
             return;
         }
-        if (SPRITES.isEmpty() && CRESCENTS.isEmpty() && TRACKS.isEmpty()) return;
+        if (SPRITES.isEmpty() && CRESCENTS.isEmpty() && TRACKS.isEmpty() && STREAKS.isEmpty() && GLOWS.isEmpty()) return;
         float time = now(event.getPartialTick());
         Vec3 cam = event.getCamera().getPosition();
         PoseStack.Pose ps = event.getPoseStack().last();
@@ -340,7 +418,7 @@ public final class SeiranFx {
                 continue;
             }
             if (age >= tr.from && age <= tr.to && mc.level.getEntity(tr.id) instanceof LivingEntity le) {
-                Vec3 p = ClientFxJoints.point(le, tr.joint, tr.local);
+                Vec3 p = ClientFxJoints.point(le, tr.joint, tr.local, event.getPartialTick());
                 if (DEBUG && mc.level.getGameTime() % 2 == 0)
                     BGBlades.LOGGER.info("[autotest] seiran track {} age={} p={} samples={}", tr.joint, age, p, tr.samples.size());
                 float[] last = tr.samples.peekLast();
@@ -355,6 +433,40 @@ public final class SeiranFx {
             ribbon(buffers.getBuffer(core), ps, cam, tr, time, tr.width * 0.35f, WHITE, 0.9f, true);
             if (!used.contains(edge)) used.add(edge);
             if (!used.contains(core)) used.add(core);
+        }
+
+        Iterator<Streak> sti = STREAKS.iterator();
+        while (sti.hasNext()) {
+            Streak st = sti.next();
+            float age = time - st.born;
+            if (age > st.life) {
+                sti.remove();
+                continue;
+            }
+            if (age < 0) continue;
+            RenderType rt = RenderType.eyes(BAND);
+            float k = age / st.life;
+            Vec3 head = st.pos.add(st.dir.scale(st.speed * age * (1.4f - 0.4f * k) + st.length));
+            Vec3 tail = head.subtract(st.dir.scale(st.length * (1f - 0.6f * k)));
+            float a = (1f - k) * (1f - k);
+            segment(buffers.getBuffer(rt), ps, cam, tail, head, st.width * (1f - 0.5f * k), st.col, a, true);
+            if (!used.contains(rt)) used.add(rt);
+        }
+
+        Iterator<Glow> gi = GLOWS.iterator();
+        while (gi.hasNext()) {
+            Glow gw = gi.next();
+            if (time - gw.start > gw.to + 4) {
+                gi.remove();
+                continue;
+            }
+            float k = glowNow(gw.id, gw.right, gw.leg, time);
+            if (k <= 0.01f || !(mc.level.getEntity(gw.id) instanceof LivingEntity le)) continue;
+            float pt = event.getPartialTick();
+            Vec3 a0 = gw.leg ? ClientFxJoints.point(le, "Leg_R", Vec3.ZERO, pt) : ClientFxJoints.point(le, gw.right ? "Hand_R" : "Hand_L", Vec3.ZERO, pt);
+            Vec3 a1 = gw.leg ? ClientFxJoints.point(le, "Leg_R", new Vec3(0, -0.72, 0), pt) : ClientFxJoints.point(le, gw.right ? "Tool_R" : "Tool_L", Vec3.ZERO, pt);
+            if (a0 == null || a1 == null) continue;
+            drawGlow(buffers, used, ps, cam, a0, a1, k, time + gw.id);
         }
 
         Iterator<Sprite> si = SPRITES.iterator();
@@ -396,10 +508,11 @@ public final class SeiranFx {
         Vec3 n = sp.normal != null ? sp.normal : p.subtract(cam).normalize();
         Vec3 ax = Math.abs(n.y) < 0.95 ? n.cross(new Vec3(0, 1, 0)).normalize() : n.cross(new Vec3(1, 0, 0)).normalize();
         Vec3 ay = n.cross(ax).normalize();
-        double c = Math.cos(sp.spin), s = Math.sin(sp.spin);
+        double ang = sp.spin + sp.spinRate * age;
+        double c = Math.cos(ang), s = Math.sin(ang);
         Vec3 ux = ax.scale(c).add(ay.scale(s)).scale(size * 0.5), uy = ay.scale(c).subtract(ax.scale(s)).scale(size * 0.5);
         Vec3 q = p.subtract(cam);
-        float a = sp.alpha * fade;
+        float a = sp.alpha * fade * (0.85f + 0.15f * (float) Math.sin(age * 3.1f + sp.spin * 5f));
         float r = sp.col[0], g = sp.col[1], b = sp.col[2];
         if (sp.add) {
             r *= a;
@@ -498,6 +611,89 @@ public final class SeiranFx {
         }
     }
 
+    /** A camera-facing band from a to b ('add': premultiplied, for the additive types). */
+    private static void segment(VertexConsumer vc, PoseStack.Pose ps, Vec3 cam, Vec3 a, Vec3 b, float width, float[] col, float alpha, boolean add) {
+        Vec3 d = b.subtract(a);
+        Vec3 side = d.cross(a.add(b).scale(0.5).subtract(cam));
+        if (side.lengthSqr() < 1e-9) return;
+        side = side.normalize().scale(width * 0.5);
+        float r = col[0], g = col[1], bl = col[2];
+        if (add) {
+            r *= alpha;
+            g *= alpha;
+            bl *= alpha;
+        }
+        Vec3 qa = a.subtract(cam), qb = b.subtract(cam);
+        Matrix4f m = ps.pose();
+        Matrix3f n = ps.normal();
+        Vec3 p0 = qa.subtract(side), p1 = qa.add(side), p2 = qb.add(side), p3 = qb.subtract(side);
+        v(vc, m, n, p0, 0f, 0f, r, g, bl, alpha);
+        v(vc, m, n, p1, 0f, 1f, r, g, bl, alpha);
+        v(vc, m, n, p2, 1f, 1f, r, g, bl, alpha);
+        v(vc, m, n, p3, 1f, 0f, r, g, bl, alpha);
+        v(vc, m, n, p3, 1f, 0f, r, g, bl, alpha);
+        v(vc, m, n, p2, 1f, 1f, r, g, bl, alpha);
+        v(vc, m, n, p1, 0f, 1f, r, g, bl, alpha);
+        v(vc, m, n, p0, 0f, 0f, r, g, bl, alpha);
+    }
+
+    /**
+     * A forearm (or shin) lit up from a0 to a1: a deep blue haze round it, a cyan body, a white-hot core, rings of
+     * light running down it to the fist and turning, glints spiralling round it, a bright ball at the fist.
+     */
+    private static void drawGlow(MultiBufferSource.BufferSource buffers, List<RenderType> used, PoseStack.Pose ps, Vec3 cam, Vec3 a0, Vec3 a1,
+                                 float k, float time) {
+        float pulse = 0.85f + 0.15f * (float) Math.sin(time * 2.6f);
+        Vec3 axis = a1.subtract(a0);
+        double len = axis.length();
+        if (len < 1e-4) return;
+        Vec3 ax = axis.scale(1 / len);
+        // a little past both ends: the light spills over the elbow and the knuckles
+        Vec3 b0 = a0.subtract(ax.scale(0.06)), b1 = a1.add(ax.scale(0.1));
+        RenderType band = RenderType.eyes(BAND);
+        VertexConsumer vc = buffers.getBuffer(band);
+        segment(vc, ps, cam, b0, b1, 0.55f * k, DEEP, 0.55f * k * pulse, true);
+        segment(vc, ps, cam, b0, b1, 0.3f * k, CYAN, 0.95f * k * pulse, true);
+        segment(vc, ps, cam, b0, b1, 0.11f * k, WHITE, 0.9f * k, true);
+        if (!used.contains(band)) used.add(band);
+        // rings of light running down to the fist, turning
+        Vec3 px = Math.abs(ax.y) < 0.95 ? ax.cross(new Vec3(0, 1, 0)).normalize() : ax.cross(new Vec3(1, 0, 0)).normalize();
+        Vec3 py = ax.cross(px).normalize();
+        RenderType ring = RenderType.eyes(RING);
+        VertexConsumer rv = buffers.getBuffer(ring);
+        for (int i = 0; i < 3; i++) {
+            float ph = (time * 0.3f + i / 3f) % 1f;
+            Vec3 c = a0.add(axis.scale(0.15 + 0.85 * ph)).subtract(cam);
+            float size = (0.42f - 0.16f * ph) * k;
+            double ang = time * 0.5 + i * 2.1;
+            Vec3 ux = px.scale(Math.cos(ang)).add(py.scale(Math.sin(ang))).scale(size * 0.5), uy = py.scale(Math.cos(ang)).subtract(px.scale(Math.sin(ang))).scale(size * 0.5);
+            float a = k * (float) Math.sin(Math.PI * ph);
+            quad(rv, ps, c.subtract(ux).subtract(uy), c.add(ux).subtract(uy), c.add(ux).add(uy), c.subtract(ux).add(uy), CYAN[0] * a, CYAN[1] * a, CYAN[2] * a, a);
+        }
+        if (!used.contains(ring)) used.add(ring);
+        // glints spiralling round it, and the ball of light at the fist
+        RenderType sp = RenderType.eyes(SPARK);
+        VertexConsumer sv = buffers.getBuffer(sp);
+        for (int i = 0; i < 6; i++) {
+            float u = (time * 0.22f + i / 6f) % 1f;
+            double ang = time * 1.1 + i * Math.PI / 3;
+            Vec3 c = a0.add(axis.scale(u)).add(px.scale(Math.cos(ang) * 0.17)).add(py.scale(Math.sin(ang) * 0.17));
+            billboard(sv, ps, cam, c, 0.16f * k, WHITE, k * (float) Math.sin(Math.PI * u));
+        }
+        if (!used.contains(sp)) used.add(sp);
+        RenderType orb = RenderType.eyes(ORB);
+        billboard(buffers.getBuffer(orb), ps, cam, a1.add(ax.scale(0.08)), 0.7f * k * pulse, CYAN, 0.9f * k);
+        if (!used.contains(orb)) used.add(orb);
+    }
+
+    private static void billboard(VertexConsumer vc, PoseStack.Pose ps, Vec3 cam, Vec3 p, float size, float[] col, float a) {
+        Vec3 n = p.subtract(cam).normalize();
+        Vec3 ax = Math.abs(n.y) < 0.95 ? n.cross(new Vec3(0, 1, 0)).normalize() : n.cross(new Vec3(1, 0, 0)).normalize();
+        Vec3 ay = n.cross(ax).normalize();
+        Vec3 ux = ax.scale(size * 0.5), uy = ay.scale(size * 0.5), q = p.subtract(cam);
+        quad(vc, ps, q.subtract(ux).subtract(uy), q.add(ux).subtract(uy), q.add(ux).add(uy), q.subtract(ux).add(uy), col[0] * a, col[1] * a, col[2] * a, a);
+    }
+
     private static void quad(VertexConsumer vc, PoseStack.Pose ps, Vec3 p0, Vec3 p1, Vec3 p2, Vec3 p3, float r, float g, float b, float a) {
         Matrix4f m = ps.pose();
         Matrix3f n = ps.normal();
@@ -517,6 +713,8 @@ public final class SeiranFx {
     }
 
     public static void clear() {
+        STREAKS.clear();
+        GLOWS.clear();
         SPRITES.clear();
         CRESCENTS.clear();
         TRACKS.clear();

@@ -186,7 +186,7 @@ public enum CombatAction {
     SR_SHEATHE("sr_sheathe"),
     /** Seiran's M1s (SeiranM1): a coiled straight right. */
     SR_M1_1("sr_m1_1"),
-    /** A fist hammered into the ground. */
+    /** The same straight punch with the left arm. */
     SR_M1_2("sr_m1_2"),
     /** A forward flip, the heel driven down. */
     SR_M1_3("sr_m1_3"),
@@ -334,7 +334,7 @@ public enum CombatAction {
             case M1_1, AIR_M1_1 -> STUN_HEAD_R; // right blade, cutting across from the target's left
             case KR_M1_1 -> STUN_HEAD_L;
             case SR_M1_1 -> STUN_BODY;
-            case SR_M1_2 -> STUN_GUT;
+            case SR_M1_2 -> STUN_HEAD_L;
             case SR_M1_3 -> STUN_HEAD_R;
             case SR_M1_4 -> window % 2 == 0 ? STUN_HEAD_L : STUN_HEAD_R;
             case KR_M1_2 -> STUN_HEAD_R;
