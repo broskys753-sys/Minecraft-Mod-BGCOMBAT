@@ -30,8 +30,8 @@ public final class ClientFxJoints {
             OpenMatrix4f jt = armature.getBoundTransformFor(pose, joint);
             Vec3 m = OpenMatrix4f.transform(patch.getModelMatrix(1f), OpenMatrix4f.transform(jt, local));
             // Epic Fight's renderer turns the model 180 degrees round Y before the model matrix
-            Vec3 local = new Vec3(-m.x, m.y, -m.z);
-            return local.lengthSqr() > 9.0 ? null : e.position().add(local);
+            Vec3 off = new Vec3(-m.x, m.y, -m.z);
+            return off.lengthSqr() > 9.0 ? null : e.position().add(off);
         } catch (Throwable t) {
             return null;
         }
