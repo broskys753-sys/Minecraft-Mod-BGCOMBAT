@@ -150,11 +150,16 @@ def _rush_open(side, other, k):
     return P(_w(turn=(10 if side == "R" else -10) * k, lean=10, crouch=0.5, fwd=0.12), _open(side), _open(other))
 
 
+RUSH_STEP = 1.5  # 0.58: ticks between two fists of the barrage
+BARRAGE_DELAYS = {"Root": 0.0, "Torso": 0.005, "Chest": 0.008, "Head": 0.008, "Shoulder_R": 0.006, "Shoulder_L": 0.006,
+                  "Arm_R": 0.006, "Arm_L": 0.006, "Hand_R": 0.008, "Hand_L": 0.008}  # small lags: the arms reach full stretch
+
+
 def _rush_hit(side, up=0.0, across=0.0):
     """'side' driven out fully straight at the target's torso, the other arm drawn back open."""
     other = "L" if side == "R" else "R"
-    turn = 20 if side == "R" else -20
-    return P(_w(turn=turn, lean=10, crouch=0.5, fwd=0.18), _arm(side, 90 + AIM_UP + up, yaw=8 + across, roll=-2, flex=0, sh=(8, 10)), _open(other))
+    turn = 28 if side == "R" else -28
+    return P(_w(turn=turn, lean=12, crouch=0.5, fwd=0.22), _arm(side, 90 + AIM_UP + up, yaw=6 + across, roll=-2, flex=0, sh=(14, 18)), _open(other))
 
 
 def _guard():
@@ -172,12 +177,18 @@ def _barrage_keys():
     # and in towards the middle), each blow aimed at a different spot
     import random
     rnd = random.Random(54)
-    for i, t in enumerate(range(B_RUSH0 + 1, B_RUSH1)):
+    # 0.58: a little slower - a fist every 1.5 ticks - and each arm seen going all the way out: drawn back, driven
+    # out straight (the shoulder pushed in after it), held stretched a moment, then pulled back
+    t, i = B_RUSH0 + 1.0, 0
+    while t < B_RUSH1:
         side = "R" if i % 2 == 0 else "L"
         other = "L" if side == "R" else "R"
         up, across = rnd.uniform(-12, 12), rnd.uniform(-6, 14)
-        keys.append((s(t - 0.5), _rush_open(side, other, 0.5), None))
+        keys.append((s(t - 0.75), _rush_open(side, other, 0.5), None))
         keys.append((s(t), _rush_hit(side, up, across), "snap"))
+        keys.append((s(t + 0.4), _rush_hit(side, up, across), None))
+        t += RUSH_STEP
+        i += 1
     keys.append((s(B_RUSH1 + 1), _rush_open("R", "L", 0.0), None))
     # the RIGHT kick (0.52, as the user asked), its load in slow motion: the body bent over to his left, the right
     # leg raised with the knee bent; then the knee straightened - the kick - sweeping it away to his left
@@ -200,7 +211,7 @@ def _barrage_keys():
 
 def sr_s1():
     """112 ticks: the barrage (SrBarrageSystem)."""
-    return Clip("sr_s1", s(B_LEN), _barrage_keys(), delays=FAST_DELAYS)
+    return Clip("sr_s1", s(B_LEN), _barrage_keys(), delays=BARRAGE_DELAYS)
 
 
 def sr_s1_miss():

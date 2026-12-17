@@ -319,7 +319,8 @@ del dash degli altri personaggi).
    avvolto dalle fiamme blu. Il bersaglio ha uno **stun apposito**: la testa si gira verso sinistra e il busto si
    piega a sinistra. Resta **a terra davanti a lui, stordito** (0.56: non viene più sollevato), sempre girato verso
    Seiran. Esplosione, anelli, aria spostata.
-2. **Raffica di pugni nel busto per 3 s**, subito dopo il gancio: un pugno ogni tick, braccia velocissime; il braccio
+2. **Raffica di pugni nel busto per 3 s**, subito dopo il gancio: un pugno ogni 1,5 tick (0.58: un po' più lenta, si
+   vede il braccio che si stende tutto in avanti e resta teso un attimo, la spalla che lo segue), braccia velocissime; il braccio
    che torna indietro si apre col gomito quasi all'altezza delle spalle, quello che colpisce è tutto steso verso il
    busto, ogni pugno mirato in un punto diverso, 4-6 pugni "fantasma" blu visibili insieme. Il bersaglio **viene
    sballottato dai colpi** (0.55): busto spinto indietro e di lato, testa che scatta, braccia e gambe che sbattono.

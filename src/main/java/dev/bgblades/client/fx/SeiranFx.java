@@ -408,7 +408,9 @@ public final class SeiranFx {
             sound(level, p, SoundEvents.ANVIL_LAND, 0.25f, 1.8f);
         }
         if (miss) return;
-        if (t > dev.bgblades.combat.SrBarrageSystem.RUSH0 && t < dev.bgblades.combat.SrBarrageSystem.RUSH1) {
+        // 0.58: a fist every 1.5 ticks: two blows land in every three ticks
+        if (t > dev.bgblades.combat.SrBarrageSystem.RUSH0 && t < dev.bgblades.combat.SrBarrageSystem.RUSH1
+                && (t - dev.bgblades.combat.SrBarrageSystem.RUSH0 - 1) % 3 != 2) {
             // the barrage, copied from the user's video (its white turned blue): a fist every tick, each landing
             // with a flash, broken rings and swirling arcs wrapped round the target's body, thin spikes of light
             // shot out of it, and now and then a wide ring of force on the ground
