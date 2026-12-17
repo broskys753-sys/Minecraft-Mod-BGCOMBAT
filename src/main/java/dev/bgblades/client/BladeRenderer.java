@@ -143,7 +143,22 @@ public final class BladeRenderer {
     private static void draw(LivingEntityPatch<?> patch, LivingEntity e, PoseStack poseStack, MultiBufferSource buffer,
                              int light, OpenMatrix4f[] poses, float partial) {
         if (e.isInvisible() || poses == null) return;
-        if (ClientCharacters.isSeiran(e)) return; // bare hands: nothing to draw on him (his effects are SeiranFx)
+        if (ClientCharacters.isSeiran(e)) {
+            // bare hands: nothing to draw on him - but his effects follow his limbs exactly as drawn this frame
+            Armature am = patch.getArmature();
+            if (am == null) return;
+            OpenMatrix4f model = patch.getModelMatrix(partial);
+            Vec3 base = new Vec3(Mth.lerp(partial, e.xo, e.getX()), Mth.lerp(partial, e.yo, e.getY()), Mth.lerp(partial, e.zo, e.getZ()));
+            String[] names = {"Hand_R", "Tool_R", "Hand_L", "Tool_L", "Leg_R", "Leg_R"};
+            Vec3[] pts = new Vec3[names.length];
+            for (int i = 0; i < names.length; i++) {
+                OpenMatrix4f m = jointMatrix(am, poses, names[i]);
+                if (m == null) return;
+                pts[i] = toWorld(model, base, OpenMatrix4f.transform(m, i == 5 ? new Vec3(0, -0.72, 0) : Vec3.ZERO));
+            }
+            dev.bgblades.client.fx.SeiranFx.recordJoints(e.getId(), pts);
+            return;
+        }
         if (ClientCharacters.isKryos(e)) {
             // Kryos: the chains round his forearms (the loose ends swinging), the ice cleavers when transformed
             Armature am = patch.getArmature();

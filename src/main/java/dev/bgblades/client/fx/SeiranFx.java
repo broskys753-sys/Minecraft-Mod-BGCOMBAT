@@ -94,12 +94,12 @@ public final class SeiranFx {
         if (on && sinceToggle > 9) {
             // the cold blue fire burning on his fists (Kryos' flames), stronger on the arm that strikes
             for (boolean right : new boolean[]{true, false}) {
-                Vec3 p = ClientFxJoints.joint(e, right ? "Tool_R" : "Tool_L");
+                Vec3 p = limb(e, right ? 1 : 3, 1f);
                 if (p == null) continue;
                 float g = glowNow(e, right, false);
                 PhotonFx.coldFlame(p, 0.75f + 0.9f * g);
                 if (g > 0.3f) {
-                    Vec3 el = ClientFxJoints.joint(e, right ? "Hand_R" : "Hand_L");
+                    Vec3 el = limb(e, right ? 0 : 2, 1f);
                     if (el != null) {
                         for (double u : new double[]{0.25, 0.55, 0.85}) PhotonFx.coldFlame(el.add(p.subtract(el).scale(u)), 0.9f * g);
                         // sparks thrown off the lit forearm
@@ -114,7 +114,7 @@ public final class SeiranFx {
             }
             float gl = glowNow(e, true, true);
             if (gl > 0.3f) {
-                Vec3 foot = ClientFxJoints.point(e, "Leg_R", new Vec3(0, -0.72, 0));
+                Vec3 foot = limb(e, 5, 1f);
                 if (foot != null) PhotonFx.coldFlame(foot, 1.1f * gl);
             }
         }
@@ -138,7 +138,7 @@ public final class SeiranFx {
 
     private static Vec3 fist(LivingEntity e, boolean right, double ahead) {
         Vec3 f = fwd(e);
-        Vec3 p = ClientFxJoints.joint(e, right ? "Tool_R" : "Tool_L");
+        Vec3 p = limb(e, right ? 1 : 3, 1f);
         if (p == null) p = e.position().add(f.scale(0.9)).add(0, 1.35, 0);
         return p.add(f.scale(ahead));
     }
@@ -309,6 +309,26 @@ public final class SeiranFx {
     private record Glow(int id, boolean right, boolean leg, float start, float from, float to) {}
 
     private static final List<Streak> STREAKS = new ArrayList<>();
+    /** entity id -> {elbow R, fist R, elbow L, fist L, knee R, foot R} where they were drawn this frame (BladeRenderer). */
+    private static final Map<Integer, Vec3[]> JOINTS = new HashMap<>();
+
+    public static void recordJoints(int id, Vec3[] pts) {
+        JOINTS.put(id, pts);
+    }
+
+    /** Where a limb point was drawn this frame (index into JOINTS), or the animator's guess. */
+    private static Vec3 limb(LivingEntity e, int i, float partial) {
+        Vec3[] j = JOINTS.get(e.getId());
+        if (j != null && j[i] != null) return j[i];
+        return switch (i) {
+            case 0 -> ClientFxJoints.point(e, "Hand_R", Vec3.ZERO, partial);
+            case 1 -> ClientFxJoints.point(e, "Tool_R", Vec3.ZERO, partial);
+            case 2 -> ClientFxJoints.point(e, "Hand_L", Vec3.ZERO, partial);
+            case 3 -> ClientFxJoints.point(e, "Tool_L", Vec3.ZERO, partial);
+            case 4 -> ClientFxJoints.point(e, "Leg_R", Vec3.ZERO, partial);
+            default -> ClientFxJoints.point(e, "Leg_R", new Vec3(0, -0.72, 0), partial);
+        };
+    }
     private static final List<Glow> GLOWS = new ArrayList<>();
 
     private static void glow(LivingEntity e, boolean right, boolean leg, float from, float to) {
@@ -399,6 +419,7 @@ public final class SeiranFx {
             ACTIVE.clear();
             STREAKS.clear();
             GLOWS.clear();
+            JOINTS.clear();
             return;
         }
         if (SPRITES.isEmpty() && CRESCENTS.isEmpty() && TRACKS.isEmpty() && STREAKS.isEmpty() && GLOWS.isEmpty()) return;
@@ -418,7 +439,8 @@ public final class SeiranFx {
                 continue;
             }
             if (age >= tr.from && age <= tr.to && mc.level.getEntity(tr.id) instanceof LivingEntity le) {
-                Vec3 p = ClientFxJoints.point(le, tr.joint, tr.local, event.getPartialTick());
+                Vec3 p = tr.joint.equals("Tool_R") ? limb(le, 1, event.getPartialTick()) : tr.joint.equals("Leg_R") ? limb(le, 5, event.getPartialTick())
+                        : ClientFxJoints.point(le, tr.joint, tr.local, event.getPartialTick());
                 if (DEBUG && mc.level.getGameTime() % 2 == 0)
                     BGBlades.LOGGER.info("[autotest] seiran track {} age={} p={} samples={}", tr.joint, age, p, tr.samples.size());
                 float[] last = tr.samples.peekLast();
@@ -463,8 +485,8 @@ public final class SeiranFx {
             float k = glowNow(gw.id, gw.right, gw.leg, time);
             if (k <= 0.01f || !(mc.level.getEntity(gw.id) instanceof LivingEntity le)) continue;
             float pt = event.getPartialTick();
-            Vec3 a0 = gw.leg ? ClientFxJoints.point(le, "Leg_R", Vec3.ZERO, pt) : ClientFxJoints.point(le, gw.right ? "Hand_R" : "Hand_L", Vec3.ZERO, pt);
-            Vec3 a1 = gw.leg ? ClientFxJoints.point(le, "Leg_R", new Vec3(0, -0.72, 0), pt) : ClientFxJoints.point(le, gw.right ? "Tool_R" : "Tool_L", Vec3.ZERO, pt);
+            Vec3 a0 = limb(le, gw.leg ? 4 : gw.right ? 0 : 2, pt);
+            Vec3 a1 = limb(le, gw.leg ? 5 : gw.right ? 1 : 3, pt);
             if (a0 == null || a1 == null) continue;
             drawGlow(buffers, used, ps, cam, a0, a1, k, time + gw.id);
         }

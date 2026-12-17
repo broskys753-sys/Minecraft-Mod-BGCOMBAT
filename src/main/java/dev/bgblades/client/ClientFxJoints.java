@@ -30,7 +30,7 @@ public final class ClientFxJoints {
             if (patch == null || patch.getAnimator() == null) return null;
             Armature armature = patch.getArmature();
             Joint joint = armature.searchJointByName(name);
-            Pose pose = patch.getAnimator().getPose(partial);
+            Pose pose = patch.getAnimator().getPose(1f); // getPose(partial) is not the drawn pose: the current one (it moves once a tick)
             if (joint == null || pose == null) return null;
             OpenMatrix4f jt = armature.getBoundTransformFor(pose, joint);
             Vec3 m = OpenMatrix4f.transform(patch.getModelMatrix(partial), OpenMatrix4f.transform(jt, local));
