@@ -198,6 +198,8 @@ public enum CombatAction {
     SR_S1_MISS("sr_s1_miss"),
     SR_S1_HELD("sr_s1_held"),
     SR_S1_HOOKED("sr_s1_hooked"),
+    /** 0.57: Seiran's forward dash run into a target: a straight right with the blue blast. */
+    SR_DASH_PUNCH("sr_dash_punch"),
     /** The kama put back on the back. */
     MK_SHEATHE("mk_sheathe"),
     /** Right kama: high right -> low left. */
@@ -257,7 +259,7 @@ public enum CombatAction {
     }
 
     public boolean isAttack() {
-        return ordinal() <= M1_4_AIR_KICK.ordinal() || this == DASH_SLASH || isMalakorAttack() || KryosM1.is(this) || SeiranM1.is(this);
+        return ordinal() <= M1_4_AIR_KICK.ordinal() || this == DASH_SLASH || this == SR_DASH_PUNCH || isMalakorAttack() || KryosM1.is(this) || SeiranM1.is(this);
     }
 
     public boolean isTransform() {
@@ -283,6 +285,7 @@ public enum CombatAction {
                 case M1_2, AIR_M1_2 -> SR_M1_2;
                 case M1_3, AIR_M1_3 -> SR_M1_3;
                 case M1_4, M1_4_AIR_KICK -> SR_M1_4;
+                case DASH_SLASH -> SR_DASH_PUNCH;
                 default -> this;
             };
         }
@@ -347,7 +350,7 @@ public enum CombatAction {
             case KR_M1_3 -> STUN_BODY;
             case M1_2, AIR_M1_2 -> STUN_HEAD_L; // left blade, the other way
             case M1_3 -> window == 0 ? STUN_BODY : STUN_GUT; // the X: first cut rocks the body, the second folds it
-            case DASH_SLASH, MK_DASH_X -> STUN_DAZED;
+            case DASH_SLASH, MK_DASH_X, SR_DASH_PUNCH -> STUN_DAZED;
             case MK_M1_1 -> STUN_HEAD_R;
             case MK_M1_2 -> STUN_HEAD_L;
             case MK_M1_3 -> STUN_GUT;

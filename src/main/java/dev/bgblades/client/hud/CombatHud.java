@@ -58,6 +58,22 @@ public final class CombatHud {
         int ax = x0 + total + GAP + 2, asz = 16, ay = barY - 10;
         boolean abilities = dev.bgblades.client.ClientCharacters.of(net.minecraft.client.Minecraft.getInstance().player)
                 == dev.bgblades.combat.CharacterType.BLADES;
+        if (dev.bgblades.client.ClientCharacters.isSeiran(net.minecraft.client.Minecraft.getInstance().player)) {
+            // 0.57: Seiran's ability 1 (Z), the barrage
+            int left = dev.bgblades.client.fx.SeiranFx.cooldownLeft();
+            float full = Math.max(dev.bgblades.config.CombatConfig.get().srS1CooldownTicks, left);
+            g.fill(ax - 1, ay - 1, ax + asz + 1, ay + asz + 1, BACK);
+            if (left > 0) {
+                int fh = Math.round(asz * (1f - left / full));
+                if (fh > 0) g.fill(ax, ay + asz - fh, ax + asz, ay + asz, CHARGING);
+                String sz = String.valueOf((left + 19) / 20);
+                g.drawString(font, sz, ax + asz / 2 - font.width(sz) / 2, ay + 4, 0xFFFFFFFF, true);
+            } else {
+                g.fill(ax, ay, ax + asz, ay + asz, 0xFF0A1A2C);
+                g.fill(ax, ay, ax + asz, ay + 1, 0xFF40C0FF);
+                g.drawString(font, "Z", ax + asz / 2 - font.width("Z") / 2, ay + 4, 0xFFFFFFFF, true);
+            }
+        }
         if (dev.bgblades.client.ClientCharacters.isMalakor(net.minecraft.client.Minecraft.getInstance().player)) {
             // Malakor: ability 1 (Z), the eye gouge
             float mcd = dev.bgblades.client.ClientMkStrike.cooldownFraction();

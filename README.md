@@ -306,6 +306,12 @@ fianchi, testa bassa, poi il petto si apre in un'esplosione blu con un anello a 
    due gli avambracci accesi), ultimo diretto destro: enorme esplosione, mezzelune bianche, anello scuro, polvere,
    scintille blu che salgono. Solo l'ultimo colpo lancia via il bersaglio.
 Gli effetti ora sono più vivi: anelli che girano, luce che pulsa e sfarfalla, linee di velocità, fiamme Photon.
+**0.57 – onda di energia** (dall'immagine dell'utente): a ogni pugno delle M1 grandi anelli di luce blu, uno dentro
+l'altro, con vortici d'acqua luminosa, bordo bianco, raffiche di vento bianche che si arricciano ai lati, polvere e
+sassi dal terreno; **quello che sta dietro l'onda si vede distorto** (rifrazione: shader `sr_distort`).
+Le **fiamme blu sui pugni** ora compaiono solo mentre colpisce (M1, pugno del dash, braccia accese delle mosse).
+**Dash in avanti contro un bersaglio (0.57)**: finisce con un diretto destro e l'onda blu (stordisce come il taglio
+del dash degli altri personaggi).
 **Z – Raffica (abilità 1, 0.51; rifatta nella 0.55)** – stile anime, bersaglio davanti entro ~3,5 blocchi (cooldown 12 s; a vuoto 3 s):
 1. **Gancio destro al rallentatore** (0.55): si carica, poi gancio destro (braccio aperto all'altezza della spalla,
    gomito piegato, pugno che arriva di lato) in posa (gamba sinistra piegata in avanti, destra tesa indietro, braccio
@@ -325,4 +331,4 @@ Durante tutta la mossa (0.54) né Seiran né il bersaglio possono muovere la vis
 sempre girato verso di lui.
 Durante i due rallentatori lo schermo (di chi è vicino) ha le **linee di velocità stile anime** e una leggera tinta blu.
 Danno totale: 25 % della vita massima del bersaglio (`srS1DamagePercent`).
-Abilità X/C/G non ancora presenti.
+Abilità X/C/G non ancora presenti. Nella HUD il quadrato **Z** mostra la ricarica della Raffica (0.57).

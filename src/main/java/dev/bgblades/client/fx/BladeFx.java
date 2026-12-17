@@ -111,7 +111,7 @@ public final class BladeFx {
             MalakorFx.landed(level, attacker, target, at, action);
             return;
         }
-        if (dev.bgblades.combat.SeiranM1.is(action)) {
+        if (dev.bgblades.combat.SeiranM1.is(action) || action == CombatAction.SR_DASH_PUNCH) {
             // Seiran's blows: no blood, no ink - a flash of blue where the blow lands
             SeiranFx.landed(level, attacker, at, action, window);
             return;

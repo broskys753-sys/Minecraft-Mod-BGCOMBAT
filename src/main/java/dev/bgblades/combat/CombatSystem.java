@@ -397,7 +397,7 @@ public final class CombatSystem {
                 // a normal hit stuns: the target plays the stun animation of this hit (head, ribs, stomach, dizzy)
                 kind = HitKind.HIT;
                 reaction = action.stunReaction(window);
-                ts.setType(CombatStateType.HITSTUN, action == CombatAction.DASH_SLASH || action == CombatAction.MK_DASH_X ? cfg.dashSlashStunTicks : cfg.m1Hitstun);
+                ts.setType(CombatStateType.HITSTUN, action == CombatAction.DASH_SLASH || action == CombatAction.MK_DASH_X || action == CombatAction.SR_DASH_PUNCH ? cfg.dashSlashStunTicks : cfg.m1Hitstun);
                 ts.blockHeld = false;
                 boolean aerial = !target.onGround() || action.name().startsWith("AIR_");
                 if (aerial) {
@@ -407,7 +407,7 @@ public final class CombatSystem {
                     setVelocity(target, new Vec3(v.x * 0.3, Math.max(v.y, 0.12), v.z * 0.3));
                     pushAway(attacker, target, cfg.m1SmallPush * 0.5 * kbScale, 0.12);
                 } else {
-                    pushAway(attacker, target, (action == CombatAction.DASH_SLASH || action == CombatAction.MK_DASH_X ? 0.34
+                    pushAway(attacker, target, (action == CombatAction.DASH_SLASH || action == CombatAction.MK_DASH_X || action == CombatAction.SR_DASH_PUNCH ? 0.34
                             : action == CombatAction.SR_M1_4 ? 0.03 : cfg.m1SmallPush) * kbScale, 0.0);
                 }
                 playReaction(target, reaction);

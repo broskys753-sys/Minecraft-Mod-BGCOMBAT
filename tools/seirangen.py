@@ -149,6 +149,57 @@ def smoke():
     im.save(OUT + "sr_smoke.png")
 
 
+def wave():
+    """0.57: the M1 energy wave (the user's image): a bright outer ring with a white rim, a second ring inside, and
+    watery swirls of light streaming round between them; the middle open."""
+    rnd = random.Random(57)
+    swirls = [(rnd.uniform(0, 2 * math.pi), rnd.uniform(0.3, 0.88), rnd.uniform(0.5, 1.6), rnd.uniform(0.02, 0.06), rnd.uniform(0.5, 1.0))
+              for _ in range(70)]
+
+    def f(x, y):
+        r = math.hypot(x, y)
+        th = math.atan2(y, x)
+        v = 0.0
+        v += math.exp(-((r - 0.9) / 0.035) ** 2) * 1.0          # the outer rim
+        v += math.exp(-((r - 0.86) / 0.09) ** 2) * 0.45         # its glow
+        v += math.exp(-((r - 0.62) / 0.03) ** 2) * 0.75         # the inner ring
+        v += math.exp(-((r - 0.6) / 0.08) ** 2) * 0.3
+        v += math.exp(-((r - 0.4) / 0.02) ** 2) * 0.35          # a thin one
+        for a0, rr, span, w, k in swirls:                        # swirling strokes: arcs that spiral in a little
+            d = (th - a0) % (2 * math.pi)
+            if d > span:
+                continue
+            u = d / span
+            rc = rr - 0.08 * u
+            v += math.exp(-((r - rc) / w) ** 2) * k * math.sin(math.pi * u) ** 0.7 * 0.55
+        if r > 0.97:
+            v *= max(0.0, 1 - (r - 0.97) / 0.03)
+        v *= min(1.0, max(0.0, (r - 0.25) / 0.1))
+        return v
+    save_add(f, 256, 256, "sr_wave.png", 0.6)
+
+
+def distort():
+    """0.57: the refraction map of the wave: RG = how far the picture behind is pushed (0.5 = not at all), A = how
+    strongly: strongest in the expanding band, a softer wobble inside it."""
+    rnd = random.Random(58)
+    waves = [(rnd.uniform(0, 2 * math.pi), rnd.randint(5, 11), rnd.uniform(0.2, 0.5)) for _ in range(4)]
+    im = Image.new("RGBA", (128, 128))
+    px = im.load()
+    for j in range(128):
+        for i in range(128):
+            x, y = (i + 0.5) / 64 - 1, (j + 0.5) / 64 - 1
+            r = math.hypot(x, y)
+            th = math.atan2(y, x)
+            band = math.exp(-((r - 0.8) / 0.16) ** 2) + 0.35 * math.exp(-((r - 0.45) / 0.25) ** 2)
+            wob = sum(a * math.sin(k * th + p + 9 * r) for p, k, a in waves)
+            dx = math.cos(th) * (0.8 + 0.4 * wob) - math.sin(th) * 0.4 * wob
+            dy = math.sin(th) * (0.8 + 0.4 * wob) + math.cos(th) * 0.4 * wob
+            a = band * (1 if r < 1 else 0)
+            px[i, j] = (clamp(128 + 127 * max(-1, min(1, dx))), clamp(128 + 127 * max(-1, min(1, dy))), 128, clamp(255 * min(1, a)))
+    im.save(OUT + "sr_distort.png")
+
+
 if __name__ == "__main__":
     burst()
     ring()
@@ -157,3 +208,5 @@ if __name__ == "__main__":
     band()
     brush()
     smoke()
+    wave()
+    distort()

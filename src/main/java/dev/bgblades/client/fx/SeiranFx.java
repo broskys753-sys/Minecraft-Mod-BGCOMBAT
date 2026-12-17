@@ -55,7 +55,7 @@ import java.util.Map;
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
 public final class SeiranFx {
     private static final ResourceLocation BURST = tex("sr_burst"), RING = tex("sr_ring"), ORB = tex("sr_orb"), SPARK = tex("sr_spark"),
-            BAND = tex("sr_band"), BRUSH = tex("sr_brush"), SMOKE = tex("sr_smoke");
+            BAND = tex("sr_band"), BRUSH = tex("sr_brush"), SMOKE = tex("sr_smoke"), WAVE = tex("sr_wave");
     private static final int FULL_BRIGHT = 0xF000F0;
     private static final boolean DEBUG = Boolean.getBoolean("bgblades.autotest");
     /** Cyan, and the light blue of the glints. */
@@ -78,6 +78,7 @@ public final class SeiranFx {
         // the limb that strikes lights up, bright blue, from just before the blow to just after
         switch (a) {
             case SR_M1_1 -> glow(e, true, false, 0.5f, 9f);
+            case SR_DASH_PUNCH -> glow(e, true, false, 0.5f, 11f);
             case SR_M1_2 -> glow(e, false, false, 0.5f, 9f);
             case SR_M1_3 -> glow(e, true, true, 2f, 12f);
             case SR_M1_4 -> {
@@ -171,6 +172,17 @@ public final class SeiranFx {
         p.yBodyRotO = lockYaw;
     }
 
+    /** 0.57: whether he is in an M1 or the dash punch right now (the fire on his fists burns only then). */
+    private static boolean striking(LivingEntity e) {
+        Object[] st = ACTIVE.get(e.getId());
+        if (st == null) return false;
+        CombatAction a = (CombatAction) st[0];
+        if (!(dev.bgblades.combat.SeiranM1.is(a) || a == CombatAction.SR_DASH_PUNCH)) return false;
+        long t = e.level().getGameTime() - (Long) st[1];
+        int len = a == CombatAction.SR_DASH_PUNCH ? 16 : dev.bgblades.combat.SeiranM1.total(a);
+        return t <= len + 3;
+    }
+
     public static boolean isBusy(net.minecraft.world.entity.Entity e) {
         Long u = BUSY.get(e.getId());
         return u != null && e.level().getGameTime() < u;
@@ -247,6 +259,8 @@ public final class SeiranFx {
                 Vec3 p = limb(e, right ? 1 : 3, 1f);
                 if (p == null) continue;
                 float g = glowNow(e, right, false);
+                // 0.57: the blue fire on his fists only while he strikes (an M1, the dash punch) or an arm is lit
+                if (!striking(e) && g < 0.05f) continue;
                 PhotonFx.coldFlame(p, 0.75f + 0.9f * g);
                 if (g > 0.3f) {
                     Vec3 el = limb(e, right ? 0 : 2, 1f);
@@ -308,6 +322,14 @@ public final class SeiranFx {
                     glints(r, chest, 24, 0.9, 0.12);
                     sound(level, chest, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0f, 0.6f);
                     sound(level, chest, SoundEvents.GENERIC_EXPLODE, 0.35f, 1.6f);
+                }
+            }
+            case SR_DASH_PUNCH -> {
+                // 0.57: the forward dash ending in a straight right into whoever it ran into
+                if (t == 1) sound(level, feet, SoundEvents.PLAYER_ATTACK_SWEEP, 0.6f, 1.4f);
+                if (t == 5) {
+                    punchBlast(level, e, fist(e, true, 0.35), f, 1.1f);
+                    airBlast(level, fist(e, true, 0.6), f, 0.9f);
                 }
             }
             case SR_M1_1 -> {
@@ -472,6 +494,7 @@ public final class SeiranFx {
     /** A punch's blast at p going along f: the burst, rings inside rings of force, the white spiked edge, glints. */
     private static void punchBlast(ClientLevel level, LivingEntity e, Vec3 p, Vec3 f, float k) {
         RandomSource r = level.random;
+        energyWave(level, e, p, f, k);
         // speed lines shot forward out of the blow, the cold fire bursting off the fist, a lingering blue haze,
         // a ripple along the ground under it
         Vec3 side = new Vec3(-f.z, 0, f.x), up = new Vec3(0, 1, 0);
@@ -494,6 +517,49 @@ public final class SeiranFx {
         sound(level, p, SoundEvents.PLAYER_ATTACK_STRONG, 1.0f, 0.8f);
         sound(level, p, SoundEvents.AMETHYST_BLOCK_BREAK, 0.9f, 0.6f);
         sound(level, p, SoundEvents.GENERIC_EXPLODE, 0.35f * k, 1.7f);
+    }
+
+    /**
+     * 0.57: the energy wave of a blow, as in the user's image: big rings of blue light facing along the blow, one
+     * inside the other with watery swirls streaming round, a white rim, the air behind bent (Distortion), white gusts
+     * of wind curling round the sides, dust and stones kicked up off the ground.
+     */
+    private static void energyWave(ClientLevel level, LivingEntity e, Vec3 p, Vec3 f, float k) {
+        RandomSource r = level.random;
+        Vec3 c = p.add(f.scale(0.5));
+        sprite(c, f.scale(0.02), f, WAVE, true, 0.8f * k, 3.6f * k, 9, CYAN, 1f);
+        sprite(c.add(f.scale(0.15)), f.scale(0.03), f, WAVE, true, 0.5f * k, 2.5f * k, 8, ICE, 0.8f);
+        sprite(c.subtract(f.scale(0.1)), f.scale(0.01), f, WAVE, true, 1.0f * k, 4.4f * k, 11, DEEP, 0.6f);
+        sprite(c, Vec3.ZERO, f, RING, true, 1.2f * k, 4.6f * k, 7, WHITE, 0.55f);
+        Distortion.add(c, f, 1.0f * k, 4.8f * k, now(0f), 12, 1f);
+        // the white gusts curling round its sides
+        Vec3 up = new Vec3(0, 1, 0), side = new Vec3(-f.z, 0, f.x);
+        for (int i = 0; i < 4; i++) {
+            Vec3 x = side.scale(i % 2 == 0 ? 1 : -1), y = up.add(f.scale(-0.4)).normalize();
+            float a0 = (float) (r.nextFloat() * 0.6 - 0.3 + (i < 2 ? -0.9 : 0.6));
+            crescent(c.subtract(f.scale(0.4 + 0.3 * r.nextFloat())), x, y, 1.6f * k, 2.4f * k, a0, 1.3f + r.nextFloat() * 0.6f,
+                    0.28f + r.nextFloat() * 0.15f, 9 + r.nextInt(3), r.nextFloat() * 1.5f, WHITE);
+        }
+        for (int i = 0; i < 6; i++) {
+            Vec3 d = f.scale(-0.3).add(sph(r, 1)).normalize();
+            STREAKS.add(new Streak(c.add(d.scale(1.3 * k)), d, 0.4f, 0.9f + r.nextFloat(), 0.08f, now(0f) + r.nextFloat() * 2f, 6, WHITE));
+        }
+        // flecks of light in the swirl
+        for (int i = 0; i < 12 * k; i++) {
+            Vec3 q = c.add(side.scale(r.nextGaussian() * 0.9 * k)).add(0, r.nextGaussian() * 0.9 * k, 0);
+            sprite(q, sph(r, 0.05), null, SPARK, true, 0.12f, 0.03f, 8 + r.nextInt(6), r.nextBoolean() ? ICE : WHITE, 1f);
+        }
+        // dust and stones off the ground
+        BlockState under = groundAt(level, e.position());
+        Vec3 ground = new Vec3(c.x, e.getY() + 0.1, c.z);
+        DustFx.burst(level, ground, f.add(0, 0.4, 0).normalize(), under, (int) (10 * k));
+        if (!under.isAir()) {
+            BlockParticleOption bits = new BlockParticleOption(ParticleTypes.BLOCK, under);
+            for (int i = 0; i < 14 * k; i++) {
+                Vec3 v = f.scale(0.15 + r.nextDouble() * 0.2).add(sph(r, 0.15)).add(0, 0.2 + r.nextDouble() * 0.25, 0);
+                level.addParticle(bits, ground.x + r.nextGaussian() * 0.6, ground.y, ground.z + r.nextGaussian() * 0.6, v.x, v.y, v.z);
+            }
+        }
     }
 
     /** A blow into the ground at g: rings flat on it, a burst, earth and dust thrown up, blue drops. */
@@ -723,6 +789,7 @@ public final class SeiranFx {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) {
             SPRITES.clear();
+            Distortion.clear();
             CRESCENTS.clear();
             TRACKS.clear();
             ACTIVE.clear();
@@ -735,10 +802,12 @@ public final class SeiranFx {
             BARRAGE_TARGET.clear();
             return;
         }
-        if (SPRITES.isEmpty() && CRESCENTS.isEmpty() && TRACKS.isEmpty() && STREAKS.isEmpty() && GLOWS.isEmpty()) return;
+        if (SPRITES.isEmpty() && CRESCENTS.isEmpty() && TRACKS.isEmpty() && STREAKS.isEmpty() && GLOWS.isEmpty() && Distortion.isEmpty()) return;
         float time = now(event.getPartialTick());
         Vec3 cam = event.getCamera().getPosition();
         PoseStack.Pose ps = event.getPoseStack().last();
+        // 0.57: what is behind the energy waves seen bent through them (before the waves themselves are drawn)
+        Distortion.render(ps.pose(), cam, time);
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         List<RenderType> used = new ArrayList<>();
 

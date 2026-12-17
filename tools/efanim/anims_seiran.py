@@ -248,3 +248,16 @@ def sr_s1_held():
 
 
 SEIRAN += [sr_s1_hooked, sr_s1_held]
+
+
+def sr_dash_punch():
+    """0.57: the forward dash run into a target: still leaning from the run, the right fist drawn back, then a long
+    straight right driven into it (the blast at 5), held a moment, back on guard by 16."""
+    draw = P(_w(turn=-30, lean=18, crouch=0.5, fwd=0.2, shift=0.6), _arm("R", -24, yaw=0, roll=-30, flex=116), _arm("L", 70, yaw=14, roll=-10, flex=60))
+    hit = P(_w(turn=36, lean=18, crouch=0.55, fwd=0.34, shift=-0.9), _arm("R", 90, yaw=8, roll=-2, flex=0, sh=(10, 10)), _arm("L", -10, yaw=0, roll=-30, flex=112)).merged(
+        Pose(Thigh_L=J(pitch=56, yaw=-8, roll=8), Leg_L=J(flex=70), Thigh_R=J(pitch=-30, yaw=8, roll=-6), Leg_R=J(flex=10)))
+    keys = [(0.0, draw, None), (s(2.5), draw, None), (s(4), hit, "snap"), (s(8), hit, None), (s(16), STANCE(), "slow")]
+    return Clip("sr_dash_punch", s(16), keys, delays=FAST_DELAYS)
+
+
+SEIRAN += [sr_dash_punch]
