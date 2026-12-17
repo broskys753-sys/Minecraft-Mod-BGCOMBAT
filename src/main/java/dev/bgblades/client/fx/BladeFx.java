@@ -111,6 +111,11 @@ public final class BladeFx {
             MalakorFx.landed(level, attacker, target, at, action);
             return;
         }
+        if (dev.bgblades.combat.SeiranM1.is(action)) {
+            // Seiran's blows: no blood, no ink - a flash of blue where the blow lands
+            SeiranFx.landed(level, attacker, at, action, window);
+            return;
+        }
         if (dev.bgblades.combat.KryosM1.is(action)) {
             // Kryos' cleaver bites: a burst of the cold blue fire, a little blood, ice and steel ringing
             PhotonFx.coldFlame(at, 1.8f);

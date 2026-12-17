@@ -407,7 +407,8 @@ public final class CombatSystem {
                     setVelocity(target, new Vec3(v.x * 0.3, Math.max(v.y, 0.12), v.z * 0.3));
                     pushAway(attacker, target, cfg.m1SmallPush * 0.5 * kbScale, 0.12);
                 } else {
-                    pushAway(attacker, target, (action == CombatAction.DASH_SLASH || action == CombatAction.MK_DASH_X ? 0.34 : cfg.m1SmallPush) * kbScale, 0.0);
+                    pushAway(attacker, target, (action == CombatAction.DASH_SLASH || action == CombatAction.MK_DASH_X ? 0.34
+                            : action == CombatAction.SR_M1_4 ? 0.03 : cfg.m1SmallPush) * kbScale, 0.0);
                 }
                 playReaction(target, reaction);
             }

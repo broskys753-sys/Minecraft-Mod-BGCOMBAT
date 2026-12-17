@@ -183,6 +183,16 @@ public final class SeiranFx {
         }
     }
 
+    /** A blow of his landing on something at 'at' (BladeFx.landed): a small blue burst and a thud. */
+    public static void landed(ClientLevel level, net.minecraft.world.entity.Entity attacker, Vec3 at, CombatAction a, int window) {
+        RandomSource r = level.random;
+        sprite(at, Vec3.ZERO, null, BURST, true, 0.3f, 1.3f, 4, CYAN, 0.9f);
+        sprite(at, Vec3.ZERO, null, BURST, true, 0.15f, 0.6f, 3, WHITE, 0.9f);
+        glints(r, at, 6, 0.3, 0.09);
+        sound(level, at, SoundEvents.PLAYER_ATTACK_STRONG, 0.8f, 0.9f + 0.1f * r.nextFloat());
+        sound(level, at, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, 0.25f, 1.6f);
+    }
+
     /** A punch's blast at p going along f: the burst, rings inside rings of force, the white spiked edge, glints. */
     private static void punchBlast(ClientLevel level, LivingEntity e, Vec3 p, Vec3 f, float k) {
         sprite(p, Vec3.ZERO, null, BURST, true, 0.5f * k, 2.8f * k, 6, CYAN, 1f);
@@ -334,7 +344,7 @@ public final class SeiranFx {
                 if (DEBUG && mc.level.getGameTime() % 2 == 0)
                     BGBlades.LOGGER.info("[autotest] seiran track {} age={} p={} samples={}", tr.joint, age, p, tr.samples.size());
                 float[] last = tr.samples.peekLast();
-                if (p != null && (last == null || time - last[3] > 0.08f))
+                if (p != null && (last == null || p.distanceToSqr(last[0], last[1], last[2]) > 0.0025))
                     tr.samples.addLast(new float[]{(float) p.x, (float) p.y, (float) p.z, time});
             }
             while (!tr.samples.isEmpty() && time - tr.samples.peekFirst()[3] > 4.5f) tr.samples.pollFirst();
@@ -435,7 +445,21 @@ public final class SeiranFx {
     private static void ribbon(VertexConsumer vc, PoseStack.Pose ps, Vec3 cam, Track tr, float time, float width, float[] col, float alpha, boolean add) {
         Matrix4f m = ps.pose();
         Matrix3f nm = ps.normal();
-        float[][] s = tr.samples.toArray(new float[0][]);
+        float[][] raw = tr.samples.toArray(new float[0][]);
+        // smoothed: 4 points between each pair of samples (Catmull-Rom), the time interpolated too
+        int sub = 4;
+        float[][] s = new float[(raw.length - 1) * sub + 1][];
+        for (int i = 0; i < raw.length - 1; i++) {
+            float[] a0 = raw[Math.max(0, i - 1)], a1 = raw[i], a2 = raw[i + 1], a3 = raw[Math.min(raw.length - 1, i + 2)];
+            for (int k = 0; k < sub; k++) {
+                float u = k / (float) sub, u2 = u * u, u3 = u2 * u;
+                float[] q = new float[4];
+                for (int c = 0; c < 4; c++)
+                    q[c] = 0.5f * (2 * a1[c] + (-a0[c] + a2[c]) * u + (2 * a0[c] - 5 * a1[c] + 4 * a2[c] - a3[c]) * u2 + (-a0[c] + 3 * a1[c] - 3 * a2[c] + a3[c]) * u3);
+                s[i * sub + k] = q;
+            }
+        }
+        s[s.length - 1] = raw[raw.length - 1];
         Vec3 pi = null, po = null;
         float pa = 0, pu = 0;
         for (int i = 0; i < s.length; i++) {
