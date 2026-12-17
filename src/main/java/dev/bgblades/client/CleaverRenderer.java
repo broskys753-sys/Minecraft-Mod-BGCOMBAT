@@ -218,6 +218,9 @@ public final class CleaverRenderer {
                     bW = bW.normalize();
                     // the grip there: the blade out along the pull of the chain, its edge leading the swing
                     Vec3 gM = toModel(inv, base, thrownW);
+                    // leaving the fist / coming back into it: from the grip in the hand to the flight
+                    double blend = dev.bgblades.combat.KryosM1.outness(act, right, tt, 1.0);
+                    if (blend < 1) gM = f.g().add(gM.subtract(f.g()).scale(blend * blend * (3 - 2 * blend)));
                     Vec3 hM = toModel(inv, base, thrownW.add(hW)).subtract(gM).normalize();
                     Vec3 bM = toModel(inv, base, thrownW.add(bW)).subtract(gM).normalize();
                     f = new Frame(gM, hM, bM, hM.cross(bM).normalize());
@@ -1088,20 +1091,15 @@ public final class CleaverRenderer {
                     if (dev.bgblades.combat.KryosM1.world(act, right, tt - 1, e.position(), e.getYRot()) == null && w != null)
                         sound(level, w, SoundEvents.CHAIN_HIT, 0.6f, 1.4f);
                 }
-                if (act == dev.bgblades.combat.CombatAction.KR_M1_3 && (int) tt == 10) {
-                    Vec3 g = dev.bgblades.combat.KryosM1.world(act, true, 9.6, e.position(), e.getYRot());
-                    if (g != null) {
-                        dev.bgblades.client.fx.PhotonFx.coldFlame(g, 2.2f);
-                        sound(level, g, SoundEvents.GLASS_BREAK, 0.6f, 0.7f);
+                // a cleaver crashing into the ground: a burst of cold fire and breaking ice
+                for (boolean right : new boolean[]{true, false}) {
+                    Vec3 w1 = dev.bgblades.combat.KryosM1.world(act, right, tt, e.position(), e.getYRot());
+                    Vec3 w0 = dev.bgblades.combat.KryosM1.world(act, right, tt - 1, e.position(), e.getYRot());
+                    if (w1 != null && w0 != null && w1.y - e.getY() < 0.5 && w0.y - e.getY() >= 0.5) {
+                        dev.bgblades.client.fx.PhotonFx.coldFlame(w1, 2.2f);
+                        sound(level, w1, SoundEvents.GLASS_BREAK, 0.6f, 0.7f);
+                        sound(level, w1, SoundEvents.AMETHYST_CLUSTER_BREAK, 0.7f, 0.8f);
                     }
-                }
-                if (act == dev.bgblades.combat.CombatAction.KR_M1_4 && (int) tt == 13) {
-                    for (boolean right : new boolean[]{true, false}) {
-                        Vec3 g = dev.bgblades.combat.KryosM1.world(act, right, 13.1, e.position(), e.getYRot());
-                        if (g != null) dev.bgblades.client.fx.PhotonFx.coldFlame(g, 2.4f);
-                    }
-                    sound(level, feet, SoundEvents.GLASS_BREAK, 0.8f, 0.6f);
-                    sound(level, feet, SoundEvents.AMETHYST_CLUSTER_BREAK, 0.9f, 0.7f);
                 }
             }
             // the cleavers held: the cold fire burning all along them; swung, it streams off them

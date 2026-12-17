@@ -146,22 +146,23 @@ Si sceglie con `/bgblades character kryos` (o col tasto che cambia personaggio).
   mannaie** sopra le spalle, poi le abbassa di lato e si mette in guardia. Mentre escono, il fuoco freddo blu si accende lungo le
   lame dalla guardia alla punta e, appena fuori, divampa su tutte e due. Le catene si tendono ed entrano negli anelli dei pomoli. Suoni di
   ghiaccio che scricchiola, catene, vetro. Quando le ripone tornano sulla schiena con uno sbuffo di freddo.
-- **M1 (0.45, rifatte sul video dell'utente: braccia, corpo ed effetti)**: le mannaie **volano sulle catene** fino a
-  ~6 blocchi e tornano in mano.
-  1. **1ª**: alza il braccio destro col pugno dietro la testa e il busto girato indietro, poi lo **scaglia dritto in
-     avanti** con un affondo: la mannaia vola dritta sul bersaglio con la catena tesa, poi la strappa indietro col
-     gomito oltre il fianco.
-  2. **2ª**: carica il braccio sinistro dietro, accovacciato, e fa una **spazzata bassa e piatta** da dietro a
-     sinistra, davanti e fino a destra, ruotando tutto il busto (un telo di fuoco freddo sopra il terreno).
-  3. **3ª**: posa da **giavellotto** (pugno destro arretrato alla spalla, braccio sinistro puntato avanti), la
-     scaglia dritta, poi alza la lunga catena sopra la spalla destra e la **abbatte in un grande arco** a terra davanti.
-  4. **4ª (finisher)**: accovacciato, fa roteare **tutte e due** le mannaie da dietro sopra la testa, giù davanti,
-     **aperte ai lati** a braccia larghe, su a **V**, e le schianta **incrociate a X** a terra; stende il bersaglio.
-  La catena si srotola dal polso ed è **tesa** in volo (fisica vera), anelli veri per tutta la lunghezza; colpisce la
-  lama e la catena che spazza. Effetti come nel video: ogni lancio lascia un **grande telo di fuoco freddo
-  blu/ghiaccio** che copre tutto lo spazio spazzato dalla catena (dal primo terzo della catena fino oltre la lama),
-  a striature, con il bordo esterno bianco incandescente e lingue sfrangiate, che svanisce in ~0,3 s; fiamme fredde
-  Photon dalle lame e lungo la catena.
+- **M1 (0.46, rifatte di nuovo fotogramma per fotogramma sul video dell'utente, ai tempi del video: 0,1 s del video
+  = 2 tick, quindi più lente di prima)**: le mannaie volano sulle catene fino a ~6 blocchi e tornano in mano.
+  1. **1ª (0,8 s)**: alza il braccio destro, fa girare la mannaia sopra la testa e la **scaglia dritta in avanti
+     dall'alto**; la tiene tesa sul bersaglio un attimo e la strappa indietro.
+  2. **2ª (0,9 s)**: alza il sinistro sopra la testa, lo porta dietro a sinistra e **spazza piatto all'altezza del
+     petto** da sinistra, davanti, fino a destra; la mannaia torna passando sopra la spalla sinistra.
+  3. **3ª (1,4 s)**: affondo e **tutte e due scagliate dritte insieme** (due lance parallele), ritirate; poi la destra
+     caricata sopra la spalla sinistra, scagliata e **trascinata giù a destra sul terreno**; poi la sinistra, scagliata e
+     trascinata giù a sinistra; ritirate.
+  4. **4ª (finisher, 2,8 s)**: **giro completo su se stesso** con le braccia aperte e le mannaie che spazzano basse
+     tutto attorno; accovacciato, la destra frustata in un **grande arco sopra la testa** e giù a destra; poi tutte e
+     due **aperte ai lati (T)**, giù davanti (V), **su incrociate (X)**, giù a terra ai lati, **anelli accanto alle
+     gambe**, su in una **V alta**, larghe, giù davanti, **incrociate basse (X)** e in mano, braccia a T.
+  La catena si srotola dal polso ed è tesa in volo (fisica vera); la mannaia parte dalla mano e ci ritorna senza
+  scatti. Colpisce la lama e la catena che spazza (più colpi nelle mosse lunghe). Effetti: grandi teli di fuoco freddo
+  blu/ghiaccio (additivi) dove passano lama e catena, fiamme fredde Photon, fiammata e ghiaccio che si rompe quando una
+  mannaia sbatte a terra.
 - Non ha ancora abilità (Z/X/C/G).
 
 ## Malakor (falci)
