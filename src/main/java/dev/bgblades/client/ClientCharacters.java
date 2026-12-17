@@ -30,6 +30,10 @@ public final class ClientCharacters {
         return of(e) == CharacterType.KRYOS;
     }
 
+    public static boolean isSeiran(Entity e) {
+        return of(e) == CharacterType.SEIRAN;
+    }
+
     public static void clear() {
         BY_ID.clear();
     }

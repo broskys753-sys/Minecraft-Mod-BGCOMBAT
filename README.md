@@ -287,3 +287,22 @@ In aria: gli stessi fendenti; salto + 4° colpo = doppio colpo verso il basso ch
 Ogni colpo: schizzi di sangue, scintille d'acciaio, lampo rosso.
 
 Valori in `config/bgblades.json`.
+
+### Seiran (0.49) – `/bgblades character seiran` (o tasto K)
+Nuovo personaggio **a mani nude**, con le M1 copiate dal video di riferimento dell'utente (tempi presi dal video:
+0,05 s = 1 tick) ed effetti **blu** come nel video. Trasformazione (V): pugni ai fianchi, testa bassa, poi il petto
+si apre in un'esplosione blu con un anello a terra, e va in guardia (pugni alti, lato sinistro avanti); da
+trasformato ha deboli scintille blu ai pugni.
+1. **Diretto caricato (0,65 s)**: si avvolge a destra col pugno destro alle costole, i fianchi girano e il destro
+   parte dritto all'altezza del petto con un affondo: **esplosione bianca e azzurra** al pugno, **anelli dentro anelli**
+   di forza che volano in avanti, bordo bianco a punte, scintille.
+2. **Pugno a terra (0,65 s)**: alza il pugno destro mentre si abbassa, poi si piega tutto e lo **schianta nel terreno**
+   davanti (la sinistra appoggiata a terra): anelli azzurri a terra, esplosione, terra e polvere sollevate, gocce blu.
+3. **Capriola con calcio d'ascia (0,8 s)**: accovacciato, salta con le ginocchia raccolte, **capriola in avanti** in
+   aria con la gamba destra tesa che passa sopra e il **tallone che cala** davanti; la scia della gamba è **azzurra con
+   il bordo nero**; atterra basso.
+4. **Finisher (1,4 s)**: gancio rotante destro (scia azzurra e nera), **raffica di sei pugni** alternati a altezze
+   diverse (una **sfera di luce blu con anello** a ogni colpo), poi l'ultimo **diretto destro** con affondo: enorme
+   esplosione, **mezzelune d'inchiostro bianco** che si aprono attorno a lui, anello scuro d'aria strappata, polvere, e
+   scintille blu che salgono dopo. Solo l'ultimo colpo lancia via il bersaglio.
+Abilità (Z/X/C/G) non ancora presenti.

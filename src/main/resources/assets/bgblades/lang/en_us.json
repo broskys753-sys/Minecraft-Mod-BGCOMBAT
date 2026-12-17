@@ -25,7 +25,7 @@
   "key.bgblades.character": "Next character",
   "message.bgblades.character": "Character: %s",
   "message.bgblades.character_transformed": "Go back to normal (V) before changing character",
-  "message.bgblades.character_unknown": "Unknown character (blades, malakor)",
+  "message.bgblades.character_unknown": "Unknown character (blades, malakor, kryos, seiran)",
   "key.bgblades.ability_3": "Ability 3: Impale rush",
   "key.bgblades.ability_4": "Ability 4: Counter attack"
 }

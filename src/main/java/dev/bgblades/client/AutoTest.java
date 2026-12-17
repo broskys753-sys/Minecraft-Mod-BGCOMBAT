@@ -1329,6 +1329,46 @@ public final class AutoTest {
             at(t + 142 + k, () -> shot(mc, "kr_sheathe_t" + kk));
         }
         t += 170;
+        // ---------------------------------------------------------------- Seiran: the stance, the four M1s with their blue strikes
+        final Vec3 sr = new Vec3(base.x + 12, base.y, base.z + 20);
+        at(t, () -> {
+            if (ClientCombatController.INSTANCE.isTransformed()) KeyMapping.click(KeybindManager.TRANSFORM.getKey());
+        });
+        at(t + 20, () -> {
+            mc.player.connection.sendCommand("bgblades character seiran");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", sr.x, sr.y, sr.z));
+            mc.player.connection.sendCommand("effect give @s minecraft:resistance 600 255 true");
+            serverRun(mc, server -> dev.bgblades.combat.LimbSystem.forceRestore(server.getPlayerList().getPlayer(mc.player.getUUID())));
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+        });
+        at(t + 30, () -> {
+            logLocal(mc, "sr character=" + ClientCharacters.of(mc.player) + " transformed=" + ClientCombatController.INSTANCE.isTransformed());
+            camAt(mc, sr.add(2.4, 0.9, 3.2), sr.add(0, 1.0, 0));
+            KeyMapping.click(KeybindManager.TRANSFORM.getKey());
+        });
+        for (int k : new int[]{5, 9, 10, 12, 16}) {
+            final int kk = k;
+            at(t + 30 + k, () -> shot(mc, "sr_tr_t" + kk));
+        }
+        at(t + 56, () -> {
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", sr.x, sr.y, sr.z));
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
+                    + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:200f}", sr.x, sr.y, sr.z + 2.2));
+            camAt(mc, sr.add(-1.3, 2.0, -3.0), sr.add(0, 1.1, 1.4));
+        });
+        int[] srM1 = {64, 80, 96, 116};
+        int[][] srShots = {{2, 3, 4, 5, 7, 9}, {2, 4, 5, 6, 8}, {2, 4, 6, 8, 10, 11, 13}, {2, 3, 6, 8, 9, 11, 14, 16, 17, 19, 22, 26}};
+        for (int i = 0; i < 4; i++) {
+            final int ii = i + 1;
+            at(t + srM1[i], () -> ClientCombatController.INSTANCE.interceptAttack());
+            for (int k : srShots[i]) {
+                final int kk = k;
+                at(t + srM1[i] + k, () -> shot(mc, "sr_m1_" + ii + "_t" + kk));
+            }
+        }
+        at(t + 150, () -> mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(12))
+                .forEach(h -> logLocal(mc, String.format(java.util.Locale.ROOT, "sr m1 husk hp=%.1f pos=%.2f,%.2f", h.getHealth(), h.getX(), h.getZ()))));
+        t += 160;
         at(t, () -> {
             BGBlades.LOGGER.info("[autotest] done, closing");
             mc.stop();

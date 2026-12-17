@@ -85,9 +85,10 @@ public final class M1System {
                 dev.bgblades.BGBlades.LOGGER.info("[autotest] server window {} t={} attacker={} box={} targets={}", def.action(), t,
                         attacker.position(), box.broadPhase(), HitboxSystem.findTargets(attacker, def).size());
             }
-            for (LivingEntity target : KryosM1.is(def.action()) ? KryosM1.targets(attacker, def.action(), t) : HitboxSystem.findTargets(attacker, def)) {
+            for (LivingEntity target : KryosM1.is(def.action()) ? KryosM1.targets(attacker, def.action(), t)
+                    : SeiranM1.is(def.action()) ? SeiranM1.targets(attacker, def.action(), w) : HitboxSystem.findTargets(attacker, def)) {
                 // once per target PER WINDOW: the two punches of the 3rd M1 each land separately
-                if (s.hitThisAttack.add(target.getId() * 4 + w)) CombatSystem.applyHit(attacker, target, def, damageFor(attacker, target, def, hit.damage()), w);
+                if (s.hitThisAttack.add(target.getId() * 16 + w)) CombatSystem.applyHit(attacker, target, def, damageFor(attacker, target, def, hit.damage()), w);
             }
         }
         if (t >= def.totalTicks()) {

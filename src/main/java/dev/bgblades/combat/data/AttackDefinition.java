@@ -59,6 +59,8 @@ public record AttackDefinition(
                 case MK_SHEATHE -> cfg.mkSheatheTicks;
                 case KR_TRANSFORM -> cfg.krTransformTicks;
                 case KR_SHEATHE -> cfg.krSheatheTicks;
+                case SR_TRANSFORM -> cfg.srTransformTicks;
+                case SR_SHEATHE -> cfg.srSheatheTicks;
                 default -> cfg.retractTicks;
             };
             return new AttackDefinition(action, -1, new HitWindow[0], t, 1.0f);
@@ -80,6 +82,14 @@ public record AttackDefinition(
             HitWindow[] hw = new HitWindow[w.length];
             for (int k = 0; k < w.length; k++) hw[k] = new HitWindow(w[k][0], w[k][1], cfg.m1Damage[i]);
             return new AttackDefinition(action, i, hw, dev.bgblades.combat.KryosM1.total(action), 1.0f);
+        }
+        if (dev.bgblades.combat.SeiranM1.is(action)) {
+            // Seiran: bare hands - balls of force in front of him, one per blow (SeiranM1)
+            int i = action.comboIndex();
+            int[][] w = dev.bgblades.combat.SeiranM1.windows(action);
+            HitWindow[] hw = new HitWindow[w.length];
+            for (int k = 0; k < w.length; k++) hw[k] = new HitWindow(w[k][0], w[k][1], cfg.m1Damage[i] * dev.bgblades.combat.SeiranM1.share(action, k));
+            return new AttackDefinition(action, i, hw, dev.bgblades.combat.SeiranM1.total(action), 1.0f);
         }
         if (action.isMalakorAttack()) {
             int i = action.comboIndex(), st = cfg.mkM1Startup[i], a = cfg.mkM1Active[i];

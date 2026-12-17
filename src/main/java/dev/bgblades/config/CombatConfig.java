@@ -516,6 +516,9 @@ public final class CombatConfig {
     /** Kryos (0.41): the transformation (kr_transform) and the cleavers shattered (kr_sheathe). */
     public int krTransformTicks = 22;
     public int krSheatheTicks = 16;
+    /** Seiran: into his stance / out of it (ticks; the clips sr_transform / sr_sheathe). */
+    public int srTransformTicks = 18;
+    public int srSheatheTicks = 12;
     /** The 4 kama M1s: each cut lands one tick after the kama reaches its target in the animation. */
     public int[] mkM1Startup = {5, 5, 4, 6};
     public int[] mkM1Active = {2, 2, 2, 3};

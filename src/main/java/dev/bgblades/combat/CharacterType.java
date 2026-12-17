@@ -7,7 +7,9 @@ public enum CharacterType {
     /** Malakor: two kama carried on the back, coated in poison when transformed. */
     MALAKOR("Malakor"),
     /** Kryos: two cleavers of ice on chains wound round his forearms (no abilities yet). */
-    KRYOS("Kryos");
+    KRYOS("Kryos"),
+    /** Seiran: bare hands, blue strikes (no abilities yet). */
+    SEIRAN("Seiran");
 
     public final String displayName;
 

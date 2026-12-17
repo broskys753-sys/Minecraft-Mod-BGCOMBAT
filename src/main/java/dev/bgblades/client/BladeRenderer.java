@@ -143,6 +143,7 @@ public final class BladeRenderer {
     private static void draw(LivingEntityPatch<?> patch, LivingEntity e, PoseStack poseStack, MultiBufferSource buffer,
                              int light, OpenMatrix4f[] poses, float partial) {
         if (e.isInvisible() || poses == null) return;
+        if (ClientCharacters.isSeiran(e)) return; // bare hands: nothing to draw on him (his effects are SeiranFx)
         if (ClientCharacters.isKryos(e)) {
             // Kryos: the chains round his forearms (the loose ends swinging), the ice cleavers when transformed
             Armature am = patch.getArmature();

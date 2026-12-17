@@ -141,6 +141,11 @@ public final class BladeClient {
                 continue;
             }
             long t = ticks - s.since;
+            if (ClientCharacters.isSeiran(e)) {
+                dev.bgblades.client.fx.SeiranFx.tickFx(level, e, s.on, (int) t);
+                if (!s.on && t > CombatConfig.get().srSheatheTicks + 2) it.remove();
+                continue;
+            }
             if (ClientCharacters.isKryos(e)) {
                 CleaverRenderer.tickFx(level, e, s.on, s.animated, (int) t);
                 if (!s.on && t > Math.max(CombatConfig.get().retractTicks, CombatConfig.get().krSheatheTicks) + 2) it.remove();

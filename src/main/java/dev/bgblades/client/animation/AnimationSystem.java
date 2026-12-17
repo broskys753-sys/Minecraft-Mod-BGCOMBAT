@@ -96,6 +96,7 @@ public final class AnimationSystem {
         }
         animator.playAnimation(anim, 0.0F);
         if (dev.bgblades.combat.KryosM1.is(action)) dev.bgblades.client.CleaverRenderer.onThrow(entity, action);
+        if (dev.bgblades.combat.SeiranM1.is(action) || action == CombatAction.SR_TRANSFORM) dev.bgblades.client.fx.SeiranFx.onAction(entity, action);
         CURRENT.put(entity, action);
         AGE.put(entity, 0);
     }

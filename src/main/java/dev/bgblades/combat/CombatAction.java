@@ -179,6 +179,19 @@ public enum CombatAction {
     KR_M1_3("kr_m1_3"),
     /** Both: out wide, up in a V, down crossing (the finisher). */
     KR_M1_4("kr_m1_4"),
+    // ---------------------------------------------------------------- Seiran (bare hands, blue strikes)
+    /** Fists to the hips, the chest thrown open in a burst of blue, into his stance. */
+    SR_TRANSFORM("sr_transform"),
+    /** Back out of the stance. */
+    SR_SHEATHE("sr_sheathe"),
+    /** Seiran's M1s (SeiranM1): a coiled straight right. */
+    SR_M1_1("sr_m1_1"),
+    /** A fist hammered into the ground. */
+    SR_M1_2("sr_m1_2"),
+    /** A forward flip, the heel driven down. */
+    SR_M1_3("sr_m1_3"),
+    /** Spinning hook, a flurry, a last straight right (the finisher). */
+    SR_M1_4("sr_m1_4"),
     /** The kama put back on the back. */
     MK_SHEATHE("mk_sheathe"),
     /** Right kama: high right -> low left. */
@@ -238,11 +251,12 @@ public enum CombatAction {
     }
 
     public boolean isAttack() {
-        return ordinal() <= M1_4_AIR_KICK.ordinal() || this == DASH_SLASH || isMalakorAttack() || KryosM1.is(this);
+        return ordinal() <= M1_4_AIR_KICK.ordinal() || this == DASH_SLASH || isMalakorAttack() || KryosM1.is(this) || SeiranM1.is(this);
     }
 
     public boolean isTransform() {
-        return this == TRANSFORM || this == RETRACT || this == MK_TRANSFORM || this == MK_SHEATHE || this == KR_TRANSFORM || this == KR_SHEATHE;
+        return this == TRANSFORM || this == RETRACT || this == MK_TRANSFORM || this == MK_SHEATHE || this == KR_TRANSFORM || this == KR_SHEATHE
+                || this == SR_TRANSFORM || this == SR_SHEATHE;
     }
 
     /** Malakor's cuts: they poison what they hit. */
@@ -255,6 +269,17 @@ public enum CombatAction {
      * the flat cut, or in the air Blades' flying kick), forward dash and dash cut. Everything else is shared.
      */
     public CombatAction forCharacter(CharacterType c) {
+        if (c == CharacterType.SEIRAN) {
+            return switch (this) {
+                case TRANSFORM -> SR_TRANSFORM;
+                case RETRACT -> SR_SHEATHE;
+                case M1_1, AIR_M1_1 -> SR_M1_1;
+                case M1_2, AIR_M1_2 -> SR_M1_2;
+                case M1_3, AIR_M1_3 -> SR_M1_3;
+                case M1_4, M1_4_AIR_KICK -> SR_M1_4;
+                default -> this;
+            };
+        }
         if (c == CharacterType.KRYOS) {
             return switch (this) {
                 case TRANSFORM -> KR_TRANSFORM;
@@ -308,6 +333,10 @@ public enum CombatAction {
         return switch (this) {
             case M1_1, AIR_M1_1 -> STUN_HEAD_R; // right blade, cutting across from the target's left
             case KR_M1_1 -> STUN_HEAD_L;
+            case SR_M1_1 -> STUN_BODY;
+            case SR_M1_2 -> STUN_GUT;
+            case SR_M1_3 -> STUN_HEAD_R;
+            case SR_M1_4 -> window % 2 == 0 ? STUN_HEAD_L : STUN_HEAD_R;
             case KR_M1_2 -> STUN_HEAD_R;
             case KR_M1_3 -> STUN_BODY;
             case M1_2, AIR_M1_2 -> STUN_HEAD_L; // left blade, the other way
@@ -325,16 +354,16 @@ public enum CombatAction {
     }
 
     public boolean isFinisher() {
-        return this == M1_4 || this == M1_4_AIR_KICK || this == MK_M1_4 || this == KR_M1_4;
+        return this == M1_4 || this == M1_4_AIR_KICK || this == MK_M1_4 || this == KR_M1_4 || this == SR_M1_4;
     }
 
     /** 0..3 position in the combo for attacks, -1 otherwise. */
     public int comboIndex() {
         return switch (this) {
-            case M1_1, AIR_M1_1, MK_M1_1, KR_M1_1 -> 0;
-            case M1_2, AIR_M1_2, MK_M1_2, KR_M1_2 -> 1;
-            case M1_3, AIR_M1_3, MK_M1_3, KR_M1_3 -> 2;
-            case M1_4, M1_4_AIR_KICK, MK_M1_4, KR_M1_4 -> 3;
+            case M1_1, AIR_M1_1, MK_M1_1, KR_M1_1, SR_M1_1 -> 0;
+            case M1_2, AIR_M1_2, MK_M1_2, KR_M1_2, SR_M1_2 -> 1;
+            case M1_3, AIR_M1_3, MK_M1_3, KR_M1_3, SR_M1_3 -> 2;
+            case M1_4, M1_4_AIR_KICK, MK_M1_4, KR_M1_4, SR_M1_4 -> 3;
             default -> -1;
         };
     }

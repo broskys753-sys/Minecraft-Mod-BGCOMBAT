@@ -114,6 +114,9 @@ public final class BGAnimations {
             case KR_TRANSFORM -> 0.1f;
             case KR_SHEATHE -> 0.06f;
             case KR_M1_1, KR_M1_2, KR_M1_3, KR_M1_4 -> 0.03f;
+            case SR_TRANSFORM -> 0.1f;
+            case SR_SHEATHE -> 0.08f;
+            case SR_M1_1, SR_M1_2, SR_M1_3, SR_M1_4 -> 0.04f;
             case MK_M1_1, MK_M1_2, MK_M1_3 -> 0.03f;
             case MK_M1_4, MK_DASH_X -> 0.04f;
             case MK_DASH -> 0.05f;
