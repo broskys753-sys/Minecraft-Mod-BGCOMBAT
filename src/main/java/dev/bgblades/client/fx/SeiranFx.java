@@ -55,6 +55,7 @@ public final class SeiranFx {
     private static final ResourceLocation BURST = tex("sr_burst"), RING = tex("sr_ring"), ORB = tex("sr_orb"), SPARK = tex("sr_spark"),
             BAND = tex("sr_band"), BRUSH = tex("sr_brush"), SMOKE = tex("sr_smoke");
     private static final int FULL_BRIGHT = 0xF000F0;
+    private static final boolean DEBUG = Boolean.getBoolean("bgblades.autotest");
     /** Cyan, and the light blue of the glints. */
     private static final float[] CYAN = {0.25f, 0.85f, 1f}, ICE = {0.55f, 0.85f, 1f}, WHITE = {1f, 1f, 1f}, DEEP = {0.15f, 0.45f, 1f};
 
@@ -330,6 +331,8 @@ public final class SeiranFx {
             }
             if (age >= tr.from && age <= tr.to && mc.level.getEntity(tr.id) instanceof LivingEntity le) {
                 Vec3 p = ClientFxJoints.point(le, tr.joint, tr.local);
+                if (DEBUG && mc.level.getGameTime() % 2 == 0)
+                    BGBlades.LOGGER.info("[autotest] seiran track {} age={} p={} samples={}", tr.joint, age, p, tr.samples.size());
                 float[] last = tr.samples.peekLast();
                 if (p != null && (last == null || time - last[3] > 0.08f))
                     tr.samples.addLast(new float[]{(float) p.x, (float) p.y, (float) p.z, time});

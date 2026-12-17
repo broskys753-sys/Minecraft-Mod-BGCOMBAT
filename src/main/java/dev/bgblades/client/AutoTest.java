@@ -1354,7 +1354,7 @@ public final class AutoTest {
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", sr.x, sr.y, sr.z));
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
                     + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:200f}", sr.x, sr.y, sr.z + 2.2));
-            camAt(mc, sr.add(-1.3, 2.0, -3.0), sr.add(0, 1.1, 1.4));
+            camAt(mc, sr.add(4.2, 1.8, 0.4), sr.add(0, 1.1, 1.3));
         });
         int[] srM1 = {64, 80, 96, 116};
         int[][] srShots = {{2, 3, 4, 5, 7, 9}, {2, 4, 5, 6, 8}, {2, 4, 6, 8, 10, 11, 13}, {2, 3, 6, 8, 9, 11, 14, 16, 17, 19, 22, 26}};
