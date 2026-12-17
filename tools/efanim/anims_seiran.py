@@ -148,13 +148,20 @@ def _barrage_keys():
     keys += [(s(17.5), _jab("R", -10, 0, 0.4).merged(Pose(Arm_L=J(pitch=-14, yaw=0, roll=24), Hand_L=J(flex=114))), None),
              (s(B_P2), _jab("L", 4, 4), "snap"), (s(23), _jab("L", 0, 4).merged(Pose(Arm_R=J(pitch=-16, yaw=0, roll=-26), Hand_R=J(flex=114))), None),
              (s(B_P3), _jab("R", 4, 4), "snap"), (s(28.5), _guard(), None)]
-    # the barrage (0.52, like the user's video): the arms a blur - a fist in every tick, one arm out while the other
-    # comes back, at the chest, a little higher or lower, left or right
-    vary = [(4, 4), (-6, -6), (8, 2), (0, 8), (-4, -2), (6, -6), (2, 6), (-8, 0), (10, -4), (-2, 10)]
+    # the barrage (0.53): a blur of fists - every tick one arm drives out while the other is pulled right back, the
+    # elbow far behind and the fist level with the side of the chest; each blow aimed somewhere else on the torso
+    # (higher, lower, across), half a tick to strike, half a tick to come back
+    import random
+    rnd = random.Random(53)
+    def back(side):
+        return Pose(**{"Arm_" + side: J(pitch=-38, yaw=0, roll=-18 if side == "R" else 18), "Hand_" + side: J(flex=124)})
     for i, t in enumerate(range(B_RUSH0 + 1, B_RUSH1)):
         side = "R" if i % 2 == 0 else "L"
-        h, y = vary[i % len(vary)]
-        keys.append((s(t), _jab(side, h, y, 0.55), None))
+        other = "L" if side == "R" else "R"
+        h, y = rnd.uniform(-22, 14), rnd.uniform(-16, 16)
+        keys.append((s(t - 0.5), _jab(side, h * 0.5, y * 0.5, 0.4).merged(back(side)).merged(back(other)).merged(
+            Pose(**{"Arm_" + side: J(pitch=10, yaw=0, roll=-14 if side == "R" else 14), "Hand_" + side: J(flex=100)})), None))
+        keys.append((s(t), _jab(side, h, y, 0.6).merged(back(other)), "snap"))
     keys.append((s(B_RUSH1 + 1), _guard(), None))
     # the RIGHT kick (0.52, as the user asked), its load in slow motion: the body bent over to his left, the right
     # leg raised with the knee bent; then the knee straightened - the kick - sweeping it away to his left

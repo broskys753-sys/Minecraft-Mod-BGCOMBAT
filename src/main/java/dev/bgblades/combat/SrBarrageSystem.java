@@ -39,7 +39,7 @@ public final class SrBarrageSystem {
     public static final int START = 0, END = 1, MISS = 2;
     public static final int IMPACT = 12, P2 = 20, P3 = 26, RUSH0 = 30, RUSH1 = 80, LOAD0 = 82, KICK = 96, LEN = 112, MISS_LEN = 24;
     /** How far the gut punch reaches (blocks), and where the target is put in front of him. */
-    private static final double REACH = 3.6, HOLD_AT = 1.25, LIFT = 0.5;
+    private static final double REACH = 3.6, HOLD_AT = 1.6, LIFT = 0.8; // 0.53: a little higher and further away
 
     private static final class Barrage {
         int ticks;

@@ -356,8 +356,22 @@ public final class SeiranFx {
             // shot out of it, and now and then a wide ring of force on the ground
             boolean right = t % 2 == 0;
             Vec3 side = new Vec3(-f.z, 0, f.x), up = new Vec3(0, 1, 0);
-            Vec3 p = c.add(side.scale((right ? 0.2 : -0.2) + r.nextGaussian() * 0.14)).add(0, r.nextGaussian() * 0.22, 0);
-            Vec3 body = c.add(f.scale(0.35)); // the target's middle
+            // 0.53: anywhere on the torso and a little past its edges, never twice in the same place
+            Vec3 p = c.add(side.scale((r.nextFloat() * 2 - 1) * 0.6)).add(0, (r.nextFloat() * 2 - 1) * 0.5, 0).add(f.scale(r.nextGaussian() * 0.08));
+            Vec3 body = p.add(f.scale(0.3)); // round the spot just hit
+            // the fists too fast to follow: 4-6 blue after-images of fists at once, each a thick streak from one of
+            // his shoulders to its own random spot on the target, shrinking into the knuckles
+            for (int i = 0; i < 2; i++) {
+                boolean rs = (i == 0) == right;
+                Vec3 sh = e.position().add(0, 1.3, 0).add(side.scale(rs ? 0.3 : -0.3));
+                Vec3 q = i == 0 ? p : c.add(side.scale((r.nextFloat() * 2 - 1) * 0.6)).add(0, (r.nextFloat() * 2 - 1) * 0.5, 0);
+                Vec3 d = q.subtract(sh);
+                float len = (float) d.length();
+                d = d.normalize();
+                STREAKS.add(new Streak(sh, d, 0f, len, 0.16f, now(0f) + i * 0.5f, 3, CYAN));
+                STREAKS.add(new Streak(sh, d, 0f, len, 0.06f, now(0f) + i * 0.5f, 3, WHITE));
+                sprite(q, Vec3.ZERO, null, ORB, true, 0.45f, 0.3f, 3, ICE, 0.9f);
+            }
             sprite(p, Vec3.ZERO, null, BURST, true, 0.35f, 1.5f, 3, WHITE, 1f);
             sprite(p, Vec3.ZERO, null, BURST, true, 0.5f, 2.0f, 4, CYAN, 0.9f);
             sprite(p, Vec3.ZERO, null, ORB, true, 0.3f, 1.0f, 5, ICE, 0.8f);
