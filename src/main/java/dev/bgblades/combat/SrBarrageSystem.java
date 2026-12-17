@@ -27,7 +27,6 @@ import java.util.WeakHashMap;
  * <ul>
  * <li>a right punch into the gut, in slow motion (IMPACT): the target is lifted half a block and hangs there, stunned,
  * to the kick;</li>
- * <li>a left punch (P2), a right one (P3);</li>
  * <li>a barrage of fast punches into the chest, one every 2 ticks (RUSH0-RUSH1);</li>
  * <li>the left kick loaded in slow motion, then it throws the target away to his left, knocked down (KICK).</li>
  * </ul>
@@ -37,7 +36,7 @@ import java.util.WeakHashMap;
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID)
 public final class SrBarrageSystem {
     public static final int START = 0, END = 1, MISS = 2;
-    public static final int IMPACT = 12, P2 = 20, P3 = 26, RUSH0 = 30, RUSH1 = 80, LOAD0 = 82, KICK = 96, LEN = 112, MISS_LEN = 24;
+    public static final int IMPACT = 12, RUSH0 = 18, RUSH1 = 80, LOAD0 = 82, KICK = 96, LEN = 112, MISS_LEN = 24;
     /** How far the gut punch reaches (blocks), and where the target is put in front of him. */
     private static final double REACH = 3.6, HOLD_AT = 1.6, LIFT = 0.8; // 0.53: a little higher and further away
 
@@ -99,7 +98,7 @@ public final class SrBarrageSystem {
         b.from = new Vec3(b.from.x, t.getY(), b.from.z);
         b.held = b.from.add(0, LIFT, 0);
         // the damage: the move's share of its life bar, spread over the blows in the clip's proportions
-        float total = 3f + 2f + 2f + 25 * 0.4f + 4f;
+        float total = 3f + 31 * 0.4f + 4f; // 0.55: the hook, the barrage (odd ticks 19-79), the kick
         b.share = t.getMaxHealth() * cfg.srS1DamagePercent / 100f / total;
         if (!(t instanceof Player)) {
             b.hadGravity = !t.isNoGravity();
@@ -201,14 +200,9 @@ public final class SrBarrageSystem {
         // the blows
         if (t == IMPACT) {
             hit(a, v, 3f * b.share);
-            CombatSystem.playAbilityReaction(v, CombatAction.SR_S1_HELD); // folded over the fist until the kick
+            CombatSystem.playAbilityReaction(v, CombatAction.SR_S1_HOOKED); // 0.55: the head snapped and the body bent to its left
         }
-        if (t == P2) {
-            hit(a, v, 2f * b.share);
-        }
-        if (t == P3) {
-            hit(a, v, 2f * b.share);
-        }
+        if (t == RUSH0) CombatSystem.playAbilityReaction(v, CombatAction.SR_S1_HELD); // 0.55: rocked by the blows to the kick
         if (t > RUSH0 && t < RUSH1 && t % 2 == 1) {
             hit(a, v, 0.4f * b.share);
         }

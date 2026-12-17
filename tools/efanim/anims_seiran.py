@@ -116,7 +116,7 @@ SEIRAN = [sr_transform, sr_sheathe, sr_m1_1, sr_m1_2, sr_m1_3, sr_m1_4]
 #   30-80 a barrage of fast punches into the chest (one every 2 ticks, alternating: 31, 33, ... 79);
 #   82-94 in slow motion the right kick loaded (bent over to his left, the knee drawn up); 96 the knee straightened throws it away to his left;
 #   112 the end.
-B_IMPACT, B_P2, B_P3, B_RUSH0, B_RUSH1, B_LOAD0, B_KICK, B_LEN = 12, 20, 26, 30, 80, 82, 96, 112
+B_IMPACT, B_RUSH0, B_RUSH1, B_LOAD0, B_KICK, B_LEN = 12, 18, 80, 82, 96, 112  # 0.55: no more left/right before the barrage
 FAST_DELAYS = {"Root": 0.0, "Torso": 0.008, "Chest": 0.015, "Head": 0.01, "Shoulder_R": 0.018, "Shoulder_L": 0.018,
                "Arm_R": 0.02, "Arm_L": 0.02, "Hand_R": 0.028, "Hand_L": 0.028}
 
@@ -124,7 +124,8 @@ FAST_DELAYS = {"Root": 0.0, "Torso": 0.008, "Chest": 0.015, "Head": 0.01, "Shoul
 def _gut_punch():
     """The slow gut punch at full stretch: lunging, the left knee bent forward, the right leg straight back, the right
     fist driven in low, the left arm thrown open out to the side."""
-    return P(_w(turn=32, lean=20, crouch=0.55, fwd=0.32, shift=-0.9), _arm("R", 80, yaw=10, roll=-2, flex=0, sh=(10, 10)),
+    # 0.55: a right HOOK - the upper arm raised out to the side, the elbow bent square, the fist swung round across
+    return P(_w(turn=44, lean=16, crouch=0.55, fwd=0.32, shift=-0.9), _arm("R", 34, yaw=0, roll=-86, flex=96, sh=(10, 14)),
              _arm("L", 40, yaw=-30, roll=-72, flex=22)).merged(Pose(
         Thigh_L=J(pitch=62, yaw=-8, roll=8), Leg_L=J(flex=78), Thigh_R=J(pitch=-34, yaw=8, roll=-6), Leg_R=J(flex=10)))
 
@@ -161,13 +162,11 @@ def _guard():
 
 
 def _barrage_keys():
-    coil = P(_w(turn=-34, lean=4, crouch=0.55, shift=0.8), _arm("R", -20, yaw=0, roll=-28, flex=114), _arm("L", 72, yaw=12, roll=-10, flex=40))
+    coil = P(_w(turn=-40, lean=4, crouch=0.55, shift=0.8), _arm("R", -24, yaw=0, roll=-80, flex=92), _arm("L", 72, yaw=12, roll=-10, flex=40))
     keys = [(0.0, STANCE(), None), (s(3), coil, "slow"), (s(6), coil.merged(Pose(Root=J(yaw=-36 * 0.35 - 2, pitch=-2, pos=(0, 0.02, -0.06 - 0.3 * 0.58)))), None),
             (s(B_IMPACT), _gut_punch(), None), (s(15.5), _gut_punch(), None)]
-    # the left, then the right (wound up, then in)
-    keys += [(s(17.5), _jab("R", -10, 0, 0.4).merged(Pose(Arm_L=J(pitch=-14, yaw=0, roll=24), Hand_L=J(flex=114))), None),
-             (s(B_P2), _rush_hit("L", 0, 6), "snap"), (s(23), _jab("L", 0, 4).merged(Pose(Arm_R=J(pitch=-16, yaw=0, roll=-26), Hand_R=J(flex=114))), None),
-             (s(B_P3), _rush_hit("R", 0, 6), "snap"), (s(28.5), _rush_open("L", "R", 0.0), None)]
+    # 0.55: straight from the hook into the barrage
+    keys += [(s(17.2), _rush_open("R", "L", 0.0), None)]
     # the barrage (0.54): the arm that comes back opens out, the elbow almost at shoulder height and drawn back; the
     # one that strikes goes out fully straight, pointing at the target's torso (it hangs up there, so a bit upwards
     # and in towards the middle), each blow aimed at a different spot
@@ -213,17 +212,39 @@ def sr_s1_miss():
 SEIRAN += [sr_s1, sr_s1_miss]
 
 
+def sr_s1_hooked():
+    """0.55: the target of the right hook (held to the barrage): the head snapped round to its left, the body bent over
+    to its left, the arms flung loose."""
+    hit = G(Root=J(roll=-7, pos=(0, 0, -0.03)), Torso=J(roll=-13, yaw=10), Chest=J(roll=-11, yaw=14), Head=J(yaw=58, roll=-22, pitch=6),
+            Arm_R=J(pitch=22, roll=-34), Hand_R=J(flex=20), Arm_L=J(pitch=-8, roll=40), Hand_L=J(flex=30),
+            Thigh_R=J(pitch=10, roll=-6), Leg_R=J(flex=16), Thigh_L=J(pitch=-4, roll=-8), Leg_L=J(flex=8))
+    over = G(Root=J(roll=-10, pos=(0, 0, -0.04)), Torso=J(roll=-17, yaw=14), Chest=J(roll=-14, yaw=16), Head=J(yaw=66, roll=-28, pitch=10),
+             Arm_R=J(pitch=28, roll=-40), Hand_R=J(flex=24), Arm_L=J(pitch=-12, roll=48), Hand_L=J(flex=34),
+             Thigh_R=J(pitch=12, roll=-6), Leg_R=J(flex=20), Thigh_L=J(pitch=-4, roll=-10), Leg_L=J(flex=10))
+    return Clip("sr_s1_hooked", s(10), [(0.0, G(), None), (s(1.5), hit, "snap"), (s(5), over, None), (s(10), over, None)], delays=FAST_DELAYS)
+
+
 def sr_s1_held():
-    """The target of the barrage, from the gut punch to the kick (84 ticks): folded over the fist, head down, the
-    arms hanging, the knees a little bent - jolted by the blows."""
-    def fold(j):
-        return G(Root=J(pitch=-28 - 4 * j, pos=(0, -0.05 * j, -0.04)), Torso=J(pitch=-26 - 4 * j), Chest=J(pitch=-20 - 3 * j), Head=J(pitch=34 + 6 * j),
-                 Arm_R=J(pitch=34 + 8 * j, yaw=6, roll=-6), Hand_R=J(flex=18), Arm_L=J(pitch=30 + 8 * j, yaw=-6, roll=6), Hand_L=J(flex=22),
-                 Thigh_R=J(pitch=26, yaw=4, roll=-4), Leg_R=J(flex=34), Thigh_L=J(pitch=18, yaw=-4, roll=4), Leg_L=J(flex=28))
-    keys = [(0.0, fold(1.6), None), (s(3), fold(0.4), None)]
-    for t in range(5, 84, 2):
-        keys.append((s(t), fold(1.0 if t % 4 == 1 else 0.3), None))
-    return Clip("sr_s1_held", s(84), keys, delays=FAST_DELAYS)
+    """0.55: the target of the barrage (to the kick, 78 ticks): rocked by the blows - the torso knocked back and to
+    either side, the head snapping, the arms and legs flapping loose - a new jolt every tick or two."""
+    import random
+    rnd = random.Random(55)
+    def rocked(back, side, head):
+        return G(Root=J(pitch=back * 0.5, roll=side * 0.4, pos=(0, -0.02 * back / 10, -0.03)), Torso=J(pitch=back * 0.6, roll=side * 0.6, yaw=side * 0.4),
+                 Chest=J(pitch=back * 0.5, roll=side * 0.5, yaw=side * 0.6), Head=J(pitch=-head, yaw=side * 1.4, roll=side * 0.5),
+                 Arm_R=J(pitch=10 + rnd.uniform(-14, 24), roll=-20 + rnd.uniform(-20, 10)), Hand_R=J(flex=20 + rnd.uniform(0, 30)),
+                 Arm_L=J(pitch=10 + rnd.uniform(-14, 24), roll=20 + rnd.uniform(-10, 20)), Hand_L=J(flex=20 + rnd.uniform(0, 30)),
+                 Thigh_R=J(pitch=14 + rnd.uniform(-8, 14)), Leg_R=J(flex=18 + rnd.uniform(0, 20)),
+                 Thigh_L=J(pitch=14 + rnd.uniform(-8, 14)), Leg_L=J(flex=18 + rnd.uniform(0, 20)))
+    keys = [(0.0, rocked(8, -14, 10), None)]
+    t = 1.0
+    while t < 78:
+        back = rnd.uniform(6, 22)          # knocked back (the blows come into the chest)
+        side = rnd.choice([-1, 1]) * rnd.uniform(6, 20)
+        keys.append((s(t), rocked(back, side, back * 0.8 + rnd.uniform(0, 12)), "snap"))
+        keys.append((s(t + 0.6), rocked(back * 0.4, side * 0.4, back * 0.3), None))
+        t += rnd.choice([1.0, 1.0, 1.5, 2.0])
+    return Clip("sr_s1_held", s(78), keys, delays=FAST_DELAYS)
 
 
-SEIRAN += [sr_s1_held]
+SEIRAN += [sr_s1_hooked, sr_s1_held]

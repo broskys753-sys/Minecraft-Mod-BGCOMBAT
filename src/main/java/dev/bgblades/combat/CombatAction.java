@@ -197,6 +197,7 @@ public enum CombatAction {
     /** The barrage with nothing in reach: the gut punch into the air. */
     SR_S1_MISS("sr_s1_miss"),
     SR_S1_HELD("sr_s1_held"),
+    SR_S1_HOOKED("sr_s1_hooked"),
     /** The kama put back on the back. */
     MK_SHEATHE("mk_sheathe"),
     /** Right kama: high right -> low left. */

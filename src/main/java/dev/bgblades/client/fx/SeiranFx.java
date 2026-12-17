@@ -88,7 +88,7 @@ public final class SeiranFx {
                 // the whole right arm blue for the gut punch, both for the barrage, the left leg for the kick
                 glow(e, true, false, 1f, 17f, 2f);
                 glow(e, false, false, 16f, 82f, 1.4f);
-                GLOWS.add(new Glow(e.getId(), true, false, now(0f), 22f, 82f, 1.4f));
+                GLOWS.add(new Glow(e.getId(), true, false, now(0f), 17f, 82f, 1.4f));
                 glow(e, true, true, 82f, 101f, 2f); // the right kick (0.52)
                 slowMo(e, 4, 15);
                 slowMo(e, 84, 96);
@@ -386,12 +386,6 @@ public final class SeiranFx {
             sound(level, p, SoundEvents.ANVIL_LAND, 0.25f, 1.8f);
         }
         if (miss) return;
-        if (t == dev.bgblades.combat.SrBarrageSystem.P2 || t == dev.bgblades.combat.SrBarrageSystem.P3) {
-            boolean right = t == dev.bgblades.combat.SrBarrageSystem.P3;
-            Vec3 p = c.add(new Vec3(-f.z, 0, f.x).scale(right ? 0.15 : -0.15));
-            punchBlast(level, e, p, f, 0.9f);
-            airBlast(level, p.add(f.scale(0.3)), f, 0.8f);
-        }
         if (t > dev.bgblades.combat.SrBarrageSystem.RUSH0 && t < dev.bgblades.combat.SrBarrageSystem.RUSH1) {
             // the barrage, copied from the user's video (its white turned blue): a fist every tick, each landing
             // with a flash, broken rings and swirling arcs wrapped round the target's body, thin spikes of light

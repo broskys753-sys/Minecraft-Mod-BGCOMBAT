@@ -306,21 +306,20 @@ fianchi, testa bassa, poi il petto si apre in un'esplosione blu con un anello a 
    due gli avambracci accesi), ultimo diretto destro: enorme esplosione, mezzelune bianche, anello scuro, polvere,
    scintille blu che salgono. Solo l'ultimo colpo lancia via il bersaglio.
 Gli effetti ora sono più vivi: anelli che girano, luce che pulsa e sfarfalla, linee di velocità, fiamme Photon.
-**Z – Raffica (abilità 1, 0.51)** – stile anime, bersaglio davanti entro ~3,5 blocchi (cooldown 12 s; a vuoto 3 s):
-1. **Pugno nello stomaco al rallentatore**: si carica, poi pugno destro nella pancia in posa (gamba sinistra piegata in
-   avanti, destra tesa indietro, braccio sinistro aperto in fuori); il **braccio destro è tutto blu**, acceso al pugno e
-   sempre più scuro verso la spalla, avvolto dalle fiamme blu. Il bersaglio viene **sollevato di quasi un blocco** (0.53: un po' più alto e più lontano) e resta
-   **sospeso in aria, stordito, piegato in due in avanti** (testa e busto giù, braccia e gambe a penzoloni, scosso dai
-   colpi, 0.52). Esplosione, anelli, aria spostata (anelli e mezzelune bianche, linee d'aria).
-2. **Sinistro, poi destro** (non troppo veloci), ognuno con la sua esplosione e lo spostamento d'aria.
-3. **Raffica di pugni nel busto per 2,5 s** (0.52: **un pugno ogni tick**, braccia velocissime; 0.53: ogni braccio parte
-   da dietro, gomito indietro e pugno all'altezza del busto, ogni pugno mirato in un punto diverso, e 4-6 pugni
-   "fantasma" blu visibili insieme; i colpi cadono a caso su tutto il busto e un po' fuori). 0.54: il braccio che torna
-   indietro si apre (non del tutto) col gomito quasi all'altezza delle spalle; ogni pugno (anche quello nello stomaco e
-   i due prima della raffica) ha il braccio tutto steso puntato verso il busto del bersaglio. Effetti copiati dal
-   video dell'utente, con il bianco diventato blu: lampo a ogni colpo, anelli spezzati e archi che girano attorno al
-   corpo del bersaglio, spine di luce sottili sparate fuori, anello largo a terra ogni ~0,6 s; avambracci accesi.
-4. **Calcio destro (0.52) caricato al rallentatore**: il corpo si piega a sinistra, la gamba destra si alza con il
+**Z – Raffica (abilità 1, 0.51; rifatta nella 0.55)** – stile anime, bersaglio davanti entro ~3,5 blocchi (cooldown 12 s; a vuoto 3 s):
+1. **Gancio destro al rallentatore** (0.55): si carica, poi gancio destro (braccio aperto all'altezza della spalla,
+   gomito piegato, pugno che arriva di lato) in posa (gamba sinistra piegata in avanti, destra tesa indietro, braccio
+   sinistro aperto in fuori); il **braccio destro è tutto blu**, acceso al pugno e sempre più scuro verso la spalla,
+   avvolto dalle fiamme blu. Il bersaglio ha uno **stun apposito**: la testa si gira verso sinistra e il busto si
+   piega a sinistra. Viene **sollevato di quasi un blocco** e resta **sospeso in aria, stordito**, sempre girato verso
+   Seiran. Esplosione, anelli, aria spostata.
+2. **Raffica di pugni nel busto per 3 s**, subito dopo il gancio: un pugno ogni tick, braccia velocissime; il braccio
+   che torna indietro si apre col gomito quasi all'altezza delle spalle, quello che colpisce è tutto steso verso il
+   busto, ogni pugno mirato in un punto diverso, 4-6 pugni "fantasma" blu visibili insieme. Il bersaglio **viene
+   sballottato dai colpi** (0.55): busto spinto indietro e di lato, testa che scatta, braccia e gambe che sbattono.
+   Effetti del video dell'utente in blu: lampo a ogni colpo, anelli spezzati e archi attorno al corpo, spine di luce,
+   anello largo a terra ogni ~0,6 s; colpi a caso su tutto il busto e un po' fuori; avambracci accesi.
+3. **Calcio destro (0.52) caricato al rallentatore**: il corpo si piega a sinistra, la gamba destra si alza con il
    ginocchio piegato, poi il ginocchio si stende nel calcio che **scaraventa il bersaglio a sinistra**, a terra; enorme esplosione e aria spostata in quella direzione.
 Durante tutta la mossa (0.54) né Seiran né il bersaglio possono muovere la visuale, e il bersaglio sospeso è
 sempre girato verso di lui.
