@@ -146,18 +146,19 @@ Si sceglie con `/bgblades character kryos` (o col tasto che cambia personaggio).
   mannaie** sopra le spalle, poi le abbassa di lato e si mette in guardia. Mentre escono, il fuoco freddo blu si accende lungo le
   lame dalla guardia alla punta e, appena fuori, divampa su tutte e due. Le catene si tendono ed entrano negli anelli dei pomoli. Suoni di
   ghiaccio che scricchiola, catene, vetro. Quando le ripone tornano sulla schiena con uno sbuffo di freddo.
-- **M1 (0.47, inventate da zero, brevi)**: le mannaie volano sulle catene fino a ~5-6 blocchi e tornano in mano.
-  1. **Frustata (0,7 s)**: alza la mannaia destra in alto a destra e la frusta in diagonale, giù attraverso il davanti
-     fino in basso a sinistra.
-  2. **Rovescio (0,7 s)**: porta la sinistra verso destra davanti al corpo e la lancia in un rovescio piatto che
-     spazza il davanti fino a sinistra.
-  3. **Doppio affondo (0,8 s)**: carica le braccia ai fianchi e scaglia **tutte e due** dritte in avanti, le tiene tese
-     un attimo e le strappa indietro.
-  4. **Schianto (finisher, 1,1 s)**: si accovaccia, fa salire tutte e due le mannaie dietro e sopra la testa e le
-     **schianta insieme a terra davanti** (fiammata fredda e ghiaccio che si rompe); il primo impatto stordisce, la
-     tenuta a terra lancia via il bersaglio.
-  Catena tesa con fisica vera, la mannaia parte dalla mano e ci ritorna senza scatti, colpiscono lama e catena tesa,
-  teli di fuoco freddo blu/ghiaccio dove passano, fiamme fredde Photon.
+- **M1 (0.48, rifatte da capo per peso e realismo, ~1 s a colpo)**: le mannaie volano sempre sulle catene. Ogni lancio
+  è costruito come un lancio vero: **caricamento lento** (peso sul piede dietro, busto avvolto, braccio armato), poi il
+  corpo si srotola **dal basso verso l'alto** (passo e fianchi per primi, poi petto, spalla, braccio e la mano per
+  ultima), la mannaia parte alla fine di questa catena, il corpo **accompagna** oltre il rilascio e il recupero è una
+  **trazione con tutta la schiena** (gomito indietro, mannaia ripresa davanti).
+  1. **Lancio dall'alto (1,0 s)**: peso indietro, braccio destro armato dietro la testa e sinistro puntato sul bersaglio,
+     passo avanti e lancio; la mannaia va dritta con un leggero calo, resta tesa un attimo e torna afflosciandosi.
+  2. **Frustata piatta (1,0 s)**: la sinistra caricata sulla spalla destra con il busto girato, poi svolta dei fianchi e
+     la mannaia spazza piatta all'altezza del petto fino alla sinistra.
+  3. **Doppio lancio dal basso (1,1 s)**: tutte e due arretrate ai fianchi, affondo e lancio insieme da sotto in avanti,
+     tenute tese e strappate indietro con la schiena.
+  4. **Schianto (finisher, 1,4 s)**: si abbassa, si alza sulle punte facendo salire le mannaie da dietro sopra la testa,
+     e tutto il corpo scende con loro schiantandole a terra davanti; le trascina un po' e le recupera.
 - Non ha ancora abilità (Z/X/C/G).
 
 ## Malakor (falci)

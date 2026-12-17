@@ -1307,8 +1307,8 @@ public final class AutoTest {
                     + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:200f}", kr.x + 1.0, kr.y, kr.z + 3.5));
             camAt(mc, kr.add(-2.4, 3.0, -5.6), kr.add(0, 1.0, 3.0));
         });
-        int[] krM1 = {36, 52, 68, 86};
-        int[][] krShots = {{3, 5, 6, 7, 8, 10}, {3, 5, 6, 7, 8, 10}, {3, 5, 6, 8, 10, 12}, {4, 6, 7, 8, 9, 10, 11, 13, 16}};
+        int[] krM1 = {36, 58, 82, 106};
+        int[][] krShots = {{6, 8, 9, 10, 12, 15}, {6, 8, 9, 10, 12, 15}, {7, 9, 10, 12, 14, 16}, {7, 9, 11, 12, 13, 14, 15, 17, 20}};
         for (int i = 0; i < 4; i++) {
             final int ii = i + 1;
             at(t + krM1[i], () -> ClientCombatController.INSTANCE.interceptAttack());
@@ -1317,18 +1317,18 @@ public final class AutoTest {
                 at(t + krM1[i] + k, () -> shot(mc, "kr_m1_" + ii + "_t" + kk));
             }
         }
-        at(t + 112, () -> mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(12))
+        at(t + 138, () -> mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(12))
                 .forEach(h -> logLocal(mc, String.format(java.util.Locale.ROOT, "kr m1 husk hp=%.1f pos=%.2f,%.2f", h.getHealth(), h.getX(), h.getZ()))));
         // put away
-        at(t + 116, () -> {
+        at(t + 142, () -> {
             camAt(mc, kr.add(2.6, 0.7, 3.0), kr.add(0, 1.0, 0));
             KeyMapping.click(KeybindManager.TRANSFORM.getKey());
         });
         for (int k : new int[]{3, 6, 8, 12, 20}) {
             final int kk = k;
-            at(t + 116 + k, () -> shot(mc, "kr_sheathe_t" + kk));
+            at(t + 142 + k, () -> shot(mc, "kr_sheathe_t" + kk));
         }
-        t += 144;
+        t += 170;
         at(t, () -> {
             BGBlades.LOGGER.info("[autotest] done, closing");
             mc.stop();

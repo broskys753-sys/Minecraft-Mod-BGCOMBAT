@@ -23,17 +23,18 @@ public final class KryosM1 {
     /** A key: tick, angle (degrees, 0 = ahead, + = right), distance out (blocks), height (blocks). */
     private record Key(double t, double ang, double r, double y) {}
 
-    // Kryos' own M1s (0.47): each cleaver's flights, one segment per flight, in the fist between them.
-    /** 1: the right one lashed from high on the right down across the front to the low left. */
-    private static final Key[][] M1_1_R = {{new Key(2, 40, 0.5, 1.6), new Key(3.5, 60, 1.4, 2.8), new Key(5, 25, 4.5, 2.8), new Key(6, 0, 5.2, 1.6), new Key(7, -30, 4.6, 0.6), new Key(8, -45, 3.6, 0.4), new Key(9.5, -20, 1.6, 1.0), new Key(11, 20, 0.4, 1.2)}};
-    /** 2: the left one, a flat backhand from his right across the front out to the left. */
-    private static final Key[][] M1_2_L = {{new Key(2, -20, 0.5, 1.2), new Key(3.5, 40, 1.2, 1.1), new Key(5, 20, 4.8, 1.1), new Key(6, -20, 5.4, 1.0), new Key(7, -70, 5.0, 1.0), new Key(8, -100, 3.8, 1.1), new Key(9.5, -70, 1.6, 1.2), new Key(11, -30, 0.4, 1.2)}};
-    /** 3: both hurled straight out together, held, yanked back. */
-    private static final Key[][] M1_3_R = {{new Key(3, 30, 0.4, 1.0), new Key(4.5, 8, 3.0, 1.4), new Key(5.5, 4, 5.6, 1.45), new Key(8, 4, 5.8, 1.4), new Key(9.5, 8, 3.0, 1.4), new Key(11, 25, 0.5, 1.2)}};
-    private static final Key[][] M1_3_L = {{new Key(3, -30, 0.4, 0.9), new Key(4.5, -8, 3.0, 1.2999999999999998), new Key(5.5, -4, 5.6, 1.3499999999999999), new Key(8, -4, 5.8, 1.2999999999999998), new Key(9.5, -8, 3.0, 1.2999999999999998), new Key(11, -25, 0.5, 1.0999999999999999)}};
-    /** 4: both whirled up behind and over him and slammed together into the ground ahead. */
-    private static final Key[][] M1_4_R = {{new Key(4, 100, 0.6, 0.6), new Key(5.5, 150, 2.4, 1.0), new Key(7, 172, 1.2, 4.4), new Key(7.6, 176, 0.3, 5.3), new Key(8.2, 6, 0.7, 5.3), new Key(9, 8, 3.8, 3.6), new Key(10, 6, 4.6, 0.3), new Key(13, 6, 4.6, 0.3), new Key(15, 15, 2.4, 1.0), new Key(17, 30, 0.4, 1.2)}};
-    private static final Key[][] M1_4_L = {{new Key(4, -100, 0.6, 0.6), new Key(5.5, -150, 2.4, 1.0), new Key(7, -172, 1.2, 4.4), new Key(7.6, -176, 0.3, 5.3), new Key(8.2, -6, 0.7, 5.3), new Key(9, -8, 3.8, 3.6), new Key(10, -6, 4.6, 0.3), new Key(13, -6, 4.6, 0.3), new Key(15, -15, 2.4, 1.0), new Key(17, -30, 0.4, 1.2)}};
+    // Kryos' M1s (0.48: weight and realism, ~1 s a hit): each cleaver's flights, one segment per flight. They leave
+    // the hand at the end of the body's unwinding (the clips kr_m1_1..4) and travel at a believable speed.
+    /** 1: an overhand throw, straight out with a slight drop, held taut a moment, hauled back sagging. */
+    private static final Key[][] M1_1_R = {{new Key(8.3, 20, 0.5, 2.3), new Key(9.3, 5, 2.6, 2.1), new Key(10.3, 0, 4.6, 1.7), new Key(11.2, 0, 5.6, 1.4), new Key(12.2, 2, 5.8, 1.3), new Key(13.2, 3, 5.6, 1.2), new Key(14.2, 6, 3.6, 0.95), new Key(15.2, 12, 1.8, 1.0), new Key(16.2, 25, 0.6, 1.3)}};
+    /** 2: whipped out flat from the right shoulder and swept round to his left at chest height. */
+    private static final Key[][] M1_2_L = {{new Key(8.3, 30, 0.5, 1.5), new Key(9.3, 20, 2.4, 1.45), new Key(10.2, 5, 4.3, 1.4), new Key(11.0, -20, 5.0, 1.35), new Key(11.8, -50, 5.0, 1.3), new Key(12.6, -80, 4.6, 1.25), new Key(13.4, -100, 3.8, 1.2), new Key(14.3, -90, 2.4, 1.0), new Key(15.3, -60, 1.2, 1.1), new Key(16.2, -30, 0.5, 1.3)}};
+    /** 3: both thrown out together from below, held taut, hauled back. */
+    private static final Key[][] M1_3_R = {{new Key(9.2, 25, 0.5, 1.1), new Key(10.2, 6, 2.8, 1.5), new Key(11.2, 3, 4.8, 1.6), new Key(12.2, 3, 5.6, 1.5), new Key(13.2, 3, 5.8, 1.4), new Key(14.2, 4, 5.3, 1.3), new Key(15.2, 6, 3.2, 1.0), new Key(16.2, 12, 1.6, 1.0), new Key(17.2, 25, 0.5, 1.2)}};
+    private static final Key[][] M1_3_L = {{new Key(9.2, -25, 0.5, 1.0), new Key(10.2, -6, 2.8, 1.4), new Key(11.2, -3, 4.8, 1.5), new Key(12.2, -3, 5.6, 1.4), new Key(13.2, -3, 5.8, 1.3), new Key(14.2, -4, 5.3, 1.2), new Key(15.2, -6, 3.2, 0.9), new Key(16.2, -12, 1.6, 0.9), new Key(17.2, -25, 0.5, 1.1)}};
+    /** 4: both swung up from behind, over the head and down into the ground ahead, dragged back, hauled in. */
+    private static final Key[][] M1_4_R = {{new Key(8.6, 150, 0.6, 1.0), new Key(9.6, 165, 1.8, 1.4), new Key(10.6, 172, 1.6, 3.6), new Key(11.3, 176, 0.4, 5.0), new Key(11.9, 6, 0.7, 5.0), new Key(12.8, 6, 2.6, 4.2), new Key(13.8, 6, 4.0, 2.2), new Key(14.6, 6, 4.6, 0.3), new Key(18, 6, 3.8, 0.3), new Key(19.5, 8, 3.2, 0.5), new Key(20.6, 10, 2.0, 1.0), new Key(21.6, 20, 0.9, 1.2), new Key(22.4, 30, 0.5, 1.2)}};
+    private static final Key[][] M1_4_L = {{new Key(8.6, -150, 0.6, 1.0), new Key(9.6, -165, 1.8, 1.4), new Key(10.6, -172, 1.6, 3.6), new Key(11.3, -176, 0.4, 5.0), new Key(11.9, -6, 0.7, 5.0), new Key(12.8, -6, 2.6, 4.2), new Key(13.8, -6, 4.0, 2.2), new Key(14.6, -6, 4.6, 0.3), new Key(18, -6, 3.8, 0.3), new Key(19.5, -8, 3.2, 0.5), new Key(20.6, -10, 2.0, 1.0), new Key(21.6, -20, 0.9, 1.2), new Key(22.4, -30, 0.5, 1.2)}};
 
     private KryosM1() {}
 
@@ -44,18 +45,18 @@ public final class KryosM1 {
     /** How long the attack lasts (ticks; the clips kr_m1_1..4). */
     public static int total(CombatAction a) {
         return switch (a) {
-            case KR_M1_3 -> 16;
-            case KR_M1_4 -> 22;
-            default -> 14;
+            case KR_M1_3 -> 22;
+            case KR_M1_4 -> 28;
+            default -> 20;
         };
     }
 
     /** The hit windows {start, end} (ticks). */
     public static int[][] windows(CombatAction a) {
         return switch (a) {
-            case KR_M1_3 -> new int[][]{{5, 9}};
-            case KR_M1_4 -> new int[][]{{7, 10}, {10, 13}};
-            default -> new int[][]{{4, 9}};
+            case KR_M1_3 -> new int[][]{{10, 14}};
+            case KR_M1_4 -> new int[][]{{12, 15}, {15, 19}};
+            default -> new int[][]{{9, 13}};
         };
     }
 
