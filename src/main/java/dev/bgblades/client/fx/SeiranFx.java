@@ -101,7 +101,7 @@ public final class SeiranFx {
                 if (g > 0.3f) {
                     Vec3 el = ClientFxJoints.joint(e, right ? "Hand_R" : "Hand_L");
                     if (el != null) {
-                        PhotonFx.coldFlame(el.add(p.subtract(el).scale(0.5)), 0.7f * g);
+                        for (double u : new double[]{0.25, 0.55, 0.85}) PhotonFx.coldFlame(el.add(p.subtract(el).scale(u)), 0.9f * g);
                         // sparks thrown off the lit forearm
                         for (int i = 0; i < 2; i++) {
                             Vec3 q = el.add(p.subtract(el).scale(r.nextDouble()));
@@ -652,9 +652,11 @@ public final class SeiranFx {
         Vec3 b0 = a0.subtract(ax.scale(0.06)), b1 = a1.add(ax.scale(0.1));
         RenderType band = RenderType.eyes(BAND);
         VertexConsumer vc = buffers.getBuffer(band);
-        segment(vc, ps, cam, b0, b1, 0.55f * k, DEEP, 0.55f * k * pulse, true);
-        segment(vc, ps, cam, b0, b1, 0.3f * k, CYAN, 0.95f * k * pulse, true);
-        segment(vc, ps, cam, b0, b1, 0.11f * k, WHITE, 0.9f * k, true);
+        // wider than the arm itself (0.25 thick): the light wraps round it
+        segment(vc, ps, cam, b0, b1, 1.0f * k, DEEP, 0.75f * k * pulse, true);
+        segment(vc, ps, cam, b0, b1, 0.62f * k, CYAN, 1.0f * k * pulse, true);
+        segment(vc, ps, cam, b0, b1, 0.36f * k, CYAN, 1.0f * k, true);
+        segment(vc, ps, cam, b0, b1, 0.18f * k, WHITE, 0.95f * k, true);
         if (!used.contains(band)) used.add(band);
         // rings of light running down to the fist, turning
         Vec3 px = Math.abs(ax.y) < 0.95 ? ax.cross(new Vec3(0, 1, 0)).normalize() : ax.cross(new Vec3(1, 0, 0)).normalize();
@@ -682,7 +684,7 @@ public final class SeiranFx {
         }
         if (!used.contains(sp)) used.add(sp);
         RenderType orb = RenderType.eyes(ORB);
-        billboard(buffers.getBuffer(orb), ps, cam, a1.add(ax.scale(0.08)), 0.7f * k * pulse, CYAN, 0.9f * k);
+        billboard(buffers.getBuffer(orb), ps, cam, a1.add(ax.scale(0.08)), 0.95f * k * pulse, CYAN, 1f * k);
         if (!used.contains(orb)) used.add(orb);
     }
 
