@@ -367,7 +367,9 @@ public final class CombatSystem {
 
         HitKind kind;
         CombatAction reaction = null;
-        switch (action) {
+        // Kryos' finisher is long (a whole sequence of swings): only its last swing throws the target, the others stun
+        CombatAction how = action == CombatAction.KR_M1_4 && window < KryosM1.windows(action).length - 1 ? CombatAction.KR_M1_3 : action;
+        switch (how) {
             case M1_4, MK_M1_4, KR_M1_4 -> {
                 // execution slash: thrown several blocks back out of control (it flies, limbs loose), slammed into the
                 // ground where it lands, lies there, then gets up (pinned from the landing on)
