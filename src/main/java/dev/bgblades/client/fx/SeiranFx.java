@@ -527,11 +527,11 @@ public final class SeiranFx {
     private static void energyWave(ClientLevel level, LivingEntity e, Vec3 p, Vec3 f, float k) {
         RandomSource r = level.random;
         Vec3 c = p.add(f.scale(0.5));
-        sprite(c, f.scale(0.02), f, WAVE, true, 0.8f * k, 3.6f * k, 9, CYAN, 1f);
-        sprite(c.add(f.scale(0.15)), f.scale(0.03), f, WAVE, true, 0.5f * k, 2.5f * k, 8, ICE, 0.8f);
-        sprite(c.subtract(f.scale(0.1)), f.scale(0.01), f, WAVE, true, 1.0f * k, 4.4f * k, 11, DEEP, 0.6f);
+        sprite(c, f.scale(0.02), f, WAVE, true, 1.4f * k, 4.2f * k, 11, CYAN, 1f);
+        sprite(c.add(f.scale(0.15)), f.scale(0.03), f, WAVE, true, 1.0f * k, 3.0f * k, 10, ICE, 0.85f);
+        sprite(c.subtract(f.scale(0.1)), f.scale(0.01), f, WAVE, true, 1.8f * k, 5.0f * k, 13, DEEP, 0.65f);
         sprite(c, Vec3.ZERO, f, RING, true, 1.2f * k, 4.6f * k, 7, WHITE, 0.55f);
-        Distortion.add(c, f, 1.0f * k, 4.8f * k, now(0f), 12, 1f);
+        Distortion.add(c, f, 1.6f * k, 5.4f * k, now(0f), 14, 1f);
         // the white gusts curling round its sides
         Vec3 up = new Vec3(0, 1, 0), side = new Vec3(-f.z, 0, f.x);
         for (int i = 0; i < 4; i++) {
