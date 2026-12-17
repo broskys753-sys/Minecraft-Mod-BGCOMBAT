@@ -368,14 +368,14 @@ public final class SeiranFx {
                 Vec3 y = n.cross(x).normalize();
                 float rad = 0.6f + r.nextFloat() * 0.6f;
                 crescent(body.add(sph(r, 0.2)), x, y, rad, rad + 0.5f + r.nextFloat() * 0.5f, r.nextFloat() * 6.283f, 1.4f + r.nextFloat() * 2.2f,
-                        0.06f + r.nextFloat() * 0.08f, 5 + r.nextInt(3), r.nextFloat() * 0.6f);
+                        0.06f + r.nextFloat() * 0.08f, 5 + r.nextInt(3), r.nextFloat() * 0.6f, r.nextFloat() < 0.3f ? ICE : BARRAGE_ARC);
             }
             if (t % 3 == 0) sprite(body, Vec3.ZERO, sph(r, 1), RING, true, 0.6f, 2.6f, 5, CYAN, 0.75f);
             // the spikes: thin, long, fast, straight out of the impact
             for (int i = 0; i < 3; i++) {
                 Vec3 d = f.scale(0.6).add(sph(r, 1)).normalize();
                 STREAKS.add(new Streak(p, d, 0.9f + r.nextFloat() * 0.6f, 0.9f + r.nextFloat() * 0.9f, 0.025f + r.nextFloat() * 0.025f, now(0f), 3 + r.nextInt(2),
-                        r.nextFloat() < 0.5f ? WHITE : ICE));
+                        r.nextFloat() < 0.5f ? CYAN : ICE));
             }
             glints(r, p, 4, 0.3, 0.14);
             if (t % 12 == 7) {
@@ -557,7 +557,7 @@ public final class SeiranFx {
     }
 
     /** A white ink crescent round c in the plane (x, y): radius r0 -> r1, from angle a0 over sweep, 'delay' ticks late. */
-    private record Crescent(Vec3 c, Vec3 x, Vec3 y, float r0, float r1, float a0, float sweep, float width, float born, float life) {}
+    private record Crescent(Vec3 c, Vec3 x, Vec3 y, float r0, float r1, float a0, float sweep, float width, float born, float life, float[] col) {}
 
     /** A limb's path: a joint (plus an offset in its frame) followed from 'from' to 'to' ticks after it starts. */
     private static final class Track {
@@ -580,6 +580,8 @@ public final class SeiranFx {
 
     private static final List<Sprite> SPRITES = new ArrayList<>();
     private static final List<Crescent> CRESCENTS = new ArrayList<>();
+    /** The barrage's arcs: the video's white, turned a bright blue. */
+    private static final float[] BARRAGE_ARC = {0.35f, 0.75f, 1f};
     private static final List<Track> TRACKS = new ArrayList<>();
 
     private static float now(float partial) {
@@ -602,7 +604,11 @@ public final class SeiranFx {
     }
 
     private static void crescent(Vec3 c, Vec3 x, Vec3 y, float r0, float r1, float a0, float sweep, float width, float life, float delay) {
-        CRESCENTS.add(new Crescent(c, x.normalize(), y.normalize(), r0, r1, a0, sweep, width, now(0f) + delay, life));
+        crescent(c, x, y, r0, r1, a0, sweep, width, life, delay, new float[]{1f, 1f, 1f});
+    }
+
+    private static void crescent(Vec3 c, Vec3 x, Vec3 y, float r0, float r1, float a0, float sweep, float width, float life, float delay, float[] col) {
+        CRESCENTS.add(new Crescent(c, x.normalize(), y.normalize(), r0, r1, a0, sweep, width, now(0f) + delay, life, col));
     }
 
     private static void track(LivingEntity e, String joint, Vec3 local, float from, float to, float width) {
@@ -820,14 +826,14 @@ public final class SeiranFx {
             double w = cr.width * (0.6 + 0.4 * fade);
             Vec3 in = cr.c.add(radial.scale(rad - w * 0.5)).subtract(cam), out = cr.c.add(radial.scale(rad + w * 0.5)).subtract(cam);
             if (pi != null) {
-                v(vc, m, nm, pi, pu, 0f, 1f, 1f, 1f, fade);
-                v(vc, m, nm, po, pu, 1f, 1f, 1f, 1f, fade);
-                v(vc, m, nm, out, u, 1f, 1f, 1f, 1f, fade);
-                v(vc, m, nm, in, u, 0f, 1f, 1f, 1f, fade);
-                v(vc, m, nm, in, u, 0f, 1f, 1f, 1f, fade);
-                v(vc, m, nm, out, u, 1f, 1f, 1f, 1f, fade);
-                v(vc, m, nm, po, pu, 1f, 1f, 1f, 1f, fade);
-                v(vc, m, nm, pi, pu, 0f, 1f, 1f, 1f, fade);
+                v(vc, m, nm, pi, pu, 0f, cr.col[0], cr.col[1], cr.col[2], fade);
+                v(vc, m, nm, po, pu, 1f, cr.col[0], cr.col[1], cr.col[2], fade);
+                v(vc, m, nm, out, u, 1f, cr.col[0], cr.col[1], cr.col[2], fade);
+                v(vc, m, nm, in, u, 0f, cr.col[0], cr.col[1], cr.col[2], fade);
+                v(vc, m, nm, in, u, 0f, cr.col[0], cr.col[1], cr.col[2], fade);
+                v(vc, m, nm, out, u, 1f, cr.col[0], cr.col[1], cr.col[2], fade);
+                v(vc, m, nm, po, pu, 1f, cr.col[0], cr.col[1], cr.col[2], fade);
+                v(vc, m, nm, pi, pu, 0f, cr.col[0], cr.col[1], cr.col[2], fade);
             }
             pi = in;
             po = out;
