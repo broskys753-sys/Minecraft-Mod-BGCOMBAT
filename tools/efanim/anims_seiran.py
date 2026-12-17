@@ -4,7 +4,7 @@
 4 a spinning hook, a flurry of alternating punches and a last straight right (the finisher).
 The hits and the effects use the same tick numbers (combat/SeiranM1.java, client/fx/SeiranFx.java)."""
 from author import Pose, J, Clip
-from anims_m1 import RELAXED
+from anims_m1 import RELAXED, G
 from anims_kryos import _st, _arm, _w, P, REAL_DELAYS
 
 
@@ -114,7 +114,7 @@ SEIRAN = [sr_transform, sr_sheathe, sr_m1_1, sr_m1_2, sr_m1_3, sr_m1_4]
 #        back, the left arm open out to the side; the target is lifted half a block and hangs there, stunned;
 #   20 a left punch, 26 a right one (not too fast);
 #   30-80 a barrage of fast punches into the chest (one every 2 ticks, alternating: 31, 33, ... 79);
-#   82-94 in slow motion the left kick loaded (the knee drawn up, leaning back); 96 the kick throws it away to his left;
+#   82-94 in slow motion the right kick loaded (bent over to his left, the knee drawn up); 96 the knee straightened throws it away to his left;
 #   112 the end.
 B_IMPACT, B_P2, B_P3, B_RUSH0, B_RUSH1, B_LOAD0, B_KICK, B_LEN = 12, 20, 26, 30, 80, 82, 96, 112
 FAST_DELAYS = {"Root": 0.0, "Torso": 0.008, "Chest": 0.015, "Head": 0.01, "Shoulder_R": 0.018, "Shoulder_L": 0.018,
@@ -148,22 +148,30 @@ def _barrage_keys():
     keys += [(s(17.5), _jab("R", -10, 0, 0.4).merged(Pose(Arm_L=J(pitch=-14, yaw=0, roll=24), Hand_L=J(flex=114))), None),
              (s(B_P2), _jab("L", 4, 4), "snap"), (s(23), _jab("L", 0, 4).merged(Pose(Arm_R=J(pitch=-16, yaw=0, roll=-26), Hand_R=J(flex=114))), None),
              (s(B_P3), _jab("R", 4, 4), "snap"), (s(28.5), _guard(), None)]
-    # the barrage: one fist in every 2 ticks, at the chest, a little higher or lower, a little left or right
-    vary = [(4, 4), (-6, -6), (8, 2), (0, 8), (-4, -2), (6, -6), (2, 6), (-8, 0)]
-    for i, t in enumerate(range(B_RUSH0 + 1, B_RUSH1, 2)):
+    # the barrage (0.52, like the user's video): the arms a blur - a fist in every tick, one arm out while the other
+    # comes back, at the chest, a little higher or lower, left or right
+    vary = [(4, 4), (-6, -6), (8, 2), (0, 8), (-4, -2), (6, -6), (2, 6), (-8, 0), (10, -4), (-2, 10)]
+    for i, t in enumerate(range(B_RUSH0 + 1, B_RUSH1)):
         side = "R" if i % 2 == 0 else "L"
         h, y = vary[i % len(vary)]
-        keys.append((s(t), _jab(side, h, y, 0.7), None))
+        keys.append((s(t), _jab(side, h, y, 0.55), None))
     keys.append((s(B_RUSH1 + 1), _guard(), None))
-    # the kick loaded in slow motion: the weight onto the right foot, the left knee drawn up high, leaning back
-    load = P(_w(turn=-30, lean=-14, crouch=0.35, shift=1.0), _arm("R", 60, yaw=20, roll=-20, flex=100), _arm("L", 20, yaw=-10, roll=-50, flex=40)).merged(Pose(
-        Thigh_L=J(pitch=118, yaw=-20, roll=14), Leg_L=J(flex=128), Thigh_R=J(pitch=10, yaw=10, roll=-8), Leg_R=J(flex=30)))
-    kick = P(_w(turn=40, lean=-18, crouch=0.3, shift=1.0), _arm("R", 40, yaw=-20, roll=-50, flex=60), _arm("L", -10, yaw=0, roll=-40, flex=40)).merged(Pose(
-        Thigh_L=J(pitch=92, yaw=-60, roll=30), Leg_L=J(flex=4), Thigh_R=J(pitch=8, yaw=12, roll=-8), Leg_R=J(flex=24)))
-    follow = P(_w(turn=55, lean=-8, crouch=0.4, shift=0.6), _arm("R", 40, yaw=-20, roll=-40, flex=70), _arm("L", 0, yaw=0, roll=-40, flex=50)).merged(Pose(
-        Thigh_L=J(pitch=60, yaw=-70, roll=30), Leg_L=J(flex=20)))
-    keys += [(s(B_LOAD0 + 3), load.merged(Pose(Thigh_L=J(pitch=80, yaw=-10, roll=10), Leg_L=J(flex=100))), None), (s(B_KICK - 2), load, "slow"),
-             (s(B_KICK), kick, "snap"), (s(B_KICK + 3), kick, None), (s(B_KICK + 7), follow, None), (s(B_LEN), STANCE(), "slow")]
+    # the RIGHT kick (0.52, as the user asked), its load in slow motion: the body bent over to his left, the right
+    # leg raised with the knee bent; then the knee straightened - the kick - sweeping it away to his left
+    def lean_left(p, tilt):
+        """Bent over to his left (Root tilt: -90 = lying on the left side)."""
+        return p.merged(Pose(Root={"tilt": -tilt}))
+
+    load = P(_w(turn=20, lean=-4, crouch=0.3, shift=-1.0), _arm("R", 30, yaw=-10, roll=-50, flex=60), _arm("L", 60, yaw=20, roll=-30, flex=100)).merged(Pose(
+        Thigh_R=J(pitch=100, yaw=-10, roll=-38), Leg_R=J(flex=124), Thigh_L=J(pitch=12, yaw=-10, roll=8), Leg_L=J(flex=30)))
+    kick = P(_w(turn=-10, lean=-6, crouch=0.3, shift=-1.0), _arm("R", 20, yaw=-10, roll=-60, flex=40), _arm("L", 50, yaw=20, roll=-40, flex=90)).merged(Pose(
+        Thigh_R=J(pitch=98, yaw=-4, roll=-30), Leg_R=J(flex=2), Thigh_L=J(pitch=10, yaw=-10, roll=8), Leg_L=J(flex=26)))
+    follow = P(_w(turn=-30, lean=-2, crouch=0.35, shift=-0.6), _arm("R", 30, yaw=-10, roll=-50, flex=60), _arm("L", 50, yaw=20, roll=-30, flex=90)).merged(Pose(
+        Thigh_R=J(pitch=82, yaw=26, roll=-12), Leg_R=J(flex=24)))
+    keys += [(s(B_LOAD0 + 3), lean_left(load.merged(Pose(Thigh_R=J(pitch=70, yaw=10, roll=-20), Leg_R=J(flex=100))), 18), None),
+             (s(B_KICK - 2), lean_left(load, 38), "slow"),
+             (s(B_KICK), lean_left(kick, 44), "snap"), (s(B_KICK + 3), lean_left(kick, 40), None), (s(B_KICK + 7), lean_left(follow, 16), None),
+             (s(B_LEN), STANCE(), "slow")]
     return keys
 
 
@@ -179,3 +187,19 @@ def sr_s1_miss():
 
 
 SEIRAN += [sr_s1, sr_s1_miss]
+
+
+def sr_s1_held():
+    """The target of the barrage, from the gut punch to the kick (84 ticks): folded over the fist, head down, the
+    arms hanging, the knees a little bent - jolted by the blows."""
+    def fold(j):
+        return G(Root=J(pitch=-28 - 4 * j, pos=(0, -0.05 * j, -0.04)), Torso=J(pitch=-26 - 4 * j), Chest=J(pitch=-20 - 3 * j), Head=J(pitch=34 + 6 * j),
+                 Arm_R=J(pitch=34 + 8 * j, yaw=6, roll=-6), Hand_R=J(flex=18), Arm_L=J(pitch=30 + 8 * j, yaw=-6, roll=6), Hand_L=J(flex=22),
+                 Thigh_R=J(pitch=26, yaw=4, roll=-4), Leg_R=J(flex=34), Thigh_L=J(pitch=18, yaw=-4, roll=4), Leg_L=J(flex=28))
+    keys = [(0.0, fold(1.6), None), (s(3), fold(0.4), None)]
+    for t in range(5, 84, 2):
+        keys.append((s(t), fold(1.0 if t % 4 == 1 else 0.3), None))
+    return Clip("sr_s1_held", s(84), keys, delays=FAST_DELAYS)
+
+
+SEIRAN += [sr_s1_held]

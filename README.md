@@ -310,12 +310,14 @@ Gli effetti ora sono più vivi: anelli che girano, luce che pulsa e sfarfalla, l
 1. **Pugno nello stomaco al rallentatore**: si carica, poi pugno destro nella pancia in posa (gamba sinistra piegata in
    avanti, destra tesa indietro, braccio sinistro aperto in fuori); il **braccio destro è tutto blu**, acceso al pugno e
    sempre più scuro verso la spalla, avvolto dalle fiamme blu. Il bersaglio viene **sollevato di mezzo blocco** e resta
-   **sospeso in aria, stordito**. Esplosione, anelli, aria spostata (anelli e mezzelune bianche, linee d'aria).
+   **sospeso in aria, stordito, piegato in due in avanti** (testa e busto giù, braccia e gambe a penzoloni, scosso dai
+   colpi, 0.52). Esplosione, anelli, aria spostata (anelli e mezzelune bianche, linee d'aria).
 2. **Sinistro, poi destro** (non troppo veloci), ognuno con la sua esplosione e lo spostamento d'aria.
-3. **Raffica di pugni nel busto per 2,5 s** (uno ogni 0,1 s, alternati): ogni colpo ha la sua sfera di luce blu con
-   anello, lampo, scintille e linee; tutti e due gli avambracci accesi.
-4. **Calcio sinistro caricato al rallentatore** (ginocchio alto, piegato indietro, il vento che gira attorno) e il
-   calcio che **scaraventa il bersaglio a sinistra**, a terra; enorme esplosione e aria spostata in quella direzione.
+3. **Raffica di pugni nel busto per 2,5 s** (0.52: **un pugno ogni tick**, braccia velocissime). Effetti copiati dal
+   video dell'utente, con il bianco diventato blu: lampo a ogni colpo, anelli spezzati e archi che girano attorno al
+   corpo del bersaglio, spine di luce sottili sparate fuori, anello largo a terra ogni ~0,6 s; avambracci accesi.
+4. **Calcio destro (0.52) caricato al rallentatore**: il corpo si piega a sinistra, la gamba destra si alza con il
+   ginocchio piegato, poi il ginocchio si stende nel calcio che **scaraventa il bersaglio a sinistra**, a terra; enorme esplosione e aria spostata in quella direzione.
 Durante i due rallentatori lo schermo (di chi è vicino) ha le **linee di velocità stile anime** e una leggera tinta blu.
 Danno totale: 25 % della vita massima del bersaglio (`srS1DamagePercent`).
 Abilità X/C/G non ancora presenti.

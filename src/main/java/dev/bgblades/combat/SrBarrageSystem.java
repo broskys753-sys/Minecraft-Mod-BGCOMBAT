@@ -188,19 +188,16 @@ public final class SrBarrageSystem {
         // the blows
         if (t == IMPACT) {
             hit(a, v, 3f * b.share);
-            CombatSystem.playAbilityReaction(v, CombatAction.STUN_GUT);
+            CombatSystem.playAbilityReaction(v, CombatAction.SR_S1_HELD); // folded over the fist until the kick
         }
         if (t == P2) {
             hit(a, v, 2f * b.share);
-            CombatSystem.playAbilityReaction(v, CombatAction.STUN_HEAD_L);
         }
         if (t == P3) {
             hit(a, v, 2f * b.share);
-            CombatSystem.playAbilityReaction(v, CombatAction.STUN_BODY);
         }
         if (t > RUSH0 && t < RUSH1 && t % 2 == 1) {
             hit(a, v, 0.4f * b.share);
-            if (t % 4 == 1) CombatSystem.playAbilityReaction(v, t % 8 == 1 ? CombatAction.HIT_REACT_1 : CombatAction.HIT_REACT_2);
         }
         if (t == KICK) {
             if (!(v instanceof Player) && b.hadGravity) v.setNoGravity(false);

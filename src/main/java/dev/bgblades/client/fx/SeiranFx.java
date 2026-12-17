@@ -89,7 +89,7 @@ public final class SeiranFx {
                 glow(e, true, false, 1f, 17f, 2f);
                 glow(e, false, false, 16f, 82f, 1.4f);
                 GLOWS.add(new Glow(e.getId(), true, false, now(0f), 22f, 82f, 1.4f));
-                glow(e, false, true, 82f, 101f, 2f);
+                glow(e, true, true, 82f, 101f, 2f); // the right kick (0.52)
                 slowMo(e, 4, 15);
                 slowMo(e, 84, 96);
             }
@@ -350,22 +350,40 @@ public final class SeiranFx {
             punchBlast(level, e, p, f, 0.9f);
             airBlast(level, p.add(f.scale(0.3)), f, 0.8f);
         }
-        if (t > dev.bgblades.combat.SrBarrageSystem.RUSH0 && t < dev.bgblades.combat.SrBarrageSystem.RUSH1 && t % 2 == 1) {
-            // each blow of the barrage: its own ball of blue light, ring, burst, glints, a thud
-            boolean right = (t / 2) % 2 == 0;
-            Vec3 side = new Vec3(-f.z, 0, f.x);
-            Vec3 p = c.add(side.scale((right ? 0.18 : -0.18) + r.nextGaussian() * 0.12)).add(0, r.nextGaussian() * 0.18, 0);
-            sprite(p, Vec3.ZERO, null, ORB, true, 0.25f, 1.1f, 6, CYAN, 1f);
-            sprite(p, Vec3.ZERO, f, RING, true, 0.3f, 1.4f, 6, CYAN, 0.85f);
-            sprite(p, Vec3.ZERO, null, BURST, true, 0.15f, 0.8f, 3, WHITE, 0.9f);
-            glints(r, p, 5, 0.25, 0.1);
-            for (int i = 0; i < 3; i++) {
-                Vec3 d = f.add(side.scale(r.nextGaussian() * 0.5)).add(0, r.nextGaussian() * 0.4, 0).normalize();
-                STREAKS.add(new Streak(p, d, 0.6f, 0.5f + r.nextFloat() * 0.4f, 0.04f, now(0f), 4, r.nextBoolean() ? WHITE : CYAN));
+        if (t > dev.bgblades.combat.SrBarrageSystem.RUSH0 && t < dev.bgblades.combat.SrBarrageSystem.RUSH1) {
+            // the barrage, copied from the user's video (its white turned blue): a fist every tick, each landing
+            // with a flash, broken rings and swirling arcs wrapped round the target's body, thin spikes of light
+            // shot out of it, and now and then a wide ring of force on the ground
+            boolean right = t % 2 == 0;
+            Vec3 side = new Vec3(-f.z, 0, f.x), up = new Vec3(0, 1, 0);
+            Vec3 p = c.add(side.scale((right ? 0.2 : -0.2) + r.nextGaussian() * 0.14)).add(0, r.nextGaussian() * 0.22, 0);
+            Vec3 body = c.add(f.scale(0.35)); // the target's middle
+            sprite(p, Vec3.ZERO, null, BURST, true, 0.35f, 1.5f, 3, WHITE, 1f);
+            sprite(p, Vec3.ZERO, null, BURST, true, 0.5f, 2.0f, 4, CYAN, 0.9f);
+            sprite(p, Vec3.ZERO, null, ORB, true, 0.3f, 1.0f, 5, ICE, 0.8f);
+            // broken rings/arcs around the body, each in its own tilted plane, spinning open
+            for (int i = 0; i < 2; i++) {
+                Vec3 n = sph(r, 1).normalize();
+                Vec3 x = n.cross(up).lengthSqr() < 1e-3 ? side : n.cross(up).normalize();
+                Vec3 y = n.cross(x).normalize();
+                float rad = 0.6f + r.nextFloat() * 0.6f;
+                crescent(body.add(sph(r, 0.2)), x, y, rad, rad + 0.5f + r.nextFloat() * 0.5f, r.nextFloat() * 6.283f, 1.4f + r.nextFloat() * 2.2f,
+                        0.06f + r.nextFloat() * 0.08f, 5 + r.nextInt(3), r.nextFloat() * 0.6f);
             }
-            if (t % 6 == 1) sprite(p.add(f.scale(0.4)), Vec3.ZERO, f, RING, true, 0.6f, 2.4f, 6, WHITE, 0.35f);
-            if (t % 4 == 1) PhotonFx.coldFlame(p, 1.2f);
-            sound(level, p, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 0.6f, 1.1f + r.nextFloat() * 0.5f);
+            if (t % 3 == 0) sprite(body, Vec3.ZERO, sph(r, 1), RING, true, 0.6f, 2.6f, 5, CYAN, 0.75f);
+            // the spikes: thin, long, fast, straight out of the impact
+            for (int i = 0; i < 3; i++) {
+                Vec3 d = f.scale(0.6).add(sph(r, 1)).normalize();
+                STREAKS.add(new Streak(p, d, 0.9f + r.nextFloat() * 0.6f, 0.9f + r.nextFloat() * 0.9f, 0.025f + r.nextFloat() * 0.025f, now(0f), 3 + r.nextInt(2),
+                        r.nextFloat() < 0.5f ? WHITE : ICE));
+            }
+            glints(r, p, 4, 0.3, 0.14);
+            if (t % 12 == 7) {
+                sprite(new Vec3(body.x, e.getY() + 0.06, body.z), Vec3.ZERO, up, RING, true, 0.8f, 6.0f, 10, CYAN, 0.7f);
+                sprite(body, Vec3.ZERO, f, RING, true, 1.0f, 4.2f, 7, WHITE, 0.5f);
+            }
+            if (t % 4 == 1) PhotonFx.coldFlame(p, 1.0f);
+            if (t % 2 == 1) sound(level, p, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 0.5f, 1.1f + r.nextFloat() * 0.6f);
             if (t % 4 == 1) sound(level, p, SoundEvents.AMETHYST_BLOCK_HIT, 0.5f, 1.2f + r.nextFloat() * 0.4f);
         }
         if (t == 84) sound(level, feet, SoundEvents.WARDEN_SONIC_CHARGE, 0.5f, 1.6f);
