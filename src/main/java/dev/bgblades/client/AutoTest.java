@@ -1307,9 +1307,8 @@ public final class AutoTest {
                     + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:200f}", kr.x + 1.0, kr.y, kr.z + 3.5));
             camAt(mc, kr.add(-2.4, 3.0, -5.6), kr.add(0, 1.0, 3.0));
         });
-        int[] krM1 = {36, 54, 74, 104};
-        int[][] krShots = {{2, 4, 5, 6, 8, 10, 12}, {2, 4, 6, 8, 10, 12, 14}, {2, 4, 6, 10, 12, 14, 16, 18, 20, 22},
-                {3, 5, 8, 11, 14, 17, 19, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 51}};
+        int[] krM1 = {36, 52, 68, 86};
+        int[][] krShots = {{3, 5, 6, 7, 8, 10}, {3, 5, 6, 7, 8, 10}, {3, 5, 6, 8, 10, 12}, {4, 6, 7, 8, 9, 10, 11, 13, 16}};
         for (int i = 0; i < 4; i++) {
             final int ii = i + 1;
             at(t + krM1[i], () -> ClientCombatController.INSTANCE.interceptAttack());
@@ -1318,18 +1317,18 @@ public final class AutoTest {
                 at(t + krM1[i] + k, () -> shot(mc, "kr_m1_" + ii + "_t" + kk));
             }
         }
-        at(t + 168, () -> mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(12))
+        at(t + 112, () -> mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(12))
                 .forEach(h -> logLocal(mc, String.format(java.util.Locale.ROOT, "kr m1 husk hp=%.1f pos=%.2f,%.2f", h.getHealth(), h.getX(), h.getZ()))));
         // put away
-        at(t + 172, () -> {
+        at(t + 116, () -> {
             camAt(mc, kr.add(2.6, 0.7, 3.0), kr.add(0, 1.0, 0));
             KeyMapping.click(KeybindManager.TRANSFORM.getKey());
         });
         for (int k : new int[]{3, 6, 8, 12, 20}) {
             final int kk = k;
-            at(t + 172 + k, () -> shot(mc, "kr_sheathe_t" + kk));
+            at(t + 116 + k, () -> shot(mc, "kr_sheathe_t" + kk));
         }
-        t += 200;
+        t += 144;
         at(t, () -> {
             BGBlades.LOGGER.info("[autotest] done, closing");
             mc.stop();
