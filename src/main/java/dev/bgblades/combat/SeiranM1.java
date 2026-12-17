@@ -19,13 +19,13 @@ public final class SeiranM1 {
     /** start, end (ticks), angle (degrees, + = right), distance, height, radius, damage share. */
     private record W(int start, int end, double ang, double r, double y, double radius, float share) {}
 
-    private static final W[] M1_1 = {new W(3, 6, 0, 2.0, 1.2, 1.7, 1f)};
-    private static final W[] M1_2 = {new W(3, 6, 0, 2.0, 1.2, 1.7, 1f)};
+    private static final W[] M1_1 = {new W(4, 7, 0, 2.0, 1.2, 1.7, 1f)};
+    private static final W[] M1_2 = {new W(4, 7, 0, 2.0, 1.2, 1.7, 1f)};
     private static final W[] M1_3 = {new W(7, 11, 0, 1.7, 0.8, 1.6, 1f)};
-    private static final W[] M1_4 = {new W(2, 5, 20, 1.6, 1.2, 1.9, 0.5f),
-            new W(6, 7, 0, 2.0, 1.3, 1.8, 0.25f), new W(7, 9, 0, 2.0, 1.4, 1.8, 0.25f), new W(9, 10, 0, 2.0, 1.1, 1.8, 0.25f),
-            new W(10, 12, 0, 2.0, 1.5, 1.8, 0.25f), new W(12, 13, 0, 2.0, 1.3, 1.8, 0.25f), new W(13, 15, 0, 2.0, 1.2, 1.8, 0.25f),
-            new W(16, 18, 0, 2.4, 1.2, 2.1, 1f)};
+    private static final W[] M1_4 = {new W(3, 6, 20, 1.6, 1.2, 1.9, 0.5f),
+            new W(7, 8, 0, 2.0, 1.3, 1.8, 0.25f), new W(8, 10, 0, 2.0, 1.4, 1.8, 0.25f), new W(10, 11, 0, 2.0, 1.1, 1.8, 0.25f),
+            new W(11, 13, 0, 2.0, 1.5, 1.8, 0.25f), new W(13, 14, 0, 2.0, 1.3, 1.8, 0.25f), new W(14, 16, 0, 2.0, 1.2, 1.8, 0.25f),
+            new W(17, 19, 0, 2.4, 1.2, 2.1, 1f)};
 
     private SeiranM1() {}
 

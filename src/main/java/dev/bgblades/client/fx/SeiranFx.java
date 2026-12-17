@@ -159,11 +159,11 @@ public final class SeiranFx {
                 }
             }
             case SR_M1_1 -> {
-                if (t == 4) punchBlast(level, e, fist(e, true, 0.35), f, 1.0f);
+                if (t == 5) punchBlast(level, e, fist(e, true, 0.35), f, 1.0f);
                 if (t == 2) sound(level, feet, SoundEvents.PLAYER_ATTACK_SWEEP, 0.5f, 1.6f);
             }
             case SR_M1_2 -> {
-                if (t == 4) punchBlast(level, e, fist(e, false, 0.35), f, 1.0f);
+                if (t == 5) punchBlast(level, e, fist(e, false, 0.35), f, 1.0f);
                 if (t == 2) sound(level, feet, SoundEvents.PLAYER_ATTACK_SWEEP, 0.5f, 1.7f);
             }
             case SR_M1_3 -> {
@@ -172,13 +172,13 @@ public final class SeiranFx {
             }
             case SR_M1_4 -> {
                 if (t == 2) sound(level, feet, SoundEvents.PLAYER_ATTACK_SWEEP, 0.7f, 1.2f);
-                if (t == 3) {
+                if (t == 4) {
                     Vec3 p = fist(e, true, 0.1);
                     sprite(p, Vec3.ZERO, null, BURST, true, 0.3f, 1.2f, 4, CYAN, 0.9f);
                     sound(level, p, SoundEvents.PLAYER_ATTACK_STRONG, 0.8f, 1.2f);
                 }
                 // the flurry (6, 7.5, 9, 10.5, 12, 13.5): a ball of blue light where each blow lands
-                int[] at = {6, 8, 9, 11, 12, 14};
+                int[] at = {7, 9, 10, 12, 13, 15};
                 for (int i = 0; i < at.length; i++) {
                     if (t != at[i]) continue;
                     boolean right = i % 2 == 0;
@@ -190,7 +190,7 @@ public final class SeiranFx {
                     sound(level, p, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 0.7f, 1.3f + 0.1f * i);
                     sound(level, p, SoundEvents.AMETHYST_BLOCK_HIT, 0.6f, 1.4f);
                 }
-                if (t == 16) {
+                if (t == 17) {
                     Vec3 p = fist(e, true, 0.4);
                     punchBlast(level, e, p, f, 1.6f);
                     // white ink crescents flung round him (in the plane across his front) and a dark ring of torn air
@@ -203,7 +203,7 @@ public final class SeiranFx {
                     DustFx.burst(level, feet.add(f.scale(1.2)).add(0, 0.3, 0), f, groundAt(level, feet), 14);
                     sound(level, p, SoundEvents.GENERIC_EXPLODE, 0.7f, 1.4f);
                 }
-                if (t >= 17 && t <= 27 && t % 2 == 1) {
+                if (t >= 18 && t <= 28 && t % 2 == 0) {
                     // blue glints drifting up round him after the last blow
                     for (int i = 0; i < 5; i++) {
                         Vec3 p = feet.add(sph(r, 0.7)).add(0, 0.6 + r.nextDouble() * 1.2, 0);
