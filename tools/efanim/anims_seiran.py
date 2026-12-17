@@ -106,3 +106,76 @@ def sr_m1_4():
 
 
 SEIRAN = [sr_transform, sr_sheathe, sr_m1_1, sr_m1_2, sr_m1_3, sr_m1_4]
+
+
+# ============================================================================ ability 1 (Z) - the barrage
+# (asked by the user, from his screenshots): ticks = combat/SrBarrageSystem.java
+#   0-12 a right punch into the gut in slow motion (IMPACT 12): the left leg bent forward, the right one stretched
+#        back, the left arm open out to the side; the target is lifted half a block and hangs there, stunned;
+#   20 a left punch, 26 a right one (not too fast);
+#   30-80 a barrage of fast punches into the chest (one every 2 ticks, alternating: 31, 33, ... 79);
+#   82-94 in slow motion the left kick loaded (the knee drawn up, leaning back); 96 the kick throws it away to his left;
+#   112 the end.
+B_IMPACT, B_P2, B_P3, B_RUSH0, B_RUSH1, B_LOAD0, B_KICK, B_LEN = 12, 20, 26, 30, 80, 82, 96, 112
+FAST_DELAYS = {"Root": 0.0, "Torso": 0.008, "Chest": 0.015, "Head": 0.01, "Shoulder_R": 0.018, "Shoulder_L": 0.018,
+               "Arm_R": 0.02, "Arm_L": 0.02, "Hand_R": 0.028, "Hand_L": 0.028}
+
+
+def _gut_punch():
+    """The slow gut punch at full stretch: lunging, the left knee bent forward, the right leg straight back, the right
+    fist driven in low, the left arm thrown open out to the side."""
+    return P(_w(turn=32, lean=20, crouch=0.55, fwd=0.32, shift=-0.9), _arm("R", 74, yaw=8, roll=-4, flex=2, sh=(10, 10)),
+             _arm("L", 40, yaw=-30, roll=-72, flex=22)).merged(Pose(
+        Thigh_L=J(pitch=62, yaw=-8, roll=8), Leg_L=J(flex=78), Thigh_R=J(pitch=-34, yaw=8, roll=-6), Leg_R=J(flex=10)))
+
+
+def _jab(side, h=0.0, y=0.0, k=1.0):
+    other = "L" if side == "R" else "R"
+    turn = (18 if side == "R" else -18) * k
+    return P(_w(turn=turn, lean=12, crouch=0.5, fwd=0.16), _arm(side, 86 + h, yaw=y, roll=-4, flex=4, sh=(6, 8)),
+             _arm(other, 34, yaw=0, roll=-22, flex=110))
+
+
+def _guard():
+    return P(_w(lean=8, crouch=0.5, fwd=0.1), _arm("R", 50, yaw=14, roll=-18, flex=105), _arm("L", 50, yaw=14, roll=-18, flex=105))
+
+
+def _barrage_keys():
+    coil = P(_w(turn=-34, lean=4, crouch=0.55, shift=0.8), _arm("R", -20, yaw=0, roll=-28, flex=114), _arm("L", 72, yaw=12, roll=-10, flex=40))
+    keys = [(0.0, STANCE(), None), (s(3), coil, "slow"), (s(6), coil.merged(Pose(Root=J(yaw=-36 * 0.35 - 2, pitch=-2, pos=(0, 0.02, -0.06 - 0.3 * 0.58)))), None),
+            (s(B_IMPACT), _gut_punch(), None), (s(15.5), _gut_punch(), None)]
+    # the left, then the right (wound up, then in)
+    keys += [(s(17.5), _jab("R", -10, 0, 0.4).merged(Pose(Arm_L=J(pitch=-14, yaw=0, roll=24), Hand_L=J(flex=114))), None),
+             (s(B_P2), _jab("L", 4, 4), "snap"), (s(23), _jab("L", 0, 4).merged(Pose(Arm_R=J(pitch=-16, yaw=0, roll=-26), Hand_R=J(flex=114))), None),
+             (s(B_P3), _jab("R", 4, 4), "snap"), (s(28.5), _guard(), None)]
+    # the barrage: one fist in every 2 ticks, at the chest, a little higher or lower, a little left or right
+    vary = [(4, 4), (-6, -6), (8, 2), (0, 8), (-4, -2), (6, -6), (2, 6), (-8, 0)]
+    for i, t in enumerate(range(B_RUSH0 + 1, B_RUSH1, 2)):
+        side = "R" if i % 2 == 0 else "L"
+        h, y = vary[i % len(vary)]
+        keys.append((s(t), _jab(side, h, y, 0.7), None))
+    keys.append((s(B_RUSH1 + 1), _guard(), None))
+    # the kick loaded in slow motion: the weight onto the right foot, the left knee drawn up high, leaning back
+    load = P(_w(turn=-30, lean=-14, crouch=0.35, shift=1.0), _arm("R", 60, yaw=20, roll=-20, flex=100), _arm("L", 20, yaw=-10, roll=-50, flex=40)).merged(Pose(
+        Thigh_L=J(pitch=118, yaw=-20, roll=14), Leg_L=J(flex=128), Thigh_R=J(pitch=10, yaw=10, roll=-8), Leg_R=J(flex=30)))
+    kick = P(_w(turn=40, lean=-18, crouch=0.3, shift=1.0), _arm("R", 40, yaw=-20, roll=-50, flex=60), _arm("L", -10, yaw=0, roll=-40, flex=40)).merged(Pose(
+        Thigh_L=J(pitch=92, yaw=-60, roll=30), Leg_L=J(flex=4), Thigh_R=J(pitch=8, yaw=12, roll=-8), Leg_R=J(flex=24)))
+    follow = P(_w(turn=55, lean=-8, crouch=0.4, shift=0.6), _arm("R", 40, yaw=-20, roll=-40, flex=70), _arm("L", 0, yaw=0, roll=-40, flex=50)).merged(Pose(
+        Thigh_L=J(pitch=60, yaw=-70, roll=30), Leg_L=J(flex=20)))
+    keys += [(s(B_LOAD0 + 3), load.merged(Pose(Thigh_L=J(pitch=80, yaw=-10, roll=10), Leg_L=J(flex=100))), None), (s(B_KICK - 2), load, "slow"),
+             (s(B_KICK), kick, "snap"), (s(B_KICK + 3), kick, None), (s(B_KICK + 7), follow, None), (s(B_LEN), STANCE(), "slow")]
+    return keys
+
+
+def sr_s1():
+    """112 ticks: the barrage (SrBarrageSystem)."""
+    return Clip("sr_s1", s(B_LEN), _barrage_keys(), delays=FAST_DELAYS)
+
+
+def sr_s1_miss():
+    """24 ticks: nothing in reach - the gut punch into the air and back."""
+    keys = [k for k in _barrage_keys() if k[0] <= s(15.5)] + [(s(24), STANCE(), "slow")]
+    return Clip("sr_s1_miss", s(24), keys, delays=FAST_DELAYS)
+
+
+SEIRAN += [sr_s1, sr_s1_miss]

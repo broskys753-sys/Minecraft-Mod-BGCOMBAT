@@ -519,6 +519,12 @@ public final class CombatConfig {
     /** Seiran: into his stance / out of it (ticks; the clips sr_transform / sr_sheathe). */
     public int srTransformTicks = 18;
     public int srSheatheTicks = 12;
+    /** Seiran's ability 1 - the barrage: % of the target's life bar for all of it, cooldowns (ticks), the kick's throw. */
+    public float srS1DamagePercent = 25f;
+    public int srS1CooldownTicks = 240;
+    public int srS1MissCooldownTicks = 60;
+    public double srS1KickPush = 1.6;
+    public double srS1KickUp = 0.42;
     /** The 4 kama M1s: each cut lands one tick after the kama reaches its target in the animation. */
     public int[] mkM1Startup = {5, 5, 4, 6};
     public int[] mkM1Active = {2, 2, 2, 3};

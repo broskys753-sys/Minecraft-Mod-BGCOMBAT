@@ -149,12 +149,12 @@ public final class BladeRenderer {
             if (am == null) return;
             OpenMatrix4f model = patch.getModelMatrix(partial);
             Vec3 base = new Vec3(Mth.lerp(partial, e.xo, e.getX()), Mth.lerp(partial, e.yo, e.getY()), Mth.lerp(partial, e.zo, e.getZ()));
-            String[] names = {"Hand_R", "Tool_R", "Hand_L", "Tool_L", "Leg_R", "Leg_R"};
+            String[] names = {"Hand_R", "Tool_R", "Hand_L", "Tool_L", "Leg_R", "Leg_R", "Leg_L", "Leg_L", "Arm_R", "Arm_L"};
             Vec3[] pts = new Vec3[names.length];
             for (int i = 0; i < names.length; i++) {
                 OpenMatrix4f m = jointMatrix(am, poses, names[i]);
                 if (m == null) return;
-                pts[i] = toWorld(model, base, OpenMatrix4f.transform(m, i == 5 ? new Vec3(0, -0.72, 0) : Vec3.ZERO));
+                pts[i] = toWorld(model, base, OpenMatrix4f.transform(m, i == 5 || i == 7 ? new Vec3(0, -0.72, 0) : Vec3.ZERO));
             }
             dev.bgblades.client.fx.SeiranFx.recordJoints(e.getId(), pts);
             return;

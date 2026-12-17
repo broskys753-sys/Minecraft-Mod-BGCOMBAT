@@ -20,7 +20,7 @@ public final class M1System {
         CombatState s = CombatStates.get(player);
         if (DEBUG) dev.bgblades.BGBlades.LOGGER.info("[autotest] server M1 request seq={} airborne={} jump={} onGround={} state={} t={} pos={}",
                 seq, airborne, jumpHeld, player.onGround(), s.type(), s.stateTicks, player.position());
-        if (!CombatSystem.canUseCombat(player, s)) {
+        if (!CombatSystem.canUseCombat(player, s) || SrBarrageSystem.isBusy(player)) {
             NetworkManager.sendReject(player, seq);
             return;
         }

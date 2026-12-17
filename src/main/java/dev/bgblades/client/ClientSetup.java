@@ -30,7 +30,8 @@ public final class ClientSetup {
                 && ClientCombatController.INSTANCE.isMovementLocked()) || ClientLimbs.isDowned(e)
                 || ClientImpale.isBusy(e) || ClientImpale.isHeld(e) || ClientTendrils.isBusy(e) || ClientTendrils.isHeld(e)
                 || ClientRush.isHeld(e) || ClientRush.isLocked(e) || ClientCounter.isHeld(e) || ClientCounter.isBusy(e) || ClientSlash.isStill(e) || ClientSlash.isDoomed(e) || ClientForest.isBusy(e) || ClientForest.isHeld(e) || ClientFlurry.isBusy(e) || ClientFlurry.isHeld(e)
-                || ClientSky.isHeld(e) || ClientMkStrike.isBusy(e) || ClientMkStrike.isHeld(e) || ClientWings.isLocked(e) || ClientLeap.isBusy(e) || ClientSpin.isBusy(e) || ClientMkStorm.isBusy(e) || ClientMkReaper.isBusy(e) || ClientMkCounter.isLocked(e);
+                || ClientSky.isHeld(e) || ClientMkStrike.isBusy(e) || ClientMkStrike.isHeld(e) || ClientWings.isLocked(e) || ClientLeap.isBusy(e) || ClientSpin.isBusy(e) || ClientMkStorm.isBusy(e) || ClientMkReaper.isBusy(e) || ClientMkCounter.isLocked(e)
+                || dev.bgblades.client.fx.SeiranFx.isBusy(e) || dev.bgblades.client.fx.SeiranFx.isHeld(e);
         ClientLimbs.init();
         CombatHooks.clientBattlegroundsMode = p -> p == Minecraft.getInstance().player
                 ? ClientCombatController.INSTANCE.isCombatModeEnabled()

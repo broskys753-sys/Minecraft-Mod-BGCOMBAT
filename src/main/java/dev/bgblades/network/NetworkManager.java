@@ -202,6 +202,12 @@ public final class NetworkManager {
                 else if (m.ability != 10) sendReject(p, m.seq);
                 return;
             }
+            // Seiran: ability 1 is the barrage (the others are not his yet)
+            if (p != null && dev.bgblades.combat.CharacterSystem.of(p) == dev.bgblades.combat.CharacterType.SEIRAN) {
+                if (m.ability == 0) dev.bgblades.combat.SrBarrageSystem.request(p, m.seq);
+                else if (m.ability != 10) sendReject(p, m.seq);
+                return;
+            }
             // the rest belong to the blade demon
             if (p != null && dev.bgblades.combat.CharacterSystem.of(p) != dev.bgblades.combat.CharacterType.BLADES) {
                 sendReject(p, m.seq);
@@ -391,6 +397,23 @@ public final class NetworkManager {
 
     public static void sendMkCounter(LivingEntity owner, int phase, int cooldown, int target) {
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> owner), new MkCounterMsg(owner.getId(), phase, cooldown, target));
+    }
+
+    /** Seiran's ability 1 - the barrage: phase (SrBarrageSystem.*: START / END / MISS), the cooldown left, its target. */
+    public record SrBarrageMsg(int ownerId, int phase, int cooldown, int target) {
+        static void encode(SrBarrageMsg m, FriendlyByteBuf b) {
+            b.writeVarInt(m.ownerId); b.writeByte(m.phase); b.writeVarInt(m.cooldown); b.writeVarInt(m.target);
+        }
+        static SrBarrageMsg decode(FriendlyByteBuf b) {
+            return new SrBarrageMsg(b.readVarInt(), b.readByte(), b.readVarInt(), b.readVarInt());
+        }
+        static void handle(SrBarrageMsg m, Supplier<NetworkEvent.Context> ctx) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.fx.SeiranFx.onBarrage(m.ownerId(), m.phase(), m.cooldown(), m.target()));
+        }
+    }
+
+    public static void sendSrBarrage(LivingEntity owner, int phase, int cooldown, int target) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> owner), new SrBarrageMsg(owner.getId(), phase, cooldown, target));
     }
 
     /** Malakor's ability 3 - the reaping: phase (MkReaperSystem.*: START / END) and the cooldown left. */
@@ -640,6 +663,7 @@ public final class NetworkManager {
         CHANNEL.messageBuilder(MkStrikeMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(MkStrikeMsg::encode).decoder(MkStrikeMsg::decode).consumerMainThread(MkStrikeMsg::handle).add();
         CHANNEL.messageBuilder(MkReaperMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(MkReaperMsg::encode).decoder(MkReaperMsg::decode).consumerMainThread(MkReaperMsg::handle).add();
         CHANNEL.messageBuilder(MkCounterMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(MkCounterMsg::encode).decoder(MkCounterMsg::decode).consumerMainThread(MkCounterMsg::handle).add();
+        CHANNEL.messageBuilder(SrBarrageMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(SrBarrageMsg::encode).decoder(SrBarrageMsg::decode).consumerMainThread(SrBarrageMsg::handle).add();
     }
 
     // ================================================================== senders

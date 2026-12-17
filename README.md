@@ -306,4 +306,16 @@ fianchi, testa bassa, poi il petto si apre in un'esplosione blu con un anello a 
    due gli avambracci accesi), ultimo diretto destro: enorme esplosione, mezzelune bianche, anello scuro, polvere,
    scintille blu che salgono. Solo l'ultimo colpo lancia via il bersaglio.
 Gli effetti ora sono più vivi: anelli che girano, luce che pulsa e sfarfalla, linee di velocità, fiamme Photon.
-Abilità (Z/X/C/G) non ancora presenti.
+**Z – Raffica (abilità 1, 0.51)** – stile anime, bersaglio davanti entro ~3,5 blocchi (cooldown 12 s; a vuoto 3 s):
+1. **Pugno nello stomaco al rallentatore**: si carica, poi pugno destro nella pancia in posa (gamba sinistra piegata in
+   avanti, destra tesa indietro, braccio sinistro aperto in fuori); il **braccio destro è tutto blu**, acceso al pugno e
+   sempre più scuro verso la spalla, avvolto dalle fiamme blu. Il bersaglio viene **sollevato di mezzo blocco** e resta
+   **sospeso in aria, stordito**. Esplosione, anelli, aria spostata (anelli e mezzelune bianche, linee d'aria).
+2. **Sinistro, poi destro** (non troppo veloci), ognuno con la sua esplosione e lo spostamento d'aria.
+3. **Raffica di pugni nel busto per 2,5 s** (uno ogni 0,1 s, alternati): ogni colpo ha la sua sfera di luce blu con
+   anello, lampo, scintille e linee; tutti e due gli avambracci accesi.
+4. **Calcio sinistro caricato al rallentatore** (ginocchio alto, piegato indietro, il vento che gira attorno) e il
+   calcio che **scaraventa il bersaglio a sinistra**, a terra; enorme esplosione e aria spostata in quella direzione.
+Durante i due rallentatori lo schermo (di chi è vicino) ha le **linee di velocità stile anime** e una leggera tinta blu.
+Danno totale: 25 % della vita massima del bersaglio (`srS1DamagePercent`).
+Abilità X/C/G non ancora presenti.

@@ -192,6 +192,10 @@ public enum CombatAction {
     SR_M1_3("sr_m1_3"),
     /** Spinning hook, a flurry, a last straight right (the finisher). */
     SR_M1_4("sr_m1_4"),
+    /** Seiran's ability 1 - the barrage (SrBarrageSystem): gut punch, two punches, a barrage, the kick. */
+    SR_S1("sr_s1"),
+    /** The barrage with nothing in reach: the gut punch into the air. */
+    SR_S1_MISS("sr_s1_miss"),
     /** The kama put back on the back. */
     MK_SHEATHE("mk_sheathe"),
     /** Right kama: high right -> low left. */

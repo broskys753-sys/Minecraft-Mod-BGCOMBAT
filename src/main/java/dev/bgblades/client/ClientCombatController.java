@@ -191,7 +191,8 @@ public final class ClientCombatController {
         while (mc.options.keySwapOffhand.consumeClick()) { }
 
         // the dark wings: nothing else - but in flight G again is the dive
-        if (ClientWings.isBusy(player) || ClientLeap.isBusy(player) || ClientSpin.isBusy(player) || ClientMkStorm.isBusy(player) || ClientMkReaper.isBusy(player) || ClientMkCounter.isBusy(player)) {
+        if (ClientWings.isBusy(player) || ClientLeap.isBusy(player) || ClientSpin.isBusy(player) || ClientMkStorm.isBusy(player) || ClientMkReaper.isBusy(player) || ClientMkCounter.isBusy(player)
+                || dev.bgblades.client.fx.SeiranFx.isBusy(player)) {
             while (KeybindManager.DASH.consumeClick()) { }
             while (KeybindManager.ABILITY_1.consumeClick()) { }
             while (KeybindManager.ABILITY_2.consumeClick()) { }
@@ -429,6 +430,14 @@ public final class ClientCombatController {
     private void trySlash(LocalPlayer player) {
         if (ClientCharacters.isMalakor(player)) {
             tryMkStrike(player);
+            return;
+        }
+        if (ClientCharacters.isSeiran(player)) {
+            // Seiran's ability 1 - the barrage: asked to the server (it finds the target and runs it all)
+            if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;
+            if (dev.bgblades.client.fx.SeiranFx.cooldownLeft() > 0 || dev.bgblades.client.fx.SeiranFx.isBusy(player)) return;
+            seq++;
+            NetworkManager.sendToServer(new NetworkManager.AbilityMsg(0, seq));
             return;
         }
         if (ClientCharacters.of(player) != dev.bgblades.combat.CharacterType.BLADES) return;
