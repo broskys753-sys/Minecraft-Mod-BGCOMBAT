@@ -137,7 +137,7 @@ def _jab(side, h=0.0, y=0.0, k=1.0):
              _arm(other, 34, yaw=0, roll=-22, flex=110))
 
 
-AIM_UP = 22  # 0.54: the held target's torso is above his shoulders: the straight arm points up at it
+AIM_UP = 4  # 0.56: the target stands on the ground: the straight arm points at its torso, almost level
 
 
 def _open(side):

@@ -311,7 +311,7 @@ Gli effetti ora sono più vivi: anelli che girano, luce che pulsa e sfarfalla, l
    gomito piegato, pugno che arriva di lato) in posa (gamba sinistra piegata in avanti, destra tesa indietro, braccio
    sinistro aperto in fuori); il **braccio destro è tutto blu**, acceso al pugno e sempre più scuro verso la spalla,
    avvolto dalle fiamme blu. Il bersaglio ha uno **stun apposito**: la testa si gira verso sinistra e il busto si
-   piega a sinistra. Viene **sollevato di quasi un blocco** e resta **sospeso in aria, stordito**, sempre girato verso
+   piega a sinistra. Resta **a terra davanti a lui, stordito** (0.56: non viene più sollevato), sempre girato verso
    Seiran. Esplosione, anelli, aria spostata.
 2. **Raffica di pugni nel busto per 3 s**, subito dopo il gancio: un pugno ogni tick, braccia velocissime; il braccio
    che torna indietro si apre col gomito quasi all'altezza delle spalle, quello che colpisce è tutto steso verso il
@@ -321,7 +321,7 @@ Gli effetti ora sono più vivi: anelli che girano, luce che pulsa e sfarfalla, l
    anello largo a terra ogni ~0,6 s; colpi a caso su tutto il busto e un po' fuori; avambracci accesi.
 3. **Calcio destro (0.52) caricato al rallentatore**: il corpo si piega a sinistra, la gamba destra si alza con il
    ginocchio piegato, poi il ginocchio si stende nel calcio che **scaraventa il bersaglio a sinistra**, a terra; enorme esplosione e aria spostata in quella direzione.
-Durante tutta la mossa (0.54) né Seiran né il bersaglio possono muovere la visuale, e il bersaglio sospeso è
+Durante tutta la mossa (0.54) né Seiran né il bersaglio possono muovere la visuale, e il bersaglio stordito è
 sempre girato verso di lui.
 Durante i due rallentatori lo schermo (di chi è vicino) ha le **linee di velocità stile anime** e una leggera tinta blu.
 Danno totale: 25 % della vita massima del bersaglio (`srS1DamagePercent`).
