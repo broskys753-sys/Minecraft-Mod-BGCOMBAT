@@ -120,6 +120,17 @@ public final class SeiranFx {
             BARRAGE_TARGET.put(owner, target);
             BUSY.put(owner, now + dev.bgblades.combat.SrBarrageSystem.LEN);
             HELD.put(target, now + dev.bgblades.combat.SrBarrageSystem.KICK);
+            // 0.54: the view locked for the whole move - his on the target, the target's on him
+            if (mc.player != null && (mc.player.getId() == owner || mc.player.getId() == target)) {
+                net.minecraft.world.entity.Entity other = mc.level.getEntity(mc.player.getId() == owner ? target : owner);
+                lockYaw = mc.player.getYRot();
+                if (other != null) {
+                    Vec3 d = other.position().subtract(mc.player.position());
+                    lockYaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90f;
+                }
+                lockPitch = mc.player.getXRot();
+                viewLocked = true;
+            }
         } else if (phase == dev.bgblades.combat.SrBarrageSystem.MISS) {
             BUSY.put(owner, now + dev.bgblades.combat.SrBarrageSystem.MISS_LEN);
         } else {
@@ -127,6 +138,37 @@ public final class SeiranFx {
             Integer t = BARRAGE_TARGET.remove(owner);
             if (t != null) HELD.remove(t);
         }
+    }
+
+    private static boolean viewLocked;
+    private static float lockYaw, lockPitch;
+
+    /** 0.54: while the barrage runs neither he nor his target can turn the view. */
+    @SubscribeEvent
+    public static void onRenderTick(net.minecraftforge.event.TickEvent.RenderTickEvent event) {
+        lockView();
+    }
+
+    @SubscribeEvent
+    public static void onClientTick(net.minecraftforge.event.TickEvent.ClientTickEvent event) {
+        lockView();
+    }
+
+    private static void lockView() {
+        if (!viewLocked) return;
+        var p = Minecraft.getInstance().player;
+        if (p == null || !(isBusy(p) || isHeld(p))) {
+            viewLocked = false;
+            return;
+        }
+        p.setYRot(lockYaw);
+        p.yRotO = lockYaw;
+        p.setXRot(lockPitch);
+        p.xRotO = lockPitch;
+        p.setYHeadRot(lockYaw);
+        p.yHeadRotO = lockYaw;
+        p.setYBodyRot(lockYaw);
+        p.yBodyRotO = lockYaw;
     }
 
     public static boolean isBusy(net.minecraft.world.entity.Entity e) {

@@ -127,8 +127,20 @@ public final class SrBarrageSystem {
         return best;
     }
 
+    /** Turns e to look at the one punching it. */
+    private static void face(LivingEntity e, LivingEntity at) {
+        Vec3 d = at.position().subtract(e.position());
+        float yaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90f;
+        e.setYRot(yaw);
+        e.yRotO = yaw;
+        e.setYBodyRot(yaw);
+        e.yBodyRotO = yaw;
+        e.setYHeadRot(yaw);
+        e.yHeadRotO = yaw;
+    }
+
     private static void put(LivingEntity e, Vec3 at) {
-        if (e instanceof ServerPlayer sp) sp.connection.teleport(at.x, at.y, at.z, sp.getYRot(), sp.getXRot());
+        if (e instanceof ServerPlayer sp) sp.connection.teleport(at.x, at.y, at.z, sp.getYRot(), 0f);
         else {
             if (e instanceof Mob m) MobControl.hold(m);
             e.setPos(at.x, at.y, at.z);
@@ -177,6 +189,7 @@ public final class SrBarrageSystem {
             return;
         }
         // held in front of him: pulled in, lifted half a block by the gut punch, hanging there to the kick
+        if (t < KICK) face(v, a); // 0.54: always turned to him while held
         if (t < IMPACT) put(v, new Vec3(b.from.x, v.getY(), b.from.z));
         else if (t < KICK) {
             double u = Mth.clamp((t - IMPACT) / 4.0, 0, 1);

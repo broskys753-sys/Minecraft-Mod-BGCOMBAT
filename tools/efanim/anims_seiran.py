@@ -124,7 +124,7 @@ FAST_DELAYS = {"Root": 0.0, "Torso": 0.008, "Chest": 0.015, "Head": 0.01, "Shoul
 def _gut_punch():
     """The slow gut punch at full stretch: lunging, the left knee bent forward, the right leg straight back, the right
     fist driven in low, the left arm thrown open out to the side."""
-    return P(_w(turn=32, lean=20, crouch=0.55, fwd=0.32, shift=-0.9), _arm("R", 74, yaw=8, roll=-4, flex=2, sh=(10, 10)),
+    return P(_w(turn=32, lean=20, crouch=0.55, fwd=0.32, shift=-0.9), _arm("R", 80, yaw=10, roll=-2, flex=0, sh=(10, 10)),
              _arm("L", 40, yaw=-30, roll=-72, flex=22)).merged(Pose(
         Thigh_L=J(pitch=62, yaw=-8, roll=8), Leg_L=J(flex=78), Thigh_R=J(pitch=-34, yaw=8, roll=-6), Leg_R=J(flex=10)))
 
@@ -134,6 +134,26 @@ def _jab(side, h=0.0, y=0.0, k=1.0):
     turn = (18 if side == "R" else -18) * k
     return P(_w(turn=turn, lean=12, crouch=0.5, fwd=0.16), _arm(side, 86 + h, yaw=y, roll=-4, flex=4, sh=(6, 8)),
              _arm(other, 34, yaw=0, roll=-22, flex=110))
+
+
+AIM_UP = 22  # 0.54: the held target's torso is above his shoulders: the straight arm points up at it
+
+
+def _open(side):
+    """An arm drawn back and opened out (not all the way), the elbow almost at shoulder height."""
+    return _arm(side, 18, yaw=-34, roll=-62, flex=118)
+
+
+def _rush_open(side, other, k):
+    """Both arms drawn back open; 'side' (the one about to strike) a little on its way already (k)."""
+    return P(_w(turn=(10 if side == "R" else -10) * k, lean=10, crouch=0.5, fwd=0.12), _open(side), _open(other))
+
+
+def _rush_hit(side, up=0.0, across=0.0):
+    """'side' driven out fully straight at the target's torso, the other arm drawn back open."""
+    other = "L" if side == "R" else "R"
+    turn = 20 if side == "R" else -20
+    return P(_w(turn=turn, lean=10, crouch=0.5, fwd=0.18), _arm(side, 90 + AIM_UP + up, yaw=8 + across, roll=-2, flex=0, sh=(8, 10)), _open(other))
 
 
 def _guard():
@@ -146,23 +166,20 @@ def _barrage_keys():
             (s(B_IMPACT), _gut_punch(), None), (s(15.5), _gut_punch(), None)]
     # the left, then the right (wound up, then in)
     keys += [(s(17.5), _jab("R", -10, 0, 0.4).merged(Pose(Arm_L=J(pitch=-14, yaw=0, roll=24), Hand_L=J(flex=114))), None),
-             (s(B_P2), _jab("L", 4, 4), "snap"), (s(23), _jab("L", 0, 4).merged(Pose(Arm_R=J(pitch=-16, yaw=0, roll=-26), Hand_R=J(flex=114))), None),
-             (s(B_P3), _jab("R", 4, 4), "snap"), (s(28.5), _guard(), None)]
-    # the barrage (0.53): a blur of fists - every tick one arm drives out while the other is pulled right back, the
-    # elbow far behind and the fist level with the side of the chest; each blow aimed somewhere else on the torso
-    # (higher, lower, across), half a tick to strike, half a tick to come back
+             (s(B_P2), _rush_hit("L", 0, 6), "snap"), (s(23), _jab("L", 0, 4).merged(Pose(Arm_R=J(pitch=-16, yaw=0, roll=-26), Hand_R=J(flex=114))), None),
+             (s(B_P3), _rush_hit("R", 0, 6), "snap"), (s(28.5), _rush_open("L", "R", 0.0), None)]
+    # the barrage (0.54): the arm that comes back opens out, the elbow almost at shoulder height and drawn back; the
+    # one that strikes goes out fully straight, pointing at the target's torso (it hangs up there, so a bit upwards
+    # and in towards the middle), each blow aimed at a different spot
     import random
-    rnd = random.Random(53)
-    def back(side):
-        return Pose(**{"Arm_" + side: J(pitch=-38, yaw=0, roll=-18 if side == "R" else 18), "Hand_" + side: J(flex=124)})
+    rnd = random.Random(54)
     for i, t in enumerate(range(B_RUSH0 + 1, B_RUSH1)):
         side = "R" if i % 2 == 0 else "L"
         other = "L" if side == "R" else "R"
-        h, y = rnd.uniform(-22, 14), rnd.uniform(-16, 16)
-        keys.append((s(t - 0.5), _jab(side, h * 0.5, y * 0.5, 0.4).merged(back(side)).merged(back(other)).merged(
-            Pose(**{"Arm_" + side: J(pitch=10, yaw=0, roll=-14 if side == "R" else 14), "Hand_" + side: J(flex=100)})), None))
-        keys.append((s(t), _jab(side, h, y, 0.6).merged(back(other)), "snap"))
-    keys.append((s(B_RUSH1 + 1), _guard(), None))
+        up, across = rnd.uniform(-12, 12), rnd.uniform(-6, 14)
+        keys.append((s(t - 0.5), _rush_open(side, other, 0.5), None))
+        keys.append((s(t), _rush_hit(side, up, across), "snap"))
+    keys.append((s(B_RUSH1 + 1), _rush_open("R", "L", 0.0), None))
     # the RIGHT kick (0.52, as the user asked), its load in slow motion: the body bent over to his left, the right
     # leg raised with the knee bent; then the knee straightened - the kick - sweeping it away to his left
     def lean_left(p, tilt):

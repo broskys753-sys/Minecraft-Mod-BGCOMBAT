@@ -315,11 +315,15 @@ Gli effetti ora sono più vivi: anelli che girano, luce che pulsa e sfarfalla, l
 2. **Sinistro, poi destro** (non troppo veloci), ognuno con la sua esplosione e lo spostamento d'aria.
 3. **Raffica di pugni nel busto per 2,5 s** (0.52: **un pugno ogni tick**, braccia velocissime; 0.53: ogni braccio parte
    da dietro, gomito indietro e pugno all'altezza del busto, ogni pugno mirato in un punto diverso, e 4-6 pugni
-   "fantasma" blu visibili insieme; i colpi cadono a caso su tutto il busto e un po' fuori). Effetti copiati dal
+   "fantasma" blu visibili insieme; i colpi cadono a caso su tutto il busto e un po' fuori). 0.54: il braccio che torna
+   indietro si apre (non del tutto) col gomito quasi all'altezza delle spalle; ogni pugno (anche quello nello stomaco e
+   i due prima della raffica) ha il braccio tutto steso puntato verso il busto del bersaglio. Effetti copiati dal
    video dell'utente, con il bianco diventato blu: lampo a ogni colpo, anelli spezzati e archi che girano attorno al
    corpo del bersaglio, spine di luce sottili sparate fuori, anello largo a terra ogni ~0,6 s; avambracci accesi.
 4. **Calcio destro (0.52) caricato al rallentatore**: il corpo si piega a sinistra, la gamba destra si alza con il
    ginocchio piegato, poi il ginocchio si stende nel calcio che **scaraventa il bersaglio a sinistra**, a terra; enorme esplosione e aria spostata in quella direzione.
+Durante tutta la mossa (0.54) né Seiran né il bersaglio possono muovere la visuale, e il bersaglio sospeso è
+sempre girato verso di lui.
 Durante i due rallentatori lo schermo (di chi è vicino) ha le **linee di velocità stile anime** e una leggera tinta blu.
 Danno totale: 25 % della vita massima del bersaglio (`srS1DamagePercent`).
 Abilità X/C/G non ancora presenti.
