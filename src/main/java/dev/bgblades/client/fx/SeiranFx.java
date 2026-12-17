@@ -71,8 +71,8 @@ public final class SeiranFx {
 
     public static void onAction(LivingEntity e, CombatAction a) {
         ACTIVE.put(e.getId(), new Object[]{a, e.level().getGameTime(), -1});
-        if (a == CombatAction.SR_M1_3) track(e, "Leg_R", new Vec3(0, -0.72, 0), 4, 11.5f, 0.34f);
-        if (a == CombatAction.SR_M1_4) track(e, "Tool_R", Vec3.ZERO, 1.2f, 4.8f, 0.3f);
+        if (a == CombatAction.SR_M1_3) track(e, "Leg_R", new Vec3(0, -0.72, 0), 4, 11.5f, 0.65f);
+        if (a == CombatAction.SR_M1_4) track(e, "Tool_R", Vec3.ZERO, 1.2f, 4.8f, 0.5f);
     }
 
     /** Every client tick for a Seiran in his stance (BladeClient): the events of what he is doing, the glints. */
