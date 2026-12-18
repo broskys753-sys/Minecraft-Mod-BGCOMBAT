@@ -312,23 +312,19 @@ sassi dal terreno; **quello che sta dietro l'onda si vede distorto** (rifrazione
 Le **fiamme blu sui pugni** ora compaiono solo mentre colpisce (M1, pugno del dash, braccia accese delle mosse).
 **Dash in avanti contro un bersaglio (0.57)**: finisce con un diretto destro e l'onda blu (stordisce come il taglio
 del dash degli altri personaggi).
-**Z – Raffica (abilità 1, 0.51; rifatta nella 0.55)** – stile anime, bersaglio davanti entro ~3,5 blocchi (cooldown 12 s; a vuoto 3 s):
-1. **Gancio destro al rallentatore** (0.55): si carica, poi gancio destro (braccio aperto all'altezza della spalla,
-   gomito piegato, pugno che arriva di lato) in posa (gamba sinistra piegata in avanti, destra tesa indietro, braccio
-   sinistro aperto in fuori); il **braccio destro è tutto blu**, acceso al pugno e sempre più scuro verso la spalla,
-   avvolto dalle fiamme blu. Il bersaglio ha uno **stun apposito**: la testa si gira verso sinistra e il busto si
-   piega a sinistra. Resta **a terra davanti a lui, stordito** (0.56: non viene più sollevato), sempre girato verso
-   Seiran. Esplosione, anelli, aria spostata.
-2. **Raffica di comete (0.60; 0.61: parte solo dopo il gancio, comete più grandi, più lente e più lontane dal corpo: girano a ~2,5-3 blocchi da Seiran)** per 3 s: ogni 3 tick parte
-   una **cometa d'energia** (dalle immagini dell'utente) – nasce sottile come un filo dietro Seiran, gli gira attorno in
-   un piano sempre diverso (orizzontale, diagonali, dall'alto, dal basso) allargandosi sempre di più, e arriva sul
-   bersaglio come una **palla d'energia attorno a un pugno di luce**, con l'onda d'urto davanti. La scia: bordi
-   blu-viola scuro sfrangiati, blu, azzurro, centro bianco, pennellate che scorrono; perde scintille e fuoco freddo
-   (Photon). Ogni cometa che arriva esplode (lampo bianco-azzurro, alone, scintille Photon, linee di velocità viola e
-   azzurre). 3-4 comete in volo alla volta (ognuna ~0,55 s). Seiran tira un pugno dritto ogni 2 tick; il bersaglio viene **sballottato**.
-   **Fiamme blu** (Photon, lo stesso fuoco freddo dei pugni ma più grande) ai piedi di entrambi per tutta la mossa.
-3. **Calcio frontale (0.60) caricato al rallentatore**: il ginocchio destro sale alto davanti, il busto indietro, poi la
-   gamba si stende dritta in avanti con la cometa più grande e bassa: il bersaglio viene **scaraventato lontano davanti**.
+**Z – Combo di comete (abilità 1, rifatta nella 0.62)** – bersaglio davanti entro ~3,5 blocchi (cooldown 12 s; a vuoto 3 s).
+A ogni colpo Seiran **avanza di un passo** e il bersaglio **arretra dello stesso passo**; ogni colpo ha la sua
+**cometa d'energia** (nasce sottile dietro Seiran, gli gira attorno lontano dal corpo e arriva sul bersaglio come una
+palla d'energia con un pugno di luce, un po' di lato/sopra il punto del colpo, non sul pugno):
+1. **Gancio destro** (tick 10): il braccio parte da fuori, col gomito alto, e arriva verso l'interno con tutta la
+   rotazione del busto; cometa che passa sopra. Il bersaglio gira la testa e si piega.
+2. **Gancio sinistro** (tick 20): lo stesso dall'altra parte; cometa che gira dal basso.
+3. **Calcio rotante in aria** (salto al 26, colpo al 32, atterraggio al 38): un giro e un quarto su sé stesso con la
+   gamba destra tesa di lato che arriva alla testa; cometa ad anello orizzontale attorno a lui.
+4. **Destro finale** (tick 48, breve rallentatore): il pugno raccolto vicino al petto si apre verso l'esterno con un
+   ampio arco; la cometa più grande; il bersaglio viene **scaraventato lontano davanti**.
+Effetti Photon: fiamme blu ai piedi di entrambi per tutta la mossa, scintille e fuoco freddo lungo le comete, lampo
+e scintille a ogni impatto. Danno totale 25 % della vita massima (`srS1DamagePercent`): 2/2/3/4 parti.
 Durante tutta la mossa (0.54) né Seiran né il bersaglio possono muovere la visuale, e il bersaglio stordito è
 sempre girato verso di lui.
 Durante i due rallentatori lo schermo (di chi è vicino) ha le **linee di velocità stile anime** e una leggera tinta blu.

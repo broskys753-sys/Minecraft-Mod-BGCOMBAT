@@ -1,3 +1,4 @@
+import math
 """Seiran: a bare-handed fighter (original character). His M1s follow the moves of the user's reference video
 (timed from it: video seconds x 20 = ticks): 1 a coiled straight right punch (a blue burst and rings of force),
 2 the same straight punch with the left arm, 3 a spring up into a forward flip ending in a heel driven down,
@@ -5,7 +6,7 @@
 The hits and the effects use the same tick numbers (combat/SeiranM1.java, client/fx/SeiranFx.java)."""
 from author import Pose, J, Clip
 from anims_m1 import RELAXED, G
-from anims_kryos import _st, _arm, _w, P, REAL_DELAYS
+from anims_kryos import _st, _arm, _w, P, REAL_DELAYS, _both_arms
 
 
 def s(t):
@@ -116,7 +117,9 @@ SEIRAN = [sr_transform, sr_sheathe, sr_m1_1, sr_m1_2, sr_m1_3, sr_m1_4]
 #   30-80 a barrage of fast punches into the chest (one every 2 ticks, alternating: 31, 33, ... 79);
 #   82-94 in slow motion the right kick loaded (bent over to his left, the knee drawn up); 96 the knee straightened throws it away to his left;
 #   112 the end.
-B_IMPACT, B_RUSH0, B_RUSH1, B_LOAD0, B_KICK, B_LEN = 12, 18, 80, 82, 96, 112  # 0.55: no more left/right before the barrage
+# 0.62: the new combo (right, left, spinning kick in the air, the final right) - ticks = SrBarrageSystem
+B_P1, B_P2, B_JUMP, B_SPIN, B_LAND, B_FIN, B_LEN = 10, 20, 26, 32, 38, 48, 64
+B_IMPACT, B_KICK = B_P1, B_FIN
 FAST_DELAYS = {"Root": 0.0, "Torso": 0.008, "Chest": 0.015, "Head": 0.01, "Shoulder_R": 0.018, "Shoulder_L": 0.018,
                "Arm_R": 0.02, "Arm_L": 0.02, "Hand_R": 0.028, "Hand_L": 0.028}
 
@@ -167,41 +170,60 @@ def _guard():
 
 
 def _barrage_keys():
-    coil = P(_w(turn=-40, lean=4, crouch=0.55, shift=0.8), _arm("R", -24, yaw=0, roll=-80, flex=92), _arm("L", 72, yaw=12, roll=-10, flex=40))
-    keys = [(0.0, STANCE(), None), (s(3), coil, "slow"), (s(6), coil.merged(Pose(Root=J(yaw=-36 * 0.35 - 2, pitch=-2, pos=(0, 0.02, -0.06 - 0.3 * 0.58)))), None),
-            (s(B_IMPACT), _gut_punch(), None), (s(15.5), _gut_punch(), None)]
-    # 0.55: straight from the hook into the barrage
-    keys += [(s(17.2), _rush_open("R", "L", 0.0), None)]
-    # the barrage (0.54): the arm that comes back opens out, the elbow almost at shoulder height and drawn back; the
-    # one that strikes goes out fully straight, pointing at the target's torso (it hangs up there, so a bit upwards
-    # and in towards the middle), each blow aimed at a different spot
-    import random
-    rnd = random.Random(54)
-    # 0.58: a little slower - a fist every 1.5 ticks - and each arm seen going all the way out: drawn back, driven
-    # out straight (the shoulder pushed in after it), held stretched a moment, then pulled back
-    t, i = B_RUSH0 + 1.0, 0
-    while t < B_RUSH1:
-        side = "R" if i % 2 == 0 else "L"
+    """0.62 (the user's new combo): right punch, left punch, a spinning kick in the air, a final right swung out from the
+    chest. A step forward with every blow (the server moves him and the target the same distance)."""
+    def lunge(side, k=1.0):
+        """0.62: a HOOK with 'side' (the user): the elbow up out at shoulder height, the forearm bent square, the fist
+        come round from outside in across in front of him, the whole torso turned into it, weight onto the front leg"""
         other = "L" if side == "R" else "R"
-        up, across = rnd.uniform(-12, 12), rnd.uniform(-6, 14)
-        keys.append((s(t - 0.75), _rush_open(side, other, 0.5), None))
-        keys.append((s(t), _rush_hit(side, up, across), "snap"))
-        keys.append((s(t + 0.4), _rush_hit(side, up, across), None))
-        t += RUSH_STEP
-        i += 1
-    keys.append((s(B_RUSH1 + 1), _rush_open("R", "L", 0.0), None))
-    # 0.60: a FRONT kick (the comet move): in slow motion the right knee drawn up high in front of him, leaning back,
-    # then the leg driven straight out forward into the target's middle, the sole first; held, then back down
-    load = P(_w(turn=6, lean=-10, crouch=0.3, shift=-1.0), _arm("R", 40, yaw=-20, roll=-40, flex=80), _arm("L", 70, yaw=24, roll=-20, flex=100)).merged(Pose(
-        Thigh_R=J(pitch=112, yaw=0, roll=-6), Leg_R=J(flex=128), Thigh_L=J(pitch=8, yaw=-4, roll=4), Leg_L=J(flex=26)))
-    kick = P(_w(turn=0, lean=-22, crouch=0.25, fwd=0.2, shift=-1.0), _arm("R", 10, yaw=-10, roll=-40, flex=60), _arm("L", 40, yaw=20, roll=-30, flex=90)).merged(Pose(
-        Thigh_R=J(pitch=96, yaw=0, roll=-2), Leg_R=J(flex=0), Thigh_L=J(pitch=4, yaw=-4, roll=4), Leg_L=J(flex=18)))
-    follow = P(_w(turn=0, lean=-8, crouch=0.35, shift=-0.4), _arm("R", 30, yaw=-10, roll=-40, flex=70), _arm("L", 50, yaw=20, roll=-30, flex=90)).merged(Pose(
-        Thigh_R=J(pitch=60, yaw=0, roll=-4), Leg_R=J(flex=40)))
-    keys += [(s(B_LOAD0 + 3), load.merged(Pose(Thigh_R=J(pitch=80, roll=-6), Leg_R=J(flex=110))), None),
-             (s(B_KICK - 2), load, "slow"),
-             (s(B_KICK), kick, "snap"), (s(B_KICK + 4), kick, None), (s(B_KICK + 8), follow, None),
-             (s(B_LEN), STANCE(), "slow")]
+        turn = 44 if side == "R" else -44
+        return P(_w(turn=turn * k, lean=12, crouch=0.5, fwd=0.26, shift=-0.8 if side == "R" else 0.8),
+                 _arm(side, 38, yaw=34, roll=-84, flex=96, sh=(10, 14)), _arm(other, 62, yaw=18, roll=-12, flex=112)).merged(Pose(
+            Thigh_L=J(pitch=46, yaw=-6, roll=6), Leg_L=J(flex=54), Thigh_R=J(pitch=-24, yaw=6, roll=-6), Leg_R=J(flex=14)))
+
+    def wind(side):
+        """loaded for the hook: the torso turned away, the arm swung out wide to that side and back, elbow up"""
+        other = "L" if side == "R" else "R"
+        turn = -34 if side == "R" else 34
+        return P(_w(turn=turn, lean=4, crouch=0.5, fwd=0.0, shift=0.7 if side == "R" else -0.7),
+                 _arm(side, -6, yaw=-46, roll=-82, flex=92), _arm(other, 70, yaw=16, roll=-10, flex=100))
+
+    guard = STANCE()
+    keys = [(0.0, guard, None),
+            (s(6), wind("R"), "slow"), (s(B_P1), lunge("R"), "snap"), (s(B_P1 + 2), lunge("R"), None),
+            (s(B_P1 + 4.5), guard, None),
+            (s(B_P2 - 4), wind("L"), "slow"), (s(B_P2), lunge("L"), "snap"), (s(B_P2 + 2), lunge("L"), None)]
+    # the spinning kick in the air: a crouch, the jump, a full turn and a quarter (to the left) with the right leg
+    # stretched out to his right, so it comes round into the target's head at B_SPIN, another three quarters, down
+    tuck = P(_w(turn=0, lean=4, crouch=0.75, shift=0.0), _both_arms(40, yaw=40, roll=-10, flex=120))
+    keys += [(s(B_JUMP - 2), tuck, "slow")]
+    spin_keys = []
+    t0, t1 = B_JUMP, B_SPIN
+    for i in range(6):                       # 0 -> 450 degrees by the hit
+        t = t0 + (t1 - t0) * i / 5
+        spin_keys.append((t, 90.0 * i))
+    for i in range(1, 3):                    # 450 -> 630, 720 at the landing key
+        spin_keys.append((B_SPIN + (B_LAND - B_SPIN) * i / 3, 450 + 90.0 * i))
+    for t, yaw in spin_keys:
+        u = (t - B_JUMP) / (B_LAND - B_JUMP)
+        lift = 1.15 * math.sin(math.pi * min(1, max(0, u)))
+        out = 1.0 if B_SPIN - 3 <= t <= B_SPIN + 1.5 else 0.35
+        pose = P(_w(turn=0, lean=-6, crouch=0.2), _both_arms(30, yaw=50, roll=-8, flex=125)).merged(Pose(
+            Root=J(yaw=yaw, pitch=-4, lift=lift),
+            Thigh_R=J(pitch=10 + 40 * (1 - out), roll=-85 * out - 10, yaw=0), Leg_R=J(flex=90 * (1 - out)),
+            Thigh_L=J(pitch=60, roll=6), Leg_L=J(flex=110)))
+        keys.append((s(t), pose, None))
+    land = P(_w(turn=0, lean=10, crouch=0.8, shift=0.0), _arm("R", 50, yaw=20, roll=-20, flex=110), _arm("L", 60, yaw=20, roll=-10, flex=100)).merged(
+        Pose(Root=J(yaw=720, lift=0.0)))
+    keys += [(s(B_LAND), land, None), (s(B_LAND + 2), land.merged(Pose(Root=J(yaw=720, lift=0.0))), None)]
+    # the finish: the right fist gathered in at the chest (across the body, the hips turned away), then swung out
+    # wide to his right - opening outwards - into the target, the whole body turning after it
+    gather = P(_w(turn=-34, lean=8, crouch=0.55, shift=0.6), _arm("R", 70, yaw=70, roll=-18, flex=130), _arm("L", 50, yaw=10, roll=-20, flex=100)).merged(
+        Pose(Root=J(yaw=720 - 12, lift=0.0)))
+    swing = P(_w(turn=40, lean=16, crouch=0.5, fwd=0.3, shift=-0.9), _arm("R", 92, yaw=-60, roll=-24, flex=6, sh=(10, 14)), _arm("L", 30, yaw=10, roll=-30, flex=110)).merged(
+        Pose(Root=J(yaw=720 + 14, lift=0.0), Thigh_L=J(pitch=50, yaw=-6, roll=6), Leg_L=J(flex=58), Thigh_R=J(pitch=-28, yaw=6, roll=-6), Leg_R=J(flex=12)))
+    keys += [(s(B_FIN - 6), gather, "slow"), (s(B_FIN - 1), gather, None), (s(B_FIN), swing, "snap"), (s(B_FIN + 5), swing, None),
+             (s(B_LEN), guard.merged(Pose(Root=J(yaw=720, lift=0.0))), "slow")]
     return keys
 
 
@@ -212,7 +234,7 @@ def sr_s1():
 
 def sr_s1_miss():
     """24 ticks: nothing in reach - the gut punch into the air and back."""
-    keys = [k for k in _barrage_keys() if k[0] <= s(15.5)] + [(s(24), STANCE(), "slow")]
+    keys = [k for k in _barrage_keys() if k[0] <= s(B_P1 + 2)] + [(s(24), STANCE(), "slow")]
     return Clip("sr_s1_miss", s(24), keys, delays=FAST_DELAYS)
 
 
@@ -232,6 +254,7 @@ def sr_s1_hooked():
 
 
 def sr_s1_held():
+    # 0.62: played from the first punch to the final one
     """0.55: the target of the barrage (to the kick, 78 ticks): rocked by the blows - the torso knocked back and to
     either side, the head snapping, the arms and legs flapping loose - a new jolt every tick or two."""
     import random
