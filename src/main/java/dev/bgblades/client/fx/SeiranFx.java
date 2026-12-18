@@ -1179,7 +1179,7 @@ public final class SeiranFx {
         if (COMETS.isEmpty()) return;
         float partial = mc.getFrameTime();
         RenderType body = RenderType.entityTranslucentEmissive(COMET), head = RenderType.entityTranslucentEmissive(COMET_HEAD),
-                glow = RenderType.eyes(ORB), fist = RenderType.entityTranslucentEmissive(FISTFACE), line = RenderType.eyes(BAND);
+                glow = RenderType.eyes(ORB), fist = RenderType.eyes(FISTFACE), line = RenderType.eyes(BAND);
         Matrix4f m = ps.pose();
         Matrix3f nm = ps.normal();
         Iterator<Comet> it = COMETS.iterator();
@@ -1251,7 +1251,7 @@ public final class SeiranFx {
             billboard(buffers.getBuffer(glow), ps, cam, headPos, wHead * 2.4f, CYAN, 0.45f * fade);
             Vec3 upv = Math.abs(tang.y) < 0.95 ? new Vec3(0, 1, 0) : new Vec3(1, 0, 0);
             Vec3 rt = tang.cross(upv).normalize(), uu = rt.cross(tang).normalize();
-            cuboid(buffers.getBuffer(fist), ps, q0, tang.scale(wHead * 0.2), rt.scale(wHead * 0.17), uu.scale(wHead * 0.15), 0.9f, 0.97f, 1f, 0.95f * fade);
+            cuboid(buffers.getBuffer(fist), ps, q0, tang.scale(wHead * 0.2), rt.scale(wHead * 0.17), uu.scale(wHead * 0.15), 0.75f * fade, 0.85f * fade, 0.9f * fade, fade);
             Vec3 scr = tang.cross(vn).normalize();
             Vec3 fw = vn.cross(scr).normalize().scale(-1);
             if (fw.dot(tang) < 0) fw = fw.scale(-1);
