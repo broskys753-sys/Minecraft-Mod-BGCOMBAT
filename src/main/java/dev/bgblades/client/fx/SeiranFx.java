@@ -411,16 +411,17 @@ public final class SeiranFx {
         Integer tid = BARRAGE_TARGET.get(e.getId());
         // 0.60: the comet barrage - a comet thrown every 2 ticks from the hook to the kick, each round him in a
         // different plane, landing on a different spot of the target
-        if (tid != null && t >= dev.bgblades.combat.SrBarrageSystem.IMPACT - 7 && t < dev.bgblades.combat.SrBarrageSystem.RUSH1 - 6 && t % 2 == 0) {
+        // 0.61: only after the first punch (the hook), one every 3 ticks, wider and slower
+        int c0 = dev.bgblades.combat.SrBarrageSystem.IMPACT + 2;
+        if (tid != null && t >= c0 && t < dev.bgblades.combat.SrBarrageSystem.RUSH1 - 10 && (t - c0) % 3 == 0) {
             double a = r.nextDouble() * Math.PI * 2;
             Vec3 n = new Vec3(Math.sin(a) * 0.9 + 0.3 * (r.nextBoolean() ? 1 : -1), Math.cos(a), -0.2 + r.nextDouble() * 0.6);
             Vec3 hit = new Vec3((r.nextFloat() * 2 - 1) * 0.35, 0.85 + r.nextFloat() * 0.65, 0.25);
-            boolean hook = t == dev.bgblades.combat.SrBarrageSystem.IMPACT - 7;
-            COMETS.add(new Comet(e.getId(), tid, hook ? new Vec3(0.1, -1, 0.15) : n, hit, now(0f), 7f, hook ? 1.1f : 0.65f + r.nextFloat() * 0.35f,
+            COMETS.add(new Comet(e.getId(), tid, n, hit, now(0f), 11f, 1.05f + r.nextFloat() * 0.45f,
                     180f + r.nextFloat() * 25f, (float) (r.nextGaussian() * 0.12)));
         }
-        if (t == dev.bgblades.combat.SrBarrageSystem.KICK - 9 && tid != null)   // the kick's: the biggest, low, along the leg
-            COMETS.add(new Comet(e.getId(), tid, new Vec3(0.15, -1, 0.1), new Vec3(0, 0.95, 0.25), now(0f), 9f, 1.5f, 205f, -0.45f));
+        if (t == dev.bgblades.combat.SrBarrageSystem.KICK - 12 && tid != null)   // the kick's: the biggest, low, along the leg
+            COMETS.add(new Comet(e.getId(), tid, new Vec3(0.15, -1, 0.1), new Vec3(0, 0.95, 0.25), now(0f), 12f, 2.1f, 205f, -0.45f));
         cometTick(level, e, t);
         // blue fire round his feet and the target's for the whole move
         if (t % 2 == 0) {
@@ -1186,7 +1187,7 @@ public final class SeiranFx {
         while (it.hasNext()) {
             Comet c = it.next();
             float age = time - c.born;
-            if (age > c.travel + 7 || age < -40) {
+            if (age > c.travel + 9 || age < -40) {
                 it.remove();
                 continue;
             }
@@ -1198,9 +1199,9 @@ public final class SeiranFx {
             }
             Vec3[] fr = cometFrame(c, o, tg, partial);
             float p = cometProgress(c, age);
-            float fade = age <= c.travel ? 1f : Math.max(0f, 1f - (age - c.travel) / 7f);
+            float fade = age <= c.travel ? 1f : Math.max(0f, 1f - (age - c.travel) / 9f);
             float kt = Math.max(0f, p - 0.8f);
-            if (age > c.travel) kt = Math.min(p, kt + (age - c.travel) / 7f * 0.8f);
+            if (age > c.travel) kt = Math.min(p, kt + (age - c.travel) / 9f * 0.8f);
             int n = 40;
             float wHead = c.size * (0.35f + 0.65f * p);
             VertexConsumer vc = buffers.getBuffer(body);

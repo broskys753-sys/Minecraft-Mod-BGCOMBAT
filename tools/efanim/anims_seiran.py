@@ -150,7 +150,7 @@ def _rush_open(side, other, k):
     return P(_w(turn=(10 if side == "R" else -10) * k, lean=10, crouch=0.5, fwd=0.12), _open(side), _open(other))
 
 
-RUSH_STEP = 1.5  # 0.58: ticks between two fists of the barrage
+RUSH_STEP = 2.0  # 0.58: ticks between two fists of the barrage (0.61: slower, 2)
 BARRAGE_DELAYS = {"Root": 0.0, "Torso": 0.005, "Chest": 0.008, "Head": 0.008, "Shoulder_R": 0.006, "Shoulder_L": 0.006,
                   "Arm_R": 0.006, "Arm_L": 0.006, "Hand_R": 0.008, "Hand_L": 0.008}  # small lags: the arms reach full stretch
 
