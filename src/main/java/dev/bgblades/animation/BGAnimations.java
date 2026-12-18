@@ -117,7 +117,7 @@ public final class BGAnimations {
             case SR_TRANSFORM -> 0.1f;
             case SR_SHEATHE -> 0.08f;
             case SR_M1_1, SR_M1_2, SR_M1_3, SR_M1_4 -> 0.04f;
-            case SR_S1, SR_S1_MISS -> 0.05f;
+            case SR_S1, SR_S1_MISS, SR_S2, SR_S2_MISS -> 0.05f;
             case MK_M1_1, MK_M1_2, MK_M1_3 -> 0.03f;
             case MK_M1_4, MK_DASH_X -> 0.04f;
             case MK_DASH -> 0.05f;
@@ -134,7 +134,7 @@ public final class BGAnimations {
             case MK_S4_STANCE -> 0.04f;
             case MK_S4_COUNTER, MK_S4_COUNTER_FIN -> 0.02f;
             case MK_S4_PUSHED, SR_S1_HELD -> 0.03f;
-            case SR_S1_HOOKED -> 0.0f;
+            case SR_S1_HOOKED, SR_S1_HOOKED_L -> 0.0f;
             case MK_OA_M1_2, MK_OA_M1_2_L, MK_OA_M1_3_L, MK_OA_M1_4_L -> 0.03f;
             case MK_S1_MOUNT, MK_S1_FALL, MK_S1_TOPPLED -> 0.02f;
             case MK_S1_GOUGED -> 0.05f;

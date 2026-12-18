@@ -525,6 +525,12 @@ public final class CombatConfig {
     public int srS1MissCooldownTicks = 60;
     public double srS1KickPush = 1.6;
     public double srS1KickUp = 0.42;
+    /** 0.63: ability 2 (X), the 0.59 barrage. */
+    public float srS2DamagePercent = 25f;
+    public int srS2CooldownTicks = 300;
+    public int srS2MissCooldownTicks = 60;
+    public double srS2KickPush = 1.6;
+    public double srS2KickUp = 0.42;
     /** The 4 kama M1s: each cut lands one tick after the kama reaches its target in the animation. */
     public int[] mkM1Startup = {5, 5, 4, 6};
     public int[] mkM1Active = {2, 2, 2, 3};

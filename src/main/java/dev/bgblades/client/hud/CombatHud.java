@@ -59,19 +59,23 @@ public final class CombatHud {
         boolean abilities = dev.bgblades.client.ClientCharacters.of(net.minecraft.client.Minecraft.getInstance().player)
                 == dev.bgblades.combat.CharacterType.BLADES;
         if (dev.bgblades.client.ClientCharacters.isSeiran(net.minecraft.client.Minecraft.getInstance().player)) {
-            // 0.57: Seiran's ability 1 (Z), the barrage
-            int left = dev.bgblades.client.fx.SeiranFx.cooldownLeft();
-            float full = Math.max(dev.bgblades.config.CombatConfig.get().srS1CooldownTicks, left);
-            g.fill(ax - 1, ay - 1, ax + asz + 1, ay + asz + 1, BACK);
-            if (left > 0) {
-                int fh = Math.round(asz * (1f - left / full));
-                if (fh > 0) g.fill(ax, ay + asz - fh, ax + asz, ay + asz, CHARGING);
-                String sz = String.valueOf((left + 19) / 20);
-                g.drawString(font, sz, ax + asz / 2 - font.width(sz) / 2, ay + 4, 0xFFFFFFFF, true);
-            } else {
-                g.fill(ax, ay, ax + asz, ay + asz, 0xFF0A1A2C);
-                g.fill(ax, ay, ax + asz, ay + 1, 0xFF40C0FF);
-                g.drawString(font, "Z", ax + asz / 2 - font.width("Z") / 2, ay + 4, 0xFFFFFFFF, true);
+            // 0.57: Seiran's ability 1 (Z); 0.63: and ability 2 (X) next to it
+            for (int k = 0; k < 2; k++) {
+                int left = k == 0 ? dev.bgblades.client.fx.SeiranFx.cooldownLeft() : dev.bgblades.client.fx.SeiranFx.cooldown2Left();
+                float full = Math.max(k == 0 ? dev.bgblades.config.CombatConfig.get().srS1CooldownTicks : dev.bgblades.config.CombatConfig.get().srS2CooldownTicks, left);
+                int bx = ax + k * (asz + 6);
+                String key = k == 0 ? "Z" : "X";
+                g.fill(bx - 1, ay - 1, bx + asz + 1, ay + asz + 1, BACK);
+                if (left > 0) {
+                    int fh = Math.round(asz * (1f - left / full));
+                    if (fh > 0) g.fill(bx, ay + asz - fh, bx + asz, ay + asz, CHARGING);
+                    String sz = String.valueOf((left + 19) / 20);
+                    g.drawString(font, sz, bx + asz / 2 - font.width(sz) / 2, ay + 4, 0xFFFFFFFF, true);
+                } else {
+                    g.fill(bx, ay, bx + asz, ay + asz, 0xFF0A1A2C);
+                    g.fill(bx, ay, bx + asz, ay + 1, 0xFF40C0FF);
+                    g.drawString(font, key, bx + asz / 2 - font.width(key) / 2, ay + 4, 0xFFFFFFFF, true);
+                }
             }
         }
         if (dev.bgblades.client.ClientCharacters.isMalakor(net.minecraft.client.Minecraft.getInstance().player)) {

@@ -543,6 +543,14 @@ public final class ClientCombatController {
             tryMkStorm(player);
             return;
         }
+        if (ClientCharacters.isSeiran(player)) {
+            // 0.63: Seiran's ability 2 - the 0.59 barrage
+            if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;
+            if (dev.bgblades.client.fx.SeiranFx.cooldown2Left() > 0 || dev.bgblades.client.fx.SeiranFx.isBusy(player)) return;
+            seq++;
+            NetworkManager.sendToServer(new NetworkManager.AbilityMsg(1, seq));
+            return;
+        }
         if (ClientCharacters.of(player) != dev.bgblades.combat.CharacterType.BLADES) return;
         if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;
         if (ClientSpin.cooldownLeft() > 0 || ClientSpin.isBusy(player)) return;

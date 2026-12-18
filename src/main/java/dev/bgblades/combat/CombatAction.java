@@ -198,6 +198,9 @@ public enum CombatAction {
     SR_S1_MISS("sr_s1_miss"),
     SR_S1_HELD("sr_s1_held"),
     SR_S1_HOOKED("sr_s1_hooked"),
+    SR_S1_HOOKED_L("sr_s1_hooked_l"),
+    SR_S2("sr_s2"),
+    SR_S2_MISS("sr_s2_miss"),
     /** 0.57: Seiran's forward dash run into a target: a straight right with the blue blast. */
     SR_DASH_PUNCH("sr_dash_punch"),
     /** The kama put back on the back. */

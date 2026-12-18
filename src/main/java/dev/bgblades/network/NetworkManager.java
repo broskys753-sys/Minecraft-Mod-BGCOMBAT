@@ -205,6 +205,7 @@ public final class NetworkManager {
             // Seiran: ability 1 is the barrage (the others are not his yet)
             if (p != null && dev.bgblades.combat.CharacterSystem.of(p) == dev.bgblades.combat.CharacterType.SEIRAN) {
                 if (m.ability == 0) dev.bgblades.combat.SrBarrageSystem.request(p, m.seq);
+                else if (m.ability == 1) dev.bgblades.combat.SrRushSystem.request(p, m.seq);
                 else if (m.ability != 10) sendReject(p, m.seq);
                 return;
             }

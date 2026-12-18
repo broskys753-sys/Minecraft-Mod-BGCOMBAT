@@ -1389,6 +1389,24 @@ public final class AutoTest {
         at(t + 14 + 115, () -> mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(16))
                 .forEach(h -> logLocal(mc, String.format(java.util.Locale.ROOT, "sr s1 after kick husk hp=%.1f pos=%.2f,%.2f,%.2f", h.getHealth(), h.getX(), h.getY(), h.getZ()))));
         t += 140;
+        // ---------------------------------------------------------------- 0.63: Seiran's ability 2 (X): the 0.59 barrage
+        at(t, () -> {
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", sr.x, sr.y, sr.z));
+        });
+        at(t + 6, () -> {
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
+                    + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:200f}", sr.x, sr.y, sr.z + 2.0));
+            camAt(mc, sr.add(3.6, 1.6, 0.6), sr.add(0, 1.2, 1.2));
+        });
+        at(t + 14, () -> KeyMapping.click(KeybindManager.ABILITY_2.getKey()));
+        for (int k : new int[]{12, 30, 45, 60, 96}) {
+            final int kk = k;
+            at(t + 14 + k, () -> shot(mc, "sr_s2_t" + kk));
+        }
+        at(t + 14 + 115, () -> mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(16))
+                .forEach(h -> logLocal(mc, String.format(java.util.Locale.ROOT, "sr s2 after kick husk hp=%.1f pos=%.2f,%.2f,%.2f", h.getHealth(), h.getX(), h.getY(), h.getZ()))));
+        t += 140;
         at(t, () -> {
             BGBlades.LOGGER.info("[autotest] done, closing");
             mc.stop();

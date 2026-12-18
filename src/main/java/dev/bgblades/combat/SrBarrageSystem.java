@@ -72,7 +72,7 @@ public final class SrBarrageSystem {
     public static void request(ServerPlayer player, int seq) {
         CombatState s = CombatStates.get(player);
         CombatConfig cfg = CombatConfig.get();
-        if (!s.combatMode || !CombatSystem.canUseCombat(player, s) || ACTIVE.containsKey(player) || cooldownLeft(player) > 0
+        if (!s.combatMode || !CombatSystem.canUseCombat(player, s) || ACTIVE.containsKey(player) || cooldownLeft(player) > 0 || SrRushSystem.isBusy(player)
                 || CharacterSystem.of(player) != CharacterType.SEIRAN || !(s.is(CombatStateType.IDLE) || s.is(CombatStateType.ENDLAG))) {
             NetworkManager.sendReject(player, seq);
             s.selfDirty = true;
@@ -215,8 +215,9 @@ public final class SrBarrageSystem {
         if (t == P1 + 3) CombatSystem.playAbilityReaction(v, CombatAction.SR_S1_HELD);
         if (t == P2) {
             hit(a, v, 2f * b.share);
-            CombatSystem.playAbilityReaction(v, CombatAction.STUN_HEAD_L);
+            CombatSystem.playAbilityReaction(v, CombatAction.SR_S1_HOOKED_L); // 0.63: the first hook mirrored
         }
+        if (t == P2 + 3) CombatSystem.playAbilityReaction(v, CombatAction.SR_S1_HELD);
         if (t == SPIN) {
             hit(a, v, 3f * b.share);
             CombatSystem.playAbilityReaction(v, CombatAction.STUN_HEAD_R);

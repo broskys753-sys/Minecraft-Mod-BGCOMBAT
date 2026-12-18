@@ -253,6 +253,12 @@ def sr_s1_hooked():
     return Clip("sr_s1_hooked", s(10), [(0.0, G(), None), (s(1.5), hit, "snap"), (s(5), over, None), (s(10), over, None)], delays=FAST_DELAYS)
 
 
+def sr_s1_hooked_r():
+    """0.63: the same for the left hook: head and body thrown to its right (the mirror)."""
+    c = sr_s1_hooked()
+    return Clip("sr_s1_hooked_r", c.length, [(t, p.mirrored(), m) for (t, p, m) in c.keys], delays=FAST_DELAYS)
+
+
 def sr_s1_held():
     # 0.62: played from the first punch to the final one
     """0.55: the target of the barrage (to the kick, 78 ticks): rocked by the blows - the torso knocked back and to
@@ -277,7 +283,7 @@ def sr_s1_held():
     return Clip("sr_s1_held", s(78), keys, delays=FAST_DELAYS)
 
 
-SEIRAN += [sr_s1_hooked, sr_s1_held]
+SEIRAN += [sr_s1_hooked, sr_s1_hooked_r, sr_s1_held]
 
 
 def sr_dash_punch():
@@ -291,3 +297,76 @@ def sr_dash_punch():
 
 
 SEIRAN += [sr_dash_punch]
+
+
+# ================================================================== ability 2 (X): the 0.59 barrage, as the user asked
+# (the gut hook in slow motion, the barrage with the wall of energy arms, the right kick throwing it to his left)
+R_IMPACT, R_RUSH0, R_RUSH1, R_LOAD0, R_KICK, R_LEN = 12, 18, 80, 82, 96, 112
+R_STEP = 1.5
+
+
+def _rush2_keys():
+    coil = P(_w(turn=-40, lean=4, crouch=0.55, shift=0.8), _arm("R", -24, yaw=0, roll=-80, flex=92), _arm("L", 72, yaw=12, roll=-10, flex=40))
+    keys = [(0.0, STANCE(), None), (s(3), coil, "slow"), (s(6), coil.merged(Pose(Root=J(yaw=-36 * 0.35 - 2, pitch=-2, pos=(0, 0.02, -0.06 - 0.3 * 0.58)))), None),
+            (s(R_IMPACT), _gut_punch(), None), (s(15.5), _gut_punch(), None)]
+    # 0.55: straight from the hook into the barrage
+    keys += [(s(17.2), _rush_open("R", "L", 0.0), None)]
+    # the barrage (0.54): the arm that comes back opens out, the elbow almost at shoulder height and drawn back; the
+    # one that strikes goes out fully straight, pointing at the target's torso (it hangs up there, so a bit upwards
+    # and in towards the middle), each blow aimed at a different spot
+    import random
+    rnd = random.Random(54)
+    # 0.58: a little slower - a fist every 1.5 ticks - and each arm seen going all the way out: drawn back, driven
+    # out straight (the shoulder pushed in after it), held stretched a moment, then pulled back
+    t, i = R_RUSH0 + 1.0, 0
+    while t < R_RUSH1:
+        side = "R" if i % 2 == 0 else "L"
+        other = "L" if side == "R" else "R"
+        up, across = rnd.uniform(-12, 12), rnd.uniform(-6, 14)
+        keys.append((s(t - 0.75), _rush_open(side, other, 0.5), None))
+        keys.append((s(t), _rush_hit(side, up, across), "snap"))
+        keys.append((s(t + 0.4), _rush_hit(side, up, across), None))
+        t += R_STEP
+        i += 1
+    keys.append((s(R_RUSH1 + 1), _rush_open("R", "L", 0.0), None))
+    # the RIGHT kick (0.52, as the user asked), its load in slow motion: the body bent over to his left, the right
+    # leg raised with the knee bent; then the knee straightened - the kick - sweeping it away to his left
+    def lean_left(p, tilt):
+        """Bent over to his left (Root tilt: -90 = lying on the left side)."""
+        return p.merged(Pose(Root={"tilt": -tilt}))
+
+    load = P(_w(turn=20, lean=-4, crouch=0.3, shift=-1.0), _arm("R", 30, yaw=-10, roll=-50, flex=60), _arm("L", 60, yaw=20, roll=-30, flex=100)).merged(Pose(
+        Thigh_R=J(pitch=100, yaw=-10, roll=-38), Leg_R=J(flex=124), Thigh_L=J(pitch=12, yaw=-10, roll=8), Leg_L=J(flex=30)))
+    kick = P(_w(turn=-10, lean=-6, crouch=0.3, shift=-1.0), _arm("R", 20, yaw=-10, roll=-60, flex=40), _arm("L", 50, yaw=20, roll=-40, flex=90)).merged(Pose(
+        Thigh_R=J(pitch=98, yaw=-4, roll=-30), Leg_R=J(flex=2), Thigh_L=J(pitch=10, yaw=-10, roll=8), Leg_L=J(flex=26)))
+    follow = P(_w(turn=-30, lean=-2, crouch=0.35, shift=-0.6), _arm("R", 30, yaw=-10, roll=-50, flex=60), _arm("L", 50, yaw=20, roll=-30, flex=90)).merged(Pose(
+        Thigh_R=J(pitch=82, yaw=26, roll=-12), Leg_R=J(flex=24)))
+    keys += [(s(R_LOAD0 + 3), lean_left(load.merged(Pose(Thigh_R=J(pitch=70, yaw=10, roll=-20), Leg_R=J(flex=100))), 18), None),
+             (s(R_KICK - 2), lean_left(load, 38), "slow"),
+             (s(R_KICK), lean_left(kick, 44), "snap"), (s(R_KICK + 3), lean_left(kick, 40), None), (s(R_KICK + 7), lean_left(follow, 16), None),
+             (s(R_LEN), STANCE(), "slow")]
+    return keys
+
+
+def sr_s2():
+    """112 ticks: the barrage (SrBarrageSystem)."""
+    return Clip("sr_s2", s(R_LEN), _rush2_keys(), delays=BARRAGE_DELAYS)
+
+
+def sr_s2_miss():
+    """24 ticks: nothing in reach - the gut punch into the air and back."""
+    keys = [k for k in _rush2_keys() if k[0] <= s(15.5)] + [(s(24), STANCE(), "slow")]
+    return Clip("sr_s2_miss", s(24), keys, delays=FAST_DELAYS)
+
+
+
+SEIRAN += [sr_s2, sr_s2_miss]
+
+
+def sr_s1_hooked_l():
+    """0.63: the target of the LEFT hook: sr_s1_hooked mirrored (head and body thrown to its right)."""
+    c = sr_s1_hooked()
+    return Clip("sr_s1_hooked_l", c.length, [(t, p.mirrored(), sh) for (t, p, sh) in c.keys], delays=c.delays)
+
+
+SEIRAN += [sr_s1_hooked_l]
