@@ -37,7 +37,7 @@ import java.util.WeakHashMap;
 public final class SrRushSystem {
     /** Phases on the SrBarrageMsg (the client tells the two moves apart by them). */
     public static final int START = 3, END = 4, MISS = 5;
-    public static final int IMPACT = 12, RUSH0 = 18, RUSH1 = 80, LOAD0 = 82, KICK = 96, LEN = 112, MISS_LEN = 24;
+    public static final int IMPACT = 3, RUSH0 = 3, RUSH1 = 65, LOAD0 = 67, KICK = 81, LEN = 97, MISS_LEN = 24; // 0.64: no opening punch
     /** How far the gut punch reaches (blocks), and where the target is put in front of him. */
     private static final double REACH = 3.6, HOLD_AT = 1.6, LIFT = 0.0; // 0.56: no longer lifted - held on the ground in front of him
 
@@ -99,7 +99,7 @@ public final class SrRushSystem {
         b.from = new Vec3(b.from.x, t.getY(), b.from.z);
         b.held = b.from.add(0, LIFT, 0);
         // the damage: the move's share of its life bar, spread over the blows in the clip's proportions
-        float total = 3f + 31 * 0.4f + 4f; // 0.55: the hook, the barrage (odd ticks 19-79), the kick
+        float total = 30 * 0.4f + 4f; // 0.64: the barrage (odd ticks 5-63), the kick - no opening punch
         b.share = t.getMaxHealth() * cfg.srS2DamagePercent / 100f / total;
         if (!(t instanceof Player)) {
             b.hadGravity = !t.isNoGravity();
@@ -199,10 +199,6 @@ public final class SrRushSystem {
         }
         if (t < KICK) stun(v, 6);
         // the blows
-        if (t == IMPACT) {
-            hit(a, v, 3f * b.share);
-            CombatSystem.playAbilityReaction(v, CombatAction.SR_S1_HOOKED); // 0.55: the head snapped and the body bent to its left
-        }
         if (t == RUSH0) CombatSystem.playAbilityReaction(v, CombatAction.SR_S1_HELD); // 0.55: rocked by the blows to the kick
         if (t > RUSH0 && t < RUSH1 && t % 2 == 1) {
             hit(a, v, 0.4f * b.share);

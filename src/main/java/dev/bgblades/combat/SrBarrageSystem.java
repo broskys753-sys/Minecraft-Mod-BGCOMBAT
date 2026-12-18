@@ -39,8 +39,8 @@ public final class SrBarrageSystem {
     /** 0.62 (the user's new combo): right punch P1, left punch P2, spinning kick in the air (JUMP-SPIN-LAND), the final
      * right swung out from the chest (KICK = the finish, it throws the target away). Each blow a STEP forward for him
      * and for the target. Old names kept for the client: IMPACT = P1, RUSH0/RUSH1 = from P1 to the finish. */
-    public static final int P1 = 10, P2 = 20, JUMP = 26, SPIN = 32, LAND = 38, FIN = 48;
-    public static final int IMPACT = P1, RUSH0 = P1, RUSH1 = FIN, LOAD0 = FIN - 6, KICK = FIN, LEN = 64, MISS_LEN = 24;
+    public static final int P1 = 14, P2 = 29, JUMP = 38, SPIN = 47, LAND = 56, FIN = 70; // 0.64: slower
+    public static final int IMPACT = P1, RUSH0 = P1, RUSH1 = FIN, LOAD0 = FIN - 8, KICK = FIN, LEN = 92, MISS_LEN = 24;
     /** How far each blow carries them both forward (blocks), over the 3 ticks up to it. */
     private static final double STEP = 0.75;
     /** How far the gut punch reaches (blocks), and where the target is put in front of him. */
@@ -196,8 +196,8 @@ public final class SrBarrageSystem {
         // 0.62: held in front of him, turned to him; carried forward a step with every blow, and he steps after it
         if (t < KICK) face(v, a);
         for (int hit : new int[]{P1, P2, SPIN, FIN}) {
-            if (t > hit - 3 && t <= hit) {
-                Vec3 d = b.fwd.scale(STEP / 3);
+            if (t > hit - 4 && t <= hit) {
+                Vec3 d = b.fwd.scale(STEP / 4);
                 b.from = b.from.add(d);
                 Vec3 ap = a.position().add(d);
                 if (a instanceof ServerPlayer sp) sp.connection.teleport(ap.x, ap.y, ap.z, sp.getYRot(), sp.getXRot());

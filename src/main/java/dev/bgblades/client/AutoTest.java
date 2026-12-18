@@ -1380,7 +1380,7 @@ public final class AutoTest {
             camAt(mc, sr.add(3.6, 1.6, 0.6), sr.add(0, 1.2, 1.2));
         });
         at(t + 14, () -> KeyMapping.click(KeybindManager.ABILITY_1.getKey()));
-        for (int k : new int[]{4, 6, 8, 10, 12, 16, 18, 20, 22, 26, 29, 32, 35, 38, 43, 46, 48, 50, 55, 62}) {
+        for (int k : new int[]{8, 12, 14, 15, 22, 27, 29, 30, 40, 44, 47, 48, 56, 64, 70, 71, 76, 86}) {
             final int kk = k;
             at(t + 14 + k, () -> shot(mc, "sr_s1_t" + kk));
         }
@@ -1400,7 +1400,7 @@ public final class AutoTest {
             camAt(mc, sr.add(3.6, 1.6, 0.6), sr.add(0, 1.2, 1.2));
         });
         at(t + 14, () -> KeyMapping.click(KeybindManager.ABILITY_2.getKey()));
-        for (int k : new int[]{12, 30, 45, 60, 96}) {
+        for (int k : new int[]{6, 20, 40, 60, 82}) {
             final int kk = k;
             at(t + 14 + k, () -> shot(mc, "sr_s2_t" + kk));
         }

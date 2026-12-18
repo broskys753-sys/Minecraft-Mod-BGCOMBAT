@@ -88,26 +88,21 @@ public final class SeiranFx {
             case SR_S1 -> {
                 // the whole right arm blue for the gut punch, both for the barrage, the left leg for the kick
                 // 0.62: right punch, left punch, the right leg for the spinning kick, the whole right arm for the finish
-                glow(e, true, false, 3f, 14f, 1.6f);
-                glow(e, false, false, 13f, 24f, 1.6f); // 0.63: the left hook lit like the right
-                glow(e, true, true, 24f, 39f, 2f);
-                glow(e, true, false, 40f, 56f, 2.2f);
+                glow(e, true, false, 6f, 21f, 1.6f);
+                glow(e, false, false, 21f, 35f, 1.6f); // 0.63: the left hook lit like the right
+                glow(e, true, true, 35f, 58f, 2f);
+                glow(e, true, false, 60f, 80f, 2.2f);
                 slowMo(e, dev.bgblades.combat.SrBarrageSystem.FIN - 3, dev.bgblades.combat.SrBarrageSystem.FIN + 3);
             }
-            case SR_S1_MISS -> glow(e, true, false, 3f, 14f, 1.6f);
+            case SR_S1_MISS -> glow(e, true, false, 6f, 18f, 1.6f);
             case SR_S2 -> {
-                // 0.63 (the 0.59 move): the whole right arm for the gut punch, both for the barrage, the right leg for the kick
-                glow(e, true, false, 1f, 17f, 2f);
-                glow(e, false, false, 16f, 82f, 1.4f);
-                GLOWS.add(new Glow(e.getId(), true, false, now(0f), 17f, 82f, 1.4f));
-                glow(e, true, true, 82f, 101f, 2f);
-                slowMo(e, 4, 15);
-                slowMo(e, 84, 96);
+                // 0.63 (the 0.59 move; 0.64: no opening punch): both arms for the barrage, the right leg for the kick
+                glow(e, false, false, 2f, 68f, 1.4f);
+                GLOWS.add(new Glow(e.getId(), true, false, now(0f), 2f, 68f, 1.4f));
+                glow(e, true, true, 68f, 86f, 2f);
+                slowMo(e, 70, 82);
             }
-            case SR_S2_MISS -> {
-                glow(e, true, false, 1f, 17f, 2f);
-                slowMo(e, 4, 15);
-            }
+            case SR_S2_MISS -> glow(e, false, false, 2f, 18f, 1.4f);
             default -> {}
         }
     }
@@ -421,8 +416,8 @@ public final class SeiranFx {
         Vec3 c = chest(level, e);
         if (!miss && t >= dev.bgblades.combat.SrBarrageSystem.FIN - 6 && t < dev.bgblades.combat.SrBarrageSystem.FIN) windIn(level, e);
         if (t == 3) sound(level, feet, SoundEvents.PLAYER_ATTACK_SWEEP, 0.7f, 0.6f);
-        if (t == dev.bgblades.combat.SrBarrageSystem.IMPACT) {
-            // the gut punch: the biggest blast, the air flung away behind the target
+        if (t == dev.bgblades.combat.SrBarrageSystem.IMPACT + (miss ? 0 : 1)) {
+            // the first hook (0.64: with the fist on screen)
             Vec3 p = miss ? fist(e, true, 0.4) : c;
             punchBlast(level, e, p, f, 1.05f);
             airBlast(level, p.add(f.scale(0.4)), f, 1.0f);
@@ -442,18 +437,21 @@ public final class SeiranFx {
                     SP = dev.bgblades.combat.SrBarrageSystem.SPIN, FN = dev.bgblades.combat.SrBarrageSystem.FIN;
             // 0.63: in time with the blows - each thrown as the arm (or leg) starts and landing with it - and smaller;
             // the left hook's the right hook's mirrored
-            if (t == P1 - 4) COMETS.add(new Comet(e.getId(), tid, new Vec3(-1, 0.2, 0.1), new Vec3(0.45, 1.7, 0.3), now(0f), 4f, 0.6f, 200f, 0.1f));
-            if (t == P2 - 4) COMETS.add(new Comet(e.getId(), tid, new Vec3(1, 0.2, 0.1), new Vec3(-0.45, 1.7, 0.3), now(0f), 4f, 0.6f, 200f, 0.1f));
-            if (t == SP - 6) COMETS.add(new Comet(e.getId(), tid, new Vec3(0.05, 1, 0.1), new Vec3(0.25, 1.9, 0.3), now(0f), 6f, 0.8f, 320f, 0.5f));
-            if (t == FN - 6) COMETS.add(new Comet(e.getId(), tid, new Vec3(0.1, -1, 0.15), new Vec3(0.5, 1.35, 0.3), now(0f), 6f, 1.0f, 230f, 0.0f));
-            if (t == P2) {   // 0.63: the same as the first hook
+            // 0.64: thrown with the wind-up and touching the target the moment the fist (or foot) does: the blow
+            // lands on screen a tick after the server's (the clip's blend), so do the comets; the hit spot is on the
+            // target's front, where the fist goes in, only a little off it
+            if (t == P1 - 6) COMETS.add(new Comet(e.getId(), tid, new Vec3(-1, 0.2, 0.1), new Vec3(0.3, 1.45, 0.3), now(0f), 7f, 0.6f, 200f, 0.1f));
+            if (t == P2 - 6) COMETS.add(new Comet(e.getId(), tid, new Vec3(1, 0.2, 0.1), new Vec3(-0.3, 1.45, 0.3), now(0f), 7f, 0.6f, 200f, 0.1f));
+            if (t == SP - 7) COMETS.add(new Comet(e.getId(), tid, new Vec3(0.05, 1, 0.1), new Vec3(0.2, 1.75, 0.3), now(0f), 8f, 0.8f, 320f, 0.5f));
+            if (t == FN - 7) COMETS.add(new Comet(e.getId(), tid, new Vec3(0.1, -1, 0.15), new Vec3(0.35, 1.3, 0.3), now(0f), 8f, 1.0f, 230f, 0.0f));
+            if (t == P2 + 1) {   // 0.63: the same as the first hook
                 punchBlast(level, e, c, f, 1.05f);
                 airBlast(level, c.add(f.scale(0.4)), f, 1.0f);
                 sprite(c, Vec3.ZERO, f, SMOKE, false, 0.6f, 3.0f, 10, new float[]{0.05f, 0.06f, 0.1f}, 0.6f);
                 sound(level, c, SoundEvents.GENERIC_EXPLODE, 0.6f, 1.2f);
                 sound(level, c, SoundEvents.ANVIL_LAND, 0.25f, 1.8f);
             }
-            if (t == SP) punchBlast(level, e, c.add(0, 0.4, 0), f, 1.2f);
+            if (t == SP + 1) punchBlast(level, e, c.add(0, 0.4, 0), f, 1.2f);
         }
         cometTick(level, e, t);
         // blue fire round his feet and the target's for the whole move
@@ -489,17 +487,9 @@ public final class SeiranFx {
         RandomSource r = level.random;
         Vec3 f = fwd(e), feet = e.position();
         Vec3 c = chest(level, e);
-        if ((t >= 4 && t <= 11) || (!miss && t >= 84 && t <= 95)) windIn(level, e);
+        if (!miss && t >= 70 && t <= 81) windIn(level, e);   // 0.64: the kick's load only
         if (t == 3) sound(level, feet, SoundEvents.PLAYER_ATTACK_SWEEP, 0.7f, 0.6f);
-        if (t == dev.bgblades.combat.SrRushSystem.IMPACT) {
-            // the gut punch: the biggest blast, the air flung away behind the target
-            Vec3 p = miss ? fist(e, true, 0.4) : c;
-            punchBlast(level, e, p, f, 1.35f);
-            airBlast(level, p.add(f.scale(0.4)), f, 1.3f);
-            sprite(p, Vec3.ZERO, f, SMOKE, false, 0.6f, 3.0f, 10, new float[]{0.05f, 0.06f, 0.1f}, 0.6f);
-            sound(level, p, SoundEvents.GENERIC_EXPLODE, 0.6f, 1.2f);
-            sound(level, p, SoundEvents.ANVIL_LAND, 0.25f, 1.8f);
-        }
+        // 0.64: no opening punch - nothing until the barrage
         if (miss) return;
         // 0.58: a fist every 1.5 ticks: two blows land in every three ticks
         if (t > dev.bgblades.combat.SrRushSystem.RUSH0 && t < dev.bgblades.combat.SrRushSystem.RUSH1
@@ -551,7 +541,7 @@ public final class SeiranFx {
             if (t % 2 == 1) sound(level, p, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 0.5f, 1.1f + r.nextFloat() * 0.6f);
             if (t % 4 == 1) sound(level, p, SoundEvents.AMETHYST_BLOCK_HIT, 0.5f, 1.2f + r.nextFloat() * 0.4f);
         }
-        if (t == 84) sound(level, feet, SoundEvents.WARDEN_SONIC_CHARGE, 0.5f, 1.6f);
+        if (t == 70) sound(level, feet, SoundEvents.WARDEN_SONIC_CHARGE, 0.5f, 1.6f);
         if (t == dev.bgblades.combat.SrRushSystem.KICK) {
             // the kick: the target thrown away to his left - the air flung that way, a huge blast
             Vec3 left = new Vec3(f.z, 0, -f.x);
@@ -565,7 +555,7 @@ public final class SeiranFx {
             sound(level, c, SoundEvents.GENERIC_EXPLODE, 0.9f, 1.0f);
             sound(level, c, SoundEvents.PLAYER_ATTACK_STRONG, 1.0f, 0.6f);
         }
-        if (t >= 97 && t <= 108 && t % 2 == 1) {
+        if (t >= 82 && t <= 93 && t % 2 == 1) {
             for (int i = 0; i < 4; i++) {
                 Vec3 p = feet.add(sph(r, 0.7)).add(0, 0.5 + r.nextDouble() * 1.3, 0);
                 sprite(p, new Vec3(r.nextGaussian() * 0.01, 0.03 + r.nextDouble() * 0.04, r.nextGaussian() * 0.01), null, SPARK, true,

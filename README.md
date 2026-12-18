@@ -316,19 +316,20 @@ del dash degli altri personaggi).
 A ogni colpo Seiran **avanza di un passo** e il bersaglio **arretra dello stesso passo**; ogni colpo ha la sua
 **cometa d'energia** (nasce sottile dietro Seiran, gli gira attorno lontano dal corpo e arriva sul bersaglio come una
 palla d'energia con un pugno di luce, un po' di lato/sopra il punto del colpo, non sul pugno):
-(0.63: le sfere d'energia sono più piccole e arrivano **insieme al colpo**: partono quando parte il braccio o la gamba.)
-1. **Gancio destro** (tick 10): il braccio parte da fuori, col gomito alto, e arriva verso l'interno con tutta la
+(0.63: le sfere d'energia sono più piccole; 0.64: tutta la mossa è **più lenta** (~1,5 volte) e ogni sfera parte con la carica
+e **tocca il bersaglio nello stesso istante del pugno/piede**, sul punto colpito.)
+1. **Gancio destro** (tick 14): il braccio parte da fuori, col gomito alto, e arriva verso l'interno con tutta la
    rotazione del busto; cometa che passa sopra. Il bersaglio gira la testa e si piega.
-2. **Gancio sinistro** (tick 20): identico al primo (stessi effetti, esplosione, aria spostata, suoni; il bersaglio
+2. **Gancio sinistro** (tick 29): identico al primo (stessi effetti, esplosione, aria spostata, suoni; il bersaglio
    reagisce specchiato) ma con il braccio sinistro e la cometa specchiata.
-3. **Calcio rotante in aria** (salto al 26, colpo al 32, atterraggio al 38): un giro e un quarto su sé stesso con la
+3. **Calcio rotante in aria** (salto al 38, colpo al 47, atterraggio al 56): un giro e un quarto su sé stesso con la
    gamba destra tesa di lato che arriva alla testa; cometa ad anello orizzontale attorno a lui.
-4. **Destro finale** (tick 48, breve rallentatore): il pugno raccolto vicino al petto si apre verso l'esterno con un
+4. **Destro finale** (tick 70, breve rallentatore): il pugno raccolto vicino al petto si apre verso l'esterno con un
    ampio arco; la cometa più grande; il bersaglio viene **scaraventato lontano davanti**.
 Effetti Photon: fiamme blu ai piedi di entrambi per tutta la mossa, scintille e fuoco freddo lungo le comete, lampo
 e scintille a ogni impatto. Danno totale 25 % della vita massima (`srS1DamagePercent`): 2/2/3/4 parti.
-**X – Raffica (abilità 2, 0.63)**: la mossa della versione 0.59, rimessa come seconda mossa: gancio nello stomaco al
-rallentatore, raffica di pugni con il **muro di braccia d'energia** blu (pugni d'energia a cubo che escono a ventaglio
+**X – Raffica (abilità 2, 0.63)**: la mossa della versione 0.59, rimessa come seconda mossa (0.64: senza il pugno iniziale,
+parte subito con la raffica): raffica di pugni con il **muro di braccia d'energia** blu (pugni d'energia a cubo che escono a ventaglio
 da busto e spalle), poi calcio destro caricato al rallentatore (corpo piegato a sinistra) che scaraventa il bersaglio
 a sinistra. Cooldown 15 s (`srS2*` nel config). Nella HUD il quadrato **X** è accanto alla **Z**.
 Durante tutta la mossa (0.54) né Seiran né il bersaglio possono muovere la visuale, e il bersaglio stordito è
