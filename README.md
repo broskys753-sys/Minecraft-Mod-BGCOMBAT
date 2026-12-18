@@ -319,7 +319,7 @@ del dash degli altri personaggi).
    avvolto dalle fiamme blu. Il bersaglio ha uno **stun apposito**: la testa si gira verso sinistra e il busto si
    piega a sinistra. Resta **a terra davanti a lui, stordito** (0.56: non viene più sollevato), sempre girato verso
    Seiran. Esplosione, anelli, aria spostata.
-2. **Raffica di comete (0.60; 0.61: parte solo dopo il gancio, comete più larghe e più lente)** per 3 s: ogni 3 tick parte
+2. **Raffica di comete (0.60; 0.61: parte solo dopo il gancio, comete più grandi, più lente e più lontane dal corpo: girano a ~2,5-3 blocchi da Seiran)** per 3 s: ogni 3 tick parte
    una **cometa d'energia** (dalle immagini dell'utente) – nasce sottile come un filo dietro Seiran, gli gira attorno in
    un piano sempre diverso (orizzontale, diagonali, dall'alto, dal basso) allargandosi sempre di più, e arriva sul
    bersaglio come una **palla d'energia attorno a un pugno di luce**, con l'onda d'urto davanti. La scia: bordi

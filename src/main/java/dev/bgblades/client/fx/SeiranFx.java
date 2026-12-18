@@ -1130,8 +1130,9 @@ public final class SeiranFx {
         double ang = -Math.toRadians(c.deg) * (1 - k);
         Vec3 dn = fr[1], n = fr[2];
         Vec3 radial = dn.scale(Math.cos(ang)).add(n.cross(dn).scale(Math.sin(ang)));
-        double r0 = 0.55, len = fr[3].x;
-        return fr[0].add(radial.scale(r0 + (len - r0) * Math.pow(k, 0.8)));
+        // 0.61: wide - it starts well away behind him and swings out round him, far from his body, closing on the hit
+        double r0 = 1.5, len = fr[3].x;
+        return fr[0].add(radial.scale(r0 + (len - r0) * k + 1.4 * Math.sin(Math.PI * Math.min(1, k * 1.12))));
     }
 
     /** Head travel (eased: a fast throw slowing into the hit) and how faded the comet is, at age a. */
