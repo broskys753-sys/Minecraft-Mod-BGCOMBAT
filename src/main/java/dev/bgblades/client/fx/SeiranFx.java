@@ -441,7 +441,7 @@ public final class SeiranFx {
             // lands on screen a tick after the server's (the clip's blend), so do the comets; the hit spot is on the
             // target's front, where the fist goes in, only a little off it
             if (t == P1 - 6) COMETS.add(new Comet(e.getId(), tid, new Vec3(-1, 0.2, 0.1), new Vec3(0.3, 1.45, 0.3), now(0f), 7f, 0.6f, 200f, 0.1f));
-            if (t == P2 - 6) COMETS.add(new Comet(e.getId(), tid, new Vec3(1, 0.2, 0.1), new Vec3(-0.3, 1.45, 0.3), now(0f), 7f, 0.6f, 200f, 0.1f));
+            if (t == P2 - 6) COMETS.add(new Comet(e.getId(), tid, new Vec3(-1, -0.2, -0.1), new Vec3(-0.3, 1.45, 0.3), now(0f), 7f, 0.6f, 200f, 0.1f));
             if (t == SP - 7) COMETS.add(new Comet(e.getId(), tid, new Vec3(0.05, 1, 0.1), new Vec3(0.2, 1.75, 0.3), now(0f), 8f, 0.8f, 320f, 0.5f));
             if (t == FN - 7) COMETS.add(new Comet(e.getId(), tid, new Vec3(0.1, -1, 0.15), new Vec3(0.35, 1.3, 0.3), now(0f), 8f, 1.0f, 230f, 0.0f));
             if (t == P2 + 1) {   // 0.63: the same as the first hook
