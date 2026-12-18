@@ -608,6 +608,106 @@ public final class PhotonFx {
         return fx(flame, glow);
     });
 
+    /**
+     * 0.60: Seiran's blue fire, the same cold flame as on his fists but bigger: a handful of tongues rising off a
+     * point, white-cyan at the root, deep blue, gone, over a soft glow.
+     */
+    private static final Lazy BLUE_FIRE = new Lazy(() -> {
+        ParticleEmitter flame = burst(5, GLOW, true, true);
+        flame.config.setStartLifetime(range(9, 17));
+        flame.config.setStartSpeed(range(0.3f, 0.9f));
+        flame.config.setStartSize(size3(0.16f, 0.3f));
+        Sphere s = new Sphere();
+        s.setRadius(0.18f);
+        flame.config.shape.setShape(s);
+        flame.config.physics.setEnable(true);
+        flame.config.physics.setHasCollision(false);
+        flame.config.physics.setGravity(NumberFunction.constant(-0.55f));
+        flame.config.physics.setFriction(NumberFunction.constant(0.86f));
+        flame.config.colorOverLifetime.setEnable(true);
+        flame.config.colorOverLifetime.setColor(gradient(0xC0A0F0FF, 0xA040A8FF, 0x701C68E0, 0x380A30A0, 0x00061840));
+        flame.config.sizeOverLifetime.setEnable(true);
+        flame.config.sizeOverLifetime.setSize(grow(1.0f, 0.2f, false));
+        ParticleEmitter glow = burst(1, GLOW, true, true);
+        glow.config.setStartLifetime(range(6, 9));
+        glow.config.setStartSpeed(NumberFunction.constant(0));
+        glow.config.setStartSize(size3(0.45f, 0.6f));
+        glow.config.shape.setShape(new Dot());
+        glow.config.colorOverLifetime.setEnable(true);
+        glow.config.colorOverLifetime.setColor(gradient(0x402E90F0, 0x201A50C0, 0x00103080));
+        return fx(flame, glow);
+    });
+
+    /** 0.60: a comet of the barrage landing: a white-cyan flash, a blue halo, a spray of blue and violet sparks. */
+    private static final Lazy BLUE_IMPACT = new Lazy(() -> {
+        ParticleEmitter core = burst(1, GLOW, true, true);
+        core.config.setStartLifetime(NumberFunction.constant(5));
+        core.config.setStartSpeed(NumberFunction.constant(0));
+        core.config.setStartSize(size3(0.9f));
+        core.config.shape.setShape(new Dot());
+        core.config.colorOverLifetime.setEnable(true);
+        core.config.colorOverLifetime.setColor(gradient(0xFFFFFFFF, 0xFF90E8FF, 0x002050FF));
+        core.config.sizeOverLifetime.setEnable(true);
+        core.config.sizeOverLifetime.setSize(grow(0.5f, 1.5f, true));
+        ParticleEmitter halo = burst(1, GLOW, true, true);
+        halo.config.setStartLifetime(NumberFunction.constant(8));
+        halo.config.setStartSpeed(NumberFunction.constant(0));
+        halo.config.setStartSize(size3(1.8f));
+        halo.config.shape.setShape(new Dot());
+        halo.config.colorOverLifetime.setEnable(true);
+        halo.config.colorOverLifetime.setColor(gradient(0x902E7CFF, 0x401A40C0, 0x00101860));
+        halo.config.sizeOverLifetime.setEnable(true);
+        halo.config.sizeOverLifetime.setSize(grow(0.5f, 1.3f, true));
+        ParticleEmitter sparks = burst(26, SPARK, true, true);
+        sparks.config.setStartLifetime(range(5, 10));
+        sparks.config.setStartSpeed(range(10f, 24f));
+        sparks.config.setStartSize(size3(0.07f, 0.15f));
+        Sphere s = new Sphere();
+        s.setRadius(0.1f);
+        sparks.config.shape.setShape(s);
+        sparks.config.physics.setEnable(true);
+        sparks.config.physics.setHasCollision(false);
+        sparks.config.physics.setFriction(NumberFunction.constant(0.86f));
+        sparks.config.colorOverLifetime.setEnable(true);
+        sparks.config.colorOverLifetime.setColor(gradient(0xFFFFFFFF, 0xFF70D8FF, 0xFF6A50FF, 0x002010A0));
+        sparks.config.sizeOverLifetime.setEnable(true);
+        sparks.config.sizeOverLifetime.setSize(grow(1.0f, 0.2f, false));
+        return fx(core, halo, sparks);
+    });
+
+    /** 0.60: a few blue embers shed off a comet's trail, drifting and dying. */
+    private static final Lazy BLUE_EMBERS = new Lazy(() -> {
+        ParticleEmitter e = burst(3, SPARK, true, true);
+        e.config.setStartLifetime(range(6, 12));
+        e.config.setStartSpeed(range(0.4f, 1.8f));
+        e.config.setStartSize(size3(0.04f, 0.09f));
+        Sphere s = new Sphere();
+        s.setRadius(0.2f);
+        e.config.shape.setShape(s);
+        e.config.physics.setEnable(true);
+        e.config.physics.setHasCollision(false);
+        e.config.physics.setGravity(NumberFunction.constant(-0.1f));
+        e.config.physics.setFriction(NumberFunction.constant(0.9f));
+        e.config.colorOverLifetime.setEnable(true);
+        e.config.colorOverLifetime.setColor(gradient(0xFFE8FAFF, 0xFF60C8FF, 0x802848E0, 0x00101870));
+        return fx(e);
+    });
+
+    /** 0.60: Seiran's blue fire licking up off a point ('scale' its size). */
+    public static void blueFire(Vec3 at, float scale) {
+        play(BLUE_FIRE, at, null, scale);
+    }
+
+    /** 0.60: a blow of the comet barrage landing at 'at'. */
+    public static void blueImpact(Vec3 at, float scale) {
+        play(BLUE_IMPACT, at, null, scale);
+    }
+
+    /** 0.60: blue embers off a comet's trail. */
+    public static void blueEmbers(Vec3 at, float scale) {
+        play(BLUE_EMBERS, at, null, scale);
+    }
+
     /** Kryos' cold fire bursting up off a point ('scale' its size). */
     public static void coldFlame(Vec3 at, float scale) {
         play(COLD_FLAME, at, null, scale);

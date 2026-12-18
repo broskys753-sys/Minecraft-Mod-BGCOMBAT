@@ -319,18 +319,16 @@ del dash degli altri personaggi).
    avvolto dalle fiamme blu. Il bersaglio ha uno **stun apposito**: la testa si gira verso sinistra e il busto si
    piega a sinistra. Resta **a terra davanti a lui, stordito** (0.56: non viene più sollevato), sempre girato verso
    Seiran. Esplosione, anelli, aria spostata.
-2. **Raffica di pugni nel busto per 3 s**, subito dopo il gancio: un pugno ogni 1,5 tick (0.58: un po' più lenta, si
-   vede il braccio che si stende tutto in avanti e resta teso un attimo, la spalla che lo segue), braccia velocissime;
-   **muro di braccia d'energia** (0.59, opzione D scelta dall'utente): dal busto e dalle spalle escono a ventaglio
-   (sopra, sotto, ai lati) braccia di luce blu, ~6 alla volta, che si stendono, colpiscono il bersaglio con un pugno
-   d'energia (un cubo blu luminoso con alone) e si ritraggono; il braccio
-   che torna indietro si apre col gomito quasi all'altezza delle spalle, quello che colpisce è tutto steso verso il
-   busto, ogni pugno mirato in un punto diverso, 4-6 pugni "fantasma" blu visibili insieme. Il bersaglio **viene
-   sballottato dai colpi** (0.55): busto spinto indietro e di lato, testa che scatta, braccia e gambe che sbattono.
-   Effetti del video dell'utente in blu: lampo a ogni colpo, anelli spezzati e archi attorno al corpo, spine di luce,
-   anello largo a terra ogni ~0,6 s; colpi a caso su tutto il busto e un po' fuori; avambracci accesi.
-3. **Calcio destro (0.52) caricato al rallentatore**: il corpo si piega a sinistra, la gamba destra si alza con il
-   ginocchio piegato, poi il ginocchio si stende nel calcio che **scaraventa il bersaglio a sinistra**, a terra; enorme esplosione e aria spostata in quella direzione.
+2. **Raffica di comete (0.60)** per 3 s, subito dopo il gancio (anche il gancio ha la sua cometa): ogni 2 tick parte
+   una **cometa d'energia** (dalle immagini dell'utente) – nasce sottile come un filo dietro Seiran, gli gira attorno in
+   un piano sempre diverso (orizzontale, diagonali, dall'alto, dal basso) allargandosi sempre di più, e arriva sul
+   bersaglio come una **palla d'energia attorno a un pugno di luce**, con l'onda d'urto davanti. La scia: bordi
+   blu-viola scuro sfrangiati, blu, azzurro, centro bianco, pennellate che scorrono; perde scintille e fuoco freddo
+   (Photon). Ogni cometa che arriva esplode (lampo bianco-azzurro, alone, scintille Photon, linee di velocità viola e
+   azzurre). 3-4 comete in volo alla volta. Seiran tira pugni dritti velocissimi; il bersaglio viene **sballottato**.
+   **Fiamme blu** (Photon, lo stesso fuoco freddo dei pugni ma più grande) ai piedi di entrambi per tutta la mossa.
+3. **Calcio frontale (0.60) caricato al rallentatore**: il ginocchio destro sale alto davanti, il busto indietro, poi la
+   gamba si stende dritta in avanti con la cometa più grande e bassa: il bersaglio viene **scaraventato lontano davanti**.
 Durante tutta la mossa (0.54) né Seiran né il bersaglio possono muovere la visuale, e il bersaglio stordito è
 sempre girato verso di lui.
 Durante i due rallentatori lo schermo (di chi è vicino) ha le **linee di velocità stile anime** e una leggera tinta blu.

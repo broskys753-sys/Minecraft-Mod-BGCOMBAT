@@ -218,6 +218,68 @@ def fistface():
     im.save(OUT + "sr_fistface.png")
 
 
+def solid():
+    """0.60: a plain white texture (the comets are coloured by their vertices)."""
+    Image.new("RGBA", (16, 16), (255, 255, 255, 255)).save(OUT + "sr_solid.png")
+
+
+GRAD_C = [(0.0, (25, 8, 70)), (0.18, (45, 20, 150)), (0.4, (35, 70, 235)), (0.65, (40, 150, 255)), (0.86, (110, 220, 255)), (1.0, (225, 250, 255))]
+
+
+def _grad_c(f):
+    f = max(0.0, min(1.0, f))
+    for (a, ca), (b, cb) in zip(GRAD_C, GRAD_C[1:]):
+        if f <= b:
+            t = (f - a) / (b - a)
+            return tuple(ca[i] + (cb[i] - ca[i]) * t for i in range(3))
+    return GRAD_C[-1][1]
+
+
+def comet():
+    """0.60: the comet of the barrage (the user's images): the trail strip (U along it, tiling; V across: dark navy
+    edges, blue, cyan, a white middle; brush streaks along it; ragged torn edges) and the ball at its head."""
+    rnd = random.Random(60)
+    W_, H_ = 128, 64
+    im = Image.new("RGBA", (W_, H_))
+    px = im.load()
+    edge = [0.06 + 0.12 * rnd.random() ** 2 for _ in range(W_)]
+    for i in range(1, W_):
+        edge[i] = edge[i] * 0.5 + edge[i - 1] * 0.5
+    streaks = [(rnd.uniform(0, 1), rnd.uniform(0.01, 0.035), rnd.uniform(-0.3, 0.35), rnd.uniform(0, 6.28), rnd.randint(1, 3)) for _ in range(26)]
+    for j in range(H_):
+        v = (j + 0.5) / H_
+        f = 1 - abs(2 * v - 1)
+        for i in range(W_):
+            u = i / W_
+            m = 1.0
+            for (c, w, amp, ph, fr) in streaks:
+                cc = c + 0.03 * math.sin(2 * math.pi * fr * u + ph)
+                m += amp * math.exp(-((v - cc) / w) ** 2) * (0.6 + 0.4 * math.sin(2 * math.pi * fr * u + ph * 2))
+            if f > 0.7:
+                m = max(m, 0.95)
+            col = _grad_c(f)
+            e = edge[i] if v < 0.5 else edge[(i + 40) % W_]
+            d = min(v, 1 - v)
+            a = 1.0 if d > e else max(0.0, d / e) ** 1.5
+            px[i, j] = (clamp(col[0] * m), clamp(col[1] * m), clamp(col[2] * m), clamp(255 * a))
+    im.save(OUT + "sr_comet.png")
+    S_ = 64
+    im = Image.new("RGBA", (S_, S_))
+    px = im.load()
+    rag = [0.86 + 0.12 * rnd.random() for _ in range(48)]
+    for j in range(S_):
+        for i in range(S_):
+            x, y = (i + 0.5) / S_ * 2 - 1, (j + 0.5) / S_ * 2 - 1
+            r = math.hypot(x, y)
+            th = (math.atan2(y, x) / (2 * math.pi) + 0.5) * 48
+            k = int(th) % 48
+            rr = rag[k] + (rag[(k + 1) % 48] - rag[k]) * (th - int(th))
+            col = _grad_c(min(1, 1.15 - r * 1.1))
+            a = 1.0 if r < rr - 0.06 else max(0.0, (rr - r) / 0.06)
+            px[i, j] = (clamp(col[0]), clamp(col[1]), clamp(col[2]), clamp(255 * a))
+    im.save(OUT + "sr_comet_head.png")
+
+
 if __name__ == "__main__":
     burst()
     ring()
@@ -229,3 +291,5 @@ if __name__ == "__main__":
     wave()
     distort()
     fistface()
+    comet()
+    solid()

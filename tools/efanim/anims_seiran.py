@@ -190,21 +190,17 @@ def _barrage_keys():
         t += RUSH_STEP
         i += 1
     keys.append((s(B_RUSH1 + 1), _rush_open("R", "L", 0.0), None))
-    # the RIGHT kick (0.52, as the user asked), its load in slow motion: the body bent over to his left, the right
-    # leg raised with the knee bent; then the knee straightened - the kick - sweeping it away to his left
-    def lean_left(p, tilt):
-        """Bent over to his left (Root tilt: -90 = lying on the left side)."""
-        return p.merged(Pose(Root={"tilt": -tilt}))
-
-    load = P(_w(turn=20, lean=-4, crouch=0.3, shift=-1.0), _arm("R", 30, yaw=-10, roll=-50, flex=60), _arm("L", 60, yaw=20, roll=-30, flex=100)).merged(Pose(
-        Thigh_R=J(pitch=100, yaw=-10, roll=-38), Leg_R=J(flex=124), Thigh_L=J(pitch=12, yaw=-10, roll=8), Leg_L=J(flex=30)))
-    kick = P(_w(turn=-10, lean=-6, crouch=0.3, shift=-1.0), _arm("R", 20, yaw=-10, roll=-60, flex=40), _arm("L", 50, yaw=20, roll=-40, flex=90)).merged(Pose(
-        Thigh_R=J(pitch=98, yaw=-4, roll=-30), Leg_R=J(flex=2), Thigh_L=J(pitch=10, yaw=-10, roll=8), Leg_L=J(flex=26)))
-    follow = P(_w(turn=-30, lean=-2, crouch=0.35, shift=-0.6), _arm("R", 30, yaw=-10, roll=-50, flex=60), _arm("L", 50, yaw=20, roll=-30, flex=90)).merged(Pose(
-        Thigh_R=J(pitch=82, yaw=26, roll=-12), Leg_R=J(flex=24)))
-    keys += [(s(B_LOAD0 + 3), lean_left(load.merged(Pose(Thigh_R=J(pitch=70, yaw=10, roll=-20), Leg_R=J(flex=100))), 18), None),
-             (s(B_KICK - 2), lean_left(load, 38), "slow"),
-             (s(B_KICK), lean_left(kick, 44), "snap"), (s(B_KICK + 3), lean_left(kick, 40), None), (s(B_KICK + 7), lean_left(follow, 16), None),
+    # 0.60: a FRONT kick (the comet move): in slow motion the right knee drawn up high in front of him, leaning back,
+    # then the leg driven straight out forward into the target's middle, the sole first; held, then back down
+    load = P(_w(turn=6, lean=-10, crouch=0.3, shift=-1.0), _arm("R", 40, yaw=-20, roll=-40, flex=80), _arm("L", 70, yaw=24, roll=-20, flex=100)).merged(Pose(
+        Thigh_R=J(pitch=112, yaw=0, roll=-6), Leg_R=J(flex=128), Thigh_L=J(pitch=8, yaw=-4, roll=4), Leg_L=J(flex=26)))
+    kick = P(_w(turn=0, lean=-22, crouch=0.25, fwd=0.2, shift=-1.0), _arm("R", 10, yaw=-10, roll=-40, flex=60), _arm("L", 40, yaw=20, roll=-30, flex=90)).merged(Pose(
+        Thigh_R=J(pitch=96, yaw=0, roll=-2), Leg_R=J(flex=0), Thigh_L=J(pitch=4, yaw=-4, roll=4), Leg_L=J(flex=18)))
+    follow = P(_w(turn=0, lean=-8, crouch=0.35, shift=-0.4), _arm("R", 30, yaw=-10, roll=-40, flex=70), _arm("L", 50, yaw=20, roll=-30, flex=90)).merged(Pose(
+        Thigh_R=J(pitch=60, yaw=0, roll=-4), Leg_R=J(flex=40)))
+    keys += [(s(B_LOAD0 + 3), load.merged(Pose(Thigh_R=J(pitch=80, roll=-6), Leg_R=J(flex=110))), None),
+             (s(B_KICK - 2), load, "slow"),
+             (s(B_KICK), kick, "snap"), (s(B_KICK + 4), kick, None), (s(B_KICK + 8), follow, None),
              (s(B_LEN), STANCE(), "slow")]
     return keys
 

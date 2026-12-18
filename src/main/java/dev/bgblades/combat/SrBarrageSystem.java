@@ -229,9 +229,8 @@ public final class SrBarrageSystem {
         ts.quietLanding = false;
         ts.fallTicks = cfg.blastKnockdownTicks;
         ts.selfDirty = true;
-        // his left: the forward turned a quarter (right = (-fz, fx))
-        Vec3 left = new Vec3(fwd.z, 0, -fwd.x).normalize();
-        Vec3 dir = left.scale(0.85).add(fwd.scale(0.35)).normalize();
+        // 0.60: a front kick - straight away in front of him
+        Vec3 dir = new Vec3(fwd.x, 0, fwd.z).normalize();
         CombatSystem.setVelocity(v, new Vec3(dir.x * cfg.srS1KickPush, cfg.srS1KickUp, dir.z * cfg.srS1KickPush));
         CombatSystem.playAbilityReaction(v, CombatAction.BLAST_FLYING);
     }

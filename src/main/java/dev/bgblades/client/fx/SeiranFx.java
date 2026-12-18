@@ -55,11 +55,11 @@ import java.util.Map;
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
 public final class SeiranFx {
     private static final ResourceLocation BURST = tex("sr_burst"), RING = tex("sr_ring"), ORB = tex("sr_orb"), SPARK = tex("sr_spark"),
-            BAND = tex("sr_band"), BRUSH = tex("sr_brush"), SMOKE = tex("sr_smoke"), WAVE = tex("sr_wave"), FISTFACE = tex("sr_fistface");
+            BAND = tex("sr_band"), BRUSH = tex("sr_brush"), SMOKE = tex("sr_smoke"), WAVE = tex("sr_wave"), FISTFACE = tex("sr_fistface"), COMET = tex("sr_comet"), COMET_HEAD = tex("sr_comet_head");
     private static final int FULL_BRIGHT = 0xF000F0;
     private static final boolean DEBUG = Boolean.getBoolean("bgblades.autotest");
     /** Cyan, and the light blue of the glints. */
-    private static final float[] CYAN = {0.25f, 0.85f, 1f}, ICE = {0.55f, 0.85f, 1f}, WHITE = {1f, 1f, 1f}, DEEP = {0.15f, 0.45f, 1f};
+    private static final float[] CYAN = {0.25f, 0.85f, 1f}, ICE = {0.55f, 0.85f, 1f}, WHITE = {1f, 1f, 1f}, DEEP = {0.15f, 0.45f, 1f}, VIOLET = {0.55f, 0.35f, 1f};
 
     private static ResourceLocation tex(String n) {
         return new ResourceLocation(BGBlades.MOD_ID, "textures/entity/" + n + ".png");
@@ -408,61 +408,30 @@ public final class SeiranFx {
             sound(level, p, SoundEvents.ANVIL_LAND, 0.25f, 1.8f);
         }
         if (miss) return;
-        // 0.58: a fist every 1.5 ticks: two blows land in every three ticks
-        if (t > dev.bgblades.combat.SrBarrageSystem.RUSH0 && t < dev.bgblades.combat.SrBarrageSystem.RUSH1
-                && (t - dev.bgblades.combat.SrBarrageSystem.RUSH0 - 1) % 3 != 2) {
-            // the barrage, copied from the user's video (its white turned blue): a fist every tick, each landing
-            // with a flash, broken rings and swirling arcs wrapped round the target's body, thin spikes of light
-            // shot out of it, and now and then a wide ring of force on the ground
-            boolean right = t % 2 == 0;
-            Vec3 side = new Vec3(-f.z, 0, f.x), up = new Vec3(0, 1, 0);
-            // 0.53: anywhere on the torso and a little past its edges, never twice in the same place
-            Vec3 p = c.add(side.scale((r.nextFloat() * 2 - 1) * 0.6)).add(0, (r.nextFloat() * 2 - 1) * 0.5, 0).add(f.scale(r.nextGaussian() * 0.08));
-            Vec3 body = p.add(f.scale(0.3)); // round the spot just hit
-            // 0.59: the wall of energy arms - two new ones every tick out of his chest and shoulders, fanned above,
-            // below and to both sides, each driving a fist of light into a different spot on the target
-            Integer tid = BARRAGE_TARGET.get(e.getId());
-            if (tid != null) {
-                for (int i = 0; i < 2; i++) {
-                    boolean rs = (t + i) % 2 == 0;
-                    Vec3 off = new Vec3((rs ? 1 : -1) * (0.4 + r.nextFloat() * 0.6), 0.8 + r.nextFloat() * 1.3, -0.15 + r.nextFloat() * 0.2);
-                    Vec3 hit = new Vec3((r.nextFloat() * 2 - 1) * 0.5, 0.75 + r.nextFloat() * 0.85, 0.25);
-                    EARMS.add(new EArm(e.getId(), tid, off, hit, now(0f) + i * 0.5f, 4.5f, 0.42f + r.nextFloat() * 0.08f));
-                }
-            }
-            sprite(p, Vec3.ZERO, null, BURST, true, 0.3f, 1.0f, 3, WHITE, 0.5f);
-            sprite(p, Vec3.ZERO, null, BURST, true, 0.4f, 1.4f, 4, CYAN, 0.6f);
-            sprite(p, Vec3.ZERO, null, ORB, true, 0.3f, 1.0f, 5, ICE, 0.8f);
-            // broken rings/arcs around the body, each in its own tilted plane, spinning open
-            for (int i = 0; i < 2; i++) {
-                Vec3 n = sph(r, 1).normalize();
-                Vec3 x = n.cross(up).lengthSqr() < 1e-3 ? side : n.cross(up).normalize();
-                Vec3 y = n.cross(x).normalize();
-                float rad = 0.6f + r.nextFloat() * 0.6f;
-                crescent(body.add(sph(r, 0.2)), x, y, rad, rad + 0.5f + r.nextFloat() * 0.5f, r.nextFloat() * 6.283f, 1.4f + r.nextFloat() * 2.2f,
-                        0.06f + r.nextFloat() * 0.08f, 5 + r.nextInt(3), r.nextFloat() * 0.6f, r.nextFloat() < 0.3f ? ICE : BARRAGE_ARC);
-            }
-            if (t % 3 == 0) sprite(body, Vec3.ZERO, sph(r, 1), RING, true, 0.6f, 2.6f, 5, CYAN, 0.75f);
-            // the spikes: thin, long, fast, straight out of the impact
-            for (int i = 0; i < 3; i++) {
-                Vec3 d = f.scale(0.6).add(sph(r, 1)).normalize();
-                STREAKS.add(new Streak(p, d, 0.9f + r.nextFloat() * 0.6f, 0.9f + r.nextFloat() * 0.9f, 0.025f + r.nextFloat() * 0.025f, now(0f), 3 + r.nextInt(2),
-                        r.nextFloat() < 0.5f ? CYAN : ICE));
-            }
-            glints(r, p, 4, 0.3, 0.14);
-            if (t % 12 == 7) {
-                sprite(new Vec3(body.x, e.getY() + 0.06, body.z), Vec3.ZERO, up, RING, true, 0.8f, 6.0f, 10, CYAN, 0.7f);
-                sprite(body, Vec3.ZERO, f, RING, true, 1.0f, 4.2f, 7, WHITE, 0.5f);
-            }
-            if (t % 4 == 1) PhotonFx.coldFlame(p, 1.0f);
-            if (t % 2 == 1) sound(level, p, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 0.5f, 1.1f + r.nextFloat() * 0.6f);
-            if (t % 4 == 1) sound(level, p, SoundEvents.AMETHYST_BLOCK_HIT, 0.5f, 1.2f + r.nextFloat() * 0.4f);
+        Integer tid = BARRAGE_TARGET.get(e.getId());
+        // 0.60: the comet barrage - a comet thrown every 2 ticks from the hook to the kick, each round him in a
+        // different plane, landing on a different spot of the target
+        if (tid != null && t >= dev.bgblades.combat.SrBarrageSystem.IMPACT - 7 && t < dev.bgblades.combat.SrBarrageSystem.RUSH1 - 6 && t % 2 == 0) {
+            double a = r.nextDouble() * Math.PI * 2;
+            Vec3 n = new Vec3(Math.sin(a) * 0.9 + 0.3 * (r.nextBoolean() ? 1 : -1), Math.cos(a), -0.2 + r.nextDouble() * 0.6);
+            Vec3 hit = new Vec3((r.nextFloat() * 2 - 1) * 0.35, 0.85 + r.nextFloat() * 0.65, 0.25);
+            boolean hook = t == dev.bgblades.combat.SrBarrageSystem.IMPACT - 7;
+            COMETS.add(new Comet(e.getId(), tid, hook ? new Vec3(0.1, -1, 0.15) : n, hit, now(0f), 7f, hook ? 1.1f : 0.65f + r.nextFloat() * 0.35f,
+                    180f + r.nextFloat() * 25f, (float) (r.nextGaussian() * 0.12)));
+        }
+        if (t == dev.bgblades.combat.SrBarrageSystem.KICK - 9 && tid != null)   // the kick's: the biggest, low, along the leg
+            COMETS.add(new Comet(e.getId(), tid, new Vec3(0.15, -1, 0.1), new Vec3(0, 0.95, 0.25), now(0f), 9f, 1.5f, 205f, -0.45f));
+        cometTick(level, e, t);
+        // blue fire round his feet and the target's for the whole move
+        if (t % 2 == 0) {
+            PhotonFx.blueFire(feet.add(sph(r, 0.8)).multiply(1, 0, 1).add(0, feet.y + 0.05, 0), 0.9f + r.nextFloat() * 0.6f);
+            if (tid != null && level.getEntity(tid) instanceof LivingEntity tg && t < dev.bgblades.combat.SrBarrageSystem.KICK)
+                PhotonFx.blueFire(tg.position().add(sph(r, 0.7)).multiply(1, 0, 1).add(0, tg.getY() + 0.05, 0), 0.8f + r.nextFloat() * 0.5f);
         }
         if (t == 84) sound(level, feet, SoundEvents.WARDEN_SONIC_CHARGE, 0.5f, 1.6f);
         if (t == dev.bgblades.combat.SrBarrageSystem.KICK) {
-            // the kick: the target thrown away to his left - the air flung that way, a huge blast
-            Vec3 left = new Vec3(f.z, 0, -f.x);
-            Vec3 d = left.scale(0.85).add(f.scale(0.35)).normalize();
+            // the kick (0.60: a front kick): the target thrown straight away in front of him
+            Vec3 d = f;
             punchBlast(level, e, c, d, 1.6f);
             airBlast(level, c.add(d.scale(0.5)), d, 1.7f);
             Vec3 x = new Vec3(0, 1, 0), y = d.cross(x).normalize();
@@ -704,6 +673,14 @@ public final class SeiranFx {
     private record EArm(int owner, int target, Vec3 off, Vec3 hit, float born, float life, float size) {}
 
     private static final List<EArm> EARMS = new ArrayList<>();
+    /**
+     * 0.60: a comet of the barrage (the user's images): it starts as a needle behind Seiran, sweeps round him in
+     * its own plane ('n', in his frame: x right, y up, z forward) through 'deg' degrees, widening, and ends as a
+     * ball of energy wrapped round a fist on the target ('hit', in the target's frame).
+     */
+    private record Comet(int owner, int target, Vec3 n, Vec3 hit, float born, float travel, float size, float deg, float lift) {}
+
+    private static final List<Comet> COMETS = new ArrayList<>();
     /** The barrage's arcs: the video's white, turned a bright blue. */
     private static final float[] BARRAGE_ARC = {0.35f, 0.75f, 1f};
     private static final List<Track> TRACKS = new ArrayList<>();
@@ -799,6 +776,7 @@ public final class SeiranFx {
             SPRITES.clear();
             Distortion.clear();
             EARMS.clear();
+            COMETS.clear();
             CRESCENTS.clear();
             TRACKS.clear();
             ACTIVE.clear();
@@ -811,7 +789,7 @@ public final class SeiranFx {
             BARRAGE_TARGET.clear();
             return;
         }
-        if (SPRITES.isEmpty() && CRESCENTS.isEmpty() && TRACKS.isEmpty() && STREAKS.isEmpty() && GLOWS.isEmpty() && Distortion.isEmpty() && EARMS.isEmpty()) return;
+        if (SPRITES.isEmpty() && CRESCENTS.isEmpty() && TRACKS.isEmpty() && STREAKS.isEmpty() && GLOWS.isEmpty() && Distortion.isEmpty() && EARMS.isEmpty() && COMETS.isEmpty()) return;
         float time = now(event.getPartialTick());
         Vec3 cam = event.getCamera().getPosition();
         PoseStack.Pose ps = event.getPoseStack().last();
@@ -867,6 +845,7 @@ public final class SeiranFx {
         }
 
         drawEnergyArms(buffers, used, ps, cam, time, mc);
+        drawComets(buffers, used, ps, cam, time, mc);
 
         Iterator<Glow> gi = GLOWS.iterator();
         while (gi.hasNext()) {
@@ -1130,6 +1109,164 @@ public final class SeiranFx {
         RenderType orb = RenderType.eyes(ORB);
         billboard(buffers.getBuffer(orb), ps, cam, a1.add(ax.scale(0.08)), 0.95f * k * pulse, CYAN, Math.min(1f, k));
         if (!used.contains(orb)) used.add(orb);
+    }
+
+    /** A comet's path at render (or tick) time: centre, the direction to the hit, the plane's normal, the radius. */
+    private static Vec3[] cometFrame(Comet c, net.minecraft.world.entity.Entity o, net.minecraft.world.entity.Entity tg, float partial) {
+        Vec3 center = inFrame(o, new Vec3(0, 1.05 + c.lift, 0), partial);
+        Vec3 hit = inFrame(tg, c.hit, partial);
+        Vec3 d = hit.subtract(center);
+        double len = Math.max(0.6, d.length());
+        Vec3 dn = d.normalize();
+        Vec3 nw = inFrame(o, c.n, partial).subtract(inFrame(o, Vec3.ZERO, partial));
+        nw = nw.subtract(dn.scale(nw.dot(dn)));
+        if (nw.lengthSqr() < 1e-4) nw = new Vec3(0, 1, 0).subtract(dn.scale(dn.y));
+        return new Vec3[]{center, dn, nw.normalize(), new Vec3(len, 0, 0)};
+    }
+
+    /** Where comet c is at fraction k of its path (0 = its start behind him, 1 = the hit). */
+    private static Vec3 cometAt(Vec3[] fr, Comet c, double k) {
+        double ang = -Math.toRadians(c.deg) * (1 - k);
+        Vec3 dn = fr[1], n = fr[2];
+        Vec3 radial = dn.scale(Math.cos(ang)).add(n.cross(dn).scale(Math.sin(ang)));
+        double r0 = 0.55, len = fr[3].x;
+        return fr[0].add(radial.scale(r0 + (len - r0) * Math.pow(k, 0.8)));
+    }
+
+    /** Head travel (eased: a fast throw slowing into the hit) and how faded the comet is, at age a. */
+    private static float cometProgress(Comet c, float a) {
+        float p = Math.min(1f, a / c.travel);
+        return 1f - (1f - p) * (1f - p);
+    }
+
+    /** Every tick: embers and cold fire shed off the comets in flight, the blast where one lands. */
+    private static void cometTick(ClientLevel level, LivingEntity e, int t) {
+        Minecraft mc = Minecraft.getInstance();
+        RandomSource r = level.random;
+        float time = now(0f);
+        for (Comet c : COMETS) {
+            if (c.owner != e.getId()) continue;
+            float age = time - c.born;
+            if (age < 0 || age > c.travel + 1) continue;
+            net.minecraft.world.entity.Entity tg = level.getEntity(c.target);
+            if (tg == null) continue;
+            Vec3[] fr = cometFrame(c, e, tg, 1f);
+            float p = cometProgress(c, age);
+            if (age < c.travel) {
+                Vec3 head = cometAt(fr, c, p);
+                PhotonFx.blueEmbers(cometAt(fr, c, Math.max(0, p - 0.15)), 0.8f * c.size);
+                PhotonFx.coldFlame(head.add(sph(r, 0.25 * c.size)), 1.3f * c.size);
+                PhotonFx.coldFlame(cometAt(fr, c, Math.max(0, p - 0.25)).add(sph(r, 0.2 * c.size)), 1.0f * c.size);
+            } else if (age - c.travel < 1f) {
+                // landed
+                Vec3 at = cometAt(fr, c, 1);
+                PhotonFx.blueImpact(at, 0.6f + 0.5f * c.size);
+                sprite(at, Vec3.ZERO, null, BURST, true, 0.4f * c.size, 1.8f * c.size, 4, CYAN, 0.9f);
+                sprite(at, Vec3.ZERO, null, BURST, true, 0.25f * c.size, 1.0f * c.size, 3, WHITE, 0.8f);
+                Vec3 fw = at.subtract(fr[0]).normalize();
+                for (int i = 0; i < 8; i++) {   // speed lines out of the blow, violet and cyan
+                    Vec3 d = fw.scale(0.5).add(sph(r, 1)).normalize();
+                    STREAKS.add(new Streak(at.add(d.scale(0.35 * c.size)), d, 1.2f + r.nextFloat(), 0.9f + r.nextFloat() * 1.2f, 0.035f, now(0f), 4,
+                            r.nextBoolean() ? VIOLET : CYAN));
+                }
+                if (t % 4 == 0 || c.size > 1f) sound(level, at, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 0.6f, 0.9f + r.nextFloat() * 0.5f);
+                if (c.size > 1f) sound(level, at, SoundEvents.GENERIC_EXPLODE, 0.5f, 1.4f);
+            }
+        }
+    }
+
+    private static void drawComets(MultiBufferSource.BufferSource buffers, List<RenderType> used, PoseStack.Pose ps, Vec3 cam, float time, Minecraft mc) {
+        if (COMETS.isEmpty()) return;
+        float partial = mc.getFrameTime();
+        RenderType body = RenderType.entityTranslucentEmissive(COMET), head = RenderType.entityTranslucentEmissive(COMET_HEAD),
+                glow = RenderType.eyes(ORB), fist = RenderType.entityTranslucentEmissive(FISTFACE), line = RenderType.eyes(BAND);
+        Matrix4f m = ps.pose();
+        Matrix3f nm = ps.normal();
+        Iterator<Comet> it = COMETS.iterator();
+        while (it.hasNext()) {
+            Comet c = it.next();
+            float age = time - c.born;
+            if (age > c.travel + 7 || age < -40) {
+                it.remove();
+                continue;
+            }
+            if (age < 0) continue;
+            net.minecraft.world.entity.Entity o = mc.level.getEntity(c.owner), tg = mc.level.getEntity(c.target);
+            if (o == null || tg == null) {
+                it.remove();
+                continue;
+            }
+            Vec3[] fr = cometFrame(c, o, tg, partial);
+            float p = cometProgress(c, age);
+            float fade = age <= c.travel ? 1f : Math.max(0f, 1f - (age - c.travel) / 7f);
+            float kt = Math.max(0f, p - 0.8f);
+            if (age > c.travel) kt = Math.min(p, kt + (age - c.travel) / 7f * 0.8f);
+            int n = 40;
+            float wHead = c.size * (0.35f + 0.65f * p);
+            VertexConsumer vc = buffers.getBuffer(body);
+            Vec3 prevL = null, prevR = null;
+            float prevU = 0, prevA = 0;
+            Vec3 headPos = null, tang = null;
+            for (int i = 0; i <= n; i++) {
+                float q = i / (float) n;
+                double k = kt + (p - kt) * q;
+                Vec3 pt = cometAt(fr, c, k);
+                Vec3 nx = cometAt(fr, c, Math.min(1, k + 0.01)), pv = cometAt(fr, c, Math.max(0, k - 0.01));
+                Vec3 tg2 = nx.subtract(pv);
+                if (tg2.lengthSqr() < 1e-8) continue;
+                tg2 = tg2.normalize();
+                Vec3 side = tg2.cross(pt.subtract(cam));
+                if (side.lengthSqr() < 1e-8) continue;
+                float w = 0.02f + wHead * (float) Math.pow(q, 1.8);
+                side = side.normalize().scale(w * 0.5);
+                Vec3 L = pt.add(side).subtract(cam), R = pt.subtract(side).subtract(cam);
+                float u = (float) (k * 3.0 - time * 0.12);
+                float al = Math.min(1f, q / 0.12f) * fade;
+                if (prevL != null) {
+                    v(vc, m, nm, prevL, prevU, 0f, 1f, 1f, 1f, prevA);
+                    v(vc, m, nm, prevR, prevU, 1f, 1f, 1f, 1f, prevA);
+                    v(vc, m, nm, R, u, 1f, 1f, 1f, 1f, al);
+                    v(vc, m, nm, L, u, 0f, 1f, 1f, 1f, al);
+                    v(vc, m, nm, L, u, 0f, 1f, 1f, 1f, al);
+                    v(vc, m, nm, R, u, 1f, 1f, 1f, 1f, al);
+                    v(vc, m, nm, prevR, prevU, 1f, 1f, 1f, 1f, prevA);
+                    v(vc, m, nm, prevL, prevU, 0f, 1f, 1f, 1f, prevA);
+                }
+                prevL = L;
+                prevR = R;
+                prevU = u;
+                prevA = al;
+                headPos = pt;
+                tang = tg2;
+            }
+            if (headPos == null) continue;
+            // the ball round the fist, its glow, the fist of light inside, the bow wave pushed ahead of it
+            Vec3 q0 = headPos.subtract(cam);
+            Vec3 vn = headPos.subtract(cam).normalize();
+            Vec3 ax = Math.abs(vn.y) < 0.95 ? vn.cross(new Vec3(0, 1, 0)).normalize() : vn.cross(new Vec3(1, 0, 0)).normalize();
+            Vec3 ay = vn.cross(ax).normalize();
+            float hs = (0.02f + wHead) * 0.58f;
+            Vec3 ux = ax.scale(hs), uy = ay.scale(hs);
+            quad(buffers.getBuffer(head), ps, q0.subtract(ux).subtract(uy), q0.add(ux).subtract(uy), q0.add(ux).add(uy), q0.subtract(ux).add(uy), 1f, 1f, 1f, 0.97f * fade);
+            billboard(buffers.getBuffer(glow), ps, cam, headPos, wHead * 2.4f, CYAN, 0.45f * fade);
+            Vec3 upv = Math.abs(tang.y) < 0.95 ? new Vec3(0, 1, 0) : new Vec3(1, 0, 0);
+            Vec3 rt = tang.cross(upv).normalize(), uu = rt.cross(tang).normalize();
+            cuboid(buffers.getBuffer(fist), ps, q0, tang.scale(wHead * 0.2), rt.scale(wHead * 0.17), uu.scale(wHead * 0.15), 0.9f, 0.97f, 1f, 0.95f * fade);
+            Vec3 scr = tang.cross(vn).normalize();
+            Vec3 fw = vn.cross(scr).normalize().scale(-1);
+            if (fw.dot(tang) < 0) fw = fw.scale(-1);
+            for (int j = 0; j < 3; j++) {
+                float rr = hs * (1.25f + 0.3f * j);
+                Vec3 prev = null;
+                for (int s2 = 0; s2 <= 12; s2++) {
+                    double a2 = -1.15 + 2.3 * s2 / 12.0;
+                    Vec3 pt = headPos.add(tang.scale(rr * 0.55 * Math.cos(a2) + hs * 0.35)).add(scr.scale(rr * Math.sin(a2)));
+                    if (prev != null) segment(buffers.getBuffer(line), ps, cam, prev, pt, 0.05f - 0.012f * j, j == 0 ? WHITE : ICE, (0.8f - 0.2f * j) * fade, true);
+                    prev = pt;
+                }
+            }
+            for (RenderType t : new RenderType[]{body, head, glow, fist, line}) if (!used.contains(t)) used.add(t);
+        }
     }
 
     /** A point given in an entity's frame (x = its right, y = up from its feet, z = forward), at the render time. */
