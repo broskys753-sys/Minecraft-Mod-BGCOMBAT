@@ -425,13 +425,13 @@ public final class SeiranFx {
             if (tid != null) {
                 for (int i = 0; i < 2; i++) {
                     boolean rs = (t + i) % 2 == 0;
-                    Vec3 off = new Vec3((rs ? 1 : -1) * (0.25 + r.nextFloat() * 0.5), 0.95 + r.nextFloat() * 0.95, -0.05 + r.nextFloat() * 0.2);
+                    Vec3 off = new Vec3((rs ? 1 : -1) * (0.4 + r.nextFloat() * 0.6), 0.8 + r.nextFloat() * 1.3, -0.15 + r.nextFloat() * 0.2);
                     Vec3 hit = new Vec3((r.nextFloat() * 2 - 1) * 0.5, 0.75 + r.nextFloat() * 0.85, 0.25);
-                    EARMS.add(new EArm(e.getId(), tid, off, hit, now(0f) + i * 0.5f, 4.5f, 0.3f + r.nextFloat() * 0.08f));
+                    EARMS.add(new EArm(e.getId(), tid, off, hit, now(0f) + i * 0.5f, 4.5f, 0.42f + r.nextFloat() * 0.08f));
                 }
             }
-            sprite(p, Vec3.ZERO, null, BURST, true, 0.35f, 1.5f, 3, WHITE, 1f);
-            sprite(p, Vec3.ZERO, null, BURST, true, 0.5f, 2.0f, 4, CYAN, 0.9f);
+            sprite(p, Vec3.ZERO, null, BURST, true, 0.3f, 1.0f, 3, WHITE, 0.5f);
+            sprite(p, Vec3.ZERO, null, BURST, true, 0.4f, 1.4f, 4, CYAN, 0.6f);
             sprite(p, Vec3.ZERO, null, ORB, true, 0.3f, 1.0f, 5, ICE, 0.8f);
             // broken rings/arcs around the body, each in its own tilted plane, spinning open
             for (int i = 0; i < 2; i++) {
@@ -1171,14 +1171,14 @@ public final class SeiranFx {
             Vec3 fw = dir.normalize();
             // the arm: a deep blue haze and a bright core, thinner towards the shoulder
             Vec3 wrist = tip.subtract(fw.scale(a.size * 0.5));
-            gradient(buffers.getBuffer(haze), ps, cam, from, wrist, 0.12f, a.size * 0.95f, DEEP, CYAN, 0.35f * al, 0.75f * al);
+            gradient(buffers.getBuffer(haze), ps, cam, from, wrist, 0.16f, a.size * 0.9f, DEEP, CYAN, 0.5f * al, 0.85f * al);
             gradient(buffers.getBuffer(core), ps, cam, from, wrist, 0.04f, a.size * 0.4f, ICE, WHITE, 0.4f * al, 0.9f * al);
             // the fist: a solid glowing cube along the arm, with a halo
             Vec3 up = Math.abs(fw.y) < 0.95 ? new Vec3(0, 1, 0) : new Vec3(1, 0, 0);
             Vec3 rt = fw.cross(up).normalize(), uu = rt.cross(fw).normalize();
-            cuboid(buffers.getBuffer(cube), ps, tip.subtract(cam), fw.scale(a.size * 0.55), rt.scale(a.size * 0.5), uu.scale(a.size * 0.45), 0.55f, 0.85f, 1f, 0.92f * al);
-            billboard(buffers.getBuffer(glow), ps, cam, tip, a.size * 3.2f, CYAN, 0.7f * al);
-            billboard(buffers.getBuffer(glow), ps, cam, tip, a.size * 1.4f, WHITE, 0.6f * al);
+            cuboid(buffers.getBuffer(cube), ps, tip.subtract(cam), fw.scale(a.size * 0.55), rt.scale(a.size * 0.5), uu.scale(a.size * 0.45), 0.4f, 0.75f, 1f, 0.97f * al);
+            billboard(buffers.getBuffer(glow), ps, cam, tip, a.size * 2.6f, CYAN, 0.5f * al);
+            billboard(buffers.getBuffer(glow), ps, cam, tip, a.size * 1.1f, WHITE, 0.35f * al);
             for (RenderType t : new RenderType[]{haze, core, cube, glow}) if (!used.contains(t)) used.add(t);
         }
     }
