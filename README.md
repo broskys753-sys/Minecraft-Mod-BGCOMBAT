@@ -320,7 +320,10 @@ del dash degli altri personaggi).
    piega a sinistra. Resta **a terra davanti a lui, stordito** (0.56: non viene più sollevato), sempre girato verso
    Seiran. Esplosione, anelli, aria spostata.
 2. **Raffica di pugni nel busto per 3 s**, subito dopo il gancio: un pugno ogni 1,5 tick (0.58: un po' più lenta, si
-   vede il braccio che si stende tutto in avanti e resta teso un attimo, la spalla che lo segue), braccia velocissime; il braccio
+   vede il braccio che si stende tutto in avanti e resta teso un attimo, la spalla che lo segue), braccia velocissime;
+   **muro di braccia d'energia** (0.59, opzione D scelta dall'utente): dal busto e dalle spalle escono a ventaglio
+   (sopra, sotto, ai lati) braccia di luce blu, ~6 alla volta, che si stendono, colpiscono il bersaglio con un pugno
+   d'energia (un cubo blu luminoso con alone) e si ritraggono; il braccio
    che torna indietro si apre col gomito quasi all'altezza delle spalle, quello che colpisce è tutto steso verso il
    busto, ogni pugno mirato in un punto diverso, 4-6 pugni "fantasma" blu visibili insieme. Il bersaglio **viene
    sballottato dai colpi** (0.55): busto spinto indietro e di lato, testa che scatta, braccia e gambe che sbattono.

@@ -200,6 +200,24 @@ def distort():
     im.save(OUT + "sr_distort.png")
 
 
+def fistface():
+    """0.59: a face of an energy fist (drawn as a cube): solid glowing blue, a bright rim, three knuckle grooves."""
+    im = Image.new("RGBA", (32, 32))
+    px = im.load()
+    for j in range(32):
+        for i in range(32):
+            e = min(i, j, 31 - i, 31 - j)
+            rim = 1.0 if e < 2 else (0.6 if e < 4 else 0.0)
+            groove = 1.0 if (j > 6 and j < 26 and i in (10, 11, 20, 21)) else 0.0
+            c = 0.45 + 0.25 * (1 - abs(i - 15.5) / 16) * (1 - abs(j - 15.5) / 16)
+            r = 0.15 + 0.6 * rim + 0.1 * c
+            g = 0.55 + 0.4 * rim + 0.2 * c - 0.25 * groove
+            b = 1.0 - 0.2 * groove
+            a = 0.8 + 0.2 * rim - 0.2 * groove
+            px[i, j] = (clamp(255 * r), clamp(255 * min(1, g)), clamp(255 * b), clamp(255 * a))
+    im.save(OUT + "sr_fistface.png")
+
+
 if __name__ == "__main__":
     burst()
     ring()
@@ -210,3 +228,4 @@ if __name__ == "__main__":
     smoke()
     wave()
     distort()
+    fistface()

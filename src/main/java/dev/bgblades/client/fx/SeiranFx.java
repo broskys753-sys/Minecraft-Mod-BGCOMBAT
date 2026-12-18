@@ -55,7 +55,7 @@ import java.util.Map;
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
 public final class SeiranFx {
     private static final ResourceLocation BURST = tex("sr_burst"), RING = tex("sr_ring"), ORB = tex("sr_orb"), SPARK = tex("sr_spark"),
-            BAND = tex("sr_band"), BRUSH = tex("sr_brush"), SMOKE = tex("sr_smoke"), WAVE = tex("sr_wave");
+            BAND = tex("sr_band"), BRUSH = tex("sr_brush"), SMOKE = tex("sr_smoke"), WAVE = tex("sr_wave"), FISTFACE = tex("sr_fistface");
     private static final int FULL_BRIGHT = 0xF000F0;
     private static final boolean DEBUG = Boolean.getBoolean("bgblades.autotest");
     /** Cyan, and the light blue of the glints. */
@@ -419,18 +419,16 @@ public final class SeiranFx {
             // 0.53: anywhere on the torso and a little past its edges, never twice in the same place
             Vec3 p = c.add(side.scale((r.nextFloat() * 2 - 1) * 0.6)).add(0, (r.nextFloat() * 2 - 1) * 0.5, 0).add(f.scale(r.nextGaussian() * 0.08));
             Vec3 body = p.add(f.scale(0.3)); // round the spot just hit
-            // the fists too fast to follow: 4-6 blue after-images of fists at once, each a thick streak from one of
-            // his shoulders to its own random spot on the target, shrinking into the knuckles
-            for (int i = 0; i < 2; i++) {
-                boolean rs = (i == 0) == right;
-                Vec3 sh = e.position().add(0, 1.3, 0).add(side.scale(rs ? 0.3 : -0.3));
-                Vec3 q = i == 0 ? p : c.add(side.scale((r.nextFloat() * 2 - 1) * 0.6)).add(0, (r.nextFloat() * 2 - 1) * 0.5, 0);
-                Vec3 d = q.subtract(sh);
-                float len = (float) d.length();
-                d = d.normalize();
-                STREAKS.add(new Streak(sh, d, 0f, len, 0.16f, now(0f) + i * 0.5f, 3, CYAN));
-                STREAKS.add(new Streak(sh, d, 0f, len, 0.06f, now(0f) + i * 0.5f, 3, WHITE));
-                sprite(q, Vec3.ZERO, null, ORB, true, 0.45f, 0.3f, 3, ICE, 0.9f);
+            // 0.59: the wall of energy arms - two new ones every tick out of his chest and shoulders, fanned above,
+            // below and to both sides, each driving a fist of light into a different spot on the target
+            Integer tid = BARRAGE_TARGET.get(e.getId());
+            if (tid != null) {
+                for (int i = 0; i < 2; i++) {
+                    boolean rs = (t + i) % 2 == 0;
+                    Vec3 off = new Vec3((rs ? 1 : -1) * (0.25 + r.nextFloat() * 0.5), 0.95 + r.nextFloat() * 0.95, -0.05 + r.nextFloat() * 0.2);
+                    Vec3 hit = new Vec3((r.nextFloat() * 2 - 1) * 0.5, 0.75 + r.nextFloat() * 0.85, 0.25);
+                    EARMS.add(new EArm(e.getId(), tid, off, hit, now(0f) + i * 0.5f, 4.5f, 0.3f + r.nextFloat() * 0.08f));
+                }
             }
             sprite(p, Vec3.ZERO, null, BURST, true, 0.35f, 1.5f, 3, WHITE, 1f);
             sprite(p, Vec3.ZERO, null, BURST, true, 0.5f, 2.0f, 4, CYAN, 0.9f);
@@ -698,6 +696,14 @@ public final class SeiranFx {
 
     private static final List<Sprite> SPRITES = new ArrayList<>();
     private static final List<Crescent> CRESCENTS = new ArrayList<>();
+    /**
+     * 0.59: an arm of blue energy fanned out of Seiran's upper body during the barrage (the user's option D): from
+     * 'off' (side, up, back in his frame, above his feet) it shoots out to a spot on the target ('hit', in the
+     * target's frame), holds, and pulls back; a glowing cube of a fist at its end.
+     */
+    private record EArm(int owner, int target, Vec3 off, Vec3 hit, float born, float life, float size) {}
+
+    private static final List<EArm> EARMS = new ArrayList<>();
     /** The barrage's arcs: the video's white, turned a bright blue. */
     private static final float[] BARRAGE_ARC = {0.35f, 0.75f, 1f};
     private static final List<Track> TRACKS = new ArrayList<>();
@@ -792,6 +798,7 @@ public final class SeiranFx {
         if (mc.level == null) {
             SPRITES.clear();
             Distortion.clear();
+            EARMS.clear();
             CRESCENTS.clear();
             TRACKS.clear();
             ACTIVE.clear();
@@ -804,7 +811,7 @@ public final class SeiranFx {
             BARRAGE_TARGET.clear();
             return;
         }
-        if (SPRITES.isEmpty() && CRESCENTS.isEmpty() && TRACKS.isEmpty() && STREAKS.isEmpty() && GLOWS.isEmpty() && Distortion.isEmpty()) return;
+        if (SPRITES.isEmpty() && CRESCENTS.isEmpty() && TRACKS.isEmpty() && STREAKS.isEmpty() && GLOWS.isEmpty() && Distortion.isEmpty() && EARMS.isEmpty()) return;
         float time = now(event.getPartialTick());
         Vec3 cam = event.getCamera().getPosition();
         PoseStack.Pose ps = event.getPoseStack().last();
@@ -858,6 +865,8 @@ public final class SeiranFx {
             segment(buffers.getBuffer(rt), ps, cam, tail, head, st.width * (1f - 0.5f * k), st.col, a, true);
             if (!used.contains(rt)) used.add(rt);
         }
+
+        drawEnergyArms(buffers, used, ps, cam, time, mc);
 
         Iterator<Glow> gi = GLOWS.iterator();
         while (gi.hasNext()) {
@@ -1121,6 +1130,65 @@ public final class SeiranFx {
         RenderType orb = RenderType.eyes(ORB);
         billboard(buffers.getBuffer(orb), ps, cam, a1.add(ax.scale(0.08)), 0.95f * k * pulse, CYAN, Math.min(1f, k));
         if (!used.contains(orb)) used.add(orb);
+    }
+
+    /** A point given in an entity's frame (x = its right, y = up from its feet, z = forward), at the render time. */
+    private static Vec3 inFrame(net.minecraft.world.entity.Entity en, Vec3 off, float partial) {
+        float yaw = Mth.rotLerp(partial, en instanceof LivingEntity le ? le.yBodyRotO : en.yRotO, en instanceof LivingEntity le2 ? le2.yBodyRot : en.getYRot());
+        double a = Math.toRadians(yaw);
+        Vec3 fw = new Vec3(-Math.sin(a), 0, Math.cos(a)), rt = new Vec3(-fw.z, 0, fw.x);
+        return en.getPosition(partial).add(rt.scale(off.x)).add(0, off.y, 0).add(fw.scale(off.z));
+    }
+
+    private static void drawEnergyArms(MultiBufferSource.BufferSource buffers, List<RenderType> used, PoseStack.Pose ps, Vec3 cam, float time, Minecraft mc) {
+        if (EARMS.isEmpty()) return;
+        float partial = mc.getFrameTime();
+        RenderType haze = RenderType.entityTranslucentEmissive(BAND), core = RenderType.eyes(BAND), glow = RenderType.eyes(ORB),
+                cube = RenderType.entityTranslucentEmissive(FISTFACE);
+        Iterator<EArm> it = EARMS.iterator();
+        while (it.hasNext()) {
+            EArm a = it.next();
+            float age = time - a.born;
+            if (age > a.life) {
+                it.remove();
+                continue;
+            }
+            if (age < 0) continue;
+            net.minecraft.world.entity.Entity o = mc.level.getEntity(a.owner), tg = mc.level.getEntity(a.target);
+            if (o == null || tg == null) {
+                it.remove();
+                continue;
+            }
+            Vec3 from = inFrame(o, a.off, partial);
+            Vec3 to = inFrame(tg, a.hit, partial);
+            // out in 1.2 ticks (eased), held, back over the last 1.8
+            float out = age < 1.2f ? 1f - (1f - age / 1.2f) * (1f - age / 1.2f) * (1f - age / 1.2f)
+                    : age < a.life - 1.8f ? 1f : Math.max(0f, (a.life - age) / 1.8f);
+            Vec3 tip = from.add(to.subtract(from).scale(0.12 + 0.88 * out));
+            float al = Math.min(1f, age / 0.3f) * (age > a.life - 1f ? (a.life - age) : 1f);
+            Vec3 dir = tip.subtract(from);
+            if (dir.lengthSqr() < 1e-4) continue;
+            Vec3 fw = dir.normalize();
+            // the arm: a deep blue haze and a bright core, thinner towards the shoulder
+            Vec3 wrist = tip.subtract(fw.scale(a.size * 0.5));
+            gradient(buffers.getBuffer(haze), ps, cam, from, wrist, 0.12f, a.size * 0.95f, DEEP, CYAN, 0.35f * al, 0.75f * al);
+            gradient(buffers.getBuffer(core), ps, cam, from, wrist, 0.04f, a.size * 0.4f, ICE, WHITE, 0.4f * al, 0.9f * al);
+            // the fist: a solid glowing cube along the arm, with a halo
+            Vec3 up = Math.abs(fw.y) < 0.95 ? new Vec3(0, 1, 0) : new Vec3(1, 0, 0);
+            Vec3 rt = fw.cross(up).normalize(), uu = rt.cross(fw).normalize();
+            cuboid(buffers.getBuffer(cube), ps, tip.subtract(cam), fw.scale(a.size * 0.55), rt.scale(a.size * 0.5), uu.scale(a.size * 0.45), 0.55f, 0.85f, 1f, 0.92f * al);
+            billboard(buffers.getBuffer(glow), ps, cam, tip, a.size * 3.2f, CYAN, 0.7f * al);
+            billboard(buffers.getBuffer(glow), ps, cam, tip, a.size * 1.4f, WHITE, 0.6f * al);
+            for (RenderType t : new RenderType[]{haze, core, cube, glow}) if (!used.contains(t)) used.add(t);
+        }
+    }
+
+    /** A box centred at c (camera-relative) with half-axes x, y, z: six faces. */
+    private static void cuboid(VertexConsumer vc, PoseStack.Pose ps, Vec3 c, Vec3 x, Vec3 y, Vec3 z, float r, float g, float b, float a) {
+        Vec3[] k = new Vec3[8];
+        for (int i = 0; i < 8; i++) k[i] = c.add(x.scale((i & 1) == 0 ? -1 : 1)).add(y.scale((i & 2) == 0 ? -1 : 1)).add(z.scale((i & 4) == 0 ? -1 : 1));
+        int[][] f = {{1, 3, 7, 5}, {0, 4, 6, 2}, {2, 6, 7, 3}, {0, 1, 5, 4}, {4, 5, 7, 6}, {0, 2, 3, 1}};
+        for (int[] q : f) quad(vc, ps, k[q[0]], k[q[1]], k[q[2]], k[q[3]], r, g, b, a);
     }
 
     private static void billboard(VertexConsumer vc, PoseStack.Pose ps, Vec3 cam, Vec3 p, float size, float[] col, float a) {
