@@ -38,6 +38,20 @@ public final class DustFx {
         }
     }
 
+    /** A foot driven into the ground ahead with a blow: a low puff spreading out from it, a few grains. */
+    public static void step(ClientLevel level, Entity e, Vec3 fwd, int n) {
+        RandomSource r = level.random;
+        Vec3 p = e.position().add(fwd.scale(0.45));
+        float[] c = groundColor(level, e);
+        for (int i = 0; i < n; i++) {
+            double a = (i + r.nextDouble()) * Math.PI * 2 / n;
+            Vec3 out = new Vec3(Math.cos(a), 0, Math.sin(a));
+            dust(level, p.add(out.scale(0.15)).add(0, 0.06, 0), out.scale(0.05 + r.nextDouble() * 0.04).add(fwd.scale(0.02)).add(0, 0.012, 0),
+                    c, 0.6f + r.nextFloat() * 0.4f);
+        }
+        debris(level, e, fwd.scale(-1), Math.max(2, n / 3), 0.45);
+    }
+
     /** Every tick of the dash: dust at the feet, left behind and drifting away from the direction of motion. */
     public static void trail(ClientLevel level, Entity e, Vec3 dir, int tick) {
         RandomSource r = level.random;

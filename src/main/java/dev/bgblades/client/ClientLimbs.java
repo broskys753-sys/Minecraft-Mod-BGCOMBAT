@@ -58,13 +58,9 @@ public final class ClientLimbs {
     }
 
     private static final Map<Integer, View> VIEWS = new HashMap<>();
-    /** Bodies whose head was cut off (Malakor's final): the head is hidden from the mesh. */
+    /** Bodies whose head was cut off : the head is hidden from the mesh. */
     private static final java.util.Set<Integer> HEADLESS = new java.util.HashSet<>();
 
-    /** Its head was cut off: hide it from the body from now on. */
-    public static void decapitate(Entity e) {
-        HEADLESS.add(e.getId());
-    }
     /** The unmodified joint matrices of the entity drawn right now (for the stumps and the regrowing limbs). */
     private static final Map<Integer, OpenMatrix4f[]> ORIGINAL = new HashMap<>();
     private static long ticks;
@@ -108,14 +104,6 @@ public final class ClientLimbs {
         float p = regenProgress(e, limb, partial);
         if (p >= 0 && v.regrow[limb] != LimbSystem.INTACT) return p < MUSCLE_END ? v.regrow[limb] : LimbSystem.INTACT;
         return v.cut[limb];
-    }
-
-    /** Exactly one arm cut: true if the one left is the right arm, false if the left; null otherwise. */
-    public static Boolean oneArmRight(Entity e) {
-        View v = view(e);
-        if (v == null) return null;
-        boolean r = v.cut[LimbSystem.ARM_R] == LimbSystem.INTACT, l = v.cut[LimbSystem.ARM_L] == LimbSystem.INTACT;
-        return r == l ? null : r;
     }
 
     public static boolean cannotFight(Entity e) {
@@ -168,9 +156,7 @@ public final class ClientLimbs {
         if (m.severed() >= 0) {
             v.lastCutAt = ticks;
             LimbFx.sever(level, e, m.severed(), m.severedTo(), before[m.severed()], new Vec3(m.dirX(), 0, m.dirZ()));
-            // limbs the tendrils tore off are already flying (they fly them themselves)
-            if (!ClientTendrils.tookLimb(e, m.severed()))
-                SeveredLimbs.spawn(level, e, m.severed(), before[m.severed()], m.severedTo(), new Vec3(m.dirX(), 0, m.dirZ()));
+            SeveredLimbs.spawn(level, e, m.severed(), before[m.severed()], m.severedTo(), new Vec3(m.dirX(), 0, m.dirZ()));
         }
         if (v.downed != wasDowned) {
             e.refreshDimensions();

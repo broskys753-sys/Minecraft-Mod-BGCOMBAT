@@ -31,6 +31,7 @@ public final class EffectsManager {
     private static final List<Pending> PENDING = new ArrayList<>();
     private static float shakeAmp;
     private static int shakeTicks, shakeTotal;
+    private static double shakePhase;
     private static final Map<Entity, Boolean> REACT_ALTERNATE = new WeakHashMap<>();
     private static int nextVfxId = -1_000_000;
 
@@ -49,40 +50,45 @@ public final class EffectsManager {
 
     /** Shakes the camera of the local player, weaker with the distance from pos (0 beyond 18 blocks). */
     public static void shake(Vec3 pos, float strength, int ticks) {
+        shakeOnly(pos, strength, ticks);
+        // 0.65: a heavy blow bends the air round it (a wave facing the camera)
+        Minecraft mc = Minecraft.getInstance();
+        if (strength < 0.9f || mc.level == null) return;
+        Vec3 c = pos.add(0, 0.4, 0);
+        Vec3 n = mc.gameRenderer.getMainCamera().getPosition().subtract(c);
+        if (n.lengthSqr() < 0.25 || n.lengthSqr() > 40 * 40) return;
+        float k = Math.min(1.8f, strength);
+        Distortion.add(c, n, 0.8f * k, 4.2f * k, mc.level.getGameTime() % 100000L, 9, 0.8f);
+    }
+
+    /** The shake (and the view's punch) alone, for blows that draw their own wave. */
+    public static void shakeOnly(Vec3 pos, float strength, int ticks) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
         double d = mc.player.position().distanceTo(pos);
         float amp = strength * (float) Math.max(0.0, 1.0 - d / 18.0);
         if (amp <= 0.02f) return;
+        startShake(amp, ticks);
+    }
+
+    private static void startShake(float amp, int ticks) {
+        dev.bgblades.client.CineCam.impact(amp);
         if (amp >= shakeAmp * shakeTicks / Math.max(1f, shakeTotal)) {
             shakeAmp = amp;
             shakeTicks = shakeTotal = ticks;
-        }
-    }
-
-    /** Shakes the local camera hard, whatever the distance (the one who slammed it, the one slammed). */
-    public static void shakeHard(float amp, int ticks) {
-        if (amp >= shakeAmp * shakeTicks / Math.max(1f, shakeTotal)) {
-            shakeAmp = amp;
-            shakeTicks = shakeTotal = ticks;
-        }
-    }
-
-    /** Epic Fight's ground fracture round a point on the ground (feet level), of the given radius. */
-    public static void groundFractureAt(ClientLevel level, Vec3 feet, double radius) {
-        // Photon's impact: the flash on the ground, the shockwave, embers, smoke and dust
-        PhotonFx.impact(feet, radius);
-        try {
-            yesman.epicfight.api.utils.LevelUtil.circleSlamFracture(null, level, new Vec3(feet.x, feet.y - 0.5, feet.z), radius, false, false);
-        } catch (Throwable t) {
-            // an Epic Fight version without the fracture
+            shakePhase = Math.random() * Math.PI * 2;
         }
     }
 
     /** The ground broken round a point, with no light at all (the dark moves: no Photon flash, no embers). */
     public static void groundFractureDark(ClientLevel level, Vec3 feet, double radius) {
+        groundFractureDark(level, feet, radius, true);
+    }
+
+    /** smoke = false: the broken ground alone, without Epic Fight's cloud over it. */
+    public static void groundFractureDark(ClientLevel level, Vec3 feet, double radius, boolean smoke) {
         try {
-            yesman.epicfight.api.utils.LevelUtil.circleSlamFracture(null, level, new Vec3(feet.x, feet.y - 0.5, feet.z), radius, false, false);
+            yesman.epicfight.api.utils.LevelUtil.circleSlamFracture(null, level, new Vec3(feet.x, feet.y - 0.5, feet.z), radius, false, !smoke);
         } catch (Throwable t) {
             // an Epic Fight version without the fracture
         }
@@ -94,8 +100,11 @@ public final class EffectsManager {
         float k = (shakeTicks - partialTick) / (float) shakeTotal;
         if (k <= 0) return null;
         float a = shakeAmp * k * k * 2.2f;
-        double t = (Minecraft.getInstance().level != null ? Minecraft.getInstance().level.getGameTime() : 0) + partialTick;
-        return new float[]{(float) Math.sin(t * 2.9) * a, (float) Math.sin(t * 2.3 + 1.7) * a * 0.8f, (float) Math.sin(t * 3.7 + 0.4) * a * 0.6f};
+        // 0.65: the blow first (the view kicked up at once), then two waves on each axis that never repeat together
+        double t = shakeTotal - shakeTicks + partialTick;
+        return new float[]{(float) (0.75 * Math.cos(t * 2.3) + 0.35 * Math.sin(t * 4.9 + shakePhase)) * -a,
+                (float) (0.6 * Math.sin(t * 2.0 + shakePhase) + 0.3 * Math.sin(t * 4.3)) * a,
+                (float) (0.45 * Math.sin(t * 1.7 + shakePhase * 1.7) + 0.2 * Math.sin(t * 3.9)) * a};
     }
 
     private static void cancelPending(Entity owner) {
@@ -112,17 +121,11 @@ public final class EffectsManager {
         Vec3 pos = entity.position();
         cancelPending(entity);
         if (action.isAttack()) {
-            // the blades leave black trails through their cuts; each cut has its own whoosh, on the frame it swings
-            SlashFx.arm(entity, action);
-            for (int[] cut : swingCuts(action)) {
-                int tick = cut[0];
-                int kind = action == CombatAction.M1_4 && dev.bgblades.client.ClientLimbs.oneArmRight(entity) != null ? 5 : cut[1]; // one arm: a kick
-                laterOwned(entity, tick, () -> {
-                    ClientLevel lv = level();
-                    if (lv == null || entity.isRemoved()) return;
-                    BladeFx.swing(lv, entity, action, kind);
-                });
-            }
+            // the front foot driven into the ground with each blow
+            for (int tick : action == CombatAction.SR_DASH_PUNCH ? new int[]{4} : new int[0]) laterOwned(entity, tick, () -> {
+                ClientLevel lv = level();
+                if (lv != null && !entity.isRemoved() && entity.onGround()) DustFx.step(lv, entity, forward(entity.getYRot()), 4);
+            });
         } else if (action.isDash()) {
             DashDirection dir = switch (action) {
                 case DASH_BACK -> DashDirection.BACK;
@@ -148,25 +151,6 @@ public final class EffectsManager {
         }
     }
 
-    /** Ticks after the start at which each cut of an attack swings, and which cut (for its sound). */
-    private static int[][] swingCuts(CombatAction a) {
-        return switch (a) {
-            case M1_1, AIR_M1_1 -> new int[][]{{4, 0}};
-            case M1_2, AIR_M1_2 -> new int[][]{{4, 1}};
-            case M1_3 -> new int[][]{{5, 2}, {8, 3}};
-            case AIR_M1_3 -> new int[][]{{5, 2}};
-            case M1_4 -> new int[][]{{11, 4}};
-            case M1_4_AIR_KICK -> new int[][]{{8, 5}};
-            case DASH_SLASH -> new int[][]{{4, 6}};
-            case MK_M1_1 -> new int[][]{{4, 10}};
-            case MK_M1_2 -> new int[][]{{4, 11}};
-            case MK_M1_3 -> new int[][]{{3, 12}};
-            case MK_M1_4 -> new int[][]{{5, 13}};
-            case MK_DASH_X -> new int[][]{{3, 14}};
-            default -> new int[0][];
-        };
-    }
-
     /** Runs an effect later unless the owner is hit or starts something else first. */
     private static void laterOwned(Entity owner, int ticks, Runnable run) {
         PENDING.add(new Pending(owner, new int[]{ticks}, run));
@@ -182,10 +166,13 @@ public final class EffectsManager {
         RandomSource r = level.random;
         if (target != null && kind != HitKind.GROUND_SLAM) {
             cancelPending(target); // a hit interrupts the target's own attack
-            SlashFx.disarm(target);
         }
         if (action != null && action.isAttack() && (kind == HitKind.HIT || kind == HitKind.FINISHER || kind == HitKind.KNOCKDOWN)) {
             BladeFx.landed(level, attacker, target, pos, action, window);
+            // 0.65: every blow is felt by the two of them, and a body thrown away drags the air and the dust after it
+            Entity me = Minecraft.getInstance().player;
+            if (me != null && (attacker == me || target == me)) shakeOnly(pos, target == me ? 0.4f : 0.24f, 4);
+            if (kind == HitKind.FINISHER && target != null && !dev.bgblades.combat.SeiranM1.is(action)) thrownWake(target);
             return;
         }
         switch (kind) {
@@ -220,8 +207,7 @@ public final class EffectsManager {
                 }
                 if (kind == HitKind.KNOCKDOWN) {
                     sound(pos, ModSounds.LAND_HEAVY.get(), 0.9f, 0.8f);
-                    // the tendril slam breaks the ground itself, where the server put the body
-                    if (target != null && action != CombatAction.TENDRIL_SLAM) groundFracture(level, target);
+                    if (target != null) groundFracture(level, target);
                 }
             }
             case BLOCKED -> {
@@ -255,6 +241,27 @@ public final class EffectsManager {
             yesman.epicfight.api.utils.LevelUtil.circleSlamFracture(null, level, ground, 2.6, false, false);
         } catch (Throwable t) {
             // an Epic Fight version without the fracture: the explosion and the dirt are still there
+        }
+    }
+
+    /** Streaks of air behind a body thrown away, dust off the ground where it skims it. */
+    private static void thrownWake(Entity t) {
+        for (int k = 1; k <= 14; k++) {
+            later(k, () -> {
+                ClientLevel lv = level();
+                if (lv == null || t.isRemoved()) return;
+                Vec3 mv = t.position().subtract(t.xo, t.yo, t.zo);
+                if (mv.lengthSqr() < 0.02) return;
+                RandomSource r = lv.random;
+                for (int i = 0; i < 3; i++) {
+                    Vec3 p = t.position().subtract(mv.scale(r.nextDouble()))
+                            .add((r.nextDouble() - 0.5) * 0.7, r.nextDouble() * t.getBbHeight(), (r.nextDouble() - 0.5) * 0.7);
+                    lv.addParticle(ModParticles.DASH_TRAIL.get(), p.x, p.y, p.z, -mv.x * 0.08, 0.01, -mv.z * 0.08);
+                }
+                Vec3 flat = new Vec3(mv.x, 0, mv.z);
+                boolean low = !lv.getBlockState(net.minecraft.core.BlockPos.containing(t.getX(), t.getY() - 0.8, t.getZ())).isAir();
+                if (low && flat.lengthSqr() > 1e-4) DustFx.trail(lv, t, flat.normalize(), 0);
+            });
         }
     }
 
@@ -336,28 +343,10 @@ public final class EffectsManager {
     }
 
     public static void clear() {
-        SlashFx.clear();
         BloodStains.clear();
         BloodScreen.clear();
         SeveredLimbs.clear();
-        TornHalves.clear();
         dev.bgblades.client.ClientLimbs.clear();
-        dev.bgblades.client.ClientImpale.clear();
-        dev.bgblades.client.ClientTendrils.clear();
-        dev.bgblades.client.ClientRush.clear();
-        dev.bgblades.client.ClientSky.clear();
-        RushTrailFx.clear();
-        dev.bgblades.client.ClientCounter.clear();
-        dev.bgblades.client.ClientForest.clear();
-        dev.bgblades.client.ClientFlurry.clear();
-        dev.bgblades.client.ClientMkStrike.clear();
-        dev.bgblades.client.ClientWings.clear();
-        dev.bgblades.client.ClientLeap.clear();
-        dev.bgblades.client.ClientSpin.clear();
-        dev.bgblades.client.ClientMkStorm.clear();
-        dev.bgblades.client.ClientMkReaper.clear();
-        dev.bgblades.client.ClientMkCounter.clear();
-        dev.bgblades.client.ClientSlash.clear();
         DAZED.clear();
         TRAILS.clear();
         PENDING.clear();
@@ -381,14 +370,6 @@ public final class EffectsManager {
 
     private static void sound(Vec3 pos, SoundEvent sound, float volume, float pitch) {
         level().playLocalSound(pos.x, pos.y, pos.z, sound, SoundSource.PLAYERS, volume, pitch, false);
-    }
-
-    /** Adds a client-only visual entity (negative id) to the client level. */
-    public static void addClientEntity(Entity e) {
-        ClientLevel level = level();
-        if (level == null) return;
-        level.putNonPlayerEntity(nextVfxId--, e);
-        if (nextVfxId < -2_000_000) nextVfxId = -1_000_000;
     }
 
     private static void spawnVfx(EntityType<VfxEntity> type, Vec3 pos, float yaw, float scale) {

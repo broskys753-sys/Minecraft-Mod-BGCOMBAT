@@ -7,22 +7,20 @@ placed a little before the active tick and the fist lands on it.
 """
 from author import Pose, J, Clip
 import anims_m1
-import anims_bl
 import anims_limbs
-import anims_impale
-import anims_tendril
-import anims_malakor
-import anims_rush
-import anims_counter
-import anims_shadow
-import anims_sky
-import anims_forest
-import anims_flurry
-import anims_wings
-import anims_leap
-import anims_kryos
 import anims_seiran
-from anims_base import GUARD, GUARD_UPPER, GUARD_LOWER
+import anims_seiran_combo
+import anims_seiran_m1
+import anims_seiran_rush
+import anims_seiran_dragon
+import anims_seiran_air
+import anims_seiran_ult
+import anims_seiran_claws
+import anims_seiran_ruin
+import anims_seiran_legs
+import anims_seiran_nova
+import anims_seiran_compass
+from anims_base import GUARD, GUARD_UPPER
 
 # lag (seconds) of each joint behind the key timing: the body "unwinds" from the ground up
 DELAYS = {
@@ -41,123 +39,7 @@ def G(**over):
 
 # =========================================================================== M1 combo
 # =========================================================================== aerial
-def AIR(**over):
-    base = GUARD_UPPER().merged(Pose(
-        Root=J(yaw=10, pitch=4),
-        Thigh_R=J(pitch=46, yaw=-6, roll=-6), Leg_R=J(flex=70),
-        Thigh_L=J(pitch=22, yaw=-10, roll=6), Leg_L=J(flex=86)))
-    return base.merged(Pose(**over))
-
-
-def air_m1_1():
-    keys = [
-        (0.00, AIR(), None),
-        (0.05, AIR(Chest=J(pitch=-2, yaw=-14), Arm_R=J(pitch=60, yaw=-34, roll=-24), Hand_R=J(flex=110)), "slow"),
-        (0.125, AIR(Root=J(yaw=24, pitch=8), Torso=J(pitch=-6, yaw=8), Chest=J(pitch=-8, yaw=18), Head=J(yaw=-16),
-                    Shoulder_R=J(pitch=8, yaw=10), Arm_R=J(pitch=92, yaw=14, roll=-30), Hand_R=J(flex=40),
-                    Thigh_R=J(pitch=30, roll=-4), Leg_R=J(flex=60), Thigh_L=J(pitch=48, roll=6), Leg_L=J(flex=96)), "slow"),
-        (0.20, AIR(Root=J(yaw=23, pitch=8), Torso=J(pitch=-6, yaw=8), Chest=J(pitch=-8, yaw=17), Head=J(yaw=-15),
-                   Shoulder_R=J(pitch=7, yaw=9), Arm_R=J(pitch=89, yaw=18, roll=-30), Hand_R=J(flex=48),
-                   Thigh_R=J(pitch=30, roll=-4), Leg_R=J(flex=60), Thigh_L=J(pitch=48, roll=6), Leg_L=J(flex=96)), None),
-        (0.45, AIR(), None),
-    ]
-    return Clip("air_m1_1", 0.45, keys, delays=DELAYS, grounded=False)
-
-
-def air_m1_2():
-    keys = [
-        (0.00, AIR(), None),
-        (0.05, AIR(Chest=J(pitch=-2, yaw=10), Arm_L=J(pitch=54, yaw=30, roll=28), Hand_L=J(flex=118)), "slow"),
-        (0.125, AIR(Root=J(yaw=-8, pitch=8), Torso=J(pitch=-6, yaw=-10, roll=3), Chest=J(pitch=-8, yaw=-20, roll=3), Head=J(yaw=26),
-                    Shoulder_L=J(pitch=8, yaw=-10), Arm_L=J(pitch=92, yaw=-14, roll=30), Hand_L=J(flex=40),
-                    Thigh_R=J(pitch=56, roll=-6), Leg_R=J(flex=96), Thigh_L=J(pitch=26, roll=6), Leg_L=J(flex=58)), "slow"),
-        (0.20, AIR(Root=J(yaw=-7, pitch=8), Torso=J(pitch=-6, yaw=-9, roll=3), Chest=J(pitch=-8, yaw=-19, roll=3), Head=J(yaw=25),
-                   Shoulder_L=J(pitch=7, yaw=-9), Arm_L=J(pitch=89, yaw=-18, roll=30), Hand_L=J(flex=48),
-                   Thigh_R=J(pitch=56, roll=-6), Leg_R=J(flex=96), Thigh_L=J(pitch=26, roll=6), Leg_L=J(flex=58)), None),
-        (0.45, AIR(), None),
-    ]
-    return Clip("air_m1_2", 0.45, keys, delays=DELAYS, grounded=False)
-
-
-def air_m1_3():
-    # Aerial knee + right elbow: knee drives up into the target while the elbow comes across.
-    keys = [
-        (0.00, AIR(), None),
-        (0.09, AIR(Root=J(yaw=0, pitch=-4), Chest=J(pitch=2, yaw=-18), Arm_R=J(pitch=50, yaw=-30, roll=-40), Hand_R=J(flex=120),
-                   Thigh_R=J(pitch=20, roll=-4), Leg_R=J(flex=50)), "slow"),
-        (0.175, AIR(Root=J(yaw=30, pitch=12), Torso=J(pitch=-10, yaw=10, roll=4), Chest=J(pitch=-12, yaw=22, roll=4), Head=J(pitch=4, yaw=-20),
-                    Shoulder_R=J(pitch=8, yaw=12), Arm_R=J(pitch=94, yaw=40, roll=-70), Hand_R=J(flex=128),
-                    Thigh_R=J(pitch=100, yaw=-4, roll=-4), Leg_R=J(flex=118), Thigh_L=J(pitch=6, roll=6), Leg_L=J(flex=40)), "slow"),
-        (0.27, AIR(Root=J(yaw=29, pitch=11), Torso=J(pitch=-10, yaw=10, roll=4), Chest=J(pitch=-11, yaw=21, roll=4), Head=J(pitch=4, yaw=-19),
-                   Shoulder_R=J(pitch=7, yaw=11), Arm_R=J(pitch=90, yaw=44, roll=-68), Hand_R=J(flex=128),
-                   Thigh_R=J(pitch=94, yaw=-4, roll=-4), Leg_R=J(flex=114), Thigh_L=J(pitch=8, roll=6), Leg_L=J(flex=42)), None),
-        (0.60, AIR(), None),
-    ]
-    return Clip("air_m1_3", 0.60, keys, delays=DELAYS, grounded=False)
-
-
 # =========================================================================== dashes (0.30 s dash + settle)
-def dash_forward():
-    # Explosive push off the back leg, chest low and forward, arms swept back, then a braking step.
-    lunge = G(Root=J(yaw=0, pitch=-12, pos=(0, 0.05, -0.18)), Torso=J(pitch=-14), Chest=J(pitch=-10), Head=J(pitch=24, yaw=0),
-              Arm_R=J(pitch=-30, yaw=-10, roll=-20), Hand_R=J(flex=70), Arm_L=J(pitch=-24, yaw=10, roll=20), Hand_L=J(flex=70),
-              Shoulder_R=J(pitch=-6), Shoulder_L=J(pitch=-6),
-              Thigh_R=J(pitch=72, yaw=0, roll=-2), Leg_R=J(flex=96), Thigh_L=J(pitch=-16, yaw=0, roll=2), Leg_L=J(flex=36))
-    glide = lunge.merged(Pose(Root=J(yaw=0, pitch=-10, pos=(0, 0.04, -0.16)),
-                              Thigh_R=J(pitch=58, roll=-2), Leg_R=J(flex=80), Thigh_L=J(pitch=-6, roll=2), Leg_L=J(flex=52)))
-    keys = [
-        (0.00, G(), None),
-        (0.06, lunge, "snap"),
-        (0.26, glide, None),
-        (0.36, G(Root=J(yaw=10, pitch=-4, pos=(0, 0.04, -0.10)), Thigh_R=J(pitch=34, yaw=-4), Leg_R=J(flex=44),
-                 Thigh_L=J(pitch=-6, yaw=-14), Leg_L=J(flex=40)), None),
-        (0.50, G(), None),
-    ]
-    return Clip("dash_forward", 0.50, keys, delays=SOFT_DELAYS)
-
-
-def dash_back():
-    hop = G(Root=J(yaw=10, pitch=10, pos=(0, -0.04, -0.10)), Torso=J(pitch=4), Chest=J(pitch=2), Head=J(pitch=-6, yaw=4),
-            Arm_R=J(pitch=82, yaw=-24, roll=-10), Hand_R=J(flex=124), Arm_L=J(pitch=74, yaw=22, roll=14), Hand_L=J(flex=134),
-            Thigh_R=J(pitch=-4, yaw=-6), Leg_R=J(flex=38), Thigh_L=J(pitch=-34, yaw=-12, roll=4), Leg_L=J(flex=58))
-    land = hop.merged(Pose(Root=J(yaw=12, pitch=6, pos=(0, -0.03, -0.12)),
-                           Thigh_R=J(pitch=10, yaw=-6), Leg_R=J(flex=40), Thigh_L=J(pitch=-20, yaw=-16, roll=4), Leg_L=J(flex=54)))
-    keys = [
-        (0.00, G(), None),
-        (0.07, hop, "snap"),
-        (0.26, land, None),
-        (0.50, G(), None),
-    ]
-    return Clip("dash_back", 0.50, keys, delays=SOFT_DELAYS)
-
-
-def _dash_side(sign):
-    # sign = +1 right, -1 left (built for the right, mirrored joints for the left)
-    slide = Pose(Root=J(yaw=4 * sign, roll=14 * sign, pos=(0.02 * sign, 0, -0.14)),
-                 Torso=J(pitch=-6, roll=-10 * sign), Chest=J(pitch=-6, roll=-8 * sign, yaw=-4 * sign), Head=J(pitch=6, roll=-10 * sign, yaw=6 * sign),
-                 Thigh_R=J(pitch=14, roll=-30 * sign if sign > 0 else 10, yaw=-6), Leg_R=J(flex=50 if sign > 0 else 30),
-                 Thigh_L=J(pitch=14, roll=-10 if sign > 0 else 30, yaw=6), Leg_L=J(flex=30 if sign > 0 else 50))
-    return slide
-
-
-def dash_right():
-    slide = G().merged(_dash_side(+1)).merged(Pose(
-        Arm_R=J(pitch=70, yaw=-22, roll=-12), Hand_R=J(flex=120),
-        Arm_L=J(pitch=30, yaw=0, roll=44), Hand_L=J(flex=60)))
-    settle = slide.merged(Pose(Root=J(yaw=6, roll=6, pos=(0.01, 0, -0.10)), Torso=J(pitch=-5, roll=-4), Chest=J(pitch=-5, roll=-3)))
-    keys = [(0.00, G(), None), (0.06, slide, "snap"), (0.27, settle, None), (0.50, G(), None)]
-    return Clip("dash_right", 0.50, keys, delays=SOFT_DELAYS)
-
-
-def dash_left():
-    slide = G().merged(_dash_side(-1)).merged(Pose(
-        Arm_L=J(pitch=62, yaw=18, roll=18), Hand_L=J(flex=130),
-        Arm_R=J(pitch=30, yaw=0, roll=-44), Hand_R=J(flex=60)))
-    settle = slide.merged(Pose(Root=J(yaw=-6, roll=-6, pos=(-0.01, 0, -0.10)), Torso=J(pitch=-5, roll=4), Chest=J(pitch=-5, roll=3)))
-    keys = [(0.00, G(), None), (0.06, slide, "snap"), (0.27, settle, None), (0.50, G(), None)]
-    return Clip("dash_left", 0.50, keys, delays=SOFT_DELAYS)
-
-
 # =========================================================================== block
 def BLOCK(push=0.0):
     return G(Root=J(yaw=14, pos=(0, -0.02 - push * 0.06, -0.09 - push * 0.03)),
@@ -248,7 +130,8 @@ def combat_stance():
     return Clip("combat_stance", 2.4, keys, loop=True, grounded=False)
 
 
-ALL = anims_bl.BLADES + anims_kryos.KRYOS + anims_seiran.SEIRAN + anims_limbs.LIMBS + anims_impale.IMPALE + anims_tendril.TENDRIL + anims_malakor.MALAKOR + anims_rush.RUSH + anims_counter.COUNTER + anims_shadow.SHADOW + anims_sky.SKY + anims_forest.FOREST + anims_flurry.FLURRY + anims_wings.WINGS + anims_leap.LEAP + anims_m1.DASHES + [anims_m1.blast_flying] + anims_m1.STUNS + [
+ALL = (anims_seiran.SEIRAN + anims_seiran_combo.COMBO + anims_seiran_m1.M1S + anims_seiran_rush.RUSH2 + anims_seiran_compass.COMPASS
+       + anims_seiran_dragon.DRAGON + anims_seiran_air.AIR + anims_seiran_ult.ULT + anims_seiran_claws.CLAWS + anims_seiran_ruin.RUIN + anims_seiran_legs.LEGS + anims_seiran_nova.NOVA_CLIPS + anims_limbs.LIMBS + anims_m1.DASHES + [anims_m1.blast_flying] + anims_m1.STUNS) + [
        block_start, block_hold, block_impact, guard_break,  # block: the v0.3.0 one (anims.py), as asked
        hit_react_1, hit_react_2, knockback, knockdown_getup, combat_stance]
 
@@ -329,4 +212,4 @@ def bg_run():
     return Clip("bg_run", length, keys, loop=True)
 
 
-LOCOMOTION = [bg_idle, bg_walk, bg_run] + anims_malakor.MALAKOR_LOCOMOTION
+LOCOMOTION = [bg_idle, bg_walk, bg_run]

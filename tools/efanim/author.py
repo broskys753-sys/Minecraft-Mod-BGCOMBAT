@@ -12,6 +12,7 @@ Curves: every channel is a monotone cubic spline through the keys (no overshoot 
 joint can lag behind the timing of the key poses ("delay", seconds) to get overlapping action:
 hips lead, chest follows, shoulder, arm, forearm and fist arrive last.
 """
+import time
 import json
 import math
 import numpy as np
@@ -114,6 +115,35 @@ def _monotone_slopes(xs, ys):
     return m
 
 
+# 0.65: the follow-through. After a blow lands (a key reached with "snap") the upper body is carried a little further
+# the way it was going and swings back into the pose, the further from the hips the later and the more. It starts and
+# ends at zero: the pose on the tick of the hit, and the next poses, are exactly the ones written.
+SETTLE_GAIN = {"Torso": 0.05, "Chest": 0.07, "Head": 0.09, "Shoulder_R": 0.08, "Shoulder_L": 0.08,
+               "Arm_R": 0.10, "Arm_L": 0.10, "Hand_R": 0.12, "Hand_L": 0.12}
+SETTLE_RATE, SETTLE_DECAY, SETTLE_MAX, SETTLE_GAP = 22.0, 9.0, 70.0, 0.099
+# only moves whose hands hold nothing but their own weapon: no grabs, no bodies carried, no blades in a wound
+SETTLES = ("m1_", "air_m1_", "oa_m1_", "mk_m1_", "mk_oa_m1_", "mk_dash_x", "dash_slash", "sr_", "stun_", "hit_react",
+           "block_impact", "guard_break", "bl_transform", "leap_slam", "slash_after", "fl_finish")
+
+
+def _smooth(u):
+    u = min(1.0, max(0.0, u))
+    return u * u * (3 - 2 * u)
+
+
+def settle(xs, ys, shapes, t, length, gain):
+    """How far past the written curve a channel swings at time t."""
+    k = max((i for i in range(1, len(xs)) if shapes[i] == "snap" and xs[i] <= t), default=0)
+    if not k:
+        return 0.0
+    nxt = min((xs[i] for i in range(k + 1, len(xs)) if shapes[i] == "snap"), default=length)
+    if nxt - xs[k] < SETTLE_GAP:
+        return 0.0  # a flurry: the next blow is already on its way
+    d = max(-SETTLE_MAX, min(SETTLE_MAX, ys[k] - ys[k - 1]))
+    u = t - xs[k]
+    return d * gain * (1 - math.cos(SETTLE_RATE * u)) * math.exp(-SETTLE_DECAY * u) * _smooth((nxt - t) / 0.08)
+
+
 def spline(xs, ys, x, slopes, shape):
     if x <= xs[0]:
         return ys[0]
@@ -136,10 +166,13 @@ def spline(xs, ys, x, slopes, shape):
 
 
 class Clip:
-    def __init__(self, name, length, keys, loop=False, delays=None, fps=30, grounded=True):
+    def __init__(self, name, length, keys, loop=False, delays=None, fps=None, grounded=True):
         """keys: list of (time_s, Pose, shape) where shape in (None, 'snap', 'slow') shapes the segment
         ARRIVING at that key. delays: joint -> seconds of lag (overlapping action)."""
-        self.name, self.length, self.loop, self.fps = name, length, loop, fps
+        # 0.65: the moves at 60 frames a second (a key on any half tick lands close to a frame: the extreme poses of
+        # the fast blows are no longer cut off between two frames); the loops at 30
+        self.name, self.length, self.loop, self.fps = name, length, loop, fps or (30 if loop else 60)
+        self.settles = not loop and name.startswith(SETTLES)
         self.keys = sorted(keys, key=lambda k: k[0])
         self.delays = delays or {}
         self.grounded = grounded
@@ -169,7 +202,12 @@ class Clip:
             tt = tt % self.length
         else:
             tt = max(0.0, tt)
-        return spline(xs, ys, tt, slopes, shapes)
+        v = spline(xs, ys, tt, slopes, shapes)
+        if self.settles and joint in SETTLE_GAIN and ch in ("pitch", "yaw", "roll", "flex"):
+            v += settle(xs, ys, shapes, tt, self.length, SETTLE_GAIN[joint])
+            if ch == "flex":
+                v = max(v, min(0.0, min(ys)))  # an elbow never bends backwards
+        return v
 
     def raw_pose_at(self, t):
         p = Pose()
@@ -236,6 +274,14 @@ def export_ef(rig, clip, path):
             "time": times,
             "transform": [[round(float(x), 6) for x in f[j].reshape(-1)] for f in frames],
         })
-    with open(path, "w") as f:
-        json.dump(out, f, separators=(",", ":"))
+    text = json.dumps(out, separators=(",", ":"))
+    for left in range(20, -1, -1):
+        try:
+            with open(path, "w") as f:
+                f.write(text)
+            break
+        except OSError:  # Windows: something else has the file open for a moment
+            if not left:
+                raise
+            time.sleep(0.25)
     return frames, times

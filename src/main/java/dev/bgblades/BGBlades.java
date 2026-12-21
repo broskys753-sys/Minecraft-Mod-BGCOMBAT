@@ -31,6 +31,7 @@ public final class BGBlades {
         // Epic Fight animation registration (mod bus, both sides)
         modBus.addListener(dev.bgblades.animation.BGAnimations::register);
         MinecraftForge.EVENT_BUS.register(new CombatSystem());
+        MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.server.ServerAboutToStartEvent e) -> dev.bgblades.animation.BGAnimations.preload());
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {

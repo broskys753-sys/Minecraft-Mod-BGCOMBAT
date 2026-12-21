@@ -263,43 +263,6 @@ public final class PhotonFx {
         return fx(e);
     }
 
-    /**
-     * The black whirl: the dark circle round his feet (bigger than him by far), the spirals turning round him, smoke,
-     * stone; and the cut - long black brush strokes lying across the ground only in front of him, across the way he
-     * faces (yaw, degrees, Minecraft's).
-     */
-    public static void voidWhirl(Vec3 feet, float yawDeg, java.util.Random rnd) {
-        play(VOID_GROUND, feet.add(0, 0.05, 0), null, 1f);
-        play(VOID_SWIRL, feet.add(0, 0.12, 0), null, 1f);
-
-        double yaw = Math.toRadians(yawDeg);
-        Vec3 fwd = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw)), side = new Vec3(Math.cos(yaw), 0, Math.sin(yaw));
-        // the strokes' long axis along 'side': the angle of side in the ground plane
-        float across = (float) Math.toDegrees(Math.atan2(side.z, side.x));
-        for (int i = 0; i < 9; i++) {
-            double depth = 1.6 + rnd.nextDouble() * 2.2, off = (rnd.nextDouble() - 0.5) * 2.0;
-            Vec3 at = feet.add(fwd.scale(depth)).add(side.scale(off)).add(0, 0.16 + 0.03 * i, 0);
-            float len = 6.5f + rnd.nextFloat() * 4.5f, wid = 0.35f + rnd.nextFloat() * 0.6f;
-            float deg = across + (rnd.nextFloat() - 0.5f) * 14f + (rnd.nextBoolean() ? 180f : 0f);
-            playFx(stroke(deg, len, wid, 30 + rnd.nextInt(10)), at);
-        }
-    }
-
-    /** Plays an FX made for this once. */
-    private static void playFx(FX fx, Vec3 at) {
-        if (!on()) return;
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null) return;
-        try {
-            PointEffect e = new PointEffect(fx, mc.level, at);
-            e.setScale(new Vector3f(1, 1, 1));
-            e.start();
-        } catch (Throwable t) {
-            broken = true;
-            BGBlades.LOGGER.error("[bgblades] Photon effects turned off: {}", t.toString(), t);
-        }
-    }
-
     // ================================================================== the effects
     /** A burst of light: a hot core and a wide soft glow, white into crimson, gone in a few ticks. */
     private static final Lazy FLASH = new Lazy(() -> {
@@ -579,8 +542,8 @@ public final class PhotonFx {
     });
 
     /**
-     * Kryos' cold fire: a few tongues of blue flame licking up off a point (white-cyan at the root, deep blue, gone),
-     * rising and shrinking, with a soft blue glow under them. Played every tick along his blades.
+     * Seiran's cold fire: a few tongues of blue flame licking up off a point (white-cyan at the root, deep blue, gone),
+     * rising and shrinking, with a soft blue glow under them. Played on his fists while he strikes.
      */
     private static final Lazy COLD_FLAME = new Lazy(() -> {
         ParticleEmitter flame = burst(2, GLOW, true, true);
@@ -639,14 +602,22 @@ public final class PhotonFx {
     });
 
     /** 0.60: a comet of the barrage landing: a white-cyan flash, a blue halo, a spray of blue and violet sparks. */
-    private static final Lazy BLUE_IMPACT = new Lazy(() -> {
+    private static final Lazy BLUE_IMPACT = new Lazy(() -> flashImpact(new int[]{0xFFFFFFFF, 0xFF90E8FF, 0x002050FF},
+            new int[]{0x902E7CFF, 0x401A40C0, 0x00101860}, new int[]{0xFFFFFFFF, 0xFF70D8FF, 0xFF6A50FF, 0x002010A0}));
+
+    /** 0.65: a kama biting deep: the same burst in the red of Malakor's aura. */
+    private static final Lazy RED_IMPACT = new Lazy(() -> flashImpact(new int[]{0xFFFFC8B8, 0xFFFF3A28, 0x00A00808},
+            new int[]{0x90FF1C14, 0x40A00808, 0x00300000}, new int[]{0xFFFFD8C8, 0xFFFF4430, 0xFFC01010, 0x00400000}));
+
+    /** A flash, its halo and a spray of sparks, in the given colours. */
+    private static FX flashImpact(int[] coreColor, int[] haloColor, int[] sparkColor) {
         ParticleEmitter core = burst(1, GLOW, true, true);
         core.config.setStartLifetime(NumberFunction.constant(5));
         core.config.setStartSpeed(NumberFunction.constant(0));
         core.config.setStartSize(size3(0.9f));
         core.config.shape.setShape(new Dot());
         core.config.colorOverLifetime.setEnable(true);
-        core.config.colorOverLifetime.setColor(gradient(0xFFFFFFFF, 0xFF90E8FF, 0x002050FF));
+        core.config.colorOverLifetime.setColor(gradient(coreColor));
         core.config.sizeOverLifetime.setEnable(true);
         core.config.sizeOverLifetime.setSize(grow(0.5f, 1.5f, true));
         ParticleEmitter halo = burst(1, GLOW, true, true);
@@ -655,7 +626,7 @@ public final class PhotonFx {
         halo.config.setStartSize(size3(1.8f));
         halo.config.shape.setShape(new Dot());
         halo.config.colorOverLifetime.setEnable(true);
-        halo.config.colorOverLifetime.setColor(gradient(0x902E7CFF, 0x401A40C0, 0x00101860));
+        halo.config.colorOverLifetime.setColor(gradient(haloColor));
         halo.config.sizeOverLifetime.setEnable(true);
         halo.config.sizeOverLifetime.setSize(grow(0.5f, 1.3f, true));
         ParticleEmitter sparks = burst(26, SPARK, true, true);
@@ -669,11 +640,11 @@ public final class PhotonFx {
         sparks.config.physics.setHasCollision(false);
         sparks.config.physics.setFriction(NumberFunction.constant(0.86f));
         sparks.config.colorOverLifetime.setEnable(true);
-        sparks.config.colorOverLifetime.setColor(gradient(0xFFFFFFFF, 0xFF70D8FF, 0xFF6A50FF, 0x002010A0));
+        sparks.config.colorOverLifetime.setColor(gradient(sparkColor));
         sparks.config.sizeOverLifetime.setEnable(true);
         sparks.config.sizeOverLifetime.setSize(grow(1.0f, 0.2f, false));
         return fx(core, halo, sparks);
-    });
+    }
 
     /** 0.60: a few blue embers shed off a comet's trail, drifting and dying. */
     private static final Lazy BLUE_EMBERS = new Lazy(() -> {
@@ -693,6 +664,95 @@ public final class PhotonFx {
         return fx(e);
     });
 
+    // ---- 0.69: Seiran's circle: light standing up off the ground
+    /** n sheets of light standing on a circle of radius r, w wide, h high, rising a little as they fade. */
+    private static ParticleEmitter sheets(int n, float r, float w0, float w1, float h0, float h1, float life0, float life1, int... argb) {
+        ParticleEmitter e = burst(n, GLOW, true, false);
+        e.config.renderer.setRenderMode(RendererSetting.Particle.Mode.VerticalBillboard);
+        e.config.setStartLifetime(range(life0, life1));
+        e.config.setStartSpeed(NumberFunction.constant(0));
+        e.config.setStartSize(new NumberFunction3(range(w0, w1), range(h0, h1), NumberFunction.constant(1)));
+        Circle c = new Circle();
+        c.setRadius(r);
+        e.config.shape.setShape(c);
+        e.config.physics.setEnable(true);
+        e.config.physics.setHasCollision(false);
+        e.config.physics.setGravity(NumberFunction.constant(-0.12f));
+        e.config.colorOverLifetime.setEnable(true);
+        e.config.colorOverLifetime.setColor(gradient(argb));
+        return e;
+    }
+
+    /** The column round him: white and cyan while it opens, then blue going violet. */
+    private static final Lazy COLUMN_HOT = new Lazy(() -> fx(sheets(14, 1.2f, 0.08f, 0.26f, 1.6f, 3.4f, 5, 9, 0x00FFFFFF, 0xB0B0E0FF, 0x704090FF, 0x00203CFF))),
+            COLUMN = new Lazy(() -> fx(sheets(6, 1.3f, 0.10f, 0.34f, 1.8f, 3.4f, 7, 12, 0x004090FF, 0x703C88FF, 0x603848FF, 0x003010C0))),
+            CURTAIN = new Lazy(() -> fx(sheets(7, 0.9f, 0.08f, 0.32f, 1.0f, 2.8f, 8, 15, 0x003060FF, 0x703C58FF, 0x604C28FF, 0x00380CC0)));
+
+    /** A tall flame standing over him, blue at the root, violet at the tip. */
+    private static final Lazy VIOLET_FLAME = new Lazy(() -> {
+        ParticleEmitter e = burst(4, GLOW, true, true);
+        e.config.setStartLifetime(range(8, 15));
+        e.config.setStartSpeed(range(0.2f, 0.8f));
+        e.config.setStartSize(size3(0.35f, 0.7f));
+        Sphere s = new Sphere();
+        s.setRadius(0.3f);
+        e.config.shape.setShape(s);
+        e.config.physics.setEnable(true);
+        e.config.physics.setHasCollision(false);
+        e.config.physics.setGravity(NumberFunction.constant(-1.1f));
+        e.config.physics.setFriction(NumberFunction.constant(0.93f));
+        e.config.colorOverLifetime.setEnable(true);
+        e.config.colorOverLifetime.setColor(gradient(0x0040A0FF, 0x703890FF, 0x603C40FF, 0x405020E0, 0x00300890));
+        e.config.sizeOverLifetime.setEnable(true);
+        e.config.sizeOverLifetime.setSize(grow(1.0f, 0.25f, false));
+        return fx(e);
+    });
+
+    /** Sparks of light flung out of the hole, high, falling back slowly. */
+    private static final Lazy LIGHT_BURST = new Lazy(() -> {
+        ParticleEmitter e = burst(90, SPARK, true, true);
+        e.config.setStartLifetime(range(12, 34));
+        e.config.setStartSpeed(range(5f, 22f));
+        e.config.setStartSize(size3(0.06f, 0.16f));
+        Cone s = new Cone();
+        s.setAngle(62);
+        s.setRadius(0.3f);
+        e.config.shape.setShape(s);
+        e.config.physics.setEnable(true);
+        e.config.physics.setHasCollision(false);
+        e.config.physics.setGravity(NumberFunction.constant(0.25f));
+        e.config.physics.setFriction(NumberFunction.constant(0.88f));
+        e.config.colorOverLifetime.setEnable(true);
+        e.config.colorOverLifetime.setColor(gradient(0xFFFFFFFF, 0xFF70D8FF, 0xE03C58FF, 0x905020E0, 0x00200860));
+        ParticleEmitter glow = burst(1, GLOW, true, true);
+        glow.config.setStartLifetime(NumberFunction.constant(16));
+        glow.config.setStartSpeed(NumberFunction.constant(0));
+        glow.config.setStartSize(size3(5f));
+        glow.config.shape.setShape(new Dot());
+        glow.config.colorOverLifetime.setEnable(true);
+        glow.config.colorOverLifetime.setColor(gradient(0x9050A8FF, 0x603050FF, 0x00180860));
+        return fx(e, glow);
+    });
+
+    public static void lightColumn(Vec3 feet, boolean hot) {
+        play(hot ? COLUMN_HOT : COLUMN, feet.add(0, 0.7, 0), null, 1f);
+    }
+
+    /** 'tall' = how high the sheets are; they stand 'radius' blocks round the point. */
+    public static void lightCurtain(Vec3 feet, float radius, float tall) {
+        if (!on()) return;
+        var r = Minecraft.getInstance().level.random;
+        // (the scale of an effect is one for the place and the size: the ring is made of smaller ones)
+        for (int i = 0; i < 4; i++) {
+            double g = Math.PI * 2 * (i + r.nextDouble()) / 4, d = radius * (0.8 + 0.4 * r.nextDouble());
+            play(CURTAIN, feet.add(Math.cos(g) * d, 0.6, Math.sin(g) * d), null, tall);
+        }
+    }
+
+    public static void lightBurst(Vec3 at) {
+        play(LIGHT_BURST, at, null, 1f);
+    }
+
     /** 0.60: Seiran's blue fire licking up off a point ('scale' its size). */
     public static void blueFire(Vec3 at, float scale) {
         play(BLUE_FIRE, at, null, scale);
@@ -708,7 +768,7 @@ public final class PhotonFx {
         play(BLUE_EMBERS, at, null, scale);
     }
 
-    /** Kryos' cold fire bursting up off a point ('scale' its size). */
+    /** Seiran's cold fire bursting up off a point ('scale' its size). */
     public static void coldFlame(Vec3 at, float scale) {
         play(COLD_FLAME, at, null, scale);
     }
@@ -733,17 +793,6 @@ public final class PhotonFx {
     /** A mote of a dash's wake at 'at'. */
     public static void mote(Vec3 at) {
         play(MOTE, at, null, 1.0f);
-    }
-
-    /** Sparks and light down the length of a body coming apart (from its feet up 'height'). */
-    public static void splitLine(Vec3 feet, double height, Vec3 side) {
-        if (!on()) return;
-        for (int i = 0; i < 4; i++) {
-            Vec3 p = feet.add(0, height * (0.2 + 0.25 * i), 0);
-            play(SPARKS, p, side, 0.9f);
-            play(SPARKS, p, side.scale(-1), 0.9f);
-        }
-        play(FLASH, feet.add(0, height * 0.55, 0), null, 1.3f);
     }
 
     public static void flash(Vec3 at, float scale) {

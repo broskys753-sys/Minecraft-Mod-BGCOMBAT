@@ -1,31 +1,64 @@
 package dev.bgblades.combat;
 
+import dev.bgblades.BGBlades;
+import dev.bgblades.combat.state.CombatStateType;
+import dev.bgblades.combat.state.CombatStates;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
- * Seiran's M1s (bare hands, after the user's reference video; the clips sr_m1_1..4 in tools/efanim/anims_seiran.py
- * use the same ticks): 1 a coiled straight right punch, 2 the same straight punch with the left arm, 3 a forward flip ending
- * in a heel driven down, 4 a spinning hook, a flurry of six punches and a last straight right (the finisher).
+ * Seiran's M1s (0.67, after the user's second reference video; the clips sr_m1_1..4 and their targets' sr_m1_v1..4 in
+ * tools/efanim/anims_seiran_m1.py use the same ticks): 1 a level right out of a horse stance (3), 2 a dive with two low
+ * blows (3, 6), 3 a flip in the air with the heel brought down (8), 4 the right into the belly (3), three long blows from
+ * afar (10, 12, 14) and the last straight right (17).
  * <p>
  * Each hit window is a ball of force at (angle round him, distance out, height) in front of him: what is inside it
- * is hit once in that window.
+ * is hit once in that window. The first one hit is also kept, to the end of that M1, at the distance the video shows
+ * (DIST), while he comes forward (ADVANCE): the server puts it there, the client (client/fx/SrM1Fx) walks the player and
+ * draws the target by the same tables.
  */
+@Mod.EventBusSubscriber(modid = BGBlades.MOD_ID)
 public final class SeiranM1 {
     /** start, end (ticks), angle (degrees, + = right), distance, height, radius, damage share. */
     private record W(int start, int end, double ang, double r, double y, double radius, float share) {}
 
-    private static final W[] M1_1 = {new W(4, 7, 0, 2.0, 1.2, 1.7, 1f)};
-    private static final W[] M1_2 = {new W(4, 7, 0, 2.0, 1.2, 1.7, 1f)};
-    private static final W[] M1_3 = {new W(7, 11, 0, 1.7, 0.8, 1.6, 1f)};
-    private static final W[] M1_4 = {new W(3, 6, 20, 1.6, 1.2, 1.9, 0.5f),
-            new W(7, 8, 0, 2.0, 1.3, 1.8, 0.25f), new W(8, 10, 0, 2.0, 1.4, 1.8, 0.25f), new W(10, 11, 0, 2.0, 1.1, 1.8, 0.25f),
-            new W(11, 13, 0, 2.0, 1.5, 1.8, 0.25f), new W(13, 14, 0, 2.0, 1.3, 1.8, 0.25f), new W(14, 16, 0, 2.0, 1.2, 1.8, 0.25f),
-            new W(17, 19, 0, 2.4, 1.2, 2.1, 1f)};
+    private static final W[] M1_1 = {new W(3, 5, 0, 1.5, 1.2, 1.5, 1f)};
+    private static final W[] M1_2 = {new W(3, 5, 0, 1.5, 0.8, 1.5, 0.5f), new W(6, 7, 0, 1.6, 0.8, 1.6, 0.5f)};
+    private static final W[] M1_3 = {new W(8, 10, 0, 1.5, 1.0, 1.6, 1f)};
+    private static final W[] M1_4 = {new W(3, 5, 0, 1.4, 1.0, 1.6, 0.6f),
+            new W(10, 11, 0, 1.8, 1.2, 1.8, 0.35f), new W(12, 13, 0, 1.9, 1.2, 1.9, 0.35f), new W(14, 15, 0, 2.0, 1.2, 1.9, 0.35f),
+            new W(17, 19, 0, 2.1, 1.1, 2.1, 1.35f)};
+
+    /** {tick, blocks} from his centre to the target's, measured on the video (never under 0.95: two block bodies would
+     *  stand one inside the other). */
+    private static final float[][][] DIST = {
+            {{3, 1.0f}, {6, 1.05f}, {9, 1.28f}},
+            {{3, 1.1f}, {5, 1.0f}, {6, 1.1f}, {8, 1.25f}},
+            {{8, 1.1f}, {10, 1.25f}, {12, 1.1f}},
+            {{3, 0.95f}, {5, 1.0f}, {7, 1.2f}, {9, 1.3f}, {10, 1.5f}, {12, 1.8f}, {14, 2.05f}, {17, 1.9f}, {19, 2.1f}, {21, 2.6f}, {24, 3.05f}, {27, 3.2f}}};
+    /** {tick, blocks}: how far he comes forward by himself (after the step in). */
+    private static final float[][][] ADVANCE = {
+            {{0, 0}, {3, 0.15f}},
+            {{0, 0}, {3, 0.3f}, {5, 0.6f}, {7, 1.1f}},
+            {{0, 0}, {2, 0.1f}, {8, 0.6f}},
+            {{0, 0}, {3, 0.25f}, {9, 0.3f}, {14, 0.65f}, {16, 0.65f}, {17, 1.05f}}};
+    /** How far in front of him a target is looked for. */
+    private static final double REACH = 3.2;
+    /** How long the target of the last blow is out of it (ticks). */
+    static final int LAST_STUN = 24;
 
     private SeiranM1() {}
 
@@ -46,9 +79,10 @@ public final class SeiranM1 {
     /** How long the attack lasts (ticks; the clips). */
     public static int total(CombatAction a) {
         return switch (a) {
-            case SR_M1_3 -> 16;
-            case SR_M1_4 -> 28;
-            default -> 13;
+            case SR_M1_1 -> 14;
+            case SR_M1_2 -> 12;
+            case SR_M1_3 -> 15;
+            default -> 31;
         };
     }
 
@@ -60,10 +94,144 @@ public final class SeiranM1 {
         return out;
     }
 
+    /** The tick of the first blow. */
+    public static int firstHit(CombatAction a) {
+        return of(a)[0].start;
+    }
+
+    public static boolean isLast(CombatAction a, int window) {
+        return a == CombatAction.SR_M1_4 && window == M1_4.length - 1;
+    }
+
     /** The share of the M1's damage each window deals. */
     public static float share(CombatAction a, int window) {
         W[] w = of(a);
         return window >= 0 && window < w.length ? w[window].share : 1f;
+    }
+
+    // ================================================================== where the two stand
+    private static double at(float[][] k, float t) {
+        if (t <= k[0][0]) return k[0][1];
+        for (int i = 1; i < k.length; i++)
+            if (t <= k[i][0]) return Mth.lerp((t - k[i - 1][0]) / (k[i][0] - k[i - 1][0]), k[i - 1][1], k[i][1]);
+        return k[k.length - 1][1];
+    }
+
+    /** The distance between their centres at tick t of an M1 (wide: how much wider than a man the target is). */
+    public static double distance(CombatAction a, float t, LivingEntity target) {
+        return at(DIST[a.comboIndex()], t) + wide(target);
+    }
+
+    private static double wide(LivingEntity target) {
+        return target == null ? 0 : Math.max(0, target.getBbWidth() * 0.5 - 0.3);
+    }
+
+    /** How far he has come at tick t: the step in, from d0 to the distance of the first blow, and the M1's own advance. */
+    public static double advance(CombatAction a, double d0, float t, LivingEntity target) {
+        float u = Mth.clamp(t / firstHit(a), 0f, 1f);
+        double in = u * u * (3 - 2 * u);
+        return Math.max(0, d0 - distance(a, firstHit(a), target)) * in + at(ADVANCE[a.comboIndex()], t);
+    }
+
+    /** The nearest living thing in front of him within reach (a 60 degree cone each side). */
+    public static LivingEntity find(LivingEntity a, Vec3 fwd) {
+        LivingEntity best = null;
+        double bestD = 1e9;
+        for (LivingEntity v : a.level().getEntitiesOfClass(LivingEntity.class, a.getBoundingBox().inflate(REACH + 1),
+                v -> v != a && v.isAlive() && !v.isSpectator() && v.isAttackable() && !(v instanceof net.minecraft.world.entity.decoration.ArmorStand)
+                        && !(v instanceof net.minecraft.world.entity.player.Player p && p.isCreative()))) {
+            Vec3 d = v.position().subtract(a.position()).multiply(1, 0, 1);
+            double dist = d.length();
+            if (dist > REACH + wide(v) || Math.abs(v.getY() - a.getY()) > 1.6) continue;
+            if (dist > 0.3 && d.normalize().dot(fwd) < 0.5) continue;
+            if (dist < bestD) {
+                bestD = dist;
+                best = v;
+            }
+        }
+        return best;
+    }
+
+    private record Held(LivingEntity target, CombatAction action, Vec3 fwd) {}
+
+    /** Server: attacker -> whom his current M1 has hold of. */
+    private static final Map<LivingEntity, Held> HELD = new WeakHashMap<>();
+
+    static boolean holds(LivingEntity attacker, LivingEntity target, CombatAction a) {
+        Held h = HELD.get(attacker);
+        return h != null && h.action == a && h.target == target;
+    }
+
+    /** A blow of this M1 landed: the first one hit is kept at the video's distance from now on. False: somebody else. */
+    static boolean take(LivingEntity attacker, LivingEntity target, CombatAction a) {
+        Held h = HELD.get(attacker);
+        if (h != null && h.action == a && h.target.isAlive()) return h.target == target;
+        if (target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE) > 0.9) return false;
+        Vec3 d = target.position().subtract(attacker.position()).multiply(1, 0, 1);
+        Vec3 fwd = d.length() > 0.3 ? d.normalize() : Vec3.directionFromRotation(0, attacker.getYRot());
+        HELD.put(attacker, new Held(target, a, fwd));
+        if (target instanceof Mob) {
+            float yaw = (float) (Mth.atan2(-fwd.z, -fwd.x) * Mth.RAD_TO_DEG) - 90f;
+            target.setYRot(yaw);
+            target.setYBodyRot(yaw);
+            target.setYHeadRot(yaw);
+        }
+        return true;
+    }
+
+    /** Every tick of an M1: the target he has hold of is where the video has it. */
+    static void hold(LivingEntity attacker, CombatAction a, int t) {
+        Held h = HELD.get(attacker);
+        if (h == null) return;
+        LivingEntity v = h.target;
+        if (h.action != a || !v.isAlive() || v.isRemoved() || v.level() != attacker.level()
+                || !CombatStates.get(v).is(CombatStateType.HITSTUN) || v.distanceToSqr(attacker) > 36) {
+            HELD.remove(attacker);
+            return;
+        }
+        Vec3 to = attacker.position().add(h.fwd.scale(distance(a, t, v)));
+        to = new Vec3(to.x, v.getY(), to.z);
+        if (!v.level().noCollision(v, v.getBoundingBox().move(to.subtract(v.position())).deflate(1e-3))) to = v.position();
+        if (v instanceof ServerPlayer sp) sp.connection.teleport(to.x, to.y, to.z, sp.getYRot(), sp.getXRot());
+        else {
+            if (v instanceof Mob m) MobControl.hold(m);
+            v.setPos(to.x, to.y, to.z);
+        }
+        v.setDeltaMovement(0, Math.min(0, v.getDeltaMovement().y), 0);
+        v.fallDistance = 0;
+        PINNED.put(v, v.position());
+    }
+
+    /** Where the last M1 left whoever it hit: it stays there while stunned (its clip's own motion would carry it off). */
+    private static final Map<LivingEntity, Vec3> PINNED = new WeakHashMap<>();
+
+    /** Something else moves it from now on. */
+    static void release(LivingEntity target) {
+        PINNED.remove(target);
+    }
+
+    @SubscribeEvent
+    public static void onTick(LivingEvent.LivingTickEvent event) {
+        LivingEntity v = event.getEntity();
+        if (PINNED.isEmpty() || v.level().isClientSide) return;
+        Vec3 pin = PINNED.get(v);
+        if (pin == null) return;
+        if (!v.isAlive() || !CombatStates.get(v).is(CombatStateType.HITSTUN) || v.position().subtract(pin).horizontalDistanceSqr() > 4) {
+            PINNED.remove(v);
+            return;
+        }
+        if (v.position().subtract(pin).horizontalDistanceSqr() < 1e-4) return;
+        if (v instanceof ServerPlayer sp) sp.connection.teleport(pin.x, v.getY(), pin.z, sp.getYRot(), sp.getXRot());
+        else v.setPos(pin.x, v.getY(), pin.z);
+    }
+
+    static CombatAction reaction(CombatAction a) {
+        return switch (a) {
+            case SR_M1_1 -> CombatAction.SR_M1_V1;
+            case SR_M1_2 -> CombatAction.SR_M1_V2;
+            case SR_M1_3 -> CombatAction.SR_M1_V3;
+            default -> CombatAction.SR_M1_V4;
+        };
     }
 
     /** The centre of a window's ball of force, for a body at 'feet' facing yawDeg. */
@@ -75,12 +243,17 @@ public final class SeiranM1 {
         return feet.add(f.scale(Math.cos(a0) * w.r)).add(rt.scale(Math.sin(a0) * w.r)).add(0, w.y, 0);
     }
 
-    /** What window 'window' hits now. */
+    /** What window 'window' hits now (always the one he has hold of, wherever he looks). */
     public static List<LivingEntity> targets(LivingEntity attacker, CombatAction a, int window) {
         W w = of(a)[window];
         Vec3 c = centre(a, window, attacker.position(), attacker.getYRot());
         AABB box = new AABB(c, c).inflate(w.radius + 1.0);
-        return attacker.level().getEntitiesOfClass(LivingEntity.class, box,
-                v -> v != attacker && v.isAlive() && !v.isSpectator() && v.getBoundingBox().distanceToSqr(c) <= w.radius * w.radius);
+        List<LivingEntity> out = new ArrayList<>(attacker.level().getEntitiesOfClass(LivingEntity.class, box,
+                v -> v != attacker && v.isAlive() && !v.isSpectator() && v.getBoundingBox().distanceToSqr(c) <= w.radius * w.radius));
+        // the nearest first: that is the one he keeps hold of
+        out.sort(java.util.Comparator.comparingDouble(v -> v.distanceToSqr(attacker)));
+        Held h = HELD.get(attacker);
+        if (h != null && h.action == a && h.target.isAlive() && !out.contains(h.target)) out.add(0, h.target);
+        return out;
     }
 }

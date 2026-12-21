@@ -21,7 +21,7 @@ import java.util.Arrays;
 
 /**
  * Which character each player plays, on the server: kept in the player's saved data (it survives relogs and
- * deaths), told to the player and to everybody who sees it. Changed with the key K or /bgblades character, only
+ * deaths), told to the player and to everybody who sees it. Changed with /bgblades character, only
  * while not transformed.
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID)
@@ -31,9 +31,9 @@ public final class CharacterSystem {
     private CharacterSystem() {}
 
     public static CharacterType of(Entity e) {
-        if (!(e instanceof LivingEntity le)) return CharacterType.BLADES;
+        if (!(e instanceof LivingEntity le)) return CharacterType.SEIRAN;
         CombatState s = CombatStates.getOrNull(le);
-        return s == null ? CharacterType.BLADES : s.character;
+        return s == null ? CharacterType.SEIRAN : s.character;
     }
 
     /** Asks to play this character: refused while transformed. */
@@ -53,7 +53,7 @@ public final class CharacterSystem {
 
     private static CharacterType saved(Player p) {
         CharacterType c = CharacterType.byName(p.getPersistentData().getString(KEY));
-        return c == null ? CharacterType.BLADES : c;
+        return c == null ? CharacterType.SEIRAN : c;
     }
 
     @SubscribeEvent
@@ -91,6 +91,13 @@ public final class CharacterSystem {
     @SubscribeEvent
     public static void onCommands(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("bgblades")
+                // (to try it out: fills the bar of the ultimate)
+                .then(Commands.literal("ultimate").requires(src -> src.hasPermission(2))
+                        .then(Commands.argument("percent", com.mojang.brigadier.arguments.FloatArgumentType.floatArg(0, 100))
+                                .executes(ctx -> {
+                                    SrUltimateSystem.setCharge(ctx.getSource().getPlayerOrException(), com.mojang.brigadier.arguments.FloatArgumentType.getFloat(ctx, "percent"));
+                                    return 1;
+                                })))
                 .then(Commands.literal("character")
                         .then(Commands.argument("name", StringArgumentType.word())
                                 .suggests((ctx, b) -> SharedSuggestionProvider.suggest(

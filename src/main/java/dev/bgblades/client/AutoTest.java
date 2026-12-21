@@ -80,6 +80,7 @@ public final class AutoTest {
             ticksInWorld++;
             if (ticksInWorld == 0) {
                 buildScript(mc);
+                if (ULT_ONLY || U1_ONLY || U2_ONLY || U3_ONLY || U4_ONLY || G4_ONLY) onlySeiran();
                 steps.sort(java.util.Comparator.comparingInt(Step::at)); // stable: same-tick steps keep their order
             }
             tickDummyMovement(mc);
@@ -95,6 +96,34 @@ public final class AutoTest {
 
     private void at(int tick, Runnable r) {
         steps.add(new Step(tick, r));
+    }
+
+    private int seiranFrom, seiranTo;
+    /** =ult: only the ultimate. */
+    private static final boolean ULT_ONLY = "ult".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
+    /** =g4: only the spheres (ability 4). */
+    private static final boolean G4_ONLY = "g4".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
+    /** =u1: only the first ability of the ultimate. */
+    private static final boolean U4_ONLY = "u4".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")); // (=u4: the red spheres)
+    private static final boolean U3_ONLY = "u3".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")); // (=u3: the third)
+    private static final boolean U2_ONLY = "u2".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")); // (=u2: the second)
+    private static final boolean U1_ONLY = "u1".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
+
+    /** BGCOMBAT_AUTOTEST_ONLY=seiran: the set-up, then straight to Seiran's part, then the end. */
+    private void onlySeiran() {
+        int end = steps.stream().mapToInt(Step::at).max().orElse(0);
+        List<Step> kept = new ArrayList<>();
+        for (Step s : steps) {
+            if (s.at <= 60) kept.add(s);
+            else if (s.at >= seiranFrom && s.at < seiranTo) kept.add(new Step(s.at - seiranFrom + 80, s.run));
+            else if (s.at == end) kept.add(new Step(seiranTo - seiranFrom + 90, s.run));
+        }
+        steps.clear();
+        steps.addAll(kept);
+        steps.add(0, new Step(61, () -> {
+            for (String c : new String[]{"difficulty easy", "gamerule doMobLoot false", "kill @e[type=minecraft:item]", "clear @s"})
+                Minecraft.getInstance().player.connection.sendCommand(c);
+        }));
     }
 
     private void buildScript(Minecraft mc) {
@@ -114,1223 +143,13 @@ public final class AutoTest {
             BGBlades.LOGGER.info("[autotest] camera at {}", base);
         });
         t += 20;
-        // the Photon effects, one by one, in front of a still camera: flash, shockwave, impact, sparks, blood, dark burst
-        {
-            Vec3 c = base.add(0, 0, 6);
-            at(t, () -> camAt(mc, c.add(-4.5, 2.2, -2.5), c.add(0, 0.8, 0)));
-            String[] names = {"flash", "shockwave", "impact", "sparks", "blood", "dark", "arc", "split"};
-            for (int i = 0; i < names.length; i++) {
-                final int k = i;
-                int t0 = t + 6 + i * 34;
-                at(t0, () -> {
-                    Vec3 chest = c.add(0, 1.2, 0);
-                    switch (k) {
-                        case 0 -> dev.bgblades.client.fx.PhotonFx.flash(chest, 1.0f);
-                        case 1 -> dev.bgblades.client.fx.PhotonFx.shockwave(c.add(0, 0.1, 0), new Vec3(0, 1, 0), 3.0);
-                        case 2 -> dev.bgblades.client.fx.PhotonFx.impact(c, 3.5);
-                        case 3 -> dev.bgblades.client.fx.PhotonFx.sparks(chest, new Vec3(1, 0.4, 0), true);
-                        case 4 -> dev.bgblades.client.fx.PhotonFx.blood(chest, new Vec3(1, 0, 0), 24, 0.3);
-                        case 5 -> dev.bgblades.client.fx.PhotonFx.dark(chest, 1.2f);
-                        case 6 -> {
-                            dev.bgblades.client.fx.PhotonFx.arc(chest, new Vec3(-1, 0, 0.4), new Vec3(0, 0.8, 1), 1.3f);
-                            dev.bgblades.client.fx.PhotonFx.arc(chest, new Vec3(0, 1, 0), new Vec3(1, 0, 0), 1.6f);
-                        }
-                        default -> dev.bgblades.client.fx.PhotonFx.splitLine(c, 1.9, new Vec3(1, 0, 0));
-                    }
-                    BGBlades.LOGGER.info("[autotest] photon {} played, on={}", names[k], dev.bgblades.client.fx.PhotonFx.on());
-                });
-                for (int d : new int[]{1, 3, 6, 12, 22}) at(t0 + d, () -> shot(mc, "photon_" + names[k] + "_t" + d));
-            }
-            t += 6 + names.length * 34 + 4;
-            at(t, () -> camReset(mc));
-            t += 4;
-        }
-        // camera = the local player standing still; the dummy is placed 3.5 blocks in front of it
-        String[][] views = {{"side", "90"}, {"front34", "135"}};
-        CombatAction[] actions = {
-                CombatAction.DASH_FORWARD, CombatAction.DASH_BACK, CombatAction.DASH_RIGHT, CombatAction.DASH_LEFT,
-                CombatAction.M1_1, CombatAction.M1_2, CombatAction.M1_3, CombatAction.M1_4, CombatAction.M1_4_AIR_KICK,
-                CombatAction.BLOCK_START, CombatAction.BLOCK_IMPACT, CombatAction.HIT_REACT_1, CombatAction.KNOCKBACK,
-                CombatAction.GUARD_BREAK, CombatAction.KNOCKDOWN_FALL};
-        for (String[] v : views) {
-            final float yaw = Float.parseFloat(v[1]);
-            final String view = v[0];
-            final Vec3 spot = base.add(forward(yaw).scale(3.5));
-            at(t, () -> {
-                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f %.1f 12", base.x, base.y, base.z, yaw));
-                placeDummy(spot);
-            });
-            t += 40;
-            final int idleT = t;
-            at(idleT, () -> shot(mc, view + "_idle_a"));
-            at(idleT + 30, () -> shot(mc, view + "_idle_b"));
-            t += 40;
-            for (CombatAction a : actions) {
-                final int start = t;
-                at(start, () -> {
-                    AnimationSystem.playAction(dummy, a);
-                    if (a.isAttack()) dev.bgblades.client.fx.EffectsManager.onAction(dummy, a);
-                });
-                String label = a.animation != null ? a.animation : a.name().toLowerCase(java.util.Locale.ROOT);
-                int[] ks = a == CombatAction.KNOCKDOWN_FALL ? new int[]{4, 10, 18, 28, 38, 46}
-                        : a == CombatAction.M1_4 || a == CombatAction.M1_4_AIR_KICK ? new int[]{3, 7, 9, 10, 11, 13, 17, 23}
-                        : a.isAttack() ? new int[]{2, 3, 4, 5, 8, 11} : new int[]{2, 4, 7, 11};
-                for (int k : ks) {
-                    at(start + k, () -> shot(mc, view + "_" + label + "_t" + k));
-                }
-                t += a == CombatAction.KNOCKDOWN_FALL ? 55 : 30;
-            }
-            // walk and run: the dummy crosses the view along +Z, passing in front of the camera
-            for (String gait : new String[]{"walk", "run"}) {
-                final double speed = gait.equals("walk") ? 0.12 : 0.28;
-                final int ticks = (int) (6.0 / speed);
-                final int start = t;
-                at(start, () -> {
-                    placeDummy(spot.add(0, 0, -3.0));
-                    dummy.setSprinting(speed > 0.2);
-                    moveSpeed = speed;
-                    moveTicks = ticks;
-                });
-                int mid = ticks / 2;
-                for (int k : new int[]{mid - 6, mid - 3, mid, mid + 3, mid + 6}) {
-                    at(start + k, () -> shot(mc, view + "_" + gait + "_t" + k));
-                }
-                t += ticks + 30;
-                at(t - 5, () -> {
-                    dummy.setSprinting(false);
-                    placeDummy(spot);
-                });
-            }
-        }
-        // the real input path on the local player: third person, M1 then dash
-        at(t, () -> {
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 10", base.x + 8, base.y, base.z));
-            placeDummy(base.add(0, 0, -30));
-            mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
-        });
-        t += 40;
-        // the transformation (V), seen from the front then from behind
-        for (String cam : new String[]{"front", "back"}) {
-            final String c = cam;
-            at(t, () -> mc.options.setCameraType(c.equals("front") ? CameraType.THIRD_PERSON_FRONT : CameraType.THIRD_PERSON_BACK));
-            at(t + 6, () -> {
-                logLocal(mc, "transform press " + c);
-                KeyMapping.click(KeybindManager.TRANSFORM.getKey());
-            });
-            for (int k : new int[]{3, 7, 10, 12, 14, 17, 19, 22, 26, 32, 50}) {
-                final int kk = k;
-                at(t + 6 + k, () -> shot(mc, "transform_" + c + "_t" + kk));
-            }
-            at(t + 6 + 52, () -> logLocal(mc, "transformed=" + ClientCombatController.INSTANCE.isTransformed()));
-            if (c.equals("back")) {
-                at(t + 6 + 40, () -> shot(mc, "stains_after_transform"));
-                // the blood on the screen (a GUI overlay: shown only with the GUI on)
-                at(t + 6 + 11, () -> mc.options.hideGui = false);
-                at(t + 6 + 14, () -> shot(mc, "bloodscreen_t14"));
-                at(t + 6 + 30, () -> shot(mc, "bloodscreen_t30"));
-                at(t + 6 + 31, () -> mc.options.hideGui = true);
-            }
-            if (c.equals("front")) {
-                at(t + 6 + 60, () -> KeyMapping.click(KeybindManager.TRANSFORM.getKey())); // back to normal, then again from behind
-                t += 90;
-            } else {
-                at(t + 6 + 54, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
-                t += 70;
-            }
-        }
-        at(t, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
-        t += 5;
-        at(t, () -> {
-            logLocal(mc, "before");
-            shot(mc, "local_idle");
-            ClientCombatController.INSTANCE.interceptAttack();
-        });
-        for (int k : new int[]{3, 5, 8}) {
-            final int kk = k;
-            at(t + k, () -> shot(mc, "local_m1_t" + kk));
-        }
-        t += 30;
-        at(t, () -> {
-            logLocal(mc, "before dash");
-            KeyMapping.click(KeybindManager.DASH.getKey());
-        });
-        for (int k : new int[]{2, 4, 7, 12, 18}) {
-            final int kk = k;
-            at(t + k, () -> {
-                logLocal(mc, "dash t" + kk);
-                shot(mc, "local_dash_t" + kk);
-            });
-        }
-        // steering: look 40 degrees to the side halfway through the forward dash
-        at(t + 8, () -> {
-            mc.player.setYRot(mc.player.getYRot() + 40f);
-            logLocal(mc, "dash t8 turned camera +40");
-        });
-        at(t + 24, () -> logLocal(mc, "dash t24 end"));
-        at(t + 26, () -> mc.player.setYRot(mc.player.getYRot() - 40f));
-        t += 50;
-        // side dash (hold A) and back dash (hold S)
-        for (String[] d : new String[][]{{"left", "A"}, {"back", "S"}}) {
-            final String name = d[0];
-            final KeyMapping hold = d[1].equals("A") ? mc.options.keyLeft : mc.options.keyDown;
-            at(t, () -> {
-                hold.setDown(true);
-                logLocal(mc, "before dash " + name);
-            });
-            at(t + 1, () -> KeyMapping.click(KeybindManager.DASH.getKey()));
-            for (int k : new int[]{3, 5, 7, 9}) {
-                final int kk = k;
-                at(t + k, () -> {
-                    logLocal(mc, "dash " + name + " t" + kk);
-                    shot(mc, "local_dash_" + name + "_t" + kk);
-                });
-            }
-            at(t + 8, () -> hold.setDown(false));
-            t += 50;
-        }
-        // the HUD: dash cooldowns at the bottom centre (forward dash first, then the left / back ones still recharging)
-        at(t, () -> {
-            mc.options.hideGui = false;
-            KeyMapping.click(KeybindManager.DASH.getKey());
-        });
-        at(t + 8, () -> shot(mc, "hud_cooldowns_t8"));
-        at(t + 30, () -> shot(mc, "hud_cooldowns_t30"));
-        at(t + 31, () -> mc.options.hideGui = true);
-        t += 70;
-        // the full M1 combo on a real target (husk that cannot walk): ground combo, then jump on the 4th hit
-        final Vec3 arena = base.add(16, 0, 0);
-        final Vec3 huskAt = arena.add(0, 0, 2.2);
-        at(t, () -> {
-            mc.player.connection.sendCommand("difficulty normal");
-            // survival: the husk really fights back (in creative it would not attack at all)
-            mc.player.connection.sendCommand("gamemode survival");
-            mc.player.connection.sendCommand("clear @s");
-            mc.player.connection.sendCommand("kill @e[type=minecraft:item]");
-            mc.player.connection.sendCommand("effect give @s minecraft:resistance 600 4 true");
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 15", arena.x, arena.y, arena.z));
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
-                    "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,Rotation:[180f,0f],Attributes:[{Name:\"generic.movement_speed\",Base:0.0d},{Name:\"generic.max_health\",Base:200.0d}],Health:200f}",
-                    huskAt.x, huskAt.y, huskAt.z));
-            placeDummy(base.add(0, 0, -30));
-            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-        });
-        t += 40;
-        for (String run : new String[]{"ground", "jump"}) {
-            final String r = run;
-            at(t, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
-                    "tp @e[type=minecraft:husk] %.3f %.3f %.3f 180 0", huskAt.x, huskAt.y, huskAt.z)));
-            at(t + 2, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 15", arena.x, arena.y, arena.z)));
-            if (r.equals("jump")) {
-                // a wall right behind the target: the blood of the cuts splashes on it
-                at(t + 3, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:smooth_stone",
-                        Mth.floor(huskAt.x) - 2, Mth.floor(huskAt.y), Mth.floor(huskAt.z) + 2, Mth.floor(huskAt.x) + 2, Mth.floor(huskAt.y) + 2, Mth.floor(huskAt.z) + 2)));
-            }
-            t += 30;
-            int[] presses = {0, 9, 18, 32};
-            String[] names = {"m1_1", "m1_2", "m1_3", r.equals("jump") ? "air_kick" : "kick"};
-            for (int i = 0; i < 4; i++) {
-                final int at0 = t + presses[i];
-                final String nm = names[i];
-                final boolean last = i == 3;
-                if (last && r.equals("jump")) at(at0 - 1, () -> mc.options.keyJump.setDown(true));
-                at(at0, () -> {
-                    logHusk(mc, r + " press " + nm);
-                    ClientCombatController.INSTANCE.interceptAttack();
-                });
-                int[] shotsAt = nm.equals("m1_3") ? new int[]{4, 6, 7, 9, 10, 12} : last ? new int[]{3, 8, 10, 11, 12, 13, 15, 19} : new int[]{3, 4, 5, 7};
-                for (int k : shotsAt) {
-                    final int kk = k;
-                    at(at0 + k, () -> shot(mc, "combo_" + r + "_" + nm + "_t" + kk));
-                }
-                if (last && r.equals("jump")) at(at0 + 4, () -> mc.options.keyJump.setDown(false));
-            }
-            for (int k : new int[]{34, 40, 48, 60, 75}) {
-                final int kk = k;
-                at(t + k, () -> logHusk(mc, r + " after t" + kk));
-            }
-            if (r.equals("jump")) {
-                // look at the downed husk from the side
-                at(t + 46, () -> { // after the heel drop has landed (impact at press + 8)
-                    mc.options.setCameraType(CameraType.FIRST_PERSON);
-                    Vec3 h = huskAt;
-                    for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering()) {
-                        if (e.getType() == net.minecraft.world.entity.EntityType.HUSK) h = e.position();
-                    }
-                    mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 90 38", h.x + 4.6, h.y + 1.2, h.z));
-                });
-            }
-            for (int k : new int[]{48, 56, 66, 76, 90}) {
-                final int kk = k;
-                at(t + k, () -> shot(mc, "combo_" + r + "_after_t" + kk));
-            }
-            if (r.equals("jump")) {
-                final int tw = t + 95;
-                at(tw, () -> {
-                    mc.options.setCameraType(CameraType.FIRST_PERSON);
-                    mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 25", huskAt.x + 0.5, huskAt.y, huskAt.z - 2.5));
-                });
-                at(tw + 4, () -> shot(mc, "stains_wall"));
-                at(tw + 6, () -> {
-                    mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-                    mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air",
-                            Mth.floor(huskAt.x) - 2, Mth.floor(huskAt.y), Mth.floor(huskAt.z) + 2, Mth.floor(huskAt.x) + 2, Mth.floor(huskAt.y) + 2, Mth.floor(huskAt.z) + 2));
-                });
-            }
-            t += r.equals("ground") ? 150 : 110; // after the 4th M1 the husk lies down ~2.3 s
-        }
-        // forward dash into the husk: the dash ends in the dash slash, the husk is stunned (dizzy)
-        at(t, () -> {
-            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air",
-                    Mth.floor(arena.x) - 2, Mth.floor(arena.y), Mth.floor(arena.z) + 5, Mth.floor(arena.x) + 2, Mth.floor(arena.y) + 3, Mth.floor(arena.z) + 9));
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @e[type=minecraft:husk] %.3f %.3f %.3f 180 0", arena.x, arena.y, arena.z + 7));
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 15", arena.x, arena.y, arena.z));
-        });
-        at(t + 6, () -> {
-            logHusk(mc, "dashslash press");
-            KeyMapping.click(KeybindManager.DASH.getKey());
-        });
-        for (int k : new int[]{3, 5, 6, 7, 8, 10, 13, 18, 26, 36}) {
-            final int kk = k;
-            at(t + 6 + k, () -> {
-                logLocal(mc, "dashslash t" + kk);
-                logHusk(mc, "dashslash t" + kk);
-                shot(mc, "dashslash_t" + kk);
-            });
-        }
-        t += 70;
-        // ability 1 - shadow slash (Z held): the stance while it is held (1 s), let go -> the dash, unseen, only the
-        // black trail; the husk 8 blocks ahead is cut in passing: he is set down 5 blocks behind it, back to back,
-        // it stunned; then a dash that meets nobody
-        at(t, () -> {
-            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
-            mc.player.connection.sendCommand("kill @e[type=minecraft:item]");
-            mc.player.connection.sendCommand("clear @s");
-            mc.player.connection.sendCommand("gamemode survival");
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", arena.x, arena.y, arena.z));
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
-                    + "Attributes:[{Name:\"generic.max_health\",Base:200.0d}],Health:200f}", arena.x, arena.y, arena.z + 8));
-            serverRun(mc, srv -> dev.bgblades.combat.ShadowSlashSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
-            ClientSlash.resetCooldown();
-        });
-        at(t + 10, () -> camFollow(mc, new Vec3(5.5, 1.6, 2.0)));
-        at(t + 16, () -> {
-            KeyMapping.click(KeybindManager.ABILITY_1.getKey());
-            KeyMapping.set(KeybindManager.ABILITY_1.getKey(), true);
-        });
-        at(t + 16 + 20, () -> {
-            logLocal(mc, "slash release");
-            KeyMapping.set(KeybindManager.ABILITY_1.getKey(), false);
-        });
-        for (int k : new int[]{4, 12, 19, 21, 22, 23, 24, 25, 27, 30, 36, 44, 56}) {
-            final int kk = k;
-            at(t + 16 + k, () -> {
-                logLocal(mc, "slash t" + kk + " phase=" + ClientSlash.phaseOf(mc.player) + " hidden=" + ClientSlash.isHidden(mc.player)
-                        + " yaw=" + mc.player.getYRot());
-                logHusk(mc, "slash t" + kk);
-                serverRun(mc, srv -> {
-                    net.minecraft.server.level.ServerPlayer sp = srv.getPlayerList().getPlayers().get(0);
-                    for (net.minecraft.world.entity.Entity h : sp.serverLevel().getEntities(net.minecraft.world.entity.EntityType.HUSK, e -> true)) {
-                        net.minecraft.world.entity.LivingEntity le = (net.minecraft.world.entity.LivingEntity) h;
-                        BGBlades.LOGGER.info("[autotest] slash t{} server: player={} yaw={} husk={} yaw={} hp={} state={} dist={}", kk, sp.position(),
-                                sp.getYRot(), h.position(), h.getYRot(), le.getHealth(),
-                                dev.bgblades.combat.state.CombatStates.get(le).type(), String.format(java.util.Locale.ROOT, "%.2f", h.distanceTo(sp)));
-                    }
-                });
-                shot(mc, "slash_t" + kk);
-            });
-        }
-        // a dash that meets nobody: out of the shadow where it ends
-        at(t + 16 + 62, () -> {
-            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
-            serverRun(mc, srv -> dev.bgblades.combat.ShadowSlashSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
-            ClientSlash.resetCooldown();
-        });
-        at(t + 16 + 66, () -> {
-            KeyMapping.click(KeybindManager.ABILITY_1.getKey());
-            KeyMapping.set(KeybindManager.ABILITY_1.getKey(), true);
-        });
-        at(t + 16 + 76, () -> KeyMapping.set(KeybindManager.ABILITY_1.getKey(), false));
-        for (int k : new int[]{80, 84, 90, 104, 120}) {
-            final int kk = k;
-            at(t + 16 + k, () -> {
-                logLocal(mc, "slash miss t" + kk + " phase=" + ClientSlash.phaseOf(mc.player) + " hidden=" + ClientSlash.isHidden(mc.player));
-                shot(mc, "slash_miss_t" + kk);
-            });
-        }
-        at(t + 16 + 126, () -> {
-            camReset(mc);
-            mc.player.connection.sendCommand("gamemode creative");
-        });
-        t += 16 + 130;
-        // ability 1's final: a husk the cut would kill - the film (red ground, the body black in profile, the white cut
-        // coming slowly, through it at full speed, the body coming apart at the waist), then in two in the world
-        at(t, () -> {
-            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
-            mc.player.connection.sendCommand("kill @e[type=minecraft:item]");
-            mc.player.connection.sendCommand("clear @s");
-            mc.player.connection.sendCommand("effect clear @s");
-            mc.player.connection.sendCommand("gamemode survival");
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", arena.x, arena.y, arena.z));
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
-                    + "Health:1.5f}", arena.x, arena.y, arena.z + 8));
-            serverRun(mc, srv -> dev.bgblades.combat.ShadowSlashSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
-            ClientSlash.resetCooldown();
-        });
-        at(t + 10, () -> {
-            camFollow(mc, new Vec3(5.5, 1.6, 2.0));
-            mc.options.hideGui = false;
-        });
-        at(t + 16, () -> {
-            KeyMapping.click(KeybindManager.ABILITY_1.getKey());
-            KeyMapping.set(KeybindManager.ABILITY_1.getKey(), true);
-        });
-        at(t + 16 + 20, () -> KeyMapping.set(KeybindManager.ABILITY_1.getKey(), false));
-        for (int k : new int[]{22, 24, 26, 34, 46, 56, 61, 62, 63, 64, 66, 70, 76, 84, 90, 96, 100, 104, 110, 120}) {
-            final int kk = k;
-            at(t + 16 + k, () -> {
-                logLocal(mc, "slashfinal t" + kk + " phase=" + ClientSlash.phaseOf(mc.player) + " " + SlashCinema.debug());
-                logHusk(mc, "slashfinal t" + kk);
-                shot(mc, "slashfinal_t" + kk);
-            });
-        }
-        at(t + 16 + 124, () -> {
-            mc.options.hideGui = true;
-            camReset(mc);
-            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
-            mc.player.connection.sendCommand("gamemode creative");
-        });
-        t += 16 + 128;
-        // ability 2 - the black whirl: one turn on the spot among five husks all round; a camera high to one side, and
-        // a second run seen from the ground
-        for (int run = 0; run < 2; run++) {
-            final String tag = run == 0 ? "spin" : "spinlow";
-            final Vec3 camOff = run == 0 ? new Vec3(1.2, 11.0, -1.2) : new Vec3(6.5, 1.6, 1.0);
-            at(t, () -> {
-                mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
-                mc.player.connection.sendCommand("kill @e[type=minecraft:item]");
-                mc.player.connection.sendCommand("clear @s");
-                mc.player.connection.sendCommand("gamemode survival");
-                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", arena.x, arena.y, arena.z));
-                for (int i = 0; i < 5; i++) {
-                    double ang = i * Math.PI * 2 / 5 + 0.3;
-                    mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,"
-                            + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:200f}", arena.x + Math.cos(ang) * 2.8, arena.y, arena.z + Math.sin(ang) * 2.8));
-                }
-                serverRun(mc, srv -> dev.bgblades.combat.SpinSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
-                ClientSpin.resetCooldown();
-                camAt(mc, arena.add(camOff), arena.add(0, 0.8, 0));
-            });
-            at(t + 14, () -> KeyMapping.click(KeybindManager.ABILITY_2.getKey()));
-            for (int k = 1; k <= 100; k++) {
-                final int kk = k;
-                if (k > 30 && k % 6 != 0) continue;
-                if (k <= 30 && run == 1 && k % 2 != 0) continue;
-                at(t + 14 + k, () -> {
-                    if (kk % 3 == 0) serverRun(mc, srv -> {
-                        var sp = srv.getPlayerList().getPlayers().get(0);
-                        StringBuilder sb = new StringBuilder();
-                        for (var h : sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, sp.getBoundingBox().inflate(30)))
-                            sb.append(String.format(java.util.Locale.ROOT, " [%.1f,%.1f,%.1f hp=%.1f]", h.getX(), h.getY(), h.getZ(), h.getHealth()));
-                        BGBlades.LOGGER.info("[autotest] {} t{} server: busy={}{}", tag, kk, dev.bgblades.combat.SpinSystem.isBusy(sp), sb);
-                    });
-                    shot(mc, tag + "_t" + kk);
-                });
-            }
-            t += 14 + 106;
-        }
-        at(t, () -> {
-            camReset(mc);
-            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
-            mc.player.connection.sendCommand("gamemode creative");
-        });
-        t += 4;
-        // ability 3 - the dark leap: 10 ahead and 10 up, the blow charged in the air, both blades slammed into the ground
-        // among three husks where he comes down (a camera that runs beside him: his client must send the jump)
-        at(t, () -> {
-            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
-            mc.player.connection.sendCommand("kill @e[type=minecraft:item]");
-            mc.player.connection.sendCommand("gamemode survival");
-            mc.player.connection.sendCommand("clear @s");
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", arena.x, arena.y, arena.z));
-            for (double[] o : new double[][]{{0, 12.5}, {1.8, 11}, {-1.8, 11.5}})
-                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
-                        + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:200f}", arena.x + o[0], arena.y, arena.z + o[1]));
-            serverRun(mc, srv -> dev.bgblades.combat.LeapSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
-            ClientLeap.resetCooldown();
-        });
-        at(t + 8, () -> camFollow(mc, new Vec3(6.5, 2.0, 2.0)));
-        at(t + 14, () -> KeyMapping.click(KeybindManager.ABILITY_3.getKey()));
-        for (int k = 2; k <= 60; k += 2) {
-            final int kk = k;
-            at(t + 14 + k, () -> {
-                serverRun(mc, srv -> {
-                    var sp = srv.getPlayerList().getPlayers().get(0);
-                    StringBuilder b = new StringBuilder();
-                    for (var h : sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, sp.getBoundingBox().inflate(40)))
-                        b.append(String.format(java.util.Locale.ROOT, " [%.1f,%.1f,%.1f hp=%.1f]", h.getX(), h.getY(), h.getZ(), h.getHealth()));
-                    BGBlades.LOGGER.info("[autotest] leap t{} server: phase={} player=[{}]{}", kk, dev.bgblades.combat.LeapSystem.phaseOf(sp),
-                            String.format(java.util.Locale.ROOT, "%.2f,%.2f,%.2f", sp.getX(), sp.getY(), sp.getZ()), b);
-                });
-                shot(mc, "leap_t" + kk);
-            });
-        }
-        at(t + 14 + 66, () -> {
-            camReset(mc);
-            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
-            mc.player.connection.sendCommand("gamemode creative");
-        });
-        t += 14 + 70;
-        // ability 4 - the dark wings: they sprout, the beat throws him 15 up, he flies forward a while, then G again:
-        // the dive at three husks ahead, the ground broken under them (the game camera: his client must send his moves)
-        at(t, () -> {
-            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
-            mc.player.connection.sendCommand("kill @e[type=minecraft:item]");
-            mc.player.connection.sendCommand("clear @s");
-            mc.player.connection.sendCommand("effect clear @s");
-            mc.player.connection.sendCommand("gamemode survival");
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", arena.x, arena.y, arena.z));
-            for (double[] o : new double[][]{{0, 16}, {1.6, 17}, {-1.6, 17.5}})
-                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
-                        + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:200f}", arena.x + o[0], arena.y, arena.z + o[1]));
-            serverRun(mc, srv -> dev.bgblades.combat.WingsSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
-            ClientWings.resetCooldown();
-            camReset(mc);
-            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-        });
-        at(t + 16, () -> KeyMapping.click(KeybindManager.ABILITY_4.getKey()));
-        // the wings up close while they sprout and he takes the pose (on the ground: a free camera is harmless here)
-        at(t + 16 + 7, () -> camAt(mc, arena.add(2.6, 0.9, -3.4), arena.add(0, 1.7, 0)));
-        for (int k : new int[]{11, 14, 17, 20, 23, 26, 29}) {
-            final int kk = k;
-            at(t + 16 + k, () -> shot(mc, "wings_close_t" + kk));
-        }
-        at(t + 16 + 30, () -> {
-            camReset(mc);
-            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-        });
-        // flying: forward for a second, then a moment hovering, looking down at the husks
-        at(t + 16 + 40, () -> mc.options.keyUp.setDown(true));
-        at(t + 16 + 58, () -> mc.options.keyUp.setDown(false));
-        at(t + 16 + 66, () -> mc.player.setXRot(78f));
-        at(t + 16 + 72, () -> KeyMapping.click(KeybindManager.ABILITY_4.getKey()));
-        for (int k = 2; k <= 104; k += 2) {
-            final int kk = k;
-            at(t + 16 + k, () -> {
-                serverRun(mc, srv -> {
-                    var sp = srv.getPlayerList().getPlayers().get(0);
-                    StringBuilder b = new StringBuilder();
-                    for (var h : sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, sp.getBoundingBox().inflate(40)))
-                        b.append(String.format(java.util.Locale.ROOT, " [%.1f,%.1f,%.1f hp=%.1f]", h.getX(), h.getY(), h.getZ(), h.getHealth()));
-                    BGBlades.LOGGER.info("[autotest] wings t{} server: phase={} player=[{}] flying={} mayfly={}{}", kk, dev.bgblades.combat.WingsSystem.phaseOf(sp),
-                            String.format(java.util.Locale.ROOT, "%.2f,%.2f,%.2f", sp.getX(), sp.getY(), sp.getZ()),
-                            sp.getAbilities().flying, sp.getAbilities().mayfly, b);
-                });
-                if (kk % 4 == 0) logLocal(mc, "wings t" + kk + " phase=" + ClientWings.phaseOf(mc.player) + " cd=" + ClientWings.cooldownLeft());
-                shot(mc, "wings_t" + kk);
-            });
-        }
-        at(t + 16 + 110, () -> {
-            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
-            mc.player.connection.sendCommand("gamemode creative");
-        });
-        t += 16 + 114;
-        // back to normal (V): the blades and horns sink back in, seen from the front
-        at(t, () -> {
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 10", arena.x, arena.y, arena.z));
-            mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
-        });
-        at(t + 10, () -> KeyMapping.click(KeybindManager.TRANSFORM.getKey()));
-        for (int k : new int[]{2, 5, 8, 11, 14, 17, 20, 26}) {
-            final int kk = k;
-            at(t + 10 + k, () -> shot(mc, "retract_t" + kk));
-        }
-        t += 40;
-        // ---------------------------------------------------------------- limbs
-        // a husk loses its right forearm, then its whole left arm, then a leg from the knee down (seen from the front)
-        final Vec3 victimAt = arena.add(4, 0, 3);
-        at(t, () -> {
-            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
-                    "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],Attributes:[{Name:\"generic.max_health\",Base:200.0d}],Health:200f}",
-                    victimAt.x, victimAt.y, victimAt.z));
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 10", victimAt.x, victimAt.y, victimAt.z - 3.5));
-        });
-        at(t + 10, () -> camAt(mc, victimAt.add(2.6, 0, -2.2), victimAt.add(0, 1.0, 0)));
-        int[][] huskCuts = {{0, 1}, {1, 2}, {2, 1}, {3, 2}};
-        for (int i = 0; i < huskCuts.length; i++) {
-            final int limb = huskCuts[i][0], to = huskCuts[i][1], ti = i;
-            at(t + 20 + i * 30, () -> serverRun(mc, server -> server.overworld().getEntities(net.minecraft.world.entity.EntityType.HUSK, e -> true)
-                    .forEach(h -> dev.bgblades.combat.LimbSystem.forceCut(h, limb, (byte) to))));
-            for (int k : new int[]{2, 6, 14, 26}) {
-                final int kk = k;
-                at(t + 20 + i * 30 + k, () -> shot(mc, "limb_husk" + ti + "_t" + kk));
-            }
-        }
-        t += 20 + 4 * 30 + 20;
-        // the player loses the left arm (blood on the screen), transforms, and fights with one arm
-        at(t - 4, () -> {
-            camReset(mc);
-            mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
-        });
-        at(t, () -> {
-            mc.options.hideGui = false;
-            serverRun(mc, server -> dev.bgblades.combat.LimbSystem.forceCut(server.getPlayerList().getPlayer(mc.player.getUUID()), 1, (byte) 2));
-        });
-        at(t + 3, () -> shot(mc, "limb_player_arm_t3"));
-        at(t + 12, () -> {
-            shot(mc, "limb_player_arm_t12");
-            mc.options.hideGui = true;
-            logLocal(mc, "limbs oneArmRight=" + ClientLimbs.oneArmRight(mc.player));
-        });
-        at(t + 16, () -> KeyMapping.click(KeybindManager.TRANSFORM.getKey()));
-        at(t + 40, () -> camAt(mc, mc.player.position().add(-2.4, 0, 1.6), mc.player.position().add(0, 1.1, 0)));
-        at(t + 44, () -> shot(mc, "limb_player_onearm_transformed"));
-        t += 16 + 50;
-        at(t, () -> {
-            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
-                    "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],Attributes:[{Name:\"generic.max_health\",Base:200.0d}],Health:200f}",
-                    victimAt.x, victimAt.y, victimAt.z));
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 15", victimAt.x, victimAt.y, victimAt.z - 2.2));
-        });
-        at(t + 3, () -> camAt(mc, victimAt.add(4.2, 0, -1.1), victimAt.add(0, 1.0, -1.1)));
-        t += 10;
-        int[] oaPresses = {0, 9, 18, 34};
-        String[] oaNames = {"oa_m1_1", "oa_m1_2", "oa_m1_3", "oa_m1_4"};
-        for (int i = 0; i < 4; i++) {
-            final int p0 = t + oaPresses[i];
-            final String nm = oaNames[i];
-            at(p0, () -> {
-                logHusk(mc, "onearm press " + nm);
-                ClientCombatController.INSTANCE.interceptAttack();
-            });
-            for (int k : i == 3 ? new int[]{5, 9, 11, 12, 14} : new int[]{2, 4, 5, 7}) {
-                final int kk = k;
-                at(p0 + k, () -> shot(mc, "limb_" + nm + "_t" + kk));
-            }
-        }
-        t += 34 + 40;
-        at(t, () -> KeyMapping.click(KeybindManager.TRANSFORM.getKey())); // back to normal
-        t += 40;
-        // then both legs: down on the ground, bleeding (the husk out of the way, a camera on the side)
-        at(t - 8, () -> {
-            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 10", arena.x - 6, arena.y, arena.z - 6));
-        });
-        at(t - 3, () -> camAt(mc, mc.player.position().add(2.6, 0.4, 2.4), mc.player.position().add(0, 0.6, 0)));
-        at(t, () -> {
-            serverRun(mc, server -> dev.bgblades.combat.LimbSystem.forceCut(server.getPlayerList().getPlayer(mc.player.getUUID()), 2, (byte) 1));
-        });
-        at(t + 15, () -> serverRun(mc, server -> dev.bgblades.combat.LimbSystem.forceCut(server.getPlayerList().getPlayer(mc.player.getUUID()), 3, (byte) 2)));
-        for (int k : new int[]{4, 17, 21, 25, 30, 45}) {
-            final int kk = k;
-            at(t + k, () -> shot(mc, "limb_legs_t" + kk));
-        }
-        at(t + 46, () -> logLocal(mc, "limbs downed=" + ClientLimbs.isDowned(mc.player) + " height=" + mc.player.getBbHeight()
-                + " health=" + mc.player.getHealth()));
-        t += 50;
-        // regeneration: by itself, each limb on its own (the wait cut to 1.5 s here instead of 15): red muscle, the
-        // pale steaming limb, whole; up from the ground as soon as a leg is back. The hud on: the health bar.
-        at(t - 46, () -> serverRun(mc, srv -> dev.bgblades.config.CombatConfig.get().limbRegenDelayTicks = 30));
-        at(t - 46, () -> mc.options.hideGui = false);
-        for (int k : new int[]{-30, -20, -14, -8, -2, 4, 10, 18, 24, 30, 36, 44}) {
-            final int kk = k;
-            at(t + k, () -> {
-                logLocal(mc, "limb regen t" + kk + " downed=" + ClientLimbs.isDowned(mc.player) + " cut=" + java.util.Arrays.toString(
-                        ClientLimbs.view(mc.player) == null ? new byte[0] : ClientLimbs.view(mc.player).cut) + " p(legR)="
-                        + ClientLimbs.regenProgress(mc.player, 2, 0f) + " p(legL)=" + ClientLimbs.regenProgress(mc.player, 3, 0f)
-                        + " health=" + mc.player.getHealth() + " food=" + mc.player.getFoodData().getFoodLevel());
-                shot(mc, "limb_regen_t" + kk);
-            });
-        }
-        at(t + 50, () -> logLocal(mc, "limbs after regen downed=" + ClientLimbs.isDowned(mc.player) + " anyCut=" + ClientLimbs.anyCut(mc.player)
-                + " height=" + mc.player.getBbHeight()));
-        // the health (survival, the game camera, the hud on): 8 damage -> the bar drops (the pale strip of what was
-        // lost); 3 s with no attack -> back at 2 % a second; the food held at 17 on the server, no food bar
-        at(t + 52, () -> {
-            camReset(mc);
-            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-            mc.player.connection.sendCommand("gamemode survival");
-            mc.player.connection.sendCommand("effect clear @s"); // the tests' resistance would take the damage away
-            serverRun(mc, srv -> dev.bgblades.config.CombatConfig.get().limbRegenDelayTicks = 300);
-        });
-        at(t + 56, () -> serverRun(mc, srv -> {
-            net.minecraft.server.level.ServerPlayer sp = srv.getPlayerList().getPlayers().get(0);
-            sp.invulnerableTime = 0;
-            sp.hurt(sp.damageSources().generic(), 8f);
-        }));
-        for (int k : new int[]{55, 57, 60, 70, 80, 90, 100, 110, 120, 130, 140}) {
-            final int kk = k;
-            at(t + k, () -> {
-                logLocal(mc, "health t" + kk + " client=" + mc.player.getHealth() + "/" + mc.player.getMaxHealth()
-                        + " food=" + mc.player.getFoodData().getFoodLevel());
-                serverRun(mc, srv -> {
-                    net.minecraft.server.level.ServerPlayer sp = srv.getPlayerList().getPlayers().get(0);
-                    BGBlades.LOGGER.info("[autotest] health t{} server={} food={} sat={} mode={}", kk, sp.getHealth(),
-                            sp.getFoodData().getFoodLevel(), sp.getFoodData().getSaturationLevel(), sp.gameMode.getGameModeForPlayer());
-                });
-                shot(mc, "health_t" + kk);
-            });
-        }
-        at(t + 142, () -> mc.player.connection.sendCommand("gamemode creative"));
-        t += 146;
-        at(t - 3, () -> {
-            camReset(mc);
-            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-        });
-        at(t - 2, () -> mc.options.hideGui = true);
-        at(t, () -> {
-            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
-            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-        });
-        t += 5;
-        // real locomotion on the local player: walk, then sprint (camera in front of the player)
-        at(t, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 180 10", base.x + 8, base.y, base.z + 20)));
-        t += 30;
-        at(t, () -> mc.options.keyUp.setDown(true));
-        for (int k : new int[]{20, 23, 26, 29}) {
-            final int kk = k;
-            at(t + k, () -> shot(mc, "local_walk_t" + kk));
-        }
-        t += 35;
-        at(t, () -> mc.options.keySprint.setDown(true));
-        for (int k : new int[]{15, 17, 19, 21}) {
-            final int kk = k;
-            at(t + k, () -> shot(mc, "local_run_t" + kk));
-        }
-        t += 25;
-        at(t, () -> {
-            mc.options.keyUp.setDown(false);
-            mc.options.keySprint.setDown(false);
-        });
-        t += 40;
-        at(t, () -> shot(mc, "local_idle_end"));
-        t += 5;
-        // ---------------------------------------------------------------- Malakor
-        final Vec3 mk = new Vec3(base.x + 8, base.y, base.z + 20);
-        at(t, () -> {
-            if (ClientCombatController.INSTANCE.isTransformed()) KeyMapping.click(KeybindManager.TRANSFORM.getKey());
-            mc.options.hideGui = true;
-        });
-        t += 40;
-        at(t, () -> {
-            mc.player.connection.sendCommand("bgblades character malakor");
-            mc.player.connection.sendCommand("clear @s");
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", mk.x, mk.y, mk.z));
-            mc.player.connection.sendCommand("gamemode creative");
-        });
-        // the kama on the back, from behind and from the side
-        at(t + 8, () -> {
-            logLocal(mc, "mk character=" + ClientCharacters.of(mc.player) + " transformed=" + ClientCombatController.INSTANCE.isTransformed());
-            camAt(mc, mk.add(1.2, 0.6, -2.6), mk.add(0, 1.3, 0));
-        });
-        at(t + 11, () -> shot(mc, "mk_back"));
-        at(t + 12, () -> camAt(mc, mk.add(2.8, 0.4, 0.3), mk.add(0, 1.1, 0)));
-        at(t + 15, () -> shot(mc, "mk_side"));
-        // the transformation, three quarters front
-        at(t + 16, () -> camAt(mc, mk.add(2.4, 0.5, 2.6), mk.add(0, 1.1, 0)));
-        at(t + 20, () -> KeyMapping.click(KeybindManager.TRANSFORM.getKey()));
-        for (int k : new int[]{2, 4, 6, 8, 10, 12, 15, 18, 21, 24, 33, 36, 38, 42, 50, 60, 70, 80}) {
-            final int kk = k;
-            at(t + 20 + k, () -> shot(mc, "mk_tr_t" + kk));
-        }
-        // the end of the spin from right behind him (which way each kama turns), then back to three quarters front
-        at(t + 20 + 25, () -> camAt(mc, mk.add(0, 1.2, -3.0), mk.add(0, 1.2, 0)));
-        for (int k = 26; k <= 32; k++) {
-            final int kk = k;
-            at(t + 20 + k, () -> shot(mc, "mk_trback_t" + kk));
-        }
-        at(t + 20 + 32, () -> camAt(mc, mk.add(2.4, 0.5, 2.6), mk.add(0, 1.1, 0)));
-        at(t + 20 + 85, () -> camAt(mc, mk.add(1.2, 0.6, -2.6), mk.add(0, 1.3, 0)));
-        at(t + 20 + 88, () -> shot(mc, "mk_idle_back"));
-        // the demon kama up close, from the front and from the side
-        at(t + 20 + 89, () -> camAt(mc, mk.add(0.5, 1.3, 1.5), mk.add(0, 1.0, 0)));
-        at(t + 20 + 92, () -> shot(mc, "mk_kama_close"));
-        at(t + 20 + 93, () -> camAt(mc, mk.add(1.6, 1.1, 0.2), mk.add(0, 1.0, 0.2)));
-        at(t + 20 + 96, () -> shot(mc, "mk_kama_side"));
-        t += 20 + 100;
-        // the 4 kama M1s on a vindicator (not undead: poison works on it), each one poisons
-        at(t, () -> {
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
-                    "summon minecraft:vindicator %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],Attributes:[{Name:\"generic.max_health\",Base:200.0d}],Health:200f}",
-                    mk.x, mk.y, mk.z + 2.0));
-            camAt(mc, mk.add(3.4, 0.6, 1.0), mk.add(0, 1.1, 1.0));
-        });
-        int[] m1At = {10, 30, 50, 70};
-        for (int i = 0; i < 4; i++) {
-            final int ii = i;
-            if (i == 3) at(t + m1At[i] - 2, () -> camAt(mc, mk.add(0.4, 0.9, -3.0), mk.add(0, 1.2, 1.0))); // the 4th from behind
-            at(t + m1At[i], () -> {
-                serverRun(mc, srv -> srv.overworld().getEntities(net.minecraft.world.entity.EntityType.VINDICATOR, e -> true)
-                        .forEach(v -> ((net.minecraft.world.entity.LivingEntity) v).removeAllEffects()));
-                ClientCombatController.INSTANCE.interceptAttack();
-            });
-            at(t + m1At[i] + 1, () -> logLocal(mc, "mk m1 press " + (ii + 1) + " yaw=" + mc.player.getYRot() + " transformed=" + ClientCombatController.INSTANCE.isTransformed()
-                    + " cannotFight=" + ClientLimbs.cannotFight(mc.player) + " hand=" + mc.player.getMainHandItem()));
-            for (int k : new int[]{2, 3, 4, 5, 7}) {
-                final int kk = k;
-                at(t + m1At[i] + k, () -> shot(mc, "mk_m1_" + (ii + 1) + "_t" + kk));
-                if (i == 3) at(t + m1At[i] + k + 7, () -> shot(mc, "mk_m1_4_t" + (kk + 7)));
-            }
-            at(t + m1At[i] + 12, () -> serverRun(mc, srv -> srv.overworld().getEntities(net.minecraft.world.entity.EntityType.VINDICATOR, e -> true)
-                    .forEach(v -> BGBlades.LOGGER.info("[autotest] mk m1 {} vindicator poisoned={} health={}", ii + 1,
-                            ((net.minecraft.world.entity.LivingEntity) v).hasEffect(net.minecraft.world.effect.MobEffects.POISON),
-                            ((net.minecraft.world.entity.LivingEntity) v).getHealth()))));
-        }
-        t += 120;
-        // the forward dash: the run with arms crossed, the X cut and its green X
-        at(t, () -> {
-            serverRun(mc, srv -> srv.overworld().getEntities(net.minecraft.world.entity.EntityType.VINDICATOR, e -> true)
-                    .forEach(v -> ((net.minecraft.world.entity.LivingEntity) v).removeAllEffects()));
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @e[type=minecraft:vindicator] %.3f %.3f %.3f 180 0", mk.x, mk.y, mk.z + 7.5));
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 10", mk.x, mk.y, mk.z));
-            // the game camera (with a free camera the client does not send its moves: the server would not see the dash)
-            camReset(mc);
-            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-        });
-        at(t + 10, () -> KeyMapping.click(KeybindManager.DASH.getKey()));
-        for (int k : new int[]{2, 5, 8, 10, 11, 12, 13, 14, 16, 18, 22}) {
-            final int kk = k;
-            at(t + 10 + k, () -> {
-                logLocal(mc, "mk dash t" + kk);
-                shot(mc, "mk_dash_t" + kk);
-            });
-        }
-        at(t + 10 + 26, () -> serverRun(mc, srv -> srv.overworld().getEntities(net.minecraft.world.entity.EntityType.VINDICATOR, e -> true)
-                .forEach(v -> BGBlades.LOGGER.info("[autotest] mk dash vindicator poisoned={} health={} pos={}",
-                        ((net.minecraft.world.entity.LivingEntity) v).hasEffect(net.minecraft.world.effect.MobEffects.POISON),
-                        ((net.minecraft.world.entity.LivingEntity) v).getHealth(), v.position()))));
-        t += 45;
-        // Malakor's parry: the forearms crossed, the right in front (from the front, then the side)
-        at(t, () -> {
-            mc.player.connection.sendCommand("kill @e[type=minecraft:vindicator]");
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", mk.x, mk.y, mk.z));
-            camAt(mc, mk.add(0.6, 0.3, 2.6), mk.add(0, 1.2, 0));
-        });
-        at(t + 4, () -> KeybindManager.BLOCK.setDown(true));
-        at(t + 14, () -> shot(mc, "mk_block_front"));
-        at(t + 15, () -> camAt(mc, mk.add(2.6, 0.4, 0.6), mk.add(0, 1.2, 0)));
-        at(t + 18, () -> shot(mc, "mk_block_side"));
-        at(t + 20, () -> KeybindManager.BLOCK.setDown(false));
-        t += 26;
-        // ability 1 - the eye gouge, twice: on a husk with plenty of life, then on one that the move kills (it must
-        // stay alive, at 1, until it hits the ground)
-        // run 3: in third person, the camera's angle locked for the whole move (it follows him, it does not turn)
-        for (int run = 0; run < 3; run++) {
-            final int rr = run;
-            final String tag = run == 0 ? "mks1" : run == 1 ? "mks1k" : "mks1cam";
-            at(t, () -> {
-                mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
-                mc.player.connection.sendCommand("kill @e[type=minecraft:item]");
-                mc.player.connection.sendCommand("clear @s");
-                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", mk.x, mk.y, mk.z));
-                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
-                        + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:%s}", mk.x, mk.y, mk.z + 2.4, rr == 1 ? "2.0f" : "200f"));
-                serverRun(mc, srv -> dev.bgblades.combat.MkStrikeSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
-                ClientMkStrike.resetCooldown();
-                if (rr == 2) {
-                    camReset(mc);
-                    mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-                    mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 20 25", mk.x, mk.y, mk.z));
-                } else {
-                    camAt(mc, mk.add(5.5, 2.2, 3.4), mk.add(0, 1.2, 3.4));
-                }
-            });
-            at(t + 16, () -> KeyMapping.click(KeybindManager.ABILITY_1.getKey()));
-            final int kmax = rr == 1 ? 136 : 72;
-            for (int k = 1; k <= kmax; k++) {
-                final int kk = k;
-                // run 2 is lethal: the final (the kick, the roll, the foot, the head)
-                boolean pic = rr == 0 ? (k <= 50 && k % 2 == 0) : rr == 1 ? (k >= 18 && k % 3 == 0) : (k <= 60 && k % 4 == 0);
-                at(t + 16 + k, () -> {
-                    serverRun(mc, srv -> {
-                        var sp = srv.getPlayerList().getPlayers().get(0);
-                        StringBuilder b = new StringBuilder();
-                        for (var h : sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, sp.getBoundingBox().inflate(20)))
-                            b.append(String.format(java.util.Locale.ROOT, " husk=[%.2f,%.2f,%.2f yaw=%.0f hp=%.1f alive=%s]", h.getX(), h.getY(), h.getZ(), h.getYRot(), h.getHealth(), h.isAlive()));
-                        BGBlades.LOGGER.info("[autotest] {} t{} server: busy={} player=[{},{},{} yaw={}]{}", tag, kk, dev.bgblades.combat.MkStrikeSystem.isBusy(sp),
-                                String.format(java.util.Locale.ROOT, "%.2f", sp.getX()), String.format(java.util.Locale.ROOT, "%.2f", sp.getY()),
-                                String.format(java.util.Locale.ROOT, "%.2f", sp.getZ()), String.format(java.util.Locale.ROOT, "%.0f", sp.getYRot()), b);
-                    });
-                    if (kk % 4 == 0) logLocal(mc, tag + " t" + kk + " phase=" + ClientMkStrike.phaseOf(mc.player) + " cd=" + ClientMkStrike.cooldownLeft());
-                    if (rr == 2 && kk % 4 == 0) {
-                        var ce = mc.getCameraEntity();
-                        logLocal(mc, String.format(java.util.Locale.ROOT, "mks1cam t%d lock=%s camYaw=%.1f camPitch=%.1f playerYaw=%.1f", kk, MkCamLock.active(),
-                                ce == null ? 0f : ce.getYRot(), ce == null ? 0f : ce.getXRot(), mc.player.getYRot()));
-                    }
-                    if (pic) shot(mc, tag + "_t" + kk);
-                    // close up on the gouge (run 1, on its shoulders, the kama in its eyes): from the front, then the side
-                    if (false) {
-                        var hs = mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(8));
-                        if (!hs.isEmpty()) {
-                            var h = hs.get(0);
-                            float yr = h.getYRot() * net.minecraft.util.Mth.DEG_TO_RAD;
-                            net.minecraft.world.phys.Vec3 f = new net.minecraft.world.phys.Vec3(-net.minecraft.util.Mth.sin(yr), 0, net.minecraft.util.Mth.cos(yr));
-                            net.minecraft.world.phys.Vec3 side = new net.minecraft.world.phys.Vec3(-f.z, 0, f.x);
-                            net.minecraft.world.phys.Vec3 eye = h.position().add(0, 1.85, 0);
-                            camAt(mc, kk == 31 ? eye.add(f.scale(1.5)).add(0, 0.35, 0) : eye.add(side.scale(1.6)).add(0, 0.3, 0), eye);
-                        }
-                    }
-
-                });
-            }
-            t += 16 + (rr == 1 ? 144 : 80);
-        }
-        at(t, () -> mc.player.connection.sendCommand("kill @e[type=minecraft:husk]"));
-        t += 4;
-        // Malakor's parry while walking: the legs walk under the crossed arms (side view)
-        at(t, () -> {
-            mc.player.connection.sendCommand("gamerule doMobLoot false");
-            mc.player.connection.sendCommand("kill @e[type=minecraft:item]");
-            mc.player.connection.sendCommand("clear @s");
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", mk.x, mk.y, mk.z));
-            camAt(mc, mk.add(3.2, 0.6, 2.0), mk.add(0, 1.0, 1.6));
-        });
-        at(t + 3, () -> KeybindManager.BLOCK.setDown(true));
-        at(t + 8, () -> mc.options.keyUp.setDown(true));
-        for (int k : new int[]{12, 14, 16, 18}) {
-            final int kk = k;
-            at(t + k, () -> shot(mc, "mk_block_walk_t" + kk));
-        }
-        at(t + 20, () -> {
-            mc.options.keyUp.setDown(false);
-            KeybindManager.BLOCK.setDown(false);
-        });
-        t += 26;
-        // ability 2 - the storm of cuts: four husks inside the ball (2 blocks round him), one outside (5 blocks)
-        at(t, () -> {
-            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
-            mc.player.connection.sendCommand("clear @s");
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", mk.x, mk.y, mk.z));
-            double[][] at = {{2, 0}, {-2, 0}, {0, 2}, {0, -2}, {5, 0}};
-            for (double[] o : at)
-                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,"
-                        + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:200f}", mk.x + o[0], mk.y, mk.z + o[1]));
-            serverRun(mc, srv -> dev.bgblades.combat.MkStormSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
-            ClientMkStorm.resetCooldown();
-            camAt(mc, mk.add(6.5, 3.2, 6.5), mk.add(0, 1.0, 0));
-        });
-        at(t + 6, () -> KeyMapping.click(KeybindManager.ABILITY_2.getKey()));
-        // halfway: in close, from the side and from the front (the bent back, the blades)
-        at(t + 6 + 35, () -> camAt(mc, mk.add(3.4, 1.1, -3.4), mk.add(0, 0.8, 0)));
-        at(t + 6 + 47, () -> camAt(mc, mk.add(3.0, 1.2, 3.0), mk.add(0, 0.8, 0)));
-        at(t + 6 + 59, () -> camAt(mc, mk.add(6.5, 3.2, 6.5), mk.add(0, 1.0, 0)));
-        for (int k = 8; k <= 110; k += k >= 36 && k < 58 ? 2 : 6) {
-            final int kk = k;
-            at(t + 6 + k, () -> {
-                shot(mc, "mkstorm_t" + kk);
-                if (kk % 12 == 2) mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(14))
-                        .forEach(h -> logLocal(mc, String.format(java.util.Locale.ROOT, "mkstorm t%d husk hp=%.1f pos=%.1f,%.1f,%.1f dist=%.2f busy=%s",
-                                kk, h.getHealth(), h.getX(), h.getY(), h.getZ(), h.distanceTo(mc.player), ClientMkStorm.isBusy(mc.player))));
-            });
-        }
-        t += 6 + 120;
-        // the storm's final: two husks it kills (low on health) are cut to pieces, a healthy one is thrown out
-        at(t, () -> {
-            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
-            mc.player.connection.sendCommand("clear @s");
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", mk.x, mk.y, mk.z));
-            double[][] at = {{2, 0, 3}, {-2, 0, 7}, {0, 2, 200}};
-            for (double[] o : at)
-                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,"
-                        + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:%.1ff}", mk.x + o[0], mk.y, mk.z + o[1], o[2]));
-            serverRun(mc, srv -> dev.bgblades.combat.MkStormSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
-            ClientMkStorm.resetCooldown();
-            camAt(mc, mk.add(5.5, 2.2, -4.5), mk.add(0, 1.2, 0));
-        });
-        at(t + 4, () -> KeyMapping.click(KeybindManager.ABILITY_2.getKey()));
-        for (int k : new int[]{62, 66, 68, 70, 72, 75, 80, 86, 94}) {
-            final int kk = k;
-            at(t + 4 + k, () -> {
-                shot(mc, "mkstormfin_t" + kk);
-                if (kk == 62 || kk == 70) mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(14))
-                        .forEach(h -> logLocal(mc, String.format(java.util.Locale.ROOT, "mkstormfin t%d husk hp=%.1f alive=%s pos=%.1f,%.1f,%.1f",
-                                kk, h.getHealth(), h.isAlive(), h.getX(), h.getY(), h.getZ())));
-            });
-        }
-        t += 4 + 100;
-        // ability 3 - the reaping: two husks in front (one close, one farther along his way), one at his side;
-        // run 0 seen from the side (camera placed), run 1 in third person with the camera's angle locked
-        for (int run = 0; run < 2; run++) {
-            final int rr = run;
-            at(t, () -> {
-                mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
-                mc.player.connection.sendCommand("clear @s");
-                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", mk.x, mk.y, mk.z));
-                double[][] at = {{0, 2.0}, {0.6, 4.5}, {-2.2, 0.4}};
-                for (double[] o : at)
-                    mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
-                            + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:200f}", mk.x + o[0], mk.y, mk.z + o[1]));
-                serverRun(mc, srv -> dev.bgblades.combat.MkReaperSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
-                ClientMkReaper.resetCooldown();
-                if (rr == 0) {
-                    camAt(mc, mk.add(4.2, 1.3, 2.2), mk.add(0, 1.0, 2.0));
-                } else {
-                    camReset(mc);
-                    mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-                    mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 20", mk.x, mk.y, mk.z));
-                }
-            });
-            at(t + 6, () -> KeyMapping.click(KeybindManager.ABILITY_3.getKey()));
-            int[] pics = rr == 0 ? new int[]{3, 9, 27, 31, 33, 35, 37, 39, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 55, 58, 67}
-                    : new int[]{9, 27, 35, 41, 44, 48, 52, 60};
-            for (int k : pics) {
-                final int kk = k;
-                at(t + 6 + kk, () -> {
-                    shot(mc, (rr == 0 ? "mks3_t" : "mks3cam_t") + kk);
-                    if (kk == 9 || kk == 27 || kk == 33 || kk == 41 || kk == 46 || kk == 52 || kk == 67) {
-                        logLocal(mc, String.format(java.util.Locale.ROOT, "mks3 run%d t%d busy=%s lock=%s yaw=%.1f", rr, kk, ClientMkReaper.isBusy(mc.player),
-                                MkCamLock.active(), mc.player.getYRot()));
-                        serverRun(mc, srv -> {
-                            var sp = srv.getPlayerList().getPlayers().get(0);
-                            BGBlades.LOGGER.info("[autotest] mks3 run{} t{} server player={} busy={}", rr, kk, sp.position(), dev.bgblades.combat.MkReaperSystem.isBusy(sp));
-                        });
-                        mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(16))
-                                .forEach(h -> logLocal(mc, String.format(java.util.Locale.ROOT, "mks3 run%d t%d husk hp=%.1f pos=%.2f,%.2f,%.2f dist=%.2f",
-                                        rr, kk, h.getHealth(), h.getX(), h.getY(), h.getZ(), h.distanceTo(mc.player))));
-                    }
-                });
-            }
-            t += 6 + 110;
-        }
-        // the reaping's first cut finds nobody: the move stops there
-        at(t, () -> {
-            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
-            camReset(mc);
-            mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", mk.x, mk.y, mk.z));
-            serverRun(mc, srv -> dev.bgblades.combat.MkReaperSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
-            ClientMkReaper.resetCooldown();
-        });
-        at(t + 4, () -> KeyMapping.click(KeybindManager.ABILITY_3.getKey()));
-        for (int k : new int[]{8, 12, 16, 22}) {
-            final int kk = k;
-            at(t + 4 + kk, () -> {
-                logLocal(mc, "mks3miss t" + kk + " busy=" + ClientMkReaper.isBusy(mc.player));
-                shot(mc, "mks3miss_t" + kk);
-            });
-        }
-        t += 30;
-        // the reaping's final: one husk in front, brought low enough before the stab to die of it
-        at(t, () -> {
-            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", mk.x, mk.y, mk.z));
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
-                    + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:14f}", mk.x, mk.y, mk.z + 2.0));
-            serverRun(mc, srv -> dev.bgblades.combat.MkReaperSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
-            ClientMkReaper.resetCooldown();
-            camAt(mc, mk.add(7.0, 2.4, 6.0), mk.add(0, 0.8, 7.0));
-        });
-        at(t + 6, () -> KeyMapping.click(KeybindManager.ABILITY_3.getKey()));
-        for (int k : new int[]{9, 20, 27, 33, 41, 46, 50}) {
-            final int kk = k;
-            at(t + 6 + kk, () -> mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(16))
-                    .forEach(h -> logLocal(mc, String.format(java.util.Locale.ROOT, "mks3fin pre t%d husk hp=%.1f pos=%.2f,%.2f,%.2f", kk, h.getHealth(), h.getX(), h.getY(), h.getZ()))));
-        }
-        for (int k = 0; k <= 126; k += 3) {
-            final int kk = k;
-            at(t + 6 + dev.bgblades.combat.MkReaperSystem.STAB + kk, () -> {
-                shot(mc, "mks3fin_f" + kk);
-                if (kk % 15 == 0 || kk == 39 || kk == 93 || kk == 96 || kk == 108) {
-                    mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(16))
-                            .forEach(h -> logLocal(mc, String.format(java.util.Locale.ROOT, "mks3fin f%d husk hp=%.1f alive=%s downed=%s pos=%.2f,%.2f,%.2f player=%.2f,%.2f yaw=%.1f busy=%s",
-                                    kk, h.getHealth(), h.isAlive(), ClientLimbs.isDowned(h), h.getX(), h.getY(), h.getZ(), mc.player.getX(), mc.player.getZ(),
-                                    mc.player.getYRot(), ClientMkReaper.isBusy(mc.player))));
-                }
-            });
-        }
-        t += 6 + dev.bgblades.combat.MkReaperSystem.STAB + 134;
-        at(t, () -> {
-            camReset(mc);
-            mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
-        });
-        t += 4;
-        // ability 4 - the counter: first nobody strikes (the stance and back), then a husk strikes him in the stance,
-        // then a weak husk strikes him (the final: cut in two at the waist)
-        for (int run = 0; run < 3; run++) {
-            final int rr = run;
-            at(t, () -> {
-                mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
-                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", mk.x, mk.y, mk.z));
-                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
-                        + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:%.1ff}", mk.x, mk.y, mk.z + 2.2, rr == 2 ? 8.0 : 200.0));
-                serverRun(mc, srv -> dev.bgblades.combat.MkCounterSystem.resetCooldown(srv.getPlayerList().getPlayers().get(0)));
-                ClientMkCounter.resetCooldown();
-                camAt(mc, mk.add(5.5, 2.4, 3.5), mk.add(0, 1.6, 1.6));
-            });
-            at(t + 6, () -> KeyMapping.click(KeybindManager.ABILITY_4.getKey()));
-            if (rr >= 1) {
-                at(t + 6 + 10, () -> serverRun(mc, srv -> {
-                    var sp = srv.getPlayerList().getPlayers().get(0);
-                    for (var h : sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, sp.getBoundingBox().inflate(6))) {
-                        boolean hit = h.doHurtTarget(sp);
-                        BGBlades.LOGGER.info("[autotest] mkcounter husk strikes: hit={} hp={}", hit, sp.getHealth());
-                    }
-                }));
-            }
-            int[] pics = rr == 0 ? new int[]{1, 2, 4, 8, 12, 16, 22, 25, 28, 31, 34, 38}
-                    : rr == 1 ? new int[]{14, 17, 19, 21, 23, 25, 27, 29, 31, 33, 35, 37, 39, 41, 43, 45, 47, 49, 51, 53, 56, 60, 66, 72}
-                    : new int[]{22, 24, 25, 26, 28, 30, 33, 36, 40, 45, 50, 56, 62, 70, 80, 95};
-            for (int k : pics) {
-                final int kk = k;
-                at(t + 6 + kk, () -> {
-                    shot(mc, (rr == 0 ? "mkcounter_idle_t" : rr == 1 ? "mkcounter_t" : "mkcounterfin_t") + kk);
-                    if (rr == 2 && (kk == 30 || kk == 50)) dev.bgblades.client.fx.TornHalves.log();
-                    if (kk % 10 == 0 || kk == 14 || kk == 44 || kk == 48)
-                        mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(16))
-                                .forEach(h -> logLocal(mc, String.format(java.util.Locale.ROOT, "mkcounter run%d t%d husk hp=%.1f pos=%.2f,%.2f,%.2f busy=%s player hp=%.1f",
-                                        rr, kk, h.getHealth(), h.getX(), h.getY(), h.getZ(), ClientMkCounter.isBusy(mc.player), mc.player.getHealth())));
-                });
-            }
-            t += 6 + (rr == 2 ? 100 : 80);
-        }
-        // Malakor with one arm (the left cut off): his four M1s with the right kama
-        at(t, () -> {
-            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
-            mc.player.connection.sendCommand("clear @s");
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", mk.x, mk.y, mk.z));
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
-                    + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:200f}", mk.x, mk.y, mk.z + 2.2));
-            serverRun(mc, server -> dev.bgblades.combat.LimbSystem.forceCut(server.getPlayerList().getPlayer(mc.player.getUUID()), 1, (byte) 2));
-        });
-        at(t + 6, () -> camAt(mc, mk.add(3.4, 0.8, 0.8), mk.add(0, 1.1, 1.0)));
-        int[] mkOa = {0, 10, 20, 32};
-        for (int i = 0; i < 4; i++) {
-            final int p0 = t + 10 + mkOa[i];
-            final int ii = i + 1;
-            at(p0, () -> {
-                logLocal(mc, "mk onearm press " + ii + " oneArmRight=" + ClientLimbs.oneArmRight(mc.player));
-                ClientCombatController.INSTANCE.interceptAttack();
-            });
-            for (int k : new int[]{2, 4, 6}) {
-                final int kk = k;
-                at(p0 + k, () -> shot(mc, "mk_oa_m1_" + ii + "_t" + kk));
-            }
-        }
-        // abilities 1 and 2 refused with one arm
-        at(t + 70, () -> KeyMapping.click(KeybindManager.ABILITY_1.getKey()));
-        at(t + 72, () -> KeyMapping.click(KeybindManager.ABILITY_2.getKey()));
-        at(t + 76, () -> logLocal(mc, "mk onearm abilities refused: gouge=" + ClientMkStrike.isBusy(mc.player) + " storm=" + ClientMkStorm.isBusy(mc.player)));
-        t += 84;
-        at(t, () -> mc.player.connection.sendCommand("kill @e[type=minecraft:husk]"));
-        t += 4;
-        // running with the kama, then back to normal (the kama go back on the back)
-        at(t, () -> {
-            camReset(mc);
-            mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
-            mc.player.connection.sendCommand("kill @e[type=minecraft:vindicator]");
-        });
-        at(t + 2, () -> {
-            mc.options.keyUp.setDown(true);
-            mc.options.keySprint.setDown(true);
-        });
-        for (int k : new int[]{14, 16, 18}) {
-            final int kk = k;
-            at(t + k, () -> shot(mc, "mk_run_t" + kk));
-        }
-        at(t + 22, () -> {
-            mc.options.keyUp.setDown(false);
-            mc.options.keySprint.setDown(false);
-        });
-        at(t + 40, () -> KeyMapping.click(KeybindManager.TRANSFORM.getKey()));
-        for (int k : new int[]{4, 10, 14, 20, 30}) {
-            final int kk = k;
-            at(t + 40 + k, () -> shot(mc, "mk_sheathe_t" + kk));
-        }
-        t += 80;
-        // ---------------------------------------------------------------- Kryos: the chains, the transformation, the cleavers
-        final Vec3 kr = new Vec3(base.x - 8, base.y, base.z + 20);
-        at(t, () -> {
-            mc.player.connection.sendCommand("bgblades character kryos");
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", kr.x, kr.y, kr.z));
-            mc.player.connection.sendCommand("effect give @s minecraft:resistance 600 255 true");
-            serverRun(mc, server -> dev.bgblades.combat.LimbSystem.forceRestore(server.getPlayerList().getPlayer(mc.player.getUUID())));
-            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
-        });
-        at(t + 10, () -> {
-            logLocal(mc, "kr character=" + ClientCharacters.of(mc.player) + " transformed=" + ClientCombatController.INSTANCE.isTransformed());
-            camAt(mc, kr.add(0.5, 1.1, 2.0), kr.add(0, 1.0, 0));
-        });
-        at(t + 14, () -> shot(mc, "kr_chains_front"));
-        at(t + 15, () -> camAt(mc, kr.add(2.0, 1.0, 0.1), kr.add(0, 0.9, 0)));
-        at(t + 18, () -> shot(mc, "kr_chains_side"));
-        at(t + 19, () -> camAt(mc, kr.add(2.6, 0.7, 3.0), kr.add(0, 1.0, 0)));
-        at(t + 22, () -> KeyMapping.click(KeybindManager.TRANSFORM.getKey()));
-        for (int k : new int[]{2, 5, 7, 8, 9, 10, 11, 12, 13, 14, 16, 18, 22, 30}) {
-            final int kk = k;
-            at(t + 22 + k, () -> shot(mc, "kr_tr_t" + kk));
-        }
-        at(t + 22 + 48, () -> {
-            logLocal(mc, "kr transformed=" + ClientCombatController.INSTANCE.isTransformed());
-            camAt(mc, kr.add(0.6, 1.2, 2.2), kr.add(0, 1.1, 0));
-        });
-        at(t + 22 + 51, () -> shot(mc, "kr_close_front"));
-        at(t + 22 + 52, () -> camAt(mc, kr.add(2.2, 1.1, 0.4), kr.add(0, 1.1, 0.2)));
-        at(t + 22 + 55, () -> shot(mc, "kr_close_side"));
-        at(t + 22 + 56, () -> camAt(mc, kr.add(-0.4, 1.4, -2.3), kr.add(0, 1.0, 0)));
-        at(t + 22 + 59, () -> shot(mc, "kr_close_back"));
-        at(t + 22 + 60, () -> {
-            Vec3 hand = ClientFxJoints.joint(mc.player, "Tool_R");
-            if (hand != null) camAt(mc, hand.add(-0.2, 0.25, 1.0), hand.add(0, 0.05, 0.25));
-        });
-        at(t + 22 + 63, () -> shot(mc, "kr_blade_close"));
-        at(t + 22 + 64, () -> {
-            Vec3 hand = ClientFxJoints.joint(mc.player, "Tool_R");
-            if (hand != null) camAt(mc, hand.add(-1.0, 0.3, 0.3), hand.add(0, 0.05, 0.25));
-        });
-        at(t + 22 + 67, () -> shot(mc, "kr_blade_close2"));
-        t += 22 + 70;
-        // running then stopping: the loose chains swing
-        at(t, () -> {
-            camReset(mc);
-            mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
-            mc.options.keyUp.setDown(true);
-            mc.options.keySprint.setDown(true);
-        });
-        for (int k : new int[]{8, 12, 16}) {
-            final int kk = k;
-            at(t + k, () -> shot(mc, "kr_run_t" + kk));
-        }
-        at(t + 18, () -> {
-            mc.options.keyUp.setDown(false);
-            mc.options.keySprint.setDown(false);
-        });
-        for (int k : new int[]{19, 20, 21, 22, 24, 27, 32}) {
-            final int kk = k;
-            at(t + k, () -> shot(mc, "kr_stop_t" + kk));
-        }
-        // the four M1s: the cleavers thrown on their chains (a husk 3.5 blocks ahead to hit), seen from behind him
-        at(t + 30, () -> {
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", kr.x, kr.y, kr.z));
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
-                    + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:200f}", kr.x + 1.0, kr.y, kr.z + 3.5));
-            camAt(mc, kr.add(-2.4, 3.0, -5.6), kr.add(0, 1.0, 3.0));
-        });
-        int[] krM1 = {36, 58, 82, 106};
-        int[][] krShots = {{6, 8, 9, 10, 12, 15}, {6, 8, 9, 10, 12, 15}, {7, 9, 10, 12, 14, 16}, {7, 9, 11, 12, 13, 14, 15, 17, 20}};
-        for (int i = 0; i < 4; i++) {
-            final int ii = i + 1;
-            at(t + krM1[i], () -> ClientCombatController.INSTANCE.interceptAttack());
-            for (int k : krShots[i]) {
-                final int kk = k;
-                at(t + krM1[i] + k, () -> shot(mc, "kr_m1_" + ii + "_t" + kk));
-            }
-        }
-        at(t + 138, () -> mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(12))
-                .forEach(h -> logLocal(mc, String.format(java.util.Locale.ROOT, "kr m1 husk hp=%.1f pos=%.2f,%.2f", h.getHealth(), h.getX(), h.getZ()))));
-        // put away
-        at(t + 142, () -> {
-            camAt(mc, kr.add(2.6, 0.7, 3.0), kr.add(0, 1.0, 0));
-            KeyMapping.click(KeybindManager.TRANSFORM.getKey());
-        });
-        for (int k : new int[]{3, 6, 8, 12, 20}) {
-            final int kk = k;
-            at(t + 142 + k, () -> shot(mc, "kr_sheathe_t" + kk));
-        }
-        t += 170;
         // ---------------------------------------------------------------- Seiran: the stance, the four M1s with their blue strikes
         final Vec3 sr = new Vec3(base.x + 12, base.y, base.z + 20);
+        at(t, () -> {
+            for (String c : new String[]{"difficulty easy", "gamerule doMobLoot false", "kill @e[type=minecraft:item]", "clear @s"})
+                mc.player.connection.sendCommand(c);
+        });
+        seiranFrom = t;
         at(t, () -> {
             if (ClientCombatController.INSTANCE.isTransformed()) KeyMapping.click(KeybindManager.TRANSFORM.getKey());
         });
@@ -1354,10 +173,11 @@ public final class AutoTest {
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", sr.x, sr.y, sr.z));
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
                     + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:200f}", sr.x, sr.y, sr.z + 2.2));
-            camAt(mc, sr.add(4.2, 1.8, 0.4), sr.add(0, 1.1, 1.3));
+            camAt(mc, sr.add(-4.8, -0.1, 3.0), sr.add(0, 1.2, 3.0)); // from his right, as in the video
         });
-        int[] srM1 = {64, 80, 96, 116};
-        int[][] srShots = {{2, 3, 4, 5, 7, 9}, {2, 4, 5, 6, 8}, {2, 4, 6, 8, 10, 11, 13}, {2, 3, 6, 8, 9, 11, 14, 16, 17, 19, 22, 26}};
+        int[] srM1 = {64, 73, 82, 94}; // at the pace of the chain
+        at(t + 91, () -> camAt(mc, sr.add(-5.2, -0.1, 5.0), sr.add(0, 1.2, 5.0)));
+        int[][] srShots = {{1, 2, 3, 4, 5, 6, 7, 8}, {1, 2, 3, 4, 5, 6, 7, 8}, {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11}, {1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 23, 25, 28, 32}};
         for (int i = 0; i < 4; i++) {
             final int ii = i + 1;
             at(t + srM1[i], () -> ClientCombatController.INSTANCE.interceptAttack());
@@ -1366,8 +186,11 @@ public final class AutoTest {
                 at(t + srM1[i] + k, () -> shot(mc, "sr_m1_" + ii + "_t" + kk));
             }
         }
-        at(t + 150, () -> mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(12))
-                .forEach(h -> logLocal(mc, String.format(java.util.Locale.ROOT, "sr m1 husk hp=%.1f pos=%.2f,%.2f", h.getHealth(), h.getX(), h.getZ()))));
+        for (int kk = 64; kk < 132; kk++) {
+            final int k = kk;
+            at(t + k, () -> mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(12))
+                    .forEach(h -> logLocal(mc, String.format(java.util.Locale.ROOT, "sr m1 husk k=%d hp=%.1f distance=%.2f player=%.2f", k, h.getHealth(), h.getZ() - mc.player.getZ(), mc.player.getZ() - sr.z))));
+        }
         t += 160;
         // ---------------------------------------------------------------- Seiran's ability 1: the barrage
         at(t, () -> {
@@ -1377,10 +200,10 @@ public final class AutoTest {
         at(t + 6, () -> {
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
                     + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:200f}", sr.x, sr.y, sr.z + 2.0));
-            camAt(mc, sr.add(3.6, 1.6, 0.6), sr.add(0, 1.2, 1.2));
+            camAt(mc, sr.add(-4.6, -0.1, 3.0), sr.add(0, 1.2, 3.0)); // from his right, as in the video
         });
         at(t + 14, () -> KeyMapping.click(KeybindManager.ABILITY_1.getKey()));
-        for (int k : new int[]{8, 12, 14, 15, 22, 27, 29, 30, 40, 44, 47, 48, 56, 64, 70, 71, 76, 86}) {
+        for (int k : new int[]{4, 5, 6, 7, 8, 9, 10, 11, 13, 16, 17, 18, 19, 20, 21, 22, 23, 24, 26, 28, 29, 30, 32, 34, 35, 36, 37, 39, 40, 41, 42, 44, 45, 46, 48, 49, 50, 51, 53, 54, 57, 59, 60, 61, 62, 64, 66, 70, 76}) {
             final int kk = k;
             at(t + 14 + k, () -> shot(mc, "sr_s1_t" + kk));
         }
@@ -1397,20 +220,292 @@ public final class AutoTest {
         at(t + 6, () -> {
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
                     + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:200f}", sr.x, sr.y, sr.z + 2.0));
-            camAt(mc, sr.add(3.6, 1.6, 0.6), sr.add(0, 1.2, 1.2));
+            camAt(mc, sr.add(-4.4, -0.1, 0.6), sr.add(0, 1.2, 2.2)); // from his right, a little behind, as in the video
         });
         at(t + 14, () -> KeyMapping.click(KeybindManager.ABILITY_2.getKey()));
-        for (int k : new int[]{6, 20, 40, 60, 82}) {
+        for (int kk = 1; kk < 76; kk++) {
+            final int k = kk;
+            at(t + 14 + k, () -> mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(16))
+                    .forEach(h -> logLocal(mc, String.format(java.util.Locale.ROOT, "sr x husk k=%d hp=%.1f distance=%.2f y=%.2f player=%.2f", k, h.getHealth(), h.getZ() - mc.player.getZ(), h.getY() - sr.y, mc.player.getZ() - sr.z))));
+        }
+        for (int k : new int[]{16, 17, 18, 19, 20, 22, 24, 26, 28, 30, 33, 36, 38, 40, 42, 44, 45, 46, 47, 48, 49, 50, 52, 54, 57, 60, 62, 64, 67, 70}) {
             final int kk = k;
             at(t + 14 + k, () -> shot(mc, "sr_s2_t" + kk));
         }
         at(t + 14 + 115, () -> mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(16))
                 .forEach(h -> logLocal(mc, String.format(java.util.Locale.ROOT, "sr s2 after kick husk hp=%.1f pos=%.2f,%.2f,%.2f", h.getHealth(), h.getX(), h.getY(), h.getZ()))));
         t += 140;
+        // ---------------------------------------------------------------- 0.69: Seiran's ability 3 (C): the circle, the fist
+        at(t, () -> {
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", sr.x, sr.y, sr.z));
+        });
+        at(t + 6, () -> {
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
+                    + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:200f}", sr.x, sr.y, sr.z + 2.4));
+            camAt(mc, sr.add(-5.6, 0.4, 1.0), sr.add(0, 0.9, 1.6));
+        });
+        at(t + 14, () -> KeyMapping.click(KeybindManager.ABILITY_3.getKey()));
+        for (int kk = 1; kk < 124; kk++) {
+            final int k = kk;
+            at(t + 14 + k, () -> mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(16))
+                    .forEach(h -> logLocal(mc, String.format(java.util.Locale.ROOT, "sr c husk k=%d hp=%.1f z=%.2f y=%.2f player=%.2f", k, h.getHealth(), h.getZ() - sr.z, h.getY() - sr.y, mc.player.getZ() - sr.z))));
+        }
+        for (int k : new int[]{4, 6, 7, 8, 10, 13, 17, 20, 22, 23, 26, 35, 37, 38, 39, 40, 41, 42, 43, 45, 48, 51, 53, 55, 58, 61, 63, 66, 70, 80, 100, 106, 112, 120}) {
+            final int kk = k;
+            at(t + 14 + k, () -> shot(mc, "sr_s3_t" + kk));
+        }
+        t += 160;
+        // ---------------------------------------------------------------- 0.71: Seiran's ability 4 (G): the blows, the dragons
+        at(t, () -> dev.bgblades.config.CombatConfig.get().srDragonsOnG = true); // (0.76: put by, still tried here)
+        at(t, () -> {
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", sr.x, sr.y, sr.z));
+        });
+        at(t + 6, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
+                + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:200f}", sr.x, sr.y, sr.z + 2.0)));
+        at(t + 14, () -> KeyMapping.click(KeybindManager.ABILITY_4.getKey()));
+        for (int kk = 1; kk < 200; kk++) {
+            final int k = kk;
+            at(t + 14 + k, () -> {
+                // the camera walks with them, further off for the dragons and the blast
+                double far = k < 88 ? 4.6 : k < 109 ? 7.5 : 10;
+                if (k < 160 || k % 10 == 0) camAt(mc, mc.player.position().add(-far, 0.4 + (far - 4.6) * 0.3, 1.0), mc.player.position().add(0, k < 109 ? 1.0 : 2.4, 0.7));
+                if (k % 2 == 0) mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(24))
+                        .forEach(h -> logLocal(mc, String.format(java.util.Locale.ROOT, "sr g husk k=%d hp=%.1f z=%.2f y=%.2f player=%.2f,%.2f", k, h.getHealth(), h.getZ() - sr.z, h.getY() - sr.y, mc.player.getZ() - sr.z, mc.player.getY() - sr.y)));
+            });
+        }
+        for (int k : new int[]{6, 9, 10, 12, 17, 18, 22, 23, 26, 27, 30, 36, 39, 44, 49, 53, 57, 61, 67, 68, 70, 74, 80, 86, 91, 93, 94, 96, 98, 100, 102, 104, 106, 108, 110, 111, 112, 113, 114, 115, 116, 118, 121, 126, 132, 138, 141, 144, 150, 170, 180, 184, 190}) {
+            final int kk = k;
+            at(t + 14 + k, () -> shot(mc, "sr_s4_t" + kk));
+        }
+        t += 230;
+        // ---------------------------------------------------------------- 0.72: the bar of the ultimate, the film, the 75 seconds
+        if (ULT_ONLY) seiranFrom = t + 200;
+        at(t + 300, () -> mc.player.connection.sendCommand("bgblades ultimate 0"));
+        at(t + 305, () -> mc.player.connection.sendCommand("gamemode survival"));
+        t = cineScene(mc, t + 300, sr, "seiran", "ultm1", null, true, 70, new int[]{1, 20, 48, 60});
+        at(t, () -> mc.player.connection.sendCommand("bgblades ultimate 100"));
+        at(t + 100, () -> {
+            for (int[] d : new int[][]{{3, 3}, {-4, 2}, {0, -5}}) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
+                    "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,Tags:[\"ult\"],Attributes:[{Name:\"generic.max_health\",Base:200}],Health:200f}", sr.x + d[0], sr.y, sr.z + d[1]));
+        });
+        at(t + 118, () -> shot(mc, "cine_ult_bar"));
+        at(t + 560, () -> mc.player.connection.sendCommand("gamemode creative"));
+        for (int k = 1; k < 440; k += k < 40 ? 4 : 40) {
+            final int kk = k;
+            at(t + 120 + k, () -> logLocal(mc, "sr g ult t" + kk + " hp=" + mc.player.getHealth() + " husks=" + mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class,
+                    mc.player.getBoundingBox().inflate(60)).stream().map(h -> String.format(java.util.Locale.ROOT, "%.1f", h.distanceTo(mc.player))).toList()));
+        }
+        t = cineScene(mc, t, sr, "seiran", "ult", KeybindManager.ULTIMATE, true, 470, new int[]{2, 3, 5, 8, 9, 10, 12, 16, 19, 21, 24, 25, 26, 27, 28, 29, 31, 33, 35, 36, 37, 38, 39, 40, 42, 44, 47, 51, 54, 56, 59, 62, 65, 68, 75, 92,
+                96, 97, 98, 99, 100, 101, 102, 103, 104, 106, 109, 114, 125, 146, 150, 160, 170, 178, 182, 190, 198, 212, 224, 228, 238, 244, 255, 265, 275, 280, 284, 288, 296, 303, 308, 315, 322, 328, 331, 365, 400, 403, 405, 409, 414, 422, 440, 465});
+        // the same without the film: what everybody else sees
+        at(t, () -> {
+            mc.player.connection.sendCommand("bgblades ultimate 100");
+            dev.bgblades.config.CombatConfig.get().cinematicCamera = false;
+        });
+        at(t + 1560, () -> mc.player.connection.sendCommand("bgblades ultimate 100"));
+        t = cineScene(mc, t + 1480, sr, "seiran", "ultw", KeybindManager.ULTIMATE, true, 450, new int[]{9, 26, 40, 60, 90, 100, 104, 130, 300, 410, 420});
+        at(t, () -> dev.bgblades.config.CombatConfig.get().cinematicCamera = true);
+        final int ultTo = t + 5;
+        // ---------------------------------------------------------------- 0.73: the first ability of the ultimate
+        if (U1_ONLY) seiranFrom = t;
+        at(t, () -> dev.bgblades.config.CombatConfig.get().srU1CooldownTicks = 0);
+        if (U1_ONLY) t = cineScene(mc, t, sr, "seiran", "z", KeybindManager.ABILITY_1, true, 100, new int[]{6, 20, 36, 46, 60, 72});
+        t = u1Scene(mc, t, sr, "u1", true, 0, 225, new int[]{2, 5, 8, 12, 16, 21, 25, 29, 35, 38, 43, 48, 52, 56, 60, 64, 66, 67, 68, 70, 72, 74, 75, 76, 77, 78, 79, 80, 82, 84, 86, 88, 90, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 103, 106, 110, 114, 118, 122, 124, 125, 126, 127, 128, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 148, 150, 152, 154, 156, 158, 159, 161, 163, 166, 170, 175, 182, 190, 196});
+        t = u1Scene(mc, t, sr, "u1miss", false, 0, 60, new int[]{8, 16, 22});
+        final int killing = t;
+        for (int k : new int[]{340, 375, 387, 400, 425}) at(killing + 120 + k, () -> logLocal(mc, "sr u1 kill t" + k + " husks=" + mc.level.getEntitiesOfClass(
+                net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(24)).stream().map(h -> h.getHealth() + "/" + h.isAlive()).toList()));
+        t = u1Scene(mc, t, sr, "u1kill", true, 130, 225, new int[]{158, 164, 172, 190, 205});
+        at(t, () -> dev.bgblades.config.CombatConfig.get().cinematicCamera = false);
+        t = u1Scene(mc, t, sr, "u1w", true, 0, 225, new int[]{8, 21, 43, 60, 68, 73, 76, 80, 88, 96, 98, 99, 101, 106, 115, 127, 132, 138, 141, 142, 144, 147, 152, 158, 163, 175, 190, 205});
+        // the other moves while it runs: the red outline
+        t = u1Scene(mc, t, sr, "hotm1", null, true, 0, 70, new int[]{5, 15, 24, 28, 44, 48});
+        t = u1Scene(mc, t, sr, "hotc", KeybindManager.ABILITY_3, true, 0, 112, new int[]{8, 24, 40, 42});
+        at(t, () -> {
+            dev.bgblades.config.CombatConfig.get().cinematicCamera = true;
+            dev.bgblades.config.CombatConfig.get().srU1CooldownTicks = 600;
+        });
+        final int u1To = t + 5;
+        // ---------------------------------------------------------------- 0.78: the second: the nine kicks and the heel
+        if (U2_ONLY) seiranFrom = t;
+        at(t, () -> dev.bgblades.config.CombatConfig.get().srU2CooldownTicks = 0);
+        t = u1Scene(mc, t, sr, "u2", KeybindManager.ABILITY_2, true, 0, 110, java.util.stream.IntStream.rangeClosed(1, 66).toArray());
+        t = u1Scene(mc, t, sr, "u2b", KeybindManager.ABILITY_2, true, 0, 110, java.util.stream.IntStream.rangeClosed(1, 66).toArray());
+        t = u1Scene(mc, t, sr, "u2miss", KeybindManager.ABILITY_2, false, 0, 60, new int[]{3, 6, 8, 12, 20});
+        t = u1Scene(mc, t, sr, "u2kill", KeybindManager.ABILITY_2, true, 150, 110, new int[]{36, 46, 54, 60, 80});
+        at(t, () -> dev.bgblades.config.CombatConfig.get().cinematicCamera = false);
+        t = u1Scene(mc, t, sr, "u2w", KeybindManager.ABILITY_2, true, 0, 110, new int[]{3, 8, 12, 18, 24, 31, 33, 36, 40, 46, 52, 60, 90, 100});
+        at(t, () -> {
+            dev.bgblades.config.CombatConfig.get().cinematicCamera = true;
+            dev.bgblades.config.CombatConfig.get().srU2CooldownTicks = 400;
+        });
+        final int u2To = t + 5;
+        // ---------------------------------------------------------------- 0.80: the third: the dark room and the star
+        if (U3_ONLY) seiranFrom = t;
+        at(t, () -> dev.bgblades.config.CombatConfig.get().srU3CooldownTicks = 0);
+        t = u1Scene(mc, t, sr, "u3", KeybindManager.ABILITY_3, true, 0, 400, java.util.stream.IntStream.rangeClosed(0, 98).map(k -> 4 * k).toArray());
+        t = u1Scene(mc, t, sr, "u3miss", KeybindManager.ABILITY_3, false, 0, 60, new int[]{2, 6, 12, 18, 24});
+        t = u1Scene(mc, t, sr, "u3kill", KeybindManager.ABILITY_3, true, 150, 400, new int[]{100, 300, 340, 352, 380});
+        at(t, () -> dev.bgblades.config.CombatConfig.get().cinematicCamera = false);
+        t = u1Scene(mc, t, sr, "u3w", KeybindManager.ABILITY_3, true, 0, 400, new int[]{6, 40, 80, 120, 150, 180, 200, 240, 270, 290, 320, 338, 350, 370});
+        at(t, () -> {
+            dev.bgblades.config.CombatConfig.get().cinematicCamera = true;
+            dev.bgblades.config.CombatConfig.get().srU3CooldownTicks = 400;
+        });
+        final int u3To = t + 5;
+        // ---------------------------------------------------------------- 0.79: the fourth: the red spheres
+        if (U4_ONLY) seiranFrom = t;
+        at(t, () -> dev.bgblades.config.CombatConfig.get().srU4CooldownTicks = 0);
+        sphereLen = 100;
+        int[] u4 = {1, 3, 6, 8, 9, 10, 11, 13, 15, 16, 18, 21, 22, 27, 28, 33, 39, 45, 51, 55, 57, 58, 59, 60, 62, 66, 80}, u4a = {1, 3, 4, 6, 10, 11, 12, 13, 14, 16, 18, 20, 22, 24, 27, 30, 33, 36, 38, 40, 42, 45, 48, 51, 55, 60};
+        Object[][] red = {{"u4", false, 7.0, 0.0, 8f, false, u4}, {"u4side", false, 4.5, 0.0, 3f, true, u4}, {"u4air", true, 8.0, 0.0, 36f, false, u4a}, {"u4airside", true, 7.0, 0.0, 38f, true, u4a},
+                {"u4rain", true, -6.0, 0.0, 40f, false, new int[]{12, 18, 24, 30, 36}}};
+        for (Object[] q : red) {
+            at(t + 112, () -> {
+                var server = mc.getSingleplayerServer();
+                var id = mc.player.getUUID();
+                server.execute(() -> dev.bgblades.combat.SrUltimateSystem.run(server.getPlayerList().getPlayer(id)));
+            });
+            t = sphereScene(mc, t, sr, (String) q[0], (boolean) q[1], (double) q[2], (double) q[3], (float) q[4], (boolean) q[5], (int[]) q[6]);
+        }
+        at(t, () -> dev.bgblades.config.CombatConfig.get().srU4CooldownTicks = 400);
+        sphereLen = 75;
+        final int u4To = t + 5;
+        t += 1200; // (the ultimate runs out: Z is the usual combo again)
+        // ---------------------------------------------------------------- 0.76: the spheres, from the ground and from the air
+        if (G4_ONLY) seiranFrom = t;
+        at(t, () -> {
+            dev.bgblades.config.CombatConfig.get().srDragonsOnG = false;
+            dev.bgblades.config.CombatConfig.get().srS5CooldownTicks = 0;
+        });
+        int[] g4 = {1, 2, 3, 4, 6, 8, 9, 10, 11, 13, 15, 16, 17, 18, 20, 22, 23, 25, 29, 31, 36, 37, 38, 40, 43, 48, 55}, g4a = {1, 2, 3, 4, 5, 7, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 27, 29, 31, 33, 36, 40, 44};
+        t = sphereScene(mc, t, sr, "s5", false, 7, 0, 8, false, g4);
+        t = sphereScene(mc, t, sr, "s5side", false, 4.5, 0, 3, true, g4);
+        t = sphereScene(mc, t, sr, "s5air", true, 8, 0, 36, false, g4a);
+        t = sphereScene(mc, t, sr, "s5airside", true, 7, 0, 38, true, g4a);
+        t = sphereScene(mc, t, sr, "s5rain", true, -6, 0, 40, false, new int[]{12, 16, 18, 20, 22, 24, 27, 31, 36});
+        t = sphereScene(mc, t, sr, "s5rainside", true, -6, 0, 40, true, g4a);
+        t = sphereScene(mc, t, sr, "s5seek", false, 14, 2.6, 3, false, new int[]{10, 14, 18});
+        t = sphereScene(mc, t, sr, "s5in", false, 23.5, 0, 2, false, new int[]{22});
+        t = sphereScene(mc, t, sr, "s5out", false, 27.5, 0, 2, false, new int[]{24});
+        // looking round while he throws
+        for (int k = 0; k < 40; k++) at(t + 120 + k, () -> mc.player.turn(12, -1));
+        t = sphereScene(mc, t, sr, "s5turn", false, 7, 0, 3, false, new int[]{9, 23, 37});
+        at(t, () -> dev.bgblades.config.CombatConfig.get().srS5CooldownTicks = 400);
+        final int g4To = t + 5;
+        at(t + 5, () -> dev.bgblades.config.CombatConfig.get().srDragonsOnG = true);
+        t += 10;
+        // ---------------------------------------------------------------- 0.65: the direction, seen as the player sees it
+        t = cineScene(mc, t, sr, "seiran", "m1", null, true, 70, new int[]{3, 5, 7, 12, 15, 24, 26, 28, 33, 40, 44, 47, 48, 50, 56});
+        t = cineScene(mc, t, sr, "seiran", "z", KeybindManager.ABILITY_1, true, 100, new int[]{3, 6, 10, 17, 20, 23, 29, 36, 41, 46, 50, 52, 58, 60, 62, 66, 72});
+        t = cineScene(mc, t, sr, "seiran", "x", KeybindManager.ABILITY_2, true, 80, new int[]{2, 4, 6, 8, 10, 11, 12, 13, 14, 15, 16, 18, 21, 25, 30, 35, 38, 41, 43, 45, 46, 47, 48, 50, 52, 55, 58, 60, 63, 67, 70});
+        t = cineScene(mc, t, sr, "seiran", "c", KeybindManager.ABILITY_3, true, 112, new int[]{3, 6, 7, 8, 9, 10, 12, 14, 17, 19, 21, 23, 24, 25, 27, 29, 31, 33, 35, 36, 37, 38, 39, 40, 41, 42, 43, 45, 48, 51, 54, 57, 61, 64, 68, 72, 84});
+        t += 420; // (the cooldown)
+        t = cineScene(mc, t, sr, "seiran", "g", KeybindManager.ABILITY_4, true, 160, new int[]{4, 8, 9, 10, 17, 22, 26, 36, 39, 44, 53, 61, 67, 68, 72, 80, 88, 92, 94, 96, 98, 100, 103, 106, 109, 111, 112, 113, 114, 115, 117, 120, 126, 132, 138, 141, 146, 156});
+        // the same on a target it kills: dead only where it lands
+        t += 320; // (the cooldown)
+        at(t + 111, () -> mc.player.connection.sendCommand("damage @e[type=minecraft:husk,limit=1] 170"));
+        for (int k : new int[]{44, 50, 57, 60, 66, 76}) at(t + 120 + k, () -> logLocal(mc, "sr x kill t" + k + " husks=" + mc.level.getEntitiesOfClass(
+                net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(16)).stream().map(h -> h.getHealth() + "/" + h.isAlive()).toList()));
+        t = cineScene(mc, t, sr, "seiran", "xkill", KeybindManager.ABILITY_2, true, 80, new int[]{58, 64});
+        t += 120;
+        at(t + 111, () -> mc.player.connection.sendCommand("damage @e[type=minecraft:husk,limit=1] 170"));
+        t = cineScene(mc, t, sr, "seiran", "ckill", KeybindManager.ABILITY_3, true, 80, new int[]{42, 46, 50, 53, 56, 59, 62, 70});
+        t += 320;
+        t = cineScene(mc, t, sr, "seiran", "cmiss", KeybindManager.ABILITY_3, false, 60, new int[]{4, 8, 14, 24});
+        t = cineScene(mc, t, sr, "seiran", "miss", KeybindManager.ABILITY_1, false, 60, new int[]{10, 24});
+        at(t + 111, () -> mc.player.connection.sendCommand("damage @e[type=minecraft:husk,limit=1] 150"));
+        for (int k : new int[]{66, 112, 136, 141, 150}) at(t + 120 + k, () -> logLocal(mc, "sr g kill t" + k + " husks=" + mc.level.getEntitiesOfClass(
+                net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(24)).stream().map(h -> h.getHealth() + "/" + h.isAlive()).toList()));
+        t = cineScene(mc, t, sr, "seiran", "gkill", KeybindManager.ABILITY_4, true, 160, new int[]{130, 140, 146});
+        t += 460;
+        t = cineScene(mc, t, sr, "seiran", "gmiss", KeybindManager.ABILITY_4, false, 60, new int[]{9, 17, 28});
+        seiranTo = ULT_ONLY ? ultTo : G4_ONLY ? g4To : U1_ONLY ? u1To : U2_ONLY ? u2To : U3_ONLY ? u3To : U4_ONLY ? u4To : t;
         at(t, () -> {
             BGBlades.LOGGER.info("[autotest] done, closing");
             mc.stop();
         });
+    }
+
+    /** One ability in plain third person, HUD on: pictures at the given ticks, then the camera must be back to him. */
+    private int cineScene(Minecraft mc, int t, Vec3 at, String who, String name, KeyMapping key, boolean target, int len, int[] ticks) {
+        at(t, () -> {
+            if (ClientCombatController.INSTANCE.isTransformed()) KeyMapping.click(KeybindManager.TRANSFORM.getKey());
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+        });
+        at(t + 45, () -> {
+            camReset(mc);
+            mc.options.hideGui = false;
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            mc.player.connection.sendCommand("bgblades character " + who);
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 8", at.x, at.y, at.z));
+        });
+        at(t + 55, () -> KeyMapping.click(KeybindManager.TRANSFORM.getKey()));
+        at(t + 110, () -> {
+            if (target) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
+                    + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:200f}", at.x, at.y, at.z + 2.0));
+        });
+        final int go = t + 120;
+        if (key == null) for (int k : new int[]{0, 9, 18, 30}) at(go + k, () -> ClientCombatController.INSTANCE.interceptAttack()); // the chain of M1s
+        else at(go, () -> KeyMapping.click(key.getKey()));
+        for (int k : ticks) {
+            at(go + k, () -> {
+                shot(mc, "cine_" + name + "_t" + k);
+                net.minecraft.client.Camera c = mc.gameRenderer.getMainCamera();
+                logLocal(mc, String.format(java.util.Locale.ROOT, "cine %s t%d action=%s age=%d %s cam=(%.2f,%.2f,%.2f) yaw=%.1f", name, k,
+                        AnimationSystem.current(mc.player), AnimationSystem.age(mc.player), CineCam.debug(),
+                        c.getPosition().x - mc.player.getX(), c.getPosition().y - mc.player.getY(), c.getPosition().z - mc.player.getZ(), c.getYRot()));
+            });
+        }
+        at(go + len + 20, () -> logLocal(mc, "cine " + name + " END camera back=" + (mc.getCameraEntity() == mc.player)
+                + " type=" + mc.options.getCameraType() + " locked=" + CamLock.active() + " " + CineCam.debug()));
+        return go + len + 30;
+    }
+
+    /** The spheres: a husk 'ahead' blocks off and 'aside'; air = he jumps first; side = seen from his right. */
+    private int sphereLen = 75;
+
+    private int sphereScene(Minecraft mc, int t, Vec3 at, String name, boolean air, double ahead, double aside, float pitch, boolean side, int[] ticks) {
+        at(t + 108, () -> {
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 %.1f", at.x, at.y, at.z, pitch));
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
+                    + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:200f}", at.x + aside, at.y, at.z + ahead));
+        });
+        if (air) at(t + 116, () -> mc.player.jumpFromGround());
+        at(t + 119, () -> mc.gui.getChat().clearMessages(false));
+        if (side) at(t + (air ? 125 : 112), () -> camAt(mc, at.add(air ? -10 : -5.5, air ? 2.4 : 0.6, 1.5), at.add(0, air ? 3.0 : 1.0, air ? 3.6 : 2.2)));
+        for (int k = 0; k < sphereLen - 5; k += 2) {
+            final int kk = k;
+            at(t + 120 + k, () -> {
+                logLocal(mc, String.format(java.util.Locale.ROOT, "sr g %s k=%d him=%.2f,%.2f,%.2f yaw=%.0f husks=%s", name, kk, mc.player.getX() - at.x, mc.player.getY() - at.y, mc.player.getZ() - at.z, mc.player.getYRot(),
+                        mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(40)).stream()
+                                .map(h -> String.format(java.util.Locale.ROOT, "%.0f@%.1f,%.1f", h.getHealth(), h.getY() - at.y, h.getZ() - at.z)).toList()));
+            });
+        }
+        return cineScene(mc, t, at, "seiran", name, KeybindManager.ABILITY_4, false, sphereLen, ticks);
+    }
+
+    /** The same with the ultimate running; hurt = damage done to the target just before. */
+    private int u1Scene(Minecraft mc, int t, Vec3 at, String name, boolean target, int hurt, int len, int[] ticks) {
+        return u1Scene(mc, t, at, name, KeybindManager.ABILITY_1, target, hurt, len, ticks);
+    }
+
+    private int u1Scene(Minecraft mc, int t, Vec3 at, String name, KeyMapping key, boolean target, int hurt, int len, int[] ticks) {
+        at(t + 119, () -> mc.gui.getChat().clearMessages(false));
+        at(t + 112, () -> {
+            var server = mc.getSingleplayerServer();
+            var id = mc.player.getUUID();
+            server.execute(() -> dev.bgblades.combat.SrUltimateSystem.run(server.getPlayerList().getPlayer(id)));
+            if (hurt > 0) mc.player.connection.sendCommand("damage @e[type=minecraft:husk,limit=1] " + hurt);
+        });
+        for (int k = 0; k < len; k += 8) {
+            final int kk = k;
+            at(t + 120 + k, () -> mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(24)).forEach(h -> logLocal(mc,
+                    String.format(java.util.Locale.ROOT, "sr g u1 k=%d hp=%.1f ahead=%.2f up=%.2f him=%.2f,%.2f", kk, h.getHealth(), h.getZ() - mc.player.getZ(), h.getY() - mc.player.getY(), mc.player.getZ() - at.z, mc.player.getY() - at.y))));
+        }
+        return cineScene(mc, t, at, "seiran", name, key, target, len, ticks);
     }
 
     /** A free camera for the shots: looks from 'from' at 'at' (the player is drawn like any other entity). */

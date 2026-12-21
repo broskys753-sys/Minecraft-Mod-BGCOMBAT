@@ -1,28 +1,46 @@
 # Battlegrounds Blades (bgblades) — Forge 1.20.1 + Epic Fight
 
-Combattimento in stile Roblox Battlegrounds con un nuovo personaggio: il **demone delle lame**.
-Animazioni con il motore di Epic Fight (richiesto). Il personaggio esplosivo è sul ramo `forge`
-(mod `bgcombat`), messo da parte.
+Combattimento in stile Roblox Battlegrounds con **Seiran**, un lottatore a mani nude dagli effetti blu: M1 concatenate, quattro
+abilità con la loro cinematica e un'ultimate. Animazioni con il motore di Epic Fight (richiesto).
 
-Requisiti: Minecraft 1.20.1, Forge 47.x, Epic Fight 20.14.x, GeckoLib 4.4.x.
+Requisiti: Minecraft 1.20.1, Forge 47.x, Epic Fight 20.14.x, GeckoLib 4.4.x, Photon.
+
+**Dalla 0.73 Malakor e il demone delle lame non ci sono più**: Seiran è l'unico personaggio (il tasto K non serve più).
 
 
 **Richiede Photon** (mod di effetti visivi, versione per Forge 1.20.1, 1.1.17 o successiva; include già LDLib). Gli
 effetti principali delle mosse sono costruiti con Photon direttamente nel codice: lampi con bloom, onde d'urto ad
 anello, impatti con braci, fumo e polvere, scintille dei tagli e sangue che cade e si ferma dove tocca. Si possono
 spegnere con `photonFx = false` nella config (tornano le particelle di prima).
+
 ## Comandi
 
 | Azione | Tasto |
 |---|---|
 | Trasformazione (on/off) | V |
-| M1 (fendenti con le lame) | tasto attacco (sinistro) |
+| M1 (pugni) | tasto attacco (sinistro) |
 | Scatto (dash) | Q (+ W/A/S/D per la direzione) |
 | Parata | F |
-| Abilità 1 (fendente d'ombra, tieni premuto, solo lama) | Z |
-| Abilità 2 (infilzata nel cielo, solo lama) | X |
-| Abilità 3 (corsa impalante, solo lama) | C |
-| Abilità 4 (raffica di lame, solo lama) | G |
+| Abilità 1 – combo (nell'ultimate: Due Pugni) | Z |
+| Abilità 2 – raffica (nell'ultimate: Raffica di calci) | X |
+| Abilità 3 – il cristallo | C |
+| Abilità 4 – le sfere (nell'ultimate: Sfere Rosse) | G |
+| Abilità 4 dall'alto | salto + G |
+| Ultimate (quando la barra è piena) | B |
+
+Da trasformati la barra degli oggetti non si vede e non si può usare; l'inventario si apre normalmente con E.
+
+## Fiamme blu (0.75)
+Scie, impatti, getti e anelli di tutte le mosse di Seiran sono ora **vere fiamme blu animate**: mezzelune di fuoco con il cuore
+ciano e i bordi blu-viola che si strappano e bruciano via, fiammelle che si staccano e salgono, colpi a stella con schegge di
+luce e raggi viola, corone di fuoco attorno ai colpi forti.
+
+## Regia
+- La visuale si stringe mentre il colpo si carica e si apre quando parte; nelle abilità due sottili **barre nere** e, nei colpi più
+  forti, **linee di velocità** azzurre ai bordi dello schermo.
+- **Z, X, C e G in terza persona**: la telecamera gira attorno ai due e poi torna dietro di lui; l'ultimate e le sue mosse hanno
+  una vera cinematica con cambi di inquadratura.
+- Config: `cinematicCamera` (false = tutto spento), `cinematicStrength` (0–2, normale 1), `cinematicBars` (barre nere).
 
 ## Vita, fame e arti (PvP)
 
@@ -39,301 +57,176 @@ spegnere con `photonFx = false` nella config (tornano le particelle di prima).
 - **Arti**: ogni arto perso ricresce da solo 15 secondi dopo averlo perso (2,5 s per ricrescere: muscolo rosso,
   poi l'arto pallido che fuma), anche da trasformati. Si anima solo l'arto che ricresce: il corpo non fa nessuna
   animazione e non si interrompe niente. Senza gambe, appena una ricresce ci si rialza. Non serve più il tasto R.
-- **PvP**: i giocatori subiscono le mosse esattamente come i mob: stesse animazioni (stordito, infilzato, tenuto per
-  la gola o per la faccia, lanciato via in volo), stessi effetti, e finché sono storditi o tenuti non possono
+- **PvP**: i giocatori subiscono le mosse esattamente come i mob: stesse animazioni (stordito, colpito, lanciato via in volo), stessi effetti, e finché sono storditi o tenuti non possono
   muoversi né saltare.
-- **Mosse non parabili**: l'Infilzata nel cielo (abilità 2) e la Corsa impalante (abilità 3) non si possono parare.
-- **Blades senza arti**: con un braccio solo può fare il Fendente d'ombra (se manca il destro, alla fine stende il
-  braccio sinistro) e la Corsa impalante, ma senza la final della Corsa. L'Infilzata nel cielo richiede tutte e due
-  le braccia. Senza nessun braccio può fare solo la Corsa impalante, senza final. Anche la Raffica di lame richiede
-  tutte e due le braccia. Con una gamba in meno niente final dell'Infilzata nel cielo.
 
-## Trasformazione (V)
-- **Da trasformati** (qualsiasi personaggio) la barra degli oggetti (hotbar) non si vede e non si può usare: niente
-  rotella, tasti numerici, scambio con la mano secondaria (F), lancio (Q) o pick block, e non si possono usare gli
-  oggetti (tasto destro). L'inventario si apre normalmente con E.
-
-Premi V: il personaggio si piega in due, poi spalanca le braccia e **le lame escono dagli avambracci**
-(dal gomito fin quasi ai piedi, sporgono di due pixel sopra e sotto il braccio) con sangue e scintille;
-poi butta indietro la testa e **una spada esce dalla fronte**, uguale a quelle delle braccia, puntata in avanti e un po' in alto, di taglio (il
-filo in alto e in basso, come una pinna). Resta trasformato finché non
-premi di nuovo V (lame e spada della fronte rientrano). Il combattimento (M1, scatti, parata) è attivo solo da trasformato.
-
-## Abilità 1 — Fendente d'ombra (Z, tieni premuto)
-
-Finché tieni premuto Z il personaggio resta fermo in posizione, basso, con la lama destra caricata indietro lungo
-il fianco sinistro, pronto a scagliare il fendente. Quando lasci il tasto parte con uno scatto velocissimo (circa
-19 blocchi in 0,4 s) nella direzione in cui guarda, e diventa invisibile: si vede solo una scia di fumo nero.
-Il primo bersaglio che incontra viene tagliato al passaggio. Il personaggio ricompare 5 blocchi dietro di lui
-(più vicino se c'è un muro), dandogli le spalle, e stende il braccio destro in orizzontale di lato con la lama.
-Il bersaglio prende danno e resta stordito per 2 s: barcolla piegato in avanti, con le spalle al personaggio, e
-sul suo corpo resta il segno del taglio, con sangue e un lampo. Se lo scatto non incontra nessuno, il personaggio
-ricompare dove finisce. Durante lo scatto non può essere colpito. Ricarica 8 s. Config: `slashDashSpeed`,
-`slashDashTicks`, `slashDashBehind`, `slashDamage`, `slashStunTicks`, `slashCooldownTicks`.
-
-**Final:** se il taglio ucciderebbe il bersaglio (ha meno vita del danno della mossa) e il personaggio ha entrambe
-le braccia, parte una cinematica per chi ha usato la mossa (e per il bersaglio, se è un giocatore). Dopo che il
-personaggio lo ha attraversato, la visuale passa di profilo e inquadra solo il bersaglio: lo sfondo diventa rosso e
-il bersaglio una figura nera. Una linea bianca di taglio, a pennellata, arriva da sinistra al rallentatore; per un
-istante il rallentatore si ferma e il taglio lo trapassa a piena velocità, con un lampo e un sussulto; poi torna il
-rallentatore e il bersaglio si separa a metà all'altezza della vita: la metà superiore scivola via lungo il taglio,
-mentre gocce nere restano sospese nell'aria. Un lampo bianco riporta al gioco, dove il corpo cade in due metà.
-Durante la cinematica il bersaglio resta fermo. Config: `slashFinal`, `slashFinalCutTick`.
-
-## Abilità 2 — Vortice nero (X)
-
-Rifatta come nel video di riferimento, con tutti gli effetti **neri**, che girano nello stesso verso del personaggio
-(orario visto dall'alto). Il personaggio **si carica** accovacciato (0,3 s, un piccolo vortice scuro ai piedi e
-puntini neri che gli girano attorno), poi **inizia a girare** sempre più veloce con le lame spalancate: prima un
-**piccolo cerchio nero** che frusta attorno a lui, poi un **anello nero più grande** che ruota ai suoi piedi con anelli
-di vento che si allargano. Dopo tre giri (1,1 s) il **colpo**: un enorme disco nero esplode sul terreno, una colonna
-nera sale dritta, inchiostro nero schizza tutto attorno; un anello di perle nere gli gira intorno e svanisce. Sul
-terreno restano per qualche secondo **tagli neri a spirale** (mezzelune che si arricciano nel verso del giro) e
-schizzi d'inchiostro. Chi è entro **5 blocchi** subisce danno (fino al 15 %) e viene **scagliato via**.
-Servono entrambe le braccia. Ricarica 14 s.
-Config: `spinRadius`, `spinDamage`, `spinPushAway`, `spinCooldownTicks`. (L'Infilzata nel cielo resta nel codice ma
-nessun tasto la avvia più.)
-
-## Abilità 3 — Balzo oscuro (C)
-
-Il personaggio si abbassa e fa un **balzo altissimo in avanti**: avanza di **10 blocchi** arrivando a **10 blocchi di
-altezza**. Durante il salto **carica il colpo** con le braccia sopra la testa: l'oscurità viene risucchiata nelle
-lame da ogni parte (fumo nero e scintille blu notte che spiraleggiano), con una scia nera dietro di lui. Quando tocca
-terra **pianta entrambe le lame nel terreno**: il pavimento si spacca (solo effetti, nessun blocco rotto) e chi è entro
-circa 4 blocchi subisce danno (fino al 15 %) e viene **scagliato in aria**. All'impatto esplode l'oscurità: lampo nero,
-schegge nere, tre anelli di fumo nero che si allargano uno dopo l'altro, colonne di oscurità che eruttano dalle crepe,
-detriti, scintille, fumo che resta e sale per un secondo. Serve essere a terra e avere entrambe le braccia.
-Ricarica 15 s. Config: `leapDistance`, `leapHeight`, `leapImpactRadius`, `leapImpactDamage`, `leapCooldownTicks`.
-(La Corsa impalante resta nel codice ma nessun tasto la avvia più.)
-
-### Abilità 4 — Ali oscure (G)
-
-Dalla schiena spuntano **due enormi ali da corvo** (circa 3,5 blocchi ciascuna), di un nero notte lucido con riflessi
-blu-viola come le piume di un corvo: sedici remiganti primarie più uno strato fitto sotto, remiganti secondarie,
-terziarie e due file di copritrici. Sbattono come quelle di un uccello: distese nel colpo verso il basso, mezze
-chiuse in risalita con le punte che si aprono come dita, l'onda del battito che corre lungo l'ala, piume che si
-piegano e vibrano. Le piume **continuano in fiamme nere**: quasi ogni remigante, verso la punta, si prolunga in una lingua di fuoco
-nero nella sua stessa direzione, con un cuore viola scurissimo e un alone viola-nero. Le fiamme ondeggiano, ognuna
-con il suo ritmo, si allungano e si accorciano, ogni tanto con una seconda lingua di lato; braci nere volano via. Effetti: piume nere che cadono, un soffio d'aria e piume a ogni battito, nebbia nera, scintille blu
-notte, un bordo di fumo nero. Il personaggio piega le ginocchia e allarga un po' le braccia, poi con **un colpo d'ali**
-sale di **15 blocchi**. In aria **vola liberamente** (WASD, spazio per salire, shift per scendere) con animazioni
-apposite: sospeso, in avanti, all'indietro, virata a sinistra e a destra. Dietro di sé lascia una **scia nera di nubi**.
-
-Premendo **di nuovo G** si lancia **in picchiata** a testa in giù verso il punto in cui guarda (sempre verso il basso),
-con le ali chiuse all'indietro e una scia di nubi più fitta; all'impatto il **terreno si spacca** (solo effetti, nessun
-blocco viene rotto): chi è nel raggio di 4,5 blocchi subisce danno (fino al 15 %) e viene scagliato in aria e
-lontano. Dopo 15 s di volo la picchiata parte da sola. Niente danni da caduta. Ricarica 18 s, dall'atterraggio.
-Config: `wingsRise`, `wingsFlySpeed`, `wingsMaxFlyTicks`, `wingsDiveSpeed`, `wingsImpactRadius`, `wingsImpactDamage`,
-`wingsCooldownTicks`. (La Raffica di lame resta nel codice ma nessun tasto la avvia più.)
-
-## Kryos (mannaie di ghiaccio) — nuovo personaggio (0.41)
-Si sceglie con `/bgblades character kryos` (o col tasto che cambia personaggio).
-- **Catene**: una catena di ferro è arrotolata attorno a ciascun avambraccio, dal gomito al polso; dal polso pende
-  un tratto di catena libero, simulato con una fisica vera (inerzia, gravità, attrito dell'aria, anelli che non si
-  allungano, si appoggia e striscia sul terreno, non attraversa il corpo): oscilla, segue i movimenti e si
-  assesta quando ci si ferma.
-- **Spade** (0.43): impugnatura lunga fasciata di cuoio scuro con collari d'acciaio, pomolo ad anello d'acciaio
-  brinato (con ghiaccioli), guardia d'acciaio lunga con le estremità piegate a punta verso la lama. La **lama ha la
-  forma delle spade del Generale Kai** (Kung Fu Panda 3): un dao largo a un filo, stretto alla guardia, che si allarga
-  in un ventre profondo verso la fine e risale con una curva fino a una punta affilata sulla linea del dorso, il tutto
-  leggermente ricurvo come una sciabola; in ghiaccio azzurro 3D con scanalatura, smusso brinato lungo il filo, crepe
-  che brillano di azzurro e ghiaccioli. Attorno alla lama **fiamme fredde blu** intense (tre strati che tremolano e
-  scorrono) e lingue di fuoco azzurro fatte con **Photon** che salgono di continuo lungo la lama e si allungano
-  quando la si muove. Niente più particelle bianche/azzurre attorno alla spada né cubetti di ghiaccio.
-- **Le due mannaie** (una per mano) stanno incrociate sulla schiena finché non si trasforma; le catene libere pendono
-  dai polsi.
-- **Trasformazione (V)** (1,1 s): porta entrambe le mani dietro le spalle, afferra le impugnature e **sfila le due
-  mannaie** sopra le spalle, poi le abbassa di lato e si mette in guardia. Mentre escono, il fuoco freddo blu si accende lungo le
-  lame dalla guardia alla punta e, appena fuori, divampa su tutte e due. Le catene si tendono ed entrano negli anelli dei pomoli. Suoni di
-  ghiaccio che scricchiola, catene, vetro. Quando le ripone tornano sulla schiena con uno sbuffo di freddo.
-- **M1 (0.48, rifatte da capo per peso e realismo, ~1 s a colpo)**: le mannaie volano sempre sulle catene. Ogni lancio
-  è costruito come un lancio vero: **caricamento lento** (peso sul piede dietro, busto avvolto, braccio armato), poi il
-  corpo si srotola **dal basso verso l'alto** (passo e fianchi per primi, poi petto, spalla, braccio e la mano per
-  ultima), la mannaia parte alla fine di questa catena, il corpo **accompagna** oltre il rilascio e il recupero è una
-  **trazione con tutta la schiena** (gomito indietro, mannaia ripresa davanti).
-  1. **Lancio dall'alto (1,0 s)**: peso indietro, braccio destro armato dietro la testa e sinistro puntato sul bersaglio,
-     passo avanti e lancio; la mannaia va dritta con un leggero calo, resta tesa un attimo e torna afflosciandosi.
-  2. **Frustata piatta (1,0 s)**: la sinistra caricata sulla spalla destra con il busto girato, poi svolta dei fianchi e
-     la mannaia spazza piatta all'altezza del petto fino alla sinistra.
-  3. **Doppio lancio dal basso (1,1 s)**: tutte e due arretrate ai fianchi, affondo e lancio insieme da sotto in avanti,
-     tenute tese e strappate indietro con la schiena.
-  4. **Schianto (finisher, 1,4 s)**: si abbassa, si alza sulle punte facendo salire le mannaie da dietro sopra la testa,
-     e tutto il corpo scende con loro schiantandole a terra davanti; le trascina un po' e le recupera.
-- Non ha ancora abilità (Z/X/C/G).
-
-## Malakor (falci)
-- **Danni (0.40)**, in percentuale della barra della vita dell'avversario (la vita massima): ogni **M1** toglie il
-  **3 %** (anche il calcio volante in aria); la **prima mossa** in tutto il **20 %**, la **seconda** il **12 %**, la
-  **terza** il **15 %**, la **quarta** il **15 %** (i colpi di ogni mossa si dividono il totale). Le final scattano
-  quando la vita dell'avversario è minore o uguale al danno totale della mossa.
-  Config: `mkM1DamagePercent`, `mkS1DamagePercent`, `mkS2DamagePercent`, `mkS3DamagePercent`, `mkS4DamagePercent`.
-- **Parata**: la **seconda mossa** (Tempesta di tagli) **si può parare**: chi para rivolto verso Malakor non viene
-  preso e ogni taglio consuma la guardia, finché non si rompe. La **prima** e la **terza** mossa **non si possono
-  parare**.
-- **3ª M1**: taglio obliquo verso l'alto (da in basso a destra a in alto a sinistra) con la punta rivolta in su lungo
-  il taglio.
-- **Cavata d'occhi**: le braccia salgono molto vicine, quasi parallele sopra la testa dell'avversario, e le falci
-  scendono negli occhi senza incrociarsi.
-- **Cavata d'occhi**: durante la rotazione sulle spalle, Malakor e l'avversario ruotano perfettamente insieme.
-- **Aura delle falci**: meno marcata di prima (più trasparente, più stretta, meno scie che salgono).
-- **Effetti rossi**: tutti gli effetti di Malakor (M1, mosse e dash: scie, tagli nell'aria, gocce, nebbia,
-  scintille, fumo del teletrasporto) sono nel rosso dell'aura delle falci, luminosi. Solo il liquame della
-  trasformazione, che ricopre le falci, resta nero.
-- **Abilità 1 — Cavare gli occhi (Z)**, più lenta:
-  - fase 1: il primo taglio con la falce sinistra va a velocità costante (lineare) e dura 0,3 s;
-  - fase 2: teletrasportato dietro l'avversario, il secondo taglio piatto è un po' più lento;
-  - fase 3 (0.39): Malakor si teletrasporta dietro l'avversario e gli dà un **calcio** che lo spinge via di circa
-    4 blocchi e lo butta a terra.
-  - **Final** (se la mossa lo ucciderebbe): teletrasporto dietro e calcio, che lo manda a terra **rotolando
-    lentamente** su sé stesso per circa 2 blocchi (come giù da una collina, ma in piano). Malakor gli si avvicina
-    camminando piano e quando lo raggiunge **lo blocca calpestandolo con un piede**: l'avversario resta sdraiato a
-    pancia in su, incastrato. Malakor alza il braccio destro all'indietro facendo roteare la falce, si piega in
-    avanti e **gli infilza la testa**, la stacca dal corpo (come nella final della terza mossa) e la lancia via, poi
-    toglie il piede e torna in idle. Dal collo del cadavere si allarga per qualche secondo una pozza di sangue,
-    sempre più lentamente. La telecamera resta bloccata dall'inizio alla fine.
-  - **Telecamera bloccata** (in terza persona): per tutta la mossa la telecamera tiene l'angolo (rotazione e
-    inclinazione) che aveva quando è partita la mossa, ma continua a seguire la posizione di Malakor.
-- **Abilità 2 — Tempesta di tagli (X)**: Malakor si piega in avanti, basso, e taglia all'impazzata con tutte e due
-  le falci, con ampi tagli obliqui davanti a sé; la punta di ogni falce segue sempre la direzione del taglio.
-  Attorno a lui si forma una cupola fittissima di tagli rossi a mezzaluna (raggio 3 blocchi), con lampi dorati delle
-  lame che la attraversano e schegge nere sollevate da terra; dura 3 secondi e alla fine esplode verso l'esterno: chi ci è dentro viene tagliato di continuo (danno ogni quarto di secondo) e stordito, quindi non
-  riesce a uscire. Alla fine tutti quelli presi vengono spinti via all'indietro di 4-5 blocchi e restano a terra
-  per circa 3 secondi. Ricarica 16 s.
-  Chi è preso nella tempesta resta fermo dov'è per tutta la durata (niente spinte a metà mossa) e viene scagliato
-  via solo alla fine.
-  **Final**: chi ha una vita minore o uguale al danno totale della tempesta (quando viene preso) non viene spinto via: gli vengono tagliati entrambe le braccia, entrambe
-  le gambe e la testa, e testa, arti e busto volano in aria al rallentatore.
-- **Abilità 3 — Mietitura (C)**, con la telecamera bloccata come nella prima mossa (in terza persona l'angolo resta
-  fermo e la telecamera segue solo la posizione):
-  1. *Preparazione*: un piede in avanti, il braccio destro alzato dietro di sé.
-  2. Il braccio destro gira a semicerchio passando dal basso e finisce davanti: taglio obliquo che sale, con la
-     punta della falce rivolta in alto lungo il taglio (danno + stordimento a chi è davanti). **Se non colpisce
-     nessuno, la mossa finisce qui.**
-  3. Braccia unite e un giro completo lento su se stesso; a metà giro le braccia sono già alzate; alla fine un grande
-     taglio obliquo verso il basso con entrambe le falci, punte in basso lungo il taglio (danno tutto attorno).
-  4. Un salto alto e fluido in avanti (avanza mentre si raccoglie, si stacca da terra e si gira sul fianco salendo),
-     poi una breve rotazione a mezz'aria (0,25 s) girata di 90° verso sinistra: sdraiato su un fianco, un blocco e mezzo
-     da terra, le falci girano in una ruota verticale davanti a lui (scie rosse) e prende chi ha attorno trascinandolo.
-  5. Atterra in modo fluido piantando la falce destra nel terreno: chi è vicino viene ferito e scagliato a circa 6
-     blocchi. Dopo 0,3 s sfila la falce e torna in idle.
-  
-  I colpiti non vengono più sbalzati via tra una fase e l'altra: restano dove sono e la mossa li prende tutta.
-  **Final** (se la vita del bersaglio, quando viene colpito la prima volta, è minore o uguale al danno totale della
-  mossa): per circa 2 s **tutto va al rallentatore** – l'avversario spinto avanti di circa 6 blocchi, braccia e gambe
-  tagliate che volano sparpagliate in ogni direzione, la sua caduta, i tagli e Malakor stesso che sfila lentamente la
-  falce. Poi l'avversario resta a terra tremante, con lo sguardo fisso su Malakor, che solo allora gli si avvicina
-  camminando lentamente, alza il braccio destro facendo roteare la falce
-  in senso antiorario e gli pianta la punta nella testa (hitlag di 2 tick), strappa la testa che resta infilzata
-  sulla falce e poi, con uno scatto del braccio all'indietro, la fa volare via. Poi torna in idle.
-- **Abilità 4 — Contrattacco (G)**, rifatto seguendo i video di riferimento. Un lampo rosso (anche lo schermo di
-  chi è vicino si tinge di rosso un istante) con schegge nere e un vortice scuro ai piedi, e Malakor apre con
-  morbidezza **entrambe le braccia di lato**, la falce destra tesa in fuori e l'aura che divampa come una lunga lama
-  rossa. Se nessuno lo colpisce, dopo circa un secondo abbassa il braccio destro di traverso, si inchina come per
-  riporre la falce e torna in idle (tutto in un unico movimento fluido).
-  Se qualcuno lo colpisce mentre è in posa, il colpo non gli fa nulla (lampo, schermo rosso) e parte il
-  **contrattacco**; chi l'ha colpito resta immobilizzato, incapace di muoversi, fino alla fine:
-  1. Malakor fa una rapida **capriola all'indietro**, arretrando di 4 blocchi (una ruota rossa, polvere).
-  2. Si rialza subito, in modo fluido, con la schiena leggermente piegata all'indietro e le **falci incrociate a
-     forbice** (la posa della final della prima mossa).
-  3. **Scatta** all'istante verso l'avversario, piegato in avanti, e appena lo raggiunge lo colpisce con un **taglio
-     orizzontale a forbice** senza fermarsi: prosegue lo scatto fino a **5 blocchi dietro** l'avversario, lasciando
-     una lunga scia rossa, mentre nel corpo dell'avversario compare una rapida **sequenza di tagli rossi** (circa
-     0,8 s) che lo attraversano, lo stordiscono e lo danneggiano. Nel frattempo Malakor torna in idle, in modo
-     veloce ma fluido.
-  4. Infine l'avversario viene **spinto 5 blocchi indietro** (più o meno dove si trova Malakor) senza cadere: durante
-     la spinta ha testa e gambe piegate all'indietro, alla fine le piega in avanti. Resta stordito per tutta la mossa
-     e per **1,5 secondi dopo** (non può attaccare né scappare subito).
-  - Finito lo scatto, la telecamera torna libera e Malakor può già muoversi.
-  - **Final**: se l'avversario non sopravvivrebbe al contrattacco, il taglio a forbice ha un **hitlag** di 0,2 s
-    (tutti e due fermi), poi lo **taglia a metà**: la metà superiore vola in aria ruotando e ricade a terra, la metà
-    inferiore resta in piedi un attimo e cade lentamente in avanti fino al terreno; dall'estremità tagliata si
-    allarga per qualche secondo una **pozza di sangue**, sempre più lentamente, finché si ferma. Malakor prosegue lo
-    scatto e torna in idle.
-  Durante il contrattacco Malakor non può essere colpito. Servono entrambe le braccia. Ricarica 15 s.
-- **Debug**: chi ha l'effetto Resistenza 255 non perde mai arti (0 %), qualunque sia la gamerule
-  `limbLossPercentage`.
-- **Senza un braccio**: le abilità 1, 2, 3 e 4 non partono. Le M1 si fanno con la falce che resta: con solo la destra la
-  2ª diventa un rovescio dal basso verso l'alto; con solo la sinistra la falce sinistra fa le sue versioni di tutti
-  e quattro i colpi.
-- **Parata**: mentre para e si muove, Malakor cammina con le gambe come Blades (le braccia restano incrociate).
-- **Final**: se la mossa uccide l'avversario, dopo il secondo taglio Malakor non gli salta sul collo ma si
-  teletrasporta di nuovo dietro di lui, già in posa: le braccia in avanti e incrociate (la destra sopra), le falci
-  impugnate in fondo al manico con le punte verso il lato del proprio braccio (destra a destra, sinistra a
-  sinistra). Resta così 0,3 s, poi apre di colpo le braccia: un unico taglio orizzontale a forbice che stacca solo la
-  testa. La testa vola in alto ruotando piano per tutto il tempo in aria; il corpo senza testa cade lentamente in
-  avanti fino a terra, e dal collo il sangue si allarga a ventaglio davanti al cadavere.
-  Infine Malakor fa fare un giro completo alle due falci mentre torna in guardia (0,5 s).
-
-## Malakor — M1 in aria
-- Come Blades, il **4° M1 in aria** (o saltando) è il **calcio volante**: l'avversario va a terra dove si trova.
-
-## M1 con le lame
-
-Gli effetti dei colpi sono neri (oscurità): scie e segni dei tagli neri, un lampo nero, schegge e fumo neri al posto
-del rosso. Il sangue resta rosso.
-
-
-Ogni M1 toglie il **3 %** della barra di un giocatore (0,6 punti vita; il terzo M1, a due tagli, 1,5 % + 1,5 %).
-Danno totale delle abilità di Blades sulla barra di un giocatore: Fendente d'ombra 10 %, Infilzata nel cielo 20 %,
-Corsa impalante fino al 15 %, Raffica di lame 15 %. Se l'Infilzata nel cielo ucciderebbe il bersaglio, nessun colpo
-prima dello schianto lo fa morire (resta a 1 punto vita in aria): parte la final e muore solo quando tocca terra.
-
-1. fendente orizzontale con il braccio destro;
-2. fendente con il sinistro;
-3. doppio fendente a X dall'alto;
-4. braccia incrociate che si spalancano con un affondo (finale: sbalza via il bersaglio).
-
-In aria: gli stessi fendenti; salto + 4° colpo = doppio colpo verso il basso che schianta a terra.
-Ogni colpo: schizzi di sangue, scintille d'acciaio, lampo rosso.
-
-Valori in `config/bgblades.json`.
-
-### Seiran (0.50) – `/bgblades character seiran` (o tasto K)
-Personaggio **a mani nude**, M1 dal video di riferimento dell'utente, effetti **blu**. Trasformazione (V): pugni ai
-fianchi, testa bassa, poi il petto si apre in un'esplosione blu con un anello a terra, e va in guardia.
-- **Pugni in fiamme**: da trasformato i pugni bruciano sempre del **fuoco freddo blu** (lo stesso delle lame di Kryos,
-  Photon), più forte sul braccio che colpisce.
-- **Avambraccio illuminato**: a ogni M1 l'avambraccio che colpisce (lo stinco nel calcio) si accende di **blu
-  acceso**: alone blu profondo, corpo azzurro e nucleo bianco che pulsano, **anelli di luce** che scorrono girando
-  fino al pugno, **scintille a spirale** attorno, una sfera di luce sulle nocche, fiamme e scintille che si staccano.
-1. **Diretto destro (0,65 s)**: si avvolge a destra col pugno alle costole e parte dritto con un affondo: esplosione
-   bianca e azzurra, **anelli dentro anelli** che volano in avanti e ruotano, bordo bianco a punte, **linee di
-   velocità** sparate in avanti, fiammate fredde, foschia blu che resta, increspatura a terra, scintille.
-2. **Diretto sinistro (0,65 s)**: **lo stesso pugno con il braccio opposto** (specchiato), stessi effetti.
-3. **Capriola con calcio d'ascia (0,8 s)**: salto, capriola in avanti, il tallone destro cala davanti; scia azzurra con
-   bordo nero, stinco illuminato, impatto a terra (anelli, terra, polvere, gocce blu).
-4. **Finisher (1,4 s)**: gancio rotante, **raffica di sei pugni** (sfera di luce blu con anello a ogni colpo, tutti e
-   due gli avambracci accesi), ultimo diretto destro: enorme esplosione, mezzelune bianche, anello scuro, polvere,
-   scintille blu che salgono. Solo l'ultimo colpo lancia via il bersaglio.
-Gli effetti ora sono più vivi: anelli che girano, luce che pulsa e sfarfalla, linee di velocità, fiamme Photon.
-**0.57 – onda di energia** (dall'immagine dell'utente): a ogni pugno delle M1 grandi anelli di luce blu, uno dentro
-l'altro, con vortici d'acqua luminosa, bordo bianco, raffiche di vento bianche che si arricciano ai lati, polvere e
-sassi dal terreno; **quello che sta dietro l'onda si vede distorto** (rifrazione: shader `sr_distort`).
-Le **fiamme blu sui pugni** ora compaiono solo mentre colpisce (M1, pugno del dash, braccia accese delle mosse).
+## Seiran
+Personaggio **a mani nude**, effetti **blu**. Trasformazione (V): pugni ai fianchi, testa bassa, poi il petto si apre in
+un'esplosione blu con un anello a terra, e va in guardia.
+**M1 (0.67, dal secondo video dell'utente, stessi tempi e distanze)** – tenendo premuto la catena scorre senza pause:
+1. **Diretto in posizione a cavallo (0,7 s)**: si rannicchia contro il bersaglio e gli stende il destro nello stomaco,
+   di fianco, gambe larghe. Esplosione di cristalli bianchi e azzurri, poi **anelli a pennello** che girano attorno a lui.
+2. **Tuffo con due pugni bassi (0,6 s)**: si butta quasi a terra, sinistro alle gambe e poi destro, avanzando; scintille
+   bianche, terra e sassi che volano.
+3. **Salto con calcio ad ascia (0,75 s)**: ginocchio su, capriola in aria, la gamba passa sopra la testa con una grande
+   pennellata azzurra e cala sul bersaglio, che si piega in due.
+4. **Finisher (1,55 s)**: destro allo stomaco che lo solleva da terra, braccia incrociate, **tre colpi lunghi** con raggi di
+   luce, poi il diretto finale: inchiostro bianco alle sue spalle, cerchi bianchi attorno alla linea del colpo,
+   un'esplosione dietro il bersaglio, scintille blu e viola mentre resta in posa.
+- **Distanze del video**: ~1 blocco nei colpi a contatto, 1,5-2 nei colpi lunghi, 3,2 alla fine (mai sotto 0,95, perché i
+  corpi a cubi non si compenetrino). Seiran raggiunge da solo chi ha davanti entro ~3,2 blocchi e la visuale si gira
+  piano verso il bersaglio; questo resta alla distanza giusta, con una reazione fatta apposta per ogni M1.
+- Il finisher **non butta più a terra**: il bersaglio scivola indietro in piedi, stordito ~1,2 s.
+- Ogni colpo si apre in una **corona cava di cristalli** (`SrM1Fx`, texture originali da `tools/srm1gen.py`); in prima persona
+  gli effetti sono più piccoli. Danno totale di ogni M1 invariato.
 **Dash in avanti contro un bersaglio (0.57)**: finisce con un diretto destro e l'onda blu (stordisce come il taglio
 del dash degli altri personaggi).
-**Z – Combo di comete (abilità 1, rifatta nella 0.62)** – bersaglio davanti entro ~3,5 blocchi (cooldown 12 s; a vuoto 3 s).
-A ogni colpo Seiran **avanza di un passo** e il bersaglio **arretra dello stesso passo**; ogni colpo ha la sua
-**cometa d'energia** (nasce sottile dietro Seiran, gli gira attorno lontano dal corpo e arriva sul bersaglio come una
-palla d'energia con un pugno di luce, un po' di lato/sopra il punto del colpo, non sul pugno):
-(0.63: le sfere d'energia sono più piccole; 0.64: tutta la mossa è **più lenta** (~1,5 volte) e ogni sfera parte con la carica
-e **tocca il bersaglio nello stesso istante del pugno/piede**, sul punto colpito.)
-1. **Gancio destro** (tick 14): il braccio parte da fuori, col gomito alto, e arriva verso l'interno con tutta la
-   rotazione del busto; cometa che passa sopra. Il bersaglio gira la testa e si piega.
-2. **Gancio sinistro** (tick 29): identico al primo (stessi effetti, esplosione, aria spostata, suoni; il bersaglio
-   reagisce specchiato) ma con il braccio sinistro e la cometa specchiata.
-3. **Calcio rotante in aria** (salto al 38, colpo al 47, atterraggio al 56): un giro e un quarto su sé stesso con la
-   gamba destra tesa di lato che arriva alla testa; cometa ad anello orizzontale attorno a lui.
-4. **Destro finale** (tick 70, breve rallentatore): il pugno raccolto vicino al petto si apre verso l'esterno con un
-   ampio arco; la cometa più grande; il bersaglio viene **scaraventato lontano davanti**.
-Effetti Photon: fiamme blu ai piedi di entrambi per tutta la mossa, scintille e fuoco freddo lungo le comete, lampo
-e scintille a ogni impatto. Danno totale 25 % della vita massima (`srS1DamagePercent`): 2/2/3/4 parti.
-**X – Raffica (abilità 2, 0.63)**: la mossa della versione 0.59, rimessa come seconda mossa (0.64: senza il pugno iniziale,
-parte subito con la raffica): raffica di pugni con il **muro di braccia d'energia** blu (pugni d'energia a cubo che escono a ventaglio
-da busto e spalle), poi calcio destro caricato al rallentatore (corpo piegato a sinistra) che scaraventa il bersaglio
-a sinistra. Cooldown 15 s (`srS2*` nel config). Nella HUD il quadrato **X** è accanto alla **Z**.
-Durante tutta la mossa (0.54) né Seiran né il bersaglio possono muovere la visuale, e il bersaglio stordito è
-sempre girato verso di lui.
-Durante i due rallentatori lo schermo (di chi è vicino) ha le **linee di velocità stile anime** e una leggera tinta blu.
-Danno totale: 25 % della vita massima del bersaglio (`srS1DamagePercent`).
-Abilità X/C/G non ancora presenti. Nella HUD il quadrato **Z** mostra la ricarica della Raffica (0.57).
+**Z – Combo di undici colpi (abilità 1, rifatta nella 0.66 sul video dell'utente)** – bersaglio davanti entro ~3,5
+blocchi (cooldown 12 s; a vuoto i primi due colpi e 3 s). Dura 3,9 s, con gli stessi tempi del video:
+1. pugno sinistro basso allo stomaco; 2. destro che passa sopra la spalla; 3. **raffica di sei pugni**; 4. affondo
+profondo con tutto il corpo; 5. braccio destro sparato sotto il mento dalla posizione a cavallo; 6. calcio girato
+sinistro; 7. secondo calcio in aria; 8. gamba sinistra tesa in alto; 9. **capriola all'indietro con calcio**;
+10. si abbassa e scatta; 11. **destro finale**, poi resta in posa col braccio teso all'indietro.
+- **Distanze misurate sul video**, colpo per colpo: da ~1 blocco nei colpi a contatto a 1,6-1,7 nei calci, fino a **4,5
+  alla fine** (0.67: prima 2,7; nei punti più stretti il video scende a 0,5-0,8: lì si resta a 0,95 perché i corpi a cubi non si
+  compenetrino). I due avanzano insieme di ~3,7 blocchi.
+- Il bersaglio ha un'unica animazione di reazione sincronizzata; alla fine scivola indietro **restando in piedi**, stordito.
+- **Effetti disegnati a pennello** (`SrComboFx`, texture originali da `tools/srcombogen.py`): mezzelune ciano con bordo
+  blu e testa sfilacciata che si sciolgono in fili viola, stelle e ventagli di schegge, raggi viola sottili, fasci di
+  strisce nella raffica, macchie nere, e nel colpo finale punte bianche strappate da terra e anelli di vento.
+- Telecamera di lato come nel video (terza persona). Danno totale 25 % della vita massima (`srS1DamagePercent`); solo
+  l'ultimo colpo può uccidere.
+
+**X – Raffica (abilità 2, rifatta nella 0.68 dal terzo video dell'utente)**, 3,6 secondi:
+- **Primo piano**: la telecamera gli si mette davanti al viso mentre si abbassa e carica il pugno destro dietro la testa,
+  acceso di fuoco blu; poi il pugno parte verso lo schermo tra raggi d'inchiostro, e una scia blu copre lo scatto.
+- **Raffica**: 15 pugni in 1,1 secondi (nel video dura 0,5), con lampi, esplosioni chiare e linee bianche sul bersaglio,
+  a 1,25 → 1,6 blocchi di distanza come nel video.
+- **Colpo finale**: si gira tutto indietro, affonda fino a 1,1 blocchi e colpisce di sinistro: un **tunnel d'aria** si apre
+  lungo il colpo e il bersaglio ci vola dentro, atterrando a **8 blocchi** e restando a terra. Poi Seiran lascia andare l'aura.
+- Danno totale 25 % della vita massima (`srS2DamagePercent`); chi ne muore cade solo quando tocca terra. Ricarica 15 s
+  (`srS2CooldownTicks`), 3 s a vuoto (`srS2MissCooldownTicks`). I primi piani si spengono con `cinematicCamera`.
+
+**C – Calcio nel cristallo (abilità 3, dal quarto video dell'utente; cerchio e colpo rifatti nella 0.70)**, 3,7 secondi, solo da
+terra, portata 5:
+- **Il cerchio**: si alza su una gamba accendendo l'aura e pesta il suolo: schegge bianche tutt'intorno e un **cristallo di neve
+  di luce largo 16 blocchi** si apre a terra: sei bracci a lisca, sei esagoni con segni incisi, anellini in punta. Attorno
+  cala il buio, con cortine di luce blu (solo con `cinematicCamera`). Lo scoppio colpisce il bersaglio e lo tiene a 3 blocchi.
+- **Primi piani**: lui di fronte in guardia bassa al centro del cerchio, lo scatto verso lo schermo, il viso, l'occhio da cui
+  salgono fili dorati.
+- **Il calcio a terra**: salta sopra il bersaglio con la gamba tesa in alto e gli pianta il **tallone nella schiena**, restandogli
+  in piedi sopra: scia a mezzaluna, pilastro di luce, stella, piume blu e viola, raggi a tutto schermo, terreno spaccato con
+  lastre che volano. Il bersaglio **resta schiacciato a terra nel punto del calcio** e si rialza dopo circa 3 secondi. Seiran
+  torna indietro con una capriola e si rimette in guardia.
+- Danno totale 30 % della vita massima (`srS3DamagePercent`), un quarto con lo scoppio e il resto con il calcio, l'unico che può
+  uccidere. Ricarica 18 s (`srS3CooldownTicks`), 4 s a vuoto (`srS3MissCooldownTicks`: si vede solo il cerchio).
+
+**G – Le sfere (abilità 4, dai due video dell'utente, 0.76)**, circa 3 secondi:
+
+- Un vortice di fuoco blu attorno a Seiran, poi **cinque pugni e cinque grandi sfere di energia blu**, una per pugno, alternando
+  le braccia. Ogni sfera parte **nella direzione in cui guarda il giocatore in quel momento**: i piedi sono fermi, la visuale è
+  libera, quindi si può cambiare mira tra una sfera e l'altra.
+- Le sfere volano per **25 blocchi al massimo** e **inseguono un po'** i nemici vicini alla linea di tiro (curvano piano: si
+  possono schivare). Esplodono sul primo nemico, sui muri e a terra; chi è vicino allo scoppio prende metà danno. L'ultima
+  lancia via il bersaglio.
+- **Salto + G**: Seiran si **teletrasporta a 6 blocchi di altezza** (meno se c'è un soffitto) e da lì tira una raffica di **dieci
+  sfere** dove guarda, avvolto dalle fiamme; poi scende senza danno da caduta. Dove le sfere toccano terra restano le fiamme.
+- In terza persona la visuale va sopra la spalla destra, così Seiran non copre il bersaglio (spenta con `cinematicCamera = false`).
+- Danno se arrivano tutte: 40 % della vita massima da terra (`srS5DamagePercent`), 35 % dall'alto (`srS5AirDamagePercent`).
+  Si possono parare. Ricarica 20 s (`srS5CooldownTicks`).
+
+**I draghi (la vecchia G, 0.71): messa da parte, non cancellata.** Con `srDragonsOnG = true` nella config il tasto G torna a fare
+questa mossa. 7 secondi, solo da terra, bersaglio entro 4 blocchi:
+
+- **Dodici colpi veloci** avanzando di circa nove blocchi, il bersaglio sempre a portata di braccio: montanti (mezzaluna che sale
+  davanti a lui), martellate dall'alto, ganci girati con un saltello (due lame orizzontali e un anello di vento a terra).
+- **Il pugno che resta piantato** nel ventre: scoppio blu, anelli bianchi di vento che girano attorno ai due, la luce che si
+  raccoglie sul pugno.
+- **L'avvitamento in aria**: Seiran gira su sé stesso come una trivella, il bersaglio gira con lui, e attorno volano cinque
+  **draghi d'energia** (disegnati per la mod) che si allargano fino a quattro blocchi.
+- **Il montante da terra**: il suolo si spacca, il bersaglio sale di nove blocchi; sotto, la cupola bianca, l'anello blu, la
+  colonna di luce e i pezzi di terreno. Ricade di schiena accanto a lui, resta steso circa 1,7 secondi e si rialza.
+- Danno totale 45 % della vita massima (`srS4DamagePercent`); se basta a ucciderlo, muore quando ricade. Ricarica 30 s
+  (`srS4CooldownTicks`), 4 s a vuoto (`srS4MissCooldownTicks`: solo i primi due colpi).
+
+**B – L'ultimate (dal video dell'utente, 0.72)**. Sotto la barra degli HP di Seiran trasformato c'è la **barra dell'ultimate**:
+
+- **Si carica con i colpi a segno**: le prime tre M1 1 % ciascuna, la quarta 2 %, Z e X 4 %, C e G 5 % in tutto. Il pugno in
+  scatto vale 1 %. I colpi parati non caricano. **Dalla 0.73 sale poco alla volta**: la percentuale di ogni mossa è divisa tra i
+  suoi colpi e scorre nella barra mentre la mossa è in corso, non tutta in una volta.
+- **Piena**, al centro compare il tasto **B** (si cambia nelle opzioni dei comandi). Si attiva da terra.
+- **La cinematica**, circa 20 secondi: la mano, il piede che batte a terra, il fuoco viola, il lampo visto dall'alto, il cristallo di
+  neve che brucia di rosso e si accende linea per linea, la discesa davanti a lui mentre tutto diventa blu, i primi piani sulle
+  linee, il ritratto con il palmo alzato. Chi sta attorno vede Seiran e il cristallo sul terreno, senza il cambio di camera.
+- **All'attivazione** chi è entro 14 blocchi viene **respinto lontano** e non può riavvicinarsi; Seiran è **intoccabile** fino alla fine.
+- **Poi** nella barra parte il conto alla rovescia di **75 secondi** e la barra si svuota con lui. Mentre è attiva non si ricarica.
+  Mentre è attiva il tasto **Z** (quadrato viola nella HUD) fa la prima mossa dell'ultimate, qui sotto, e il tasto **X** (viola anche
+  lui) la seconda; **C** (viola) fa la **Supernova**; **G** (viola) lancia le **Sfere Rosse**.
+- **Contorno rosso (0.77)**: finché l'ultimate è attiva il fuoco blu di **tutte** le mosse di Seiran (M1, scatto, abilità) ha il
+  bordo rosso. Lo vedono anche gli altri giocatori. È solo un segnale visivo: i danni di M1 e C non cambiano.
+
+Config: `ultM1Percent`, `ultM1FinisherPercent`, `ultAbilityPercent`, `ultDurationTicks`, `ultRepelRadius`, `ultRepelPush`. Per provarla
+subito: `/bgblades ultimate 100` (operatori). Con `cinematicCamera = false` la cinematica non prende la camera.
+
+**Z durante l'ultimate – Due Pugni (dal Video Project 17 dell'utente, 0.77; al posto degli Artigli)**, circa 10 secondi, solo da
+terra, bersaglio entro 4 blocchi:
+
+- **La serie**: i dodici colpi della vecchia quarta mossa (i draghi), con le fiamme blu a contorno rosso.
+- **La sfera**: tra le mani cresce una sfera di energia che scoppia in filamenti; allarga le braccia e l'energia si raccoglie sui due
+  pugni; il volto, poi l'occhio. Sfondo viola come nel video.
+- **Il colpo**: pennellata rosa e inchiostro bianco e nero, poi **entrambi i pugni insieme** nel ventre del bersaglio, che resta **in
+  piedi a terra e si piega in avanti**. Dietro di loro la tempesta viola e il bianco che avanza.
+- **L'esplosione**: la spirale, la stella, il nero, la cupola e la colonna di luce con i massi. Il bersaglio viene lanciato a circa 6
+  blocchi, resta a terra circa 2 secondi e si rialza. Seiran finisce in piedi sul terreno spezzato, con la mano alzata.
+- Durante la mossa i due sono intoccabili. Danno totale 75 % della vita massima (`srU1DamagePercent`); se basta a uccidere, il
+  bersaglio muore solo alla fine. Ricarica 30 s (`srU1CooldownTicks`), 2 s a vuoto (`srU1MissCooldownTicks`).
+- La mossa avanza di circa 10 blocchi: serve spazio davanti.
+- Chi guarda (e chi gioca con `cinematicCamera = false`) vede gli stessi momenti nel mondo, senza sfondi e cambi di camera.
+
+Gli **Artigli** (0.74) sono messi da parte: con `srClawsInUlt = true` nella config la Z dell'ultimate torna a essere quella.
+
+**X durante l'ultimate – Raffica di calci (dal Video Project 18 dell'utente, 0.78)**, circa 3 secondi, solo da terra, bersaglio
+entro 4,5 blocchi:
+
+- **L'aura** gli scoppia attorno, sale su una gamba sola e con l'altra dà **nove calci** in fila: testa, petto, ventre, gambe.
+- **Il calcio esplosivo**: gira le spalle, si raccoglie a terra e con le mani al suolo spinge il tallone all'indietro e verso l'alto.
+  Il bersaglio si piega sulla gamba, c'è un secondo scoppio alle sue spalle, poi vola in alto e ricade di schiena a circa 3,5 blocchi.
+- Effetti blu con il contorno rosso: fiammate, fascio di luce, inchiostro, anelli, vortice attorno alla gamba, terreno spezzato.
+- Durante la mossa i due sono intoccabili. Danno totale 50 % della vita massima (`srU2DamagePercent`), metà dei quali col calcio finale;
+  se basta a uccidere, il bersaglio muore solo quando ricade. Ricarica 20 s (`srU2CooldownTicks`), 2 s a vuoto
+  (`srU2MissCooldownTicks`), separata da quella della X normale.
+- La telecamera guarda i due di fianco come nel video; con `cinematicCamera = false` resta quella normale.
+
+**C durante l'ultimate – Supernova (dai Video Project 26, 23 e 23 (1) dell'utente, 0.80)**, circa 18 secondi, solo da terra,
+bersaglio entro 15 blocchi. È un attacco a distanza: il bersaglio resta **sempre con i piedi a terra e fuori dal fiocco di neve**.
+
+- **Il pestone** (barre nere da film): primo piano del piede che sbatte a terra nel fuoco rosso, la polvere, il buio; le caviglie
+  accese di rosso e il fuoco che sale. Il bersaglio viene spinto fuori dal fiocco (almeno 10 blocchi).
+- **Il fiocco di neve** (0.81, come nel video; più grande: 17 blocchi di diametro): lo schermo si riempie di rosso e si strappa in
+  lingue verticali; dall'alto, sul fondo scuro, un disco rosso si stringe in una stella rossa a sei punte, scintille bianche e
+  azzurre la percorrono finché diventa il fiocco blu con gli esagoni accesi; la camera ci si tuffa dentro tra strisce blu verticali;
+  colonne di luce, i suoi occhi accesi, l'avambraccio davanti al viso, la guardia bassa con il fuoco rosso e azzurro alle spalle.
+- **La stanza di nebbia blu**: attorno a lui si chiude uno sfondo di nebbia blu con il pavimento scuro; dagli esagoni del fiocco
+  salgono **sei copie rosse** di Seiran (0.81: due anche davanti) avvolte nel fumo rosso, e fanno le sue stesse mosse.
+  Poi il palmo aperto, tutto rosso.
+- **La raffica nell'aria**: diciotto colpi (diretti, ganci, dal basso, dall'alto, due ampie spazzate) insieme alle copie, con anelli
+  sottili e fuochi d'artificio blu; il sorriso, il sigillo (nero, anello rosso e centro azzurro), il bianco e lo scoppio di luce.
+- **Le luci sul bersaglio** (0.81, sfondo del terzo video): dietro il bersaglio un tunnel di linee di velocità blu e azzurre, poi
+  strisce diagonali sempre più chiare fino al bianco; ventisei piccoli colpi di luce lo raggiungono da ogni direzione e il bersaglio
+  resta visibile. Seiran tiene il pugno teso su uno sfondo scuro con luci blu sfocate, poi si torna nel mondo tra scintille blu e il bersaglio viene **scaraventato lungo il terreno** (circa 5 blocchi) e cade di schiena.
+- Durante la mossa i due sono intoccabili. Danno totale 60 % della vita massima (`srU3DamagePercent`); se basta a uccidere, il
+  bersaglio muore solo quando cade. Ricarica 20 s (`srU3CooldownTicks`), 2 s a vuoto (`srU3MissCooldownTicks`), separata da quella
+  della C normale. A vuoto: pestone e due colpi nell'aria.
+- Chi guarda (e chi gioca con `cinematicCamera = false`) vede il fiocco, la stanza di nebbia e le copie nel mondo, senza tagli di camera.
+
+**G durante l'ultimate – Sfere Rosse (0.79)**: la stessa mossa delle sfere, anche nella versione salto + G, ma più forte:
+
+- Le sfere sono **rosse** e circa 1,65 volte più grandi, e colpiscono in un'area più larga. Rosse anche scie, esplosioni e colonne di
+  fuoco a terra; attorno a Seiran il fuoco resta blu con il contorno rosso.
+- **Da terra**: 9 sfere invece di 5 (circa 4 secondi). **Salto + G**: 20 invece di 10, sempre da 6 blocchi d'altezza.
+- Danno se vanno tutte a segno: 65 % della vita massima da terra (`srU4DamagePercent`, la mossa normale fa 40 %), 60 % dall'aria
+  (`srU4AirDamagePercent`, la normale 35 %). L'ultima sfera lancia il bersaglio più lontano.
+- Portata (25 blocchi), mira e leggero inseguimento sono gli stessi. Ricarica 20 s (`srU4CooldownTicks`), separata dalla G normale.
+
+Nella HUD i quadrati **X**, **C** e **G** sono accanto alla **Z**. Durante le mosse né Seiran né il bersaglio possono muovere la visuale.
+Nella HUD il quadrato **Z** mostra la ricarica della combo.

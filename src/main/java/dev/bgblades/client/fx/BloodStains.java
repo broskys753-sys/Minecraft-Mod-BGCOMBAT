@@ -185,18 +185,6 @@ public final class BloodStains {
         }
     }
 
-    /** A pool of blood welling out from pos (ground under it, if any) and spreading over 'ticks', slowing down all
-     *  the while until it stops at 'size'. */
-    public static void spreadingPool(ClientLevel level, Vec3 pos, double size, int ticks) {
-        BlockHitResult hit = level.clip(new ClipContext(pos.add(0, 0.5, 0), pos.add(0, -2.5, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null));
-        if (hit.getType() != HitResult.Type.BLOCK || hit.getDirection() != Direction.UP) return;
-        add(level, hit.getLocation(), Direction.UP, null, POOL, size, 1.0);
-        Stain s = STAINS.get(STAINS.size() - 1);
-        Stain t = new Stain(s.pos, s.normal, s.u, s.v, size, 1.0, POOL, s.col, s.light, s.born, ticks + 260f);
-        t.spread = ticks;
-        STAINS.set(STAINS.size() - 1, t);
-    }
-
     /** A wide pool where a body lies or blood pours out (ground under pos, if any). */
     public static void pool(ClientLevel level, Vec3 pos, double size) {
         BlockHitResult hit = level.clip(new ClipContext(pos.add(0, 0.5, 0), pos.add(0, -2.5, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, null));

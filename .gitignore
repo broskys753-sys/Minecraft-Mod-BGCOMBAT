@@ -8,3 +8,6 @@ run/
 classes/
 remappedSrc/
 __pycache__/
+bgblades-mod-*
+bgblades-sorgenti-*.zip
+*.log

@@ -7,10 +7,32 @@ ink_smoke.png  64: a soft smoke puff with wispy, uneven edges
 import math, os, random
 import numpy as np
 from PIL import Image
-from kamagen import noise
+
+nrng = np.random.default_rng(7)
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "src", "main", "resources", "assets", "bgblades", "textures", "fx")
 rng = random.Random(3)
+
+
+def noise(w, h, scale, octaves=3):
+    """Smooth value noise in 0..1, tileable along both axes."""
+    out = np.zeros((h, w))
+    amp, tot = 1.0, 0.0
+    for o in range(octaves):
+        n = max(2, int(scale * 2 ** o))
+        g = nrng.random((n, n))
+        ys = np.linspace(0, n, h, endpoint=False)
+        xs = np.linspace(0, n, w, endpoint=False)
+        y0 = ys.astype(int); x0 = xs.astype(int)
+        fy = ys - y0; fx = xs - x0
+        fy = fy * fy * (3 - 2 * fy); fx = fx * fx * (3 - 2 * fx)
+        a = g[np.ix_(y0 % n, x0 % n)]; b = g[np.ix_(y0 % n, (x0 + 1) % n)]
+        c = g[np.ix_((y0 + 1) % n, x0 % n)]; d = g[np.ix_((y0 + 1) % n, (x0 + 1) % n)]
+        top = a + (b - a) * fx[None, :]; bot = c + (d - c) * fx[None, :]
+        out += amp * (top + (bot - top) * fy[:, None])
+        tot += amp
+        amp *= 0.5
+    return out / tot
 
 
 def save(a, name):

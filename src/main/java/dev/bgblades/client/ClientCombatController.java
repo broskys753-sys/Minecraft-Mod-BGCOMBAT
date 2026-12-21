@@ -26,7 +26,7 @@ public final class ClientCombatController {
     public static final ClientCombatController INSTANCE = new ClientCombatController();
     private static final int INPUT_BUFFER_TICKS = 4;
 
-    /** Transformed (key V): the blades are out and the Battlegrounds mode is on. */
+    /** Transformed (key V): the Battlegrounds mode is on. */
     private boolean combatModeEnabled = false;
     private boolean active;
 
@@ -122,16 +122,16 @@ public final class ClientCombatController {
         CombatConfig cfg = CombatConfig.get();
         boolean inGui = mc.screen != null;
 
-        while (KeybindManager.TRANSFORM.consumeClick()) {
-            if (!inGui) toggleTransform(player, cfg);
+        // 0.72: the ultimate (the server has the last word: bar full, on his feet, nothing under way)
+        while (KeybindManager.ULTIMATE.consumeClick()) {
+            if (inGui || !active || !ClientCharacters.isSeiran(player) || !dev.bgblades.client.hud.UltimateHud.ready() || !player.onGround()
+                    || type != CombatStateType.IDLE && type != CombatStateType.ENDLAG || dev.bgblades.client.fx.SeiranFx.isBusy(player)) continue;
+            seq++;
+            NetworkManager.sendToServer(new NetworkManager.AbilityMsg(4, seq));
         }
-        while (KeybindManager.CHARACTER.consumeClick()) {
-            if (inGui) continue;
-            if (combatModeEnabled) {
-                player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.bgblades.character_transformed"), true);
-            } else {
-                NetworkManager.sendToServer(new NetworkManager.SelectCharacterMsg(ClientCharacters.of(player).next().ordinal()));
-            }
+        while (KeybindManager.TRANSFORM.consumeClick()) {
+            if (dev.bgblades.client.fx.SrUltFx.playing(player) || dev.bgblades.client.fx.SrPunishFx.playing(player) || dev.bgblades.client.fx.SrRuinFx.playing(player) || dev.bgblades.client.fx.SrLegsFx.playing(player) || dev.bgblades.client.fx.SrNovaFx.playing(player)) continue;
+            if (!inGui) toggleTransform(player, cfg);
         }
         // (no regeneration key any more: cut limbs grow back by themselves 15 s after they were lost)
         while (KeybindManager.REGEN.consumeClick()) { }
@@ -175,10 +175,7 @@ public final class ClientCombatController {
 
         if (!active) {
             sendBlock(false);
-            // drain our own keys so they do not fire later - but with no arms left, the impale rush still runs
-            boolean armlessRush = combatModeEnabled && player.isAlive() && !player.isSpectator() && !ClientLimbs.isDowned(player)
-                    && !CombatHooks.isEpicFightBattleMode(player) && ClientLimbs.cannotFight(player)
-                    && (!cfg.requireEmptyHand || player.getMainHandItem().isEmpty()) && !ClientRush.isBusy(player);
+            // drain our own keys so they do not fire later
             while (KeybindManager.DASH.consumeClick()) { }
             while (KeybindManager.ABILITY_1.consumeClick()) { }
             while (KeybindManager.ABILITY_2.consumeClick()) { }
@@ -190,27 +187,8 @@ public final class ClientCombatController {
         // block key F also swaps hands in vanilla: swallow the swap while in combat mode
         while (mc.options.keySwapOffhand.consumeClick()) { }
 
-        // the dark wings: nothing else - but in flight G again is the dive
-        if (ClientWings.isBusy(player) || ClientLeap.isBusy(player) || ClientSpin.isBusy(player) || ClientMkStorm.isBusy(player) || ClientMkReaper.isBusy(player) || ClientMkCounter.isBusy(player)
-                || dev.bgblades.client.fx.SeiranFx.isBusy(player)) {
-            while (KeybindManager.DASH.consumeClick()) { }
-            while (KeybindManager.ABILITY_1.consumeClick()) { }
-            while (KeybindManager.ABILITY_2.consumeClick()) { }
-            while (KeybindManager.ABILITY_3.consumeClick()) { }
-            while (KeybindManager.ABILITY_4.consumeClick()) {
-                if (!inGui && ClientWings.isFlying(player) && !ClientLeap.isBusy(player) && !ClientSpin.isBusy(player)) {
-                    seq++;
-                    NetworkManager.sendToServer(new NetworkManager.AbilityMsg(3, seq));
-                }
-            }
-            m1BufferAge = -1;
-            sendBlock(false);
-            if (type == CombatStateType.BLOCKING) setType(CombatStateType.IDLE, -1);
-            return;
-        }
-        // in the middle of the impale: nothing else
-        if (ClientImpale.isBusy(player) || ClientTendrils.isBusy(player) || ClientRush.isBusy(player) || ClientCounter.isBusy(player) || ClientForest.isBusy(player) || ClientFlurry.isBusy(player)
-                || ClientSlash.isBusy(player) || ClientSky.isBusy(player) || ClientMkStrike.isBusy(player)) {
+        // in the middle of an ability: nothing else
+        if (dev.bgblades.client.fx.SeiranFx.isBusy(player)) {
             while (KeybindManager.DASH.consumeClick()) { }
             while (KeybindManager.ABILITY_1.consumeClick()) { }
             while (KeybindManager.ABILITY_2.consumeClick()) { }
@@ -222,16 +200,16 @@ public final class ClientCombatController {
             return;
         }
         while (KeybindManager.ABILITY_1.consumeClick()) {
-            if (!inGui) trySlash(player);
+            if (!inGui) tryAbility(player, 0);
         }
         while (KeybindManager.ABILITY_2.consumeClick()) {
-            if (!inGui) trySpin(player);
+            if (!inGui) tryAbility(player, 1);
         }
         while (KeybindManager.ABILITY_3.consumeClick()) {
-            if (!inGui) tryLeap(player);
+            if (!inGui) tryAbility(player, 2);
         }
         while (KeybindManager.ABILITY_4.consumeClick()) {
-            if (!inGui) tryWings(player);
+            if (!inGui) tryAbility(player, 3);
         }
 
         boolean blockDown = !inGui && KeybindManager.BLOCK.isDown();
@@ -247,10 +225,9 @@ public final class ClientCombatController {
         while (KeybindManager.DASH.consumeClick()) {
             if (!inGui) tryDash(player, cfg);
         }
-        // forward dash into a target: the dash ends in a lunging blade slash (validated by the server)
+        // forward dash into a target: the dash ends in a straight right (validated by the server)
         if (type == CombatStateType.DASHING && dashDir == DashDirection.FORWARD && cfg.dashSlashEnabled && stateTicks >= 1
-                && (dashSlashTarget(mc, player, cfg) != null
-                    || (ClientCharacters.isMalakor(player) && stateTicks >= cfg.mkDashCutAt))) {
+                && dashSlashTarget(mc, player, cfg) != null) {
             startDashSlash(player);
         }
 
@@ -287,8 +264,8 @@ public final class ClientCombatController {
         boolean airborne = !player.onGround() && !player.isInWater();
         boolean jumpHeld = mc.options.keyJump.isDown();
         int index = nextComboIndex;
-        CombatAction action = CombatAction.attackFor(index, airborne, jumpHeld).forCharacter(ClientCharacters.of(player));
-        AttackDefinition def = AttackDefinition.of(action, ClientLimbs.oneArmRight(player) != null);
+        CombatAction action = CombatAction.m1(index);
+        AttackDefinition def = AttackDefinition.of(action);
         setType(CombatStateType.ATTACKING, def.totalTicks());
         attack = def;
         nextComboIndex = (index + 1) % 4;
@@ -301,17 +278,10 @@ public final class ClientCombatController {
 
         float rad = player.getYRot() * Mth.DEG_TO_RAD;
         Vec3 forward = new Vec3(-Mth.sin(rad), 0, Mth.cos(rad));
-        if (action == CombatAction.M1_4_AIR_KICK) {
-            // the flying kick happens in the air: jump if the jump key was pressed on the ground this tick,
-            // and hang a little so the kick reads before landing
-            if (player.onGround()) player.jumpFromGround();
-            // the flip carries the player a little forward, onto the target
-            float yawRad = player.getYRot() * Mth.DEG_TO_RAD;
-            Vec3 v0 = player.getDeltaMovement();
-            player.setDeltaMovement(v0.x - Mth.sin(yawRad) * 0.28, v0.y, v0.z + Mth.cos(yawRad) * 0.28);
-            hoverTicks = Math.max(hoverTicks, cfg.airHoverTicks);
-        } else if (airborne) {
+if (airborne) {
             hoverTicks = Math.max(hoverTicks, cfg.airHoverTicks / 2);
+        } else if (dev.bgblades.combat.SeiranM1.is(action) && dev.bgblades.combat.SeiranM1.find(player, forward) != null) {
+            stepTicks = 0; // SrM1Fx walks him up to the target
         } else {
             stepVector = forward.scale(cfg.m1StepForward * (action.isFinisher() ? 1.6 : 1.0));
             stepTicks = 2;
@@ -321,8 +291,7 @@ public final class ClientCombatController {
     }
 
     /**
-     * Key V: the transformation (the blades burst out of the forearms, the horns out of the forehead: a short
-     * animation during which nothing else can be done), or back to normal (they sink back in).
+     * Key V: into his fighting stance (a short animation during which nothing else can be done), or out of it.
      */
     private void toggleTransform(LocalPlayer player, CombatConfig cfg) {
         if (!combatModeEnabled) {
@@ -330,30 +299,28 @@ public final class ClientCombatController {
                     || type == CombatStateType.DASHING) return;
             combatModeEnabled = true;
             syncCombatMode();
-            AttackDefinition def = AttackDefinition.of(CombatAction.TRANSFORM.forCharacter(ClientCharacters.of(player)));
+            AttackDefinition def = AttackDefinition.of(CombatAction.SR_TRANSFORM);
             setType(CombatStateType.ATTACKING, def.totalTicks());
             attack = def;
             nextComboIndex = 0;
             m1BufferAge = -1;
             predictedSeq = -1;
-            predictedAction = CombatAction.TRANSFORM;
+            predictedAction = CombatAction.SR_TRANSFORM;
             Vec3 v = player.getDeltaMovement();
             player.setDeltaMovement(0, v.y, 0);
-            AnimationSystem.playAction(player, CombatAction.TRANSFORM);
+            AnimationSystem.playAction(player, CombatAction.SR_TRANSFORM);
             BladeClient.onLocalTransform(player, true);
         } else {
-            if (type == CombatStateType.ATTACKING && attack != null
-                    && (attack.action() == CombatAction.TRANSFORM || attack.action() == CombatAction.MK_TRANSFORM
-                    || attack.action() == CombatAction.KR_TRANSFORM || attack.action() == CombatAction.SR_TRANSFORM)) return;
+            if (type == CombatStateType.ATTACKING && attack != null && attack.action() == CombatAction.SR_TRANSFORM) return;
             combatModeEnabled = false;
             syncCombatMode();
             if (type == CombatStateType.ATTACKING || type == CombatStateType.BLOCKING) setType(CombatStateType.IDLE, -1);
-            AnimationSystem.playAction(player, CombatAction.RETRACT);
+            AnimationSystem.playAction(player, CombatAction.SR_SHEATHE);
             BladeClient.onLocalTransform(player, false);
         }
     }
 
-    /** True while the local player is transformed (blades out). */
+    /** True while the local player is transformed . */
     public boolean isTransformed() { return combatModeEnabled; }
 
     private void tryDash(LocalPlayer player, CombatConfig cfg) {
@@ -376,7 +343,7 @@ public final class ClientCombatController {
         m1BufferAge = -1;
         seq++;
         predictedSeq = seq;
-        CombatAction dashAction = dir.action.forCharacter(ClientCharacters.of(player));
+        CombatAction dashAction = dir.action;
         predictedAction = dashAction;
         NetworkManager.sendToServer(new NetworkManager.DashMsg(seq, dir.ordinal()));
         AnimationSystem.playAction(player, dashAction);
@@ -406,7 +373,7 @@ public final class ClientCombatController {
     }
 
     private void startDashSlash(LocalPlayer player) {
-        CombatAction action = CombatAction.DASH_SLASH.forCharacter(ClientCharacters.of(player));
+        CombatAction action = CombatAction.SR_DASH_PUNCH;
         AttackDefinition def = AttackDefinition.of(action);
         setType(CombatStateType.ATTACKING, def.totalTicks());
         attack = def;
@@ -416,159 +383,21 @@ public final class ClientCombatController {
         predictedSeq = seq;
         predictedAction = action;
         NetworkManager.sendToServer(new NetworkManager.DashMsg(seq, NetworkManager.DASH_SLASH_CODE));
-        // the run stops on the target: the body plants and cuts (Malakor's X cut keeps some of the rush)
+        // the run stops on the target: the body plants and strikes
         Vec3 v = player.getDeltaMovement();
-        double keep = action == CombatAction.MK_DASH_X ? 0.55 : 0.15;
-        player.setDeltaMovement(v.x * keep, v.y, v.z * keep);
+        player.setDeltaMovement(v.x * 0.15, v.y, v.z * 0.15);
         stepTicks = 0;
         AnimationSystem.playAction(player, action);
         EffectsManager.onAction(player, action);
     }
 
-    /** Ability 1 - impale: asked to the server (it checks the reach and runs the whole thing). */
-    /** Ability 1 - shadow slash: the stance asked to the server; ClientSlash tells it when the key is let go. */
-    private void trySlash(LocalPlayer player) {
-        if (ClientCharacters.isMalakor(player)) {
-            tryMkStrike(player);
-            return;
-        }
-        if (ClientCharacters.isSeiran(player)) {
-            // Seiran's ability 1 - the barrage: asked to the server (it finds the target and runs it all)
-            if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;
-            if (dev.bgblades.client.fx.SeiranFx.cooldownLeft() > 0 || dev.bgblades.client.fx.SeiranFx.isBusy(player)) return;
-            seq++;
-            NetworkManager.sendToServer(new NetworkManager.AbilityMsg(0, seq));
-            return;
-        }
-        if (ClientCharacters.of(player) != dev.bgblades.combat.CharacterType.BLADES) return;
+    /** Abilities 1-4 (Z, X, C, G): asked to the server, which finds the target and runs the whole move. */
+    private void tryAbility(LocalPlayer player, int ability) {
         if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;
-        if (ClientSlash.cooldownLeft() > 0 || ClientSlash.isBusy(player)) return;
-        if (ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_R, 0f) != dev.bgblades.combat.LimbSystem.INTACT) return;
+        if ((ability == 2 || ability == 3 && dev.bgblades.config.CombatConfig.get().srDragonsOnG && !dev.bgblades.client.hud.UltimateHud.running() || ability > 3 || ability <= 1 && dev.bgblades.client.hud.UltimateHud.running()) && !player.onGround()) return;
+        if (dev.bgblades.client.fx.SeiranFx.cooldown(ability) > 0 || dev.bgblades.client.fx.SeiranFx.isBusy(player)) return;
         seq++;
-        NetworkManager.sendToServer(new NetworkManager.AbilityMsg(0, seq));
-    }
-
-    /** Malakor's ability 1 - the eye gouge: asked to the server (it runs the whole thing). Needs both arms. */
-    private void tryMkStrike(LocalPlayer player) {
-        if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;
-        if (ClientMkStrike.cooldownLeft() > 0 || ClientMkStrike.isBusy(player)) return;
-        if (ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_R, 0f) != dev.bgblades.combat.LimbSystem.INTACT
-                || ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_L, 0f) != dev.bgblades.combat.LimbSystem.INTACT) return;
-        seq++;
-        NetworkManager.sendToServer(new NetworkManager.AbilityMsg(0, seq));
-    }
-
-    /** Ability 3 - impale rush: asked to the server (it runs the stance, the catch and the throw; ClientRush drives the run). */
-    private void tryRush(LocalPlayer player) {
-        if (ClientCharacters.of(player) != dev.bgblades.combat.CharacterType.BLADES) return;
-        if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;
-        if (ClientRush.cooldownLeft() > 0) return;
-        seq++;
-        NetworkManager.sendToServer(new NetworkManager.AbilityMsg(2, seq));
-    }
-
-    /** Ability 3 - the dark leap: asked to the server (on the ground, both arms; the jump is flown by ClientLeap). */
-    /** Malakor's ability 3 - the reaping: asked to the server. Needs both arms. */
-    private void tryMkReaper(LocalPlayer player) {
-        if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;
-        if (ClientMkReaper.cooldownLeft() > 0 || ClientMkReaper.isBusy(player) || ClientMkStrike.isBusy(player) || ClientMkStorm.isBusy(player)) return;
-        if (ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_R, 0f) != dev.bgblades.combat.LimbSystem.INTACT
-                || ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_L, 0f) != dev.bgblades.combat.LimbSystem.INTACT) return;
-        seq++;
-        NetworkManager.sendToServer(new NetworkManager.AbilityMsg(2, seq));
-    }
-
-    private void tryLeap(LocalPlayer player) {
-        if (ClientCharacters.isMalakor(player)) {
-            tryMkReaper(player);
-            return;
-        }
-        if (ClientCharacters.of(player) != dev.bgblades.combat.CharacterType.BLADES) return;
-        if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;
-        if (ClientLeap.cooldownLeft() > 0 || ClientLeap.isBusy(player) || !player.onGround()) return;
-        if (ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_R, 0f) != dev.bgblades.combat.LimbSystem.INTACT
-                || ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_L, 0f) != dev.bgblades.combat.LimbSystem.INTACT) return;
-        seq++;
-        NetworkManager.sendToServer(new NetworkManager.AbilityMsg(2, seq));
-    }
-
-    /** Ability 4 - the dark wings: asked to the server (it runs the sprouting and the rise; the flight is ours). */
-    /** Malakor's ability 4 - the counter: asked to the server. Needs both arms. */
-    private void tryMkCounter(LocalPlayer player) {
-        if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;
-        if (ClientMkCounter.cooldownLeft() > 0 || ClientMkCounter.isBusy(player) || ClientMkStrike.isBusy(player) || ClientMkStorm.isBusy(player)
-                || ClientMkReaper.isBusy(player)) return;
-        if (ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_R, 0f) != dev.bgblades.combat.LimbSystem.INTACT
-                || ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_L, 0f) != dev.bgblades.combat.LimbSystem.INTACT) return;
-        seq++;
-        NetworkManager.sendToServer(new NetworkManager.AbilityMsg(3, seq));
-    }
-
-    private void tryWings(LocalPlayer player) {
-        if (ClientCharacters.isMalakor(player)) {
-            tryMkCounter(player);
-            return;
-        }
-        if (ClientCharacters.of(player) != dev.bgblades.combat.CharacterType.BLADES) return;
-        if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;
-        if (ClientWings.cooldownLeft() > 0 || ClientWings.isBusy(player)) return;
-        seq++;
-        NetworkManager.sendToServer(new NetworkManager.AbilityMsg(3, seq));
-    }
-
-    /** Ability 4 (old) - blade flurry: asked to the server (it runs the whole thing). Both arms. */
-    private void tryFlurry(LocalPlayer player) {
-        if (ClientCharacters.of(player) != dev.bgblades.combat.CharacterType.BLADES) return;
-        if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;
-        if (ClientFlurry.cooldownLeft() > 0) return;
-        if (ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_R, 0f) != dev.bgblades.combat.LimbSystem.INTACT
-                || ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_L, 0f) != dev.bgblades.combat.LimbSystem.INTACT) return;
-        seq++;
-        NetworkManager.sendToServer(new NetworkManager.AbilityMsg(3, seq));
-    }
-
-    /** Malakor's ability 2 - the storm of cuts: asked to the server (it runs the whole thing). Needs both arms. */
-    private void tryMkStorm(LocalPlayer player) {
-        if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;
-        if (ClientMkStorm.cooldownLeft() > 0 || ClientMkStorm.isBusy(player) || ClientMkStrike.isBusy(player)) return;
-        if (ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_R, 0f) != dev.bgblades.combat.LimbSystem.INTACT
-                || ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_L, 0f) != dev.bgblades.combat.LimbSystem.INTACT) return;
-        seq++;
-        NetworkManager.sendToServer(new NetworkManager.AbilityMsg(1, seq));
-    }
-
-    /** Ability 2 - the black whirl: asked to the server (it turns him and deals the blow). Needs both arms. */
-    private void trySpin(LocalPlayer player) {
-        if (ClientCharacters.isMalakor(player)) {
-            tryMkStorm(player);
-            return;
-        }
-        if (ClientCharacters.isSeiran(player)) {
-            // 0.63: Seiran's ability 2 - the 0.59 barrage
-            if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;
-            if (dev.bgblades.client.fx.SeiranFx.cooldown2Left() > 0 || dev.bgblades.client.fx.SeiranFx.isBusy(player)) return;
-            seq++;
-            NetworkManager.sendToServer(new NetworkManager.AbilityMsg(1, seq));
-            return;
-        }
-        if (ClientCharacters.of(player) != dev.bgblades.combat.CharacterType.BLADES) return;
-        if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;
-        if (ClientSpin.cooldownLeft() > 0 || ClientSpin.isBusy(player)) return;
-        if (ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_R, 0f) != dev.bgblades.combat.LimbSystem.INTACT
-                || ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_L, 0f) != dev.bgblades.combat.LimbSystem.INTACT) return;
-        seq++;
-        NetworkManager.sendToServer(new NetworkManager.AbilityMsg(1, seq));
-    }
-
-    /** Ability 2 (old) - sky skewer: asked to the server (it kicks, launches and runs the whole thing). Needs both arms, on the ground. */
-    private void trySky(LocalPlayer player) {
-        if (ClientCharacters.of(player) != dev.bgblades.combat.CharacterType.BLADES) return;
-        if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;
-        if (ClientSky.cooldownLeft() > 0 || !player.onGround()) return;
-        if (ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_R, 0f) != dev.bgblades.combat.LimbSystem.INTACT
-                || ClientLimbs.shownCut(player, dev.bgblades.combat.LimbSystem.ARM_L, 0f) != dev.bgblades.combat.LimbSystem.INTACT) return;
-        seq++;
-        NetworkManager.sendToServer(new NetworkManager.AbilityMsg(1, seq));
+        NetworkManager.sendToServer(new NetworkManager.AbilityMsg(ability, seq));
     }
 
     /** A/D → side dash, S → back dash, otherwise (W or nothing) → forward dash. */
@@ -583,8 +412,6 @@ public final class ClientCombatController {
     private Vec3 knockdownPin;
 
     private void applyMovement(LocalPlayer player, CombatConfig cfg) {
-        // the impale rush: ClientRush runs the body along the look
-        if (ClientRush.isRunning(player)) return;
         if (type == CombatStateType.KNOCKDOWN) {
             // blown away (4th M1): fly first, the pin starts where we land
             // (still sliding = still being launched by the server: wait for it to stop)
@@ -641,7 +468,7 @@ public final class ClientCombatController {
         if (player == null) return;
         if (actionSeq >= 0 && actionSeq == predictedSeq) {
             if (action != predictedAction && action.isAttack()) {
-                attack = AttackDefinition.of(action, ClientLimbs.oneArmRight(player) != null);
+                attack = AttackDefinition.of(action);
                 predictedAction = action;
                 AnimationSystem.playAction(player, action);
             }

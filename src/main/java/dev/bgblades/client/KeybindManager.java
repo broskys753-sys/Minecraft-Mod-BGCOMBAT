@@ -18,25 +18,25 @@ public final class KeybindManager {
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Q, CATEGORY);
     public static final KeyMapping BLOCK = new KeyMapping("key.bgblades.block", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F, CATEGORY);
-    /** The transformation: the blade demon on / off (V). */
+    /** Into the fighting stance / out of it (V). */
     public static final KeyMapping TRANSFORM = new KeyMapping("key.bgblades.transform", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, CATEGORY);
 
-    /** Ability 1 - Impale (Z). */
+    /** Ability 1 (Z); while the ultimate runs, its first move. */
     public static final KeyMapping ABILITY_1 = new KeyMapping("key.bgblades.ability_1", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, CATEGORY);
-    /** Ability 3 - impale rush (C). */
+    /** Ability 3 (C). */
     public static final KeyMapping ABILITY_3 = new KeyMapping("key.bgblades.ability_3", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, CATEGORY);
-    /** Ability 4 - counter attack (G). */
+    /** Ability 4 (G). */
     public static final KeyMapping ABILITY_4 = new KeyMapping("key.bgblades.ability_4", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, CATEGORY);
-    /** Next character (K), only while not transformed. */
-    public static final KeyMapping CHARACTER = new KeyMapping("key.bgblades.character", KeyConflictContext.IN_GAME,
-            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, CATEGORY);
-    /** Ability 2 - Tendrils (X). */
+    /** Ability 2 (X). */
     public static final KeyMapping ABILITY_2 = new KeyMapping("key.bgblades.ability_2", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, CATEGORY);
+    /** 0.72: the ultimate, once its bar is full (B). */
+    public static final KeyMapping ULTIMATE = new KeyMapping("key.bgblades.ultimate", KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, CATEGORY);
     /** Regeneration: the cut limbs grow back (H; not while transformed). */
     public static final KeyMapping REGEN = new KeyMapping("key.bgblades.regen", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, CATEGORY);

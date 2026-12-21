@@ -44,12 +44,12 @@ public final class DashSystem {
         s.dashStartedAt = now;
         s.bufferedM1 = false;
         player.fallDistance = 0;
-        NetworkManager.sendAction(player, dir.action.forCharacter(CharacterSystem.of(player)), seq);
+        NetworkManager.sendAction(player, dir.action, seq);
     }
 
     /**
-     * The forward dash ran into a target (seen by the dashing client, which stops there): the dash becomes a lunging
-     * blade slash. Accepted while the forward dash runs here (or just ended: latency); the hit itself is the usual
+     * The forward dash ran into a target (seen by the dashing client, which stops there): the dash becomes a straight
+     * right. Accepted while the forward dash runs here (or just ended: latency); the hit itself is the usual
      * server hitbox of the attack (M1System.tickAttack), so far targets cannot be reached.
      */
     public static void requestSlash(ServerPlayer player, int seq) {
@@ -63,7 +63,7 @@ public final class DashSystem {
             s.selfDirty = true;
             return;
         }
-        CombatAction action = CombatAction.DASH_SLASH.forCharacter(CharacterSystem.of(player));
+        CombatAction action = CombatAction.SR_DASH_PUNCH;
         AttackDefinition def = AttackDefinition.of(action);
         s.setType(CombatStateType.ATTACKING, def.totalTicks());
         s.attack = def;

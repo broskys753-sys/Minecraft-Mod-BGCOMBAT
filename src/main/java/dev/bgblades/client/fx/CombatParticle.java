@@ -17,7 +17,6 @@ public class CombatParticle extends TextureSheetParticle {
         IMPACT_PUFF(7, 0.30f, 2.2f, 0.00f, 0.60f, 1.00f, 1.00f, 1.00f, 0.75f, true, 0f),
         DASH_TRAIL(10, 0.22f, 0.8f, -0.02f, 0.85f, 0.85f, 0.93f, 1.00f, 0.55f, true, 0f),
         BLOCK_SPARK(7, 0.07f, -0.5f, 0.30f, 0.82f, 0.55f, 0.85f, 1.00f, 1.0f, true, 0f),
-        SWING_STREAK(4, 0.12f, 0.6f, 0.00f, 0.70f, 1.00f, 1.00f, 1.00f, 0.7f, true, 0f),
         // blood (the dust puff texture tinted): drops fall, the mist hangs a moment; the crimson flash
         BLOOD_DROP(40, 0.06f, -0.3f, 1.0f, 0.96f, 0.52f, 0.02f, 0.03f, 1.0f, false, 0f),
         BLOOD_MIST(16, 0.26f, 1.7f, 0.01f, 0.85f, 0.42f, 0.01f, 0.03f, 0.65f, false, 0.03f),
@@ -26,25 +25,6 @@ public class CombatParticle extends TextureSheetParticle {
         // the black flash of a cut (in place of the crimson one)
         DARK_FLASH(6, 0.95f, 0.8f, 0.00f, 0.50f, 0.00f, 0.00f, 0.01f, 0.85f, false, 0.05f),
         DARK_SHARD(12, 0.10f, -0.4f, 0.25f, 0.88f, 0.03f, 0.03f, 0.04f, 0.95f, false, 0.2f),
-        // Malakor's poison, pure black: drops that fall off the kama, a black mist, black sparkles on the points
-        POISON_DROP(30, 0.05f, -0.3f, 0.9f, 0.96f, 0.00f, 0.00f, 0.00f, 1.0f, false, 0f),
-        POISON_MIST(18, 0.24f, 1.6f, -0.004f, 0.86f, 0.00f, 0.00f, 0.00f, 0.7f, false, 0.03f),
-        POISON_GLINT(7, 0.08f, -0.5f, 0.00f, 0.70f, 0.00f, 0.00f, 0.00f, 1.0f, false, 0.2f),
-        // the red aura of the demon kama: glowing wisps rising off them
-        // Malakor's teleport: thick smoke in the red of his kama's aura, gone in about 0.3 s
-        MK_SMOKE(6, 0.42f, 0.7f, -0.006f, 0.84f, 0.80f, 0.05f, 0.04f, 0.85f, true, 0.05f),
-        // Malakor's cuts, in the red of his kama's aura (glowing): drops flung off, a red mist, sparkles on the points
-        MK_DROP(30, 0.05f, -0.3f, 0.9f, 0.96f, 0.90f, 0.06f, 0.04f, 1.0f, true, 0f),
-        MK_MIST(18, 0.24f, 1.6f, -0.004f, 0.86f, 0.85f, 0.06f, 0.05f, 0.55f, true, 0.03f),
-        MK_GLINT(7, 0.08f, -0.5f, 0.00f, 0.70f, 1.00f, 0.25f, 0.20f, 1.0f, true, 0.2f),
-        // the dark wings: the black cloud trail (lingers, swells), violet sparks off the wings
-        WING_CLOUD(32, 0.45f, 2.2f, -0.002f, 0.9f, 0.00f, 0.00f, 0.00f, 0.62f, false, 0.02f),
-        VOID_SPARK(10, 0.07f, -0.4f, 0.004f, 0.86f, 0.30f, 0.38f, 1.00f, 1.0f, true, 0.25f),
-        // black crow feathers drifting down, turning
-        CROW_FEATHER(60, 0.14f, 0f, 0.0035f, 0.93f, 1.00f, 1.00f, 1.00f, 1.0f, false, 0.07f),
-        // small black flames licking off the Blades wings: black tongues with a very dark violet rim, rising and shrinking
-        BLACK_FLAME(8, 0.085f, -0.5f, -0.025f, 0.85f, 1.00f, 1.00f, 1.00f, 0.95f, true, 0f),
-        DEMON_AURA(11, 0.11f, 0.5f, -0.012f, 0.88f, 1.00f, 0.10f, 0.07f, 0.9f, true, 0f),
         // the shadow ability: black smoke puffs (the rush trail, the aura, the copies)
         SHADOW_TRAIL(16, 0.30f, 1.4f, -0.006f, 0.86f, 0.03f, 0.02f, 0.04f, 0.85f, false, 0.04f),
         // ground dust of the dashes: lit by the world (not glowing), tinted with the ground colour by DustFx
@@ -90,8 +70,6 @@ public class CombatParticle extends TextureSheetParticle {
             this.setColor(style.r * shade, style.g, style.b);
             this.hasPhysics = style == Style.BLOOD_DROP;
         }
-        if (style == Style.POISON_DROP || style == Style.MK_DROP) this.hasPhysics = true;
-        if (style == Style.DEMON_AURA || style == Style.BLACK_FLAME) this.roll = this.oRoll = 0f; // flame tongues stand upright
     }
 
     @Override
@@ -126,11 +104,7 @@ public class CombatParticle extends TextureSheetParticle {
         this.oRoll = this.roll;
         this.roll += spinSpeed;
         float t = (float) this.age / (float) this.lifetime;
-        if (style == Style.POISON_DROP && this.onGround) {
-            this.remove();
-            return;
-        }
-        if (style == Style.BLOOD_DROP || style == Style.POISON_DROP) {
+        if (style == Style.BLOOD_DROP) {
             this.setAlpha(style.a * (t < 0.7f ? 1f : (1f - t) / 0.3f));
         } else if (style == Style.DUST) {
             this.setAlpha(style.a * Math.min(1f, t * 8f) * (1f - t) * (1f - t)); // puffs up, then fades slowly

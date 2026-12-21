@@ -25,15 +25,6 @@ public final class CombatHooks {
             return clientMovementLock.test(entity);
         }
         if (dev.bgblades.combat.LimbSystem.isDowned(entity) || dev.bgblades.combat.LimbSystem.isRegenerating(entity)) return true;
-        if (dev.bgblades.combat.ImpaleSystem.isBusy(entity) || dev.bgblades.combat.ImpaleSystem.isHeld(entity)) return true;
-        if (dev.bgblades.combat.TendrilSystem.isBusy(entity) || dev.bgblades.combat.TendrilSystem.isHeld(entity)) return true;
-        if (dev.bgblades.combat.RushSystem.isHeld(entity)) return true;
-        if (dev.bgblades.combat.CounterSystem.isHeld(entity) || dev.bgblades.combat.CounterSystem.isBusy(entity)) return true;
-        if (dev.bgblades.combat.ShadowSlashSystem.isStill(entity)) return true;
-        if (dev.bgblades.combat.SkySystem.isHeld(entity)) return true;
-        if (dev.bgblades.combat.ShadowSlashSystem.isHeld(entity)) return true;
-        if (dev.bgblades.combat.ForestSystem.isHeld(entity) || dev.bgblades.combat.ForestSystem.isBusy(entity)) return true;
-        if (dev.bgblades.combat.FlurrySystem.isHeld(entity) || dev.bgblades.combat.FlurrySystem.isBusy(entity)) return true;
         CombatState s = CombatStates.getOrNull(entity);
         return s != null && s.type().isIncapacitated();
     }

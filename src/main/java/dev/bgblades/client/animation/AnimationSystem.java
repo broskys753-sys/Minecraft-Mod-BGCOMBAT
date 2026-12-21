@@ -80,11 +80,6 @@ public final class AnimationSystem {
     }
 
     public static void playAction(LivingEntity entity, CombatAction action) {
-        // the character's own version (Malakor's transformation, kama cuts, dash)
-        action = action.forCharacter(dev.bgblades.client.ClientCharacters.of(entity));
-        // one arm left: the one-arm M1 set
-        Boolean rightArm = dev.bgblades.client.ClientLimbs.oneArmRight(entity);
-        if (rightArm != null) action = action.oneArm(rightArm);
         ClientAnimator animator = animator(entity);
         AssetAccessor<? extends StaticAnimation> anim = resolve(action);
         if (animator == null || anim == null) return;
@@ -92,11 +87,10 @@ public final class AnimationSystem {
         CombatAction prev = CURRENT.get(entity);
         if (prev != null && prev != action && prev != CombatAction.COMBAT_STANCE) {
             AssetAccessor<? extends StaticAnimation> prevAnim = resolve(prev);
-            if (prevAnim != null && (prev.base() == CombatAction.BLOCK_HOLD)) animator.stopPlaying(prevAnim);
+            if (prevAnim != null && (prev == CombatAction.BLOCK_HOLD)) animator.stopPlaying(prevAnim);
         }
         animator.playAnimation(anim, 0.0F);
-        if (dev.bgblades.combat.KryosM1.is(action)) dev.bgblades.client.CleaverRenderer.onThrow(entity, action);
-        if (dev.bgblades.combat.SeiranM1.is(action) || action == CombatAction.SR_TRANSFORM || action == CombatAction.SR_S1 || action == CombatAction.SR_S1_MISS || action == CombatAction.SR_DASH_PUNCH || action == CombatAction.SR_S2 || action == CombatAction.SR_S2_MISS) dev.bgblades.client.fx.SeiranFx.onAction(entity, action);
+        if (dev.bgblades.combat.SeiranM1.is(action) || action == CombatAction.SR_TRANSFORM || action == CombatAction.SR_S1 || action == CombatAction.SR_S1_MISS || action == CombatAction.SR_DASH_PUNCH || action == CombatAction.SR_S2 || action == CombatAction.SR_S2_MISS || action == CombatAction.SR_S3 || action == CombatAction.SR_S3_MISS || action == CombatAction.SR_S4 || action == CombatAction.SR_S4_MISS) dev.bgblades.client.fx.SeiranFx.onAction(entity, action);
         CURRENT.put(entity, action);
         AGE.put(entity, 0);
     }
@@ -130,18 +124,16 @@ public final class AnimationSystem {
      * Checked every tick because Epic Fight re-sends living motions when the held item changes.
      */
     private static boolean ours(AssetAccessor<? extends StaticAnimation> a) {
-        return a == BGAnimations.IDLE || a == BGAnimations.WALK || a == BGAnimations.RUN
-                || a == BGAnimations.MK_IDLE || a == BGAnimations.MK_WALK || a == BGAnimations.MK_RUN;
+        return a == BGAnimations.IDLE || a == BGAnimations.WALK || a == BGAnimations.RUN;
     }
 
     private static void tickLocomotion(Player p, boolean wanted) {
         ClientAnimator animator = animator(p);
         if (animator == null || BGAnimations.IDLE == null) return;
         if (wanted) {
-            boolean mk = dev.bgblades.client.ClientCharacters.isMalakor(p) && BGAnimations.MK_IDLE != null;
-            AssetAccessor<? extends StaticAnimation> idle = mk ? BGAnimations.MK_IDLE : BGAnimations.IDLE;
-            AssetAccessor<? extends StaticAnimation> walk = mk ? BGAnimations.MK_WALK : BGAnimations.WALK;
-            AssetAccessor<? extends StaticAnimation> run = mk ? BGAnimations.MK_RUN : BGAnimations.RUN;
+            AssetAccessor<? extends StaticAnimation> idle = BGAnimations.IDLE;
+            AssetAccessor<? extends StaticAnimation> walk = BGAnimations.WALK;
+            AssetAccessor<? extends StaticAnimation> run = BGAnimations.RUN;
             if (animator.getLivingMotion(LivingMotions.IDLE) != idle
                     || animator.getLivingMotion(LivingMotions.WALK) != walk
                     || animator.getLivingMotion(LivingMotions.RUN) != run) {
@@ -171,7 +163,6 @@ public final class AnimationSystem {
 
     private static void tickBlock(Player p, boolean blocking) {
         CombatAction cur = CURRENT.get(p);
-        if (cur != null) cur = cur.base(); // Malakor's own parry counts as the parry
         int age = AGE.getOrDefault(p, 0) + 1;
         AGE.put(p, age);
         boolean blockAnim = cur == CombatAction.BLOCK_START || cur == CombatAction.BLOCK_HOLD || cur == CombatAction.BLOCK_IMPACT;

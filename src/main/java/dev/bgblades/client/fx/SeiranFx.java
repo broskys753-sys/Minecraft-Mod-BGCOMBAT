@@ -6,6 +6,10 @@ import dev.bgblades.BGBlades;
 import dev.bgblades.client.ClientFxJoints;
 import dev.bgblades.client.animation.AnimationSystem;
 import dev.bgblades.combat.CombatAction;
+import dev.bgblades.combat.SrPunishSystem;
+import dev.bgblades.combat.SrLegsSystem;
+import dev.bgblades.combat.SrNovaSystem;
+import dev.bgblades.combat.SrRuinSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -40,7 +44,7 @@ import java.util.Map;
 /**
  * Seiran's blue strikes (after the effects of the user's reference video), all drawn here:
  * <ul>
- * <li>the striking forearm lit up bright blue (haze, core, rings running down it, spiralling glints) and Kryos'
+ * <li>the striking forearm lit up bright blue (haze, core, rings running down it, spiralling glints) and the
  * cold blue fire on the fists;</li>
  * <li>a burst at the fist (a white-hot star with cyan spikes) and rings inside rings of force flying out from it,
  * a ragged white spiked edge, speed lines, a blue haze (M1 1 right, M1 2 left);</li>
@@ -55,13 +59,13 @@ import java.util.Map;
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
 public final class SeiranFx {
     private static final ResourceLocation BURST = tex("sr_burst"), RING = tex("sr_ring"), ORB = tex("sr_orb"), SPARK = tex("sr_spark"),
-            BAND = tex("sr_band"), BRUSH = tex("sr_brush"), SMOKE = tex("sr_smoke"), WAVE = tex("sr_wave"), FISTFACE = tex("sr_fistface"), COMET = tex("sr_comet"), COMET_HEAD = tex("sr_comet_head");
+            BAND = tex("sr_band"), BRUSH = tex("sr_brush"), SMOKE = tex("sr_smoke"), WAVE = tex("sr_wave");
     private static final int FULL_BRIGHT = 0xF000F0;
     private static final boolean DEBUG = Boolean.getBoolean("bgblades.autotest");
     /** Cyan, and the light blue of the glints. */
     private static final float[] CYAN = {0.25f, 0.85f, 1f}, ICE = {0.55f, 0.85f, 1f}, WHITE = {1f, 1f, 1f}, DEEP = {0.15f, 0.45f, 1f}, VIOLET = {0.55f, 0.35f, 1f};
 
-    private static ResourceLocation tex(String n) {
+    static ResourceLocation tex(String n) {
         return new ResourceLocation(BGBlades.MOD_ID, "textures/entity/" + n + ".png");
     }
 
@@ -73,36 +77,10 @@ public final class SeiranFx {
 
     public static void onAction(LivingEntity e, CombatAction a) {
         ACTIVE.put(e.getId(), new Object[]{a, e.level().getGameTime(), -1});
-        if (a == CombatAction.SR_M1_3) track(e, "Leg_R", new Vec3(0, -0.72, 0), 4, 11.5f, 0.65f);
-        if (a == CombatAction.SR_M1_4) track(e, "Tool_R", Vec3.ZERO, 1.2f, 4.8f, 0.5f);
+        if (dev.bgblades.combat.SeiranM1.is(a) && e.level() instanceof ClientLevel level) SrM1Fx.start(level, e, a);
         // the limb that strikes lights up, bright blue, from just before the blow to just after
         switch (a) {
-            case SR_M1_1 -> glow(e, true, false, 0.5f, 9f);
             case SR_DASH_PUNCH -> glow(e, true, false, 0.5f, 11f);
-            case SR_M1_2 -> glow(e, false, false, 0.5f, 9f);
-            case SR_M1_3 -> glow(e, true, true, 2f, 12f);
-            case SR_M1_4 -> {
-                glow(e, true, false, 0f, 22f);
-                glow(e, false, false, 4.5f, 15f);
-            }
-            case SR_S1 -> {
-                // the whole right arm blue for the gut punch, both for the barrage, the left leg for the kick
-                // 0.62: right punch, left punch, the right leg for the spinning kick, the whole right arm for the finish
-                glow(e, true, false, 6f, 21f, 1.6f);
-                glow(e, false, false, 21f, 35f, 1.6f); // 0.63: the left hook lit like the right
-                glow(e, true, true, 35f, 58f, 2f);
-                glow(e, true, false, 60f, 80f, 2.2f);
-                slowMo(e, dev.bgblades.combat.SrBarrageSystem.FIN - 3, dev.bgblades.combat.SrBarrageSystem.FIN + 3);
-            }
-            case SR_S1_MISS -> glow(e, true, false, 6f, 18f, 1.6f);
-            case SR_S2 -> {
-                // 0.63 (the 0.59 move; 0.64: no opening punch): both arms for the barrage, the right leg for the kick
-                glow(e, false, false, 2f, 68f, 1.4f);
-                GLOWS.add(new Glow(e.getId(), true, false, now(0f), 2f, 68f, 1.4f));
-                glow(e, true, true, 68f, 86f, 2f);
-                slowMo(e, 70, 82);
-            }
-            case SR_S2_MISS -> glow(e, false, false, 2f, 18f, 1.4f);
             default -> {}
         }
     }
@@ -113,23 +91,199 @@ public final class SeiranFx {
     /** id -> game time until which it is busy (the owner) / held in the air (the target). */
     private static final Map<Integer, Long> BUSY = new HashMap<>(), HELD = new HashMap<>();
     private static long cooldownUntil;
-    /** {owner id, from, to} (game time): the slow-motion moments (the screen's anime lines). */
-    private static final List<long[]> SLOW = new ArrayList<>();
+
+    /** 0.77: whose ultimate runs, until when: his fire has a red outline (SrFlame.hot). */
+    private static final Map<Integer, Long> HOT = new HashMap<>();
+
+    static boolean hot(int id) {
+        Minecraft mc = Minecraft.getInstance();
+        Long until = HOT.get(id);
+        return until != null && mc.level != null && mc.level.getGameTime() < until;
+    }
+
+    /** What is made from now on is his. */
+    static void heat(int id) {
+        SrFlame.hot = hot(id);
+    }
 
     /** SrBarrageMsg: START (target), MISS, END. */
     public static void onBarrage(int owner, int phase, int cooldown, int target) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         long now = mc.level.getGameTime();
-        boolean rush = phase >= dev.bgblades.combat.SrRushSystem.START;   // 0.63: ability 2, the 0.59 barrage
+        if (phase == dev.bgblades.combat.SrUltimateSystem.HOT) {
+            HOT.put(owner, now + cooldown);
+            return;
+        }
+        // 0.77: the first ability of the ultimate: the series, the two fists
+        if (phase >= SrRuinSystem.START && phase <= SrRuinSystem.MISS) {
+            boolean mine = mc.player != null && mc.player.getId() == owner;
+            if (mine) punishUntil = now + cooldown;
+            if (phase == SrRuinSystem.END) {
+                BUSY.remove(owner);
+                Integer held = BARRAGE_TARGET.remove(owner);
+                if (held != null) HELD.remove(held);
+                SrRuinFx.end(owner);
+                return;
+            }
+            boolean miss = phase == SrRuinSystem.MISS;
+            BUSY.put(owner, now + (miss ? SrRuinSystem.MISS_LEN : SrRuinSystem.LEN));
+            if (!miss) {
+                BARRAGE_TARGET.put(owner, target);
+                HELD.put(target, now + SrRuinSystem.LAND);
+                if (mine || mc.player != null && mc.player.getId() == target) {
+                    net.minecraft.world.entity.Entity other = mc.level.getEntity(mine ? target : owner);
+                    lockYaw = mc.player.getYRot();
+                    if (other != null) {
+                        Vec3 d = other.position().subtract(mc.player.position());
+                        lockYaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90f;
+                    }
+                    lockPitch = 0;
+                    viewLocked = true;
+                }
+            }
+            SrRuinFx.start(mc.level, owner, miss ? -1 : target);
+            return;
+        }
+        // 0.80: the third: the dark room and the star
+        if (phase >= SrNovaSystem.START && phase <= SrNovaSystem.MISS) {
+            boolean mine = mc.player != null && mc.player.getId() == owner;
+            if (mine) novaUntil = now + cooldown;
+            if (phase == SrNovaSystem.END) {
+                BUSY.remove(owner);
+                Integer held = BARRAGE_TARGET.remove(owner);
+                if (held != null) HELD.remove(held);
+                SrNovaFx.end(owner);
+                return;
+            }
+            boolean miss = phase == SrNovaSystem.MISS;
+            BUSY.put(owner, now + (miss ? SrNovaSystem.MISS_LEN : SrNovaSystem.LEN));
+            if (!miss) {
+                BARRAGE_TARGET.put(owner, target);
+                HELD.put(target, now + SrNovaSystem.LAND);
+                if (mine || mc.player != null && mc.player.getId() == target) {
+                    net.minecraft.world.entity.Entity other = mc.level.getEntity(mine ? target : owner);
+                    lockYaw = mc.player.getYRot();
+                    if (other != null) {
+                        Vec3 d = other.position().subtract(mc.player.position());
+                        lockYaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90f;
+                    }
+                    lockPitch = 0;
+                    viewLocked = true;
+                }
+            }
+            SrNovaFx.start(mc.level, owner, miss ? -1 : target);
+            return;
+        }
+        // 0.78: the second: the nine kicks and the heel
+        if (phase >= SrLegsSystem.START && phase <= SrLegsSystem.MISS) {
+            boolean mine = mc.player != null && mc.player.getId() == owner;
+            if (mine) legsUntil = now + cooldown;
+            if (phase == SrLegsSystem.END) {
+                BUSY.remove(owner);
+                Integer held = BARRAGE_TARGET.remove(owner);
+                if (held != null) HELD.remove(held);
+                SrLegsFx.end(owner);
+                return;
+            }
+            boolean miss = phase == SrLegsSystem.MISS;
+            BUSY.put(owner, now + (miss ? SrLegsSystem.MISS_LEN : SrLegsSystem.LEN));
+            if (!miss) {
+                BARRAGE_TARGET.put(owner, target);
+                HELD.put(target, now + SrLegsSystem.LAND);
+                if (mine || mc.player != null && mc.player.getId() == target) {
+                    net.minecraft.world.entity.Entity other = mc.level.getEntity(mine ? target : owner);
+                    lockYaw = mc.player.getYRot();
+                    if (other != null) {
+                        Vec3 d = other.position().subtract(mc.player.position());
+                        lockYaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90f;
+                    }
+                    lockPitch = 0;
+                    viewLocked = true;
+                }
+            }
+            SrLegsFx.start(mc.level, owner, miss ? -1 : target);
+            return;
+        }
+        // 0.72: the ultimate called up
+        if (phase == dev.bgblades.combat.SrUltimateSystem.START) {
+            BUSY.put(owner, now + dev.bgblades.combat.SrUltimateSystem.LEN);
+            if (mc.player != null && mc.player.getId() == owner) {
+                lockYaw = mc.player.getYRot();
+                lockPitch = mc.player.getXRot();
+                viewLocked = true;
+            }
+            SrUltFx.start(mc.level, owner);
+            return;
+        }
+        if (phase == dev.bgblades.combat.SrUltimateSystem.END) {
+            BUSY.remove(owner);
+            SrUltFx.end(owner);
+            return;
+        }
+        // 0.73: the first ability of the ultimate
+        if (phase >= SrPunishSystem.START && phase <= SrPunishSystem.MISS) {
+            boolean mine = mc.player != null && mc.player.getId() == owner;
+            if (mine) punishUntil = now + cooldown;
+            if (phase == SrPunishSystem.END) {
+                BUSY.remove(owner);
+                Integer held = BARRAGE_TARGET.remove(owner);
+                if (held != null) HELD.remove(held);
+                SrPunishFx.end(owner);
+                return;
+            }
+            boolean miss = phase == SrPunishSystem.MISS;
+            BUSY.put(owner, now + (miss ? SrPunishSystem.MISS_LEN : SrPunishSystem.LEN));
+            if (!miss) {
+                BARRAGE_TARGET.put(owner, target);
+                HELD.put(target, now + SrPunishSystem.LAND);
+                if (mine || mc.player != null && mc.player.getId() == target) {
+                    net.minecraft.world.entity.Entity other = mc.level.getEntity(mine ? target : owner);
+                    lockYaw = mc.player.getYRot();
+                    if (other != null) {
+                        Vec3 d = other.position().subtract(mc.player.position());
+                        lockYaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90f;
+                    }
+                    lockPitch = 0;
+                    viewLocked = true;
+                }
+            }
+            SrPunishFx.start(mc.level, owner, miss ? -1 : target);
+            return;
+        }
+        // 0.76: the spheres: nothing is locked, he looks where he wants
+        if (phase >= dev.bgblades.combat.SrAirSystem.GROUND) {
+            boolean ult = phase >= dev.bgblades.combat.SrAirSystem.GROUND_ULT || SrAirFx.ult(owner);
+            if (mc.player != null && mc.player.getId() == owner) {
+                if (ult) redUntil = now + cooldown;
+                else cooldown4Until = now + cooldown;
+            }
+            if (phase == dev.bgblades.combat.SrAirSystem.STOP) {
+                BUSY.remove(owner);
+                SrAirFx.end(owner);
+            } else if (phase == dev.bgblades.combat.SrAirSystem.LANDED) SrAirFx.landed(owner);
+            else {
+                boolean air = phase == dev.bgblades.combat.SrAirSystem.AIR || phase == dev.bgblades.combat.SrAirSystem.AIR_ULT;
+                ult = phase >= dev.bgblades.combat.SrAirSystem.GROUND_ULT;
+                BUSY.put(owner, now + (air ? dev.bgblades.combat.SrAirSystem.AIR_MAX + (ult ? dev.bgblades.combat.SrAirSystem.LATER : 0) : dev.bgblades.combat.SrAirSystem.len(ult)));
+                SrAirFx.start(mc.level, owner, air, ult);
+            }
+            return;
+        }
+        // the four moves share the message: three phases each
+        int move = phase / 3;
+        boolean rush = move == 1, compass = move == 2, dragon = move == 3;
+        phase %= 3;
         if (mc.player != null && mc.player.getId() == owner) {
-            if (rush) cooldown2Until = now + cooldown;
+            if (dragon) cooldown4Until = now + cooldown;
+            else if (compass) cooldown3Until = now + cooldown;
+            else if (rush) cooldown2Until = now + cooldown;
             else cooldownUntil = now + cooldown;
         }
-        if (phase == dev.bgblades.combat.SrBarrageSystem.START || phase == dev.bgblades.combat.SrRushSystem.START) {
+        if (phase == dev.bgblades.combat.SrBarrageSystem.START) {
             BARRAGE_TARGET.put(owner, target);
-            BUSY.put(owner, now + (rush ? dev.bgblades.combat.SrRushSystem.LEN : dev.bgblades.combat.SrBarrageSystem.LEN));
-            HELD.put(target, now + (rush ? dev.bgblades.combat.SrRushSystem.KICK : dev.bgblades.combat.SrBarrageSystem.KICK));
+            BUSY.put(owner, now + (dragon ? dev.bgblades.combat.SrDragonSystem.LEN : compass ? dev.bgblades.combat.SrCompassSystem.LEN : rush ? dev.bgblades.combat.SrRushSystem.LEN : dev.bgblades.combat.SrBarrageSystem.LEN));
+            HELD.put(target, now + (dragon ? dev.bgblades.combat.SrDragonSystem.LAND : compass ? dev.bgblades.combat.SrCompassSystem.LEN : rush ? dev.bgblades.combat.SrRushSystem.LAND : dev.bgblades.combat.SrBarrageSystem.LEN));
             // 0.54: the view locked for the whole move - his on the target, the target's on him
             if (mc.player != null && (mc.player.getId() == owner || mc.player.getId() == target)) {
                 net.minecraft.world.entity.Entity other = mc.level.getEntity(mc.player.getId() == owner ? target : owner);
@@ -140,11 +294,26 @@ public final class SeiranFx {
                 }
                 lockPitch = mc.player.getXRot();
                 viewLocked = true;
+                // 0.65: the camera goes round the two of them (CineCam)
+                if (mc.player.getId() == owner) dev.bgblades.client.CamLock.beginOrbit(mc, lockYaw);
             }
-        } else if (phase == dev.bgblades.combat.SrBarrageSystem.MISS || phase == dev.bgblades.combat.SrRushSystem.MISS) {
+            if (dragon) SrDragonFx.start(mc.level, owner, target);
+            else if (compass) SrCompassFx.start(mc.level, owner, target);
+            else if (rush) SrRushFx.start(mc.level, owner, target);
+            else SrComboFx.start(mc.level, owner, target);
+        } else if (phase == dev.bgblades.combat.SrBarrageSystem.MISS) {
             BUSY.put(owner, now + dev.bgblades.combat.SrBarrageSystem.MISS_LEN);
+            if (dragon) SrDragonFx.start(mc.level, owner, -1);
+            else if (compass) SrCompassFx.start(mc.level, owner, -1);
+            else if (rush) SrRushFx.start(mc.level, owner, -1);
+            else SrComboFx.start(mc.level, owner, -1);
         } else {
             BUSY.remove(owner);
+            if (dragon) SrDragonFx.end(owner);
+            else if (compass) SrCompassFx.end(owner);
+            else if (rush) SrRushFx.end(owner);
+            else SrComboFx.end(owner);
+            if (mc.player != null && mc.player.getId() == owner) dev.bgblades.client.CamLock.stopOrbit(mc);
             Integer t = BARRAGE_TARGET.remove(owner);
             if (t != null) HELD.remove(t);
         }
@@ -169,6 +338,7 @@ public final class SeiranFx {
         var p = Minecraft.getInstance().player;
         if (p == null || !(isBusy(p) || isHeld(p))) {
             viewLocked = false;
+            dev.bgblades.client.CamLock.stopOrbit(Minecraft.getInstance());
             return;
         }
         p.setYRot(lockYaw);
@@ -181,15 +351,12 @@ public final class SeiranFx {
         p.yBodyRotO = lockYaw;
     }
 
-    /** 0.57: whether he is in an M1 or the dash punch right now (the fire on his fists burns only then). */
+    /** 0.57: whether he is in the dash punch right now (the fire on his fists burns only then; 0.67: not in the M1s). */
     private static boolean striking(LivingEntity e) {
         Object[] st = ACTIVE.get(e.getId());
         if (st == null) return false;
         CombatAction a = (CombatAction) st[0];
-        if (!(dev.bgblades.combat.SeiranM1.is(a) || a == CombatAction.SR_DASH_PUNCH)) return false;
-        long t = e.level().getGameTime() - (Long) st[1];
-        int len = a == CombatAction.SR_DASH_PUNCH ? 16 : dev.bgblades.combat.SeiranM1.total(a);
-        return t <= len + 3;
+        return a == CombatAction.SR_DASH_PUNCH && e.level().getGameTime() - (Long) st[1] <= 19;
     }
 
     public static boolean isBusy(net.minecraft.world.entity.Entity e) {
@@ -202,7 +369,55 @@ public final class SeiranFx {
         return u != null && e.level().getGameTime() < u;
     }
 
-    private static long cooldown2Until;
+    private static long cooldown2Until, cooldown3Until, cooldown4Until;
+
+    /** Ticks left before ability 0..3 (Z, X, C, G) is ready. */
+    public static int cooldown(int ability) {
+        return switch (ability) {
+            case 0 -> dev.bgblades.client.hud.UltimateHud.running() ? punishLeft() : cooldownLeft();
+            case 1 -> dev.bgblades.client.hud.UltimateHud.running() ? legsLeft() : cooldown2Left();
+            case 2 -> dev.bgblades.client.hud.UltimateHud.running() ? novaLeft() : cooldown3Left();
+            default -> dev.bgblades.client.hud.UltimateHud.running() ? redLeft() : cooldown4Left();
+        };
+    }
+
+    private static long punishUntil, legsUntil, redUntil, novaUntil;
+
+    /** 0.80: the one of the third: the dark room. */
+    private static int novaLeft() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.level == null ? 0 : (int) Math.max(0, novaUntil - mc.level.getGameTime());
+    }
+
+    /** 0.79: the one of the fourth: the red spheres. */
+    private static int redLeft() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.level == null ? 0 : (int) Math.max(0, redUntil - mc.level.getGameTime());
+    }
+
+    /** 0.78: the one of the second. */
+    private static int legsLeft() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.level == null ? 0 : (int) Math.max(0, legsUntil - mc.level.getGameTime());
+    }
+
+    /** 0.73: the one of the ultimate's first ability. */
+    private static int punishLeft() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.level == null ? 0 : (int) Math.max(0, punishUntil - mc.level.getGameTime());
+    }
+
+    /** 0.71: ability 4's. */
+    public static int cooldown4Left() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.level == null ? 0 : (int) Math.max(0, cooldown4Until - mc.level.getGameTime());
+    }
+
+    /** 0.69: ability 3's. */
+    public static int cooldown3Left() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.level == null ? 0 : (int) Math.max(0, cooldown3Until - mc.level.getGameTime());
+    }
 
     /** 0.63: ability 2's cooldown (the 0.59 barrage). */
     public static int cooldown2Left() {
@@ -213,23 +428,6 @@ public final class SeiranFx {
     public static int cooldownLeft() {
         Minecraft mc = Minecraft.getInstance();
         return mc.level == null ? 0 : (int) Math.max(0, cooldownUntil - mc.level.getGameTime());
-    }
-
-    private static void slowMo(LivingEntity e, int from, int to) {
-        long g = e.level().getGameTime();
-        SLOW.add(new long[]{e.getId(), g + from, g + to});
-    }
-
-    private static LivingEntity barrageTarget(ClientLevel level, LivingEntity owner) {
-        Integer id = BARRAGE_TARGET.get(owner.getId());
-        return id != null && level.getEntity(id) instanceof LivingEntity le ? le : null;
-    }
-
-    /** The torso of the target (or where it would be, in front of him). */
-    private static Vec3 chest(ClientLevel level, LivingEntity e) {
-        LivingEntity t = barrageTarget(level, e);
-        if (t != null) return t.position().add(0, t.getBbHeight() * 0.62, 0).subtract(fwd(e).scale(t.getBbWidth() * 0.4));
-        return e.position().add(fwd(e).scale(1.25)).add(0, 1.15, 0);
     }
 
     /**
@@ -254,24 +452,12 @@ public final class SeiranFx {
         }
     }
 
-    /** Wind spiralling in round him while he gathers himself (the slow-motion moments). */
-    private static void windIn(ClientLevel level, LivingEntity e) {
-        RandomSource r = level.random;
-        Vec3 c = e.position().add(0, 0.9 + r.nextDouble() * 0.6, 0);
-        Vec3 up = new Vec3(0, 1, 0);
-        crescent(c, new Vec3(1, 0, 0), new Vec3(0, 0, 1), 1.9f, 1.1f, (float) (r.nextDouble() * 6.28), 2.4f, 0.1f, 6, 0f);
-        for (int i = 0; i < 3; i++) {
-            double a = r.nextDouble() * Math.PI * 2;
-            Vec3 out = new Vec3(Math.cos(a), r.nextGaussian() * 0.3, Math.sin(a)).normalize();
-            STREAKS.add(new Streak(c.add(out.scale(2.6)), out.scale(-1), 0.35f, 0.9f, 0.035f, now(0f), 6, r.nextBoolean() ? WHITE : ICE));
-        }
-    }
-
     /** Every client tick for a Seiran in his stance (BladeClient): the events of what he is doing, the glints. */
     public static void tickFx(ClientLevel level, LivingEntity e, boolean on, int sinceToggle) {
+        heat(e.getId());
         RandomSource r = level.random;
         if (on && sinceToggle > 9) {
-            // the cold blue fire burning on his fists (Kryos' flames), stronger on the arm that strikes
+            // the cold blue fire burning on his fists, stronger on the arm that strikes
             for (boolean right : new boolean[]{true, false}) {
                 Vec3 p = limb(e, right ? 1 : 3, 1f);
                 if (p == null) continue;
@@ -314,7 +500,7 @@ public final class SeiranFx {
         st[2] = t;
     }
 
-    private static Vec3 fwd(LivingEntity e) {
+    static Vec3 fwd(LivingEntity e) {
         float yaw = e.getYRot() * Mth.DEG_TO_RAD;
         return new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
     }
@@ -337,6 +523,7 @@ public final class SeiranFx {
                     sprite(chest, Vec3.ZERO, null, BURST, true, 0.3f, 1.4f, 4, WHITE, 1f);
                     sprite(feet.add(0, 0.06, 0), Vec3.ZERO, new Vec3(0, 1, 0), RING, true, 0.6f, 4.5f, 10, CYAN, 1f);
                     glints(r, chest, 24, 0.9, 0.12);
+                    EffectsManager.shake(chest, 0.9f, 8);
                     sound(level, chest, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0f, 0.6f);
                     sound(level, chest, SoundEvents.GENERIC_EXPLODE, 0.35f, 1.6f);
                 }
@@ -349,226 +536,16 @@ public final class SeiranFx {
                     airBlast(level, fist(e, true, 0.6), f, 0.9f);
                 }
             }
-            case SR_M1_1 -> {
-                if (t == 5) punchBlast(level, e, fist(e, true, 0.35), f, 1.0f);
-                if (t == 2) sound(level, feet, SoundEvents.PLAYER_ATTACK_SWEEP, 0.5f, 1.6f);
-            }
-            case SR_M1_2 -> {
-                if (t == 5) punchBlast(level, e, fist(e, false, 0.35), f, 1.0f);
-                if (t == 2) sound(level, feet, SoundEvents.PLAYER_ATTACK_SWEEP, 0.5f, 1.7f);
-            }
-            case SR_M1_3 -> {
-                if (t == 4) sound(level, feet, SoundEvents.PLAYER_ATTACK_SWEEP, 0.7f, 0.9f);
-                if (t == 10) groundSmash(level, e, feet.add(f.scale(1.5)), 0.8f);
-            }
-            case SR_M1_4 -> {
-                if (t == 2) sound(level, feet, SoundEvents.PLAYER_ATTACK_SWEEP, 0.7f, 1.2f);
-                if (t == 4) {
-                    Vec3 p = fist(e, true, 0.1);
-                    sprite(p, Vec3.ZERO, null, BURST, true, 0.3f, 1.2f, 4, CYAN, 0.9f);
-                    sound(level, p, SoundEvents.PLAYER_ATTACK_STRONG, 0.8f, 1.2f);
-                }
-                // the flurry (6, 7.5, 9, 10.5, 12, 13.5): a ball of blue light where each blow lands
-                int[] at = {7, 9, 10, 12, 13, 15};
-                for (int i = 0; i < at.length; i++) {
-                    if (t != at[i]) continue;
-                    boolean right = i % 2 == 0;
-                    Vec3 p = fist(e, right, 0.3).add(sph(r, 0.15));
-                    sprite(p, Vec3.ZERO, null, ORB, true, 0.25f, 1.15f, 7, CYAN, 1f);
-                    sprite(p, Vec3.ZERO, f, RING, true, 0.3f, 1.5f, 6, CYAN, 0.8f);
-                    sprite(p, Vec3.ZERO, null, BURST, true, 0.15f, 0.7f, 3, WHITE, 0.8f);
-                    glints(r, p, 5, 0.25, 0.08);
-                    sound(level, p, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 0.7f, 1.3f + 0.1f * i);
-                    sound(level, p, SoundEvents.AMETHYST_BLOCK_HIT, 0.6f, 1.4f);
-                }
-                if (t == 17) {
-                    Vec3 p = fist(e, true, 0.4);
-                    punchBlast(level, e, p, f, 1.6f);
-                    // white ink crescents flung round him (in the plane across his front) and a dark ring of torn air
-                    Vec3 c = feet.add(0, 1.2, 0).add(f.scale(0.6));
-                    Vec3 x = new Vec3(-f.z, 0, f.x), y = new Vec3(0, 1, 0);
-                    crescent(c, x, y, 1.6f, 3.4f, 0.4f, 4.4f, 0.42f, 10, 0f);
-                    crescent(c, x, y, 2.0f, 4.1f, 2.4f, 4.0f, 0.36f, 11, 1.2f);
-                    crescent(c, x, y, 1.3f, 2.6f, 4.3f, 3.6f, 0.28f, 9, 2.2f);
-                    sprite(p.add(f.scale(0.5)), Vec3.ZERO, f, SMOKE, false, 0.8f, 3.6f, 12, new float[]{0.05f, 0.06f, 0.1f}, 0.75f);
-                    DustFx.burst(level, feet.add(f.scale(1.2)).add(0, 0.3, 0), f, groundAt(level, feet), 14);
-                    sound(level, p, SoundEvents.GENERIC_EXPLODE, 0.7f, 1.4f);
-                }
-                if (t >= 18 && t <= 28 && t % 2 == 0) {
-                    // blue glints drifting up round him after the last blow
-                    for (int i = 0; i < 5; i++) {
-                        Vec3 p = feet.add(sph(r, 0.7)).add(0, 0.6 + r.nextDouble() * 1.2, 0);
-                        sprite(p, new Vec3(r.nextGaussian() * 0.01, 0.03 + r.nextDouble() * 0.04, r.nextGaussian() * 0.01), null, SPARK, true,
-                                0.14f, 0.04f, 14 + r.nextInt(8), r.nextBoolean() ? DEEP : ICE, 1f);
-                    }
-                }
-            }
-            case SR_S1, SR_S1_MISS -> barrageEvent(level, e, a == CombatAction.SR_S1_MISS, t);
-            case SR_S2, SR_S2_MISS -> rushEvent(level, e, a == CombatAction.SR_S2_MISS, t);
             default -> {}
-        }
-    }
-
-    /** The barrage's moments (ticks = SrBarrageSystem). */
-    private static void barrageEvent(ClientLevel level, LivingEntity e, boolean miss, int t) {
-        RandomSource r = level.random;
-        Vec3 f = fwd(e), feet = e.position();
-        Vec3 c = chest(level, e);
-        if (!miss && t >= dev.bgblades.combat.SrBarrageSystem.FIN - 6 && t < dev.bgblades.combat.SrBarrageSystem.FIN) windIn(level, e);
-        if (t == 3) sound(level, feet, SoundEvents.PLAYER_ATTACK_SWEEP, 0.7f, 0.6f);
-        if (t == dev.bgblades.combat.SrBarrageSystem.IMPACT + (miss ? 0 : 1)) {
-            // the first hook (0.64: with the fist on screen)
-            Vec3 p = miss ? fist(e, true, 0.4) : c;
-            punchBlast(level, e, p, f, 1.05f);
-            airBlast(level, p.add(f.scale(0.4)), f, 1.0f);
-            sprite(p, Vec3.ZERO, f, SMOKE, false, 0.6f, 3.0f, 10, new float[]{0.05f, 0.06f, 0.1f}, 0.6f);
-            sound(level, p, SoundEvents.GENERIC_EXPLODE, 0.6f, 1.2f);
-            sound(level, p, SoundEvents.ANVIL_LAND, 0.25f, 1.8f);
-        }
-        if (miss) return;
-        Integer tid = BARRAGE_TARGET.get(e.getId());
-        // 0.60: the comet barrage - a comet thrown every 2 ticks from the hook to the kick, each round him in a
-        // different plane, landing on a different spot of the target
-        // 0.62: one comet per blow, thrown so it lands with it - not on the fist but a little off it (above, to the
-        // side), each round him a different way: over the top, from below, a flat ring for the spinning kick, a wide
-        // sweep out to his right for the finish
-        if (tid != null) {
-            int P1 = dev.bgblades.combat.SrBarrageSystem.P1, P2 = dev.bgblades.combat.SrBarrageSystem.P2,
-                    SP = dev.bgblades.combat.SrBarrageSystem.SPIN, FN = dev.bgblades.combat.SrBarrageSystem.FIN;
-            // 0.63: in time with the blows - each thrown as the arm (or leg) starts and landing with it - and smaller;
-            // the left hook's the right hook's mirrored
-            // 0.64: thrown with the wind-up and touching the target the moment the fist (or foot) does: the blow
-            // lands on screen a tick after the server's (the clip's blend), so do the comets; the hit spot is on the
-            // target's front, where the fist goes in, only a little off it
-            if (t == P1 - 6) COMETS.add(new Comet(e.getId(), tid, new Vec3(-1, 0.2, 0.1), new Vec3(0.3, 1.45, 0.3), now(0f), 7f, 0.6f, 200f, 0.1f));
-            if (t == P2 - 6) COMETS.add(new Comet(e.getId(), tid, new Vec3(-1, -0.2, -0.1), new Vec3(-0.3, 1.45, 0.3), now(0f), 7f, 0.6f, 200f, 0.1f));
-            if (t == SP - 7) COMETS.add(new Comet(e.getId(), tid, new Vec3(0.05, 1, 0.1), new Vec3(0.2, 1.75, 0.3), now(0f), 8f, 0.8f, 320f, 0.5f));
-            if (t == FN - 7) COMETS.add(new Comet(e.getId(), tid, new Vec3(0.1, -1, 0.15), new Vec3(0.35, 1.3, 0.3), now(0f), 8f, 1.0f, 230f, 0.0f));
-            if (t == P2 + 1) {   // 0.63: the same as the first hook
-                punchBlast(level, e, c, f, 1.05f);
-                airBlast(level, c.add(f.scale(0.4)), f, 1.0f);
-                sprite(c, Vec3.ZERO, f, SMOKE, false, 0.6f, 3.0f, 10, new float[]{0.05f, 0.06f, 0.1f}, 0.6f);
-                sound(level, c, SoundEvents.GENERIC_EXPLODE, 0.6f, 1.2f);
-                sound(level, c, SoundEvents.ANVIL_LAND, 0.25f, 1.8f);
-            }
-            if (t == SP + 1) punchBlast(level, e, c.add(0, 0.4, 0), f, 1.2f);
-        }
-        cometTick(level, e, t);
-        // blue fire round his feet and the target's for the whole move
-        if (t % 2 == 0) {
-            PhotonFx.blueFire(feet.add(sph(r, 0.8)).multiply(1, 0, 1).add(0, feet.y + 0.05, 0), 0.9f + r.nextFloat() * 0.6f);
-            if (tid != null && level.getEntity(tid) instanceof LivingEntity tg && t < dev.bgblades.combat.SrBarrageSystem.KICK)
-                PhotonFx.blueFire(tg.position().add(sph(r, 0.7)).multiply(1, 0, 1).add(0, tg.getY() + 0.05, 0), 0.8f + r.nextFloat() * 0.5f);
-        }
-        if (t == dev.bgblades.combat.SrBarrageSystem.FIN - 6) sound(level, feet, SoundEvents.WARDEN_SONIC_CHARGE, 0.5f, 1.6f);
-        if (t == dev.bgblades.combat.SrBarrageSystem.KICK) {
-            // the finish (0.62: the right swung out from the chest): the target thrown straight away in front of him
-            Vec3 d = f;
-            punchBlast(level, e, c, d, 1.6f);
-            airBlast(level, c.add(d.scale(0.5)), d, 1.7f);
-            Vec3 x = new Vec3(0, 1, 0), y = d.cross(x).normalize();
-            crescent(c, y, x, 1.4f, 3.6f, 0.4f, 4.2f, 0.4f, 10, 0f);
-            crescent(c, y, x, 1.9f, 4.3f, 2.6f, 3.8f, 0.32f, 11, 1.2f);
-            DustFx.burst(level, feet.add(d.scale(1.5)).add(0, 0.3, 0), d, groundAt(level, feet), 16);
-            sound(level, c, SoundEvents.GENERIC_EXPLODE, 0.9f, 1.0f);
-            sound(level, c, SoundEvents.PLAYER_ATTACK_STRONG, 1.0f, 0.6f);
-        }
-        if (t > dev.bgblades.combat.SrBarrageSystem.FIN && t <= dev.bgblades.combat.SrBarrageSystem.FIN + 12 && t % 2 == 1) {
-            for (int i = 0; i < 4; i++) {
-                Vec3 p = feet.add(sph(r, 0.7)).add(0, 0.5 + r.nextDouble() * 1.3, 0);
-                sprite(p, new Vec3(r.nextGaussian() * 0.01, 0.03 + r.nextDouble() * 0.04, r.nextGaussian() * 0.01), null, SPARK, true,
-                        0.14f, 0.04f, 14 + r.nextInt(8), r.nextBoolean() ? DEEP : ICE, 1f);
-            }
-        }
-    }
-
-    /** 0.63: ability 2 - the 0.59 barrage brought back (ticks = SrRushSystem), its effects as they were. */
-    private static void rushEvent(ClientLevel level, LivingEntity e, boolean miss, int t) {
-        RandomSource r = level.random;
-        Vec3 f = fwd(e), feet = e.position();
-        Vec3 c = chest(level, e);
-        if (!miss && t >= 70 && t <= 81) windIn(level, e);   // 0.64: the kick's load only
-        if (t == 3) sound(level, feet, SoundEvents.PLAYER_ATTACK_SWEEP, 0.7f, 0.6f);
-        // 0.64: no opening punch - nothing until the barrage
-        if (miss) return;
-        // 0.58: a fist every 1.5 ticks: two blows land in every three ticks
-        if (t > dev.bgblades.combat.SrRushSystem.RUSH0 && t < dev.bgblades.combat.SrRushSystem.RUSH1
-                && (t - dev.bgblades.combat.SrRushSystem.RUSH0 - 1) % 3 != 2) {
-            // the barrage, copied from the user's video (its white turned blue): a fist every tick, each landing
-            // with a flash, broken rings and swirling arcs wrapped round the target's body, thin spikes of light
-            // shot out of it, and now and then a wide ring of force on the ground
-            boolean right = t % 2 == 0;
-            Vec3 side = new Vec3(-f.z, 0, f.x), up = new Vec3(0, 1, 0);
-            // 0.53: anywhere on the torso and a little past its edges, never twice in the same place
-            Vec3 p = c.add(side.scale((r.nextFloat() * 2 - 1) * 0.6)).add(0, (r.nextFloat() * 2 - 1) * 0.5, 0).add(f.scale(r.nextGaussian() * 0.08));
-            Vec3 body = p.add(f.scale(0.3)); // round the spot just hit
-            // 0.59: the wall of energy arms - two new ones every tick out of his chest and shoulders, fanned above,
-            // below and to both sides, each driving a fist of light into a different spot on the target
-            Integer tid = BARRAGE_TARGET.get(e.getId());
-            if (tid != null) {
-                for (int i = 0; i < 2; i++) {
-                    boolean rs = (t + i) % 2 == 0;
-                    Vec3 off = new Vec3((rs ? 1 : -1) * (0.4 + r.nextFloat() * 0.6), 0.8 + r.nextFloat() * 1.3, -0.15 + r.nextFloat() * 0.2);
-                    Vec3 hit = new Vec3((r.nextFloat() * 2 - 1) * 0.5, 0.75 + r.nextFloat() * 0.85, 0.25);
-                    EARMS.add(new EArm(e.getId(), tid, off, hit, now(0f) + i * 0.5f, 4.5f, 0.42f + r.nextFloat() * 0.08f));
-                }
-            }
-            sprite(p, Vec3.ZERO, null, BURST, true, 0.3f, 1.0f, 3, WHITE, 0.5f);
-            sprite(p, Vec3.ZERO, null, BURST, true, 0.4f, 1.4f, 4, CYAN, 0.6f);
-            sprite(p, Vec3.ZERO, null, ORB, true, 0.3f, 1.0f, 5, ICE, 0.8f);
-            // broken rings/arcs around the body, each in its own tilted plane, spinning open
-            for (int i = 0; i < 2; i++) {
-                Vec3 n = sph(r, 1).normalize();
-                Vec3 x = n.cross(up).lengthSqr() < 1e-3 ? side : n.cross(up).normalize();
-                Vec3 y = n.cross(x).normalize();
-                float rad = 0.6f + r.nextFloat() * 0.6f;
-                crescent(body.add(sph(r, 0.2)), x, y, rad, rad + 0.5f + r.nextFloat() * 0.5f, r.nextFloat() * 6.283f, 1.4f + r.nextFloat() * 2.2f,
-                        0.06f + r.nextFloat() * 0.08f, 5 + r.nextInt(3), r.nextFloat() * 0.6f, r.nextFloat() < 0.3f ? ICE : BARRAGE_ARC);
-            }
-            if (t % 3 == 0) sprite(body, Vec3.ZERO, sph(r, 1), RING, true, 0.6f, 2.6f, 5, CYAN, 0.75f);
-            // the spikes: thin, long, fast, straight out of the impact
-            for (int i = 0; i < 3; i++) {
-                Vec3 d = f.scale(0.6).add(sph(r, 1)).normalize();
-                STREAKS.add(new Streak(p, d, 0.9f + r.nextFloat() * 0.6f, 0.9f + r.nextFloat() * 0.9f, 0.025f + r.nextFloat() * 0.025f, now(0f), 3 + r.nextInt(2),
-                        r.nextFloat() < 0.5f ? CYAN : ICE));
-            }
-            glints(r, p, 4, 0.3, 0.14);
-            if (t % 12 == 7) {
-                sprite(new Vec3(body.x, e.getY() + 0.06, body.z), Vec3.ZERO, up, RING, true, 0.8f, 6.0f, 10, CYAN, 0.7f);
-                sprite(body, Vec3.ZERO, f, RING, true, 1.0f, 4.2f, 7, WHITE, 0.5f);
-            }
-            if (t % 4 == 1) PhotonFx.coldFlame(p, 1.0f);
-            if (t % 2 == 1) sound(level, p, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 0.5f, 1.1f + r.nextFloat() * 0.6f);
-            if (t % 4 == 1) sound(level, p, SoundEvents.AMETHYST_BLOCK_HIT, 0.5f, 1.2f + r.nextFloat() * 0.4f);
-        }
-        if (t == 70) sound(level, feet, SoundEvents.WARDEN_SONIC_CHARGE, 0.5f, 1.6f);
-        if (t == dev.bgblades.combat.SrRushSystem.KICK) {
-            // the kick: the target thrown away to his left - the air flung that way, a huge blast
-            Vec3 left = new Vec3(f.z, 0, -f.x);
-            Vec3 d = left.scale(0.85).add(f.scale(0.35)).normalize();
-            punchBlast(level, e, c, d, 1.6f);
-            airBlast(level, c.add(d.scale(0.5)), d, 1.7f);
-            Vec3 x = new Vec3(0, 1, 0), y = d.cross(x).normalize();
-            crescent(c, y, x, 1.4f, 3.6f, 0.4f, 4.2f, 0.4f, 10, 0f);
-            crescent(c, y, x, 1.9f, 4.3f, 2.6f, 3.8f, 0.32f, 11, 1.2f);
-            DustFx.burst(level, feet.add(d.scale(1.5)).add(0, 0.3, 0), d, groundAt(level, feet), 16);
-            sound(level, c, SoundEvents.GENERIC_EXPLODE, 0.9f, 1.0f);
-            sound(level, c, SoundEvents.PLAYER_ATTACK_STRONG, 1.0f, 0.6f);
-        }
-        if (t >= 82 && t <= 93 && t % 2 == 1) {
-            for (int i = 0; i < 4; i++) {
-                Vec3 p = feet.add(sph(r, 0.7)).add(0, 0.5 + r.nextDouble() * 1.3, 0);
-                sprite(p, new Vec3(r.nextGaussian() * 0.01, 0.03 + r.nextDouble() * 0.04, r.nextGaussian() * 0.01), null, SPARK, true,
-                        0.14f, 0.04f, 14 + r.nextInt(8), r.nextBoolean() ? DEEP : ICE, 1f);
-            }
         }
     }
 
     /** A blow of his landing on something at 'at' (BladeFx.landed): a small blue burst and a thud. */
     public static void landed(ClientLevel level, net.minecraft.world.entity.Entity attacker, Vec3 at, CombatAction a, int window) {
+        if (dev.bgblades.combat.SeiranM1.is(a)) return; // 0.67: SrM1Fx
+        heat(attacker.getId());
         RandomSource r = level.random;
-        sprite(at, Vec3.ZERO, null, BURST, true, 0.3f, 1.3f, 4, CYAN, 0.9f);
-        sprite(at, Vec3.ZERO, null, BURST, true, 0.15f, 0.6f, 3, WHITE, 0.9f);
+        SrM1Fx.burst(level, at, 0.6f, r);
         glints(r, at, 6, 0.3, 0.09);
         sound(level, at, SoundEvents.PLAYER_ATTACK_STRONG, 0.8f, 0.9f + 0.1f * r.nextFloat());
         sound(level, at, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, 0.25f, 1.6f);
@@ -577,6 +554,7 @@ public final class SeiranFx {
     /** A punch's blast at p going along f: the burst, rings inside rings of force, the white spiked edge, glints. */
     private static void punchBlast(ClientLevel level, LivingEntity e, Vec3 p, Vec3 f, float k) {
         RandomSource r = level.random;
+        EffectsManager.shakeOnly(p, k >= 1.5f ? 1.2f : 0.32f * k, k >= 1.5f ? 11 : 5);
         energyWave(level, e, p, f, k);
         // speed lines shot forward out of the blow, the cold fire bursting off the fist, a lingering blue haze,
         // a ripple along the ground under it
@@ -589,8 +567,8 @@ public final class SeiranFx {
         for (int i = 0; i < 3; i++) PhotonFx.coldFlame(p.add(f.scale(0.3 * i)), 1.5f * k);
         sprite(p.add(f.scale(0.6)), f.scale(0.03), null, ORB, true, 1.2f * k, 2.6f * k, 14, DEEP, 0.35f);
         sprite(new Vec3(p.x, e.getY() + 0.05, p.z).add(f.scale(0.5)), Vec3.ZERO, up, RING, true, 0.3f * k, 2.4f * k, 9, CYAN, 0.6f);
-        sprite(p, Vec3.ZERO, null, BURST, true, 0.5f * k, 2.8f * k, 6, CYAN, 1f);
-        sprite(p, Vec3.ZERO, null, BURST, true, 0.3f * k, 1.5f * k, 4, WHITE, 1f);
+        SrM1Fx.burst(level, p, 0.9f * k, r);
+        SrComboFx.fan(p, f, 2.0f * k, 1.5f * k, 0.2f, 6f, SrComboFx.SHARDS);
         Vec3 c = p.add(f.scale(0.4));
         ring(c, f, 0.4f * k, 2.4f * k, 9, 0);
         ring(c.add(f.scale(0.2)), f, 0.3f * k, 1.7f * k, 8, 1.2f);
@@ -645,32 +623,7 @@ public final class SeiranFx {
         }
     }
 
-    /** A blow into the ground at g: rings flat on it, a burst, earth and dust thrown up, blue drops. */
-    private static void groundSmash(ClientLevel level, LivingEntity e, Vec3 g, float k) {
-        RandomSource r = level.random;
-        Vec3 ground = new Vec3(g.x, e.getY() + 0.05, g.z);
-        sprite(ground, Vec3.ZERO, new Vec3(0, 1, 0), RING, true, 0.3f * k, 3.0f * k, 10, CYAN, 1f);
-        sprite(ground.add(0, 0.02, 0), Vec3.ZERO, new Vec3(0, 1, 0), RING, true, 0.2f * k, 1.8f * k, 7, CYAN, 0.8f);
-        sprite(ground.add(0, 0.35, 0), Vec3.ZERO, null, BURST, true, 0.4f * k, 2.2f * k, 5, CYAN, 1f);
-        sprite(ground.add(0, 0.3, 0), Vec3.ZERO, null, BURST, true, 0.2f * k, 1.0f * k, 3, WHITE, 1f);
-        BlockState under = groundAt(level, e.position());
-        DustFx.burst(level, ground.add(0, 0.3, 0), new Vec3(0, 1, 0), under, (int) (16 * k));
-        if (!under.isAir()) {
-            BlockParticleOption bits = new BlockParticleOption(ParticleTypes.BLOCK, under);
-            for (int i = 0; i < 26 * k; i++) {
-                Vec3 v = sph(r, 0.25).add(0, 0.25 + r.nextDouble() * 0.35, 0);
-                level.addParticle(bits, ground.x + r.nextGaussian() * 0.4, ground.y + 0.1, ground.z + r.nextGaussian() * 0.4, v.x, v.y, v.z);
-            }
-        }
-        for (int i = 0; i < 14 * k; i++) {
-            Vec3 v = sph(r, 0.1).add(0, 0.12 + r.nextDouble() * 0.16, 0);
-            sprite(ground.add(sph(r, 0.4)).add(0, 0.2, 0), v, null, SPARK, true, 0.16f, 0.04f, 12 + r.nextInt(6), r.nextBoolean() ? CYAN : ICE, 1f, 0.012f);
-        }
-        sound(level, ground, SoundEvents.GENERIC_EXPLODE, 0.55f * k, 1.3f);
-        sound(level, ground, SoundEvents.AMETHYST_BLOCK_BREAK, 0.8f, 0.7f);
-    }
-
-    private static BlockState groundAt(ClientLevel level, Vec3 feet) {
+    static BlockState groundAt(ClientLevel level, Vec3 feet) {
         return level.getBlockState(BlockPos.containing(feet.x, feet.y - 0.2, feet.z));
     }
 
@@ -681,11 +634,17 @@ public final class SeiranFx {
         }
     }
 
-    private static Vec3 sph(RandomSource r, double s) {
+    /** A fleck of light drifting up (violet, blue). */
+    static void fleck(RandomSource r, Vec3 p) {
+        sprite(p, new Vec3(r.nextGaussian() * 0.012, 0.015 + r.nextDouble() * 0.035, r.nextGaussian() * 0.012), null, SPARK, true,
+                0.13f, 0.03f, 12 + r.nextInt(10), SrFlame.red ? r.nextInt(3) == 0 ? new float[]{1f, 0.75f, 0.65f} : new float[]{1f, 0.08f, 0.10f} : r.nextInt(3) == 0 ? VIOLET : r.nextBoolean() ? DEEP : ICE, 1f);
+    }
+
+    static Vec3 sph(RandomSource r, double s) {
         return new Vec3(r.nextGaussian(), r.nextGaussian(), r.nextGaussian()).normalize().scale(s * (0.4 + 0.6 * r.nextDouble()));
     }
 
-    private static void sound(ClientLevel level, Vec3 at, SoundEvent s, float vol, float pitch) {
+    static void sound(ClientLevel level, Vec3 at, SoundEvent s, float vol, float pitch) {
         level.playLocalSound(at.x, at.y, at.z, s, SoundSource.PLAYERS, vol, pitch, false);
     }
 
@@ -709,7 +668,7 @@ public final class SeiranFx {
     }
 
     /** Where a limb point was drawn this frame (index into JOINTS), or the animator's guess. */
-    private static Vec3 limb(LivingEntity e, int i, float partial) {
+    static Vec3 limb(LivingEntity e, int i, float partial) {
         Vec3[] j = JOINTS.get(e.getId());
         if (j != null && i < j.length && j[i] != null) return j[i];
         return switch (i) {
@@ -779,24 +738,6 @@ public final class SeiranFx {
 
     private static final List<Sprite> SPRITES = new ArrayList<>();
     private static final List<Crescent> CRESCENTS = new ArrayList<>();
-    /**
-     * 0.59: an arm of blue energy fanned out of Seiran's upper body during the barrage (the user's option D): from
-     * 'off' (side, up, back in his frame, above his feet) it shoots out to a spot on the target ('hit', in the
-     * target's frame), holds, and pulls back; a glowing cube of a fist at its end.
-     */
-    private record EArm(int owner, int target, Vec3 off, Vec3 hit, float born, float life, float size) {}
-
-    private static final List<EArm> EARMS = new ArrayList<>();
-    /**
-     * 0.60: a comet of the barrage (the user's images): it starts as a needle behind Seiran, sweeps round him in
-     * its own plane ('n', in his frame: x right, y up, z forward) through 'deg' degrees, widening, and ends as a
-     * ball of energy wrapped round a fist on the target ('hit', in the target's frame).
-     */
-    private record Comet(int owner, int target, Vec3 n, Vec3 hit, float born, float travel, float size, float deg, float lift) {}
-
-    private static final List<Comet> COMETS = new ArrayList<>();
-    /** The barrage's arcs: the video's white, turned a bright blue. */
-    private static final float[] BARRAGE_ARC = {0.35f, 0.75f, 1f};
     private static final List<Track> TRACKS = new ArrayList<>();
 
     private static float now(float partial) {
@@ -811,6 +752,7 @@ public final class SeiranFx {
     private static void sprite(Vec3 p, Vec3 v, Vec3 n, ResourceLocation tex, boolean add, float s0, float s1, float life, float[] col, float alpha, float gravity) {
         SPRITES.add(new Sprite(p, v, n == null ? null : n.normalize(), tex, add, s0, s1, now(0f), life, col, alpha, gravity,
                 (float) (Math.random() * Math.PI * 2), tex == RING ? 0.18f : tex == BURST ? 0.05f : tex == ORB ? -0.12f : 0f));
+        if (SrFlame.hot && add && col != SrComboFx.RED && (tex == RING || tex == WAVE || tex == BURST)) sprite(p, v, n, tex, true, s0 * 1.16f, s1 * 1.16f, life, SrComboFx.RED, alpha * 0.9f, gravity);
     }
 
     private static void ring(Vec3 c, Vec3 n, float r0, float r1, float life, float delay) {
@@ -831,79 +773,27 @@ public final class SeiranFx {
         TRACKS.add(new Track(e.getId(), joint, local, now(0f), from, to, width));
     }
 
-    // ================================================================== the slow motion on screen: anime speed lines
-    @SubscribeEvent
-    public static void onGui(net.minecraftforge.client.event.RenderGuiEvent.Post event) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || mc.player == null || SLOW.isEmpty()) return;
-        long g = mc.level.getGameTime();
-        float k = 0f;
-        Iterator<long[]> it = SLOW.iterator();
-        while (it.hasNext()) {
-            long[] sl = it.next();
-            if (g > sl[2] + 2) {
-                it.remove();
-                continue;
-            }
-            if (g < sl[1]) continue;
-            net.minecraft.world.entity.Entity owner = mc.level.getEntity((int) sl[0]);
-            if (owner == null || owner.distanceToSqr(mc.player) > 32 * 32) continue;
-            float in = Mth.clamp((g + event.getPartialTick() - sl[1]) / 2f, 0f, 1f), out = Mth.clamp((sl[2] + 2 - g - event.getPartialTick()) / 2f, 0f, 1f);
-            k = Math.max(k, Math.min(in, out));
-        }
-        if (k <= 0.01f) return;
-        net.minecraft.client.gui.GuiGraphics gg = event.getGuiGraphics();
-        int w = mc.getWindow().getGuiScaledWidth(), h = mc.getWindow().getGuiScaledHeight();
-        // a faint blue cast over everything
-        gg.fill(0, 0, w, h, ((int) (k * 38) << 24) | 0x0A1E50);
-        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
-        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
-        com.mojang.blaze3d.systems.RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionColorShader);
-        com.mojang.blaze3d.vertex.BufferBuilder bb = com.mojang.blaze3d.vertex.Tesselator.getInstance().getBuilder();
-        bb.begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.TRIANGLES, com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR);
-        Matrix4f m = gg.pose().last().pose();
-        float cx = w / 2f, cy = h / 2f, R = (float) Math.hypot(cx, cy) * 1.05f;
-        java.util.Random rnd = new java.util.Random(g * 31L); // new lines every tick: they flicker
-        for (int i = 0; i < 70; i++) {
-            double a = rnd.nextDouble() * Math.PI * 2;
-            float r0 = R * (0.42f + 0.35f * rnd.nextFloat());
-            double wd = 0.004 + rnd.nextDouble() * 0.012;
-            float x0 = cx + (float) Math.cos(a) * r0, y0 = cy + (float) Math.sin(a) * r0;
-            float x1 = cx + (float) Math.cos(a - wd) * R, y1 = cy + (float) Math.sin(a - wd) * R;
-            float x2 = cx + (float) Math.cos(a + wd) * R, y2 = cy + (float) Math.sin(a + wd) * R;
-            float al = k * (0.35f + 0.4f * rnd.nextFloat());
-            float b = rnd.nextFloat() < 0.3f ? 1f : 0.85f;
-            bb.vertex(m, x0, y0, 0).color(b, b, 1f, 0f).endVertex();
-            bb.vertex(m, x1, y1, 0).color(b, b, 1f, al).endVertex();
-            bb.vertex(m, x2, y2, 0).color(b, b, 1f, al).endVertex();
-        }
-        com.mojang.blaze3d.vertex.Tesselator.getInstance().end();
-        com.mojang.blaze3d.systems.RenderSystem.disableBlend();
-    }
-
     // ================================================================== drawing
     @SubscribeEvent
     public static void onRender(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
+        SrComboFx.resync();
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) {
             SPRITES.clear();
             Distortion.clear();
-            EARMS.clear();
-            COMETS.clear();
             CRESCENTS.clear();
             TRACKS.clear();
             ACTIVE.clear();
             STREAKS.clear();
             GLOWS.clear();
             JOINTS.clear();
-            SLOW.clear();
             BUSY.clear();
             HELD.clear();
             BARRAGE_TARGET.clear();
             return;
         }
-        if (SPRITES.isEmpty() && CRESCENTS.isEmpty() && TRACKS.isEmpty() && STREAKS.isEmpty() && GLOWS.isEmpty() && Distortion.isEmpty() && EARMS.isEmpty() && COMETS.isEmpty()) return;
+        if (SPRITES.isEmpty() && CRESCENTS.isEmpty() && TRACKS.isEmpty() && STREAKS.isEmpty() && GLOWS.isEmpty() && Distortion.isEmpty()) return;
         float time = now(event.getPartialTick());
         Vec3 cam = event.getCamera().getPosition();
         PoseStack.Pose ps = event.getPoseStack().last();
@@ -957,9 +847,6 @@ public final class SeiranFx {
             segment(buffers.getBuffer(rt), ps, cam, tail, head, st.width * (1f - 0.5f * k), st.col, a, true);
             if (!used.contains(rt)) used.add(rt);
         }
-
-        drawEnergyArms(buffers, used, ps, cam, time, mc);
-        drawComets(buffers, used, ps, cam, time, mc);
 
         Iterator<Glow> gi = GLOWS.iterator();
         while (gi.hasNext()) {
@@ -1225,224 +1112,6 @@ public final class SeiranFx {
         if (!used.contains(orb)) used.add(orb);
     }
 
-    /** A comet's path at render (or tick) time: centre, the direction to the hit, the plane's normal, the radius. */
-    private static Vec3[] cometFrame(Comet c, net.minecraft.world.entity.Entity o, net.minecraft.world.entity.Entity tg, float partial) {
-        Vec3 center = inFrame(o, new Vec3(0, 1.05 + c.lift, 0), partial);
-        Vec3 hit = inFrame(tg, c.hit, partial);
-        Vec3 d = hit.subtract(center);
-        double len = Math.max(0.6, d.length());
-        Vec3 dn = d.normalize();
-        Vec3 nw = inFrame(o, c.n, partial).subtract(inFrame(o, Vec3.ZERO, partial));
-        nw = nw.subtract(dn.scale(nw.dot(dn)));
-        if (nw.lengthSqr() < 1e-4) nw = new Vec3(0, 1, 0).subtract(dn.scale(dn.y));
-        return new Vec3[]{center, dn, nw.normalize(), new Vec3(len, 0, 0)};
-    }
-
-    /** Where comet c is at fraction k of its path (0 = its start behind him, 1 = the hit). */
-    private static Vec3 cometAt(Vec3[] fr, Comet c, double k) {
-        double ang = -Math.toRadians(c.deg) * (1 - k);
-        Vec3 dn = fr[1], n = fr[2];
-        Vec3 radial = dn.scale(Math.cos(ang)).add(n.cross(dn).scale(Math.sin(ang)));
-        // 0.61: wide - it starts well away behind him and swings out round him, far from his body, closing on the hit
-        double r0 = 1.5, len = fr[3].x;
-        return fr[0].add(radial.scale(r0 + (len - r0) * k + 1.4 * Math.sin(Math.PI * Math.min(1, k * 1.12))));
-    }
-
-    /** Head travel (eased: a fast throw slowing into the hit) and how faded the comet is, at age a. */
-    private static float cometProgress(Comet c, float a) {
-        float p = Math.min(1f, a / c.travel);
-        return 1f - (1f - p) * (1f - p);
-    }
-
-    /** Every tick: embers and cold fire shed off the comets in flight, the blast where one lands. */
-    private static void cometTick(ClientLevel level, LivingEntity e, int t) {
-        Minecraft mc = Minecraft.getInstance();
-        RandomSource r = level.random;
-        float time = now(0f);
-        for (Comet c : COMETS) {
-            if (c.owner != e.getId()) continue;
-            float age = time - c.born;
-            if (age < 0 || age > c.travel + 1) continue;
-            net.minecraft.world.entity.Entity tg = level.getEntity(c.target);
-            if (tg == null) continue;
-            Vec3[] fr = cometFrame(c, e, tg, 1f);
-            float p = cometProgress(c, age);
-            if (age < c.travel) {
-                Vec3 head = cometAt(fr, c, p);
-                PhotonFx.blueEmbers(cometAt(fr, c, Math.max(0, p - 0.15)), 0.8f * c.size);
-                PhotonFx.coldFlame(head.add(sph(r, 0.25 * c.size)), 1.3f * c.size);
-                PhotonFx.coldFlame(cometAt(fr, c, Math.max(0, p - 0.25)).add(sph(r, 0.2 * c.size)), 1.0f * c.size);
-            } else if (age - c.travel < 1f) {
-                // landed
-                Vec3 at = cometAt(fr, c, 1);
-                PhotonFx.blueImpact(at, 0.6f + 0.5f * c.size);
-                sprite(at, Vec3.ZERO, null, BURST, true, 0.4f * c.size, 1.8f * c.size, 4, CYAN, 0.9f);
-                sprite(at, Vec3.ZERO, null, BURST, true, 0.25f * c.size, 1.0f * c.size, 3, WHITE, 0.8f);
-                Vec3 fw = at.subtract(fr[0]).normalize();
-                for (int i = 0; i < 8; i++) {   // speed lines out of the blow, violet and cyan
-                    Vec3 d = fw.scale(0.5).add(sph(r, 1)).normalize();
-                    STREAKS.add(new Streak(at.add(d.scale(0.35 * c.size)), d, 1.2f + r.nextFloat(), 0.9f + r.nextFloat() * 1.2f, 0.035f, now(0f), 4,
-                            r.nextBoolean() ? VIOLET : CYAN));
-                }
-                if (t % 4 == 0 || c.size > 1f) sound(level, at, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 0.6f, 0.9f + r.nextFloat() * 0.5f);
-                if (c.size > 1f) sound(level, at, SoundEvents.GENERIC_EXPLODE, 0.5f, 1.4f);
-            }
-        }
-    }
-
-    private static void drawComets(MultiBufferSource.BufferSource buffers, List<RenderType> used, PoseStack.Pose ps, Vec3 cam, float time, Minecraft mc) {
-        if (COMETS.isEmpty()) return;
-        float partial = mc.getFrameTime();
-        RenderType body = RenderType.entityTranslucentEmissive(COMET), head = RenderType.entityTranslucentEmissive(COMET_HEAD),
-                glow = RenderType.eyes(ORB), fist = RenderType.eyes(FISTFACE), line = RenderType.eyes(BAND);
-        Matrix4f m = ps.pose();
-        Matrix3f nm = ps.normal();
-        Iterator<Comet> it = COMETS.iterator();
-        while (it.hasNext()) {
-            Comet c = it.next();
-            float age = time - c.born;
-            if (age > c.travel + 9 || age < -40) {
-                it.remove();
-                continue;
-            }
-            if (age < 0) continue;
-            net.minecraft.world.entity.Entity o = mc.level.getEntity(c.owner), tg = mc.level.getEntity(c.target);
-            if (o == null || tg == null) {
-                it.remove();
-                continue;
-            }
-            Vec3[] fr = cometFrame(c, o, tg, partial);
-            float p = cometProgress(c, age);
-            float fade = age <= c.travel ? 1f : Math.max(0f, 1f - (age - c.travel) / 9f);
-            float kt = Math.max(0f, p - 0.8f);
-            if (age > c.travel) kt = Math.min(p, kt + (age - c.travel) / 9f * 0.8f);
-            int n = 40;
-            float wHead = c.size * (0.35f + 0.65f * p);
-            VertexConsumer vc = buffers.getBuffer(body);
-            Vec3 prevL = null, prevR = null;
-            float prevU = 0, prevA = 0;
-            Vec3 headPos = null, tang = null;
-            for (int i = 0; i <= n; i++) {
-                float q = i / (float) n;
-                double k = kt + (p - kt) * q;
-                Vec3 pt = cometAt(fr, c, k);
-                Vec3 nx = cometAt(fr, c, Math.min(1, k + 0.01)), pv = cometAt(fr, c, Math.max(0, k - 0.01));
-                Vec3 tg2 = nx.subtract(pv);
-                if (tg2.lengthSqr() < 1e-8) continue;
-                tg2 = tg2.normalize();
-                Vec3 side = tg2.cross(pt.subtract(cam));
-                if (side.lengthSqr() < 1e-8) continue;
-                float w = 0.02f + wHead * (float) Math.pow(q, 1.8);
-                side = side.normalize().scale(w * 0.5);
-                Vec3 L = pt.add(side).subtract(cam), R = pt.subtract(side).subtract(cam);
-                float u = (float) (k * 3.0 - time * 0.12);
-                float al = Math.min(1f, q / 0.12f) * fade;
-                if (prevL != null) {
-                    v(vc, m, nm, prevL, prevU, 0f, 1f, 1f, 1f, prevA);
-                    v(vc, m, nm, prevR, prevU, 1f, 1f, 1f, 1f, prevA);
-                    v(vc, m, nm, R, u, 1f, 1f, 1f, 1f, al);
-                    v(vc, m, nm, L, u, 0f, 1f, 1f, 1f, al);
-                    v(vc, m, nm, L, u, 0f, 1f, 1f, 1f, al);
-                    v(vc, m, nm, R, u, 1f, 1f, 1f, 1f, al);
-                    v(vc, m, nm, prevR, prevU, 1f, 1f, 1f, 1f, prevA);
-                    v(vc, m, nm, prevL, prevU, 0f, 1f, 1f, 1f, prevA);
-                }
-                prevL = L;
-                prevR = R;
-                prevU = u;
-                prevA = al;
-                headPos = pt;
-                tang = tg2;
-            }
-            if (headPos == null) continue;
-            // the ball round the fist, its glow, the fist of light inside, the bow wave pushed ahead of it
-            Vec3 q0 = headPos.subtract(cam);
-            Vec3 vn = headPos.subtract(cam).normalize();
-            Vec3 ax = Math.abs(vn.y) < 0.95 ? vn.cross(new Vec3(0, 1, 0)).normalize() : vn.cross(new Vec3(1, 0, 0)).normalize();
-            Vec3 ay = vn.cross(ax).normalize();
-            float hs = (0.02f + wHead) * 0.58f;
-            Vec3 ux = ax.scale(hs), uy = ay.scale(hs);
-            quad(buffers.getBuffer(head), ps, q0.subtract(ux).subtract(uy), q0.add(ux).subtract(uy), q0.add(ux).add(uy), q0.subtract(ux).add(uy), 1f, 1f, 1f, 0.97f * fade);
-            billboard(buffers.getBuffer(glow), ps, cam, headPos, wHead * 2.4f, CYAN, 0.45f * fade);
-            Vec3 upv = Math.abs(tang.y) < 0.95 ? new Vec3(0, 1, 0) : new Vec3(1, 0, 0);
-            Vec3 rt = tang.cross(upv).normalize(), uu = rt.cross(tang).normalize();
-            cuboid(buffers.getBuffer(fist), ps, q0, tang.scale(wHead * 0.2), rt.scale(wHead * 0.17), uu.scale(wHead * 0.15), 0.75f * fade, 0.85f * fade, 0.9f * fade, fade);
-            Vec3 scr = tang.cross(vn).normalize();
-            Vec3 fw = vn.cross(scr).normalize().scale(-1);
-            if (fw.dot(tang) < 0) fw = fw.scale(-1);
-            for (int j = 0; j < 3; j++) {
-                float rr = hs * (1.25f + 0.3f * j);
-                Vec3 prev = null;
-                for (int s2 = 0; s2 <= 12; s2++) {
-                    double a2 = -1.15 + 2.3 * s2 / 12.0;
-                    Vec3 pt = headPos.add(tang.scale(rr * 0.55 * Math.cos(a2) + hs * 0.35)).add(scr.scale(rr * Math.sin(a2)));
-                    if (prev != null) segment(buffers.getBuffer(line), ps, cam, prev, pt, 0.05f - 0.012f * j, j == 0 ? WHITE : ICE, (0.8f - 0.2f * j) * fade, true);
-                    prev = pt;
-                }
-            }
-            for (RenderType t : new RenderType[]{body, head, glow, fist, line}) if (!used.contains(t)) used.add(t);
-        }
-    }
-
-    /** A point given in an entity's frame (x = its right, y = up from its feet, z = forward), at the render time. */
-    private static Vec3 inFrame(net.minecraft.world.entity.Entity en, Vec3 off, float partial) {
-        float yaw = Mth.rotLerp(partial, en instanceof LivingEntity le ? le.yBodyRotO : en.yRotO, en instanceof LivingEntity le2 ? le2.yBodyRot : en.getYRot());
-        double a = Math.toRadians(yaw);
-        Vec3 fw = new Vec3(-Math.sin(a), 0, Math.cos(a)), rt = new Vec3(-fw.z, 0, fw.x);
-        return en.getPosition(partial).add(rt.scale(off.x)).add(0, off.y, 0).add(fw.scale(off.z));
-    }
-
-    private static void drawEnergyArms(MultiBufferSource.BufferSource buffers, List<RenderType> used, PoseStack.Pose ps, Vec3 cam, float time, Minecraft mc) {
-        if (EARMS.isEmpty()) return;
-        float partial = mc.getFrameTime();
-        RenderType haze = RenderType.entityTranslucentEmissive(BAND), core = RenderType.eyes(BAND), glow = RenderType.eyes(ORB),
-                cube = RenderType.entityTranslucentEmissive(FISTFACE);
-        Iterator<EArm> it = EARMS.iterator();
-        while (it.hasNext()) {
-            EArm a = it.next();
-            float age = time - a.born;
-            if (age > a.life) {
-                it.remove();
-                continue;
-            }
-            if (age < 0) continue;
-            net.minecraft.world.entity.Entity o = mc.level.getEntity(a.owner), tg = mc.level.getEntity(a.target);
-            if (o == null || tg == null) {
-                it.remove();
-                continue;
-            }
-            Vec3 from = inFrame(o, a.off, partial);
-            Vec3 to = inFrame(tg, a.hit, partial);
-            // out in 1.2 ticks (eased), held, back over the last 1.8
-            float out = age < 1.2f ? 1f - (1f - age / 1.2f) * (1f - age / 1.2f) * (1f - age / 1.2f)
-                    : age < a.life - 1.8f ? 1f : Math.max(0f, (a.life - age) / 1.8f);
-            Vec3 tip = from.add(to.subtract(from).scale(0.12 + 0.88 * out));
-            float al = Math.min(1f, age / 0.3f) * (age > a.life - 1f ? (a.life - age) : 1f);
-            Vec3 dir = tip.subtract(from);
-            if (dir.lengthSqr() < 1e-4) continue;
-            Vec3 fw = dir.normalize();
-            // the arm: a deep blue haze and a bright core, thinner towards the shoulder
-            Vec3 wrist = tip.subtract(fw.scale(a.size * 0.5));
-            gradient(buffers.getBuffer(haze), ps, cam, from, wrist, 0.16f, a.size * 0.9f, DEEP, CYAN, 0.5f * al, 0.85f * al);
-            gradient(buffers.getBuffer(core), ps, cam, from, wrist, 0.04f, a.size * 0.4f, ICE, WHITE, 0.4f * al, 0.9f * al);
-            // the fist: a solid glowing cube along the arm, with a halo
-            Vec3 up = Math.abs(fw.y) < 0.95 ? new Vec3(0, 1, 0) : new Vec3(1, 0, 0);
-            Vec3 rt = fw.cross(up).normalize(), uu = rt.cross(fw).normalize();
-            cuboid(buffers.getBuffer(cube), ps, tip.subtract(cam), fw.scale(a.size * 0.55), rt.scale(a.size * 0.5), uu.scale(a.size * 0.45), 0.4f, 0.75f, 1f, 0.97f * al);
-            billboard(buffers.getBuffer(glow), ps, cam, tip, a.size * 2.6f, CYAN, 0.5f * al);
-            billboard(buffers.getBuffer(glow), ps, cam, tip, a.size * 1.1f, WHITE, 0.35f * al);
-            for (RenderType t : new RenderType[]{haze, core, cube, glow}) if (!used.contains(t)) used.add(t);
-        }
-    }
-
-    /** A box centred at c (camera-relative) with half-axes x, y, z: six faces. */
-    private static void cuboid(VertexConsumer vc, PoseStack.Pose ps, Vec3 c, Vec3 x, Vec3 y, Vec3 z, float r, float g, float b, float a) {
-        Vec3[] k = new Vec3[8];
-        for (int i = 0; i < 8; i++) k[i] = c.add(x.scale((i & 1) == 0 ? -1 : 1)).add(y.scale((i & 2) == 0 ? -1 : 1)).add(z.scale((i & 4) == 0 ? -1 : 1));
-        int[][] f = {{1, 3, 7, 5}, {0, 4, 6, 2}, {2, 6, 7, 3}, {0, 1, 5, 4}, {4, 5, 7, 6}, {0, 2, 3, 1}};
-        for (int[] q : f) quad(vc, ps, k[q[0]], k[q[1]], k[q[2]], k[q[3]], r, g, b, a);
-    }
-
     private static void billboard(VertexConsumer vc, PoseStack.Pose ps, Vec3 cam, Vec3 p, float size, float[] col, float a) {
         Vec3 n = p.subtract(cam).normalize();
         Vec3 ax = Math.abs(n.y) < 0.95 ? n.cross(new Vec3(0, 1, 0)).normalize() : n.cross(new Vec3(1, 0, 0)).normalize();
@@ -1464,7 +1133,7 @@ public final class SeiranFx {
         v(vc, m, n, p0, 0f, 0f, r, g, b, a);
     }
 
-    private static void v(VertexConsumer vc, Matrix4f m, Matrix3f n, Vec3 p, float u, float vv, float r, float g, float b, float a) {
+    static void v(VertexConsumer vc, Matrix4f m, Matrix3f n, Vec3 p, float u, float vv, float r, float g, float b, float a) {
         vc.vertex(m, (float) p.x, (float) p.y, (float) p.z).color(Mth.clamp(r, 0f, 1f), Mth.clamp(g, 0f, 1f), Mth.clamp(b, 0f, 1f), Mth.clamp(a, 0f, 1f))
                 .uv(u, vv).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(FULL_BRIGHT).normal(n, 0f, 1f, 0f).endVertex();
     }

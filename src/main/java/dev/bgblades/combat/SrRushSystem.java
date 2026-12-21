@@ -22,32 +22,55 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * 0.63: Seiran's ability 2 (key X) - the 0.59 barrage brought back as his second move (the user). Was ability 1: (asked by the user, anime style). The ticks are those of the clip sr_s1
- * (tools/efanim/anims_seiran.py B_*):
- * <ul>
- * <li>a right punch into the gut, in slow motion (IMPACT): the target is lifted half a block and hangs there, stunned,
- * to the kick;</li>
- * <li>a barrage of fast punches into the chest, one every 2 ticks (RUSH0-RUSH1);</li>
- * <li>the left kick loaded in slow motion, then it throws the target away to his left, knocked down (KICK).</li>
- * </ul>
- * Nothing in reach: the gut punch into the air (sr_s1_miss) and a short cooldown. Damage: srS1DamagePercent of the
- * target's life bar for all of it.
+ * Seiran's ability 2 (key X) - 0.68: the move of the user's third reference video. The ticks are those of the clips sr_s2 /
+ * sr_s2_victim (tools/efanim/anims_seiran_rush.py): a look (the close up, 0-10), the fist thrown out (THROW), the dash in,
+ * a barrage longer than the video's (RUSH0-RUSH1, two blows every three ticks), wound right round, the last left (FIN) that
+ * shoots the target flat through the air to 8 blocks away (LAND), the aura.
+ * Where the two stand at every moment is measured on the video (DIST, HIGH, ADVANCE); the client moves them by the same
+ * tables (client/fx/SrRushFx). Nothing in reach: a few blows into the air and a short cooldown. Damage: srS2DamagePercent of
+ * the target's life bar for all of it; whoever it kills dies where it lands.
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID)
 public final class SrRushSystem {
     /** Phases on the SrBarrageMsg (the client tells the two moves apart by them). */
     public static final int START = 3, END = 4, MISS = 5;
-    public static final int IMPACT = 3, RUSH0 = 3, RUSH1 = 65, LOAD0 = 67, KICK = 81, LEN = 97, MISS_LEN = 24; // 0.64: no opening punch
-    /** How far the gut punch reaches (blocks), and where the target is put in front of him. */
-    private static final double REACH = 3.6, HOLD_AT = 1.6, LIFT = 0.0; // 0.56: no longer lifted - held on the ground in front of him
+    public static final int THROW = 11, RUSH0 = 15, RUSH1 = 37, FIN = 45, LAND = 59, LEN = 72, MISS_LEN = 24;
+    private static final double REACH = 3.6;
+    /** The dash in: from where he stood to arm's length. */
+    private static final float DASH0 = 11.8f, DASH1 = 14.6f;
+
+    /** {tick, blocks}: from his centre to the target's, once he is in. */
+    private static final float[][] DIST = {{0, 1.25f}, {RUSH0, 1.25f}, {18, 1.4f}, {22, 1.55f}, {RUSH1, 1.6f}, {40, 1.75f}, {42, 1.6f}, {43.5f, 1.3f}, {FIN, 1.1f},
+            {46, 1.6f}, {47, 2.5f}, {50, 4.7f}, {54, 6.6f}, {LAND, 8f}};
+    /** {tick, blocks}: how high the target is. */
+    private static final float[][] HIGH = {{FIN, 0}, {47, 0.45f}, {50, 0.95f}, {54, 0.85f}, {57, 0.45f}, {LAND, 0}};
+    /** {tick, blocks}: how far he has come forward (after the dash). */
+    private static final float[][] ADVANCE = {{0, 0}, {RUSH0, 0}, {RUSH1, 0.5f}, {42, 0.5f}, {FIN, 1.05f}, {48, 1.2f}};
+
+    private static double at(float[][] k, float t) {
+        if (t <= k[0][0]) return k[0][1];
+        for (int i = 1; i < k.length; i++)
+            if (t <= k[i][0]) return Mth.lerp((t - k[i - 1][0]) / (k[i][0] - k[i - 1][0]), k[i - 1][1], k[i][1]);
+        return k[k.length - 1][1];
+    }
+
+    /** At tick t, along the line between them from where he started (d0 = how far it was then): {how far he has come, how
+     *  far the target is from him, how high it is}. */
+    public static double[] plan(double d0, float t) {
+        float u = Mth.clamp((t - DASH0) / (DASH1 - DASH0), 0f, 1f);
+        double in = u * u * (3 - 2 * u), first = DIST[0][1];
+        // too near to begin with: the target is edged back while he looks at it
+        double far = d0 >= first ? d0 : Mth.lerp(Mth.clamp(t / 6f, 0f, 1f), d0, first);
+        return new double[]{Math.max(0, d0 - first) * in + at(ADVANCE, t), t < DASH1 ? Mth.lerp(in, far, first) : at(DIST, t), at(HIGH, t)};
+    }
 
     private static final class Barrage {
         int ticks;
         LivingEntity target;
-        Vec3 fwd, from, held;
-        float share = 1f;
+        Vec3 fwd, origin;
+        double d0, baseY;
+        float share = 1f, owed;
         boolean miss;
-        boolean hadGravity = true;
     }
 
     private static final Map<LivingEntity, Barrage> ACTIVE = new WeakHashMap<>();
@@ -67,7 +90,7 @@ public final class SrRushSystem {
     public static void request(ServerPlayer player, int seq) {
         CombatState s = CombatStates.get(player);
         CombatConfig cfg = CombatConfig.get();
-        if (!s.combatMode || !CombatSystem.canUseCombat(player, s) || ACTIVE.containsKey(player) || cooldownLeft(player) > 0 || SrBarrageSystem.isBusy(player)
+        if (!s.combatMode || !CombatSystem.canUseCombat(player, s) || ACTIVE.containsKey(player) || cooldownLeft(player) > 0 || SrBarrageSystem.isBusy(player) || SrCompassSystem.isBusy(player) || SrDragonSystem.isBusy(player) || SrAirSystem.isBusy(player)
                 || CharacterSystem.of(player) != CharacterType.SEIRAN || !(s.is(CombatStateType.IDLE) || s.is(CombatStateType.ENDLAG))) {
             NetworkManager.sendReject(player, seq);
             s.selfDirty = true;
@@ -77,7 +100,7 @@ public final class SrRushSystem {
         s.bufferedM1 = false;
         Barrage b = new Barrage();
         b.fwd = Vec3.directionFromRotation(0, player.getYRot()).multiply(1, 0, 1).normalize();
-        b.target = find(player, b.fwd);
+        b.target = find(player, b.fwd, REACH);
         ACTIVE.put(player, b);
         if (b.target == null) {
             b.miss = true;
@@ -94,30 +117,35 @@ public final class SrRushSystem {
         player.setYRot(yaw);
         player.setYBodyRot(yaw);
         player.setYHeadRot(yaw);
-        // pulled in to just in front of his fist
-        b.from = player.position().add(b.fwd.scale(HOLD_AT));
-        b.from = new Vec3(b.from.x, t.getY(), b.from.z);
-        b.held = b.from.add(0, LIFT, 0);
-        // the damage: the move's share of its life bar, spread over the blows in the clip's proportions
-        float total = 30 * 0.4f + 4f; // 0.64: the barrage (odd ticks 5-63), the kick - no opening punch
+        b.origin = player.position();
+        b.d0 = d.length();
+        b.baseY = t.getY();
+        // the move's share of its life bar, spread over the blows
+        float total = 0;
+        for (int k = 0; k <= FIN; k++) total += weight(k);
         b.share = t.getMaxHealth() * cfg.srS2DamagePercent / 100f / total;
-        if (!(t instanceof Player)) {
-            b.hadGravity = !t.isNoGravity();
-        }
+        SeiranM1.release(t);
+        face(t, player);
         stun(t, LEN);
         NetworkManager.sendAction(player, CombatAction.SR_S2, -1);
+        CombatSystem.playAbilityReaction(t, CombatAction.SR_S2_VICTIM); // one clip for the whole move, in step with his
         NetworkManager.sendSrBarrage(player, START, cooldownLeft(player), t.getId());
     }
 
+    /** How hard the blow of a tick is (0 = none). */
+    private static float weight(int t) {
+        return t == FIN ? 4f : t >= RUSH0 && t < RUSH1 && (t - RUSH0) % 3 < 2 ? 0.6f : 0f;
+    }
+
     /** The nearest living thing in front of him within reach (a 70 degree cone each side). */
-    private static LivingEntity find(LivingEntity a, Vec3 fwd) {
+    static LivingEntity find(LivingEntity a, Vec3 fwd, double reach) {
         LivingEntity best = null;
         double bestD = 1e9;
-        for (LivingEntity v : a.level().getEntitiesOfClass(LivingEntity.class, new AABB(a.blockPosition()).inflate(REACH + 1),
+        for (LivingEntity v : a.level().getEntitiesOfClass(LivingEntity.class, new AABB(a.blockPosition()).inflate(reach + 1),
                 v -> v != a && v.isAlive() && !v.isSpectator())) {
             Vec3 d = v.position().subtract(a.position()).multiply(1, 0, 1);
             double dist = d.length();
-            if (dist > REACH || Math.abs(v.getY() - a.getY()) > 2) continue;
+            if (dist > reach || Math.abs(v.getY() - a.getY()) > 2) continue;
             if (dist > 0.3 && d.normalize().dot(fwd) < Math.cos(Math.toRadians(70))) continue;
             if (dist < bestD) {
                 bestD = dist;
@@ -128,7 +156,7 @@ public final class SrRushSystem {
     }
 
     /** Turns e to look at the one punching it. */
-    private static void face(LivingEntity e, LivingEntity at) {
+    static void face(LivingEntity e, LivingEntity at) {
         Vec3 d = at.position().subtract(e.position());
         float yaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90f;
         e.setYRot(yaw);
@@ -139,7 +167,7 @@ public final class SrRushSystem {
         e.yHeadRotO = yaw;
     }
 
-    private static void put(LivingEntity e, Vec3 at) {
+    static void put(LivingEntity e, Vec3 at) {
         if (e instanceof ServerPlayer sp) sp.connection.teleport(at.x, at.y, at.z, sp.getYRot(), 0f);
         else {
             if (e instanceof Mob m) MobControl.hold(m);
@@ -150,13 +178,13 @@ public final class SrRushSystem {
         e.fallDistance = 0;
     }
 
-    private static void stun(LivingEntity v, int ticks) {
+    static void stun(LivingEntity v, int ticks) {
         CombatState vs = CombatStates.get(v);
         vs.setType(CombatStateType.HITSTUN, ticks);
         vs.selfDirty = true;
     }
 
-    private static void hit(LivingEntity a, LivingEntity v, float dmg) {
+    static void hit(LivingEntity a, LivingEntity v, float dmg) {
         v.invulnerableTime = 0;
         v.hurt(ModDamageTypes.punch(a), dmg);
         v.setDeltaMovement(Vec3.ZERO);
@@ -179,40 +207,46 @@ public final class SrRushSystem {
             if (t >= MISS_LEN) end(a, b);
             return;
         }
-        LivingEntity v = b.target;
-        if (v == null || !v.isAlive()) {
-            if (t >= LEN || t > KICK) end(a, b);
-            else if (t < KICK && (v == null || !v.isAlive())) {
-                // nothing left to hit: the kick still comes, into the air
-                if (t < LOAD0) b.ticks = LOAD0;
-            }
+        if (t >= LEN) {
+            end(a, b);
             return;
         }
-        // held in front of him: pulled in, lifted half a block by the gut punch, hanging there to the kick
-        if (t < KICK) face(v, a); // 0.54: always turned to him while held
-        if (t < IMPACT) put(v, new Vec3(b.from.x, v.getY(), b.from.z));
-        else if (t < KICK) {
-            double u = Mth.clamp((t - IMPACT) / 4.0, 0, 1);
-            Vec3 at = b.from.lerp(b.held, 1 - (1 - u) * (1 - u));
-            put(v, at);
-            // 0.56: stays on the ground (no setNoGravity)
+        LivingEntity v = b.target;
+        if (!v.isAlive() || v.isRemoved() || t > LAND) return; // nothing left to hit: he finishes into the air
+        face(v, a);
+        double[] pl = plan(b.d0, t);
+        // from where he really is when something stopped him
+        double along = a.position().subtract(b.origin).dot(b.fwd);
+        Vec3 to = b.origin.add(b.fwd.scale((pl[0] - along > 0.8 ? along : pl[0]) + pl[1]));
+        double y = t > FIN ? b.baseY + pl[2] : v.getY();
+        if (t > FIN && !free(v, to.x, y, to.z) && free(v, to.x, y + 1, to.z)) {
+            b.baseY += 1; // the ground rises: over it
+            y += 1;
         }
-        if (t < KICK) stun(v, 6);
-        // the blows
-        if (t == RUSH0) CombatSystem.playAbilityReaction(v, CombatAction.SR_S1_HELD); // 0.55: rocked by the blows to the kick
-        if (t > RUSH0 && t < RUSH1 && t % 2 == 1) {
-            hit(a, v, 0.4f * b.share);
+        // a wall: it stays against it and comes down there
+        if (free(v, to.x, y, to.z)) put(v, new Vec3(to.x, y, to.z));
+        else put(v, free(v, v.getX(), y, v.getZ()) ? new Vec3(v.getX(), y, v.getZ()) : v.position());
+        if (t < LAND - 3) stun(v, 6);
+        else if (t == LAND - 3) falling(v);
+        float w = weight(t);
+        if (w > 0) {
+            // nobody dies standing: what the blows may not take is kept for the moment it lands
+            float dmg = w * b.share, can = Math.max(0f, v.getHealth() - 0.5f);
+            if (dmg > can) {
+                b.owed += dmg - can;
+                dmg = can;
+            }
+            if (dmg > 0) hit(a, v, dmg);
         }
-        if (t == KICK) {
-            if (!(v instanceof Player) && b.hadGravity) v.setNoGravity(false);
-            hit(a, v, 4f * b.share);
-            if (v.isAlive()) launch(a, v, b.fwd);
-        }
-        if (t >= LEN) end(a, b);
+        if (t == LAND && b.owed > 0) hit(a, v, b.owed + 1f);
     }
 
-    /** The kick: thrown away to his left, flying out of control, down where it lands. */
-    private static void launch(LivingEntity a, LivingEntity v, Vec3 fwd) {
+    static boolean free(LivingEntity v, double x, double y, double z) {
+        return v.level().noCollision(v, v.getBoundingBox().move(x - v.getX(), y - v.getY(), z - v.getZ()).deflate(1e-3));
+    }
+
+    /** About to land: down where it touches the ground (CombatSystem.tickReactions), then up again. */
+    static void falling(LivingEntity v) {
         CombatConfig cfg = CombatConfig.get();
         CombatState ts = CombatStates.get(v);
         ts.setType(CombatStateType.KNOCKDOWN, cfg.blastKnockdownTicks);
@@ -226,16 +260,10 @@ public final class SrRushSystem {
         ts.quietLanding = false;
         ts.fallTicks = cfg.blastKnockdownTicks;
         ts.selfDirty = true;
-        // his left: the forward turned a quarter (right = (-fz, fx))
-        Vec3 left = new Vec3(fwd.z, 0, -fwd.x).normalize();
-        Vec3 dir = left.scale(0.85).add(fwd.scale(0.35)).normalize();
-        CombatSystem.setVelocity(v, new Vec3(dir.x * cfg.srS2KickPush, cfg.srS2KickUp, dir.z * cfg.srS2KickPush));
-        CombatSystem.playAbilityReaction(v, CombatAction.BLAST_FLYING);
     }
 
     private static void end(LivingEntity a, Barrage b) {
         ACTIVE.remove(a);
-        if (b.target != null && !(b.target instanceof Player) && b.hadGravity && b.target.isNoGravity()) b.target.setNoGravity(false);
         NetworkManager.sendSrBarrage(a, END, cooldownLeft(a), -1);
     }
 }

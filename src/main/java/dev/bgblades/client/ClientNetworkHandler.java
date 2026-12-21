@@ -76,14 +76,15 @@ public final class ClientNetworkHandler {
         if (target != null && m.reaction() == CombatAction.STUN_DAZED.ordinal()) EffectsManager.dazed(target, CombatConfig.get().dashSlashStunTicks);
         // Reaction animations are ours for players; Epic Fight plays its own hit animations on mobs (and the
         // flying-kick knockdown of humanoid mobs is played by the server through Epic Fight, see CombatSystem).
-        if (target instanceof Player player && kind != HitKind.GROUND_SLAM) {
+        // (a later blow of one of Seiran's M1s: the target's clip for the whole M1 is already running)
+        boolean running = landed != null && dev.bgblades.combat.SeiranM1.is(landed) && m.reaction() < 0 && (kind == HitKind.HIT || kind == HitKind.FINISHER);
+        if (target instanceof Player player && kind != HitKind.GROUND_SLAM && !running) {
             CombatAction reaction = switch (kind) {
                 case HIT -> m.reaction() >= 0 && CombatAction.byId(m.reaction()) != null
                         ? CombatAction.byId(m.reaction()) : EffectsManager.nextHitReaction(player);
                 // an ability that names the reaction (thrown away by the rush, the counter, the tendrils) is played
                 // as named: players fly like the mobs do
                 case FINISHER -> m.reaction() >= 0 && CombatAction.byId(m.reaction()) != null ? CombatAction.byId(m.reaction())
-                        : landed == CombatAction.M1_4 || landed == CombatAction.IMPALE_THROW ? CombatAction.BLAST_FLYING // thrown away out of control
                         : CombatAction.KNOCKBACK; // the fall is sent by the server on landing
                 case KNOCKDOWN -> CombatAction.KNOCKDOWN_FALL;
                 case BLOCKED -> CombatAction.BLOCK_IMPACT;

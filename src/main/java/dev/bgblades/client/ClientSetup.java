@@ -28,9 +28,6 @@ public final class ClientSetup {
     public static void onClientSetup(FMLClientSetupEvent event) {
         CombatHooks.clientMovementLock = e -> (e == Minecraft.getInstance().player
                 && ClientCombatController.INSTANCE.isMovementLocked()) || ClientLimbs.isDowned(e)
-                || ClientImpale.isBusy(e) || ClientImpale.isHeld(e) || ClientTendrils.isBusy(e) || ClientTendrils.isHeld(e)
-                || ClientRush.isHeld(e) || ClientRush.isLocked(e) || ClientCounter.isHeld(e) || ClientCounter.isBusy(e) || ClientSlash.isStill(e) || ClientSlash.isDoomed(e) || ClientForest.isBusy(e) || ClientForest.isHeld(e) || ClientFlurry.isBusy(e) || ClientFlurry.isHeld(e)
-                || ClientSky.isHeld(e) || ClientMkStrike.isBusy(e) || ClientMkStrike.isHeld(e) || ClientWings.isLocked(e) || ClientLeap.isBusy(e) || ClientSpin.isBusy(e) || ClientMkStorm.isBusy(e) || ClientMkReaper.isBusy(e) || ClientMkCounter.isLocked(e)
                 || dev.bgblades.client.fx.SeiranFx.isBusy(e) || dev.bgblades.client.fx.SeiranFx.isHeld(e);
         ClientLimbs.init();
         CombatHooks.clientBattlegroundsMode = p -> p == Minecraft.getInstance().player
@@ -45,10 +42,10 @@ public final class ClientSetup {
         event.register(KeybindManager.BLOCK);
         event.register(KeybindManager.ABILITY_1);
         event.register(KeybindManager.ABILITY_2);
-        event.register(KeybindManager.CHARACTER);
         event.register(KeybindManager.ABILITY_3);
         event.register(KeybindManager.ABILITY_4);
         event.register(KeybindManager.TRANSFORM);
+        event.register(KeybindManager.ULTIMATE);
     }
 
     @SubscribeEvent
@@ -57,22 +54,9 @@ public final class ClientSetup {
         event.registerSpriteSet(ModParticles.IMPACT_PUFF.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.IMPACT_PUFF));
         event.registerSpriteSet(ModParticles.DASH_TRAIL.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.DASH_TRAIL));
         event.registerSpriteSet(ModParticles.BLOCK_SPARK.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.BLOCK_SPARK));
-        event.registerSpriteSet(ModParticles.SWING_STREAK.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.SWING_STREAK));
         event.registerSpriteSet(ModParticles.WIND_RING.get(), BlastRingParticle.Provider::new);
         event.registerSpriteSet(ModParticles.BLOOD_DROP.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.BLOOD_DROP));
-        event.registerSpriteSet(ModParticles.POISON_DROP.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.POISON_DROP));
-        event.registerSpriteSet(ModParticles.POISON_MIST.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.POISON_MIST));
-        event.registerSpriteSet(ModParticles.POISON_GLINT.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.POISON_GLINT));
-        event.registerSpriteSet(ModParticles.MK_SMOKE.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.MK_SMOKE));
-        event.registerSpriteSet(ModParticles.WING_CLOUD.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.WING_CLOUD));
         event.registerSpriteSet(ModParticles.DARK_FLASH.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.DARK_FLASH));
-        event.registerSpriteSet(ModParticles.CROW_FEATHER.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.CROW_FEATHER));
-        event.registerSpriteSet(ModParticles.VOID_SPARK.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.VOID_SPARK));
-        event.registerSpriteSet(ModParticles.MK_DROP.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.MK_DROP));
-        event.registerSpriteSet(ModParticles.MK_MIST.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.MK_MIST));
-        event.registerSpriteSet(ModParticles.MK_GLINT.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.MK_GLINT));
-        event.registerSpriteSet(ModParticles.BLACK_FLAME.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.BLACK_FLAME));
-        event.registerSpriteSet(ModParticles.DEMON_AURA.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.DEMON_AURA));
         event.registerSpriteSet(ModParticles.SHADOW_TRAIL.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.SHADOW_TRAIL));
         event.registerSpriteSet(ModParticles.BLOOD_MIST.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.BLOOD_MIST));
         event.registerSpriteSet(ModParticles.BLADE_FLASH.get(), s -> new CombatParticle.Provider(s, CombatParticle.Style.BLADE_FLASH));
@@ -91,6 +75,7 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void onOverlays(RegisterGuiOverlaysEvent event) {
         event.registerAbove(VanillaGuiOverlay.CROSSHAIR.id(), "combat_hud", CombatHud::render);
+        event.registerAbove(VanillaGuiOverlay.CROSSHAIR.id(), "ultimate_bar", dev.bgblades.client.hud.UltimateHud::render);
         event.registerAbove(VanillaGuiOverlay.VIGNETTE.id(), "blood_screen", dev.bgblades.client.fx.BloodScreen::render);
     }
 }

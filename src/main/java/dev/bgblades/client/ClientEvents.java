@@ -30,23 +30,7 @@ public final class ClientEvents {
             AnimationSystem.tick(mc);
             EffectsManager.tick();
             ClientLimbs.tick(mc);
-            ClientImpale.tick(mc);
-            ClientTendrils.tick(mc);
-            ClientRush.tick(mc);
-            ClientSky.tick(mc);
-            ClientCounter.tick(mc);
-            ClientForest.tick(mc);
-            ClientFlurry.tick(mc);
-            ClientMkStrike.tick(mc);
-            ClientWings.tick(mc);
-            ClientLeap.tick(mc);
-            ClientSpin.tick(mc);
-            ClientMkStorm.tick(mc);
-            ClientMkReaper.tick(mc);
-            ClientMkCounter.tick(mc);
-            ClientSlash.tick(mc);
             dev.bgblades.client.fx.SeveredLimbs.tick(mc);
-            dev.bgblades.client.fx.TornHalves.tick(mc);
         }
     }
 
@@ -88,6 +72,7 @@ public final class ClientEvents {
 
     @SubscribeEvent
     public static void onLogin(ClientPlayerNetworkEvent.LoggingIn event) {
+        dev.bgblades.animation.BGAnimations.preload();
         ClientCombatController.INSTANCE.reset();
         ClientCombatController.INSTANCE.syncCombatMode();
     }

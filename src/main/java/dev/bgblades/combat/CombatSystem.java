@@ -118,10 +118,7 @@ public final class CombatSystem {
         Player player = event.getEntity();
         if (player.level().isClientSide) return;
         CombatState s = CombatStates.getOrNull(player);
-        if (s != null && (s.type().isIncapacitated() || canUseCombat(player, s) || ImpaleSystem.isBusy(player)
-                || TendrilSystem.isBusy(player) || RushSystem.isBusy(player) || CounterSystem.isBusy(player)
-                || ShadowSlashSystem.isBusy(player) || SkySystem.isBusy(player) || ForestSystem.isBusy(player) || FlurrySystem.isBusy(player)
-                || MkStrikeSystem.isBusy(player) || WingsSystem.isBusy(player) || LeapSystem.isBusy(player) || SpinSystem.isBusy(player))) event.setCanceled(true);
+        if (s != null && (s.type().isIncapacitated() || canUseCombat(player, s) || SrUltimateSystem.isBusy(player) || SrPunishSystem.isBusy(player) || SrRuinSystem.isBusy(player) || SrLegsSystem.isBusy(player) || SrNovaSystem.isBusy(player))) event.setCanceled(true);
     }
 
     /** Vanilla damage: stunned mobs can't hit, dash invulnerability, frontal blocking of non-M1 damage. */
@@ -138,11 +135,6 @@ public final class CombatSystem {
                 event.setCanceled(true);
                 return;
             }
-        }
-        // waiting with the counter: the blow does not land, the counter goes off
-        if (source.getEntity() instanceof LivingEntity by && CounterSystem.tryCounter(entity, by)) {
-            event.setCanceled(true);
-            return;
         }
         CombatState s = CombatStates.getOrNull(entity);
         if (s == null) return;
@@ -172,24 +164,14 @@ public final class CombatSystem {
         if (!s.combatMode || !player.isAlive() || player.isSpectator() || player.isSleeping()) return false;
         if (CombatHooks.isEpicFightBattleMode(player)) return false;
         if (armsNeeded ? LimbSystem.cannotFight(player) : LimbSystem.isDowned(player)) return false; // down, or no arms left
-        if (ImpaleSystem.isBusy(player)) return false;      // in the middle of the impale
-        if (TendrilSystem.isBusy(player)) return false;     // or of the tendrils
-        if (RushSystem.isBusy(player)) return false;        // or of the impale rush
-        if (CounterSystem.isBusy(player)) return false;     // or of the counter
-        if (ShadowSlashSystem.isBusy(player)) return false; // or of the shadow slash
-        if (SkySystem.isBusy(player)) return false;         // or of the sky skewer
-        if (ForestSystem.isBusy(player)) return false;      // or of the garden of blades
-        if (FlurrySystem.isBusy(player)) return false;      // or of the blade flurry
-        if (MkStrikeSystem.isBusy(player)) return false;     // or of Malakor's eye gouge
-        if (WingsSystem.isBusy(player)) return false;        // or of the dark wings
-        if (LeapSystem.isBusy(player)) return false;         // or of the dark leap
-        if (SpinSystem.isBusy(player)) return false;         // or of the black whirl
+        if (SrUltimateSystem.isBusy(player) || SrPunishSystem.isBusy(player) || SrRuinSystem.isBusy(player) || SrLegsSystem.isBusy(player) || SrNovaSystem.isBusy(player)) return false;   // or of the ultimate being called up, or of its film
         return !CombatConfig.get().requireEmptyHand || player.getMainHandItem().isEmpty();
     }
 
     public static void setCombatMode(ServerPlayer player, boolean enabled) {
         CombatState s = CombatStates.get(player);
         if (s.combatMode == enabled) return;
+        if (SrUltimateSystem.isBusy(player) || SrPunishSystem.isBusy(player) || SrRuinSystem.isBusy(player) || SrLegsSystem.isBusy(player) || SrNovaSystem.isBusy(player)) return; // (not in the middle of the film)
         s.combatMode = enabled;
         if (!enabled) {
             s.blockHeld = false;
@@ -329,7 +311,6 @@ public final class CombatSystem {
         long now = target.level().getGameTime();
         if (now < ts.invulnerableUntil) return;
         if (ts.is(CombatStateType.KNOCKDOWN)) return; // downed: cannot be comboed until back on its feet
-        if (CounterSystem.tryCounter(target, attacker)) return; // waiting with the counter: countered instead
         Vec3 hitPos = target.position().add(0, target.getBbHeight() * 0.6, 0);
         CombatAction action = def.action();
 
@@ -351,11 +332,6 @@ public final class CombatSystem {
             return;
         }
         ts.bufferedM1 = false;
-        // Malakor's kama are poisoned: every cut that lands poisons (once per cut: the hit set of the attack)
-        if (action.isMalakorAttack()) {
-            target.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.POISON,
-                    cfg.mkPoisonTicks, cfg.mkPoisonAmplifier, false, false, true), attacker); // no green swirls: his effects are black
-        }
         // part of the damage goes to the limb the attacker aimed at (it may be cut off)
         LimbSystem.onCombatHit(attacker, target, damage, action.isFinisher());
         if (LimbSystem.isDowned(target)) {
@@ -367,39 +343,29 @@ public final class CombatSystem {
 
         HitKind kind;
         CombatAction reaction = null;
-        // Kryos' finisher is long (a whole sequence of swings): only its last swing throws the target, the others stun
-        CombatAction how = action == CombatAction.KR_M1_4 && window < KryosM1.windows(action).length - 1 ? CombatAction.KR_M1_3
-                : action == CombatAction.SR_M1_4 && window < SeiranM1.windows(action).length - 1 ? CombatAction.SR_M1_3 : action;
-        switch (how) {
-            case M1_4, MK_M1_4, KR_M1_4, SR_M1_4 -> {
-                // execution slash: thrown several blocks back out of control (it flies, limbs loose), slammed into the
-                // ground where it lands, lies there, then gets up (pinned from the landing on)
-                kind = HitKind.FINISHER;
-                reaction = CombatAction.BLAST_FLYING;
-                ts.setType(CombatStateType.KNOCKDOWN, cfg.blastKnockdownTicks);
-                ts.knockdownX = Double.NaN;
-                ts.knockdownZ = Double.NaN;
-                ts.knockdownOnLand = false;
-                ts.hoverTicks = 0;
-                ts.bufferedM1 = false;
+        switch (action) {
+            case SR_M1_1, SR_M1_2, SR_M1_3, SR_M1_4 -> {
+                // 0.67: the one he has hold of goes where the video has it (SeiranM1.hold), one clip for the whole M1; the
+                // others caught by the blow are stunned and pushed
+                boolean last = SeiranM1.isLast(action, window), had = SeiranM1.holds(attacker, target, action);
+                boolean held = SeiranM1.take(attacker, target, action);
+                kind = last ? HitKind.FINISHER : HitKind.HIT;
+                ts.setType(CombatStateType.HITSTUN, last ? SeiranM1.LAST_STUN : cfg.m1Hitstun);
                 ts.blockHeld = false;
-                ts.fallOnLanding = true; ts.quietLanding = false; // the knockdown animation starts on landing: its root motion would stop the flight
-                ts.fallTicks = cfg.blastKnockdownTicks;
-                pushAway(attacker, target, cfg.blastKnockbackHorizontal * kbScale, cfg.blastKnockbackVertical);
-                playReaction(target, CombatAction.BLAST_FLYING);
-            }
-            case M1_4_AIR_KICK -> {
-                // flying kick: the target goes down WHERE IT IS (no horizontal knockback), lies, then gets up
-                kind = HitKind.KNOCKDOWN;
-                knockDownInPlace(target, ts, cfg);
+                if (held) reaction = window == 0 ? SeiranM1.reaction(action) : had ? null : action.stunReaction(window);
+                else {
+                    reaction = action.stunReaction(window);
+                    pushAway(attacker, target, (last ? 0.9 : cfg.m1SmallPush) * kbScale, 0.0);
+                }
+                playReaction(target, reaction);
             }
             default -> {
                 // a normal hit stuns: the target plays the stun animation of this hit (head, ribs, stomach, dizzy)
                 kind = HitKind.HIT;
                 reaction = action.stunReaction(window);
-                ts.setType(CombatStateType.HITSTUN, action == CombatAction.DASH_SLASH || action == CombatAction.MK_DASH_X || action == CombatAction.SR_DASH_PUNCH ? cfg.dashSlashStunTicks : cfg.m1Hitstun);
+                ts.setType(CombatStateType.HITSTUN, action == CombatAction.SR_DASH_PUNCH ? cfg.dashSlashStunTicks : cfg.m1Hitstun);
                 ts.blockHeld = false;
-                boolean aerial = !target.onGround() || action.name().startsWith("AIR_");
+                boolean aerial = !target.onGround();
                 if (aerial) {
                     ts.hoverTicks = cfg.airHoverTicks;
                     ts.selfDirty = true;
@@ -407,8 +373,8 @@ public final class CombatSystem {
                     setVelocity(target, new Vec3(v.x * 0.3, Math.max(v.y, 0.12), v.z * 0.3));
                     pushAway(attacker, target, cfg.m1SmallPush * 0.5 * kbScale, 0.12);
                 } else {
-                    pushAway(attacker, target, (action == CombatAction.DASH_SLASH || action == CombatAction.MK_DASH_X || action == CombatAction.SR_DASH_PUNCH ? 0.34
-                            : action == CombatAction.SR_M1_4 ? 0.03 : cfg.m1SmallPush) * kbScale, 0.0);
+                    pushAway(attacker, target, (action == CombatAction.SR_DASH_PUNCH ? 0.34
+                            : cfg.m1SmallPush) * kbScale, 0.0);
                 }
                 playReaction(target, reaction);
             }
@@ -431,7 +397,6 @@ public final class CombatSystem {
         CombatState ts = CombatStates.get(target);
         long now = target.level().getGameTime();
         if (now < ts.invulnerableUntil || ts.is(CombatStateType.KNOCKDOWN)) return;
-        if (CounterSystem.tryCounter(target, attacker)) return;
         Vec3 hitPos = target.position().add(0, target.getBbHeight() * 0.6, 0);
         if (BlockSystem.blocks(target, ts, attacker.position())) {
             HitKind kind = BlockSystem.absorb(target, ts, 2, now);
@@ -454,34 +419,6 @@ public final class CombatSystem {
         if (DEBUG_HITS) dev.bgblades.BGBlades.LOGGER.info("[autotest] server stunHit {} on {} dmg={} pos={}", reaction,
                 target.getType().toShortString(), damage, target.position());
         NetworkManager.sendHit(attacker, target, HitKind.HIT, hitPos, reaction);
-    }
-
-    /**
-     * Drops the target on the spot: horizontal motion cancelled, an airborne target is slammed straight down,
-     * then KNOCKDOWN for airKickKnockdownTicks (tickReactions keeps non-players from sliding meanwhile).
-     */
-    private static void knockDownInPlace(LivingEntity target, CombatState ts, CombatConfig cfg) {
-        ts.setType(CombatStateType.KNOCKDOWN, cfg.airKickKnockdownTicks);
-        ts.knockdownX = target.getX();
-        ts.knockdownZ = target.getZ();
-        ts.knockdownOnLand = false;
-        ts.hoverTicks = 0;
-        ts.bufferedM1 = false;
-        ts.blockHeld = false;
-        Vec3 v = target.getDeltaMovement();
-        double y = target.onGround() ? Math.min(v.y, 0.0) : Math.min(v.y, cfg.airKickSlamSpeed);
-        setVelocity(target, new Vec3(0.0, y, 0.0));
-        if (target instanceof Mob mob) mob.getNavigation().stop();
-        playKnockdown(target);
-    }
-
-    /**
-     * Humanoid mobs are animated by Epic Fight's server: play its knockdown there so it is synced to every client
-     * and not replaced by Epic Fight's own hit reaction (players get it client-side, see ClientNetworkHandler).
-     */
-    /** Humanoid mobs: plays one of our animations through Epic Fight's server (synchronised to every client). */
-    public static void playOnMob(LivingEntity target, CombatAction action) {
-        playReaction(target, action);
     }
 
     /** Humanoid mobs: the stun animation of the hit, through Epic Fight's server (players: client side). */
@@ -527,6 +464,7 @@ public final class CombatSystem {
      * cancel it, and a mob with no AI does not move by itself).
      */
     static void setVelocity(LivingEntity target, Vec3 v) {
+        SeiranM1.release(target);
         if (target instanceof Mob mob) {
             MobControl.launch(mob, v);
         } else {

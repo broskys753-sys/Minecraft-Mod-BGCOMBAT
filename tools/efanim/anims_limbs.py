@@ -7,7 +7,7 @@ Conventions (see anims_bl): Arm_R yaw + = across to the left, - = out to the rig
 pos z = up/down.
 """
 from author import Pose, J, Clip
-from anims_m1 import G, RELAXED, SOFT_DELAYS
+from anims_m1 import G, SOFT_DELAYS
 from anims_bl import STANCE, BODY, ARMS, at, SLASH_DELAYS, GUARD_L, s
 
 # the cut left arm: kept close to the body (it is hidden anyway)
@@ -171,5 +171,4 @@ def regen_getup():
     return Clip("regen_getup", s(24), keys, delays=SOFT_DELAYS, grounded=False)
 
 
-LIMBS = [downed_fall_slow, oa_m1_1, oa_m1_2, oa_m1_3, oa_m1_4, oa_m1_1_l, oa_m1_2_l, oa_m1_3_l, oa_m1_4_l,
-         downed_fall, downed, regen, regen_downed, regen_getup]
+LIMBS = [downed_fall, downed, regen, regen_downed, regen_getup]

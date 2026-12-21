@@ -125,31 +125,6 @@ public final class LimbSystem {
         return l != null && l.regenLeft > 0;
     }
 
-    /** Both arms cut: cannot fight. */
-    public static boolean isArmless(LivingEntity e) {
-        Limbs l = STATES.get(e);
-        return l != null && l.cut[ARM_R] != INTACT && l.cut[ARM_L] != INTACT;
-    }
-
-    /** Every limb of the pair whole (arms: limb ARM_R, legs: LEG_R). */
-    public static boolean pairIntact(LivingEntity e, int first) {
-        Limbs l = STATES.get(e);
-        return l == null || (l.cut[first] == INTACT && l.cut[first + 1] == INTACT);
-    }
-
-    public static boolean limbIntact(LivingEntity e, int limb) {
-        Limbs l = STATES.get(e);
-        return l == null || l.cut[limb] == INTACT;
-    }
-
-    /** The arm still whole when exactly one is cut (ARM_R / ARM_L), -1 otherwise. */
-    public static int remainingArm(LivingEntity e) {
-        Limbs l = STATES.get(e);
-        if (l == null) return -1;
-        boolean r = l.cut[ARM_R] == INTACT, lf = l.cut[ARM_L] == INTACT;
-        return r == lf ? -1 : r ? ARM_R : ARM_L;
-    }
-
     /** Down, regenerating or with no arms: our combat is off. */
     public static boolean cannotFight(LivingEntity e) {
         Limbs l = STATES.get(e);
@@ -262,7 +237,7 @@ public final class LimbSystem {
             mob.getNavigation().stop();
             mob.setTarget(null);
             mob.setNoAi(true);
-            CombatSystem.playReaction(e, MkReaperSystem.isFinalVictim(e) ? CombatAction.DOWNED_FALL_SLOW : CombatAction.DOWNED_FALL);
+            CombatSystem.playReaction(e, CombatAction.DOWNED_FALL);
         }
     }
 
@@ -338,7 +313,7 @@ public final class LimbSystem {
                 e.hurt(ModDamageTypes.bleed(e), e instanceof Player ? cfg.bleedDamagePlayer : cfg.bleedDamageMob);
             }
             // mobs: keep them lying there (Epic Fight's own animations would stand them up)
-            if (!(e instanceof Player) && e.tickCount % 30 == 0 && !(MkReaperSystem.isFinalVictim(e) && e.tickCount - l.downedAt < 50))
+            if (!(e instanceof Player) && e.tickCount % 30 == 0)
                 CombatSystem.playReaction(e, CombatAction.DOWNED);
         }
     }
@@ -461,10 +436,4 @@ public final class LimbSystem {
         NetworkManager.sendLimbs(target, l, -1, INTACT, Vec3.ZERO);
     }
 
-    /** Cuts a limb directly (automated test / commands). */
-    public static void forceCut(LivingEntity target, int limb, byte to) {
-        Limbs l = getOrCreate(target);
-        l.hp[limb] = to == HALF ? (limb < 2 ? CombatConfig.get().limbHpArm : CombatConfig.get().limbHpLeg) * 0.6f : 0f;
-        sever(null, target, l, limb, to);
-    }
 }

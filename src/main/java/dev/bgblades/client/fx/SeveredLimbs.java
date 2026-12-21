@@ -93,50 +93,6 @@ public final class SeveredLimbs {
     /** entity id -> {until game time, slow ticks}: limbs cut off it in that time fly in slow motion. */
     private static final java.util.Map<Integer, long[]> SLOW_FOR = new java.util.HashMap<>();
 
-    /** The limbs cut off e in the next few ticks fly in slow motion (at 0.3 of the speed for slowTicks ticks). */
-    public static void slowFor(ClientLevel level, int entityId, int slowTicks) {
-        SLOW_FOR.put(entityId, new long[]{level.getGameTime() + 6, slowTicks});
-    }
-
-    /**
-     * A head torn off and held on a point (Malakor's reaping final): it stays where 'holder' says (the kama's tip)
-     * until the returned release is called with the velocity it flies off with.
-     */
-    public static java.util.function.Consumer<Vec3> impaledHead(ClientLevel level, LivingEntity e, java.util.function.Supplier<Vec3> holder) {
-        ResourceLocation skin;
-        try {
-            EntityRenderer r = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(e);
-            skin = r.getTextureLocation(e);
-        } catch (Throwable t) {
-            return v -> {};
-        }
-        Vec3 at = holder.get();
-        if (at == null) at = e.position().add(0, 0.4, 0);
-        Piece p = new Piece(at, Vec3.ZERO, new Vector3f(), skin, 0, 0, 8, HEAD);
-        p.rot.rotateY(-e.getYHeadRot() * Mth.DEG_TO_RAD).rotateX(0.5f);
-        p.prevRot.set(p.rot);
-        p.held = holder;
-        if (PIECES.size() >= MAX) PIECES.remove(0);
-        PIECES.add(p);
-        return vel -> {
-            p.held = null;
-            p.vel = vel;
-            p.spin.set(0.35f, 0.12f, 0.2f);
-        };
-    }
-
-    /**
-     * A whole limb torn off and flung with the given velocity, in slow motion (speed 'slow') for its first
-     * slowTicks ticks. Returns where it is (by partial tick), for whatever pulls it (the tendrils), or null.
-     */
-    public static java.util.function.Function<Float, Vec3> fling(ClientLevel level, LivingEntity e, int limb, Vec3 vel, int slowTicks, float slow) {
-        Piece p = make(level, e, limb, LimbSystem.INTACT, LimbSystem.GONE, Vec3.ZERO, vel);
-        if (p == null) return null;
-        p.slowTicks = slowTicks;
-        p.slow = slow;
-        return partial -> p.prevPos.lerp(p.pos, partial);
-    }
-
     private static Piece make(ClientLevel level, LivingEntity e, int limb, byte from, byte to, Vec3 dir, Vec3 forcedVel) {
         int kind = from == LimbSystem.INTACT ? (to == LimbSystem.GONE ? WHOLE : LOWER) : UPPER;
         boolean arm = limb < 2, right = limb % 2 == 0;
