@@ -102,7 +102,7 @@ public final class SeiranM1 {
             case SR_M1_2 -> 12;
             case SR_M1_3 -> 15;
             case NULL_M1_1, NULL_M1_2 -> 10;
-            case NULL_M1_3 -> 12;
+            case NULL_M1_3 -> 8; // (0.86: his again as soon as the kick may follow; the clip runs on to 12 if he does nothing)
             case NULL_M1_4 -> 20; // (his clip runs on to 27, inside the endlag)
             default -> 31;
         };

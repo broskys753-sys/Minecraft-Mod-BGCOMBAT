@@ -71,7 +71,7 @@ luce e raggi viola, corone di fuoco attorno ai colpi forti.
 - **PvP**: i giocatori subiscono le mosse esattamente come i mob: stesse animazioni (stordito, colpito, lanciato via in volo), stessi effetti, e finché sono storditi o tenuti non possono
   muoversi né saltare.
 
-## Null (0.85)
+## Null (0.86)
 
 Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (per ora ha la Z; X, C e G non ci sono ancora).
 
@@ -94,8 +94,11 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (per ora 
   3. **montante destro** – danno e stordimento;
   4. **calcio rotante** – scie bianche, esplosione a stella e onde d'urto: è l'unica che butta via l'avversario, di circa 4
      blocchi, veloce e quasi rasoterra, finché si schianta al suolo.
-- **Parata (F)**: il braccio destro al centro davanti al petto, l'avambraccio dritto e la mano destra rivolta verso l'alto;
-  il braccio sinistro lungo il fianco.
+- **Dopo la terza M1 (0.86)**: finito il colpo, dash, Z e parata partono subito (al tick 5 invece di aspettare la fine
+  dell'animazione, al 12), e un dash o una Z premuti un attimo prima non vanno persi. La quarta M1 parte quando partiva prima.
+- **Parata (F)**: il braccio destro al centro, **staccato dalla testa** (0.86), l'avambraccio dritto e la mano destra rivolta
+  verso l'alto; il braccio sinistro lungo il fianco. Finché para ha tutto intorno un **contorno bianco** luminoso, che
+  s'accende di più quando prende un colpo: è solo un effetto, la parata protegge esattamente come prima (davanti, non dietro).
 - **Dash in avanti (Q)**: scatta in avanti con la schiena leggermente piegata in avanti, la gamba destra leggermente
   all'indietro, il braccio sinistro teso in avanti e un po' verso il basso e il braccio destro verso destra, un po' piegato in avanti. **Alla fine
   dello scatto, o appena raggiunge un bersaglio, tira un pugno dritto con il destro**, poi torna in idle (danno, stordimento

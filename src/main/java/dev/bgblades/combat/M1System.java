@@ -63,7 +63,7 @@ public final class M1System {
         s.bufferedM1 = false;
         s.lastSeq = seq;
         s.nextComboIndex = (index + 1) % 4;
-        s.lastAttackTime = now + def.totalTicks() + cfg.comboResetTicks;
+        s.lastAttackTime = now + def.comboTicks() + cfg.comboResetTicks;
         NetworkManager.sendAction(entity, action, seq);
         if (DEBUG) dev.bgblades.BGBlades.LOGGER.info("[autotest] server start {} pos={}", action, entity.position());
         return true;

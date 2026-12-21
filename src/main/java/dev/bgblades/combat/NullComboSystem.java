@@ -111,13 +111,14 @@ public final class NullComboSystem {
         CombatConfig cfg = CombatConfig.get();
         if (!s.combatMode || !CombatSystem.canUseCombat(player, s) || ACTIVE.containsKey(player) || cooldownLeft(player) > 0 || SrUltimateSystem.isBusy(player)
                 || !player.onGround() || player.isPassenger() || CharacterSystem.of(player) != CharacterType.NULL
-                || !(s.is(CombatStateType.IDLE) || s.is(CombatStateType.ENDLAG))) {
+                || !PlayerStateManager.canStartAbility(s.type(), PlayerStateManager.asked(s.type(), s.stateTicks, s.attack), s.attack)) {
             NetworkManager.sendReject(player, seq);
             s.selfDirty = true;
             return;
         }
         s.blockHeld = false;
         s.bufferedM1 = false;
+        if (s.is(CombatStateType.ATTACKING)) s.setType(CombatStateType.IDLE, -1);
         Beat c = new Beat();
         c.fwd = Vec3.directionFromRotation(0, player.getYRot()).multiply(1, 0, 1).normalize();
         c.origin = player.position();

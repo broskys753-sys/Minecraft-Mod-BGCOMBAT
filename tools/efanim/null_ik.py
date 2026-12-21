@@ -29,6 +29,11 @@ def B(yaw=0, lean=0, tilt=0, down=0.05, fwd=0.0, side=0.0, torso=0, chest=0, twi
 # name -> (body, right arm, left arm, right leg, left leg): each limb = (upper direction, lower direction)
 G_R, G_L = ((.45, .55, -.7), (-.45, .55, .75)), ((-.45, .55, -.7), (.45, .55, .75))
 POSES = {
+    # ---- 0.86: the parry: the forearm upright in the middle, held away from the face, the open hand up; b_hit = the blow taken
+    "b_hold": (B(yaw=16, lean=2, down=.09, twist=16, head=2, look=-31), ((-.52, .84, -.14), (-.10, .20, .97)), ((-.34, -.10, -.93), (-.16, .22, -.96)),
+               ((.18, -.34, -.92), (.08, -.44, -.89)), ((-.18, .34, -.92), (-.08, -.08, -.99))),
+    "b_hit": (B(yaw=20, lean=-4, down=.14, fwd=-.07, twist=18, head=4, look=-37), ((-.56, .80, -.20), (-.10, .06, .99)), ((-.42, -.14, -.90), (-.20, .30, -.93)),
+              ((.20, -.44, -.88), (.10, -.52, -.85)), ((-.20, .42, -.88), (-.08, -.12, -.99))),
     "t_pose": (B(yaw=-24, lean=16, tilt=9, down=.30, twist=-8, head=2, look=26), ((.78, .10, -.62), (-.50, .62, .62)), ((-.42, .82, -.34), (-.22, .97, .10)),
                ((.66, .52, -.55), (-.25, -.42, -.87)), ((-.62, .42, -.66), (-.42, .10, -.90))),
     "t_sway": (B(yaw=-25, lean=18, tilt=9, down=.32, twist=-8, head=2, look=27), ((.78, .08, -.64), (-.50, .60, .64)), ((-.42, .82, -.36), (-.22, .97, .08)),

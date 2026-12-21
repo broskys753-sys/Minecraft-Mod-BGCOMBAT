@@ -20,7 +20,7 @@ public final class DashSystem {
         CombatConfig cfg = CombatConfig.get();
         long now = player.level().getGameTime();
         boolean ok = CombatSystem.canUseCombat(player, s)
-                && PlayerStateManager.canStartDash(s.type(), s.stateTicks, s.attack)
+                && PlayerStateManager.canStartDash(s.type(), PlayerStateManager.asked(s.type(), s.stateTicks, s.attack), s.attack)
                 && now >= s.dashReadyAt[dir.ordinal()]
                 && !player.isFallFlying()
                 && !player.isPassenger();

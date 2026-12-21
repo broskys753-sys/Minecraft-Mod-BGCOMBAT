@@ -33,26 +33,25 @@ def _pose(*parts, **over):
     return RELAXED().merged(Pose(**d))
 
 
-def _block(push=0.0):
-    """The right forearm upright in the middle before the chest, the hand pointing up; push = the blow taken."""
-    return _pose(_arm("R", 80 - 6 * push, yaw=40, roll=0, flex=96 + 6 * push, sh=(6, 10)), _arm("L", -4, yaw=-6, roll=-14, flex=14),
-                 _legs(True, 0.25 + 0.15 * push),
-                 Root=J(pitch=-2 + 4 * push, pos=(0, -0.01 - 0.05 * push, -0.10 - 0.04 * push)), Torso=J(pitch=-2 + 3 * push), Chest=J(pitch=-2 + 3 * push),
-                 Head=J(pitch=4 - 4 * push), Tool_R=J(pitch=0))
+def _guard(push=0.0):
+    """0.86: the parry: the forearm upright in the middle, away from the face, the hand up; push = the blow taken."""
+    a, b = POSES["b_hold"], POSES["b_hit"]
+    mix = {j: {k: (tuple(x + (y - x) * push for x, y in zip(v, b[j][k])) if isinstance(v, (tuple, list)) else v + (b[j][k] - v) * push) for k, v in d.items()} for j, d in a.items()}
+    return RELAXED().merged(Pose(**mix))
 
 
 def null_block_start():
-    keys = [(0.00, RELAXED(), None), (0.12, _block(-0.15), "snap"), (0.20, _block(), None)]
+    keys = [(0.00, RELAXED(), None), (0.12, _guard(-0.15), "snap"), (0.20, _guard(), None)]
     return Clip("null_block_start", 0.20, keys, delays=REAL_DELAYS)
 
 
 def null_block_hold():
-    a, b = _block(), _block(0.1)
+    a, b = _guard(), _guard(0.1)
     return Clip("null_block_hold", 1.2, [(0.00, a, None), (0.6, b, None), (1.2, a, None)], loop=True)
 
 
 def null_block_impact():
-    keys = [(0.00, _block(), None), (0.06, _block(1.0), "snap"), (0.18, _block(0.6), None), (0.35, _block(), None)]
+    keys = [(0.00, _guard(), None), (0.06, _guard(1.0), "snap"), (0.18, _guard(0.6), None), (0.35, _guard(), None)]
     return Clip("null_block_impact", 0.35, keys, delays=REAL_DELAYS)
 
 

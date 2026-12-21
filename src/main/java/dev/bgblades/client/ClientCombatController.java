@@ -48,6 +48,8 @@ public final class ClientCombatController {
     private int predictedSeq = -1;
     private CombatAction predictedAction;
     private int m1BufferAge = -1;
+    /** 0.86: asked for during Null's third M1, before its blow was over: 0 the dash, 1 the first ability; -1 nothing. */
+    private int nullNext = -1;
     private boolean sentBlockHeld;
     private int stepTicks;
     /** 0.83: Null's forward dash just ended: his straight right follows. */
@@ -105,6 +107,7 @@ public final class ClientCombatController {
         sentBlockHeld = false;
         stepTicks = 0;
         nullPunchDue = false;
+        nullNext = -1;
     }
 
     /** The vanilla attack key was pressed while combat mode is active. */
@@ -218,6 +221,16 @@ public final class ClientCombatController {
             if (!inGui) tryAbility(player, 3);
         }
 
+        // 0.86: what was asked for during Null's third M1 comes as soon as its blow is over
+        if (nullNext >= 0 && !(PlayerStateManager.isNullThird(type, attack) && stateTicks < attack.cancelTick())) {
+            int next = nullNext;
+            nullNext = -1;
+            if (PlayerStateManager.isNullThird(type, attack)) {
+                if (next == 1) tryAbility(player, 0);
+                else tryDash(player, cfg);
+            }
+        }
+
         boolean blockDown = !inGui && KeybindManager.BLOCK.isDown();
         sendBlock(blockDown);
         if (blockDown && clientTicks >= blockAllowedAt
@@ -279,7 +292,7 @@ public final class ClientCombatController {
         setType(CombatStateType.ATTACKING, def.totalTicks());
         attack = def;
         nextComboIndex = (index + 1) % 4;
-        comboExpiresAt = clientTicks + def.totalTicks() + cfg.comboResetTicks;
+        comboExpiresAt = clientTicks + def.comboTicks() + cfg.comboResetTicks;
 
         seq++;
         predictedSeq = seq;
@@ -349,7 +362,10 @@ if (airborne) {
     public boolean isTransformed() { return combatModeEnabled; }
 
     private void tryDash(LocalPlayer player, CombatConfig cfg) {
-        if (!PlayerStateManager.canStartDash(type, stateTicks, attack)) return;
+        if (!PlayerStateManager.canStartDash(type, stateTicks, attack)) {
+            if (PlayerStateManager.isNullThird(type, attack)) nullNext = 0;
+            return;
+        }
         if (player.isFallFlying() || player.isPassenger()) return;
         DashDirection dir = readDashDirection(player);
         if (clientTicks < dashReadyAt[dir.ordinal()]) return;
@@ -421,7 +437,10 @@ if (airborne) {
     private void tryAbility(LocalPlayer player, int ability) {
         boolean nul = ClientCharacters.of(player) == dev.bgblades.combat.CharacterType.NULL;
         if (!(ClientCharacters.isSeiran(player) || nul && ability == 0)) return; // (0.85: Null has only the first, for now)
-        if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;
+        if (!PlayerStateManager.canStartAbility(type, stateTicks, attack)) {
+            if (PlayerStateManager.isNullThird(type, attack)) nullNext = 1;
+            return;
+        }
         if ((nul || ability == 2 || ability == 3 && dev.bgblades.config.CombatConfig.get().srDragonsOnG && !dev.bgblades.client.hud.UltimateHud.running() || ability > 3 || ability <= 1 && dev.bgblades.client.hud.UltimateHud.running()) && !player.onGround()) return;
         if (dev.bgblades.client.fx.SeiranFx.cooldown(ability) > 0 || dev.bgblades.client.fx.SeiranFx.isBusy(player)) return;
         seq++;

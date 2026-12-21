@@ -528,8 +528,18 @@ public final class AutoTest {
         at(t + 76, () -> camAt(mc, at.add(-3.2, -0.2, 0.6), at.add(0, 1.1, 0.2)));
         at(t + 80, () -> shot(mc, "null_block_side"));
         at(t + 84, () -> camAt(mc, at.add(1.6, -0.2, 2.6), at.add(0, 1.1, 0.2)));
-        at(t + 88, () -> shot(mc, "null_block_3q"));
-        at(t + 92, () -> KeyMapping.set(KeybindManager.BLOCK.getKey(), false));
+        at(t + 88, () -> {
+            shot(mc, "null_block_3q");
+            AnimationSystem.playAction(mc.player, CombatAction.BLOCK_IMPACT); // (only the picture of a blow taken)
+        });
+        for (int k : new int[]{1, 2, 4}) at(t + 88 + k, () -> shot(mc, "null_block_impact_t" + k));
+        at(t + 93, () -> {
+            camReset(mc);
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        });
+        at(t + 97, () -> shot(mc, "null_block_back"));
+        at(t + 98, () -> KeyMapping.set(KeybindManager.BLOCK.getKey(), false));
+        at(t + 105, () -> logLocal(mc, "null block over: contour=" + dev.bgblades.client.fx.GuardFx.shown(mc.player)));
         // ---- the dash into nothing: the punch when it is over
         at(t + 110, () -> {
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", at.x, at.y, at.z));
@@ -589,6 +599,10 @@ public final class AutoTest {
         // ---- 0.84: the four M1s in a row on a husk, seen from behind like the video, then from the side
         t = nullCombo(mc, t + 350, at, "combo", new Vec3(0.9, 0.5, -3.6));
         t = nullCombo(mc, t, at, "side", new Vec3(-4.6, 0.2, 1.6));
+        // ---- 0.86: out of the third M1 into everything but the kick, asked for before its blow is over
+        t = nullAfter(mc, t, at, "dash", KeybindManager.DASH);
+        t = nullAfter(mc, t, at, "block", KeybindManager.BLOCK);
+        t = nullAfter(mc, t, at, "z", KeybindManager.ABILITY_1);
         // ---- 0.85: the wheel, held open: Default at the bottom (an item and an arrow at his feet are taken), then Null (they are not)
         at(t, () -> {
             camReset(mc);
@@ -631,6 +645,42 @@ public final class AutoTest {
             }
         }
         return t + 5 + slices.length * 70;
+    }
+
+    /** Three M1s, then another key 2 ticks into the third: which tick of it the next action starts at. */
+    private int nullAfter(Minecraft mc, int t, Vec3 at, String name, KeyMapping key) {
+        at(t, () -> {
+            camReset(mc);
+            mc.options.hideGui = true;
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", at.x, at.y, at.z));
+        });
+        at(t + 25, () -> {
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,Rotation:[180f,0f],Silent:1b,"
+                    + "Attributes:[{Name:\"generic.max_health\",Base:200},{Name:\"generic.movement_speed\",Base:0}],Health:200f}", at.x, at.y, at.z + 2));
+            camFollow(mc, new Vec3(-4.6, 0.2, 1.6));
+        });
+        int[] third = {-1};
+        for (int k = 40; k < 85; k++) {
+            final int kk = k - 40;
+            at(t + k, () -> {
+                CombatAction now = AnimationSystem.current(mc.player);
+                if (now == CombatAction.NULL_M1_3 && third[0] < 0) third[0] = kk;
+                if (third[0] < 0) ClientCombatController.INSTANCE.interceptAttack();
+                else if (kk == third[0] + 2) {
+                    if (key == KeybindManager.BLOCK) KeyMapping.set(key.getKey(), true);
+                    else KeyMapping.click(key.getKey());
+                }
+                if (third[0] >= 0 && kk - third[0] <= 16) {
+                    logLocal(mc, "null after " + name + " t=" + (kk - third[0]) + " action=" + now + " state=" + ClientCombatController.INSTANCE.type());
+                    shot(mc, "null_after_" + name + "_t" + (kk - third[0]));
+                }
+            });
+        }
+        at(t + 85, () -> KeyMapping.set(KeybindManager.BLOCK.getKey(), false));
+        int end = name.equals("z") ? 250 : 100; // (his first ability runs on)
+        at(t + end - 1, () -> mc.player.connection.sendCommand("kill @e[type=minecraft:husk]"));
+        return t + end;
     }
 
     /** Null's four M1s as fast as they chain. */
