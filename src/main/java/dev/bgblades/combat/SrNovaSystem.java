@@ -41,12 +41,12 @@ import java.util.WeakHashMap;
 public final class SrNovaSystem {
     /** Phases on the SrBarrageMsg. */
     public static final int START = 30, END = 31, MISS = 32;
-    public static final int STAMP = 4, DUST = 24, ANKLES = 32, TOP = 48, TO_BLUE = 74, PILLARS = 92, EYES = 102, ARM = 108, STANCE = 116, ROOM = 126, COPIES = 134,
+    public static final int STAMP = 4, DUST = 24, ANKLES = 32, TOP = 48, TO_BLUE = 58, PILLARS = 92, EYES = 102, ARM = 108, STANCE = 116, ROOM = 126, COPIES = 134,
             PALM = 174, PART2 = 188, SMILE = 243, SEAL = 262, WHITE = 264, BURST = 268, PART3 = 274, BLANK = 308, FIST = 318, LAUNCH = 336, LAND = 344,
             LEN = 360, GETUP = 376, VLEN = 392, MISS_LEN = 30;
-    /** The blows into the air (tick, and what: 0 straight, 1 hook, 2 from below, 3 from above, 4 the arm swept wide; arm: 1 right). */
-    public static final int[][] BLOWS = {{190, 4, 1}, {194, 0, 1}, {202, 0, 0}, {205, 0, 1}, {208, 0, 0}, {212, 1, 1}, {215, 1, 0}, {218, 2, 1}, {221, 3, 0},
-            {231, 0, 1}, {234, 0, 0}, {237, 0, 1}, {240, 4, 1}, {248, 0, 0}, {251, 0, 1}, {254, 0, 0}, {257, 0, 1}, {260, 0, 0}};
+    /** The blows into the air (0.82: one every 3 ticks, never a pause; tick, and what: 0 straight, 1 hook, 2 from below, 3 from above, 4 the arm swept wide; arm: 1 right). */
+    public static final int[][] BLOWS = {{190, 4, 1}, {193, 0, 0}, {196, 0, 1}, {199, 0, 0}, {202, 0, 1}, {205, 0, 0}, {208, 0, 1}, {211, 0, 0}, {214, 1, 1}, {217, 1, 0}, {220, 2, 1}, {223, 3, 0},
+            {226, 4, 1}, {229, 0, 0}, {232, 0, 1}, {235, 0, 0}, {238, 0, 1}, {241, 0, 0}, {244, 1, 1}, {247, 1, 0}, {250, 2, 1}, {253, 3, 0}, {256, 0, 1}, {259, 0, 0}};
     public static final int[] HITS = new int[26];
     /** How far the target is sent: at least OUT (past the crystal, CRYSTAL wide), at most FAR; then THROWN further. */
     public static final double CRYSTAL = 8.5, OUT = 10.0, FAR = 13.0, THROWN = 5.0;
@@ -176,6 +176,11 @@ public final class SrNovaSystem {
             return;
         }
         if (c.miss) return;
+        // 0.82: as in the activation of the ultimate: the stamp throws everybody else away, then nobody comes near
+        if (t >= STAMP) {
+            double r = CombatConfig.get().ultRepelRadius;
+            SrUltimateSystem.repel(a, t == STAMP ? r : r * 0.6, t == STAMP, v);
+        }
         CombatState s = CombatStates.get(a);
         s.invulnerableUntil = a.level().getGameTime() + 3;
         if (s.type().isIncapacitated()) s.setType(CombatStateType.IDLE, -1);

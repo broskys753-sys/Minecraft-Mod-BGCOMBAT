@@ -231,9 +231,14 @@ public final class SrUltimateSystem {
     /** The stamp throws everybody far away; after it nobody comes back near while the film lasts. */
     private static void repel(ServerPlayer p, boolean blast) {
         CombatConfig cfg = CombatConfig.get();
-        double r = blast ? cfg.ultRepelRadius : cfg.ultRepelRadius * 0.6;
+        repel(p, blast ? cfg.ultRepelRadius : cfg.ultRepelRadius * 0.6, blast, null);
+    }
+
+    /** 0.82: the same for another move of the ultimate (SrNovaSystem): everybody but p and spare thrown out of r, then kept out. */
+    public static void repel(LivingEntity p, double r, boolean blast, LivingEntity spare) {
+        CombatConfig cfg = CombatConfig.get();
         for (LivingEntity v : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(r, 6, r),
-                v -> v != p && v.isAlive() && !v.isSpectator() && !(v instanceof Player q && q.isCreative() && q.getAbilities().flying) && !isBusy(v))) {
+                v -> v != p && v != spare && v.isAlive() && !v.isSpectator() && !(v instanceof Player q && q.isCreative() && q.getAbilities().flying) && !isBusy(v))) {
             Vec3 d = v.position().subtract(p.position()).multiply(1, 0, 1);
             double dist = d.length();
             if (dist > r) continue;

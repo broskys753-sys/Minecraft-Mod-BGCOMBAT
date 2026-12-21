@@ -19,10 +19,10 @@ import anims_seiran_dragon as D
 STAMP, EYES, ARM, STANCE_T, ROOM, PALM = 4, 102, 108, 116, 126, 174
 PART2, SMILE, SEAL, GREAT, PART3 = 188, 243, 262, 268, 274
 LAUNCH, LAND, LEN, GETUP, VLEN, MISS_LEN = 336, 344, 360, 376, 392, 30
-#: the blows into the air: (tick, kind, arm); S = straight, K = hook, U = from below, H = from above, W = the arm swept wide
-BLOWS = ((190, "W", "R"), (194, "S", "R"), (202, "S", "L"), (205, "S", "R"), (208, "S", "L"), (212, "K", "R"), (215, "K", "L"), (218, "U", "R"),
-         (221, "H", "L"), (231, "S", "R"), (234, "S", "L"), (237, "S", "R"), (240, "W", "R"), (248, "S", "L"), (251, "S", "R"), (254, "S", "L"),
-         (257, "S", "R"), (260, "S", "L"))
+#: the blows into the air (0.82: one every 3 ticks, never a pause): (tick, kind, arm); S = straight, K = hook, U = from below, H = from above, W = the arm swept wide
+BLOWS = ((190, "W", "R"), (193, "S", "L"), (196, "S", "R"), (199, "S", "L"), (202, "S", "R"), (205, "S", "L"), (208, "S", "R"), (211, "S", "L"), (214, "K", "R"), (217, "K", "L"), (220, "U", "R"),
+         (223, "H", "L"), (226, "W", "R"), (229, "S", "L"), (232, "S", "R"), (235, "S", "L"), (238, "S", "R"), (241, "S", "L"), (244, "K", "R"), (247, "K", "L"), (250, "U", "R"), (253, "H", "L"),
+         (256, "S", "R"), (259, "S", "L"))
 HITS = tuple(range(280, 306))
 
 
@@ -146,11 +146,6 @@ def _keys(miss=False):
         key(t - 1.4, _wind(kind, side), None)
         key(t, _blow(kind, side), "snap")
         key(t + 1.0, _blow(kind, side, 0.6))
-        if t == 221:
-            key(226, _back("R"), "slow")
-        if t == 240:
-            key(SMILE, _upright(), "slow")
-            key(245, _upright(1.0))
     key(SEAL, _drawn(), "slow")
     key(SEAL + 4, _drawn(1.0))
     key(GREAT - 1.5, _drawn(1.2))

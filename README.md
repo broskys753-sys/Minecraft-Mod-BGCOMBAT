@@ -178,7 +178,7 @@ terra, bersaglio entro 4 blocchi:
   piedi a terra e si piega in avanti**. Dietro di loro la tempesta viola e il bianco che avanza.
 - **L'esplosione**: la spirale, la stella, il nero, la cupola e la colonna di luce con i massi. Il bersaglio viene lanciato a circa 6
   blocchi, resta a terra circa 2 secondi e si rialza. Seiran finisce in piedi sul terreno spezzato, con la mano alzata.
-- Durante la mossa i due sono intoccabili. Danno totale 75 % della vita massima (`srU1DamagePercent`); se basta a uccidere, il
+- Durante la mossa i due sono intoccabili e (0.82) **nessun altro si può avvicinare**: come nell'attivazione dell'ultimate, il pestone scaglia via tutti tranne il bersaglio (`ultRepelRadius`) e chi torna vicino viene respinto fino alla fine. Danno totale 75 % della vita massima (`srU1DamagePercent`); se basta a uccidere, il
   bersaglio muore solo alla fine. Ricarica 30 s (`srU1CooldownTicks`), 2 s a vuoto (`srU1MissCooldownTicks`).
 - La mossa avanza di circa 10 blocchi: serve spazio davanti.
 - Chi guarda (e chi gioca con `cinematicCamera = false`) vede gli stessi momenti nel mondo, senza sfondi e cambi di camera.
@@ -202,15 +202,15 @@ bersaglio entro 15 blocchi. È un attacco a distanza: il bersaglio resta **sempr
 
 - **Il pestone** (barre nere da film): primo piano del piede che sbatte a terra nel fuoco rosso, la polvere, il buio; le caviglie
   accese di rosso e il fuoco che sale. Il bersaglio viene spinto fuori dal fiocco (almeno 10 blocchi).
-- **Il fiocco di neve** (0.81, come nel video; più grande: 17 blocchi di diametro): lo schermo si riempie di rosso e si strappa in
+- **Il fiocco di neve** (0.81, come nel video; più grande: 17 blocchi di diametro; 0.82: nasce in mezzo secondo, molto più in fretta di quello dell'attivazione): lo schermo si riempie di rosso e si strappa in
   lingue verticali; dall'alto, sul fondo scuro, un disco rosso si stringe in una stella rossa a sei punte, scintille bianche e
   azzurre la percorrono finché diventa il fiocco blu con gli esagoni accesi; la camera ci si tuffa dentro tra strisce blu verticali;
   colonne di luce, i suoi occhi accesi, l'avambraccio davanti al viso, la guardia bassa con il fuoco rosso e azzurro alle spalle.
 - **La stanza di nebbia blu**: attorno a lui si chiude uno sfondo di nebbia blu con il pavimento scuro; dagli esagoni del fiocco
-  salgono **sei copie rosse** di Seiran (0.81: due anche davanti) avvolte nel fumo rosso, e fanno le sue stesse mosse.
+  salgono **sei copie rosse** di Seiran (0.81: due anche davanti; 0.82: prima di ognuna si alza una **colonna di energia blu** sul suo esagono, e la copia esce da lì) avvolte nel fumo rosso, e fanno le sue stesse mosse.
   Poi il palmo aperto, tutto rosso.
-- **La raffica nell'aria**: diciotto colpi (diretti, ganci, dal basso, dall'alto, due ampie spazzate) insieme alle copie, con anelli
-  sottili e fuochi d'artificio blu; il sorriso, il sigillo (nero, anello rosso e centro azzurro), il bianco e lo scoppio di luce.
+- **La raffica nell'aria** (0.82: continua, un colpo ogni 3 tick senza mai fermarsi): ventiquattro colpi (diretti, ganci, dal basso, dall'alto, due ampie spazzate) insieme alle copie, con anelli
+  sottili e fuochi d'artificio blu; il sigillo (nero, anello rosso e centro azzurro), il bianco e lo scoppio di luce.
 - **Le luci sul bersaglio** (0.81, sfondo del terzo video): dietro il bersaglio un tunnel di linee di velocità blu e azzurre, poi
   strisce diagonali sempre più chiare fino al bianco; ventisei piccoli colpi di luce lo raggiungono da ogni direzione e il bersaglio
   resta visibile. Seiran tiene il pugno teso su uno sfondo scuro con luci blu sfocate, poi si torna nel mondo tra scintille blu e il bersaglio viene **scaraventato lungo il terreno** (circa 5 blocchi) e cade di schiena.

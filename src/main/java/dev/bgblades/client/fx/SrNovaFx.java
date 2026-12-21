@@ -222,8 +222,7 @@ public final class SrNovaFx {
             s = v(2.6 * Math.cos(g), 0.7, 2.6 * Math.sin(g), 0, 1.25, 0.2);
         } else if (t < 230) s = v(-1.8, 1.2, 1.0, 0, 1.2, 0.5);
         else if (t < 238) s = v(1.5, 1.3, 1.8, 0, 1.25, 0.6);
-        else if (t < SMILE) s = v(2.5, 0.6, 2.5, 0, 1.4, 0);
-        else if (t < 246) s = v(0.3, 1.45, 0.75, 0, 1.55, 0);
+        else if (t < 246) s = v(2.5, 0.6, 2.5, 0, 1.4, 0);
         else if (t < SEAL) s = v(-1.6, 1.35, 1.8, 0, 1.3, 0.8);
         else if (t < PART3) s = v(0.4, 1.3, 2.6, 0, 1.25, 0.4);
         // ---- part three
@@ -286,7 +285,7 @@ public final class SrNovaFx {
             blit(g, GLOW_TEX, w / 2f, h / 2f, h * grow * 1.1f, 0, 0.25f, 0.9f, 1f, seal, true);
             blit(g, CORONA, w / 2f, h / 2f, h * grow * 0.75f, -t * 13, 0.3f, 0.5f, 1f, seal, true);
         }
-        float white = Math.max(Math.max(mix(DUST - 2, DUST, t) * (1 - mix(DUST + 1, DUST + 3, t)) * 0.55f, 0.35f * mix(76, 77, t) * (1 - mix(77, 80, t))),
+        float white = Math.max(Math.max(mix(DUST - 2, DUST, t) * (1 - mix(DUST + 1, DUST + 3, t)) * 0.55f, 0.35f * mix(TO_BLUE + 2, TO_BLUE + 3, t) * (1 - mix(TO_BLUE + 3, TO_BLUE + 6, t))),
                 Math.max(Math.max(mix(199.5f, 200, t) * (1 - mix(200.5f, 202, t)), mix(WHITE - 0.3f, WHITE, t) * (1 - mix(BURST, BURST + 2, t))),
                         mix(BLANK - 4, BLANK, t) * (1 - mix(FIST - 2, FIST, t))));
         if (white > 0.01f) g.fill(0, 0, w, h, (int) (white * 255) << 24 | 0xF6FAFF);
@@ -370,24 +369,24 @@ public final class SrNovaFx {
                 // run over it and it turns into the blue crystal, its hexagons alight
                 Vec3 o = c.origin.subtract(cam);
                 float al = miss ? mix(STAMP - 0.5f, STAMP + 1, t) * (1 - mix(18, 26, t)) : mix(TOP - 1, TOP + 3, t) * (1 - mix(PART3 - 1, PART3, t));
-                float grow = miss ? 1 : 0.3f + 0.7f * mix(TOP + 2, 62, t);
-                float white = miss ? 1 : mix(70, 78, t);
+                float grow = miss ? 1 : 0.3f + 0.7f * mix(TOP, TOP + 6, t);
+                float white = miss ? 1 : mix(TO_BLUE - 4, TO_BLUE, t);
                 float r = 1f, gr = Mth.lerp(white, 0.10f, 1f), b = Mth.lerp(white, 0.12f, 1f);
                 if (!miss) {
                     // seen from above the crystal lies in the dark, as in the video
                     float under = mix(TOP - 1, TOP, t) * (1 - mix(EYES - 1, EYES, t));
                     if (under > 0.02f) flake(buffers, pose, o.add(0, 0.015, 0), c.fwd, FLOOR, under, 0.06f, 0.06f, 0.09f, 90f);
-                    float disc = mix(TOP - 1, TOP + 1, t) * (1 - mix(54, 62, t));
+                    float disc = mix(TOP - 1, TOP + 0.5f, t) * (1 - mix(TOP + 2, TOP + 6, t));
                     if (disc > 0.02f) {
-                        float size = FLAKE_SIZE * (2.4f - 1.5f * mix(TOP, 57, t));
+                        float size = FLAKE_SIZE * (2.4f - 1.5f * mix(TOP, TOP + 4, t));
                         flake(buffers, pose, o.add(0, 0.02, 0), c.fwd, CLOUD, disc * 0.95f, 0.75f, 0.02f, 0.04f, size);
                         flake(buffers, pose, o.add(0, 0.03, 0), c.fwd, CLOUD, disc * 0.8f, 0.95f, 0.05f, 0.05f, size * 0.7f);
                     }
-                    float body = mix(52, 56, t) * (1 - mix(72, 78, t));
+                    float body = mix(TOP + 1, TOP + 3, t) * (1 - mix(TO_BLUE - 3, TO_BLUE, t));
                     if (body > 0.02f) flake(buffers, pose, o.add(0, 0.04, 0), c.fwd, FLAKE, body * 0.9f, 0.6f, 0.02f, 0.03f, FLAKE_SIZE * grow * 1.06f);
                 }
                 flake(buffers, pose, o, c.fwd, FLAKE, al * (0.85f + 0.15f * (float) Math.sin(t * 0.4)), r, gr, b, FLAKE_SIZE * grow);
-                float lines = Math.max(mix(74, 76, t) * (1 - mix(80, 88, t)), miss ? 0 : 0.35f * mix(ROOM, ROOM + 2, t) * (1 - mix(PART3 - 1, PART3, t)));
+                float lines = Math.max(mix(TO_BLUE, TO_BLUE + 2, t) * (1 - mix(TO_BLUE + 6, TO_BLUE + 14, t)), miss ? 0 : 0.35f * mix(ROOM, ROOM + 2, t) * (1 - mix(PART3 - 1, PART3, t)));
                 if (lines > 0.02f) flake(buffers, pose, o.add(0, 0.01, 0), c.fwd, FLAKE_HOT, lines, 1f, 1f, 1f, FLAKE_SIZE * grow);
             }
             return;
@@ -672,8 +671,8 @@ public final class SrNovaFx {
             SeiranFx.sound(level, a.position(), SoundEvents.AMETHYST_BLOCK_CHIME, 1.0f, 0.6f);
         }
         // white and blue sparks running over the red star, more and more, till it is all crystal
-        if (t >= 58 && t < 80) {
-            int n = 1 + (t - 58) / 2;
+        if (t >= TOP + 2 && t < TO_BLUE + 4) {
+            int n = 2 + (t - TOP - 2);
             for (int i = 0; i < n; i++) {
                 double w = Math.PI / 3 * r.nextInt(6) + r.nextGaussian() * 0.12, far = CRYSTAL * (0.1 + 0.85 * r.nextDouble());
                 Vec3 p = c.at(Math.cos(w) * far, 0.12, Math.sin(w) * far);
@@ -726,6 +725,8 @@ public final class SrNovaFx {
         for (int q = 0; q < ORDER.length; q++) {
             int i = ORDER[q], from = COPIES + 6 * q;
             Vec3 o = c.at(HEX_X[i], 0, HEX_Z[i]);
+            // 0.82: a column of blue energy stands on the hexagon first, the copy comes up out of it
+            if (t >= from - PILLAR && t < from + 2) column(level, o, t - (from - PILLAR), r);
             if (t == from) rise(level, c, o, r);
             if (t > from && t < BLANK && (t < PART2 || (t + q) % 2 == 0)) smoke(c, o, r, t < PART2 ? 1.25f : 1.0f);
         }
@@ -736,10 +737,6 @@ public final class SrNovaFx {
             if (t == b[0]) blow(level, c, a, b[1], b[2] == 1, r);
         }
         if (t == 200) SeiranFx.sound(level, a.position(), SoundEvents.WARDEN_SONIC_BOOM, 0.5f, 1.6f);
-        if (t > SMILE && t < 246) {
-            SeiranFx.fleck(r, c.at(r.nextGaussian() * 0.6, 1.2 + r.nextDouble() * 0.8, 0.3));
-            PhotonFx.blueEmbers(c.at(r.nextGaussian() * 0.6, 0.5 + r.nextDouble() * 1.4, 0.4), 0.5f);
-        }
         if (t >= SEAL && t < BURST) {
             Vec3 o = fist(c, a, true, -1);
             for (int i = 0; i < 2; i++) {
@@ -819,6 +816,28 @@ public final class SrNovaFx {
         EffectsManager.shakeOnly(foot, 0.5f, 6);
         SeiranFx.sound(level, foot, SoundEvents.PLAYER_BIG_FALL, 1.0f, 0.5f);
         SeiranFx.sound(level, foot, SoundEvents.GENERIC_EXPLODE, 0.6f, 0.7f);
+    }
+
+    /** How many ticks the column of blue energy stands on a hexagon before its copy comes up. */
+    private static final int PILLAR = 6;
+
+    /** 0.82: the column of blue energy on a hexagon, k ticks after it went up (the copy comes up at k = PILLAR). */
+    private static void column(ClientLevel level, Vec3 o, int k, RandomSource r) {
+        if (k == 0) {
+            PhotonFx.lightColumn(o, false);
+            SrAirFx.piece(SrFlame.COLUMN, o, UP, 3.2f, 4.6f, r, 0f, PILLAR + 6, 1f, -1);
+            SrAirFx.piece(SrFlame.HOOP, o.add(0, 0.05, 0), UP, 0.6f, 2.2f, r, 0f, 7, 0.9f, -1);
+            card(o.add(0, 0.3, 0), 1.0f, 2.6f, GLOW, 0f, 5f, 0.9f, CYAN, 0, 0, true);
+            SeiranFx.sound(level, o, SoundEvents.BEACON_POWER_SELECT, 0.6f, 1.6f);
+        }
+        // the light running up it, the glow at its foot
+        float tall = 7f + 3f * r.nextFloat();
+        for (int i = 0; i < 2; i++) {
+            Vec3 p = o.add(r.nextGaussian() * 0.25, 0, r.nextGaussian() * 0.25);
+            BOLTS.add(new Bolt(p, p.add(0, tall, 0), 0.35f + 0.35f * r.nextFloat(), i == 0 ? RAY : RUSH, now(), 3f));
+        }
+        card(o.add(0, 0.2 + 1.5 * r.nextDouble(), 0), 0.6f, 1.2f + 0.15f * k, GLOW, 0f, 2f, 0.7f, k % 2 == 0 ? CYAN : BLUE, 0, 0, true);
+        if (k % 2 == 1) SrFlame.tuft(o.add(r.nextGaussian() * 0.3, 0.2 + 2.5 * r.nextDouble(), r.nextGaussian() * 0.3), new Vec3(0, 0.14, 0), 0.4f, 0, 6, r);
     }
 
     /** A copy comes up out of its hexagon: red fire and smoke, the hexagon flashing. */
