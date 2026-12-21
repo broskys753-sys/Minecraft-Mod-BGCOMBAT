@@ -74,13 +74,13 @@ public final class ClientEvents {
     public static void onLogin(ClientPlayerNetworkEvent.LoggingIn event) {
         dev.bgblades.animation.BGAnimations.preload();
         ClientCombatController.INSTANCE.reset();
-        ClientCombatController.INSTANCE.syncCombatMode();
     }
 
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         CombatConfig.restoreLocal();
         ClientNetworkHandler.clear();
+        ClientCharacters.clear();
         BladeClient.clear();
         AnimationSystem.clear();
         EffectsManager.clear();

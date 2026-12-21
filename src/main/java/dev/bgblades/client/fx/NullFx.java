@@ -44,9 +44,9 @@ import java.util.Set;
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
 public final class NullFx {
-    private static final ResourceLocation AURA = tex("null_aura"), GLOW = tex("null_glow"), RING = tex("null_ring"), STREAK = tex("null_streak"), SWEEP = tex("null_sweep"),
+    static final ResourceLocation AURA = tex("null_aura"), GLOW = tex("null_glow"), RING = tex("null_ring"), STREAK = tex("null_streak"), SWEEP = tex("null_sweep"),
             STAR = tex("null_star"), SHARD = tex("null_shard"), PUFF = tex("null_puff"), BIT = tex("null_bit");
-    private static final float[] WHITE = {1f, 1f, 1f}, PALE = {0.80f, 0.93f, 1f}, SKY = {0.35f, 0.75f, 1f}, BLACK = {0.03f, 0.03f, 0.04f}, DUST = {0.95f, 0.93f, 0.88f};
+    static final float[] WHITE = {1f, 1f, 1f}, PALE = {0.80f, 0.93f, 1f}, SKY = {0.35f, 0.75f, 1f}, BLACK = {0.03f, 0.03f, 0.04f}, DUST = {0.95f, 0.93f, 0.88f};
     private static final Vec3 UP = new Vec3(0, 1, 0);
 
     private static ResourceLocation tex(String n) {
@@ -54,7 +54,7 @@ public final class NullFx {
     }
 
     /** One picture: turned to the camera, or lying across 'normal', or stretched along 'dir' (length, width). */
-    private static final class Piece {
+    static final class Piece {
         Vec3 pos, vel = Vec3.ZERO, normal, dir;
         ResourceLocation tex;
         boolean light;
@@ -76,13 +76,13 @@ public final class NullFx {
 
     private NullFx() {}
 
-    private static float now() {
+    static float now() {
         Minecraft mc = Minecraft.getInstance();
         return mc.level == null ? 0 : mc.level.getGameTime() % 100000L;
     }
 
     // ================================================================== the pieces
-    private static Piece add(Vec3 at, ResourceLocation tex, float s0, float s1, float after, float life, float alpha, float[] col) {
+    static Piece add(Vec3 at, ResourceLocation tex, float s0, float s1, float after, float life, float alpha, float[] col) {
         Piece p = new Piece();
         p.pos = at;
         p.tex = tex;
@@ -97,26 +97,26 @@ public final class NullFx {
         return p;
     }
 
-    private static void ring(Vec3 at, Vec3 normal, float s0, float s1, float after, float life, float alpha, float[] col) {
+    static void ring(Vec3 at, Vec3 normal, float s0, float s1, float after, float life, float alpha, float[] col) {
         add(at, RING, s0, s1, after, life, alpha, col).normal = normal.normalize();
     }
 
     /** A splinter / stroke of white from 'at' along 'dir', len blocks long. */
-    private static Piece dart(Vec3 at, Vec3 dir, ResourceLocation tex, float len0, float len1, float wide, float after, float life, float alpha) {
+    static Piece dart(Vec3 at, Vec3 dir, ResourceLocation tex, float len0, float len1, float wide, float after, float life, float alpha) {
         Piece p = add(at, tex, len0, len1, after, life, alpha, WHITE);
         p.dir = dir.normalize();
         p.wide = wide;
         return p;
     }
 
-    private static void puff(RandomSource r, Vec3 at, Vec3 vel, float size, float life, float alpha) {
+    static void puff(RandomSource r, Vec3 at, Vec3 vel, float size, float life, float alpha) {
         Piece p = add(at, PUFF, size * 0.5f, size * 1.5f, r.nextFloat(), life, alpha, DUST);
         p.vel = vel;
         p.turn = (float) (r.nextGaussian() * 0.03);
         p.hold = 0.15f;
     }
 
-    private static void crumbs(RandomSource r, Vec3 at, Vec3 way, int n, double speed, float size) {
+    static void crumbs(RandomSource r, Vec3 at, Vec3 way, int n, double speed, float size) {
         for (int i = 0; i < n; i++) {
             Piece p = add(at.add(sph(r, 0.25)), BIT, size * (0.4f + r.nextFloat()), size * 0.3f, r.nextFloat(), 10 + r.nextInt(14), 1f, r.nextFloat() < 0.4f ? BLACK : WHITE);
             p.vel = way.scale(speed * (0.4 + r.nextDouble())).add(sph(r, speed * 0.7));
@@ -126,11 +126,11 @@ public final class NullFx {
         }
     }
 
-    private static Vec3 sph(RandomSource r, double s) {
+    static Vec3 sph(RandomSource r, double s) {
         return new Vec3(r.nextGaussian() * s * 0.5, r.nextGaussian() * s * 0.5, r.nextGaussian() * s * 0.5);
     }
 
-    private static void sound(ClientLevel level, Vec3 p, SoundEvent s, float vol, float pitch) {
+    static void sound(ClientLevel level, Vec3 p, SoundEvent s, float vol, float pitch) {
         level.playLocalSound(p.x, p.y, p.z, s, SoundSource.PLAYERS, vol, pitch, false);
     }
 
@@ -139,7 +139,7 @@ public final class NullFx {
     }
 
     /** How big things are drawn round him: smaller when they are right before the eyes of whoever plays him. */
-    private static float near(Entity a) {
+    static float near(Entity a) {
         Minecraft mc = Minecraft.getInstance();
         return a == mc.player && mc.getCameraEntity() == a && mc.options.getCameraType().isFirstPerson() ? 0.55f : 1f;
     }
@@ -178,7 +178,7 @@ public final class NullFx {
         stones(level, feet, 14 * k, 0.22 * k);
     }
 
-    private static void stones(ClientLevel level, Vec3 feet, double n, double speed) {
+    static void stones(ClientLevel level, Vec3 feet, double n, double speed) {
         BlockState under = SeiranFx.groundAt(level, feet);
         if (under.isAir()) return;
         BlockParticleOption bits = new BlockParticleOption(ParticleTypes.BLOCK, under);
@@ -209,7 +209,7 @@ public final class NullFx {
     }
 
     /** A fist on a body: a small star, a ring of air along the blow, a few splinters, crumbs. */
-    private static void punch(ClientLevel level, Entity a, Vec3 p, Vec3 way, float k0) {
+    static void punch(ClientLevel level, Entity a, Vec3 p, Vec3 way, float k0) {
         RandomSource r = level.random;
         float k = k0 * near(a);
         add(p, STAR, 0.7f * k, 1.35f * k, 0, 3.5f, 1f, WHITE);
@@ -334,12 +334,12 @@ public final class NullFx {
         }
     }
 
-    private static void sweep(Vec3 c, Vec3 x, Vec3 y, Vec3 across, float r0, float r1, float a0, float sweep, float width, float after, float draw, float life, float alpha) {
+    static void sweep(Vec3 c, Vec3 x, Vec3 y, Vec3 across, float r0, float r1, float a0, float sweep, float width, float after, float draw, float life, float alpha) {
         if (SWEEPS.size() < 40) SWEEPS.add(new Sweep(c, x.normalize(), y.normalize(), across.normalize(), r0, r1, a0, sweep, width, now() + after, draw, life, alpha));
     }
 
     /** Whoever the kick threw away hits the ground. */
-    private static void crash(ClientLevel level, LivingEntity v) {
+    static void crash(ClientLevel level, LivingEntity v) {
         RandomSource r = level.random;
         Vec3 c = v.position();
         ring(c.add(0, 0.07, 0), UP, 0.8f, 5.0f, 0, 10, 0.95f, WHITE);
@@ -417,13 +417,13 @@ public final class NullFx {
                 continue;
             }
             Vec3 mv = v.position().subtract(v.xo, v.yo, v.zo);
-            if (t > 4 && mv.horizontalDistanceSqr() > 0.01 && mv.lengthSqr() > 0.01) {
+            if (t > 1 && mv.horizontalDistanceSqr() > 0.01 && mv.lengthSqr() > 0.01) {
                 puff(level.random, v.position().add(0, 0.7, 0), mv.scale(-0.05), 0.8f, 10, 0.4f);
                 if (t % 2 == 0) dart(v.position().add(sph(level.random, 0.6)).add(0, 0.8, 0), mv, STREAK, 0.6f, 1.6f, 0.07f, 0, 5, 0.6f);
             }
             // (a mob's onGround does not reach the client while the server moves it by hand)
             boolean down = v.onGround() || Math.abs(mv.y) < 0.03 && !level.noCollision(v, v.getBoundingBox().move(0, -0.12, 0));
-            if (t > 8 && down) {
+            if (t > 4 && down) {
                 it.remove();
                 if (v.isAlive()) crash(level, v);
             }

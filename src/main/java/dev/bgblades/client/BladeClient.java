@@ -3,8 +3,8 @@ package dev.bgblades.client;
 import dev.bgblades.BGBlades;
 import dev.bgblades.client.animation.AnimationSystem;
 import dev.bgblades.client.fx.BladeFx;
+import dev.bgblades.combat.CharacterType;
 import dev.bgblades.combat.CombatAction;
-import dev.bgblades.config.CombatConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.util.Mth;
@@ -21,7 +21,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 
-/** Who is in his fighting stance (key V) on this client, and since when; runs his effects from it. */
+/** Who plays a character of the mod on this client, and since when; plays its first animation and runs its effects. */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class BladeClient {
     private static final class State {
@@ -45,27 +45,34 @@ public final class BladeClient {
         return ticks;
     }
 
-    /** The local player pressed V. */
-    public static void onLocalTransform(Player player, boolean on) {
-        STATES.put(player.getId(), new State(on, ticks, true));
+    /** Another player is this character from now on. */
+    static void onCharacter(int entityId, CharacterType c, boolean intro) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null && mc.level.getEntity(entityId) instanceof LivingEntity e) show(e, c, intro);
+        else if (c.fights()) STATES.put(entityId, new State(true, ticks - 1000, false));
+        else STATES.remove(entityId);
     }
 
-    /** Another player transformed or went back (flags from the server); known = it was tracked before. */
-    public static void onRemoteTransform(int entityId, boolean on, boolean known) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null && mc.player.getId() == entityId) return; // ours is handled on the key press
-        if (!known) {
-            // just came into view: already transformed (or not), no animation
-            if (on) STATES.put(entityId, new State(true, ticks - 1000, false));
-            else STATES.remove(entityId);
+    /** He is this character now; intro = he has just become it: its first animation (0.85: what was the transformation). */
+    static void show(LivingEntity e, CharacterType c, boolean intro) {
+        if (!c.fights()) {
+            if (STATES.remove(e.getId()) != null && intro) AnimationSystem.stopAction(e);
             return;
         }
-        STATES.put(entityId, new State(on, ticks, true));
-        if (mc.level != null && mc.level.getEntity(entityId) instanceof LivingEntity e) {
-            boolean nul = ClientCharacters.of(e) == dev.bgblades.combat.CharacterType.NULL;
-            if (nul && !on) AnimationSystem.stopAction(e);
-            else AnimationSystem.playAction(e, nul ? CombatAction.NULL_TRANSFORM : on ? CombatAction.SR_TRANSFORM : CombatAction.SR_SHEATHE);
-        }
+        STATES.put(e.getId(), new State(true, intro ? ticks : ticks - 1000, intro));
+        if (intro) AnimationSystem.playAction(e, intro(c));
+    }
+
+    static CombatAction intro(CharacterType c) {
+        return c == CharacterType.NULL ? CombatAction.NULL_TRANSFORM : CombatAction.SR_TRANSFORM;
+    }
+
+    /** Another player fights or not (flags from the server). */
+    public static void onRemoteTransform(int entityId, boolean on) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null && mc.player.getId() == entityId) return;
+        if (!on) STATES.remove(entityId);
+        else STATES.computeIfAbsent(entityId, k -> new State(true, ticks - 1000, false));
     }
 
     /** Ticks since this entity transformed (on) or went back (off), -1 if neither is known; on = which. */
@@ -107,7 +114,6 @@ public final class BladeClient {
             }
             long t = ticks - s.since;
             if (ClientCharacters.isSeiran(e)) dev.bgblades.client.fx.SeiranFx.tickFx(level, e, s.on, (int) t);
-            if (!s.on && t > CombatConfig.get().srSheatheTicks + 2) it.remove();
         }
     }
 

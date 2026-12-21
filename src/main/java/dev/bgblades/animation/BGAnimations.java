@@ -92,11 +92,12 @@ public final class BGAnimations {
             case NULL_TRANSFORM -> 0.1f;
             case NULL_M1_1, NULL_M1_2, NULL_M1_3, NULL_M1_4 -> 0.05f;
             case NULL_M1_V1, NULL_M1_V2, NULL_M1_V3, NULL_M1_V4 -> 0.03f;
+            case NULL_S1, NULL_S1_MISS, NULL_S1_VICTIM -> 0.05f;
+            case NULL_S1_DEAD -> 0.0f;
             case NULL_BLOCK_START -> 0.08f;
             case NULL_BLOCK_HOLD -> 0.05f;
             case NULL_BLOCK_IMPACT -> 0.04f;
             case SR_TRANSFORM -> 0.1f;
-            case SR_SHEATHE -> 0.08f;
             case SR_M1_1, SR_M1_2, SR_M1_3, SR_M1_4 -> 0.04f;
             case SR_S1, SR_S1_MISS, SR_S2, SR_S2_MISS, SR_S3, SR_S3_MISS, SR_S4, SR_S4_MISS, SR_S5, SR_S5_AIR, SR_U4, SR_U4_AIR, SR_ULT, SR_U1, SR_U1_MISS, SR_U2, SR_U3, SR_U3_MISS, SR_U5, SR_U5_MISS -> 0.05f;
             case SR_S1_VICTIM, SR_S2_VICTIM, SR_S3_VICTIM, SR_S4_VICTIM, SR_U1_VICTIM, SR_U2_VICTIM, SR_U3_VICTIM, SR_U5_VICTIM -> 0.05f;

@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "17";
+    private static final String VERSION = "18";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGBlades.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -77,30 +77,21 @@ public final class NetworkManager {
         }
     }
 
-    public record CombatModeMsg(boolean enabled) {
-        static void encode(CombatModeMsg m, FriendlyByteBuf b) { b.writeBoolean(m.enabled); }
-        static CombatModeMsg decode(FriendlyByteBuf b) { return new CombatModeMsg(b.readBoolean()); }
-        static void handle(CombatModeMsg m, Supplier<NetworkEvent.Context> ctx) {
-            ServerPlayer p = ctx.get().getSender();
-            if (p != null) CombatSystem.setCombatMode(p, m.enabled);
-        }
-    }
-
-    /** Server -> clients: the character a player plays. */
-    public record CharacterMsg(int entityId, int character) {
-        static void encode(CharacterMsg m, FriendlyByteBuf b) { b.writeVarInt(m.entityId); b.writeVarInt(m.character); }
-        static CharacterMsg decode(FriendlyByteBuf b) { return new CharacterMsg(b.readVarInt(), b.readVarInt()); }
+    /** Server -> clients: the character a player plays; intro = just chosen: his first animation is played. */
+    public record CharacterMsg(int entityId, int character, boolean intro) {
+        static void encode(CharacterMsg m, FriendlyByteBuf b) { b.writeVarInt(m.entityId); b.writeVarInt(m.character); b.writeBoolean(m.intro); }
+        static CharacterMsg decode(FriendlyByteBuf b) { return new CharacterMsg(b.readVarInt(), b.readVarInt(), b.readBoolean()); }
         static void handle(CharacterMsg m, Supplier<NetworkEvent.Context> ctx) {
-            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.ClientCharacters.set(m.entityId, dev.bgblades.combat.CharacterType.byId(m.character)));
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.ClientCharacters.told(m.entityId, dev.bgblades.combat.CharacterType.byId(m.character), m.intro));
         }
     }
 
-    public static void sendCharacter(ServerPlayer player, dev.bgblades.combat.CharacterType c) {
-        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player), new CharacterMsg(player.getId(), c.ordinal()));
+    public static void sendCharacter(ServerPlayer player, dev.bgblades.combat.CharacterType c, boolean intro) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player), new CharacterMsg(player.getId(), c.ordinal(), intro));
     }
 
     public static void sendCharacterTo(ServerPlayer receiver, net.minecraft.world.entity.Entity of, dev.bgblades.combat.CharacterType c) {
-        CHANNEL.send(PacketDistributor.PLAYER.with(() -> receiver), new CharacterMsg(of.getId(), c.ordinal()));
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> receiver), new CharacterMsg(of.getId(), c.ordinal(), false));
     }
 
     public record ActionMsg(int entityId, int action, int seq) {
@@ -184,6 +175,12 @@ public final class NetworkManager {
         static void handle(AbilityMsg m, Supplier<NetworkEvent.Context> ctx) {
             ServerPlayer p = ctx.get().getSender();
             if (p == null) return;
+            // 0.85: Null: for now only the first
+            if (dev.bgblades.combat.CharacterSystem.of(p) == dev.bgblades.combat.CharacterType.NULL && m.ability < 4) {
+                if (m.ability == 0) dev.bgblades.combat.NullComboSystem.request(p, m.seq);
+                else sendReject(p, m.seq);
+                return;
+            }
             switch (m.ability) {
                 case 0 -> {
                     // 0.73: the same key while the ultimate runs: the ability that belongs to it
@@ -317,7 +314,6 @@ public final class NetworkManager {
         CHANNEL.messageBuilder(M1Msg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(M1Msg::encode).decoder(M1Msg::decode).consumerMainThread(M1Msg::handle).add();
         CHANNEL.messageBuilder(DashMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(DashMsg::encode).decoder(DashMsg::decode).consumerMainThread(DashMsg::handle).add();
         CHANNEL.messageBuilder(BlockMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(BlockMsg::encode).decoder(BlockMsg::decode).consumerMainThread(BlockMsg::handle).add();
-        CHANNEL.messageBuilder(CombatModeMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(CombatModeMsg::encode).decoder(CombatModeMsg::decode).consumerMainThread(CombatModeMsg::handle).add();
         CHANNEL.messageBuilder(ActionMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(ActionMsg::encode).decoder(ActionMsg::decode).consumerMainThread(ActionMsg::handle).add();
         CHANNEL.messageBuilder(RejectMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(RejectMsg::encode).decoder(RejectMsg::decode).consumerMainThread(RejectMsg::handle).add();
         CHANNEL.messageBuilder(HitMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(HitMsg::encode).decoder(HitMsg::decode).consumerMainThread(HitMsg::handle).add();

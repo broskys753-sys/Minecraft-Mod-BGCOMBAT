@@ -44,7 +44,6 @@ public final class ClientNetworkHandler {
 
     public static void onConfig(NetworkManager.ConfigMsg m) {
         CombatConfig.applyServerConfig(m.config());
-        ClientCombatController.INSTANCE.syncCombatMode();
     }
 
     public static void onAction(NetworkManager.ActionMsg m) {
@@ -98,9 +97,7 @@ public final class ClientNetworkHandler {
 
     public static void onFlags(NetworkManager.FlagsMsg m) {
         boolean[] old = FLAGS.put(m.entityId(), new boolean[]{m.combat(), m.blocking()});
-        // another player transformed (or went back to normal): its animation, blades and horns
-        boolean was = old != null && old[0];
-        if (was != m.combat()) BladeClient.onRemoteTransform(m.entityId(), m.combat(), old != null);
+        if (old == null || old[0] != m.combat()) BladeClient.onRemoteTransform(m.entityId(), m.combat());
     }
 
     public static void onSelfState(NetworkManager.SelfStateMsg m) {

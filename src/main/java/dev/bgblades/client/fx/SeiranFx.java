@@ -7,6 +7,7 @@ import dev.bgblades.client.ClientFxJoints;
 import dev.bgblades.client.animation.AnimationSystem;
 import dev.bgblades.combat.CombatAction;
 import dev.bgblades.combat.SrPunishSystem;
+import dev.bgblades.combat.NullComboSystem;
 import dev.bgblades.combat.SrLegsSystem;
 import dev.bgblades.combat.SrNovaSystem;
 import dev.bgblades.combat.SrRuinSystem;
@@ -113,6 +114,37 @@ public final class SeiranFx {
         long now = mc.level.getGameTime();
         if (phase == dev.bgblades.combat.SrUltimateSystem.HOT) {
             HOT.put(owner, now + cooldown);
+            return;
+        }
+        // 0.85: Null's first ability
+        if (phase >= NullComboSystem.START && phase <= NullComboSystem.MISS) {
+            boolean mine = mc.player != null && mc.player.getId() == owner;
+            if (mine) nullUntil = now + cooldown;
+            if (phase == NullComboSystem.END) {
+                BUSY.remove(owner);
+                Integer held = BARRAGE_TARGET.remove(owner);
+                if (held != null) HELD.remove(held);
+                NullComboFx.end(owner);
+                return;
+            }
+            boolean miss = phase == NullComboSystem.MISS;
+            BUSY.put(owner, now + (miss ? NullComboSystem.MISS_LEN : NullComboSystem.LEN));
+            if (!miss) {
+                BARRAGE_TARGET.put(owner, target);
+                HELD.put(target, now + NullComboSystem.LAND);
+                if (mine || mc.player != null && mc.player.getId() == target) {
+                    net.minecraft.world.entity.Entity other = mc.level.getEntity(mine ? target : owner);
+                    lockYaw = mc.player.getYRot();
+                    if (other != null) {
+                        Vec3 d = other.position().subtract(mc.player.position());
+                        lockYaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90f;
+                    }
+                    // (he looks up or down as before: the camera goes back there)
+                    lockPitch = mc.player.getXRot();
+                    viewLocked = true;
+                }
+            }
+            NullComboFx.start(mc.level, owner, miss ? -1 : target);
             return;
         }
         // 0.77: the first ability of the ultimate: the series, the two fists
@@ -320,7 +352,7 @@ public final class SeiranFx {
     }
 
     private static boolean viewLocked;
-    private static float lockYaw, lockPitch;
+    static float lockYaw, lockPitch;
 
     /** 0.54: while the barrage runs neither he nor his target can turn the view. */
     @SubscribeEvent
@@ -373,6 +405,7 @@ public final class SeiranFx {
 
     /** Ticks left before ability 0..3 (Z, X, C, G) is ready. */
     public static int cooldown(int ability) {
+        if (dev.bgblades.client.ClientCharacters.of(Minecraft.getInstance().player) == dev.bgblades.combat.CharacterType.NULL) return ability == 0 ? nullLeft() : 0;
         return switch (ability) {
             case 0 -> dev.bgblades.client.hud.UltimateHud.running() ? punishLeft() : cooldownLeft();
             case 1 -> dev.bgblades.client.hud.UltimateHud.running() ? legsLeft() : cooldown2Left();
@@ -381,7 +414,13 @@ public final class SeiranFx {
         };
     }
 
-    private static long punishUntil, legsUntil, redUntil, novaUntil;
+    private static long punishUntil, legsUntil, redUntil, novaUntil, nullUntil;
+
+    /** 0.85: Null's first ability. */
+    public static int nullLeft() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.level == null ? 0 : (int) Math.max(0, nullUntil - mc.level.getGameTime());
+    }
 
     /** 0.80: the one of the third: the dark room. */
     private static int novaLeft() {

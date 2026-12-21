@@ -7,9 +7,16 @@ Requisiti: Minecraft 1.20.1, Forge 47.x, Epic Fight 20.14.x, GeckoLib 4.4.x, Pho
 
 **Dalla 0.73 Malakor e il demone delle lame non ci sono più**: Seiran è l'unico personaggio (il tasto K non serve più).
 
-**Ci sono due personaggi, Seiran e Null** (vedi la sezione *Null*). Si sceglie chi essere con la **ruota dei personaggi**: tieni
-premuto **V**, porta il mouse sullo spicchio e rilascia (al centro, o con Esc, non cambia niente). Vale anche il comando
-`/bgblades character null` o `/bgblades character seiran`. Mentre l'ultimate è attiva non si può cambiare.
+**Ruota dei personaggi (0.85)**: tieni premuto **V**, porta il mouse sullo spicchio e rilascia (al centro, o con Esc, non cambia
+niente). Si sceglie tra **Seiran**, **Null** e **Default**. Vale anche il comando `/bgblades character seiran|null|default`.
+Mentre l'ultimate o una mossa è in corso non si può cambiare.
+
+- **Non c'è più la trasformazione**: chi scegli dalla ruota lo sei subito, e la sua vecchia animazione di trasformazione è ora
+  l'animazione d'ingresso, fatta appena lo selezioni.
+- **Default** (icona verde con il blocco d'erba) è il normale giocatore di Minecraft: barra degli oggetti, inventario, oggetti
+  e blocchi si usano come sempre, e niente mosse. È anche come si comincia.
+- **Con ogni altro personaggio** la barra degli oggetti non si vede e non si può usare, e **non si raccoglie niente da terra**
+  (oggetti, frecce, tridenti).
 
 
 **Richiede Photon** (mod di effetti visivi, versione per Forge 1.20.1, 1.1.17 o successiva; include già LDLib). Gli
@@ -21,19 +28,18 @@ spegnere con `photonFx = false` nella config (tornano le particelle di prima).
 
 | Azione | Tasto |
 |---|---|
-| Trasformazione (on/off) | V (tocco breve) |
 | Ruota dei personaggi | V tenuto premuto, mouse sullo spicchio, rilascia |
 | M1 (pugni) | tasto attacco (sinistro) |
 | Scatto (dash) | Q (+ W/A/S/D per la direzione) |
 | Parata | F |
-| Abilità 1 – combo (nell'ultimate: Due Pugni) | Z |
+| Abilità 1 – combo (nell'ultimate: Due Pugni); Null: la sua prima mossa | Z |
 | Abilità 2 – raffica (nell'ultimate: Raffica di calci) | X |
 | Abilità 3 – il cristallo | C |
 | Abilità 4 – le sfere (nell'ultimate: Sfere Rosse) | G |
 | Abilità 4 dall'alto | salto + G |
 | Ultimate (quando la barra è piena) | B |
 
-Da trasformati la barra degli oggetti non si vede e non si può usare; l'inventario si apre normalmente con E.
+Con Seiran e Null la barra degli oggetti non si vede e non si può usare; l'inventario si apre normalmente con E.
 
 ## Fiamme blu (0.75)
 Scie, impatti, getti e anelli di tutte le mosse di Seiran sono ora **vere fiamme blu animate**: mezzelune di fuoco con il cuore
@@ -60,27 +66,38 @@ luce e raggi viola, corone di fuoco attorno ai colpi forti.
   gomito / ginocchio, con un altro colpo fortunato il resto); il danno da solo non consuma più gli arti.
   La probabilità si cambia con la gamerule `/gamerule limbLossPercentage <0-100>` (predefinita 4).
 - **Arti**: ogni arto perso ricresce da solo 15 secondi dopo averlo perso (2,5 s per ricrescere: muscolo rosso,
-  poi l'arto pallido che fuma), anche da trasformati. Si anima solo l'arto che ricresce: il corpo non fa nessuna
+  poi l'arto pallido che fuma), con qualsiasi personaggio. Si anima solo l'arto che ricresce: il corpo non fa nessuna
   animazione e non si interrompe niente. Senza gambe, appena una ricresce ci si rialza. Non serve più il tasto R.
 - **PvP**: i giocatori subiscono le mosse esattamente come i mob: stesse animazioni (stordito, colpito, lanciato via in volo), stessi effetti, e finché sono storditi o tenuti non possono
   muoversi né saltare.
 
-## Null (0.84)
+## Null (0.85)
 
-Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (le abilità Z/X/C/G non ci sono ancora).
+Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (per ora ha la Z; X, C e G non ci sono ancora).
 
-- **Trasformazione (V)**: passa dalla posizione normale alla sua posa mentre un'**aura azzurra** gli avvolge le mani, resta in
+- **Quando lo selezioni**: passa dalla posizione normale alla sua posa mentre un'**aura azzurra** gli avvolge le mani, resta in
   posa mezzo secondo, poi rifà il movimento al contrario e torna in idle.
+- **Z – prima mossa (0.85)**, da terra, con un bersaglio entro circa 4 blocchi. Due fasi:
+  1. **pugno destro nello stomaco**: danno e stordimento; l'avversario resta piegato con la mano destra sullo stomaco e Null fa un
+     saltello indietro. La telecamera è di lato (90° verso sinistra), a metà tra i due e un po' più lontana;
+  2. **Null avanza e lo riempie di pugni**: 19 colpi al viso e al corpo più quello finale, con le inquadrature del video: di
+     lato, dall'alto, da dietro la spalla dell'avversario, e l'ultimo pugno in bianco e nero che lo
+     scaraventa via.
+
+  Alla fine la telecamera **torna piano e in modo lineare** alla visuale di prima (prima persona, terza da dietro o da davanti).
+  Danno totale 30 % della vita massima (`nullS1DamagePercent`); se basta a ucciderlo, muore quando ricade. Ricarica 15 s
+  (`nullS1CooldownTicks`), 3 s a vuoto (`nullS1MissCooldownTicks`: solo il primo pugno). Con `cinematicCamera = false` la
+  visuale resta quella normale.
 - **M1**, rapide e concatenabili in una combo completa:
   1. **gancio destro** – danno e stordimento;
   2. **gancio sinistro** – danno e stordimento;
   3. **montante destro** – danno e stordimento;
   4. **calcio rotante** – scie bianche, esplosione a stella e onde d'urto: è l'unica che butta via l'avversario, di circa 4
-     blocchi e poco sollevato da terra, finché si schianta al suolo.
+     blocchi, veloce e quasi rasoterra, finché si schianta al suolo.
 - **Parata (F)**: il braccio destro al centro davanti al petto, l'avambraccio dritto e la mano destra rivolta verso l'alto;
   il braccio sinistro lungo il fianco.
 - **Dash in avanti (Q)**: scatta in avanti con la schiena leggermente piegata in avanti, la gamba destra leggermente
-  all'indietro, il braccio sinistro teso in avanti e un po' verso il basso e il braccio destro teso verso destra. **Alla fine
+  all'indietro, il braccio sinistro teso in avanti e un po' verso il basso e il braccio destro verso destra, un po' piegato in avanti. **Alla fine
   dello scatto, o appena raggiunge un bersaglio, tira un pugno dritto con il destro**, poi torna in idle (danno, stordimento
   e portata del pugno sono quelli del pugno del dash: `dashSlash*` nella config). **Una grande onda d'urto alla partenza e una
   piccola alla fine**, senza scia di fumo.
@@ -88,7 +105,7 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (le abili
   **THE HONORED ONE**. Attivata, **cura subito il 100 % della vita**, senza animazioni; la barra si svuota.
 
 ## Seiran
-Personaggio **a mani nude**, effetti **blu**. Trasformazione (V): pugni ai fianchi, testa bassa, poi il petto si apre in
+Personaggio **a mani nude**, effetti **blu**. Quando lo selezioni: pugni ai fianchi, testa bassa, poi il petto si apre in
 un'esplosione blu con un anello a terra, e va in guardia.
 **M1 (0.67, dal secondo video dell'utente, stessi tempi e distanze)** – tenendo premuto la catena scorre senza pause:
 1. **Diretto in posizione a cavallo (0,7 s)**: si rannicchia contro il bersaglio e gli stende il destro nello stomaco,
@@ -176,7 +193,7 @@ questa mossa. 7 secondi, solo da terra, bersaglio entro 4 blocchi:
 - Danno totale 45 % della vita massima (`srS4DamagePercent`); se basta a ucciderlo, muore quando ricade. Ricarica 30 s
   (`srS4CooldownTicks`), 4 s a vuoto (`srS4MissCooldownTicks`: solo i primi due colpi).
 
-**B – L'ultimate (dal video dell'utente, 0.72)**. Sotto la barra degli HP di Seiran trasformato c'è la **barra dell'ultimate**:
+**B – L'ultimate (dal video dell'utente, 0.72)**. Sotto la barra degli HP di Seiran c'è la **barra dell'ultimate**:
 
 - **Si carica con i colpi a segno**: le prime tre M1 1 % ciascuna, la quarta 2 %, Z e X 4 %, C e G 5 % in tutto. Il pugno in
   scatto vale 1 %. I colpi parati non caricano. **Dalla 0.73 sale poco alla volta**: la percentuale di ogni mossa è divisa tra i

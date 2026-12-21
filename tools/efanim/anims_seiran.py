@@ -25,12 +25,7 @@ def sr_transform():
     return Clip("sr_transform", s(18), keys, delays=REAL_DELAYS)
 
 
-def sr_sheathe():
-    keys = [(0.0, STANCE(), None), (s(12), RELAXED(), "slow")]
-    return Clip("sr_sheathe", s(12), keys, delays=REAL_DELAYS)
-
-
-SEIRAN = [sr_transform, sr_sheathe]  # his M1s: anims_seiran_m1.py (0.67)
+SEIRAN = [sr_transform]  # his M1s: anims_seiran_m1.py (0.67)
 
 
 # ============================================================================ ability 1 (Z): anims_seiran_combo.py

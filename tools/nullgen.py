@@ -3,7 +3,8 @@ Run: python tools/nullgen.py   (needs numpy and pillow)
   null_aura    four frames (2 x 2) of the light crackling round a fist: hollow, a jagged white edge, a pale blue veil
   null_glow    a soft ball of light;  null_ring  a shock wave;  null_streak  a dry brush stroke;  null_sweep  the one behind a limb;  null_star  a burst of ink
   null_shard   one splinter of white, jagged like torn paper;  null_puff  dust;  null_bit  a crumb
-  gui/character_seiran  the snow crystal of Seiran's ultimate;  gui/character_null  an eye with a sky in its iris
+  gui/character_seiran  the snow crystal of Seiran's ultimate;  gui/character_null  an eye with a sky in its iris;
+  gui/character_default (0.85)  a block of grass in white outlines on green
 """
 import os
 import numpy as np
@@ -265,10 +266,65 @@ def icon_null():
     return pack(c, np.ones_like(r), 4)
 
 
+def icon_default():
+    """The block of Minecraft that is grass on top, seen from its corner, all in white lines on green."""
+    x, y = grid(256, 256, 4)
+    r = np.hypot(x, y)
+    c = mix((0.36, 0.74, 0.25), (0.13, 0.42, 0.12), smooth(0.0, 1.05, np.hypot(x + 0.15, y + 0.25)))
+    # the cube: its corners (y down)
+    w, h, tall, cy = 0.60, 0.33, 0.64, -0.36
+    top, lft, rgt, mid = (0, cy - h), (-w, cy), (w, cy), (0, cy + h)
+    e = np.full_like(x, 9.0)
+
+    def line(a, b, half):
+        return seg(x, y, a[0], a[1], b[0], b[1]) - half
+
+    dn = lambda p, k=1.0: (p[0], p[1] + tall * k)
+    for a, b in ((top, lft), (lft, mid), (mid, rgt), (rgt, top), (lft, dn(lft)), (mid, dn(mid)), (rgt, dn(rgt)), (dn(lft), dn(mid)), (dn(mid), dn(rgt))):
+        e = np.minimum(e, line(a, b, 0.024))
+    # the grass hanging over the two sides, in steps as wide as pixels
+    hang = (0.20, 0.34, 0.20, 0.42, 0.28, 0.20, 0.36, 0.24)
+    for a, b, order in ((lft, mid, hang), (mid, rgt, hang[::-1])):
+        p = lambda u, k: (a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + tall * k)
+        for i, k in enumerate(order):
+            e = np.minimum(e, line(p(i / 8, k), p((i + 1) / 8, k), 0.013))
+            if i:
+                e = np.minimum(e, line(p(i / 8, order[i - 1]), p(i / 8, k), 0.013))
+        # a few stones in the earth: small outlined tiles
+        for u, k in ((0.20, 0.62), (0.58, 0.72), (0.76, 0.50)):
+            q = (p(u, k), p(u + 0.125, k), p(u + 0.125, k + 0.13), p(u, k + 0.13))
+            for i in range(4):
+                e = np.minimum(e, line(q[i], q[(i + 1) % 4], 0.010))
+    # tufts on the top: tiles lying in its plane
+    t = lambda u, v: (top[0] + (rgt[0] - top[0]) * u + (lft[0] - top[0]) * v, top[1] + (rgt[1] - top[1]) * u + (lft[1] - top[1]) * v)
+    for u, v in ((0.22, 0.28), (0.60, 0.20), (0.44, 0.60), (0.72, 0.66)):
+        q = (t(u, v), t(u + 0.14, v), t(u + 0.14, v + 0.14), t(u, v + 0.14))
+        for i in range(4):
+            e = np.minimum(e, line(q[i], q[(i + 1) % 4], 0.010))
+    k = smooth(0.004, -0.004, e)
+    near = np.exp(-np.maximum(e, 0) / 0.05) * 0.22
+    c = c * (1 - 0.35 * near[..., None])
+    c = c * (1 - k[..., None]) + k[..., None]
+    return pack(c, np.ones_like(r), 4)
+
+
+# ============================================================================ 0.85: the film of the Z
+def drops():
+    """A torn drop with a hard edge, white (it is coloured when drawn)."""
+    x, y = grid(64, 64)
+    g = np.arctan2(y, x)
+    r = np.hypot(x * 0.8, y * 1.25)
+    edge = 0.60 + 0.07 * np.sin(g * 2 + 1) + 0.05 * np.sin(g * 3 + 0.4) + 0.03 * np.sin(g * 7)
+    a = smooth(0.02, -0.02, r - edge)
+    return pack(np.ones(x.shape + (3,)), a)
+
+
 if __name__ == "__main__":
+    save(drops(), "entity/null_drop")
     f = [aura(s) for s in (101, 202, 303, 404)]
     save(np.concatenate([np.concatenate(f[:2], 1), np.concatenate(f[2:], 1)], 0), "entity/null_aura")
     for name, fn in (("ring", ring), ("streak", streak), ("sweep", sweep), ("star", star), ("shard", shard), ("puff", puff), ("bit", bit), ("glow", glow)):
         save(fn(), "entity/null_" + name)
     save(icon_seiran(), "gui/character_seiran")
     save(icon_null(), "gui/character_null")
+    save(icon_default(), "gui/character_default")

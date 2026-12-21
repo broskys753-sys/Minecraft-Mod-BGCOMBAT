@@ -106,7 +106,12 @@ public final class SrUltimateSystem {
     // ================================================================== the bar
     /** Which ability of his is under way (-1 = none). */
     private static int ability(LivingEntity e) {
-        return SrBarrageSystem.isBusy(e) ? 0 : SrRushSystem.isBusy(e) ? 1 : SrCompassSystem.isBusy(e) ? 2 : SrDragonSystem.isBusy(e) || SrAirSystem.isBusy(e) ? 3 : -1;
+        return SrBarrageSystem.isBusy(e) ? 0 : SrRushSystem.isBusy(e) ? 1 : SrCompassSystem.isBusy(e) ? 2 : NullComboSystem.isBusy(e) ? 0 : SrDragonSystem.isBusy(e) || SrAirSystem.isBusy(e) ? 3 : -1;
+    }
+
+    /** Any move of the mod under way, his ultimate's film included. */
+    static boolean busyWithMove(LivingEntity e) {
+        return isBusy(e) || ability(e) >= 0 || SrPunishSystem.isBusy(e) || SrRuinSystem.isBusy(e) || SrLegsSystem.isBusy(e) || SrNovaSystem.isBusy(e);
     }
 
     /** A blow of his has landed. */
@@ -134,7 +139,7 @@ public final class SrUltimateSystem {
         }
         if (u.last == now) return; // (the same blow on somebody else)
         u.last = now;
-        give(u, u.whole / (a == 3 && SrAirSystem.isBusy(p) ? SrAirSystem.blows(p) : a >= 0 ? BLOWS_OF[a] : Math.max(1, s.attack.hits().length)));
+        give(u, u.whole / (a == 0 && NullComboSystem.isBusy(p) ? NullComboSystem.ALL_BLOWS : a == 3 && SrAirSystem.isBusy(p) ? SrAirSystem.blows(p) : a >= 0 ? BLOWS_OF[a] : Math.max(1, s.attack.hits().length)));
     }
 
     private static void give(Ult u, float percent) {
@@ -177,7 +182,7 @@ public final class SrUltimateSystem {
 
     /** 0.83: Null's ultimate, THE HONORED ONE: for now his health full again at once, no clip, no film; the bar is spent. */
     private static void honored(ServerPlayer player, CombatState s, Ult u, int seq) {
-        if (!s.combatMode || !player.isAlive() || u.charge < 100f || u.film >= 0 || u.left > 0) {
+        if (!s.combatMode || !player.isAlive() || u.charge < 100f || u.film >= 0 || u.left > 0 || NullComboSystem.isBusy(player)) {
             NetworkManager.sendReject(player, seq);
             u.dirty = true;
             return;

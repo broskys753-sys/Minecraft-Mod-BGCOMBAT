@@ -3,6 +3,7 @@ package dev.bgblades.combat;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import dev.bgblades.BGBlades;
 import dev.bgblades.combat.state.CombatState;
+import dev.bgblades.combat.state.CombatStateType;
 import dev.bgblades.combat.state.CombatStates;
 import dev.bgblades.network.NetworkManager;
 import net.minecraft.commands.Commands;
@@ -21,8 +22,8 @@ import java.util.Arrays;
 
 /**
  * Which character each player plays, on the server: kept in the player's saved data (it survives relogs and
- * deaths), told to the player and to everybody who sees it. Changed with /bgblades character, only
- * while not transformed.
+ * deaths), told to the player and to everybody who sees it. Changed with the wheel (V) or /bgblades character.
+ * 0.85: there is no transformation any more: a character always fights, Default (the player of Minecraft) never does.
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID)
 public final class CharacterSystem {
@@ -31,42 +32,50 @@ public final class CharacterSystem {
     private CharacterSystem() {}
 
     public static CharacterType of(Entity e) {
-        if (!(e instanceof LivingEntity le)) return CharacterType.SEIRAN;
+        if (!(e instanceof LivingEntity le)) return CharacterType.DEFAULT;
         CombatState s = CombatStates.getOrNull(le);
-        return s == null ? CharacterType.SEIRAN : s.character;
+        return s == null ? CharacterType.DEFAULT : s.character;
     }
 
-    /** Asks to play this character: refused while transformed. */
+    /** Asks to play this character: refused in the middle of a move, of the ultimate, or while stunned. */
     public static boolean select(ServerPlayer player, CharacterType c) {
         CombatState s = CombatStates.get(player);
-        if (SrUltimateSystem.isActive(player)) {
+        if (c == s.character && s.combatMode == c.fights()) return true;
+        if (SrUltimateSystem.isActive(player) || SrUltimateSystem.busyWithMove(player) || s.type().isIncapacitated() || !player.isAlive() || player.isSpectator()) {
             player.displayClientMessage(Component.translatable("message.bgblades.character_ultimate"), true);
             NetworkManager.sendCharacterTo(player, player, s.character);
             return false;
         }
-        if (s.combatMode) {
-            player.displayClientMessage(Component.translatable("message.bgblades.character_transformed"), true);
-            NetworkManager.sendCharacterTo(player, player, s.character);
-            return false;
-        }
+        s.blockHeld = false;
+        s.bufferedM1 = false;
+        s.setType(CombatStateType.IDLE, -1);
         s.character = c;
+        CombatSystem.setCombatMode(player, c.fights());
         player.getPersistentData().putString(KEY, c.name());
-        NetworkManager.sendCharacter(player, c);
+        NetworkManager.sendCharacter(player, c, true);
         player.displayClientMessage(Component.translatable("message.bgblades.character", c.displayName), true);
         return true;
     }
 
     private static CharacterType saved(Player p) {
         CharacterType c = CharacterType.byName(p.getPersistentData().getString(KEY));
-        return c == null ? CharacterType.SEIRAN : c;
+        return c == null ? CharacterType.DEFAULT : c;
+    }
+
+    /** What he was, without its first animation. */
+    private static void restore(ServerPlayer p) {
+        CombatState s = CombatStates.get(p);
+        s.character = saved(p);
+        s.combatMode = s.character.fights();
+        s.flagsDirty = true;
+        s.selfDirty = true;
+        NetworkManager.sendCharacter(p, s.character, false);
     }
 
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer p) {
-            CombatState s = CombatStates.get(p);
-            s.character = saved(p);
-            NetworkManager.sendCharacter(p, s.character);
+            restore(p);
         }
     }
 
@@ -80,10 +89,13 @@ public final class CharacterSystem {
     @SubscribeEvent
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer p) {
-            CombatState s = CombatStates.get(p);
-            s.character = saved(p);
-            NetworkManager.sendCharacter(p, s.character);
+            restore(p);
         }
+    }
+
+    @SubscribeEvent
+    public static void onDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p) restore(p);
     }
 
     @SubscribeEvent

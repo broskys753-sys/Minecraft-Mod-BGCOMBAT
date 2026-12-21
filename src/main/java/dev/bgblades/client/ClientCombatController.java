@@ -26,7 +26,7 @@ public final class ClientCombatController {
     public static final ClientCombatController INSTANCE = new ClientCombatController();
     private static final int INPUT_BUFFER_TICKS = 4;
 
-    /** Transformed (key V): the Battlegrounds mode is on. */
+    /** The Battlegrounds mode: on for every character but Default (0.85). */
     private boolean combatModeEnabled = false;
     private boolean active;
 
@@ -53,16 +53,13 @@ public final class ClientCombatController {
     /** 0.83: Null's forward dash just ended: his straight right follows. */
     private boolean nullPunchDue;
     private Vec3 stepVector = Vec3.ZERO;
-    /** 0.84: how long V has been down (ticks), -1 = it is not; past WHEEL_AFTER the wheel of the characters opens. */
-    private int wheelHold = -1;
-    private static final int WHEEL_AFTER = 5;
 
     private ClientCombatController() {}
 
     // ================================================================== queries
     public boolean isActive() { return active; }
 
-    /** Battlegrounds mode switched on with the toggle key (independently of the item in hand). */
+    /** Battlegrounds mode on (independently of the item in hand). */
     public boolean isCombatModeEnabled() { return combatModeEnabled; }
 
     public CombatStateType type() { return type; }
@@ -110,11 +107,6 @@ public final class ClientCombatController {
         nullPunchDue = false;
     }
 
-    public void syncCombatMode() {
-        if (Minecraft.getInstance().getConnection() == null) return;
-        NetworkManager.sendToServer(new NetworkManager.CombatModeMsg(combatModeEnabled));
-    }
-
     /** The vanilla attack key was pressed while combat mode is active. */
     public void interceptAttack() {
         if (active) m1BufferAge = 0;
@@ -138,22 +130,11 @@ public final class ClientCombatController {
             NetworkManager.sendToServer(new NetworkManager.AbilityMsg(4, seq));
         }
         while (KeybindManager.TRANSFORM.consumeClick()) {
-            if (dev.bgblades.client.fx.SrUltFx.playing(player) || dev.bgblades.client.fx.SrPunishFx.playing(player) || dev.bgblades.client.fx.SrRuinFx.playing(player) || dev.bgblades.client.fx.SrLegsFx.playing(player) || dev.bgblades.client.fx.SrNovaFx.playing(player)) continue;
+            if (dev.bgblades.client.fx.SrUltFx.playing(player) || dev.bgblades.client.fx.SrPunishFx.playing(player) || dev.bgblades.client.fx.SrRuinFx.playing(player) || dev.bgblades.client.fx.SrLegsFx.playing(player) || dev.bgblades.client.fx.SrNovaFx.playing(player) || dev.bgblades.client.fx.NullComboFx.playing(player)) continue;
             if (inGui) continue;
-            // 0.84: a tap is the stance; kept down, the wheel of the characters opens
-            if (KeybindManager.TRANSFORM.isDown()) {
-                if (wheelHold < 0) wheelHold = 0;
-            } else if (wheelHold < 0) toggleTransform(player, cfg);
-        }
-        if (wheelHold >= 0) {
-            if (inGui) wheelHold = -1;
-            else if (!KeybindManager.TRANSFORM.isDown()) {
-                wheelHold = -1;
-                toggleTransform(player, cfg);
-            } else if (++wheelHold > WHEEL_AFTER) {
-                wheelHold = -1;
-                if (player.isAlive() && !player.isSpectator()) mc.setScreen(new dev.bgblades.client.hud.CharacterWheel());
-            }
+            // 0.85: there is no stance to go in and out of any more: the key is the wheel of the characters, up while it is held
+            if (KeybindManager.TRANSFORM.isDown() && player.isAlive() && !player.isSpectator()) mc.setScreen(new dev.bgblades.client.hud.CharacterWheel());
+            inGui = mc.screen != null;
         }
         // (no regeneration key any more: cut limbs grow back by themselves 15 s after they were lost)
         while (KeybindManager.REGEN.consumeClick()) { }
@@ -319,58 +300,52 @@ if (airborne) {
         EffectsManager.onAction(player, action);
     }
 
-    /**
-     * Key V: into his fighting stance (a short animation during which nothing else can be done), or out of it.
-     */
-    private void toggleTransform(LocalPlayer player, CombatConfig cfg) {
-        if (!combatModeEnabled) {
-            if (!player.isAlive() || player.isSpectator() || type.isIncapacitated() || type == CombatStateType.ATTACKING
-                    || type == CombatStateType.DASHING) return;
-            combatModeEnabled = true;
-            syncCombatMode();
-            boolean nul = ClientCharacters.of(player) == dev.bgblades.combat.CharacterType.NULL;
-            CombatAction into = nul ? CombatAction.NULL_TRANSFORM : CombatAction.SR_TRANSFORM;
-            AttackDefinition def = AttackDefinition.of(into);
-            setType(CombatStateType.ATTACKING, def.totalTicks());
-            attack = def;
-            nextComboIndex = 0;
-            m1BufferAge = -1;
-            predictedSeq = -1;
-            predictedAction = into;
-            Vec3 v = player.getDeltaMovement();
-            player.setDeltaMovement(0, v.y, 0);
-            AnimationSystem.playAction(player, into);
-            BladeClient.onLocalTransform(player, true);
-        } else {
-            if (type == CombatStateType.ATTACKING && attack != null && attack.action().isTransform()) return;
-            combatModeEnabled = false;
-            syncCombatMode();
-            if (type == CombatStateType.ATTACKING || type == CombatStateType.BLOCKING) setType(CombatStateType.IDLE, -1);
-            // (Null has nothing to put away: he just stands as before)
-            if (ClientCharacters.of(player) == dev.bgblades.combat.CharacterType.NULL) AnimationSystem.stopAction(player);
-            else AnimationSystem.playAction(player, CombatAction.SR_SHEATHE);
-            BladeClient.onLocalTransform(player, false);
-        }
-    }
-
-    /** 0.84: a character picked in the wheel: out of the stance first (the server refuses otherwise), then asked for. */
+    /** 0.84: a character picked in the wheel: asked to the server, which answers with becomes(). */
     public void pick(LocalPlayer player, dev.bgblades.combat.CharacterType c) {
-        if (c == null || c == ClientCharacters.of(player)) return;
-        if (dev.bgblades.client.fx.SrUltFx.playing(player) || dev.bgblades.client.fx.SeiranFx.isBusy(player) || dev.bgblades.client.hud.UltimateHud.running()) {
+        if (c == null || c == ClientCharacters.of(player) && c.fights() == combatModeEnabled) return;
+        if (dev.bgblades.client.fx.SrUltFx.playing(player) || dev.bgblades.client.fx.SeiranFx.isBusy(player) || dev.bgblades.client.hud.UltimateHud.running()
+                || type.isIncapacitated() || !player.isAlive()) {
             player.displayClientMessage(Component.translatable("message.bgblades.character_ultimate"), true);
             return;
-        }
-        if (combatModeEnabled) {
-            combatModeEnabled = false;
-            syncCombatMode();
-            if (type == CombatStateType.ATTACKING || type == CombatStateType.BLOCKING) setType(CombatStateType.IDLE, -1);
-            AnimationSystem.stopAction(player);
-            BladeClient.onLocalTransform(player, false);
         }
         NetworkManager.sendToServer(new NetworkManager.SelectCharacterMsg(c.ordinal()));
     }
 
-    /** True while the local player is transformed . */
+    /** 0.85: he is this character from now on. A character always fights, Default never does; intro = just chosen: its first
+     *  animation, during which he does nothing else. */
+    void becomes(LocalPlayer player, dev.bgblades.combat.CharacterType c, boolean intro) {
+        boolean same = combatModeEnabled == c.fights() && !intro;
+        combatModeEnabled = c.fights();
+        BladeClient.show(player, c, intro);
+        if (same) return;
+        nextComboIndex = 0;
+        m1BufferAge = -1;
+        predictedSeq = -1;
+        nullPunchDue = false;
+        stepTicks = 0;
+        if (!combatModeEnabled) {
+            if (!type.isIncapacitated()) setType(CombatStateType.IDLE, -1);
+            predictedAction = null;
+            return;
+        }
+        // (the characters fight with bare hands and the hotbar is locked: an empty slot is taken in hand, if there is one)
+        if (!player.getMainHandItem().isEmpty()) {
+            int free = -1;
+            for (int i = 0; i < 9 && free < 0; i++) if (player.getInventory().getItem(i).isEmpty()) free = i;
+            if (free >= 0) player.getInventory().selected = free;
+            else if (CombatConfig.get().requireEmptyHand) player.displayClientMessage(Component.translatable("message.bgblades.no_free_hand"), false);
+        }
+        if (!intro) return;
+        CombatAction into = BladeClient.intro(c);
+        AttackDefinition def = AttackDefinition.of(into);
+        setType(CombatStateType.ATTACKING, def.totalTicks());
+        attack = def;
+        predictedAction = into;
+        Vec3 v = player.getDeltaMovement();
+        player.setDeltaMovement(0, v.y, 0);
+    }
+
+    /** True while the local player plays a character of the mod (anything but Default). */
     public boolean isTransformed() { return combatModeEnabled; }
 
     private void tryDash(LocalPlayer player, CombatConfig cfg) {
@@ -444,9 +419,10 @@ if (airborne) {
 
     /** Abilities 1-4 (Z, X, C, G): asked to the server, which finds the target and runs the whole move. */
     private void tryAbility(LocalPlayer player, int ability) {
-        if (!ClientCharacters.isSeiran(player)) return; // (0.83: Null has no abilities yet)
+        boolean nul = ClientCharacters.of(player) == dev.bgblades.combat.CharacterType.NULL;
+        if (!(ClientCharacters.isSeiran(player) || nul && ability == 0)) return; // (0.85: Null has only the first, for now)
         if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;
-        if ((ability == 2 || ability == 3 && dev.bgblades.config.CombatConfig.get().srDragonsOnG && !dev.bgblades.client.hud.UltimateHud.running() || ability > 3 || ability <= 1 && dev.bgblades.client.hud.UltimateHud.running()) && !player.onGround()) return;
+        if ((nul || ability == 2 || ability == 3 && dev.bgblades.config.CombatConfig.get().srDragonsOnG && !dev.bgblades.client.hud.UltimateHud.running() || ability > 3 || ability <= 1 && dev.bgblades.client.hud.UltimateHud.running()) && !player.onGround()) return;
         if (dev.bgblades.client.fx.SeiranFx.cooldown(ability) > 0 || dev.bgblades.client.fx.SeiranFx.isBusy(player)) return;
         seq++;
         NetworkManager.sendToServer(new NetworkManager.AbilityMsg(ability, seq));

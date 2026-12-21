@@ -21,10 +21,10 @@ import org.joml.Matrix4f;
 
 /**
  * 0.84: the wheel of the characters, up while V is held: the mouse picks a slice, letting go of the key makes him that
- * character (in the middle, or with Esc: nothing changes). One slice each, the first on the left; icons: tools/nullgen.py.
+ * character (in the middle, or with Esc: nothing changes). One slice each: Seiran up on the left, Null up on the right, Default (0.85) at the bottom; icons: tools/nullgen.py.
  */
 public final class CharacterWheel extends Screen {
-    private static final CharacterType[] ALL = CharacterType.values();
+    private static final CharacterType[] ALL = {CharacterType.SEIRAN, CharacterType.NULL, CharacterType.DEFAULT};
     private static final float INNER = 30f, OUTER = 104f, ICON = 58f;
     private final long opened = Util.getMillis();
     private final float[] lit = new float[ALL.length];
@@ -51,7 +51,7 @@ public final class CharacterWheel extends Screen {
 
     /** The middle of a slice (radians, screen: + = clockwise); the first one on the left. */
     private static double middle(int i) {
-        return Math.PI + i * Math.PI * 2 / ALL.length;
+        return Math.PI * 7 / 6 + i * Math.PI * 2 / ALL.length;
     }
 
     /** The slice under this point, -1 = the hole in the middle. */

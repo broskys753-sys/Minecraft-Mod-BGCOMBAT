@@ -66,9 +66,9 @@ public final class SeiranM1 {
             {{3, 1.15f}, {8, 1.25f}}, {{3, 1.15f}, {8, 1.2f}}, {{4, 1.05f}, {8, 1.2f}}, {{7, 1.25f}, {10, 1.3f}}};
     private static final float[][][] N_ADVANCE = {
             {{0, 0}, {3, 0.15f}}, {{0, 0}, {3, 0.2f}}, {{0, 0}, {4, 0.15f}}, {{0, 0}, {5, 0.2f}, {7, 0.35f}}};
-    /** The tick of the kick at which the target leaves the shin; how fast (about 4 blocks, half a block up). */
-    public static final int FLING = 10;
-    private static final double FLING_OUT = 0.47, FLING_UP = 0.33;
+    /** The tick of the kick at which the target leaves the shin; how fast (0.85: shot away flat, about 4 blocks, down 5 ticks later). */
+    public static final int FLING = 8;
+    private static final double FLING_OUT = 0.86, FLING_UP = 0.16;
 
     /** How far in front of him a target is looked for. */
     private static final double REACH = 3.2;

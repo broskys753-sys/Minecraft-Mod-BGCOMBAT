@@ -46,7 +46,6 @@ public enum CombatAction {
     /** Fists to the hips, the chest thrown open in a burst of blue, into his stance. */
     SR_TRANSFORM("sr_transform"),
     /** Back out of the stance. */
-    SR_SHEATHE("sr_sheathe"),
     /** Seiran's M1s (SeiranM1, 0.67): the right arm shot out level from a horse stance. */
     SR_M1_1("sr_m1_1"),
     /** A dive with two low blows. */
@@ -132,7 +131,12 @@ public enum CombatAction {
     NULL_M1_V1("null_m1_v1"),
     NULL_M1_V2("null_m1_v2"),
     NULL_M1_V3("null_m1_v3"),
-    NULL_M1_V4("null_m1_v4");
+    NULL_M1_V4("null_m1_v4"),
+    /** 0.85: Null's first ability (NullComboSystem); nobody in reach; its target, till it is up again / dead. */
+    NULL_S1("null_s1"),
+    NULL_S1_MISS("null_s1_miss"),
+    NULL_S1_VICTIM("null_s1_victim"),
+    NULL_S1_DEAD("null_s1_dead");
 
     private static final CombatAction[] VALUES = values();
 
@@ -163,13 +167,14 @@ public enum CombatAction {
         };
     }
 
+    /** The first animation of a character, when it is chosen (0.85; it was the transformation). */
     public boolean isTransform() {
-        return this == SR_TRANSFORM || this == SR_SHEATHE || this == NULL_TRANSFORM;
+        return this == SR_TRANSFORM || this == NULL_TRANSFORM;
     }
 
     /** 0.84: one of Null's own (his effects are NullFx's, never Seiran's). */
     public boolean isNulls() {
-        return this == NULL_TRANSFORM || this == NULL_DASH_PUNCH || isNullM1();
+        return this == NULL_TRANSFORM || this == NULL_DASH_PUNCH || this == NULL_S1 || this == NULL_S1_MISS || isNullM1();
     }
 
     public boolean isNullM1() {

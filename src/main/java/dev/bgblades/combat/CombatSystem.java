@@ -55,7 +55,6 @@ public final class CombatSystem {
         if (event.getEntity() instanceof ServerPlayer player) {
             NetworkManager.sendConfig(player);
             CombatState s = CombatStates.get(player);
-            s.combatMode = CombatConfig.get().combatModeDefaultOn;
             s.flagsDirty = true;
             s.selfDirty = true;
         }
@@ -118,7 +117,7 @@ public final class CombatSystem {
         Player player = event.getEntity();
         if (player.level().isClientSide) return;
         CombatState s = CombatStates.getOrNull(player);
-        if (s != null && (s.type().isIncapacitated() || canUseCombat(player, s) || SrUltimateSystem.isBusy(player) || SrPunishSystem.isBusy(player) || SrRuinSystem.isBusy(player) || SrLegsSystem.isBusy(player) || SrNovaSystem.isBusy(player))) event.setCanceled(true);
+        if (s != null && (s.type().isIncapacitated() || canUseCombat(player, s) || SrUltimateSystem.isBusy(player) || SrPunishSystem.isBusy(player) || SrRuinSystem.isBusy(player) || SrLegsSystem.isBusy(player) || SrNovaSystem.isBusy(player) || NullComboSystem.isBusy(player))) event.setCanceled(true);
     }
 
     /** Vanilla damage: stunned mobs can't hit, dash invulnerability, frontal blocking of non-M1 damage. */
@@ -164,14 +163,14 @@ public final class CombatSystem {
         if (!s.combatMode || !player.isAlive() || player.isSpectator() || player.isSleeping()) return false;
         if (CombatHooks.isEpicFightBattleMode(player)) return false;
         if (armsNeeded ? LimbSystem.cannotFight(player) : LimbSystem.isDowned(player)) return false; // down, or no arms left
-        if (SrUltimateSystem.isBusy(player) || SrPunishSystem.isBusy(player) || SrRuinSystem.isBusy(player) || SrLegsSystem.isBusy(player) || SrNovaSystem.isBusy(player)) return false;   // or of the ultimate being called up, or of its film
+        if (SrUltimateSystem.isBusy(player) || SrPunishSystem.isBusy(player) || SrRuinSystem.isBusy(player) || SrLegsSystem.isBusy(player) || SrNovaSystem.isBusy(player) || NullComboSystem.isBusy(player)) return false;   // or of the ultimate being called up, or of its film
         return !CombatConfig.get().requireEmptyHand || player.getMainHandItem().isEmpty();
     }
 
-    public static void setCombatMode(ServerPlayer player, boolean enabled) {
+    /** 0.85: on for every character, off for Default (CharacterSystem). */
+    static void setCombatMode(ServerPlayer player, boolean enabled) {
         CombatState s = CombatStates.get(player);
         if (s.combatMode == enabled) return;
-        if (SrUltimateSystem.isBusy(player) || SrPunishSystem.isBusy(player) || SrRuinSystem.isBusy(player) || SrLegsSystem.isBusy(player) || SrNovaSystem.isBusy(player)) return; // (not in the middle of the film)
         s.combatMode = enabled;
         if (!enabled) {
             s.blockHeld = false;

@@ -11,6 +11,11 @@
   - null_m1_1..4: right hook (3), left hook (3), right uppercut (4), the turning kick of the user's video (7: right knee
     up, down on that foot, the left leg swung round through the target); null_m1_v1..4 whoever they land on.
     Ticks = combat/SeiranM1.java; each opens where the one before leaves him. The poses: null_ik.py -> null_poses.py.
+  0.85: ability 1 (Z), ticks = combat/NullComboSystem.java:
+  - null_s1: the right fist in the stomach (6), a hop back (12-18); then "Mossa1.mp4" (30 frames a second, tick = 26 +
+    (frame - 2) / 1.5): nineteen blows (33...114), the fist held back (119), the last one (125), he looks after it, up again.
+  - null_s1_miss: only the first punch, at nobody;  null_s1_victim: bent over with the right hand on the stomach, beaten
+    about, thrown to its right, on its back, up again;  null_s1_dead: it stays down.
 """
 from author import Pose, J, Clip
 from anims_m1 import RELAXED
@@ -53,8 +58,8 @@ def null_block_impact():
 
 def _glide(k=0.0):
     """The dash: bent a little forward, the right leg a little behind, the left arm out in front and a little down,
-    the right arm out to the right; k = a small sway while he runs."""
-    return _pose(_arm("L", 66 + 3 * k, yaw=4, roll=-6, flex=22), _arm("R", 6, yaw=-6, roll=-84 - 3 * k, flex=8),
+    the right arm out to the right, its elbow bent forward (0.85); k = a small sway while he runs."""
+    return _pose(_arm("L", 66 + 3 * k, yaw=4, roll=-6, flex=22), _arm("R", 20, yaw=-6, roll=-74 - 3 * k, flex=52),
                  Root=J(pitch=-20 - 2 * k, pos=(0, 0.02, -0.12)), Torso=J(pitch=-6), Chest=J(pitch=-4), Head=J(pitch=22),
                  Thigh_L=J(pitch=34 + 3 * k, yaw=-4, roll=6), Leg_L=J(flex=48),
                  Thigh_R=J(pitch=-26 - 3 * k, yaw=4, roll=-6), Leg_R=J(flex=36))
@@ -165,9 +170,127 @@ def null_m1_v4():
     out = reel(-46, turn=-8, side=4, head=-24, knees=0.3, arms=(84, 22, 10), step=4).merged(Pose(Thigh_R=J(pitch=62, roll=-6), Leg_R=J(flex=20), Thigh_L=J(pitch=54, roll=8), Leg_L=J(flex=30)))
     air = out.merged(Pose(Root=dict(out["Root"], pitch=34, lift=0.12)))
     back = reel(10, head=10, knees=0.2, arms=(110, 40, 20), step=4).merged(Pose(Root=J(pitch=72, lift=0.10), Thigh_R=J(pitch=34, roll=-8), Leg_R=J(flex=36), Thigh_L=J(pitch=22, roll=10), Leg_L=J(flex=50)))
-    return Clip("null_m1_v4", s(24), [(0, reel(-10, head=0, knees=0.4, arms=(44, 20, 70), step=12), None), (s(0.6), fold, "snap"), (s(3), held, None), (s(4.2), out, "snap"),
-                                      (s(6.5), air, None), (s(11), back, None), (s(24), back, None)], delays=QUICK)
+    return Clip("null_m1_v4", s(24), [(0, reel(-10, head=0, knees=0.4, arms=(44, 20, 70), step=12), None), (s(0.6), fold, "snap"), (s(1.2), held, None), (s(2.2), out, "snap"),
+                                      (s(3.4), air, None), (s(6), back, None), (s(24), back, None)], delays=QUICK)
+
+
+# ============================================================================ 0.85: ability 1
+#: what each blow of phase two is: {tick, arm, pose drawn back, pose of the blow, pose after it}
+S1_BLOWS = ((33, "R", "z_rload", "z_rwide", "z_rend"), (41, "R", "z_rload", "z_rstr", None), (45, "L", "z_rlow0", "z_rlow", None), (48, "R", "z_rload", "z_rstr", None),
+            (51, "L", "z_rlow0", "z_rlow", None), (55, "L", "z_rup", "z_rover", None), (57, "R", None, "z_rlow", None), (61, "L", "z_rlow0", "z_rlow", None),
+            (64, "R", "z_rload", "z_rwide", "z_rend"),
+            (71, "L", "z_rload", "h1_hit", None), (73, "R", None, "z_rlow", None), (80, "L", "z_rload", "h1_hit", "h1_end"), (84, "R", "z_rload", "h1_hit", None),
+            (87, "L", None, "h1_hit", None), (89, "R", None, "h1_hit", "h1_end"), (93, "L", "z_rload", "h1_hit", None),
+            (98, "R", "z_rload", "z_rwide", "z_rend"), (105, "L", "z_rload", "z_rwide", "z_rend"), (114, "L", "z_rup", "z_rwide", "z_rend"))
+S1_HIT, S1_FIN, S1_LAND, S1_LEN, S1_GETUP, S1_VLEN, S1_MISS = 6, 125, 139, 156, 162, 178, 24
+
+
+def null_s1():
+    k = [(0, IDLE(), None), (3.2, "z_load", None), (4.4, "z_load", None), (S1_HIT, "z_gut", "snap"), (10.5, "z_gut2", None), (14.5, "z_hop", None), (18, "z_guard2", None), (21, "z_guard", None),
+         (25.5, "z_guard2", None), (28.5, "z_rush", None)]
+    side = lambda n, arm: _p(n) if arm == "R" else _p(n).mirrored()
+    last = 28.5
+    for i, (t, arm, load, hit, after) in enumerate(S1_BLOWS):
+        nxt = S1_BLOWS[i + 1][0] if i + 1 < len(S1_BLOWS) else 119
+        if t - last > 7.5:
+            k.append((last + (t - last) * 0.45, "z_mid", None))
+        if load and t - last > 1.7:
+            k.append((max(last + 0.9, t - 1.7), side(load, arm), None))
+        k.append((t, side(hit, arm), "snap"))
+        last = t
+        if after and nxt - t > 4:
+            k.append((t + 2.2, side(after, arm), None))
+            last = t + 2.2
+        elif nxt - t > 5:
+            k.append((t + 1.6, side(hit, arm), None))
+            last = t + 1.6
+        if t == 93:
+            # he looks it in the face
+            k += [(95, "z_stare", None)]
+            last = 95
+        if t == 105:
+            k += [(110, _p("z_rup").mirrored(), None)]
+            last = 111
+    k += [(119.5, "z_cock", None), (123.6, "z_cock2", None), (S1_FIN, "z_big", "snap"), (127.5, "z_big2", None), (132, "z_look", None), (144, "z_look", None), (S1_LEN, IDLE(), None)]
+    return _keys("null_s1", S1_LEN, k)
+
+
+def null_s1_miss():
+    return _keys("null_s1_miss", S1_MISS, [(0, IDLE(), None), (3.2, "z_load", None), (4.4, "z_load", None), (S1_HIT, "z_gut", "snap"), (9, "z_gut2", None), (S1_MISS, IDLE(), None)])
+
+
+def _down(**o):
+    import anims_seiran_legs
+    return anims_seiran_legs._lying(**o)
+
+
+def null_s1_victim():
+    k = []
+
+    def key(t, p, shape=None):
+        k.append((s(t), _p(p) if isinstance(p, str) else p, shape))
+
+    key(0, reel(-6, knees=0.35, arms=(48, 16, 90), step=12))
+    key(5.6, reel(-6, knees=0.35, arms=(48, 16, 90), step=12))
+    # ---- doubled up on the fist, then the hand on the stomach
+    key(S1_HIT + 0.4, reel(-84, turn=-6, head=-10, knees=0.5, arms=(66, 20, 40), step=8, lift=0.05), "snap")
+    key(8.6, reel(-90, turn=-6, head=-14, knees=0.55, arms=(70, 20, 50), step=8))
+    key(12.5, "v_belly2")
+    key(17, "v_belly")
+    key(22, "v_belly2")
+    key(26, "v_belly")
+    key(31, "v_rise")
+
+    limp = (46, 16, 12)
+
+    def hook(side, k_=1.0, sag=0.0):
+        """The head knocked round: side 1 = by his right fist, -1 = by his left."""
+        p = reel(16 - 26 * sag, turn=-34 * k_, side=20 * k_, head=6 - 10 * sag, look=-48 * k_, knees=0.35 + 0.25 * sag, arms=(16, 36, 30), arms_l=limp, step=14)
+        return p if side > 0 else p.mirrored()
+
+    def gut(side, k_=1.0):
+        p = reel(-46 * k_, turn=16, side=-8, head=-16, look=8, knees=0.5, arms=(40, 20, 30), arms_l=limp, step=12)
+        return p if side > 0 else p.mirrored()
+
+    def chin(side):
+        p = reel(34, turn=-16, side=6, head=42, look=-16, knees=0.25, arms=(0, 34, 26), arms_l=limp, step=12)
+        return p if side > 0 else p.mirrored()
+
+    how = {33: "hook", 41: "chin", 45: "gut", 48: "hook", 51: "gut", 55: "chin", 57: "gut", 61: "gut", 64: "hook", 71: "hook", 73: "gut", 80: "hook", 84: "hook", 87: "hook", 89: "hook", 93: "hook",
+           98: "hook", 105: "hook", 114: "hook"}
+    big = (33, 64, 98, 105, 114)
+    for i, (t, arm, _, _, _) in enumerate(S1_BLOWS):
+        sd, w = 1 if arm == "R" else -1, how[t]
+        nxt = S1_BLOWS[i + 1][0] if i + 1 < len(S1_BLOWS) else S1_FIN
+        b = 1.25 if t in big else 0.9
+        key(t + 0.5, hook(sd, b) if w == "hook" else gut(sd) if w == "gut" else chin(sd), "snap")
+        if nxt - t > 3.5:
+            key(t + 2.6, hook(sd, b * 0.9, 0.4) if w == "hook" else gut(sd, 0.8) if w == "gut" else hook(sd, 0.3, 0.2))
+        if nxt - t > 6:
+            key(nxt - 1.2, reel(-14, turn=-6 * sd, side=5 * sd, head=-8, look=-6 * sd, knees=0.5, arms=(20, 18, 20), arms_l=limp, step=12))
+    # ---- the last one: round and off its feet, sideways through the air, on its back
+    key(S1_FIN + 0.5, hook(1, 1.5), "snap")
+
+    def air(yaw, pitch, side, legs):
+        return reel(20, head=20, look=-30, knees=0.3, arms=(70, 50, 24), step=10).merged(Pose(Root=J(yaw=yaw, pitch=pitch, roll=side, lift=0.10), Thigh_R=J(pitch=legs, roll=-10), Leg_R=J(flex=34),
+                                                                                         Thigh_L=J(pitch=legs * 0.5, roll=14), Leg_L=J(flex=50)))
+    key(S1_FIN + 3, air(-30, 24, 26, 30))
+    key(S1_FIN + 7, air(-20, 56, 18, 54))
+    key(S1_LAND - 1.5, air(-6, 80, 4, 40))
+    key(S1_LAND, _down(arms=40, legs=34))
+    key(S1_LAND + 2, _down(lift=0.16, pitch=462, arms=60, legs=50))
+    key(S1_LAND + 4.4, _down())
+    key(S1_GETUP, _down())
+    key(S1_GETUP + 5, reel(0).merged(Pose(Root=J(pitch=34, lift=0.0), Torso=J(pitch=-30), Chest=J(pitch=-24), Head=J(pitch=-14), Arm_R=J(pitch=-34, roll=-26), Hand_R=J(flex=14),
+                                          Arm_L=J(pitch=-30, roll=30), Hand_L=J(flex=18), Thigh_R=J(pitch=112, roll=-12), Leg_R=J(flex=104), Thigh_L=J(pitch=86, roll=14), Leg_L=J(flex=40))), "slow")
+    key(S1_GETUP + 10.5, reel(-50, head=-8, knees=0.95, arms=(44, 16, 30), step=34), "slow")
+    key(S1_VLEN, reel(0, knees=0.3, arms=(40, 14, 84), step=12), "slow")
+    return Clip("null_s1_victim", s(S1_VLEN), k, delays=QUICK)
+
+
+def null_s1_dead():
+    return Clip("null_s1_dead", s(40), [(0.0, _down(), None), (s(40), _down(), None)])
 
 
 M1S = [null_m1_1, null_m1_2, null_m1_3, null_m1_4, null_m1_v1, null_m1_v2, null_m1_v3, null_m1_v4]
-NULL = [null_block_start, null_block_hold, null_block_impact, null_dash, null_dash_punch, null_transform] + M1S
+NULL = [null_block_start, null_block_hold, null_block_impact, null_dash, null_dash_punch, null_transform] + M1S + [null_s1, null_s1_miss, null_s1_victim, null_s1_dead]

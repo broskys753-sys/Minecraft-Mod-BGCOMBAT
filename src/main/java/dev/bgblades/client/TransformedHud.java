@@ -12,7 +12,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Transformed (any character): no hotbar on the screen (nor the held item's name), and the hotbar can't be touched -
+ * Any character but Default: no hotbar on the screen (nor the held item's name), and the hotbar can't be touched -
  * no scrolling, no number keys, no swapping to the offhand, no dropping, no pick block - and no item can be used
  * (right click). The inventory (E) opens as usual. The server refuses item use too (CombatSystem).
  */

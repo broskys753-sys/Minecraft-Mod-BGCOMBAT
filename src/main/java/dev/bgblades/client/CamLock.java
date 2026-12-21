@@ -49,6 +49,16 @@ public final class CamLock {
 
     private CamLock() {}
 
+    /** With his own eye height: the game eases the camera's height from one entity's to the next, a jolt at the end of every film (0.85). */
+    private static ArmorStand stand(Minecraft mc) {
+        return new ArmorStand(mc.level, mc.player.getX(), mc.player.getY(), mc.player.getZ()) {
+            @Override
+            protected float getStandingEyeHeight(net.minecraft.world.entity.Pose pose, net.minecraft.world.entity.EntityDimensions size) {
+                return 1.62f;
+            }
+        };
+    }
+
     public static boolean active() {
         return cam != null;
     }
@@ -63,7 +73,7 @@ public final class CamLock {
         pitch = mc.player.getViewXRot(1f);
         prev = mc.getCameraEntity();
         prevType = type;
-        cam = new ArmorStand(mc.level, mc.player.getX(), mc.player.getY(), mc.player.getZ());
+        cam = stand(mc);
         cam.setInvisible(true);
         cam.noPhysics = true;
         age = 0;
@@ -100,7 +110,7 @@ public final class CamLock {
                 front = false;
                 prev = mc.getCameraEntity();
                 prevType = mc.options.getCameraType();
-                cam = new ArmorStand(mc.level, mc.player.getX(), mc.player.getY(), mc.player.getZ());
+                cam = stand(mc);
                 cam.setInvisible(true);
                 cam.noPhysics = true;
                 age = 0;
@@ -121,6 +131,24 @@ public final class CamLock {
         Vec3[] s = shot.apply(0f);
         cinema(mc, s[0], s[1], ticks);
         film = shot;
+    }
+
+    /** The view a film took the camera from (the one now if there is none). */
+    public static CameraType typeBefore(Minecraft mc) {
+        return cam != null && prevType != null ? prevType : mc.options.getCameraType();
+    }
+
+    /** 0.85: how the game itself would look at him now in that view: {yaw, pitch} of the camera and how far behind his eyes it is. */
+    public static float[] home(Minecraft mc, CameraType type, float partial) {
+        float y = mc.player.getViewYRot(partial), p = mc.player.getViewXRot(partial);
+        if (type.isFirstPerson()) return new float[]{y, p, 0f};
+        if (type.isMirrored()) {
+            y += 180f;
+            p = -p;
+        }
+        Vec3 eye = mc.player.getEyePosition(partial), want = eye.subtract(Vec3.directionFromRotation(p, y).scale(DISTANCE));
+        HitResult hit = mc.level.clip(new ClipContext(eye, want, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, mc.player));
+        return new float[]{y, p, hit.getType() == HitResult.Type.MISS ? (float) DISTANCE : (float) Math.max(0.3, hit.getLocation().distanceTo(eye) - 0.2)};
     }
 
     /** Whether one of those is running. */

@@ -68,7 +68,7 @@ public final class CombatState {
     // ------------------------------------------------------------------ player-only flags
     public boolean combatMode;
     /** The character this player plays (CharacterSystem). */
-    public dev.bgblades.combat.CharacterType character = dev.bgblades.combat.CharacterType.SEIRAN;
+    public dev.bgblades.combat.CharacterType character = dev.bgblades.combat.CharacterType.DEFAULT;
 
     // ------------------------------------------------------------------ sync
     /** Something the owning player must know changed (state, stun, cooldowns...). */

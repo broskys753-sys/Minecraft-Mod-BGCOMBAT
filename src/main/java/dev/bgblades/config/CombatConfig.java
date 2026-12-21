@@ -31,7 +31,6 @@ public final class CombatConfig {
     public boolean useEpicFightLocomotion = true;
     /** Hit reactions, knockback, landing and guard break use Epic Fight's animations. */
     public boolean useEpicFightReactions = true;
-    public boolean combatModeDefaultOn = false;
 
     public float[] m1Damage = {0.6f, 0.6f, 0.3f, 0.6f};
     public int m1Hitstun = 16;
@@ -117,7 +116,10 @@ public final class CombatConfig {
 
     /** Seiran: into his stance / out of it (ticks; the clips sr_transform / sr_sheathe). */
     public int srTransformTicks = 18;
-    public int srSheatheTicks = 12;
+    /** 0.85: Null's ability 1: % of the target's life bar for all of it, cooldowns (ticks). */
+    public float nullS1DamagePercent = 30f;
+    public int nullS1CooldownTicks = 300;
+    public int nullS1MissCooldownTicks = 60;
     /** Seiran's ability 1 - the barrage: % of the target's life bar for all of it, cooldowns (ticks), the kick's throw. */
     public float srS1DamagePercent = 25f;
     public int srS1CooldownTicks = 240;
