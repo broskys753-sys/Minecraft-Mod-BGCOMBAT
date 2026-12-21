@@ -113,7 +113,14 @@ public enum CombatAction {
     SR_U5_VICTIM("sr_u5_victim"),
     SR_U5_DEAD("sr_u5_dead"),
     /** 0.57: Seiran's forward dash run into a target: a straight right with the blue blast. */
-    SR_DASH_PUNCH("sr_dash_punch");
+    SR_DASH_PUNCH("sr_dash_punch"),
+    /** 0.83: Null - his parry (shown in place of BLOCK_START / BLOCK_HOLD / BLOCK_IMPACT), his forward dash (in place of
+     *  DASH_FORWARD) and the straight right that ends it (when the dash is over or a target is reached). */
+    NULL_BLOCK_START("null_block_start"),
+    NULL_BLOCK_HOLD("null_block_hold"),
+    NULL_BLOCK_IMPACT("null_block_impact"),
+    NULL_DASH("null_dash"),
+    NULL_DASH_PUNCH("null_dash_punch");
 
     private static final CombatAction[] VALUES = values();
 
@@ -124,7 +131,24 @@ public enum CombatAction {
     }
 
     public boolean isAttack() {
-        return this == SR_DASH_PUNCH || SeiranM1.is(this);
+        return isDashPunch() || SeiranM1.is(this);
+    }
+
+    /** The forward dash ended in a blow: Seiran's or Null's. */
+    public boolean isDashPunch() {
+        return this == SR_DASH_PUNCH || this == NULL_DASH_PUNCH;
+    }
+
+    /** 0.83: the clip that shows this action for that character (Null has his own parry and forward dash). */
+    public CombatAction shownBy(CharacterType c) {
+        if (c != CharacterType.NULL) return this;
+        return switch (this) {
+            case BLOCK_START -> NULL_BLOCK_START;
+            case BLOCK_HOLD -> NULL_BLOCK_HOLD;
+            case BLOCK_IMPACT -> NULL_BLOCK_IMPACT;
+            case DASH_FORWARD -> NULL_DASH;
+            default -> this;
+        };
     }
 
     public boolean isTransform() {
@@ -142,7 +166,7 @@ public enum CombatAction {
             case SR_M1_2 -> STUN_HEAD_L;
             case SR_M1_3 -> STUN_HEAD_R;
             case SR_M1_4 -> window % 2 == 0 ? STUN_HEAD_L : STUN_HEAD_R;
-            case SR_DASH_PUNCH -> STUN_DAZED;
+            case SR_DASH_PUNCH, NULL_DASH_PUNCH -> STUN_DAZED;
             default -> STUN_GUT;
         };
     }

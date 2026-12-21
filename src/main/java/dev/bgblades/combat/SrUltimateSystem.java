@@ -113,7 +113,7 @@ public final class SrUltimateSystem {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onDamage(LivingDamageEvent event) {
         if (!(event.getSource().getEntity() instanceof ServerPlayer p) || event.getEntity() == p || event.getAmount() <= 0f
-                || !ModDamageTypes.isPunch(event.getSource()) || CharacterSystem.of(p) != CharacterType.SEIRAN) return;
+                || !ModDamageTypes.isPunch(event.getSource()) || CharacterSystem.of(p) != CharacterType.SEIRAN && CharacterSystem.of(p) != CharacterType.NULL) return;
         Ult u = of(p);
         if (u.left > 0 || u.film >= 0 || u.charge >= 100f) return;
         CombatState vs = CombatStates.getOrNull(event.getEntity());
@@ -153,6 +153,10 @@ public final class SrUltimateSystem {
     public static void request(ServerPlayer player, int seq) {
         CombatState s = CombatStates.get(player);
         Ult u = of(player);
+        if (CharacterSystem.of(player) == CharacterType.NULL) {
+            honored(player, s, u, seq);
+            return;
+        }
         if (!s.combatMode || !CombatSystem.canUseCombat(player, s) || u.charge < 100f || u.left > 0 || u.film >= 0 || ability(player) >= 0 || SrPunishSystem.isBusy(player) || SrRuinSystem.isBusy(player) || SrLegsSystem.isBusy(player) || SrNovaSystem.isBusy(player) || !player.onGround()
                 || player.isPassenger() || CharacterSystem.of(player) != CharacterType.SEIRAN || !(s.is(CombatStateType.IDLE) || s.is(CombatStateType.ENDLAG))) {
             NetworkManager.sendReject(player, seq);
@@ -169,6 +173,21 @@ public final class SrUltimateSystem {
         player.setYBodyRot(player.getYRot());
         NetworkManager.sendAction(player, CombatAction.SR_ULT, -1);
         NetworkManager.sendSrBarrage(player, START, 0, -1);
+    }
+
+    /** 0.83: Null's ultimate, THE HONORED ONE: for now his health full again at once, no clip, no film; the bar is spent. */
+    private static void honored(ServerPlayer player, CombatState s, Ult u, int seq) {
+        if (!s.combatMode || !player.isAlive() || u.charge < 100f || u.film >= 0 || u.left > 0) {
+            NetworkManager.sendReject(player, seq);
+            u.dirty = true;
+            return;
+        }
+        u.charge = u.flow = 0;
+        u.move = null;
+        u.dirty = true;
+        player.setHealth(player.getMaxHealth());
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP,
+                net.minecraft.sounds.SoundSource.PLAYERS, 0.8f, 1.4f);
     }
 
     @SubscribeEvent

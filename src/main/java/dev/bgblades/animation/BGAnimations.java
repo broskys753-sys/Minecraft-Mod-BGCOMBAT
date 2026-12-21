@@ -50,7 +50,7 @@ public final class BGAnimations {
                 BY_ACTION.put(action, byName.get(action.animation));
                 continue;
             }
-            boolean repeat = action == CombatAction.BLOCK_HOLD || action == CombatAction.COMBAT_STANCE || action == CombatAction.DOWNED;
+            boolean repeat = action == CombatAction.BLOCK_HOLD || action == CombatAction.NULL_BLOCK_HOLD || action == CombatAction.COMBAT_STANCE || action == CombatAction.DOWNED;
             float transition = transitionFor(action);
             AnimationAccessor<StaticAnimation> accessor = builder.nextAccessor("combat/" + action.animation,
                     acc -> {
@@ -87,7 +87,11 @@ public final class BGAnimations {
             case COMBAT_STANCE -> 0.2f;
             case BLAST_FLYING -> 0.03f;
             case STUN_HEAD_R, STUN_HEAD_L, STUN_BODY, STUN_GUT, STUN_DAZED -> 0.03f;
-            case SR_DASH_PUNCH -> 0.04f;
+            case SR_DASH_PUNCH, NULL_DASH_PUNCH -> 0.04f;
+            case NULL_DASH -> 0.05f;
+            case NULL_BLOCK_START -> 0.08f;
+            case NULL_BLOCK_HOLD -> 0.05f;
+            case NULL_BLOCK_IMPACT -> 0.04f;
             case SR_TRANSFORM -> 0.1f;
             case SR_SHEATHE -> 0.08f;
             case SR_M1_1, SR_M1_2, SR_M1_3, SR_M1_4 -> 0.04f;

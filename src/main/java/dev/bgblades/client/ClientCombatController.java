@@ -50,6 +50,8 @@ public final class ClientCombatController {
     private int m1BufferAge = -1;
     private boolean sentBlockHeld;
     private int stepTicks;
+    /** 0.83: Null's forward dash just ended: his straight right follows. */
+    private boolean nullPunchDue;
     private Vec3 stepVector = Vec3.ZERO;
 
     private ClientCombatController() {}
@@ -102,6 +104,7 @@ public final class ClientCombatController {
         m1BufferAge = -1;
         sentBlockHeld = false;
         stepTicks = 0;
+        nullPunchDue = false;
     }
 
     public void syncCombatMode() {
@@ -124,7 +127,9 @@ public final class ClientCombatController {
 
         // 0.72: the ultimate (the server has the last word: bar full, on his feet, nothing under way)
         while (KeybindManager.ULTIMATE.consumeClick()) {
-            if (inGui || !active || !ClientCharacters.isSeiran(player) || !dev.bgblades.client.hud.UltimateHud.ready() || !player.onGround()
+            // (0.83: Null's - THE HONORED ONE - also in the air: it only heals him)
+            boolean nul = ClientCharacters.of(player) == dev.bgblades.combat.CharacterType.NULL;
+            if (inGui || !active || !dev.bgblades.client.hud.UltimateHud.ready() || !nul && !player.onGround()
                     || type != CombatStateType.IDLE && type != CombatStateType.ENDLAG || dev.bgblades.client.fx.SeiranFx.isBusy(player)) continue;
             seq++;
             NetworkManager.sendToServer(new NetworkManager.AbilityMsg(4, seq));
@@ -162,6 +167,9 @@ public final class ClientCombatController {
             }
             case DASHING, HITSTUN, BLOCK_STAGGER, GUARD_BROKEN, KNOCKDOWN, ENDLAG -> {
                 if (stateDuration >= 0 && stateTicks >= stateDuration) {
+                    // 0.83: Null's forward dash always ends in a straight right, target or not
+                    if (type == CombatStateType.DASHING && dashDir == DashDirection.FORWARD && cfg.dashSlashEnabled
+                            && ClientCharacters.of(player) == dev.bgblades.combat.CharacterType.NULL) nullPunchDue = true;
                     setType(type == CombatStateType.BLOCK_STAGGER && sentBlockHeld ? CombatStateType.BLOCKING : CombatStateType.IDLE, -1);
                 }
             }
@@ -229,6 +237,10 @@ public final class ClientCombatController {
         if (type == CombatStateType.DASHING && dashDir == DashDirection.FORWARD && cfg.dashSlashEnabled && stateTicks >= 1
                 && dashSlashTarget(mc, player, cfg) != null) {
             startDashSlash(player);
+        }
+        if (nullPunchDue) {
+            nullPunchDue = false;
+            if (type == CombatStateType.IDLE) startDashSlash(player);
         }
 
         // M1: press is buffered (InteractionKeyMappingTriggered), holding the key keeps the combo going
@@ -373,7 +385,8 @@ if (airborne) {
     }
 
     private void startDashSlash(LocalPlayer player) {
-        CombatAction action = CombatAction.SR_DASH_PUNCH;
+        nullPunchDue = false;
+        CombatAction action = ClientCharacters.of(player) == dev.bgblades.combat.CharacterType.NULL ? CombatAction.NULL_DASH_PUNCH : CombatAction.SR_DASH_PUNCH;
         AttackDefinition def = AttackDefinition.of(action);
         setType(CombatStateType.ATTACKING, def.totalTicks());
         attack = def;
@@ -393,6 +406,7 @@ if (airborne) {
 
     /** Abilities 1-4 (Z, X, C, G): asked to the server, which finds the target and runs the whole move. */
     private void tryAbility(LocalPlayer player, int ability) {
+        if (!ClientCharacters.isSeiran(player)) return; // (0.83: Null has no abilities yet)
         if (type != CombatStateType.IDLE && type != CombatStateType.ENDLAG) return;
         if ((ability == 2 || ability == 3 && dev.bgblades.config.CombatConfig.get().srDragonsOnG && !dev.bgblades.client.hud.UltimateHud.running() || ability > 3 || ability <= 1 && dev.bgblades.client.hud.UltimateHud.running()) && !player.onGround()) return;
         if (dev.bgblades.client.fx.SeiranFx.cooldown(ability) > 0 || dev.bgblades.client.fx.SeiranFx.isBusy(player)) return;

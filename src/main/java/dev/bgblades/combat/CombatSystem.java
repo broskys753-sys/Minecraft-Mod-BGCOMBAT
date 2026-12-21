@@ -363,7 +363,7 @@ public final class CombatSystem {
                 // a normal hit stuns: the target plays the stun animation of this hit (head, ribs, stomach, dizzy)
                 kind = HitKind.HIT;
                 reaction = action.stunReaction(window);
-                ts.setType(CombatStateType.HITSTUN, action == CombatAction.SR_DASH_PUNCH ? cfg.dashSlashStunTicks : cfg.m1Hitstun);
+                ts.setType(CombatStateType.HITSTUN, action.isDashPunch() ? cfg.dashSlashStunTicks : cfg.m1Hitstun);
                 ts.blockHeld = false;
                 boolean aerial = !target.onGround();
                 if (aerial) {
@@ -373,7 +373,7 @@ public final class CombatSystem {
                     setVelocity(target, new Vec3(v.x * 0.3, Math.max(v.y, 0.12), v.z * 0.3));
                     pushAway(attacker, target, cfg.m1SmallPush * 0.5 * kbScale, 0.12);
                 } else {
-                    pushAway(attacker, target, (action == CombatAction.SR_DASH_PUNCH ? 0.34
+                    pushAway(attacker, target, (action.isDashPunch() ? 0.34
                             : cfg.m1SmallPush) * kbScale, 0.0);
                 }
                 playReaction(target, reaction);

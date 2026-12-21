@@ -122,7 +122,7 @@ public final class EffectsManager {
         cancelPending(entity);
         if (action.isAttack()) {
             // the front foot driven into the ground with each blow
-            for (int tick : action == CombatAction.SR_DASH_PUNCH ? new int[]{4} : new int[0]) laterOwned(entity, tick, () -> {
+            for (int tick : action.isDashPunch() ? new int[]{4} : new int[0]) laterOwned(entity, tick, () -> {
                 ClientLevel lv = level();
                 if (lv != null && !entity.isRemoved() && entity.onGround()) DustFx.step(lv, entity, forward(entity.getYRot()), 4);
             });

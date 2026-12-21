@@ -63,7 +63,8 @@ public final class DashSystem {
             s.selfDirty = true;
             return;
         }
-        CombatAction action = CombatAction.SR_DASH_PUNCH;
+        // 0.83: Null ends every forward dash with his own straight right
+        CombatAction action = CharacterSystem.of(player) == CharacterType.NULL ? CombatAction.NULL_DASH_PUNCH : CombatAction.SR_DASH_PUNCH;
         AttackDefinition def = AttackDefinition.of(action);
         s.setType(CombatStateType.ATTACKING, def.totalTicks());
         s.attack = def;

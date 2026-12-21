@@ -80,7 +80,7 @@ public final class AutoTest {
             ticksInWorld++;
             if (ticksInWorld == 0) {
                 buildScript(mc);
-                if (ULT_ONLY || U1_ONLY || U2_ONLY || U3_ONLY || U4_ONLY || G4_ONLY) onlySeiran();
+                if (ULT_ONLY || U1_ONLY || U2_ONLY || U3_ONLY || U4_ONLY || G4_ONLY || NULL_ONLY) onlySeiran();
                 steps.sort(java.util.Comparator.comparingInt(Step::at)); // stable: same-tick steps keep their order
             }
             tickDummyMovement(mc);
@@ -108,6 +108,8 @@ public final class AutoTest {
     private static final boolean U3_ONLY = "u3".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")); // (=u3: the third)
     private static final boolean U2_ONLY = "u2".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")); // (=u2: the second)
     private static final boolean U1_ONLY = "u1".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
+    /** =null: only Null (0.83). */
+    private static final boolean NULL_ONLY = "null".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
 
     /** BGCOMBAT_AUTOTEST_ONLY=seiran: the set-up, then straight to Seiran's part, then the end. */
     private void onlySeiran() {
@@ -422,11 +424,104 @@ public final class AutoTest {
         t = cineScene(mc, t, sr, "seiran", "gkill", KeybindManager.ABILITY_4, true, 160, new int[]{130, 140, 146});
         t += 460;
         t = cineScene(mc, t, sr, "seiran", "gmiss", KeybindManager.ABILITY_4, false, 60, new int[]{9, 17, 28});
-        seiranTo = ULT_ONLY ? ultTo : G4_ONLY ? g4To : U1_ONLY ? u1To : U2_ONLY ? u2To : U3_ONLY ? u3To : U4_ONLY ? u4To : t;
+        // ---------------------------------------------------------------- 0.83: Null - the parry, the dash and its punch, THE HONORED ONE
+        final int nullFrom = t;
+        t = nullScene(mc, t, sr);
+        final int nullTo = t;
+        if (NULL_ONLY) seiranFrom = nullFrom;
+        seiranTo = ULT_ONLY ? ultTo : G4_ONLY ? g4To : U1_ONLY ? u1To : U2_ONLY ? u2To : U3_ONLY ? u3To : U4_ONLY ? u4To : NULL_ONLY ? nullTo : t;
         at(t, () -> {
             BGBlades.LOGGER.info("[autotest] done, closing");
             mc.stop();
         });
+    }
+
+    /** 0.83: Null. His parry (seen from the front and from the side), his forward dash into nothing (the punch at its end), into a
+     *  husk (the punch on reaching it), the bar and THE HONORED ONE (hurt, then full health at once). */
+    private int nullScene(Minecraft mc, int t, Vec3 at) {
+        at(t, () -> {
+            if (ClientCombatController.INSTANCE.isTransformed()) KeyMapping.click(KeybindManager.TRANSFORM.getKey());
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+        });
+        at(t + 20, () -> {
+            camReset(mc);
+            mc.options.hideGui = true;
+            mc.player.connection.sendCommand("bgblades character null");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", at.x, at.y, at.z));
+        });
+        at(t + 30, () -> KeyMapping.click(KeybindManager.TRANSFORM.getKey()));
+        // ---- the parry
+        at(t + 60, () -> {
+            logLocal(mc, "null character=" + ClientCharacters.of(mc.player) + " transformed=" + ClientCombatController.INSTANCE.isTransformed());
+            camAt(mc, at.add(0.4, -0.2, 3.2), at.add(0, 1.1, 0));
+            KeyMapping.set(KeybindManager.BLOCK.getKey(), true);
+        });
+        for (int k : new int[]{2, 6, 12}) at(t + 60 + k, () -> {
+            shot(mc, "null_block_front_t" + k);
+            logLocal(mc, "null block t" + k + " action=" + AnimationSystem.current(mc.player) + " blocking=" + ClientCombatController.INSTANCE.isBlockingVisual());
+        });
+        at(t + 76, () -> camAt(mc, at.add(-3.2, -0.2, 0.6), at.add(0, 1.1, 0.2)));
+        at(t + 80, () -> shot(mc, "null_block_side"));
+        at(t + 84, () -> camAt(mc, at.add(1.6, -0.2, 2.6), at.add(0, 1.1, 0.2)));
+        at(t + 88, () -> shot(mc, "null_block_3q"));
+        at(t + 92, () -> KeyMapping.set(KeybindManager.BLOCK.getKey(), false));
+        // ---- the dash into nothing: the punch when it is over
+        at(t + 110, () -> {
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", at.x, at.y, at.z));
+            camFollow(mc, new Vec3(-3.6, 0.3, 0.8));
+        });
+        at(t + 120, () -> KeyMapping.click(KeybindManager.DASH.getKey()));
+        for (int k = 1; k < 36; k++) {
+            final int kk = k;
+            at(t + 120 + k, () -> {
+                logLocal(mc, String.format(java.util.Locale.ROOT, "null dash k=%d action=%s age=%d z=%.2f state=%s", kk, AnimationSystem.current(mc.player), AnimationSystem.age(mc.player),
+                        mc.player.getZ() - at.z, ClientCombatController.INSTANCE.type()));
+                if (kk % 3 == 0 || kk >= 14 && kk <= 22) shot(mc, "null_dash_t" + kk);
+            });
+        }
+        // ---- the dash into a husk: the punch on reaching it
+        at(t + 230, () -> {
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", at.x, at.y, at.z));
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
+                    + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:200f}", at.x, at.y, at.z + 6));
+            camFollow(mc, new Vec3(-3.6, 0.3, 0.8));
+        });
+        at(t + 260, () -> KeyMapping.click(KeybindManager.DASH.getKey()));
+        for (int k = 1; k < 30; k++) {
+            final int kk = k;
+            at(t + 260 + k, () -> {
+                logLocal(mc, String.format(java.util.Locale.ROOT, "null dashhit k=%d action=%s z=%.2f husk=%s", kk, AnimationSystem.current(mc.player), mc.player.getZ() - at.z,
+                        mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(12)).stream()
+                                .map(h -> String.format(java.util.Locale.ROOT, "%.0f@%.2f", h.getHealth(), h.getZ() - at.z)).toList()));
+                if (kk % 2 == 0) shot(mc, "null_dashhit_t" + kk);
+            });
+        }
+        // ---- THE HONORED ONE: hurt, the bar full, the key: full health at once
+        at(t + 300, () -> {
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            camReset(mc);
+            mc.options.hideGui = false;
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            mc.player.connection.sendCommand("effect clear @s");
+            mc.player.connection.sendCommand("gamemode survival");
+            mc.player.connection.sendCommand("bgblades ultimate 40");
+        });
+        at(t + 306, () -> mc.player.connection.sendCommand("damage @s 12"));
+        at(t + 316, () -> shot(mc, "null_bar_40"));
+        at(t + 318, () -> mc.player.connection.sendCommand("bgblades ultimate 100"));
+        at(t + 326, () -> {
+            shot(mc, "null_bar_full");
+            logLocal(mc, "null ult before hp=" + mc.player.getHealth() + "/" + mc.player.getMaxHealth() + " ready=" + dev.bgblades.client.hud.UltimateHud.ready());
+            KeyMapping.click(KeybindManager.ULTIMATE.getKey());
+        });
+        for (int k : new int[]{1, 3, 6, 12}) at(t + 326 + k, () -> logLocal(mc, "null ult t" + k + " hp=" + mc.player.getHealth() + "/" + mc.player.getMaxHealth()
+                + " action=" + AnimationSystem.current(mc.player) + " ready=" + dev.bgblades.client.hud.UltimateHud.ready() + " film=" + CamLock.filming()));
+        at(t + 332, () -> shot(mc, "null_bar_after"));
+        at(t + 345, () -> {
+            mc.player.connection.sendCommand("gamemode creative");
+            mc.options.hideGui = true;
+        });
+        return t + 350;
     }
 
     /** One ability in plain third person, HUD on: pictures at the given ticks, then the camera must be back to him. */

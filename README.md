@@ -7,6 +7,9 @@ Requisiti: Minecraft 1.20.1, Forge 47.x, Epic Fight 20.14.x, GeckoLib 4.4.x, Pho
 
 **Dalla 0.73 Malakor e il demone delle lame non ci sono più**: Seiran è l'unico personaggio (il tasto K non serve più).
 
+**Dalla 0.83 c'è un secondo personaggio, Null** (per ora solo parata, dash e ultimate: vedi la sezione *Null*). Si cambia
+personaggio con `/bgblades character null` o `/bgblades character seiran`, da non trasformati.
+
 
 **Richiede Photon** (mod di effetti visivi, versione per Forge 1.20.1, 1.1.17 o successiva; include già LDLib). Gli
 effetti principali delle mosse sono costruiti con Photon direttamente nel codice: lampi con bloom, onde d'urto ad
@@ -59,6 +62,20 @@ luce e raggi viola, corone di fuoco attorno ai colpi forti.
   animazione e non si interrompe niente. Senza gambe, appena una ricresce ci si rialza. Non serve più il tasto R.
 - **PvP**: i giocatori subiscono le mosse esattamente come i mob: stesse animazioni (stordito, colpito, lanciato via in volo), stessi effetti, e finché sono storditi o tenuti non possono
   muoversi né saltare.
+
+## Null (0.83)
+
+Secondo personaggio, ancora in costruzione: per ora ha queste caratteristiche proprie (il resto, come le M1, è quello comune;
+le abilità Z/X/C/G non ci sono ancora).
+
+- **Parata (F)**: il braccio destro al centro davanti al petto, l'avambraccio dritto e la mano destra rivolta verso l'alto;
+  il braccio sinistro lungo il fianco.
+- **Dash in avanti (Q)**: scatta in avanti con la schiena leggermente piegata in avanti, la gamba destra leggermente
+  all'indietro, il braccio sinistro teso in avanti e un po' verso il basso e il braccio destro teso verso destra. **Alla fine
+  dello scatto, o appena raggiunge un bersaglio, tira un pugno dritto con il destro**, poi torna in idle (danno, stordimento
+  e portata del pugno sono quelli del pugno del dash: `dashSlash*` nella config).
+- **Ultimate – THE HONORED ONE (B)**: la barra c'è e si carica con i colpi come quella di Seiran, con la scritta
+  **THE HONORED ONE**. Attivata, **cura subito il 100 % della vita**, senza animazioni; la barra si svuota.
 
 ## Seiran
 Personaggio **a mani nude**, effetti **blu**. Trasformazione (V): pugni ai fianchi, testa bassa, poi il petto si apre in

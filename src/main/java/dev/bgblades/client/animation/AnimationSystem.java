@@ -79,14 +79,19 @@ public final class AnimationSystem {
         return AGE.getOrDefault(entity, 0);
     }
 
+    /** 0.83: the clip of this action for whoever plays it (Null has his own parry and dash). */
+    private static AssetAccessor<? extends StaticAnimation> resolve(LivingEntity entity, CombatAction action) {
+        return resolve(action.shownBy(dev.bgblades.client.ClientCharacters.of(entity)));
+    }
+
     public static void playAction(LivingEntity entity, CombatAction action) {
         ClientAnimator animator = animator(entity);
-        AssetAccessor<? extends StaticAnimation> anim = resolve(action);
+        AssetAccessor<? extends StaticAnimation> anim = resolve(entity, action);
         if (animator == null || anim == null) return;
         // stop the previous one-shot so that block_hold etc. never linger under a new action
         CombatAction prev = CURRENT.get(entity);
         if (prev != null && prev != action && prev != CombatAction.COMBAT_STANCE) {
-            AssetAccessor<? extends StaticAnimation> prevAnim = resolve(prev);
+            AssetAccessor<? extends StaticAnimation> prevAnim = resolve(entity, prev);
             if (prevAnim != null && (prev == CombatAction.BLOCK_HOLD)) animator.stopPlaying(prevAnim);
         }
         animator.playAnimation(anim, 0.0F);
@@ -99,7 +104,7 @@ public final class AnimationSystem {
         ClientAnimator animator = animator(entity);
         CombatAction prev = CURRENT.remove(entity);
         if (animator != null && prev != null) {
-            AssetAccessor<? extends StaticAnimation> anim = resolve(prev);
+            AssetAccessor<? extends StaticAnimation> anim = resolve(entity, prev);
             if (anim != null) animator.stopPlaying(anim);
         }
     }

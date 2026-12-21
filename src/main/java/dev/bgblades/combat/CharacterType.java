@@ -3,7 +3,9 @@ package dev.bgblades.combat;
 /** The playable characters of the mod. The ordinal goes over the network and into the player's saved data. */
 public enum CharacterType {
     /** Bare hands, blue strikes, his own ultimate. */
-    SEIRAN("Seiran");
+    SEIRAN("Seiran"),
+    /** 0.83: the second character: for now his own parry, his forward dash ending in a punch, his ultimate (THE HONORED ONE: full health at once). */
+    NULL("Null");
 
     public final String displayName;
 

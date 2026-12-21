@@ -51,7 +51,7 @@ public record AttackDefinition(
             int t = action == CombatAction.SR_TRANSFORM ? cfg.srTransformTicks : cfg.srSheatheTicks;
             return new AttackDefinition(action, -1, new HitWindow[0], t, 1.0f);
         }
-        if (action == CombatAction.SR_DASH_PUNCH) {
+        if (action.isDashPunch()) {
             int s = cfg.dashSlashStartup, a = cfg.dashSlashActive;
             return new AttackDefinition(action, -1, new HitWindow[]{new HitWindow(s, s + a, cfg.dashSlashDamage)},
                     s + a + cfg.dashSlashRecovery, cfg.dashSlashHitboxScale);

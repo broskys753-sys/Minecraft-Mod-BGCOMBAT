@@ -46,7 +46,8 @@ public final class UltimateHud {
 
     public static void render(ForgeGui gui, GuiGraphics g, float partialTick, int width, int height) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null || mc.options.hideGui || !ClientCombatController.INSTANCE.isTransformed() || !ClientCharacters.isSeiran(mc.player)
+        if (mc.player == null || mc.level == null || mc.options.hideGui || !ClientCombatController.INSTANCE.isTransformed()
+                || ClientCharacters.of(mc.player) != dev.bgblades.combat.CharacterType.SEIRAN && ClientCharacters.of(mc.player) != dev.bgblades.combat.CharacterType.NULL
                 || mc.player.isSpectator() || CamLock.filming()) return;
         long now = net.minecraft.Util.getMillis();
         float dt = Math.min(0.1f, (now - lastFrame) / 1000f);
@@ -91,7 +92,8 @@ public final class UltimateHud {
             g.fill(cx - kw / 2, y + H - 1, cx - kw / 2 + kw, y + H + 1, 0xFF1C78D8);
             g.drawString(font, key, cx - font.width(key) / 2, ty, 0xFFFFFFFF, true);
         } else if (!film) {
-            g.drawString(font, Component.translatable("hud.bgblades.ultimate"), x + 4, ty, 0xFFBFDFFF, true);
+            // (0.83: Null's is THE HONORED ONE)
+            g.drawString(font, Component.translatable(ClientCharacters.of(mc.player) == dev.bgblades.combat.CharacterType.NULL ? "hud.bgblades.ultimate_null" : "hud.bgblades.ultimate"), x + 4, ty, 0xFFBFDFFF, true);
             // (a decimal, so that every blow is seen going in)
             float c = Math.round(Math.min(charge, shown * 100f + 0.05f) * 10f) / 10f;
             String s = (c == (int) c ? String.valueOf((int) c) : String.format(java.util.Locale.ROOT, "%.1f", c)) + "%";
