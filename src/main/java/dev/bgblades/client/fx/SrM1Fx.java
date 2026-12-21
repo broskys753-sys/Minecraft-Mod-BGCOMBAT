@@ -128,8 +128,17 @@ public final class SrM1Fx {
             double step = Mth.clamp(SeiranM1.advance(run.action, run.d0, t + 1, v) - along, -0.2, 1.2);
             double gap = v.position().subtract(a.position()).multiply(1, 0, 1).dot(run.fwd), want = SeiranM1.distance(run.action, t + 1, v);
             // he never walks into it: before the blow it stands still, after it a wall may hold it
-            if (step > 0) step = Mth.clamp(gap - want + (run.landed ? 0.45 : 0.02), 0, step);
-            a.setDeltaMovement(run.fwd.x * step, a.getDeltaMovement().y, run.fwd.z * step);
+            if (step > 0) step = Mth.clamp(gap - want + (run.landed && run.action != CombatAction.NULL_M1_4_AIR ? 0.45 : 0.02), 0, step);
+            double rise = a.getDeltaMovement().y;
+            if (run.action == CombatAction.NULL_M1_4_AIR) {
+                // 0.87: over the target for the turn, a block above its feet as the heel comes down, then down himself
+                int end = t < 5 ? 5 : SeiranM1.HEEL;
+                if (t < SeiranM1.HEEL) rise = Mth.clamp((v.getY() + (t < 5 ? 1.35 : 1.0) - a.getY()) / (end - t), -0.45, 0.5);
+                else if (t < SeiranM1.HEEL + 2) rise = 0;
+                else rise = Math.min(rise, -0.3);
+                a.fallDistance = 0;
+            }
+            a.setDeltaMovement(run.fwd.x * step, rise, run.fwd.z * step);
             // while the camera is not the player vanilla does not send his position
             if (mc.getCameraEntity() != a) mc.player.connection.send(new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.PosRot(
                     a.getX(), a.getY(), a.getZ(), a.getYRot(), a.getXRot(), a.onGround()));
@@ -139,7 +148,7 @@ public final class SrM1Fx {
             return;
         }
         // (0.84: Null's kick has let it go: it flies where the server says)
-        if (run.action == CombatAction.NULL_M1_4 && t > SeiranM1.FLING) return;
+        if (run.action == CombatAction.NULL_M1_4 && t > SeiranM1.FLING || run.action == CombatAction.NULL_M1_4_AIR) return;
         if (v != mc.player) {
             Vec3 to = a.position().add(run.fwd.scale(SeiranM1.distance(run.action, t, v)));
             Vec3 by = new Vec3(to.x - v.getX(), 0, to.z - v.getZ());

@@ -287,7 +287,7 @@ public final class ClientCombatController {
         boolean airborne = !player.onGround() && !player.isInWater();
         boolean jumpHeld = mc.options.keyJump.isDown();
         int index = nextComboIndex;
-        CombatAction action = CombatAction.m1(index, ClientCharacters.of(player));
+        CombatAction action = CombatAction.m1(index, ClientCharacters.of(player), airborne);
         AttackDefinition def = AttackDefinition.of(action);
         setType(CombatStateType.ATTACKING, def.totalTicks());
         attack = def;
@@ -301,7 +301,13 @@ public final class ClientCombatController {
 
         float rad = player.getYRot() * Mth.DEG_TO_RAD;
         Vec3 forward = new Vec3(-Mth.sin(rad), 0, Mth.cos(rad));
-if (airborne) {
+        if (action == CombatAction.NULL_M1_4_AIR) {
+            // 0.87: up a little for the turn (over a target SrM1Fx takes him where the heel needs him)
+            Vec3 v = player.getDeltaMovement();
+            player.setDeltaMovement(v.x + forward.x * 0.12, Math.max(v.y, 0.34), v.z + forward.z * 0.12);
+            player.fallDistance = 0;
+            stepTicks = 0;
+        } else if (airborne) {
             hoverTicks = Math.max(hoverTicks, cfg.airHoverTicks / 2);
         } else if (dev.bgblades.combat.SeiranM1.is(action) && dev.bgblades.combat.SeiranM1.find(player, forward) != null) {
             stepTicks = 0; // SrM1Fx walks him up to the target

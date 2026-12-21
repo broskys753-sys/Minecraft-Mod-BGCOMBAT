@@ -7,7 +7,9 @@
   - null_dash_punch: at the end of the dash (or on reaching a target) a straight right into the opponent (dashSlashStartup
     4, active 3, recovery 9 = 16 ticks), then back to idle.
   0.84:
-  - null_transform (26 ticks): from idle into the wide low stance of the user's picture (8), held half a second (18), back.
+  - null_transform (0.87, 30 ticks): the right leg lifted and set down behind him, the right arm up before him and drawn back,
+    into the wide low stance of the user's picture (12), held half a second (22), back.
+  - null_m1_4_air / null_m1_v5 (0.87): the fourth M1 off the ground and whoever it lands on.
   - null_m1_1..4: right hook (3), left hook (3), right uppercut (4), the turning kick of the user's video (7: right knee
     up, down on that foot, the left leg swung round through the target); null_m1_v1..4 whoever they land on.
     Ticks = combat/SeiranM1.java; each opens where the one before leaves him. The poses: null_ik.py -> null_poses.py.
@@ -110,7 +112,8 @@ def _keys(name, length, keys, delays=QUICK):
 
 
 def null_transform():
-    return _keys("null_transform", 26, [(0, IDLE(), None), (8, "t_pose", None), (13, "t_sway", None), (18, "t_pose", None), (26, IDLE(), None)], REAL_DELAYS)
+    return _keys("null_transform", 30, [(0, IDLE(), None), (3.4, "t_lift", None), (6.8, "t_front", None), (8, "t_front", None), (11.6, "t_pose", None), (17, "t_sway", None), (22, "t_pose", None),
+                                        (30, IDLE(), None)])
 
 
 def null_m1_1():
@@ -130,6 +133,34 @@ def null_m1_4():
     return _keys("null_m1_4", LEN4, [
         (0, "k_go", None), (1.5, "k_face", None), (2.7, "k_knee", None), (3.7, "k_high", None), (4.7, "k_step", None), (5.5, "k_wind", None), (6.2, "k_swing", None),
         (7, "k_hit", "snap"), (10, "k_held", None), (12, "k_thru", None), (14, "k_fall", None), (16, "k_down", None), (18.5, "k_low", None), (23, "k_rise", None), (LEN4, IDLE(-360), None)])
+
+
+class _Air(Clip):
+    """In the air between the two ticks the hips stay where they are: the floor counts only before and after."""
+    def bind_ground(self, rig):
+        super().bind_ground(rig)
+        ts, corr = self._ground
+        a, b = s(1), s(11)
+        off = lambda t: 0.0 if a <= t <= b else min(1.0, (a - t) / s(1) if t < a else (t - b) / s(2.5))
+        self._ground = (ts, [c * off(t) for t, c in zip(ts, corr)])
+
+
+def null_m1_4_air():
+    """0.87: the fourth M1 off the ground: once round forwards, curled up, the right leg thrown open out of the turn and its heel
+    brought down on the target (8); down on his feet after it (13), up again."""
+    def curl(turn, k=1.0, leg=None, arms=54):
+        p = _pose(_arm("R", arms, yaw=14, roll=-12, flex=96), _arm("L", arms, yaw=14, roll=-12, flex=96), Root=J(pitch=-turn), Torso=J(pitch=-16 * k), Chest=J(pitch=-14 * k), Head=J(pitch=-22 * k),
+                  Thigh_R=J(pitch=112 * k, roll=-5), Leg_R=J(flex=122 * k), Thigh_L=J(pitch=108 * k, roll=5), Leg_L=J(flex=118 * k))
+        return p if leg is None else p.merged(Pose(Thigh_R=J(pitch=leg[0], roll=-3), Leg_R=J(flex=leg[1])))
+
+    def over(name):
+        p = _p(name)
+        return p.merged(Pose(Root=dict(p["Root"], pitch=p["Root"].get("pitch", 0.0) - 360)))
+
+    k = [(0, "k_go", None), (1.2, curl(38, 0.7), None), (2.4, curl(105), None), (3.6, curl(180), None), (4.8, curl(250, 0.95), None), (6.2, curl(306, 0.6, (84, 8), 20), None),
+         (8, over("f_hit"), "snap"), (9.2, over("f_hit"), None), (11, over("f_thru"), None), (13.5, over("f_land"), None), (17, over("f_land"), None),
+         (26, IDLE().merged(Pose(Root=dict(IDLE()["Root"], pitch=IDLE()["Root"].get("pitch", 0.0) - 360))), "slow")]
+    return _Air("null_m1_4_air", s(26), [(s(t), _p(p) if isinstance(p, str) else p, e) for t, p, e in k], delays=QUICK)
 
 
 # ---- the targets: from the blow on
@@ -171,6 +202,23 @@ def null_m1_v4():
     back = reel(10, head=10, knees=0.2, arms=(110, 40, 20), step=4).merged(Pose(Root=J(pitch=72, lift=0.10), Thigh_R=J(pitch=34, roll=-8), Leg_R=J(flex=36), Thigh_L=J(pitch=22, roll=10), Leg_L=J(flex=50)))
     return Clip("null_m1_v4", s(24), [(0, reel(-10, head=0, knees=0.4, arms=(44, 20, 70), step=12), None), (s(0.6), fold, "snap"), (s(1.2), held, None), (s(2.2), out, "snap"),
                                       (s(3.4), air, None), (s(6), back, None), (s(24), back, None)], delays=QUICK)
+
+
+def null_m1_v5():
+    """0.87: the heel on its head: folded and driven into the ground face down, a short bounce; it lies there, up again."""
+    from anims_seiran_compass import _flat
+
+    def flat(**o):
+        p = _flat(**o)
+        return p.merged(Pose(Root=dict(p["Root"], py=-0.85)))
+
+    kneel = _pose(_arm("R", 78, roll=-14, flex=16), _arm("L", 78, roll=-14, flex=16), Root=J(pitch=-74, pos=(0, -0.6, -0.2)), Torso=J(pitch=-2), Chest=J(pitch=8), Head=J(pitch=10),
+                  Thigh_R=J(pitch=70, roll=-8), Leg_R=J(flex=80), Thigh_L=J(pitch=58, roll=8), Leg_L=J(flex=78))
+    k = [(0, reel(-20, head=-30, knees=0.5, arms=(40, 24, 60), step=12), None), (0.8, reel(-100, head=-50, knees=0.9, arms=(30, 44, 20), step=14), "snap"),
+         (1.8, flat(arms=92, legs=6), "snap"), (3.6, flat(lift=0.18, head=24, arms=70, legs=-24, spread=46), None), (5.4, flat(arms=118, legs=2), None),
+         (6.4, flat(lift=0.03, head=10, arms=110, legs=-6), None), (7.4, flat(arms=114), None), (32, flat(arms=114), None),
+         (37, kneel, "slow"), (42, reel(-52, head=-8, knees=0.95, arms=(44, 16, 30), step=34), "slow"), (48, reel(0, knees=0.3, arms=(40, 14, 84), step=12), "slow")]
+    return Clip("null_m1_v5", s(48), [(s(t), p, e) for t, p, e in k], delays=QUICK)
 
 
 # ============================================================================ 0.85: ability 1
@@ -291,5 +339,5 @@ def null_s1_dead():
     return Clip("null_s1_dead", s(40), [(0.0, _down(), None), (s(40), _down(), None)])
 
 
-M1S = [null_m1_1, null_m1_2, null_m1_3, null_m1_4, null_m1_v1, null_m1_v2, null_m1_v3, null_m1_v4]
+M1S = [null_m1_1, null_m1_2, null_m1_3, null_m1_4, null_m1_4_air, null_m1_v5, null_m1_v1, null_m1_v2, null_m1_v3, null_m1_v4]
 NULL = [null_block_start, null_block_hold, null_block_impact, null_dash, null_dash_punch, null_transform] + M1S + [null_s1, null_s1_miss, null_s1_victim, null_s1_dead]

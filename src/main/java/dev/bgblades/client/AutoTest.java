@@ -80,7 +80,7 @@ public final class AutoTest {
             ticksInWorld++;
             if (ticksInWorld == 0) {
                 buildScript(mc);
-                if (ULT_ONLY || U1_ONLY || U2_ONLY || U3_ONLY || U4_ONLY || G4_ONLY || NULL_ONLY || NULLZ_ONLY) onlySeiran();
+                if (ULT_ONLY || U1_ONLY || U2_ONLY || U3_ONLY || U4_ONLY || G4_ONLY || NULL_ONLY || NULLZ_ONLY || NULLAIR_ONLY) onlySeiran();
                 steps.sort(java.util.Comparator.comparingInt(Step::at)); // stable: same-tick steps keep their order
             }
             tickDummyMovement(mc);
@@ -431,9 +431,12 @@ public final class AutoTest {
         t = nullScene(mc, t, sr);
         final int nullTo = t;
         t = nullZScene(mc, t, sr);
+        final int airFrom = t;
+        t = nullAirScene(mc, t, sr);
         if (NULL_ONLY) seiranFrom = nullFrom;
         if (NULLZ_ONLY) seiranFrom = nullTo;
-        seiranTo = ULT_ONLY ? ultTo : G4_ONLY ? g4To : U1_ONLY ? u1To : U2_ONLY ? u2To : U3_ONLY ? u3To : U4_ONLY ? u4To : NULL_ONLY ? nullTo : t;
+        if (NULLAIR_ONLY) seiranFrom = airFrom;
+        seiranTo = ULT_ONLY ? ultTo : G4_ONLY ? g4To : U1_ONLY ? u1To : U2_ONLY ? u2To : U3_ONLY ? u3To : U4_ONLY ? u4To : NULL_ONLY ? nullTo : NULLZ_ONLY ? airFrom : t;
         at(t, () -> {
             BGBlades.LOGGER.info("[autotest] done, closing");
             mc.stop();
@@ -508,24 +511,18 @@ public final class AutoTest {
             mc.options.hideGui = true;
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", at.x, at.y, at.z));
         });
-        // ---- 0.84: the transformation, from the front and from the side
-        at(t + 29, () -> camAt(mc, at.add(0.3, -0.2, 3.4), at.add(0, 1.0, 0)));
-        at(t + 30, () -> mc.player.connection.sendCommand("bgblades character null"));
-        for (int k : new int[]{4, 8, 11, 14, 17, 21, 25, 28}) at(t + 30 + k, () -> {
-            shot(mc, "null_transform_t" + k);
-            logLocal(mc, "null transform t" + k + " action=" + AnimationSystem.current(mc.player) + " " + dev.bgblades.client.fx.NullFx.debug());
-        });
+        nullPick(mc, t, at);
         // ---- the parry
-        at(t + 60, () -> {
+        at(t + 64, () -> {
             logLocal(mc, "null character=" + ClientCharacters.of(mc.player) + " transformed=" + ClientCombatController.INSTANCE.isTransformed());
             camAt(mc, at.add(0.4, -0.2, 3.2), at.add(0, 1.1, 0));
             KeyMapping.set(KeybindManager.BLOCK.getKey(), true);
         });
-        for (int k : new int[]{2, 6, 12}) at(t + 60 + k, () -> {
+        for (int k : new int[]{2, 6, 12}) at(t + 64 + k, () -> {
             shot(mc, "null_block_front_t" + k);
             logLocal(mc, "null block t" + k + " action=" + AnimationSystem.current(mc.player) + " blocking=" + ClientCombatController.INSTANCE.isBlockingVisual());
         });
-        at(t + 76, () -> camAt(mc, at.add(-3.2, -0.2, 0.6), at.add(0, 1.1, 0.2)));
+        at(t + 77, () -> camAt(mc, at.add(-3.2, -0.2, 0.6), at.add(0, 1.1, 0.2)));
         at(t + 80, () -> shot(mc, "null_block_side"));
         at(t + 84, () -> camAt(mc, at.add(1.6, -0.2, 2.6), at.add(0, 1.1, 0.2)));
         at(t + 88, () -> {
@@ -599,6 +596,9 @@ public final class AutoTest {
         // ---- 0.84: the four M1s in a row on a husk, seen from behind like the video, then from the side
         t = nullCombo(mc, t + 350, at, "combo", new Vec3(0.9, 0.5, -3.6));
         t = nullCombo(mc, t, at, "side", new Vec3(-4.6, 0.2, 1.6));
+        // ---- 0.87: the fourth in the air: he jumps during the third; seen from the side, then with nobody there
+        t = nullAir(mc, t, at, "air", true);
+        t = nullAir(mc, t, at, "airmiss", false);
         // ---- 0.86: out of the third M1 into everything but the kick, asked for before its blow is over
         t = nullAfter(mc, t, at, "dash", KeybindManager.DASH);
         t = nullAfter(mc, t, at, "block", KeybindManager.BLOCK);
@@ -681,6 +681,69 @@ public final class AutoTest {
         int end = name.equals("z") ? 250 : 100; // (his first ability runs on)
         at(t + end - 1, () -> mc.player.connection.sendCommand("kill @e[type=minecraft:husk]"));
         return t + end;
+    }
+
+    /** =nullair: only how he looks when he is chosen and his fourth M1 in the air (0.87). */
+    private static final boolean NULLAIR_ONLY = "nullair".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
+
+    private int nullAirScene(Minecraft mc, int t, Vec3 at) {
+        at(t, () -> {
+            mc.player.connection.sendCommand("bgblades character default");
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+        });
+        at(t + 20, () -> {
+            camReset(mc);
+            mc.options.hideGui = true;
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", at.x, at.y, at.z));
+        });
+        nullPick(mc, t, at);
+        t = nullAir(mc, t + 65, at, "air", true);
+        return nullAir(mc, t, at, "airmiss", false);
+    }
+
+    private void nullPick(Minecraft mc, int t, Vec3 at) {
+        // ---- 0.84: the transformation, from the front and from the side
+        at(t + 29, () -> camAt(mc, at.add(0.3, -0.2, 3.4), at.add(0, 1.0, 0)));
+        at(t + 30, () -> mc.player.connection.sendCommand("bgblades character null"));
+        for (int k : new int[]{2, 4, 6, 8, 10, 12, 15, 19, 23, 26, 29}) at(t + 30 + k, () -> {
+            shot(mc, "null_transform_t" + k);
+            logLocal(mc, "null transform t" + k + " action=" + AnimationSystem.current(mc.player) + " " + dev.bgblades.client.fx.NullFx.debug());
+        });
+    }
+
+    /** Three M1s, a jump 4 ticks into the third, the fourth as soon as it chains. */
+    private int nullAir(Minecraft mc, int t, Vec3 at, String name, boolean target) {
+        at(t, () -> {
+            camReset(mc);
+            mc.options.hideGui = true;
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", at.x, at.y, at.z));
+        });
+        at(t + 25, () -> {
+            if (target) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,Rotation:[180f,0f],Silent:1b,"
+                    + "Attributes:[{Name:\"generic.max_health\",Base:200},{Name:\"generic.movement_speed\",Base:0}],Health:200f}", at.x, at.y, at.z + 2));
+            camAt(mc, at.add(-4.2, 0.0, 1.6), at.add(0, 1.2, 1.3));
+        });
+        int[] fourth = {-1};
+        for (int k = 40; k < 135; k++) {
+            final int kk = k - 40;
+            at(t + k, () -> {
+                CombatAction now = AnimationSystem.current(mc.player);
+                if (fourth[0] < 0) {
+                    ClientCombatController.INSTANCE.interceptAttack();
+                    if (now == CombatAction.NULL_M1_3 && AnimationSystem.age(mc.player) == 4) mc.player.jumpFromGround();
+                    if (kk > 8 && (now == CombatAction.NULL_M1_4 || now == CombatAction.NULL_M1_4_AIR) && AnimationSystem.age(mc.player) < 3) fourth[0] = kk;
+                }
+                int f = fourth[0] < 0 ? -1 : kk - fourth[0];
+                if (f < 0 || f > 24 && f % 6 != 0 || f > 62) return;
+                logLocal(mc, String.format(java.util.Locale.ROOT, "null %s t=%d action=%s state=%s y=%.2f husk=%s fx=%s", name, f, now, ClientCombatController.INSTANCE.type(), mc.player.getY() - at.y,
+                        mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(12)).stream()
+                                .map(h -> String.format(java.util.Locale.ROOT, "%.1f d=%.2f y=%.2f", h.getHealth(), h.getZ() - mc.player.getZ(), h.getY() - at.y)).toList(), dev.bgblades.client.fx.NullFx.debug()));
+                shot(mc, "null_" + name + "_t" + f);
+            });
+        }
+        at(t + 136, () -> mc.player.connection.sendCommand("kill @e[type=minecraft:husk]"));
+        return t + 140;
     }
 
     /** Null's four M1s as fast as they chain. */

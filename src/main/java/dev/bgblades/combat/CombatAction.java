@@ -136,7 +136,10 @@ public enum CombatAction {
     NULL_S1("null_s1"),
     NULL_S1_MISS("null_s1_miss"),
     NULL_S1_VICTIM("null_s1_victim"),
-    NULL_S1_DEAD("null_s1_dead");
+    NULL_S1_DEAD("null_s1_dead"),
+    /** 0.87: Null's fourth M1 when he is off the ground: once round forwards, the heel brought down; whoever is under it. */
+    NULL_M1_4_AIR("null_m1_4_air"),
+    NULL_M1_V5("null_m1_v5");
 
     private static final CombatAction[] VALUES = values();
 
@@ -178,7 +181,7 @@ public enum CombatAction {
     }
 
     public boolean isNullM1() {
-        return this == NULL_M1_1 || this == NULL_M1_2 || this == NULL_M1_3 || this == NULL_M1_4;
+        return this == NULL_M1_1 || this == NULL_M1_2 || this == NULL_M1_3 || this == NULL_M1_4 || this == NULL_M1_4_AIR;
     }
 
     public boolean isStun() {
@@ -204,7 +207,7 @@ public enum CombatAction {
     }
 
     public boolean isFinisher() {
-        return this == SR_M1_4 || this == NULL_M1_4;
+        return this == SR_M1_4 || this == NULL_M1_4 || this == NULL_M1_4_AIR;
     }
 
     /** 0..3 position in the combo for the M1s, -1 otherwise. */
@@ -213,13 +216,19 @@ public enum CombatAction {
             case SR_M1_1, NULL_M1_1 -> 0;
             case SR_M1_2, NULL_M1_2 -> 1;
             case SR_M1_3, NULL_M1_3 -> 2;
-            case SR_M1_4, NULL_M1_4 -> 3;
+            case SR_M1_4, NULL_M1_4, NULL_M1_4_AIR -> 3;
             default -> -1;
         };
     }
 
     public static CombatAction byId(int id) {
         return id >= 0 && id < VALUES.length ? VALUES[id] : null;
+    }
+
+    /** 0.87: the same, off the ground or not: only Null's fourth is another one there. */
+    public static CombatAction m1(int index, CharacterType c, boolean airborne) {
+        CombatAction a = m1(index, c);
+        return airborne && a == NULL_M1_4 ? NULL_M1_4_AIR : a;
     }
 
     /** The M1 of that character at this place of the combo (0..3). */

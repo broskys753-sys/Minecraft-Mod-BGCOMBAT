@@ -1,6 +1,5 @@
 """0.84: Null's textures (client/fx/NullFx.java) and the icons of the character wheel, drawn here from scratch.
 Run: python tools/nullgen.py   (needs numpy and pillow)
-  null_aura    four frames (2 x 2) of the light crackling round a fist: hollow, a jagged white edge, a pale blue veil
   null_glow    a soft ball of light;  null_ring  a shock wave;  null_streak  a dry brush stroke;  null_sweep  the one behind a limb;  null_star  a burst of ink
   null_shard   one splinter of white, jagged like torn paper;  null_puff  dust;  null_bit  a crumb
   gui/character_seiran  the snow crystal of Seiran's ultimate;  gui/character_null  an eye with a sky in its iris;
@@ -60,23 +59,6 @@ def save(im, name):
 
 def mix(a, b, t):
     return np.asarray(a) * (1 - t[..., None]) + np.asarray(b) * t[..., None]
-
-
-def aura(seed):
-    x, y = grid(256, 256)
-    r, th = np.hypot(x, y), np.arctan2(y, x)
-    cx, cy = np.cos(th), np.sin(th)
-    # a squarish hollow shape, its edge torn by small teeth and a few longer tongues
-    shape = 0.50 * (1 - 0.05 * np.cos(4 * th)) + 0.05 * noise(cx * 2 + 9, cy * 2 + 9, seed, 2)
-    teeth = np.abs(noise(cx * 9 + 40, cy * 9 + 40, seed + 5, 2)) * 0.20 + np.maximum(0, noise(cx * 4 + 3, cy * 4 + 3, seed + 9, 1)) ** 2 * 0.40
-    d = r - shape
-    line = smooth(0.0, 0.02, teeth * 0.75 + 0.035 - d) * smooth(-0.09, -0.055, d + 0.035 * noise(x * 16, y * 16, seed + 2, 2))
-    crack = smooth(0.10, 0.03, np.abs(noise(x * 7 + 20, y * 7 + 20, seed + 13, 2))) * smooth(0.0, -0.10, d) * smooth(-0.40, -0.12, d)
-    halo = np.exp(-np.maximum(d - teeth * 0.5, 0) / 0.085) * smooth(1.0, 0.72, r)
-    veil = smooth(0.02, -0.04, d)
-    a = np.maximum.reduce([line, 0.75 * crack, 0.55 * halo, 0.50 * veil + 0.25 * veil * smooth(-0.3, 0.0, d)])
-    white = np.clip(line * 1.0 + 0.6 * crack, 0, 1)
-    return pack(mix((0.24, 0.78, 1.0), (0.90, 1.0, 1.0), white), a)
 
 
 def ring():
@@ -321,8 +303,6 @@ def drops():
 
 if __name__ == "__main__":
     save(drops(), "entity/null_drop")
-    f = [aura(s) for s in (101, 202, 303, 404)]
-    save(np.concatenate([np.concatenate(f[:2], 1), np.concatenate(f[2:], 1)], 0), "entity/null_aura")
     for name, fn in (("ring", ring), ("streak", streak), ("sweep", sweep), ("star", star), ("shard", shard), ("puff", puff), ("bit", bit), ("glow", glow)):
         save(fn(), "entity/null_" + name)
     save(icon_seiran(), "gui/character_seiran")

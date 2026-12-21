@@ -90,8 +90,8 @@ public final class BGAnimations {
             case SR_DASH_PUNCH, NULL_DASH_PUNCH -> 0.04f;
             case NULL_DASH -> 0.05f;
             case NULL_TRANSFORM -> 0.1f;
-            case NULL_M1_1, NULL_M1_2, NULL_M1_3, NULL_M1_4 -> 0.05f;
-            case NULL_M1_V1, NULL_M1_V2, NULL_M1_V3, NULL_M1_V4 -> 0.03f;
+            case NULL_M1_1, NULL_M1_2, NULL_M1_3, NULL_M1_4, NULL_M1_4_AIR -> 0.05f;
+            case NULL_M1_V1, NULL_M1_V2, NULL_M1_V3, NULL_M1_V4, NULL_M1_V5 -> 0.03f;
             case NULL_S1, NULL_S1_MISS, NULL_S1_VICTIM -> 0.05f;
             case NULL_S1_DEAD -> 0.0f;
             case NULL_BLOCK_START -> 0.08f;

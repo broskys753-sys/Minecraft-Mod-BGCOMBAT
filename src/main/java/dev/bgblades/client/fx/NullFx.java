@@ -44,7 +44,7 @@ import java.util.Set;
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
 public final class NullFx {
-    static final ResourceLocation AURA = tex("null_aura"), GLOW = tex("null_glow"), RING = tex("null_ring"), STREAK = tex("null_streak"), SWEEP = tex("null_sweep"),
+    static final ResourceLocation GLOW = tex("null_glow"), RING = tex("null_ring"), STREAK = tex("null_streak"), SWEEP = tex("null_sweep"),
             STAR = tex("null_star"), SHARD = tex("null_shard"), PUFF = tex("null_puff"), BIT = tex("null_bit");
     static final float[] WHITE = {1f, 1f, 1f}, PALE = {0.80f, 0.93f, 1f}, SKY = {0.35f, 0.75f, 1f}, BLACK = {0.03f, 0.03f, 0.04f}, DUST = {0.95f, 0.93f, 0.88f};
     private static final Vec3 UP = new Vec3(0, 1, 0);
@@ -206,6 +206,7 @@ public final class NullFx {
             punch(level, attacker, at.subtract(f.scale(0.3)), f, 1.2f);
         }
         if (a == CombatAction.NULL_M1_4 && target != null) THROWN.put(target.getId(), 0);
+        if (a == CombatAction.NULL_M1_4_AIR && target != null) THROWN.put(target.getId(), 3); // (on the ground at once)
     }
 
     /** A fist on a body: a small star, a ring of air along the blow, a few splinters, crumbs. */
@@ -267,8 +268,41 @@ public final class NullFx {
                     ring(o.add(0, 0.06, 0), UP, 0.4f, 2.2f, 0, 7, 0.6f, WHITE);
                 }
             }
+            case NULL_M1_4_AIR -> heel(level, a, v, o, f, rt, d, t, k);
             default -> kick(level, a, v, o, f, rt, d, t, k);
         }
+    }
+
+    /** 0.87: the turn in the air and the heel (8): the leg's way over his head in white, the blow driven down. */
+    private static void heel(ClientLevel level, LivingEntity a, LivingEntity v, Vec3 o, Vec3 f, Vec3 rt, double d, int t, float k) {
+        RandomSource r = level.random;
+        Vec3 hip = o.add(0, 0.85, 0);
+        if (t == 1) {
+            sound(level, o, SoundEvents.PLAYER_ATTACK_SWEEP, 0.6f, 1.2f);
+            ring(o.add(0, 0.05, 0), UP, 0.3f, 2.4f, 0, 7, 0.65f, WHITE);
+            for (int i = 0; i < 6; i++) puff(r, o.add(sph(r, 0.4)), sph(r, 0.10).add(0, -0.03, 0), 0.5f, 9, 0.4f);
+        }
+        // the turn itself: thin strokes round him, forwards
+        if (t == 3) sweep(hip, UP, f, rt, 0.85f * k, 1.0f * k, -0.4f, 3.6f, 0.22f, 0, 2.2f, 5, 0.6f);
+        if (t == 6) {
+            sound(level, o, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.7f);
+            // the leg: from behind his head, over it, down in front
+            sweep(hip, UP, f, rt, 1.30f * k, 1.55f * k, -1.1f, 3.0f, 0.75f, 0, 1.7f, 8, 1f);
+            sweep(hip.add(rt.scale(0.25)), UP, f, rt, 1.05f * k, 1.95f * k, -0.7f, 2.7f, 0.45f, 0.3f, 1.7f, 7, 0.75f);
+            Distortion.add(hip.add(f.scale(0.6)), rt, 0.8f, 3.4f, now(), 7, 0.6f);
+        }
+        if (t != SeiranM1.HEEL || v == null) return;
+        Vec3 p = o.add(f.scale(d - 0.15)).add(0, 0.75, 0), down = UP.scale(-1);
+        add(p, STAR, 1.6f * k, 2.6f * k, 0, 5f, 1f, WHITE);
+        add(p, GLOW, 2.4f * k, 3.4f * k, 0, 4, 0.45f, WHITE).light = true;
+        ring(p, UP, 0.5f * k, 3.4f * k, 0, 7, 0.9f, WHITE);
+        Distortion.add(p, UP, 0.6f, 4.0f, now(), 8, 0.9f);
+        for (int i = 0; i < 9; i++) dart(p.add(sph(r, 0.8)), down, STREAK, 0.7f, 1.9f, 0.07f, 0.2f * i, 5, 0.8f).vel = down.scale(0.22);
+        crumbs(r, p, down, 20, 0.20, 0.06f);
+        EffectsManager.shakeOnly(p, 0.9f, 7);
+        sound(level, p, SoundEvents.PLAYER_ATTACK_STRONG, 1.1f, 0.6f);
+        sound(level, p, SoundEvents.PLAYER_ATTACK_CRIT, 0.9f, 0.6f);
+        sound(level, p, SoundEvents.GENERIC_EXPLODE, 0.45f, 1.25f);
     }
 
     /** The kick of the video: tick = (frame - 1.5) / 1.5. */
@@ -371,12 +405,12 @@ public final class NullFx {
             Map.Entry<Integer, Integer> en = it.next();
             int t = en.getValue() + 1;
             en.setValue(t);
-            if (!(level.getEntity(en.getKey()) instanceof LivingEntity e) || !e.isAlive() || t > 27 || t > 1 && AnimationSystem.current(e) != CombatAction.NULL_TRANSFORM) {
+            if (!(level.getEntity(en.getKey()) instanceof LivingEntity e) || !e.isAlive() || t > 31 || t > 1 && AnimationSystem.current(e) != CombatAction.NULL_TRANSFORM) {
                 it.remove();
                 continue;
             }
             float g = aura(t);
-            if (t == 8) {
+            if (t == 12) {
                 // he is in it: the light flares, a breath of air along the ground
                 sound(level, e.position(), SoundEvents.AMETHYST_BLOCK_RESONATE, 0.8f, 1.5f);
                 sound(level, e.position(), SoundEvents.FIRECHARGE_USE, 0.25f, 1.7f);
@@ -386,12 +420,14 @@ public final class NullFx {
             for (int h : new int[]{1, 3}) {
                 Vec3 p = SeiranFx.limb(e, h, 1f);
                 if (p == null || g < 0.4f) continue;
-                // sparks of it thrown off
-                for (int i = 0; i < 2; i++) {
+                // flames coming loose from it, rising
+                {
                     Vec3 d = sph(r, 1).normalize();
-                    Piece s = dart(p.add(d.scale(0.24)), d, SHARD, 0.10f, 0.28f, 0.22f, r.nextFloat(), 4, 0.9f);
-                    s.col = r.nextBoolean() ? PALE : SKY;
-                    s.vel = d.scale(0.05).add(0, 0.02, 0);
+                    NullFlame.lick(p.add(d.scale(0.16)).add(0, 0.12, 0), d.scale(0.018).add(0, 0.045 + 0.03 * r.nextDouble(), 0), (0.15f + 0.13f * r.nextFloat()) * g, r.nextFloat(), 5 + r.nextInt(4));
+                }
+                if (t % 3 == 0) {
+                    Piece s = add(p.add(sph(r, 0.4)), BIT, 0.05f, 0.02f, 0, 9, 0.9f, SKY);
+                    s.vel = sph(r, 0.05).add(0, 0.05, 0);
                 }
             }
         }
@@ -432,13 +468,14 @@ public final class NullFx {
 
     /** How strong the light round his fists is at this tick of the transformation: up with phase one, down with phase three. */
     private static float aura(float t) {
-        return Mth.clamp((t - 1.5f) / 6f, 0f, 1f) * Mth.clamp((26f - t) / 7f, 0f, 1f);
+        return Mth.clamp((t - 1.5f) / 5f, 0f, 1f) * Mth.clamp((30f - t) / 7f, 0f, 1f);
     }
 
     public static void clear() {
         PIECES.clear();
         SWEEPS.clear();
         AURAS.clear();
+        NullFlame.clear();
         DASHES.clear();
         THROWN.clear();
     }
@@ -451,7 +488,7 @@ public final class NullFx {
     // ================================================================== drawing
     @SubscribeEvent
     public static void onRender(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || PIECES.isEmpty() && SWEEPS.isEmpty() && AURAS.isEmpty()) return;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || PIECES.isEmpty() && SWEEPS.isEmpty() && AURAS.isEmpty() && NullFlame.idle()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         SrComboFx.resync();
@@ -469,6 +506,7 @@ public final class NullFx {
         for (Map.Entry<Integer, Integer> en : AURAS.entrySet())
             if (mc.level.getEntity(en.getKey()) instanceof LivingEntity e) hands(buffers, used, ps, cam, e, en.getValue() + event.getPartialTick(), event.getPartialTick());
         for (RenderType rt : used) buffers.endBatch(rt);
+        NullFlame.draw(ps, cam, time);
     }
 
     /** Additive light is culled by its render type: both faces are given. */
@@ -481,7 +519,7 @@ public final class NullFx {
         return buffers.getBuffer(rt);
     }
 
-    /** The light round his fists: a new shape of it every tick, over the hand whichever way it is looked at. */
+    /** 0.87: blue fire over his fists (NullFlame), a soft light round it. */
     private static void hands(MultiBufferSource buffers, Set<RenderType> used, PoseStack.Pose ps, Vec3 cam, LivingEntity e, float t, float partial) {
         float g = aura(t);
         if (g <= 0.02f) return;
@@ -492,15 +530,8 @@ public final class NullFx {
             if (fist == null) continue;
             Vec3 to = cam.subtract(fist).normalize(), q = fist.add(to.scale(0.30)).subtract(cam);
             Vec3 ax = to.cross(UP).normalize(), ay = ax.cross(to).normalize();
-            int step = (int) (t * 1.4f) * 7 + h * 3;
-            // two shapes, one fading as the next comes: it crackles without jumping
-            card(into(buffers, used, GLOW, true), ps, q, ax, ay, 1.45f * g, 0, 0, 0, 1, 1, 0.07f * g, 0.32f * g, 0.62f * g, 1f);
-            for (int i = 0; i < 2; i++) {
-                int s = step + i * 7, fr = (s * 5 + i) & 3;
-                float size = (0.80f + 0.10f * Mth.sin(s * 2.3f)) * (0.55f + 0.45f * g) * (i == 0 ? 1f : 0.86f);
-                float u = (fr & 1) * 0.5f, w = (fr >> 1) * 0.5f;
-                card(into(buffers, used, AURA, false), ps, q, ax, ay, size, s * 1.9f, u, w, u + 0.5f, w + 0.5f, 1, 1, 1, (i == 0 ? 0.95f : 0.6f) * g);
-            }
+            card(into(buffers, used, GLOW, true), ps, q, ax, ay, 1.15f * g, 0, 0, 0, 1, 1, 0.05f * g, 0.34f * g, 0.70f * g, 1f);
+            NullFlame.hand(q, ax, UP, (0.66f + 0.03f * Mth.sin(t * 0.9f + h)) * (0.45f + 0.55f * g), h * 0.27f, g);
         }
     }
 

@@ -24,12 +24,12 @@ public final class M1System {
             NetworkManager.sendReject(player, seq);
             return;
         }
-        boolean air = !player.onGround() && (airborne || player.fallDistance > 0.2f);
-        if (tryStart(player, s, seq, air, jumpHeld)) return;
+        // 0.87: as his client saw it: here his jump may arrive a tick after the click (it only picks which fourth M1, same damage)
+        if (tryStart(player, s, seq, airborne, jumpHeld)) return;
         if (PlayerStateManager.canBufferM1(s.type())) {
             s.bufferedM1 = true;
             s.bufferedSeq = seq;
-            s.bufferedAirborne = air;
+            s.bufferedAirborne = airborne;
             s.bufferedJump = jumpHeld;
             s.bufferAge = 0;
         } else {
@@ -55,7 +55,7 @@ public final class M1System {
         CombatConfig cfg = CombatConfig.get();
         if (now > s.lastAttackTime) s.nextComboIndex = 0;
         int index = s.nextComboIndex;
-        CombatAction action = CombatAction.m1(index, CharacterSystem.of(entity));
+        CombatAction action = CombatAction.m1(index, CharacterSystem.of(entity), airborne);
         AttackDefinition def = AttackDefinition.of(action);
         s.setType(CombatStateType.ATTACKING, def.totalTicks());
         s.attack = def;

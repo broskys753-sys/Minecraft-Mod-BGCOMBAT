@@ -71,12 +71,13 @@ luce e raggi viola, corone di fuoco attorno ai colpi forti.
 - **PvP**: i giocatori subiscono le mosse esattamente come i mob: stesse animazioni (stordito, colpito, lanciato via in volo), stessi effetti, e finché sono storditi o tenuti non possono
   muoversi né saltare.
 
-## Null (0.86)
+## Null (0.87)
 
 Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (per ora ha la Z; X, C e G non ci sono ancora).
 
-- **Quando lo selezioni**: passa dalla posizione normale alla sua posa mentre un'**aura azzurra** gli avvolge le mani, resta in
-  posa mezzo secondo, poi rifà il movimento al contrario e torna in idle.
+- **Quando lo selezioni**: (animazione nuova, 0.87) alza la gamba destra e la porta dietro di sé, un po' staccata dalla sinistra; alza
+  il braccio destro piegato di 90° davanti a sé e lo tira indietro abbassandolo fin poco sotto la spalla. Resta in posa mezzo
+  secondo e torna in idle. Intanto **fiamme azzurre gli coprono le mani**.
 - **Z – prima mossa (0.85)**, da terra, con un bersaglio entro circa 4 blocchi. Due fasi:
   1. **pugno destro nello stomaco**: danno e stordimento; l'avversario resta piegato con la mano destra sullo stomaco e Null fa un
      saltello indietro. La telecamera è di lato (90° verso sinistra), a metà tra i due e un po' più lontana;
@@ -94,6 +95,9 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (per ora 
   3. **montante destro** – danno e stordimento;
   4. **calcio rotante** – scie bianche, esplosione a stella e onde d'urto: è l'unica che butta via l'avversario, di circa 4
      blocchi, veloce e quasi rasoterra, finché si schianta al suolo.
+- **Quarta M1 in aria (0.87)**: se dopo la terza M1 sei in aria (basta saltare durante la terza), la quarta diventa un'altra
+  mossa: Null fa **un giro completo di 360° in verticale** e finisce con un calcio dall'alto che **butta a terra** l'avversario
+  sul posto; resta giù circa 2 secondi e poi si rialza. Stesso danno della quarta M1 normale.
 - **Dopo la terza M1 (0.86)**: finito il colpo, dash, Z e parata partono subito (al tick 5 invece di aspettare la fine
   dell'animazione, al 12), e un dash o una Z premuti un attimo prima non vanno persi. La quarta M1 parte quando partiva prima.
 - **Parata (F)**: il braccio destro al centro, **staccato dalla testa** (0.86), l'avambraccio dritto e la mano destra rivolta

@@ -663,7 +663,14 @@ public final class SeiranFx {
     }
 
     static BlockState groundAt(ClientLevel level, Vec3 feet) {
-        return level.getBlockState(BlockPos.containing(feet.x, feet.y - 0.2, feet.z));
+        BlockPos at = BlockPos.containing(feet.x, feet.y - 0.2, feet.z);
+        BlockState s = level.getBlockState(at);
+        // 0.87: ground still broken by an earlier blow is Epic Fight's stand-in block, whose bits are magenta: what was there
+        if (s instanceof yesman.epicfight.world.level.block.FractureBlockState broken) {
+            BlockState was = broken.getOriginalBlockState(at);
+            return was != null ? was : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+        }
+        return s;
     }
 
     private static void glints(RandomSource r, Vec3 at, int n, double spread, double speed) {

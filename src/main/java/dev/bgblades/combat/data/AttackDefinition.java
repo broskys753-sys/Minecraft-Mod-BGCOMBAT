@@ -54,7 +54,7 @@ public record AttackDefinition(
     public static AttackDefinition of(CombatAction action) {
         CombatConfig cfg = CombatConfig.get();
         if (action.isTransform()) {
-            int t = action == CombatAction.NULL_TRANSFORM ? 26 : cfg.srTransformTicks;
+            int t = action == CombatAction.NULL_TRANSFORM ? 30 : cfg.srTransformTicks;
             return new AttackDefinition(action, -1, new HitWindow[0], t, 1.0f);
         }
         if (action.isDashPunch()) {

@@ -71,7 +71,8 @@ public final class CineCam {
         // the finishers of the M1 chains
         shot(CombatAction.SR_M1_4, k(0, 1, 0, 0, 0), k(3, 0.94, 1, 0, 0), k(9, 0.96, 0, 0, 0), k(15.5, 0.9, -1.5, 0, 0), k(17.5, 1.08, 1, 0, 0.4), k(22, 1.03, 0, 0, 0), k(30, 1, 0, 0, 0));
         // 0.84: Null: in on the pose; a breath back as the kick turns, in on the blow, wide as the target flies
-        shot(CombatAction.NULL_TRANSFORM, k(0, 1, 0, 0, 0), k(8, 0.88, 0, 0.7, 0), k(18, 0.90, 0, 0.7, 0), k(26, 1, 0, 0, 0));
+        shot(CombatAction.NULL_TRANSFORM, k(0, 1, 0, 0, 0), k(12, 0.88, 0, 0.7, 0), k(22, 0.90, 0, 0.7, 0), k(30, 1, 0, 0, 0));
+        shot(CombatAction.NULL_M1_4_AIR, k(0, 1, 0, 0, 0), k(5, 1.07, 0, 0, 0.15), k(8, 0.90, 0, 0, 0.35), k(10, 0.95, 0, 0, 0), k(18, 1, 0, 0, 0));
         shot(CombatAction.NULL_M1_4, k(0, 1, 0, 0, 0), k(4, 1.05, 1.5, 0, 0), k(7, 0.92, -1.5, 0, 0.3), k(10, 0.94, -1, 0, 0), k(12.5, 1.07, 0, 0, 0.3), k(20, 1, 0, 0, 0));
         // Seiran: the camera goes round them both (third person)
         // 0.66: the combo of the video: from his right, him on the left and the target on the right, closer on the first

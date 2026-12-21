@@ -66,6 +66,12 @@ public final class SeiranM1 {
             {{3, 1.15f}, {8, 1.25f}}, {{3, 1.15f}, {8, 1.2f}}, {{4, 1.05f}, {8, 1.2f}}, {{7, 1.25f}, {10, 1.3f}}};
     private static final float[][][] N_ADVANCE = {
             {{0, 0}, {3, 0.15f}}, {{0, 0}, {3, 0.2f}}, {{0, 0}, {4, 0.15f}}, {{0, 0}, {5, 0.2f}, {7, 0.35f}}};
+    /** 0.87: his fourth off the ground: the heel comes down at 8, from about a block above the target's feet. */
+    private static final W[] N_AIR = {new W(8, 10, 0, 1.1, 0.3, 1.8, 1.6f)};
+    private static final float[][] N_AIR_DIST = {{8, 0.95f}, {10, 0.95f}}, N_AIR_ADVANCE = {{0, 0}, {8, 0.5f}};
+    public static final int HEEL = 8;
+    /** How long the one under the heel is down (its clip null_m1_v5). */
+    static final int HEEL_DOWN = 47;
     /** The tick of the kick at which the target leaves the shin; how fast (0.85: shot away flat, about 4 blocks, down 5 ticks later). */
     public static final int FLING = 8;
     private static final double FLING_OUT = 0.86, FLING_UP = 0.16;
@@ -91,6 +97,7 @@ public final class SeiranM1 {
             case NULL_M1_2 -> N_2;
             case NULL_M1_3 -> N_3;
             case NULL_M1_4 -> N_4;
+            case NULL_M1_4_AIR -> N_AIR;
             default -> new W[0];
         };
     }
@@ -104,6 +111,7 @@ public final class SeiranM1 {
             case NULL_M1_1, NULL_M1_2 -> 10;
             case NULL_M1_3 -> 8; // (0.86: his again as soon as the kick may follow; the clip runs on to 12 if he does nothing)
             case NULL_M1_4 -> 20; // (his clip runs on to 27, inside the endlag)
+            case NULL_M1_4_AIR -> 18; // (the clip: 26)
             default -> 31;
         };
     }
@@ -122,7 +130,7 @@ public final class SeiranM1 {
     }
 
     public static boolean isLast(CombatAction a, int window) {
-        return a == CombatAction.SR_M1_4 && window == M1_4.length - 1 || a == CombatAction.NULL_M1_4;
+        return a == CombatAction.SR_M1_4 && window == M1_4.length - 1 || a == CombatAction.NULL_M1_4 || a == CombatAction.NULL_M1_4_AIR;
     }
 
     /** The share of the M1's damage each window deals. */
@@ -141,7 +149,7 @@ public final class SeiranM1 {
 
     /** The distance between their centres at tick t of an M1 (wide: how much wider than a man the target is). */
     public static double distance(CombatAction a, float t, LivingEntity target) {
-        return at((a.isNullM1() ? N_DIST : DIST)[a.comboIndex()], t) + wide(target);
+        return at(a == CombatAction.NULL_M1_4_AIR ? N_AIR_DIST : (a.isNullM1() ? N_DIST : DIST)[a.comboIndex()], t) + wide(target);
     }
 
     private static double wide(LivingEntity target) {
@@ -152,7 +160,7 @@ public final class SeiranM1 {
     public static double advance(CombatAction a, double d0, float t, LivingEntity target) {
         float u = Mth.clamp(t / firstHit(a), 0f, 1f);
         double in = u * u * (3 - 2 * u);
-        return Math.max(0, d0 - distance(a, firstHit(a), target)) * in + at((a.isNullM1() ? N_ADVANCE : ADVANCE)[a.comboIndex()], t);
+        return Math.max(0, d0 - distance(a, firstHit(a), target)) * in + at(a == CombatAction.NULL_M1_4_AIR ? N_AIR_ADVANCE : (a.isNullM1() ? N_ADVANCE : ADVANCE)[a.comboIndex()], t);
     }
 
     /** The nearest living thing in front of him within reach (a 60 degree cone each side). */
@@ -256,8 +264,16 @@ public final class SeiranM1 {
             case NULL_M1_2 -> CombatAction.NULL_M1_V2;
             case NULL_M1_3 -> CombatAction.NULL_M1_V3;
             case NULL_M1_4 -> CombatAction.NULL_M1_V4;
+            case NULL_M1_4_AIR -> CombatAction.NULL_M1_V5;
             default -> CombatAction.SR_M1_V4;
         };
+    }
+
+    /** 0.87: under the heel: driven into the ground right there, where it lies till its clip has it up again. */
+    static void smash(LivingEntity target) {
+        release(target);
+        SrCompassSystem.flatten(target, HEEL_DOWN);
+        CombatSystem.setVelocity(target, new Vec3(0, -1.2, 0));
     }
 
     /** Null's kick: whoever it caught, till they leave the shin. */
