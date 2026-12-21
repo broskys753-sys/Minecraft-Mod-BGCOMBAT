@@ -62,7 +62,9 @@ public final class BladeClient {
         }
         STATES.put(entityId, new State(on, ticks, true));
         if (mc.level != null && mc.level.getEntity(entityId) instanceof LivingEntity e) {
-            AnimationSystem.playAction(e, on ? CombatAction.SR_TRANSFORM : CombatAction.SR_SHEATHE);
+            boolean nul = ClientCharacters.of(e) == dev.bgblades.combat.CharacterType.NULL;
+            if (nul && !on) AnimationSystem.stopAction(e);
+            else AnimationSystem.playAction(e, nul ? CombatAction.NULL_TRANSFORM : on ? CombatAction.SR_TRANSFORM : CombatAction.SR_SHEATHE);
         }
     }
 
@@ -104,7 +106,7 @@ public final class BladeClient {
                 continue;
             }
             long t = ticks - s.since;
-            dev.bgblades.client.fx.SeiranFx.tickFx(level, e, s.on, (int) t);
+            if (ClientCharacters.isSeiran(e)) dev.bgblades.client.fx.SeiranFx.tickFx(level, e, s.on, (int) t);
             if (!s.on && t > CombatConfig.get().srSheatheTicks + 2) it.remove();
         }
     }

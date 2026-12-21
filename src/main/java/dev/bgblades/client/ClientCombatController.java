@@ -53,6 +53,9 @@ public final class ClientCombatController {
     /** 0.83: Null's forward dash just ended: his straight right follows. */
     private boolean nullPunchDue;
     private Vec3 stepVector = Vec3.ZERO;
+    /** 0.84: how long V has been down (ticks), -1 = it is not; past WHEEL_AFTER the wheel of the characters opens. */
+    private int wheelHold = -1;
+    private static final int WHEEL_AFTER = 5;
 
     private ClientCombatController() {}
 
@@ -136,7 +139,21 @@ public final class ClientCombatController {
         }
         while (KeybindManager.TRANSFORM.consumeClick()) {
             if (dev.bgblades.client.fx.SrUltFx.playing(player) || dev.bgblades.client.fx.SrPunishFx.playing(player) || dev.bgblades.client.fx.SrRuinFx.playing(player) || dev.bgblades.client.fx.SrLegsFx.playing(player) || dev.bgblades.client.fx.SrNovaFx.playing(player)) continue;
-            if (!inGui) toggleTransform(player, cfg);
+            if (inGui) continue;
+            // 0.84: a tap is the stance; kept down, the wheel of the characters opens
+            if (KeybindManager.TRANSFORM.isDown()) {
+                if (wheelHold < 0) wheelHold = 0;
+            } else if (wheelHold < 0) toggleTransform(player, cfg);
+        }
+        if (wheelHold >= 0) {
+            if (inGui) wheelHold = -1;
+            else if (!KeybindManager.TRANSFORM.isDown()) {
+                wheelHold = -1;
+                toggleTransform(player, cfg);
+            } else if (++wheelHold > WHEEL_AFTER) {
+                wheelHold = -1;
+                if (player.isAlive() && !player.isSpectator()) mc.setScreen(new dev.bgblades.client.hud.CharacterWheel());
+            }
         }
         // (no regeneration key any more: cut limbs grow back by themselves 15 s after they were lost)
         while (KeybindManager.REGEN.consumeClick()) { }
@@ -276,7 +293,7 @@ public final class ClientCombatController {
         boolean airborne = !player.onGround() && !player.isInWater();
         boolean jumpHeld = mc.options.keyJump.isDown();
         int index = nextComboIndex;
-        CombatAction action = CombatAction.m1(index);
+        CombatAction action = CombatAction.m1(index, ClientCharacters.of(player));
         AttackDefinition def = AttackDefinition.of(action);
         setType(CombatStateType.ATTACKING, def.totalTicks());
         attack = def;
@@ -311,25 +328,46 @@ if (airborne) {
                     || type == CombatStateType.DASHING) return;
             combatModeEnabled = true;
             syncCombatMode();
-            AttackDefinition def = AttackDefinition.of(CombatAction.SR_TRANSFORM);
+            boolean nul = ClientCharacters.of(player) == dev.bgblades.combat.CharacterType.NULL;
+            CombatAction into = nul ? CombatAction.NULL_TRANSFORM : CombatAction.SR_TRANSFORM;
+            AttackDefinition def = AttackDefinition.of(into);
             setType(CombatStateType.ATTACKING, def.totalTicks());
             attack = def;
             nextComboIndex = 0;
             m1BufferAge = -1;
             predictedSeq = -1;
-            predictedAction = CombatAction.SR_TRANSFORM;
+            predictedAction = into;
             Vec3 v = player.getDeltaMovement();
             player.setDeltaMovement(0, v.y, 0);
-            AnimationSystem.playAction(player, CombatAction.SR_TRANSFORM);
+            AnimationSystem.playAction(player, into);
             BladeClient.onLocalTransform(player, true);
         } else {
-            if (type == CombatStateType.ATTACKING && attack != null && attack.action() == CombatAction.SR_TRANSFORM) return;
+            if (type == CombatStateType.ATTACKING && attack != null && attack.action().isTransform()) return;
             combatModeEnabled = false;
             syncCombatMode();
             if (type == CombatStateType.ATTACKING || type == CombatStateType.BLOCKING) setType(CombatStateType.IDLE, -1);
-            AnimationSystem.playAction(player, CombatAction.SR_SHEATHE);
+            // (Null has nothing to put away: he just stands as before)
+            if (ClientCharacters.of(player) == dev.bgblades.combat.CharacterType.NULL) AnimationSystem.stopAction(player);
+            else AnimationSystem.playAction(player, CombatAction.SR_SHEATHE);
             BladeClient.onLocalTransform(player, false);
         }
+    }
+
+    /** 0.84: a character picked in the wheel: out of the stance first (the server refuses otherwise), then asked for. */
+    public void pick(LocalPlayer player, dev.bgblades.combat.CharacterType c) {
+        if (c == null || c == ClientCharacters.of(player)) return;
+        if (dev.bgblades.client.fx.SrUltFx.playing(player) || dev.bgblades.client.fx.SeiranFx.isBusy(player) || dev.bgblades.client.hud.UltimateHud.running()) {
+            player.displayClientMessage(Component.translatable("message.bgblades.character_ultimate"), true);
+            return;
+        }
+        if (combatModeEnabled) {
+            combatModeEnabled = false;
+            syncCombatMode();
+            if (type == CombatStateType.ATTACKING || type == CombatStateType.BLOCKING) setType(CombatStateType.IDLE, -1);
+            AnimationSystem.stopAction(player);
+            BladeClient.onLocalTransform(player, false);
+        }
+        NetworkManager.sendToServer(new NetworkManager.SelectCharacterMsg(c.ordinal()));
     }
 
     /** True while the local player is transformed . */

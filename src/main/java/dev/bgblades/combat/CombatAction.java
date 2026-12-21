@@ -120,7 +120,19 @@ public enum CombatAction {
     NULL_BLOCK_HOLD("null_block_hold"),
     NULL_BLOCK_IMPACT("null_block_impact"),
     NULL_DASH("null_dash"),
-    NULL_DASH_PUNCH("null_dash_punch");
+    NULL_DASH_PUNCH("null_dash_punch"),
+    /** 0.84: Null's transformation: into the low wide stance, half a second in it, back. */
+    NULL_TRANSFORM("null_transform"),
+    /** 0.84: Null's M1s (SeiranM1): right hook, left hook, right uppercut, the turning kick that throws away. */
+    NULL_M1_1("null_m1_1"),
+    NULL_M1_2("null_m1_2"),
+    NULL_M1_3("null_m1_3"),
+    NULL_M1_4("null_m1_4"),
+    /** Whoever each of them lands on. */
+    NULL_M1_V1("null_m1_v1"),
+    NULL_M1_V2("null_m1_v2"),
+    NULL_M1_V3("null_m1_v3"),
+    NULL_M1_V4("null_m1_v4");
 
     private static final CombatAction[] VALUES = values();
 
@@ -152,7 +164,16 @@ public enum CombatAction {
     }
 
     public boolean isTransform() {
-        return this == SR_TRANSFORM || this == SR_SHEATHE;
+        return this == SR_TRANSFORM || this == SR_SHEATHE || this == NULL_TRANSFORM;
+    }
+
+    /** 0.84: one of Null's own (his effects are NullFx's, never Seiran's). */
+    public boolean isNulls() {
+        return this == NULL_TRANSFORM || this == NULL_DASH_PUNCH || isNullM1();
+    }
+
+    public boolean isNullM1() {
+        return this == NULL_M1_1 || this == NULL_M1_2 || this == NULL_M1_3 || this == NULL_M1_4;
     }
 
     public boolean isStun() {
@@ -166,6 +187,8 @@ public enum CombatAction {
             case SR_M1_2 -> STUN_HEAD_L;
             case SR_M1_3 -> STUN_HEAD_R;
             case SR_M1_4 -> window % 2 == 0 ? STUN_HEAD_L : STUN_HEAD_R;
+            case NULL_M1_1 -> STUN_HEAD_R;
+            case NULL_M1_2 -> STUN_HEAD_L;
             case SR_DASH_PUNCH, NULL_DASH_PUNCH -> STUN_DAZED;
             default -> STUN_GUT;
         };
@@ -176,16 +199,16 @@ public enum CombatAction {
     }
 
     public boolean isFinisher() {
-        return this == SR_M1_4;
+        return this == SR_M1_4 || this == NULL_M1_4;
     }
 
     /** 0..3 position in the combo for the M1s, -1 otherwise. */
     public int comboIndex() {
         return switch (this) {
-            case SR_M1_1 -> 0;
-            case SR_M1_2 -> 1;
-            case SR_M1_3 -> 2;
-            case SR_M1_4 -> 3;
+            case SR_M1_1, NULL_M1_1 -> 0;
+            case SR_M1_2, NULL_M1_2 -> 1;
+            case SR_M1_3, NULL_M1_3 -> 2;
+            case SR_M1_4, NULL_M1_4 -> 3;
             default -> -1;
         };
     }
@@ -194,8 +217,14 @@ public enum CombatAction {
         return id >= 0 && id < VALUES.length ? VALUES[id] : null;
     }
 
-    /** The M1 at this place of the combo (0..3). */
-    public static CombatAction m1(int index) {
+    /** The M1 of that character at this place of the combo (0..3). */
+    public static CombatAction m1(int index, CharacterType c) {
+        if (c == CharacterType.NULL) return switch (index) {
+            case 0 -> NULL_M1_1;
+            case 1 -> NULL_M1_2;
+            case 2 -> NULL_M1_3;
+            default -> NULL_M1_4;
+        };
         return switch (index) {
             case 0 -> SR_M1_1;
             case 1 -> SR_M1_2;

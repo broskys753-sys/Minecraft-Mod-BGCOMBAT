@@ -55,7 +55,7 @@ public final class M1System {
         CombatConfig cfg = CombatConfig.get();
         if (now > s.lastAttackTime) s.nextComboIndex = 0;
         int index = s.nextComboIndex;
-        CombatAction action = CombatAction.m1(index);
+        CombatAction action = CombatAction.m1(index, CharacterSystem.of(entity));
         AttackDefinition def = AttackDefinition.of(action);
         s.setType(CombatStateType.ATTACKING, def.totalTicks());
         s.attack = def;
@@ -78,6 +78,7 @@ public final class M1System {
         int t = s.stateTicks;
         boolean seiran = SeiranM1.is(def.action());
         if (seiran) SeiranM1.hold(attacker, def.action(), t);
+        if (def.action() == CombatAction.NULL_M1_4 && t == SeiranM1.FLING) SeiranM1.fling(attacker);
         AttackDefinition.HitWindow[] hits = def.hits();
         for (int w = 0; w < hits.length; w++) {
             AttackDefinition.HitWindow hit = hits[w];

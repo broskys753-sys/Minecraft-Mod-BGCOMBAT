@@ -29,6 +29,10 @@ import java.util.WeakHashMap;
  * is hit once in that window. The first one hit is also kept, to the end of that M1, at the distance the video shows
  * (DIST), while he comes forward (ADVANCE): the server puts it there, the client (client/fx/SrM1Fx) walks the player and
  * draws the target by the same tables.
+ * <p>
+ * 0.84: Null's M1s run by the same rules (null_m1_1..4 in tools/efanim/anims_null.py): right hook (3), left hook (3), right
+ * uppercut (4), the turning kick of the user's video (7), whose target stays folded over the shin for three ticks and is
+ * then thrown away (FLING), about four blocks, a little off the ground, and crashes down.
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID)
 public final class SeiranM1 {
@@ -55,6 +59,17 @@ public final class SeiranM1 {
             {{0, 0}, {3, 0.3f}, {5, 0.6f}, {7, 1.1f}},
             {{0, 0}, {2, 0.1f}, {8, 0.6f}},
             {{0, 0}, {3, 0.25f}, {9, 0.3f}, {14, 0.65f}, {16, 0.65f}, {17, 1.05f}}};
+    // ---- Null (0.84)
+    private static final W[] N_1 = {new W(3, 5, 0, 1.4, 1.3, 1.5, 1f)}, N_2 = {new W(3, 5, 0, 1.4, 1.3, 1.5, 1f)},
+            N_3 = {new W(4, 5, 0, 1.3, 1.4, 1.5, 1f)}, N_4 = {new W(7, 9, 0, 1.5, 1.0, 1.8, 1.6f)};
+    private static final float[][][] N_DIST = {
+            {{3, 1.15f}, {8, 1.25f}}, {{3, 1.15f}, {8, 1.2f}}, {{4, 1.05f}, {8, 1.2f}}, {{7, 1.25f}, {10, 1.3f}}};
+    private static final float[][][] N_ADVANCE = {
+            {{0, 0}, {3, 0.15f}}, {{0, 0}, {3, 0.2f}}, {{0, 0}, {4, 0.15f}}, {{0, 0}, {5, 0.2f}, {7, 0.35f}}};
+    /** The tick of the kick at which the target leaves the shin; how fast (about 4 blocks, half a block up). */
+    public static final int FLING = 10;
+    private static final double FLING_OUT = 0.47, FLING_UP = 0.33;
+
     /** How far in front of him a target is looked for. */
     private static final double REACH = 3.2;
     /** How long the target of the last blow is out of it (ticks). */
@@ -63,7 +78,7 @@ public final class SeiranM1 {
     private SeiranM1() {}
 
     public static boolean is(CombatAction a) {
-        return a == CombatAction.SR_M1_1 || a == CombatAction.SR_M1_2 || a == CombatAction.SR_M1_3 || a == CombatAction.SR_M1_4;
+        return a == CombatAction.SR_M1_1 || a == CombatAction.SR_M1_2 || a == CombatAction.SR_M1_3 || a == CombatAction.SR_M1_4 || a != null && a.isNullM1();
     }
 
     private static W[] of(CombatAction a) {
@@ -72,6 +87,10 @@ public final class SeiranM1 {
             case SR_M1_2 -> M1_2;
             case SR_M1_3 -> M1_3;
             case SR_M1_4 -> M1_4;
+            case NULL_M1_1 -> N_1;
+            case NULL_M1_2 -> N_2;
+            case NULL_M1_3 -> N_3;
+            case NULL_M1_4 -> N_4;
             default -> new W[0];
         };
     }
@@ -82,6 +101,9 @@ public final class SeiranM1 {
             case SR_M1_1 -> 14;
             case SR_M1_2 -> 12;
             case SR_M1_3 -> 15;
+            case NULL_M1_1, NULL_M1_2 -> 10;
+            case NULL_M1_3 -> 12;
+            case NULL_M1_4 -> 20; // (his clip runs on to 27, inside the endlag)
             default -> 31;
         };
     }
@@ -100,7 +122,7 @@ public final class SeiranM1 {
     }
 
     public static boolean isLast(CombatAction a, int window) {
-        return a == CombatAction.SR_M1_4 && window == M1_4.length - 1;
+        return a == CombatAction.SR_M1_4 && window == M1_4.length - 1 || a == CombatAction.NULL_M1_4;
     }
 
     /** The share of the M1's damage each window deals. */
@@ -119,7 +141,7 @@ public final class SeiranM1 {
 
     /** The distance between their centres at tick t of an M1 (wide: how much wider than a man the target is). */
     public static double distance(CombatAction a, float t, LivingEntity target) {
-        return at(DIST[a.comboIndex()], t) + wide(target);
+        return at((a.isNullM1() ? N_DIST : DIST)[a.comboIndex()], t) + wide(target);
     }
 
     private static double wide(LivingEntity target) {
@@ -130,7 +152,7 @@ public final class SeiranM1 {
     public static double advance(CombatAction a, double d0, float t, LivingEntity target) {
         float u = Mth.clamp(t / firstHit(a), 0f, 1f);
         double in = u * u * (3 - 2 * u);
-        return Math.max(0, d0 - distance(a, firstHit(a), target)) * in + at(ADVANCE[a.comboIndex()], t);
+        return Math.max(0, d0 - distance(a, firstHit(a), target)) * in + at((a.isNullM1() ? N_ADVANCE : ADVANCE)[a.comboIndex()], t);
     }
 
     /** The nearest living thing in front of him within reach (a 60 degree cone each side). */
@@ -230,8 +252,39 @@ public final class SeiranM1 {
             case SR_M1_1 -> CombatAction.SR_M1_V1;
             case SR_M1_2 -> CombatAction.SR_M1_V2;
             case SR_M1_3 -> CombatAction.SR_M1_V3;
+            case NULL_M1_1 -> CombatAction.NULL_M1_V1;
+            case NULL_M1_2 -> CombatAction.NULL_M1_V2;
+            case NULL_M1_3 -> CombatAction.NULL_M1_V3;
+            case NULL_M1_4 -> CombatAction.NULL_M1_V4;
             default -> CombatAction.SR_M1_V4;
         };
+    }
+
+    /** Null's kick: whoever it caught, till they leave the shin. */
+    private static final Map<LivingEntity, List<LivingEntity>> CAUGHT = new WeakHashMap<>();
+
+    static void caught(LivingEntity attacker, LivingEntity target) {
+        CAUGHT.computeIfAbsent(attacker, k -> new ArrayList<>()).add(target);
+    }
+
+    /** The leg goes through: they are thrown away from him, a little off the ground, and crash down where they land. */
+    static void fling(LivingEntity attacker) {
+        List<LivingEntity> all = CAUGHT.remove(attacker);
+        Held h = HELD.remove(attacker);
+        if (all == null) return;
+        for (LivingEntity v : all) {
+            if (!v.isAlive() || v.isRemoved() || v.level() != attacker.level() || !CombatStates.get(v).is(CombatStateType.HITSTUN)
+                    || v.distanceToSqr(attacker) > 36 || LimbSystem.isDowned(v)) continue;
+            Vec3 d = v.position().subtract(attacker.position()).multiply(1, 0, 1);
+            Vec3 out = h != null && h.target == v ? h.fwd : d.length() > 0.3 ? d.normalize() : Vec3.directionFromRotation(0, attacker.getYRot());
+            double k = 1.0 - Mth.clamp(v.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0.0, 1.0);
+            if (k < 0.1) continue;
+            SrRushSystem.falling(v);
+            CombatStates.get(v).quietLanding = true; // (NullFx shows the crash)
+            // (a player loses nearly half of it to the ground he stands on at the first step, a mob under MobControl does not)
+            double speed = FLING_OUT * (v instanceof ServerPlayer && v.onGround() ? 1.55 : 1.0) * k;
+            CombatSystem.setVelocity(v, new Vec3(out.x * speed, FLING_UP * k, out.z * speed));
+        }
     }
 
     /** The centre of a window's ball of force, for a body at 'feet' facing yawDeg. */

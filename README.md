@@ -7,8 +7,9 @@ Requisiti: Minecraft 1.20.1, Forge 47.x, Epic Fight 20.14.x, GeckoLib 4.4.x, Pho
 
 **Dalla 0.73 Malakor e il demone delle lame non ci sono più**: Seiran è l'unico personaggio (il tasto K non serve più).
 
-**Dalla 0.83 c'è un secondo personaggio, Null** (per ora solo parata, dash e ultimate: vedi la sezione *Null*). Si cambia
-personaggio con `/bgblades character null` o `/bgblades character seiran`, da non trasformati.
+**Ci sono due personaggi, Seiran e Null** (vedi la sezione *Null*). Si sceglie chi essere con la **ruota dei personaggi**: tieni
+premuto **V**, porta il mouse sullo spicchio e rilascia (al centro, o con Esc, non cambia niente). Vale anche il comando
+`/bgblades character null` o `/bgblades character seiran`. Mentre l'ultimate è attiva non si può cambiare.
 
 
 **Richiede Photon** (mod di effetti visivi, versione per Forge 1.20.1, 1.1.17 o successiva; include già LDLib). Gli
@@ -20,7 +21,8 @@ spegnere con `photonFx = false` nella config (tornano le particelle di prima).
 
 | Azione | Tasto |
 |---|---|
-| Trasformazione (on/off) | V |
+| Trasformazione (on/off) | V (tocco breve) |
+| Ruota dei personaggi | V tenuto premuto, mouse sullo spicchio, rilascia |
 | M1 (pugni) | tasto attacco (sinistro) |
 | Scatto (dash) | Q (+ W/A/S/D per la direzione) |
 | Parata | F |
@@ -63,17 +65,25 @@ luce e raggi viola, corone di fuoco attorno ai colpi forti.
 - **PvP**: i giocatori subiscono le mosse esattamente come i mob: stesse animazioni (stordito, colpito, lanciato via in volo), stessi effetti, e finché sono storditi o tenuti non possono
   muoversi né saltare.
 
-## Null (0.83)
+## Null (0.84)
 
-Secondo personaggio, ancora in costruzione: per ora ha queste caratteristiche proprie (il resto, come le M1, è quello comune;
-le abilità Z/X/C/G non ci sono ancora).
+Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (le abilità Z/X/C/G non ci sono ancora).
 
+- **Trasformazione (V)**: passa dalla posizione normale alla sua posa mentre un'**aura azzurra** gli avvolge le mani, resta in
+  posa mezzo secondo, poi rifà il movimento al contrario e torna in idle.
+- **M1**, rapide e concatenabili in una combo completa:
+  1. **gancio destro** – danno e stordimento;
+  2. **gancio sinistro** – danno e stordimento;
+  3. **montante destro** – danno e stordimento;
+  4. **calcio rotante** – scie bianche, esplosione a stella e onde d'urto: è l'unica che butta via l'avversario, di circa 4
+     blocchi e poco sollevato da terra, finché si schianta al suolo.
 - **Parata (F)**: il braccio destro al centro davanti al petto, l'avambraccio dritto e la mano destra rivolta verso l'alto;
   il braccio sinistro lungo il fianco.
 - **Dash in avanti (Q)**: scatta in avanti con la schiena leggermente piegata in avanti, la gamba destra leggermente
   all'indietro, il braccio sinistro teso in avanti e un po' verso il basso e il braccio destro teso verso destra. **Alla fine
   dello scatto, o appena raggiunge un bersaglio, tira un pugno dritto con il destro**, poi torna in idle (danno, stordimento
-  e portata del pugno sono quelli del pugno del dash: `dashSlash*` nella config).
+  e portata del pugno sono quelli del pugno del dash: `dashSlash*` nella config). **Una grande onda d'urto alla partenza e una
+  piccola alla fine**, senza scia di fumo.
 - **Ultimate – THE HONORED ONE (B)**: la barra c'è e si carica con i colpi come quella di Seiran, con la scritta
   **THE HONORED ONE**. Attivata, **cura subito il 100 % della vita**, senza animazioni; la barra si svuota.
 

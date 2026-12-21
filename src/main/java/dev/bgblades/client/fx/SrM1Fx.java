@@ -138,6 +138,8 @@ public final class SrM1Fx {
             if (run.left != null && v != mc.player && v.position().subtract(run.left).horizontalDistanceSqr() < 4) v.setPos(run.left.x, v.getY(), run.left.z);
             return;
         }
+        // (0.84: Null's kick has let it go: it flies where the server says)
+        if (run.action == CombatAction.NULL_M1_4 && t > SeiranM1.FLING) return;
         if (v != mc.player) {
             Vec3 to = a.position().add(run.fwd.scale(SeiranM1.distance(run.action, t, v)));
             Vec3 by = new Vec3(to.x - v.getX(), 0, to.z - v.getZ());
@@ -192,6 +194,10 @@ public final class SrM1Fx {
         // in the first person the bursts are right before his eyes
         Minecraft mc = Minecraft.getInstance();
         float k = a == mc.player && mc.getCameraEntity() == a && mc.options.getCameraType().isFirstPerson() ? 0.6f : 1f;
+        if (c.action.isNullM1()) {
+            NullFx.m1(level, a, v, c.fwd, d, c.action, t);
+            return;
+        }
         switch (c.action) {
             case SR_M1_1 -> first(level, c, a, d, t, k, r);
             case SR_M1_2 -> second(level, c, a, d, t, k, r);

@@ -344,18 +344,20 @@ public final class CombatSystem {
         HitKind kind;
         CombatAction reaction = null;
         switch (action) {
-            case SR_M1_1, SR_M1_2, SR_M1_3, SR_M1_4 -> {
+            case SR_M1_1, SR_M1_2, SR_M1_3, SR_M1_4, NULL_M1_1, NULL_M1_2, NULL_M1_3, NULL_M1_4 -> {
                 // 0.67: the one he has hold of goes where the video has it (SeiranM1.hold), one clip for the whole M1; the
                 // others caught by the blow are stunned and pushed
                 boolean last = SeiranM1.isLast(action, window), had = SeiranM1.holds(attacker, target, action);
                 boolean held = SeiranM1.take(attacker, target, action);
+                if (action == CombatAction.NULL_M1_4) SeiranM1.caught(attacker, target);
                 kind = last ? HitKind.FINISHER : HitKind.HIT;
                 ts.setType(CombatStateType.HITSTUN, last ? SeiranM1.LAST_STUN : cfg.m1Hitstun);
                 ts.blockHeld = false;
                 if (held) reaction = window == 0 ? SeiranM1.reaction(action) : had ? null : action.stunReaction(window);
                 else {
-                    reaction = action.stunReaction(window);
-                    pushAway(attacker, target, (last ? 0.9 : cfg.m1SmallPush) * kbScale, 0.0);
+                    reaction = action == CombatAction.NULL_M1_4 ? SeiranM1.reaction(action) : action.stunReaction(window);
+                    // (0.84: Null's kick throws all it catches, a moment later: SeiranM1.fling)
+                    if (action != CombatAction.NULL_M1_4) pushAway(attacker, target, (last ? 0.9 : cfg.m1SmallPush) * kbScale, 0.0);
                 }
                 playReaction(target, reaction);
             }

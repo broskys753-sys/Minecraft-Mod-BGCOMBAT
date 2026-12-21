@@ -122,7 +122,7 @@ public final class EffectsManager {
         cancelPending(entity);
         if (action.isAttack()) {
             // the front foot driven into the ground with each blow
-            for (int tick : action.isDashPunch() ? new int[]{4} : new int[0]) laterOwned(entity, tick, () -> {
+            if (!action.isNulls()) for (int tick : action.isDashPunch() ? new int[]{4} : new int[0]) laterOwned(entity, tick, () -> {
                 ClientLevel lv = level();
                 if (lv != null && !entity.isRemoved() && entity.onGround()) DustFx.step(lv, entity, forward(entity.getYRot()), 4);
             });
@@ -135,6 +135,11 @@ public final class EffectsManager {
             };
             sound(pos, ModSounds.DASH.get(), 0.8f, 0.95f + level.random.nextFloat() * 0.1f);
             Vec3 d = dir.vector(entity.getYRot());
+            if (dev.bgblades.client.ClientCharacters.of(entity) == dev.bgblades.combat.CharacterType.NULL) {
+                // 0.84: a big shock wave as he goes, a small one as he stops; nothing trailing behind him
+                NullFx.dash(level, entity, d, dir.duration(CombatConfig.get()));
+                return;
+            }
             if (dir == DashDirection.LEFT || dir == DashDirection.RIGHT) {
                 // side dodge: a physical, low dash on the ground - dust and debris, nothing glowing
                 DustFx.start(level, entity, d);

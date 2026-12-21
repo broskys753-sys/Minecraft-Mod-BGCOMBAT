@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "16";
+    private static final String VERSION = "17";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGBlades.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -293,6 +293,17 @@ public final class NetworkManager {
                         -1, (byte) 0, 0f, 0f));
     }
 
+    /** 0.84: the character picked in the wheel (V held). */
+    public record SelectCharacterMsg(int character) {
+        static void encode(SelectCharacterMsg m, FriendlyByteBuf b) { b.writeVarInt(m.character); }
+        static SelectCharacterMsg decode(FriendlyByteBuf b) { return new SelectCharacterMsg(b.readVarInt()); }
+        static void handle(SelectCharacterMsg m, Supplier<NetworkEvent.Context> ctx) {
+            ServerPlayer p = ctx.get().getSender();
+            if (p == null || m.character < 0 || m.character >= dev.bgblades.combat.CharacterType.values().length) return;
+            dev.bgblades.combat.CharacterSystem.select(p, dev.bgblades.combat.CharacterType.byId(m.character));
+        }
+    }
+
     public record ConfigMsg(CombatConfig config) {
         static void encode(ConfigMsg m, FriendlyByteBuf b) { m.config.write(b); }
         static ConfigMsg decode(FriendlyByteBuf b) { return new ConfigMsg(CombatConfig.read(b)); }
@@ -320,6 +331,7 @@ public final class NetworkManager {
         CHANNEL.messageBuilder(SrBarrageMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(SrBarrageMsg::encode).decoder(SrBarrageMsg::decode).consumerMainThread(SrBarrageMsg::handle).add();
         CHANNEL.messageBuilder(UltimateMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(UltimateMsg::encode).decoder(UltimateMsg::decode).consumerMainThread(UltimateMsg::handle).add();
         CHANNEL.messageBuilder(SrOrbMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(SrOrbMsg::encode).decoder(SrOrbMsg::decode).consumerMainThread(SrOrbMsg::handle).add();
+        CHANNEL.messageBuilder(SelectCharacterMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(SelectCharacterMsg::encode).decoder(SelectCharacterMsg::decode).consumerMainThread(SelectCharacterMsg::handle).add();
     }
 
     // ================================================================== senders

@@ -76,7 +76,7 @@ public final class AutoTest {
                 }
                 return;
             }
-            if (mc.screen != null) mc.setScreen(null);
+            if (mc.screen != null && !(mc.screen instanceof dev.bgblades.client.hud.CharacterWheel)) mc.setScreen(null);
             ticksInWorld++;
             if (ticksInWorld == 0) {
                 buildScript(mc);
@@ -449,7 +449,13 @@ public final class AutoTest {
             mc.player.connection.sendCommand("bgblades character null");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", at.x, at.y, at.z));
         });
+        // ---- 0.84: the transformation, from the front and from the side
+        at(t + 29, () -> camAt(mc, at.add(0.3, -0.2, 3.4), at.add(0, 1.0, 0)));
         at(t + 30, () -> KeyMapping.click(KeybindManager.TRANSFORM.getKey()));
+        for (int k : new int[]{4, 8, 11, 14, 17, 21, 25, 28}) at(t + 30 + k, () -> {
+            shot(mc, "null_transform_t" + k);
+            logLocal(mc, "null transform t" + k + " action=" + AnimationSystem.current(mc.player) + " " + dev.bgblades.client.fx.NullFx.debug());
+        });
         // ---- the parry
         at(t + 60, () -> {
             logLocal(mc, "null character=" + ClientCharacters.of(mc.player) + " transformed=" + ClientCombatController.INSTANCE.isTransformed());
@@ -521,7 +527,64 @@ public final class AutoTest {
             mc.player.connection.sendCommand("gamemode creative");
             mc.options.hideGui = true;
         });
-        return t + 350;
+        // ---- 0.84: the four M1s in a row on a husk, seen from behind like the video, then from the side
+        t = nullCombo(mc, t + 350, at, "combo", new Vec3(0.9, 0.5, -3.6));
+        t = nullCombo(mc, t, at, "side", new Vec3(-4.6, 0.2, 1.6));
+        // ---- 0.84: the wheel: held open, the mouse on the left slice, let go: Seiran; and back on the right: Null
+        at(t, () -> {
+            camReset(mc);
+            mc.options.hideGui = false;
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            KeyMapping.click(KeybindManager.TRANSFORM.getKey());
+            KeyMapping.set(KeybindManager.TRANSFORM.getKey(), true);
+        });
+        at(t + 3, () -> logLocal(mc, "null wheel t3 screen=" + mc.screen));
+        for (int side = 0; side < 2; side++) {
+            final int s = side, t0 = t + side * 40;
+            if (side == 1) at(t0, () -> {
+                KeyMapping.click(KeybindManager.TRANSFORM.getKey());
+                KeyMapping.set(KeybindManager.TRANSFORM.getKey(), true);
+            });
+            at(t0 + 9, () -> {
+                logLocal(mc, "null wheel open screen=" + mc.screen + " character=" + ClientCharacters.of(mc.player));
+                KeyMapping.set(KeybindManager.TRANSFORM.getKey(), false);
+                if (mc.screen instanceof dev.bgblades.client.hud.CharacterWheel w) w.point(s == 0 ? -65 : 65, 0);
+            });
+            at(t0 + 16, () -> shot(mc, "null_wheel_" + s));
+            at(t0 + 18, () -> {
+                if (mc.screen != null) mc.screen.keyReleased(KeybindManager.TRANSFORM.getKey().getValue(), 0, 0);
+            });
+            at(t0 + 28, () -> logLocal(mc, "null wheel picked character=" + ClientCharacters.of(mc.player) + " transformed=" + ClientCombatController.INSTANCE.isTransformed() + " screen=" + mc.screen));
+        }
+        return t + 85;
+    }
+
+    /** Null's four M1s as fast as they chain. */
+    private int nullCombo(Minecraft mc, int t, Vec3 at, String name, Vec3 from) {
+        at(t, () -> {
+            camReset(mc);
+            mc.options.hideGui = true;
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            if (!ClientCombatController.INSTANCE.isTransformed()) KeyMapping.click(KeybindManager.TRANSFORM.getKey());
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", at.x, at.y, at.z));
+        });
+        at(t + 25, () -> {
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,Rotation:[180f,0f],Silent:1b,"
+                    + "Attributes:[{Name:\"generic.max_health\",Base:200},{Name:\"generic.movement_speed\",Base:0}],Health:200f}", at.x, at.y, at.z + 2));
+            camFollow(mc, from);
+        });
+        for (int k = 40; k < 86; k++) at(t + k, () -> ClientCombatController.INSTANCE.interceptAttack());
+        for (int k = 40; k < 130; k++) {
+            final int kk = k - 40;
+            at(t + k, () -> {
+                logLocal(mc, String.format(java.util.Locale.ROOT, "null %s k=%d action=%s age=%d state=%s husk=%s fx=%s", name, kk, AnimationSystem.current(mc.player), AnimationSystem.age(mc.player),
+                        ClientCombatController.INSTANCE.type(), mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(12)).stream()
+                                .map(h -> String.format(java.util.Locale.ROOT, "%.1f z=%.2f y=%.2f", h.getHealth(), h.getZ() - mc.player.getZ(), h.getY() - at.y)).toList(), dev.bgblades.client.fx.NullFx.debug()));
+                if (kk < 52 || kk % 5 == 0) shot(mc, "null_" + name + "_t" + kk);
+            });
+        }
+        at(t + 131, () -> mc.player.connection.sendCommand("kill @e[type=minecraft:husk]"));
+        return t + 135;
     }
 
     /** One ability in plain third person, HUD on: pictures at the given ticks, then the camera must be back to him. */

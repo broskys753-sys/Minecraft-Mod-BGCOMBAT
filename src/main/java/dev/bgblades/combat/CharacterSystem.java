@@ -39,6 +39,11 @@ public final class CharacterSystem {
     /** Asks to play this character: refused while transformed. */
     public static boolean select(ServerPlayer player, CharacterType c) {
         CombatState s = CombatStates.get(player);
+        if (SrUltimateSystem.isActive(player)) {
+            player.displayClientMessage(Component.translatable("message.bgblades.character_ultimate"), true);
+            NetworkManager.sendCharacterTo(player, player, s.character);
+            return false;
+        }
         if (s.combatMode) {
             player.displayClientMessage(Component.translatable("message.bgblades.character_transformed"), true);
             NetworkManager.sendCharacterTo(player, player, s.character);

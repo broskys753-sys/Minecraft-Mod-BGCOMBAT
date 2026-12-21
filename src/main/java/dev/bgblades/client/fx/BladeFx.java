@@ -63,7 +63,8 @@ public final class BladeFx {
 
     /** A blow of Seiran's that landed: no blood - a flash of blue where it lands. */
     public static void landed(ClientLevel level, Entity attacker, Entity target, Vec3 at, CombatAction action, int window) {
-        SeiranFx.landed(level, attacker, at, action, window);
+        if (action.isNulls()) NullFx.landed(level, attacker, target, at, action);
+        else SeiranFx.landed(level, attacker, at, action, window);
         SrM1Fx.landed(attacker, target, action);
     }
 

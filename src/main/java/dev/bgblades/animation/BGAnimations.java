@@ -89,6 +89,9 @@ public final class BGAnimations {
             case STUN_HEAD_R, STUN_HEAD_L, STUN_BODY, STUN_GUT, STUN_DAZED -> 0.03f;
             case SR_DASH_PUNCH, NULL_DASH_PUNCH -> 0.04f;
             case NULL_DASH -> 0.05f;
+            case NULL_TRANSFORM -> 0.1f;
+            case NULL_M1_1, NULL_M1_2, NULL_M1_3, NULL_M1_4 -> 0.05f;
+            case NULL_M1_V1, NULL_M1_V2, NULL_M1_V3, NULL_M1_V4 -> 0.03f;
             case NULL_BLOCK_START -> 0.08f;
             case NULL_BLOCK_HOLD -> 0.05f;
             case NULL_BLOCK_IMPACT -> 0.04f;
