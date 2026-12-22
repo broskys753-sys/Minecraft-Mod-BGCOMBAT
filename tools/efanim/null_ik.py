@@ -36,12 +36,15 @@ POSES = {
               ((.20, -.44, -.88), (.10, -.52, -.85)), ((-.20, .42, -.88), (-.08, -.12, -.99))),
     # ---- 0.87: chosen in the wheel: the right leg lifted and set down behind him, wide; the right arm up before him, bent square,
     # then drawn back and down till the fist is a little under the shoulder: the stance of the user's picture
-    "t_lift": (B(yaw=-6, lean=6, tilt=-4, down=.04, twist=-2, look=6), ((.38, .12, -.92), (.06, .80, -.60)), ((-.36, .30, -.88), (-.10, .62, -.78)),
-               ((.30, .46, -.84), (.16, -.86, -.48)), ((-.16, .20, -.97), (-.08, -.16, -.98))),
-    "t_front": (B(yaw=-10, lean=8, tilt=2, down=.16, twist=2, look=8), ((.14, .97, .10), (-.12, .06, .99)), ((-.46, .56, -.69), (-.10, .86, -.50)),
+    # (0.90: harder: the knee thrown up to the hip, the foot stamped down behind him, the arm whipped up and torn back)
+    "t_lift": (B(yaw=4, lean=-6, tilt=-6, down=.02, twist=8, head=6, look=-8), ((.42, -.46, -.78), (.10, .78, -.62)), ((-.44, .42, -.79), (-.10, .86, -.50)),
+               ((.24, .96, -.14), (.10, -.30, -.95)), ((-.14, .10, -.98), (-.08, -.14, -.98))),
+    "t_front": (B(yaw=-8, lean=17, tilt=2, down=.24, twist=6, look=2), ((.14, .97, .10), (-.12, .06, .99)), ((-.46, .56, -.69), (-.10, .86, -.50)),
                 ((.54, .04, -.84), (.16, -.66, -.73)), ((-.42, .46, -.78), (-.24, .20, -.95))),
     "t_pose": (B(yaw=-24, lean=14, tilt=9, down=.30, twist=-12, head=2, look=30), ((.80, -.26, -.54), (-.42, .66, .62)), ((-.46, .82, -.34), (-.16, .98, .12)),
                ((.70, .08, -.71), (.04, -.72, -.69)), ((-.58, .52, -.63), (-.40, .36, -.84))),
+    "t_over": (B(yaw=-29, lean=18, tilt=11, down=.36, twist=-19, head=2, look=40), ((.76, -.44, -.48), (-.42, .62, .66)), ((-.42, .86, -.28), (-.14, .98, .14)),
+               ((.71, .12, -.69), (.04, -.76, -.65)), ((-.60, .55, -.58), (-.40, .36, -.84))),
     "t_sway": (B(yaw=-25, lean=16, tilt=9, down=.32, twist=-12, head=2, look=31), ((.80, -.28, -.54), (-.42, .65, .63)), ((-.46, .82, -.36), (-.16, .98, .09)),
                ((.71, .10, -.70), (.04, -.74, -.67)), ((-.59, .53, -.61), (-.40, .36, -.84))),
     # ---- 0.87: the fourth M1 in the air (after the turn, null_m1_4_air): the heel on the head, through, down in a crouch

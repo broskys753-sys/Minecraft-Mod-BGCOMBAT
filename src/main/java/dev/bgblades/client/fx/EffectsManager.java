@@ -136,8 +136,8 @@ public final class EffectsManager {
             sound(pos, ModSounds.DASH.get(), 0.8f, 0.95f + level.random.nextFloat() * 0.1f);
             Vec3 d = dir.vector(entity.getYRot());
             if (dev.bgblades.client.ClientCharacters.of(entity) == dev.bgblades.combat.CharacterType.NULL) {
-                // 0.84: a big shock wave as he goes, a small one as he stops; nothing trailing behind him
-                NullFx.dash(level, entity, d, dir.duration(CombatConfig.get()));
+                // 0.84: a big shock wave as he goes, nothing trailing behind him (0.90: the small one is on the fist, NullFx.fistWave)
+                NullFx.dash(level, entity, d);
                 return;
             }
             if (dir == DashDirection.LEFT || dir == DashDirection.RIGHT) {

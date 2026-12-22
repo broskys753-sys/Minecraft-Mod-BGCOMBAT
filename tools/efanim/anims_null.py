@@ -112,7 +112,7 @@ def _keys(name, length, keys, delays=QUICK):
 
 
 def null_transform():
-    return _keys("null_transform", 30, [(0, IDLE(), None), (3.4, "t_lift", None), (6.8, "t_front", None), (8, "t_front", None), (11.6, "t_pose", None), (17, "t_sway", None), (22, "t_pose", None),
+    return _keys("null_transform", 30, [(0, IDLE(), None), (3.2, "t_lift", "snap"), (4.4, "t_lift", None), (6.2, "t_front", "snap"), (7.6, "t_front", None), (9.6, "t_over", "snap"), (12.4, "t_pose", None), (17, "t_sway", None), (22, "t_pose", None),
                                         (30, IDLE(), None)])
 
 

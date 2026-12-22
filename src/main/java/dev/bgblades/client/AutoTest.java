@@ -656,7 +656,8 @@ public final class AutoTest {
             mc.options.hideGui = true;
         });
         // ---- 0.84: the four M1s in a row on a husk, seen from behind like the video, then from the side
-        t = nullCombo(mc, t + 350, at, "combo", new Vec3(0.9, 0.5, -3.6));
+        t = nullDashes(mc, t + 350, at);
+        t = nullCombo(mc, t, at, "combo", new Vec3(0.9, 0.5, -3.6));
         t = nullCombo(mc, t, at, "side", new Vec3(-4.6, 0.2, 1.6));
         // ---- 0.87: the fourth in the air: he jumps during the third; seen from the side, then with nobody there
         t = nullAir(mc, t, at, "air", true);
@@ -759,15 +760,43 @@ public final class AutoTest {
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", at.x, at.y, at.z));
         });
         nullPick(mc, t, at);
-        t = nullAir(mc, t + 65, at, "air", true);
+        t = nullDashes(mc, t + 65, at);
+        t = nullAir(mc, t, at, "air", true);
         return nullAir(mc, t, at, "airmiss", false);
+    }
+
+    /** 0.90: his dashes, one way after the other: the small wave only on the fist of the forward one. */
+    private int nullDashes(Minecraft mc, int t, Vec3 at) {
+        String[] names = {"fwd", "left", "back", "right"};
+        KeyMapping[] keys = {null, mc.options.keyLeft, mc.options.keyDown, mc.options.keyRight};
+        for (int i = 0; i < names.length; i++) {
+            final int n = i, t0 = t + 60 * i;
+            at(t0, () -> {
+                camReset(mc);
+                mc.options.hideGui = true;
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", at.x, at.y, at.z));
+                camFollow(mc, n == 0 ? new Vec3(-1.9, 0.6, -2.4) : n == 2 ? new Vec3(-4.2, 0.4, 0.8) : new Vec3(0.8, 0.4, 4.6));
+            });
+            at(t0 + 12, () -> { if (keys[n] != null) KeyMapping.set(keys[n].getKey(), true); });
+            at(t0 + 14, () -> KeyMapping.click(KeybindManager.DASH.getKey()));
+            at(t0 + 17, () -> { if (keys[n] != null) KeyMapping.set(keys[n].getKey(), false); });
+            for (int k = 2; k < 40; k++) {
+                final int kk = k;
+                at(t0 + 14 + k, () -> {
+                    logLocal(mc, "null dash " + names[n] + " k=" + kk + " action=" + AnimationSystem.current(mc.player) + " age=" + AnimationSystem.age(mc.player) + " " + dev.bgblades.client.fx.NullFx.debug());
+                    shot(mc, "null_way_" + names[n] + "_t" + kk);
+                });
+            }
+        }
+        at(t + 239, () -> camReset(mc));
+        return t + 240;
     }
 
     private void nullPick(Minecraft mc, int t, Vec3 at) {
         // ---- 0.84: the transformation, from the front and from the side
         at(t + 29, () -> camAt(mc, at.add(0.3, -0.2, 3.4), at.add(0, 1.0, 0)));
         at(t + 30, () -> mc.player.connection.sendCommand("bgblades character null"));
-        for (int k : new int[]{2, 4, 6, 8, 10, 12, 15, 19, 23, 26, 29}) at(t + 30 + k, () -> {
+        for (int k : new int[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 19, 23, 26, 29}) at(t + 30 + k, () -> {
             shot(mc, "null_transform_t" + k);
             logLocal(mc, "null transform t" + k + " action=" + AnimationSystem.current(mc.player) + " " + dev.bgblades.client.fx.NullFx.debug());
         });

@@ -69,8 +69,10 @@ public final class NullFx {
     private static final List<Sweep> SWEEPS = new ArrayList<>();
     /** Who is transforming: entity id -> age (ticks). */
     private static final Map<Integer, Integer> AURAS = new HashMap<>();
-    /** Who is dashing: entity id -> {ticks left}. */
-    private static final Map<Integer, int[]> DASHES = new HashMap<>();
+    /** Whose fist is on its way at the end of a forward dash: entity id -> ticks since it started (0.90). */
+    private static final Map<Integer, Integer> FISTS = new HashMap<>();
+    /** The tick at which that fist is all the way out. */
+    private static final int FIST_OUT = 5;
     /** Thrown away by the kick: entity id -> ticks since. */
     private static final Map<Integer, Integer> THROWN = new HashMap<>();
 
@@ -168,6 +170,8 @@ public final class NullFx {
         if (a == CombatAction.NULL_TRANSFORM) {
             AURAS.put(e.getId(), 0);
             sound(level, e.position(), SoundEvents.RESPAWN_ANCHOR_CHARGE, 0.35f, 1.8f);
+        } else if (a == CombatAction.NULL_DASH_PUNCH) {
+            FISTS.put(e.getId(), 0);
         } else if (a.isNullM1()) {
             SrM1Fx.start(level, e, a); // (walks him up to the target; the effects come back to m1())
         }
@@ -206,13 +210,30 @@ public final class NullFx {
         }
     }
 
-    /** He dashes: a big wave where he leaves from, a small one where he stops. Nothing behind him in between. */
-    static void dash(ClientLevel level, Entity e, Vec3 d, int ticks) {
+    /** The small wave that closes his forward dash, at the end of the fist (0.90). */
+    private static void fistWave(ClientLevel level, LivingEntity e) {
+        Vec3 f = SeiranFx.fwd(e), p = SeiranFx.limb(e, 1, 1f);
+        p = p == null ? e.position().add(f.scale(0.9)).add(0, 1.35, 0) : p.add(f.scale(0.15));
+        float s = near(e);
+        ring(p, f, 0.2f * s, 2.0f * s, 0, 8, 0.95f, WHITE);
+        ring(p.subtract(f.scale(0.12)), f, 0.15f * s, 1.35f * s, 1f, 8, 0.7f, PALE);
+        Distortion.add(p, f, 0.35f * s, 2.0f * s, real(), 7, 0.25f); // (light: seen from behind, his head is in it)
+        RandomSource r = level.random;
+        Vec3 side = right(f);
+        for (int i = 0; i < 7; i++) {
+            double g = (i + r.nextDouble()) * Math.PI * 2 / 7;
+            Vec3 o = side.scale(Math.cos(g)).add(UP.scale(Math.sin(g)));
+            Vec3 out = o.add(f.scale(0.8));
+            dart(p.add(o.scale(0.25 * s)), out, STREAK, 0.2f * s, 0.7f * s, 0.07f, 0.3f, 5, 0.8f).vel = out.scale(0.07);
+        }
+    }
+
+    /** He dashes: a big wave where he leaves from, nothing behind him (0.90: the small one only at the end of the forward dash, on the fist: fistWave). */
+    static void dash(ClientLevel level, Entity e, Vec3 d) {
         if (!(e instanceof LivingEntity le)) return;
         wave(level, le, d, 1f);
         sound(level, e.position(), SoundEvents.GENERIC_EXPLODE, 0.35f, 1.7f);
         EffectsManager.shakeOnly(e.position(), 0.35f, 5);
-        DASHES.put(e.getId(), new int[]{ticks});
     }
 
     /** A blow of his landed (HitMsg). */
@@ -427,7 +448,21 @@ public final class NullFx {
                 continue;
             }
             float g = aura(t);
-            if (t == 12) {
+            if (t == STAMP) {
+                // the foot comes down behind him (0.90)
+                Vec3 p = SeiranFx.limb(e, 5, 1f);
+                p = p == null ? e.position().subtract(SeiranFx.fwd(e).scale(0.4)) : new Vec3(p.x, e.getY(), p.z);
+                sound(level, p, dev.bgblades.registry.ModSounds.LAND_HEAVY.get(), 0.45f, 1.35f);
+                stones(level, p, 12, 0.14);
+                for (int i = 0; i < 8; i++) {
+                    double a = i * Math.PI / 4 + level.random.nextDouble() * 0.6;
+                    Vec3 o = new Vec3(Math.cos(a), 0, Math.sin(a));
+                    puff(level.random, p.add(o.scale(0.2)).add(0, 0.08, 0), o.scale(0.09).add(0, 0.01, 0), 0.4f, 8 + level.random.nextInt(4), 0.45f);
+                }
+                EffectsManager.shakeOnly(p, 0.25f, 4);
+            }
+            if (t == 8) sound(level, e.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.4f, 1.2f); // (the arm torn back)
+            if (t == 11) {
                 // he is in it: the light flares, a breath of air along the ground
                 sound(level, e.position(), SoundEvents.AMETHYST_BLOCK_RESONATE, 0.8f, 1.5f);
                 sound(level, e.position(), SoundEvents.FIRECHARGE_USE, 0.25f, 1.7f);
@@ -448,18 +483,16 @@ public final class NullFx {
                 }
             }
         }
-        for (Iterator<Map.Entry<Integer, int[]>> it = DASHES.entrySet().iterator(); it.hasNext(); ) {
-            Map.Entry<Integer, int[]> en = it.next();
-            if (!(level.getEntity(en.getKey()) instanceof LivingEntity e) || !e.isAlive()) {
+        for (Iterator<Map.Entry<Integer, Integer>> it = FISTS.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<Integer, Integer> en = it.next();
+            int t = en.getValue() + 1;
+            en.setValue(t);
+            if (!(level.getEntity(en.getKey()) instanceof LivingEntity e) || !e.isAlive() || t > 1 && AnimationSystem.current(e) != CombatAction.NULL_DASH_PUNCH) {
                 it.remove();
-                continue;
+            } else if (t >= FIST_OUT) {
+                it.remove();
+                fistWave(level, e);
             }
-            // over by itself, or cut short by the punch that ends it
-            CombatAction cur = AnimationSystem.current(e);
-            if (--en.getValue()[0] > 0 && (cur == null || cur.isDash())) continue;
-            it.remove();
-            Vec3 mv = e.position().subtract(e.xo, e.yo, e.zo).multiply(1, 0, 1);
-            wave(level, e, mv.lengthSqr() > 1e-3 ? mv.normalize() : SeiranFx.fwd(e), 0.45f);
         }
         for (Iterator<Map.Entry<Integer, Integer>> it = THROWN.entrySet().iterator(); it.hasNext(); ) {
             Map.Entry<Integer, Integer> en = it.next();
@@ -483,6 +516,9 @@ public final class NullFx {
         }
     }
 
+    /** The tick at which the foot hits the ground as he is chosen. */
+    private static final int STAMP = 7;
+
     /** How strong the light round his fists is at this tick of the transformation: up with phase one, down with phase three. */
     private static float aura(float t) {
         return Mth.clamp((t - 1.5f) / 5f, 0f, 1f) * Mth.clamp((30f - t) / 7f, 0f, 1f);
@@ -493,13 +529,13 @@ public final class NullFx {
         SWEEPS.clear();
         AURAS.clear();
         NullFlame.clear();
-        DASHES.clear();
+        FISTS.clear();
         THROWN.clear();
     }
 
     /** For the test run's log. */
     public static String debug() {
-        return "pieces=" + PIECES.size() + " sweeps=" + SWEEPS.size() + " auras=" + AURAS + " dashes=" + DASHES.size() + " thrown=" + THROWN;
+        return "pieces=" + PIECES.size() + " sweeps=" + SWEEPS.size() + " auras=" + AURAS + " fists=" + FISTS.size() + " thrown=" + THROWN;
     }
 
     // ================================================================== drawing

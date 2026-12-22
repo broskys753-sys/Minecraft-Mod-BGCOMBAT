@@ -71,12 +71,12 @@ luce e raggi viola, corone di fuoco attorno ai colpi forti.
 - **PvP**: i giocatori subiscono le mosse esattamente come i mob: stesse animazioni (stordito, colpito, lanciato via in volo), stessi effetti, e finché sono storditi o tenuti non possono
   muoversi né saltare.
 
-## Null (0.89)
+## Null (0.90)
 
 Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (per ora ha la Z e la X; C e G non ci sono ancora).
 
-- **Quando lo selezioni**: (animazione nuova, 0.87) alza la gamba destra e la porta dietro di sé, un po' staccata dalla sinistra; alza
-  il braccio destro piegato di 90° davanti a sé e lo tira indietro abbassandolo fin poco sotto la spalla. Resta in posa mezzo
+- **Quando lo selezioni**: (più aggressiva, 0.90) alza di scatto la gamba destra fino all'anca e la **pesta a terra** dietro di sé,
+  sollevando polvere e detriti; frusta in alto il braccio destro piegato di 90° davanti a sé e lo strappa indietro fin poco sotto la spalla. Resta in posa mezzo
   secondo e torna in idle. Intanto **fiamme azzurre gli coprono le mani**.
 - **Z – prima mossa (0.85)**, da terra, con un bersaglio entro circa 4 blocchi. Due fasi:
   1. **pugno destro nello stomaco**: danno e stordimento; l'avversario resta piegato con la mano destra sullo stomaco e Null fa un
@@ -123,7 +123,7 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (per ora 
   all'indietro, il braccio sinistro teso in avanti e un po' verso il basso e il braccio destro verso destra, un po' piegato in avanti. **Alla fine
   dello scatto, o appena raggiunge un bersaglio, tira un pugno dritto con il destro**, poi torna in idle (danno, stordimento
   e portata del pugno sono quelli del pugno del dash: `dashSlash*` nella config). **Una grande onda d'urto alla partenza e una
-  piccola alla fine**, senza scia di fumo.
+  piccola sulla punta del pugno** (0.90), senza scia di fumo. I dash **laterali e all'indietro** hanno solo quella grande iniziale.
 - **Ultimate – THE HONORED ONE (B)**: la barra c'è e si carica con i colpi come quella di Seiran, con la scritta
   **THE HONORED ONE**. Attivata, **cura subito il 100 % della vita**, senza animazioni; la barra si svuota.
 
