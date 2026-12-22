@@ -314,6 +314,7 @@ public final class CombatSystem {
         CombatAction action = def.action();
 
         if (BlockSystem.blocks(target, ts, attacker.position())) {
+            CharacterSystem.fought(attacker, target);
             HitKind kind = BlockSystem.absorb(target, ts, action.isFinisher() ? 2 : 1, now);
             if (cfg.blockChipDamage > 0f) {
                 target.invulnerableTime = 0;
@@ -405,6 +406,7 @@ public final class CombatSystem {
         if (now < ts.invulnerableUntil || ts.is(CombatStateType.KNOCKDOWN)) return;
         Vec3 hitPos = target.position().add(0, target.getBbHeight() * 0.6, 0);
         if (BlockSystem.blocks(target, ts, attacker.position())) {
+            CharacterSystem.fought(attacker, target);
             HitKind kind = BlockSystem.absorb(target, ts, 2, now);
             pushAway(attacker, target, 0.2, 0.0);
             NetworkManager.sendHit(attacker, target, kind, hitPos);

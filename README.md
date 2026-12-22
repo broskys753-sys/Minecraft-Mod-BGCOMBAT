@@ -15,6 +15,12 @@ Mentre l'ultimate o una mossa è in corso non si può cambiare.
   l'animazione d'ingresso, fatta appena lo selezioni.
 - **Default** (icona verde con il blocco d'erba) è il normale giocatore di Minecraft: barra degli oggetti, inventario, oggetti
   e blocchi si usano come sempre, e niente mosse. È anche come si comincia.
+- **Quando non puoi cambiare personaggio (0.91)**: per **10 secondi** dall'ultima volta che hai colpito qualcuno o che qualcuno
+  ti ha colpito (anche se il colpo è stato parato). In questo caso puoi comunque diventare Default. Con l'**ultimate attiva**, e
+  per 10 secondi dopo che è finita, non puoi cambiare affatto, nemmeno in Default. Un messaggio dice quanti secondi mancano
+  (`characterLockTicks` nella config).
+- **Barra dell'ultimate (0.91)**: se passi a un altro personaggio scende velocemente a 0 %. Passando a Default resta com'è: la
+  ritrovi se torni allo stesso personaggio, si svuota se ne scegli un altro.
 - **Con ogni altro personaggio** la barra degli oggetti non si vede e non si può usare, e **non si raccoglie niente da terra**
   (oggetti, frecce, tridenti).
 

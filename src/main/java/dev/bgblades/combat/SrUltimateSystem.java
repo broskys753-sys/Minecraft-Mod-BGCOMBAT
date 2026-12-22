@@ -38,7 +38,7 @@ import java.util.UUID;
  * ultimate key calls it up: the clip sr_ult and its film (client/fx/SrUltFx), LEN ticks in which nothing can touch him and
  * whoever is round him is thrown far away and kept there; from its end the ultimate runs for ultDurationTicks (75 s) while
  * the bar empties. What it gives him meanwhile: SrPunishSystem on the key of ability 1 (the other three are still to come).
- * The charge is kept through death and while he plays somebody else; it is lost when the server stops.
+ * The charge is kept through death and while he is Default; another character starts from nothing (0.91); it is lost when the server stops.
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID)
 public final class SrUltimateSystem {
@@ -63,6 +63,9 @@ public final class SrUltimateSystem {
         long last;
         float flow;
         boolean dirty = true, hot;
+        /** 0.91: whose blows filled the bar; another character has been chosen: it runs down to nothing. */
+        CharacterType owner;
+        boolean drain;
     }
 
     private static final Map<UUID, Ult> ULTS = new HashMap<>();
@@ -92,6 +95,7 @@ public final class SrUltimateSystem {
     public static void setCharge(Player p, float percent) {
         Ult u = of(p);
         u.charge = Mth.clamp(percent, 0f, 100f);
+        u.drain = false;
         u.dirty = true;
     }
 
@@ -102,6 +106,21 @@ public final class SrUltimateSystem {
         u.left = CombatConfig.get().ultDurationTicks;
         u.dirty = true;
     }
+
+    /** 0.91: he has chosen this character: the bar another one filled empties fast (Default leaves it as it is). */
+    static void changed(Player p, CharacterType c) {
+        if (!c.fights()) return;
+        Ult u = of(p);
+        if (u.owner != null && u.owner != c) {
+            u.drain = u.charge > 0;
+            u.flow = 0;
+            u.move = null;
+        }
+        u.owner = c;
+    }
+
+    /** Percent a tick the bar loses then (the whole of it in a second and a quarter). */
+    private static final float DRAIN = 4f;
 
     // ================================================================== the bar
     /** Which ability of his is under way (-1 = none). */
@@ -120,7 +139,7 @@ public final class SrUltimateSystem {
         if (!(event.getSource().getEntity() instanceof ServerPlayer p) || event.getEntity() == p || event.getAmount() <= 0f
                 || !ModDamageTypes.isPunch(event.getSource()) || CharacterSystem.of(p) != CharacterType.SEIRAN && CharacterSystem.of(p) != CharacterType.NULL) return;
         Ult u = of(p);
-        if (u.left > 0 || u.film >= 0 || u.charge >= 100f) return;
+        if (u.left > 0 || u.film >= 0 || u.charge >= 100f || u.drain) return;
         CombatState vs = CombatStates.getOrNull(event.getEntity());
         if (vs != null && vs.isBlockingVisual()) return; // parried
         long now = p.level().getGameTime();
@@ -162,7 +181,7 @@ public final class SrUltimateSystem {
             honored(player, s, u, seq);
             return;
         }
-        if (!s.combatMode || !CombatSystem.canUseCombat(player, s) || u.charge < 100f || u.left > 0 || u.film >= 0 || ability(player) >= 0 || SrPunishSystem.isBusy(player) || SrRuinSystem.isBusy(player) || SrLegsSystem.isBusy(player) || SrNovaSystem.isBusy(player) || !player.onGround()
+        if (!s.combatMode || !CombatSystem.canUseCombat(player, s) || u.charge < 100f || u.drain || u.left > 0 || u.film >= 0 || ability(player) >= 0 || SrPunishSystem.isBusy(player) || SrRuinSystem.isBusy(player) || SrLegsSystem.isBusy(player) || SrNovaSystem.isBusy(player) || !player.onGround()
                 || player.isPassenger() || CharacterSystem.of(player) != CharacterType.SEIRAN || !(s.is(CombatStateType.IDLE) || s.is(CombatStateType.ENDLAG))) {
             NetworkManager.sendReject(player, seq);
             s.selfDirty = true;
@@ -182,7 +201,7 @@ public final class SrUltimateSystem {
 
     /** 0.83: Null's ultimate, THE HONORED ONE: for now his health full again at once, no clip, no film; the bar is spent. */
     private static void honored(ServerPlayer player, CombatState s, Ult u, int seq) {
-        if (!s.combatMode || !player.isAlive() || u.charge < 100f || u.film >= 0 || u.left > 0 || NullComboSystem.isBusy(player) || NullPullSystem.isBusy(player)) {
+        if (!s.combatMode || !player.isAlive() || u.charge < 100f || u.drain || u.film >= 0 || u.left > 0 || NullComboSystem.isBusy(player) || NullPullSystem.isBusy(player)) {
             NetworkManager.sendReject(player, seq);
             u.dirty = true;
             return;
@@ -190,6 +209,7 @@ public final class SrUltimateSystem {
         u.charge = u.flow = 0;
         u.move = null;
         u.dirty = true;
+        CharacterSystem.inUltimate(player); // (over at once: from here he waits to change character)
         player.setHealth(player.getMaxHealth());
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(), net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP,
                 net.minecraft.sounds.SoundSource.PLAYERS, 0.8f, 1.4f);
@@ -199,6 +219,14 @@ public final class SrUltimateSystem {
     public static void onTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer p)) return;
         Ult u = of(p);
+        CharacterType c = CharacterSystem.of(p);
+        if (c.fights()) u.owner = c;
+        if (u.film >= 0 || u.left > 0) CharacterSystem.inUltimate(p);
+        if (u.drain) {
+            u.charge = Math.max(0f, u.charge - DRAIN);
+            u.drain = u.charge > 0;
+            u.dirty = true;
+        }
         if (u.move instanceof Integer && ability(p) < 0) {
             // the ability is over: what some of its blows did not give (parried parts aside, a target almost dead takes less)
             if (p.isAlive() && !LimbSystem.isDowned(p) && u.given >= u.whole * 0.5f) give(u, u.whole);

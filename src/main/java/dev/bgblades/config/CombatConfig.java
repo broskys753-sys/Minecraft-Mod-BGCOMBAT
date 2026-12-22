@@ -151,6 +151,8 @@ public final class CombatConfig {
     public float ultM1Percent = 1f, ultM1FinisherPercent = 2f;
     public float[] ultAbilityPercent = {4f, 4f, 5f, 5f};
     public int ultDurationTicks = 1500;
+    /** 0.91: how long after a blow given or taken, or after the ultimate, the character cannot be changed. */
+    public int characterLockTicks = 200;
     public double ultRepelRadius = 14, ultRepelPush = 2.1;
     /** 0.73: the first ability of the ultimate (Z while it runs): the whole film. */
     public float srU1DamagePercent = 75f;

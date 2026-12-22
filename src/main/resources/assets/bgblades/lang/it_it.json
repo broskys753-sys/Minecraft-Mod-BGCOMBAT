@@ -25,6 +25,8 @@
   "message.bgblades.no_free_hand": "Libera una casella della barra (da Default): si combatte a mani nude",
   "message.bgblades.character_unknown": "Personaggio sconosciuto (default, seiran, null)",
   "message.bgblades.character_ultimate": "Non ora: aspetta la fine dell'ultimate o della mossa",
+  "message.bgblades.character_fight": "Sei in combattimento: puoi cambiare personaggio tra %s s (Default sempre)",
+  "message.bgblades.character_after_ultimate": "L'ultimate è appena finita: puoi cambiare personaggio tra %s s",
   "screen.bgblades.characters": "Personaggi",
   "screen.bgblades.characters.hint": "Muovi il mouse e rilascia %s per scegliere",
   "key.bgblades.ability_3": "Abilità 3: Bussola",

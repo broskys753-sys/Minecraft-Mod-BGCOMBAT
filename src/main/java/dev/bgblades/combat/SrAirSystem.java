@@ -349,6 +349,7 @@ public final class SrAirSystem {
         if (now < vs.invulnerableUntil) return;
         Vec3 at = heart(v);
         if (BlockSystem.blocks(v, vs, v.position().subtract(o.dir.scale(2)))) {
+            CharacterSystem.fought(a, v);
             NetworkManager.sendHit(a, v, BlockSystem.absorb(v, vs, o.big ? 2 : 1, now), at);
             return;
         }

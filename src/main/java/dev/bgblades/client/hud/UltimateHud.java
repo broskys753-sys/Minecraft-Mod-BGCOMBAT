@@ -23,11 +23,14 @@ public final class UltimateHud {
     private static int total = 1500;
     private static long until;
     private static long lastFrame;
+    private static boolean draining;
 
     private UltimateHud() {}
 
     /** From the server. */
     public static void set(float percent, int left, int of) {
+        // (0.91: a few percent less at a time: it is running down, another character has been chosen)
+        draining = percent < charge ? charge - percent < 6f : draining && percent == charge && shown > charge / 100f;
         charge = percent;
         total = Math.max(1, of);
         Minecraft mc = Minecraft.getInstance();
@@ -36,6 +39,11 @@ public final class UltimateHud {
 
     public static boolean ready() {
         return charge >= 100f && until == 0;
+    }
+
+    /** For the test run's log. */
+    public static String debug() {
+        return String.format(java.util.Locale.ROOT, "%.1f%% shown=%.1f%%", charge, shown * 100f);
     }
 
     /** The ultimate is on (its abilities are on the keys). */
@@ -56,7 +64,8 @@ public final class UltimateHud {
         boolean on = left > 0, film = SrUltFx.playing(mc.player);
         float want = on ? left / total : film ? 1f : charge / 100f;
         // (eases up to what was gained; the rest at once)
-        shown = on || film || want < shown ? want : Math.min(want, shown + Math.max(0.15f * dt, (want - shown) * 7f * dt));
+        if (want >= shown || on || film) draining = false;
+        shown = draining ? Math.max(want, shown - Math.max(0.6f, (shown - want) * 14f) * dt) : on || film || want < shown ? want : Math.min(want, shown + Math.max(0.15f * dt, (want - shown) * 7f * dt));
 
         int x = width / 2 - W / 2, y = height - 19;
         boolean ready = ready();
@@ -95,7 +104,7 @@ public final class UltimateHud {
             // (0.83: Null's is THE HONORED ONE)
             g.drawString(font, Component.translatable(ClientCharacters.of(mc.player) == dev.bgblades.combat.CharacterType.NULL ? "hud.bgblades.ultimate_null" : "hud.bgblades.ultimate"), x + 4, ty, 0xFFBFDFFF, true);
             // (a decimal, so that every blow is seen going in)
-            float c = Math.round(Math.min(charge, shown * 100f + 0.05f) * 10f) / 10f;
+            float c = draining ? Math.round(shown * 100f) : Math.round(Math.min(charge, shown * 100f + 0.05f) * 10f) / 10f;
             String s = (c == (int) c ? String.valueOf((int) c) : String.format(java.util.Locale.ROOT, "%.1f", c)) + "%";
             g.drawString(font, s, x + W - 4 - font.width(s), ty, 0xFFFFFFFF, true);
         }

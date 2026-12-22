@@ -80,7 +80,7 @@ public final class AutoTest {
             ticksInWorld++;
             if (ticksInWorld == 0) {
                 buildScript(mc);
-                if (ULT_ONLY || U1_ONLY || U2_ONLY || U3_ONLY || U4_ONLY || G4_ONLY || NULL_ONLY || NULLZ_ONLY || NULLAIR_ONLY || NULLX_ONLY) onlySeiran();
+                if (ULT_ONLY || U1_ONLY || U2_ONLY || U3_ONLY || U4_ONLY || G4_ONLY || NULL_ONLY || NULLZ_ONLY || NULLAIR_ONLY || NULLX_ONLY || SWAP_ONLY) onlySeiran();
                 steps.sort(java.util.Comparator.comparingInt(Step::at)); // stable: same-tick steps keep their order
             }
             tickDummyMovement(mc);
@@ -158,7 +158,7 @@ public final class AutoTest {
         });
         seiranFrom = t;
         at(t, () -> {
-            mc.player.connection.sendCommand("bgblades character default");
+            character(mc, "default");
         });
         at(t + 20, () -> {
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", sr.x, sr.y, sr.z));
@@ -169,7 +169,7 @@ public final class AutoTest {
         at(t + 30, () -> {
             logLocal(mc, "sr character=" + ClientCharacters.of(mc.player) + " transformed=" + ClientCombatController.INSTANCE.isTransformed());
             camAt(mc, sr.add(2.4, 0.9, 3.2), sr.add(0, 1.0, 0));
-            mc.player.connection.sendCommand("bgblades character seiran");
+            character(mc, "seiran");
         });
         for (int k : new int[]{5, 9, 10, 12, 16}) {
             final int kk = k;
@@ -437,11 +437,14 @@ public final class AutoTest {
         t = nullAirScene(mc, t, sr);
         final int pullFrom = t;
         t = nullXScene(mc, t, sr);
+        final int swapFrom = t;
+        t = swapScene(mc, t, sr);
         if (NULLX_ONLY) seiranFrom = pullFrom;
+        if (SWAP_ONLY) seiranFrom = swapFrom;
         if (NULL_ONLY) seiranFrom = nullFrom;
         if (NULLZ_ONLY) seiranFrom = nullTo;
         if (NULLAIR_ONLY) seiranFrom = airFrom;
-        seiranTo = ULT_ONLY ? ultTo : G4_ONLY ? g4To : U1_ONLY ? u1To : U2_ONLY ? u2To : U3_ONLY ? u3To : U4_ONLY ? u4To : NULL_ONLY ? nullTo : NULLZ_ONLY ? airFrom : NULLAIR_ONLY ? pullFrom : t;
+        seiranTo = ULT_ONLY ? ultTo : G4_ONLY ? g4To : U1_ONLY ? u1To : U2_ONLY ? u2To : U3_ONLY ? u3To : U4_ONLY ? u4To : NULL_ONLY ? nullTo : NULLZ_ONLY ? airFrom : NULLAIR_ONLY ? pullFrom : NULLX_ONLY ? swapFrom : t;
         at(t, () -> {
             BGBlades.LOGGER.info("[autotest] done, closing");
             mc.stop();
@@ -454,7 +457,7 @@ public final class AutoTest {
         at(t, () -> {
             dev.bgblades.config.CombatConfig.get().nullS2CooldownTicks = 20;
             camReset(mc);
-            mc.player.connection.sendCommand("bgblades character null");
+            character(mc, "null");
         });
         String[] names = {"back", "first", "outside", "wall", "miss"};
         for (int i = 0; i < names.length; i++) {
@@ -510,7 +513,7 @@ public final class AutoTest {
         at(t, () -> {
             dev.bgblades.config.CombatConfig.get().nullS1CooldownTicks = 20;
             camReset(mc);
-            mc.player.connection.sendCommand("bgblades character null");
+            character(mc, "null");
         });
         String[] names = {"back", "front", "first", "outside", "miss"};
         CameraType[] views = {CameraType.THIRD_PERSON_BACK, CameraType.THIRD_PERSON_FRONT, CameraType.FIRST_PERSON, CameraType.THIRD_PERSON_BACK, CameraType.THIRD_PERSON_BACK};
@@ -565,7 +568,7 @@ public final class AutoTest {
      *  husk (the punch on reaching it), the bar and THE HONORED ONE (hurt, then full health at once). */
     private int nullScene(Minecraft mc, int t, Vec3 at) {
         at(t, () -> {
-            mc.player.connection.sendCommand("bgblades character default");
+            character(mc, "default");
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
         });
         at(t + 20, () -> {
@@ -677,6 +680,7 @@ public final class AutoTest {
         for (int side = 0; side < slices.length; side++) {
             final int s = side, t0 = t + 5 + side * 70;
             at(t0, () -> {
+                serverRun(mc, server -> dev.bgblades.combat.CharacterSystem.calm(server.getPlayerList().getPlayer(mc.player.getUUID())));
                 KeyMapping.click(KeybindManager.TRANSFORM.getKey());
                 KeyMapping.set(KeybindManager.TRANSFORM.getKey(), true);
             });
@@ -751,7 +755,7 @@ public final class AutoTest {
 
     private int nullAirScene(Minecraft mc, int t, Vec3 at) {
         at(t, () -> {
-            mc.player.connection.sendCommand("bgblades character default");
+            character(mc, "default");
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
         });
         at(t + 20, () -> {
@@ -792,10 +796,83 @@ public final class AutoTest {
         return t + 240;
     }
 
+    /** =swap: when the character can be changed and what becomes of the bar of the ultimate (0.91). */
+    private static final boolean SWAP_ONLY = "swap".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
+
+    /** Changes character by command, as if he had not fought before (0.91: he would be refused). */
+    private void character(Minecraft mc, String name) {
+        serverRun(mc, server -> dev.bgblades.combat.CharacterSystem.calm(server.getPlayerList().getPlayer(mc.player.getUUID())));
+        mc.player.connection.sendCommand("bgblades character " + name);
+    }
+
+    private void pick(Minecraft mc, int t, String what, dev.bgblades.combat.CharacterType c, boolean goes) {
+        at(t, () -> ClientCombatController.INSTANCE.pick(mc.player, c));
+        at(t + 5, () -> {
+            boolean gone = ClientCharacters.of(mc.player) == c;
+            BGBlades.LOGGER.info("[autotest] swap {} {}: -> {} is {} bar={}", gone == goes ? "OK" : "WRONG", what, c, ClientCharacters.of(mc.player), dev.bgblades.client.hud.UltimateHud.debug());
+            shot(mc, "swap_" + what);
+        });
+    }
+
+    private int swapScene(Minecraft mc, int t, Vec3 at) {
+        final var nul = dev.bgblades.combat.CharacterType.NULL;
+        final var sei = dev.bgblades.combat.CharacterType.SEIRAN;
+        final var def = dev.bgblades.combat.CharacterType.DEFAULT;
+        at(t, () -> {
+            camReset(mc);
+            mc.options.hideGui = false;
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", at.x, at.y, at.z));
+            character(mc, "null");
+            mc.player.connection.sendCommand("bgblades ultimate 60");
+        });
+        at(t + 40, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Silent:1b,Rotation:[180f,0f],"
+                + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:200f}", at.x, at.y, at.z + 1.8)));
+        // ---- he hits: no other character, Default yes, nobody back from Default; ten seconds later he can: his own bar as it was
+        at(t + 60, () -> ClientCombatController.INSTANCE.interceptAttack());
+        pick(mc, t + 85, "hit_other", sei, false);
+        pick(mc, t + 100, "hit_default", def, true);
+        pick(mc, t + 120, "hit_back", nul, false);
+        pick(mc, t + 275, "back", nul, true);
+        pick(mc, t + 290, "again_default", def, true);
+        pick(mc, t + 305, "again_null", nul, true);
+        // ---- another character: the bar runs down
+        at(t + 320, () -> mc.player.connection.sendCommand("bgblades ultimate 80"));
+        pick(mc, t + 350, "other", sei, true);
+        for (int k = 1; k < 40; k++) {
+            final int kk = k;
+            at(t + 350 + k, () -> {
+                logLocal(mc, "swap bar k=" + kk + " " + dev.bgblades.client.hud.UltimateHud.debug());
+                if (kk % 3 == 0) shot(mc, "swap_bar_t" + kk);
+            });
+        }
+        // ---- he is hit
+        at(t + 400, () -> mc.player.connection.sendCommand("gamemode survival"));
+        at(t + 405, () -> mc.player.connection.sendCommand("damage @s 1 minecraft:mob_attack by @e[type=minecraft:husk,limit=1]"));
+        pick(mc, t + 440, "struck_other", nul, false);
+        pick(mc, t + 612, "struck_later", nul, true);
+        // ---- the ultimate (three seconds of it): not even Default, during it and for ten seconds after
+        at(t + 650, () -> {
+            dev.bgblades.config.CombatConfig.get().ultDurationTicks = 60;
+            serverRun(mc, server -> dev.bgblades.combat.SrUltimateSystem.run(server.getPlayerList().getPlayer(mc.player.getUUID())));
+        });
+        pick(mc, t + 670, "ult_default", def, false);
+        pick(mc, t + 730, "ult_after_default", def, false);
+        pick(mc, t + 745, "ult_after_other", sei, false);
+        pick(mc, t + 920, "ult_later", def, true);
+        at(t + 930, () -> {
+            dev.bgblades.config.CombatConfig.get().ultDurationTicks = 1500;
+            mc.player.connection.sendCommand("gamemode creative");
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+        });
+        return t + 940;
+    }
+
     private void nullPick(Minecraft mc, int t, Vec3 at) {
         // ---- 0.84: the transformation, from the front and from the side
         at(t + 29, () -> camAt(mc, at.add(0.3, -0.2, 3.4), at.add(0, 1.0, 0)));
-        at(t + 30, () -> mc.player.connection.sendCommand("bgblades character null"));
+        at(t + 30, () -> character(mc, "null"));
         for (int k : new int[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 19, 23, 26, 29}) at(t + 30 + k, () -> {
             shot(mc, "null_transform_t" + k);
             logLocal(mc, "null transform t" + k + " action=" + AnimationSystem.current(mc.player) + " " + dev.bgblades.client.fx.NullFx.debug());
@@ -843,7 +920,7 @@ public final class AutoTest {
             camReset(mc);
             mc.options.hideGui = true;
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
-            mc.player.connection.sendCommand("bgblades character null");
+            character(mc, "null");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", at.x, at.y, at.z));
         });
         at(t + 25, () -> {
@@ -868,7 +945,7 @@ public final class AutoTest {
     /** One ability in plain third person, HUD on: pictures at the given ticks, then the camera must be back to him. */
     private int cineScene(Minecraft mc, int t, Vec3 at, String who, String name, KeyMapping key, boolean target, int len, int[] ticks) {
         at(t, () -> {
-            mc.player.connection.sendCommand("bgblades character default");
+            character(mc, "default");
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
         });
         at(t + 45, () -> {
