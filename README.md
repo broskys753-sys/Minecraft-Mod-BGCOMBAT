@@ -112,7 +112,10 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   Alla fine la telecamera torna alla visuale di prima come nella Z. Danno totale 35 % della vita massima
   (`nullS2DamagePercent`); se basta a ucciderlo, muore quando si inginocchia alla fine. Ricarica 18 s (`nullS2CooldownTicks`),
   3 s a vuoto (`nullS2MissCooldownTicks`: solo il primo gancio). Un muro alle sue spalle lo ferma prima.
-- **C – terza mossa (0.98)**, da terra, con un bersaglio entro circa 4 blocchi (quasi 5 secondi in tutto):
+- **C – terza mossa (0.98, scatto iniziale nella 0.100)**, da terra, (poco più di 5 secondi in tutto):
+  0. **carica e scatto (0.100)**: alza la gamba sinistra e la porta indietro, con le mani verso il basso, poi scatta in avanti
+     tutto piegato, la mano sinistra davanti all'altezza della testa e la destra indietro. Si ferma appena tocca un avversario o
+     dopo 6 blocchi (o contro un muro). La telecamera non cambia; durante lo scatto può essere colpito e interrotto;
   1. **pugno sinistro alla testa** con la schiena un po' piegata: danno e stordimento, Null avanza insieme all'avversario;
   2. **pugno destro e pugno sinistro** alla testa, rapidi, sempre avanzando;
   3. **pugno sinistro più lungo**, con la schiena più piegata e il braccio disteso: spinge via l'avversario di circa 2 blocchi;
@@ -121,10 +124,11 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   5. un decimo di secondo dopo Null **la spara come con una pistola**: un'esplosione di energia rossa in faccia all'avversario lo scaraventa in aria per
      circa 9 blocchi, fino a schiantarsi a terra. Poi si rialza.
 
-  La telecamera è quella della fase 1 della Z (di lato, a metà tra i due), tiene sempre i due al centro e si allontana quando si
+  Se lo scatto non tocca nessuno, tira solo il primo pugno e la mossa finisce lì, senza alcun cambio di telecamera.
+  Se colpisce, la telecamera passa di colpo a quella della fase 1 della Z (di lato, a metà tra i due), tiene sempre i due al centro e si allontana quando si
   separano; alla fine torna piano e in modo lineare alla visuale di prima. Danno totale 35 % della vita massima
   (`nullS3DamagePercent`); se basta a ucciderlo, muore quando si schianta. Ricarica 18 s (`nullS3CooldownTicks`), 3 s a vuoto
-  (`nullS3MissCooldownTicks`: solo il primo pugno). Un muro sulla traiettoria lo ferma prima.
+  (`nullS3MissCooldownTicks`). Un muro sulla traiettoria lo ferma prima.
 - **G – contrattacco (rifatto nella 0.94, ritoccato nella 0.96)**, da terra. Null porta indietro la gamba destra e alza il braccio
   destro, tutti e due come nella parata, ma senza contorno bianco. Resta in guardia mezzo secondo:
   - **nessuno lo attacca**: torna in idle e per altri 0,2 secondi non può fare niente, scoperto;

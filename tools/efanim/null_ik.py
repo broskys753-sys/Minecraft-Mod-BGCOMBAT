@@ -208,6 +208,9 @@ POSES = {
     "v_rise": (B(yaw=-6, lean=30, down=.12, fwd=-.04, twist=-4, head=-10, look=4), ((.44, .16, -.88), (-.93, .30, -.05)), ((-.40, .30, -.87), (.15, .60, -.78)), ((.20, .16, -.97), (.10, -.30, -.95)), ((-.20, .30, -.93), (-.10, -.26, -.96))),
     # ---- 0.98: the C: straight fists to the head (written with the right one, mirrored for the left), the back a little bent;
     # the last of them longer and lower; the right hand laid on the left shoulder, the arm opened out ahead with the light in it; the shot
+    # (0.100: before the first blow: the left leg lifted and drawn back, both hands down; the dash, bent forward, the left hand ahead at the height of the head)
+    "c_wind": (B(yaw=-10, lean=9, down=.07, fwd=-.04, twist=-5, look=12), ((.24, -.16, -.96), (.16, .16, -.97)), ((-.26, -.16, -.95), (-.18, .36, -.92)), ((.10, .34, -.93), (.05, -.22, -.97)), ((-.12, -.42, -.90), (-.08, -.95, -.30))),
+    "c_dash": (B(yaw=-8, lean=42, down=.16, fwd=.06, twist=-6, look=10), ((.30, -.82, -.49), (.18, -.97, -.12)), ((-.30, .95, .02), (-.06, .76, .65)), ((.12, -.52, -.85), (.06, -.88, -.47)), ((-.12, .80, -.59), (-.06, -.20, -.98))),
     "c_load": (B(yaw=-34, lean=17, down=.13, twist=-16, look=42), ((.78, -.56, -.28), (.24, .84, .48)), ((-.36, .72, -.60), (.42, .58, .70)), ((.30, .16, -.94), (.18, -.34, -.93)), ((-.25, .54, -.80), (-.14, -.12, -.98))),
     "c_hit": (B(yaw=32, lean=20, down=.13, fwd=.12, twist=17, look=-40), ((.16, .98, .12), (-.12, .98, .14)), ((-.60, -.24, -.76), (.18, .68, .71)), ((.22, -.40, -.89), (.10, -.58, -.81)), ((-.22, .60, -.77), (-.10, -.12, -.98))),
     "c_big0": (B(yaw=-44, lean=22, down=.20, fwd=.02, twist=-20, look=50), ((.70, -.68, -.20), (.22, .84, .50)), ((-.30, .82, -.48), (.38, .72, .58)), ((.36, .10, -.93), (.18, -.44, -.88)), ((-.28, .62, -.73), (-.14, -.12, -.98))),
@@ -270,7 +273,7 @@ def main():
     for name, (body, ra, la, rl, ll) in POSES.items():
         if only and not name.startswith(only):
             continue
-        if name[0] in "zvxy" or name in ("c_load", "c_hit", "c_big0", "c_big", "c_cross") or name in ("t_pose", "h1_load", "g_guard0", "g_loom", "g_run", "g_fall", "g_land"):
+        if name[0] in "zvxy" or name in ("c_wind", "c_dash", "c_load", "c_hit", "c_big0", "c_big", "c_cross") or name in ("t_pose", "h1_load", "g_guard0", "g_loom", "g_run", "g_fall", "g_land"):
             last = {k: (20, 0, 0, 30) for k in LIMBS}
         p = Pose(**body)
         for limb, (up, low) in dict(ra=ra, la=la, rl=rl, ll=ll).items():

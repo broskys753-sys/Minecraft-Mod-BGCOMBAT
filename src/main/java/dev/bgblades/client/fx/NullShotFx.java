@@ -46,6 +46,7 @@ import static dev.bgblades.combat.NullShotSystem.SHOOT;
  * 0.98: Null's third ability on the client (NullShotSystem). For the one who does it: the camera of phase one of his first
  * ability (square to the two of them, from his right), which keeps the middle between them in the middle of the picture all
  * through and draws off as they part; then slowly and evenly back to the view it was taken from. The rest see it all in the world.
+ * 0.100: the dash before it leaves the camera alone; at the first punch the film is there at once, or, nobody touched, never.
  * Positions are in the pair's frame: x = his right, y = up, z = forward (from his feet).
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
@@ -63,6 +64,9 @@ public final class NullShotFx {
         final NullShotSystem.Way way;
         /** Where the sphere left the hand; where it burst. */
         Vec3 from, burst;
+        /** Still in the dash before it. */
+        boolean dash, halted;
+        double was;
         int t;
 
         Run(int owner, int target, Vec3 origin, Vec3 fwd, double d0, float yaw0, CameraType view, double baseY) {
@@ -118,6 +122,14 @@ public final class NullShotFx {
         if (target >= 0 && a == mc.player && CombatConfig.get().cinematicCamera) CamLock.film(mc, partial -> camera(mc, run, a, partial), LEN + 2);
     }
 
+    /** The leg drawn back, the dash. */
+    static void dash(ClientLevel level, int owner) {
+        if (!(level.getEntity(owner) instanceof LivingEntity a)) return;
+        Run run = new Run(owner, -1, a.position(), Vec3.directionFromRotation(0, a.getYRot()), 0, a.getYRot(), CameraType.THIRD_PERSON_BACK, a.getY());
+        run.dash = true;
+        ALL.put(owner, run);
+    }
+
     static void end(int owner) {
         Run run = ALL.remove(owner);
         Minecraft mc = Minecraft.getInstance();
@@ -136,10 +148,9 @@ public final class NullShotFx {
         return u * u * (3 - 2 * u);
     }
 
-    /** How much of it is his own view: all of it as it begins, and evenly back to it at the end. */
+    /** How much of it is his own view: none from the first moment (0.100: a cut), and evenly back to it at the end. */
     private static float own(float t) {
-        float in = mix(0, 4.5f, t);
-        return in < 1f ? 1f - in : Mth.clamp((t - RETURN) / (LEN - 1 - RETURN), 0f, 1f);
+        return Mth.clamp((t - RETURN) / (LEN - 1 - RETURN), 0f, 1f);
     }
 
     private static Vec3 clear(Minecraft mc, Vec3 from, Vec3 at) {
@@ -166,7 +177,7 @@ public final class NullShotFx {
         return new Vec3[]{new Vec3(off, 1.25 + 0.5 * high, z).add(by), new Vec3(0, 1.0 + 0.5 * high, z).add(by)};
     }
 
-    /** The film, every frame: in from his own view, the shot, and back to that view (an angle, how far it stands from his eyes along it, what is left
+    /** The film, every frame: the shot, and back to that view (an angle, how far it stands from his eyes along it, what is left
      *  over: each goes from one to the other evenly, so the camera comes round him and never through him). */
     private static Vec3[] camera(Minecraft mc, Run run, LivingEntity a, float partial) {
         float t = run.t + partial;
@@ -234,7 +245,7 @@ public final class NullShotFx {
             Run run = it.next();
             int t = ++run.t;
             boolean miss = run.target < 0;
-            if (!(mc.level.getEntity(run.owner) instanceof LivingEntity a) || !a.isAlive() || t > (miss ? MISS_LEN : LEN) + 4) {
+            if (!(mc.level.getEntity(run.owner) instanceof LivingEntity a) || !a.isAlive() || t > (run.dash ? NullShotSystem.DASH_MAX + 6 : miss ? MISS_LEN : LEN) + 4) {
                 it.remove();
                 if (mc.player != null && mc.player.getId() == run.owner) {
                     mc.player.setMaxUpStep(0.6f);
@@ -242,9 +253,33 @@ public final class NullShotFx {
                 }
                 continue;
             }
+            if (run.dash) {
+                dashing(mc, run, a, t);
+                continue;
+            }
             LivingEntity v = !miss && mc.level.getEntity(run.target) instanceof LivingEntity le ? le : null;
             if (!miss) place(mc, run, a, v, t);
             play(mc.level, run, a, v, t, miss);
+        }
+    }
+
+    /** The dash: his own steps, stopped by whoever is in the way; the wave of air behind him. */
+    private static void dashing(Minecraft mc, Run c, LivingEntity a, int t) {
+        if (a == mc.player) {
+            a.setMaxUpStep(1.05f);
+            double far = a.position().subtract(c.origin).dot(c.fwd);
+            // (a wall stops him: he does not slide along it)
+            if (t > NullShotSystem.WIND && far - c.was < 0.4 * NullShotSystem.DASH_SPEED) c.halted = true;
+            c.was = far;
+            double step = c.halted ? 0 : Mth.clamp(NullShotSystem.dashed(t + 1) - far, 0, 1.3);
+            LivingEntity v = step > 0 ? NullShotSystem.touched(a, c.fwd, 1.0 + step) : null;
+            if (v != null) step = Mth.clamp(v.position().subtract(a.position()).dot(c.fwd) - v.getBbWidth() * 0.5 - 1.0, 0, step);
+            a.setDeltaMovement(c.fwd.x * step, Math.min(0, a.getDeltaMovement().y), c.fwd.z * step);
+        }
+        if (t == NullShotSystem.WIND) {
+            NullFx.dash(mc.level, a, c.fwd);
+            NullFx.stones(mc.level, a.position(), 10, 0.14);
+            NullFx.sound(mc.level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.8f, 0.8f);
         }
     }
 
@@ -281,7 +316,6 @@ public final class NullShotFx {
     private static void play(ClientLevel level, Run c, LivingEntity a, LivingEntity v, int t, boolean miss) {
         RandomSource r = level.random;
         double d = miss ? 1.3 : v != null ? v.position().subtract(a.position()).dot(c.fwd) : NullShotSystem.plan(c.d0, t)[1];
-        if (t == 1) NullFx.ring(a.position().add(0, 0.07, 0), UP, 0.5f, 2.2f, 0, 7, 0.55f, WHITE);
         for (int b : miss ? new int[]{P1} : new int[]{P1, P2, P3, P4}) {
             boolean big = b == P4;
             double s = b == P2 ? 1 : -1; // (his side: right, left)

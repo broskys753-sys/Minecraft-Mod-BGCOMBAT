@@ -607,7 +607,7 @@ public final class AutoTest {
             camReset(mc);
             character(mc, "null");
         });
-        String[] names = {"back", "first", "outside", "wall", "miss", "struck", "front"};
+        String[] names = {"back", "first", "outside", "wall", "miss", "struck", "front", "bump"};
         for (int i = 0; i < names.length; i++) {
             final int n = i;
             if (System.getenv("BGCOMBAT_AUTOTEST_CASES") != null && !java.util.Arrays.asList(System.getenv("BGCOMBAT_AUTOTEST_CASES").split(",")).contains(names[i])) continue;
@@ -618,13 +618,15 @@ public final class AutoTest {
                 mc.options.setCameraType(n == 1 ? CameraType.FIRST_PERSON : n == 6 ? CameraType.THIRD_PERSON_FRONT : CameraType.THIRD_PERSON_BACK);
                 mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
                 mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 12 8", at.x, at.y, at.z));
-                if (n == 3 || n == 4) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:%s", Mth.floor(at.x) - 2, Mth.floor(at.y), Mth.floor(at.z) + 9, Mth.floor(at.x) + 2,
-                        Mth.floor(at.y) + 3, Mth.floor(at.z) + 9, n == 3 ? "stone" : "air"));
+                // (0.100: bump = he dashes into a wall)
+                if (n == 7) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:stone", Mth.floor(at.x) - 3, Mth.floor(at.y), Mth.floor(at.z) + 4, Mth.floor(at.x) + 3, Mth.floor(at.y) + 3, Mth.floor(at.z) + 4));
+                if (n == 3 || n == 4) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:%s", Mth.floor(at.x) - 2, Mth.floor(at.y), Mth.floor(at.z) + 12, Mth.floor(at.x) + 9,
+                        Mth.floor(at.y) + 3, Mth.floor(at.z) + 12, n == 3 ? "stone" : "air"));
             });
             at(t + 24, () -> {
                 mc.gui.getChat().clearMessages(false);
-                if (n != 4) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
-                        + "Attributes:[{Name:\"generic.max_health\",Base:200},{Name:\"generic.movement_speed\",Base:0}],Health:%df}", at.x, at.y, at.z + 2.4, n == 2 ? 40 : 200));
+                if (n != 4 && n != 7) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
+                        + "Attributes:[{Name:\"generic.max_health\",Base:200},{Name:\"generic.movement_speed\",Base:0}],Health:%df}", at.x, at.y, at.z + 5.0, n == 2 ? 40 : 200));
                 if (n == 2) camFollow(mc, new Vec3(-9.0, 2.0, 6.0));
             });
             at(t + 30, () -> mc.gui.getChat().clearMessages(false));
@@ -642,10 +644,14 @@ public final class AutoTest {
                     for (var h : p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(8))) dev.bgblades.combat.NullShotSystem.act(h, p);
                 });
             });
-            int len = n == 4 ? 28 : 108;
-            for (int k = 0; k < len; k++) {
+            // (0.100: k = -LEAD..0 is the dash: up to the husk 5 blocks off)
+            final int lead = 11, len = n == 4 || n == 7 ? 28 : 108;
+            for (int k = -lead; k < len; k++) {
                 final int kk = k;
-                at(t + 34 + k, () -> {
+                at(t + 34 + lead + k, () -> {
+                    if (kk < 6 && (n < 3 || n == 4) || n == 4 && kk % 2 == 0) shot(mc, "nullc_" + names[n] + "_d" + (kk + lead));
+                    if (kk < 0 || n == 4 || n == 7) logLocal(mc, String.format(java.util.Locale.ROOT, "dash %s k=%d action=%s film=%s z=%.2f", names[n], kk + lead, AnimationSystem.current(mc.player), CamLock.filming(), mc.player.getZ() - at.z));
+                    if (kk < 0) return;
                     boolean all = n == 0 && (kk < 28 || kk % 2 == 0 || kk > 46);
                     if (all || (n == 1 || n == 6) && kk > 70 && kk % 3 == 0 || n == 2 && kk > 48 && kk % 4 == 0 || n == 3 && kk > 20 && kk % 5 == 0 || n > 0 && kk % 10 == 5) shot(mc, "nullc_" + names[n] + "_t" + kk);
                     if ((n == 0 || n == 5) && kk < 80) mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(24)).stream().findFirst()
@@ -658,8 +664,8 @@ public final class AutoTest {
                                     .map(h -> String.format(java.util.Locale.ROOT, "%.1f %.2f,%.2f,%.2f", h.getHealth(), h.getX() - at.x, h.getY() - at.y, h.getZ() - at.z)).toList()));
                 });
             }
-            at(t + 34 + len, () -> dev.bgblades.config.CombatConfig.get().cinematicCamera = true);
-            t += 38 + len;
+            at(t + 34 + lead + len, () -> dev.bgblades.config.CombatConfig.get().cinematicCamera = true);
+            t += 38 + lead + len;
         }
         return t;
     }

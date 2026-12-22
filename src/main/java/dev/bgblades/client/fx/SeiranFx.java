@@ -223,7 +223,7 @@ public final class SeiranFx {
             return;
         }
         // 0.98: Null's third ability
-        if (phase >= NullShotSystem.START && phase <= NullShotSystem.MISS) {
+        if (phase >= NullShotSystem.START && phase <= NullShotSystem.DASH) {
             boolean mine = mc.player != null && mc.player.getId() == owner;
             if (mine) null3Until = now + cooldown;
             if (phase == NullShotSystem.END) {
@@ -231,6 +231,16 @@ public final class SeiranFx {
                 Integer held = BARRAGE_TARGET.remove(owner);
                 if (held != null) HELD.remove(held);
                 NullShotFx.end(owner);
+                return;
+            }
+            if (phase == NullShotSystem.DASH) { // 0.100: the dash before it: his view stays as it is
+                BUSY.put(owner, now + NullShotSystem.DASH_MAX + 10);
+                if (mine) {
+                    lockYaw = mc.player.getYRot();
+                    lockPitch = mc.player.getXRot();
+                    viewLocked = true;
+                }
+                NullShotFx.dash(mc.level, owner);
                 return;
             }
             boolean miss = phase == NullShotSystem.MISS;

@@ -154,7 +154,9 @@ public enum CombatAction {
     NULL_S3("null_s3"),
     NULL_S3_MISS("null_s3_miss"),
     NULL_S3_VICTIM("null_s3_victim"),
-    NULL_S3_DEAD("null_s3_dead");
+    NULL_S3_DEAD("null_s3_dead"),
+    /** 0.100: what comes before it: the left leg drawn back, the dash. */
+    NULL_S3_DASH("null_s3_dash");
 
     private static final CombatAction[] VALUES = values();
 
@@ -192,7 +194,7 @@ public enum CombatAction {
 
     /** 0.84: one of Null's own (his effects are NullFx's, never Seiran's). */
     public boolean isNulls() {
-        return this == NULL_TRANSFORM || this == NULL_DASH_PUNCH || this == NULL_S1 || this == NULL_S1_MISS || this == NULL_S2 || this == NULL_S2_MISS || this == NULL_S3 || this == NULL_S3_MISS || this == NULL_S4 || this == NULL_S4_HIT || isNullM1();
+        return this == NULL_TRANSFORM || this == NULL_DASH_PUNCH || this == NULL_S1 || this == NULL_S1_MISS || this == NULL_S2 || this == NULL_S2_MISS || this == NULL_S3 || this == NULL_S3_DASH || this == NULL_S3_MISS || this == NULL_S4 || this == NULL_S4_HIT || isNullM1();
     }
 
     public boolean isNullM1() {
