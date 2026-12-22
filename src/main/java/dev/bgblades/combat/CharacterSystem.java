@@ -38,7 +38,7 @@ public final class CharacterSystem {
     private static final String KEY = "bgblades_character";
 
     /** 0.91: when each player last hit or was hit by somebody, and last had the ultimate running (game time): for
-     *  characterLockTicks from then he keeps his character. In a fight he may still become Default, after an ultimate not. */
+     *  characterLockTicks from then he keeps his character (0.95: he cannot become Default either). */
     private static final Map<UUID, Long> FOUGHT = new HashMap<>(), ULTIMATE = new HashMap<>();
 
     private CharacterSystem() {}
@@ -91,14 +91,14 @@ public final class CharacterSystem {
     }
 
     /** Asks to play this character: refused in the middle of a move, of the ultimate, while stunned, and (0.91) for a while
-     *  after a fight (not to become Default) or an ultimate. */
+     *  after a fight or an ultimate, Default included (0.95). */
     public static boolean select(ServerPlayer player, CharacterType c) {
         CombatState s = CombatStates.get(player);
         if (c == s.character && s.combatMode == c.fights()) return true;
         if (SrUltimateSystem.isActive(player) || SrUltimateSystem.busyWithMove(player) || s.type().isIncapacitated() || !player.isAlive() || player.isSpectator()) {
             return refuse(player, s.character, Component.translatable("message.bgblades.character_ultimate"));
         }
-        long ult = wait(ULTIMATE, player), fight = c.fights() ? wait(FOUGHT, player) : 0;
+        long ult = wait(ULTIMATE, player), fight = wait(FOUGHT, player);
         if (ult > 0 || fight > 0) return refuse(player, s.character, Component.translatable(ult >= fight ? "message.bgblades.character_after_ultimate"
                 : "message.bgblades.character_fight", (Math.max(ult, fight) + 19) / 20));
         s.blockHeld = false;

@@ -905,13 +905,12 @@ public final class AutoTest {
         });
         at(t + 40, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Silent:1b,Rotation:[180f,0f],"
                 + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:200f}", at.x, at.y, at.z + 1.8)));
-        // ---- he hits: no other character, Default yes, nobody back from Default; ten seconds later he can: his own bar as it was
+        // ---- he hits: no other character, not even Default (0.95); ten seconds later he can: his own bar as it was
         at(t + 60, () -> ClientCombatController.INSTANCE.interceptAttack());
         pick(mc, t + 85, "hit_other", sei, false);
-        pick(mc, t + 100, "hit_default", def, true);
-        pick(mc, t + 120, "hit_back", nul, false);
-        pick(mc, t + 275, "back", nul, true);
-        pick(mc, t + 290, "again_default", def, true);
+        pick(mc, t + 100, "hit_default", def, false);
+        pick(mc, t + 240, "hit_default_still", def, false);
+        pick(mc, t + 275, "later_default", def, true);
         pick(mc, t + 305, "again_null", nul, true);
         // ---- another character: the bar runs down
         at(t + 320, () -> mc.player.connection.sendCommand("bgblades ultimate 80"));
@@ -926,6 +925,7 @@ public final class AutoTest {
         // ---- he is hit
         at(t + 400, () -> mc.player.connection.sendCommand("gamemode survival"));
         at(t + 405, () -> mc.player.connection.sendCommand("damage @s 1 minecraft:mob_attack by @e[type=minecraft:husk,limit=1]"));
+        pick(mc, t + 425, "struck_default", def, false);
         pick(mc, t + 440, "struck_other", nul, false);
         pick(mc, t + 612, "struck_later", nul, true);
         // ---- the ultimate (three seconds of it): not even Default, during it and for ten seconds after

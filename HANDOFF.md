@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.94.0 (branch `blades`)
+# HANDOFF – bgblades 0.95.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -8,7 +8,9 @@ Ultimo task: la **G, contrattacco, rifatta da capo** (0.94) sui due video "Count
 - Guardia di mezzo secondo. Se nessuno attacca: idle, più 0,2 s senza poter agire.
 - Se qualcuno attacca: nero 0,3 s → Null sospeso dietro all'avversario → l'avversario gira testa e busto di 110°, ripreso da dietro → calcio destro girando a sinistra, che se lo porta sulla gamba e lo lancia a 7 blocchi → Null scatta giù → la camera torna alla visuale di prima.
 
-**Stato**: 0.94.0 consegnata, codice tutto su GitHub, in attesa del parere dell'utente.
+Poi (0.95): in combattimento non si può più passare nemmeno a **Default** (`CharacterSystem.select`; test `swap`).
+
+**Stato**: 0.95.0 consegnata, codice tutto su GitHub, in attesa del parere dell'utente.
 
 ## 2. File modificati e perché (0.93.0 → 0.94.0)
 
@@ -48,8 +50,8 @@ Ultimo task: la **G, contrattacco, rifatta da capo** (0.94) sui due video "Count
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
-1. **Provare la G tra due giocatori veri** (finora solo contro mob): server + 2 client con la 0.94.0, uno preme G e l'altro lo colpisce entro 0,5 s. Dal lato di chi viene colpito controllare: schermo nero 0,3 s, corpo e visuale girati insieme alla gamba, comandi bloccati fino allo schianto. (Le inquadrature del film le vede solo chi fa la mossa: chi viene colpito resta nella sua visuale.) Se qualcosa non va: `SeiranFx.onCounter` e `NullCounterFx`.
-2. Applicare le eventuali correzioni dell'utente alla G → 0.95.0.
+1. **Provare la G tra due giocatori veri** (finora solo contro mob): server + 2 client con la 0.95.0, uno preme G e l'altro lo colpisce entro 0,5 s. Dal lato di chi viene colpito controllare: schermo nero 0,3 s, corpo e visuale girati insieme alla gamba, comandi bloccati fino allo schianto. (Le inquadrature del film le vede solo chi fa la mossa: chi viene colpito resta nella sua visuale.) Se qualcosa non va: `SeiranFx.onCounter` e `NullCounterFx`.
+2. Applicare le eventuali correzioni dell'utente alla G → 0.96.0.
 3. **C di Null: solo quando l'utente la chiede** e dà video o descrizione.
 
 **Verifiche fatte sulla 0.94.0**: `nullg` in tutti i casi (nessun attacco, prima persona, terza davanti/dietro, da fuori con l'avversario che muore, muro e soffitto basso, colpo in ritardo) e `nullx`. `null` e `nullz` non ripetuti. **Non provate**: le prese di Seiran (Z, X) contro la guardia di Null.

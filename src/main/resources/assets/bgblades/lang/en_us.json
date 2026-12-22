@@ -25,7 +25,7 @@
   "message.bgblades.no_free_hand": "Free a slot of the hotbar (as Default): the characters fight with bare hands",
   "message.bgblades.character_unknown": "Unknown character (default, seiran, null)",
   "message.bgblades.character_ultimate": "Not now: wait for the ultimate or the move to end",
-  "message.bgblades.character_fight": "You are fighting: you can change character in %s s (Default at any time)",
+  "message.bgblades.character_fight": "You are fighting: you can change character in %s s",
   "message.bgblades.character_after_ultimate": "The ultimate has just ended: you can change character in %s s",
   "screen.bgblades.characters": "Characters",
   "screen.bgblades.characters.hint": "Move the mouse, let go of %s to choose",
