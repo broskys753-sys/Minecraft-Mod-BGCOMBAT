@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.95.0 (branch `blades`)
+# HANDOFF – bgblades 0.96.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -10,9 +10,15 @@ Ultimo task: la **G, contrattacco, rifatta da capo** (0.94) sui due video "Count
 
 Poi (0.95): in combattimento non si può più passare nemmeno a **Default** (`CharacterSystem.select`; test `swap`).
 
-**Stato**: 0.95.0 consegnata, codice tutto su GitHub, in attesa del parere dell'utente.
+Poi (0.96, G): sfera e scia della fase 2 attaccate al viso; film visto anche dal giocatore colpito; guardia con la gamba destra della parata e senza contorno bianco.
 
-## 2. File modificati e perché (0.93.0 → 0.94.0)
+**Stato**: 0.96.0 consegnata, codice tutto su GitHub, in attesa del parere dell'utente.
+
+## 2. File modificati e perché
+
+**0.95.0 → 0.96.0**: `NullCounterFx` (film per tutti e due, `face`/`cling`/`near`), `BladeRenderer` (posizione dell'occhio), `NullCounterSystem` (il giocatore colpito si muove da solo; `act` per i test), `SeiranFx.turnLocked` (giro fluido), `AnimationSystem` (niente contorno nella G), `NetworkManager` (protocollo 20), `AutoTest` (`struck`, `struck1`), `null_ik.py`/`null_poses.py`/`null_s4.json` (guardia).
+
+**0.93.0 → 0.94.0**
 
 | File | Perché |
 |---|---|
@@ -35,7 +41,7 @@ Poi (0.95): in combattimento non si può più passare nemmeno a **Default** (`Ch
 - **L'avversario sta con i piedi a terra**, fermo nella posa di fine fase 3 finché il calcio non arriva; **Null è sospeso in aria**.
 - Niente aura viola davanti all'avversario (c'è nel video, l'utente l'ha fatta togliere). Nessuno sfondo finto.
 - Uccide solo a `LAND`. Tempi e posizioni stanno in `NullCounterSystem`; `S4_*` in `anims_null.py` va tenuto uguale.
-- Se cambiano `g_loom*` o `g_run*`, va rifatta `eye`/`EYE` in `NullCounterFx`.
+- Se cambia `g_run*`, va rifatta `EYE` in `NullCounterFx` (la fase 2 legge l'occhio dalla posa disegnata).
 - La vecchia G è nel commit `d7af9b2`.
 
 ## 4. Tentativi falliti: NON ripetere
@@ -50,11 +56,13 @@ Poi (0.95): in combattimento non si può più passare nemmeno a **Default** (`Ch
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
-1. **Provare la G tra due giocatori veri** (finora solo contro mob): server + 2 client con la 0.95.0, uno preme G e l'altro lo colpisce entro 0,5 s. Dal lato di chi viene colpito controllare: schermo nero 0,3 s, corpo e visuale girati insieme alla gamba, comandi bloccati fino allo schianto. (Le inquadrature del film le vede solo chi fa la mossa: chi viene colpito resta nella sua visuale.) Se qualcosa non va: `SeiranFx.onCounter` e `NullCounterFx`.
-2. Applicare le eventuali correzioni dell'utente alla G → 0.96.0.
+1. **Provare la G tra due giocatori veri** (finora solo contro mob): server + 2 client con la 0.96.0, uno preme G e l'altro lo colpisce entro 0,5 s. Il lato di chi viene colpito è provato solo in un client (casi `struck`): con la latenza vera controllare che nel film si muova fluido durante il calcio e il volo, e che la telecamera torni alla sua visuale. Se qualcosa non va: `SeiranFx.onCounter` e `NullCounterFx`.
+2. Applicare le eventuali correzioni dell'utente alla G → 0.97.0.
 3. **C di Null: solo quando l'utente la chiede** e dà video o descrizione.
 
-**Verifiche fatte sulla 0.94.0**: `nullg` in tutti i casi (nessun attacco, prima persona, terza davanti/dietro, da fuori con l'avversario che muore, muro e soffitto basso, colpo in ritardo) e `nullx`. `null` e `nullz` non ripetuti. **Non provate**: le prese di Seiran (Z, X) contro la guardia di Null.
+**Verifiche fatte sulla 0.96.0**: `nullg` in tutti i casi, compresi `struck`/`struck1`.
+
+**Sulla 0.94.0**: `nullg` in tutti i casi (nessun attacco, prima persona, terza davanti/dietro, da fuori con l'avversario che muore, muro e soffitto basso, colpo in ritardo) e `nullx`. `null` e `nullz` non ripetuti. **Non provate**: le prese di Seiran (Z, X) contro la guardia di Null.
 
 Test (Git Bash, `JAVA_HOME` come in `CLAUDE.md`, ~2,5 min, immagini `run/screenshots/bg_nullg_*`):
 

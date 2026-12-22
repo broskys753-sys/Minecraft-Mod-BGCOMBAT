@@ -117,6 +117,12 @@ public final class BladeRenderer {
             pts[i] = toWorld(model, base, OpenMatrix4f.transform(m, i == 5 || i == 7 ? new Vec3(0, -0.72, 0) : Vec3.ZERO));
         }
         dev.bgblades.client.fx.SeiranFx.recordJoints(e.getId(), pts);
+        // 0.96: his right eye, for the fire on it in Null's counter (model space: x = his right, -z = ahead; two pixels off the middle)
+        OpenMatrix4f head = dev.bgblades.client.fx.NullCounterFx.wantsFace(e.getId()) ? delta(am, poses, "Head") : null;
+        if (head == null) return;
+        Vec3 eye = toWorld(model, base, OpenMatrix4f.transform(head, new Vec3(0.125, 1.72, -0.25)));
+        dev.bgblades.client.fx.NullCounterFx.face(e.getId(), eye, toWorld(model, base, OpenMatrix4f.transform(head, new Vec3(0.125, 1.72, -1.25))).subtract(eye).normalize(),
+                toWorld(model, base, OpenMatrix4f.transform(head, new Vec3(1.125, 1.72, -0.25))).subtract(eye).normalize());
     }
 
     /** Model space -> world: Epic Fight's model matrix, then its 180-degree turn, at the entity's position. */

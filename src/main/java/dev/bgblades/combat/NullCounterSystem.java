@@ -221,6 +221,13 @@ public final class NullCounterSystem {
         CombatSystem.playAbilityReaction(v, CombatAction.NULL_S4_VICTIM);
     }
 
+    /** For the test run: 'by' has struck 'a' in his stance (a may be a mob: so the film can be seen from the side of a player it is done to). */
+    public static void act(LivingEntity a, LivingEntity by) {
+        Counter c = new Counter();
+        c.by = by;
+        ACTIVE.put(a, c);
+    }
+
     private static void turn(LivingEntity e, float yaw) {
         yaw = Mth.wrapDegrees(yaw);
         e.setYRot(yaw);
@@ -341,7 +348,11 @@ public final class NullCounterSystem {
         if (!v.isAlive() || v.isRemoved() || t > LAND) return;
         turn(v, c.frame.itsYaw(t));
         Vec3 its = c.frame.its(t);
-        SrRushSystem.put(v, SrRushSystem.free(v, its.x, its.y, its.z) || t >= LAND - 1 ? its : v.position());
+        // (0.96: a player sees the film too and moves himself, as he does; put there only if he is not where he should be)
+        if (!(v instanceof ServerPlayer p)) SrRushSystem.put(v, SrRushSystem.free(v, its.x, its.y, its.z) || t >= LAND - 1 ? its : v.position());
+        else if (t == LAND || p.position().distanceToSqr(its) > 9 && SrRushSystem.free(p, its.x, its.y, its.z)) p.connection.teleport(its.x, its.y, its.z, p.getYRot(), p.getXRot());
+        v.setDeltaMovement(Vec3.ZERO);
+        v.fallDistance = 0;
         v.clearFire();
         if (t < LAND) SrRushSystem.stun(v, 6);
         if (t == HIT) {

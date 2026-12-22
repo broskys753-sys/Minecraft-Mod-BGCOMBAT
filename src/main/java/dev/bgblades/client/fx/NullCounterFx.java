@@ -19,7 +19,6 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
@@ -51,12 +50,11 @@ import static dev.bgblades.combat.NullCounterSystem.SHOWN;
 import static dev.bgblades.combat.NullCounterSystem.SWEEP;
 import static dev.bgblades.combat.NullCounterSystem.TURN;
 import static dev.bgblades.combat.NullCounterSystem.UP;
-import static dev.bgblades.combat.NullCounterSystem.WINDOW;
 import static dev.bgblades.combat.NullCounterSystem.ZOOM;
 
 /**
- * 0.92, done again in 0.94: Null's counter on the client (NullCounterSystem). The stance has the white contour of his parry. The
- * film: the screen black, for him and for the one who struck; out of the black the eyes of that one, very close, then the camera
+ * 0.92, done again in 0.94: Null's counter on the client (NullCounterSystem). The film is on both screens, his and that of the one who struck
+ * (0.96): black; out of the black the eyes of that one, very close, then the camera
  * torn back and there he is, over its shoulder, fire running off his right eye ("Counter-Video1.mp4"); its head from behind, turning;
  * the kick from his right side, the trail of his eye breaking up, the great white
  * strokes of the leg ("Counter-Video2.mp4"); the camera goes down with him and back to the view it was taken from. Positions are in
@@ -95,22 +93,24 @@ public final class NullCounterFx {
 
     // ================================================================== who, where
     static boolean busy(int id) {
-        return ALL.containsKey(id);
-    }
-
-    /** Has he the contour now? */
-    public static boolean waiting(Entity e) {
-        return WAITING.getOrDefault(e.getId(), WINDOW) < WINDOW;
+        return of(id) != null;
     }
 
     public static boolean playing(LivingEntity e) {
-        return ALL.containsKey(e.getId()) || WAITING.containsKey(e.getId());
+        return busy(e.getId()) || WAITING.containsKey(e.getId());
     }
 
+    /** The film he is in, as the one who does it or (0.96) as the one it is done to. */
+    private static Run of(int id) {
+        Run run = ALL.get(id);
+        if (run == null) for (Run c : ALL.values()) if (c.target == id) return c;
+        return run;
+    }
+
+    /** The film on this screen: the two of them see the same. */
     private static Run filming() {
         Minecraft mc = Minecraft.getInstance();
-        Run run = mc.player == null ? null : ALL.get(mc.player.getId());
-        return run != null && CamLock.filming() ? run : null;
+        return mc.player != null && CamLock.filming() ? of(mc.player.getId()) : null;
     }
 
     static void stance(ClientLevel level, int owner) {
@@ -119,9 +119,9 @@ public final class NullCounterFx {
         Vec3 fwd = SeiranFx.fwd(a), right = new Vec3(-fwd.z, 0, fwd.x);
         NullFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.6f, 0.7f);
         NullFx.sound(level, a.position(), SoundEvents.AMETHYST_BLOCK_RESONATE, 0.8f, 1.5f);
-        // the foot slid out
-        for (int i = 0; i < 9; i++) NullFx.puff(level.random, a.position().add(right.scale(0.2 + 0.06 * i)).add(0, 0.07, 0), right.scale(0.05).add(0, 0.008, 0), 0.4f, 9, 0.45f);
-        NullFx.stones(level, a.position().add(right.scale(0.5)), 5, 0.08);
+        // the foot slid back
+        for (int i = 0; i < 9; i++) NullFx.puff(level.random, a.position().add(right.scale(0.15)).subtract(fwd.scale(0.1 + 0.04 * i)).add(0, 0.07, 0), fwd.scale(-0.05).add(0, 0.008, 0), 0.4f, 9, 0.45f);
+        NullFx.stones(level, a.position().add(right.scale(0.15)).subtract(fwd.scale(0.4)), 5, 0.08);
     }
 
     static void start(ClientLevel level, int owner, int target, NullCounterSystem.Frame f) {
@@ -129,9 +129,10 @@ public final class NullCounterFx {
         if (!(level.getEntity(owner) instanceof LivingEntity a)) return;
         Minecraft mc = Minecraft.getInstance();
         Run run = new Run(owner, target, f, CamLock.typeBefore(mc));
+        FACES.remove(owner);
         ALL.put(owner, run);
         place(mc, run, a, level.getEntity(target) instanceof LivingEntity v ? v : null, 0);
-        if (a == mc.player && CombatConfig.get().cinematicCamera) CamLock.film(mc, partial -> camera(mc, run, a, partial), LEN + 2);
+        if (mc.player != null && (mc.player.getId() == owner || mc.player.getId() == target) && CombatConfig.get().cinematicCamera) CamLock.film(mc, partial -> camera(mc, run, mc.player, partial), LEN + 2);
         if (mc.player != null && (mc.player.getId() == owner || mc.player.getId() == target)) {
             NullFx.sound(level, mc.player.position(), SoundEvents.WARDEN_HEARTBEAT, 1.2f, 0.6f);
             NullFx.sound(level, mc.player.position(), SoundEvents.BEACON_DEACTIVATE, 0.9f, 0.5f);
@@ -145,7 +146,7 @@ public final class NullCounterFx {
     }
 
     private static void over(Minecraft mc, Run run) {
-        if (mc.player != null && mc.player.getId() == run.owner) CamLock.stop(mc);
+        if (mc.player != null && (mc.player.getId() == run.owner || mc.player.getId() == run.target)) CamLock.stop(mc);
     }
 
     static void unred(ClientLevel level) {
@@ -180,7 +181,9 @@ public final class NullCounterFx {
     /** How much higher or lower its eyes are than those the shots were made for. */
     private static double tall(Run c) {
         Minecraft mc = Minecraft.getInstance();
-        return mc.level != null && mc.level.getEntity(c.target) instanceof LivingEntity v ? Mth.clamp(v.getEyeHeight() - 1.66, -1.0, 1.5) : 0;
+        if (mc.level == null || !(mc.level.getEntity(c.target) instanceof LivingEntity v)) return 0;
+        // (a player who was sneaking stands up for it)
+        return Mth.clamp((v instanceof net.minecraft.world.entity.player.Player ? 1.62 : v.getEyeHeight()) - 1.66, -1.0, 1.5);
     }
 
     /** Where the camera stands, what it looks at, a point it must be seen from: in the frame's terms. */
@@ -215,20 +218,23 @@ public final class NullCounterFx {
         return new Vec3(e * 0.3 * Math.sin(q * 7.7), e * Math.sin(q * 5.3 + 1), e * Math.sin(q * 6.1 + 2));
     }
 
-    private static Vec3[] camera(Minecraft mc, Run run, LivingEntity a, float partial) {
+    /** me = whose screen it is: each goes back to his own view. */
+    private static Vec3[] camera(Minecraft mc, Run run, LivingEntity me, float partial) {
         float t = run.t + partial, own = Mth.clamp((t - UP) / (LEN - 1 - UP), 0f, 1f);
         Vec3[] s = shot(run, Math.min(t, UP));
         Vec3 at = run.f.at(s[0].x, s[0].y, s[0].z), look = run.f.at(s[1].x, s[1].y, s[1].z);
         if (own <= 0f) return new Vec3[]{clear(mc, run.f.at(s[2].x, s[2].y, s[2].z), at), look};
         // back to his own view, evenly (as at the end of the first ability)
-        Vec3 eye = a.getEyePosition(partial), d = look.subtract(at).normalize();
+        Vec3 eye = me.getEyePosition(partial), d = look.subtract(at).normalize();
         float yaw = (float) (Mth.atan2(-d.x, d.z) * Mth.RAD_TO_DEG), pitch = (float) (-Mth.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)) * Mth.RAD_TO_DEG);
         double r = eye.subtract(at).dot(d);
         Vec3 left = at.subtract(eye.subtract(d.scale(r)));
         float[] home = CamLock.home(mc, run.view, partial);
         float y = yaw + Mth.wrapDegrees(home[0] - yaw) * own, p = Mth.lerp(own, pitch, home[1]);
         Vec3 way = Vec3.directionFromRotation(p, y);
-        Vec3 pos = clear(mc, eye, eye.subtract(way.scale(Mth.lerp(own, r, home[2]))).add(left.scale(1 - own)));
+        Vec3 pos = clear(mc, eye, eye.subtract(way.scale(Mth.lerp(own, r, home[2]))).add(left.scale(1 - own))
+                // (the other one lies beyond Null: over his head, not through him)
+                .add(0, me.getId() == run.target ? 1.7 * Math.sin(Math.PI * own) : 0, 0));
         return new Vec3[]{pos, pos.add(way.scale(4))};
     }
 
@@ -257,10 +263,17 @@ public final class NullCounterFx {
         if (run == null) return;
         Minecraft mc = Minecraft.getInstance();
         LivingEntity e = event.getEntity();
+        if (e.getId() == run.owner && run.t >= TURN && run.t < KICK) event.setCanceled(true); // (its head and nothing else)
         if (e == mc.player) {
-            if (run.t >= TURN && run.t < KICK) event.setCanceled(true); // (its head and nothing else)
             if (run.view.isFirstPerson() && run.t >= UP && mc.gameRenderer.getMainCamera().getPosition().distanceTo(e.getEyePosition(event.getPartialTick())) < 0.8) event.setCanceled(true);
-        } else if (e.getId() != run.target && run.t < UP) event.setCanceled(true);
+        } else if (e.getId() != run.owner && e.getId() != run.target && run.t < UP) event.setCanceled(true);
+    }
+
+    /** No names over them in the film. */
+    @SubscribeEvent
+    public static void onNameTag(net.minecraftforge.client.event.RenderNameTagEvent event) {
+        Run run = filming();
+        if (run != null && run.t < UP) event.setResult(net.minecraftforge.eventbus.api.Event.Result.DENY);
     }
 
     // ================================================================== the black
@@ -273,7 +286,7 @@ public final class NullCounterFx {
         for (Run c : ALL.values()) {
             if (c.owner != mc.player.getId() && c.target != mc.player.getId()) continue;
             float t = c.t + event.renderTickTime, black = t <= BLACK ? 1f : 1f - (t - BLACK) / (SHOWN - BLACK);
-            boolean tear = c.owner == mc.player.getId() && CamLock.filming() && t > ZOOM && t < ZOOM + 3;
+            boolean tear = CamLock.filming() && t > ZOOM && t < ZOOM + 3;
             if (black <= 0 && !tear) continue;
             Matrix4f was = RenderSystem.getProjectionMatrix();
             VertexSorting sort = RenderSystem.getVertexSorting();
@@ -328,6 +341,7 @@ public final class NullCounterFx {
         if (mc.level == null) {
             ALL.clear();
             WAITING.clear();
+            FACES.clear();
             return;
         }
         WAITING.replaceAll((k, t) -> t + 1);
@@ -364,18 +378,43 @@ public final class NullCounterFx {
                 a.setOnGround(t >= DOWN);
                 a.fallDistance = 0;
             } else a.setDeltaMovement(0, Math.min(0, a.getDeltaMovement().y), 0);
-            if (t > 0 && mc.getCameraEntity() != a) mc.player.connection.send(new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.PosRot(
-                    a.getX(), a.getY(), a.getZ(), a.getYRot(), a.getXRot(), a.onGround()));
-        } else if (t <= DOWN + 6) set(a, c.f.his(t), cut);
-        if (v == mc.player && t <= LAND) SeiranFx.turnLocked(c.f.itsYaw(t));
+            if (t > 0) tell(mc);
+        } else if (t <= DOWN + 6) {
+            set(a, c.f.his(t), cut);
+            if (t <= DOWN) face(a, c.f.hisYaw(), 0);
+        }
+        if (v != null && v == mc.player && v.isAlive()) {
+            // 0.96: he sees the film too: his own client moves him along it (the server only if he is not where he should be)
+            if (t <= LAND) {
+                float by = c.f.itsYaw(t) - c.f.itsYaw(t - 1);
+                SeiranFx.turnLocked(c.f.itsYaw(t), by);
+                Vec3 to = c.f.its(t);
+                if (t >= LAND - 1 || mc.level.noCollision(v, v.getBoundingBox().move(to.subtract(v.position())).deflate(1e-3))) set(v, to, t <= 1);
+                v.setDeltaMovement(Vec3.ZERO);
+                v.setOnGround(t < HIT || t >= LAND);
+                v.fallDistance = 0;
+            }
+            if (t > 0) tell(mc);
+        }
         if (v == null || v == mc.player || t > LAND + 6 || !v.isAlive() && t < LAND) return; // (a few ticks more: what the server last said of it is behind)
         v.hurtTime = 0;
         set(v, c.f.its(t), cut);
-        float yaw = Mth.wrapDegrees(c.f.itsYaw(t)), was = yaw + (c.f.itsYaw(t - 1) - c.f.itsYaw(t));
-        v.setYRot(yaw);
-        v.setYBodyRot(yaw);
-        v.setYHeadRot(yaw);
-        v.yRotO = v.yBodyRotO = v.yHeadRotO = was;
+        face(v, c.f.itsYaw(t), c.f.itsYaw(t) - c.f.itsYaw(t - 1));
+    }
+
+    /** Turned to yaw, 'by' of it in this tick. */
+    private static void face(LivingEntity e, float yaw, float by) {
+        yaw = Mth.wrapDegrees(yaw);
+        e.setYRot(yaw);
+        e.setYBodyRot(yaw);
+        e.setYHeadRot(yaw);
+        e.yRotO = e.yBodyRotO = e.yHeadRotO = yaw - by;
+    }
+
+    /** While the camera is not the player the game does not send where he is. */
+    private static void tell(Minecraft mc) {
+        var p = mc.player;
+        if (mc.getCameraEntity() != p) p.connection.send(new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.PosRot(p.getX(), p.getY(), p.getZ(), p.getYRot(), p.getXRot(), p.onGround()));
     }
 
     // ================================================================== what is seen
@@ -402,9 +441,35 @@ public final class NullCounterFx {
         return c.f.his(t).add(c.dir(e[0], e[1], e[2]));
     }
 
-    /** The two ways its fire streams: to the side of the picture, waving; and straight back from him. */
+    /** 0.96: his right eye as he was drawn last: on the skin, straight out of his face, to his right. */
+    private static final Map<Integer, Vec3[]> FACES = new HashMap<>();
+
+    /** Does his face have to be known now (BladeRenderer)? */
+    public static boolean wantsFace(int id) {
+        Run c = ALL.get(id);
+        return c != null && c.t < KICK;
+    }
+
+    public static void face(int id, Vec3 eye, Vec3 out, Vec3 right) {
+        FACES.put(id, new Vec3[]{eye, out, right});
+    }
+
+    private static Vec3[] face(Run c, float t) {
+        Vec3[] f = FACES.get(c.owner);
+        // (from the pose, if he has not been drawn)
+        return f != null ? f : new Vec3[]{c.f.his(t).add(c.dir(-0.150, 1.567, 0.338)), c.dir(0.09, -0.12, 0.99).normalize(), c.dir(0.95, 0.31, -0.05).normalize()};
+    }
+
+    /** As he hangs there the fire clings to him: over the skin to his temple, round it a little, and off beside his head, waving. */
+    private static Vec3 cling(Vec3[] f, double x, float t) {
+        double edge = 0.12, on = Math.max(0, x - edge);
+        Vec3 up = f[2].cross(f[1]);
+        return f[0].add(f[2].scale(Math.min(x, edge) + 0.86 * on)).add(f[1].scale(0.035 - 0.20 * (1 - Math.exp(-5 * on))))
+                .add(up.scale(0.05 * x + 0.075 * Math.min(1, on * 3) * Math.sin(x * 8 - t * 0.40)));
+    }
+
+    /** How its fire streams as he kicks: straight back from him. */
     private static Vec3 stream(Run c, double x, float t) {
-        if (t < KICK) return c.dir(x, wave(x, t), -0.05 * x);
         return c.dir(0.02, 0.55 * wave(x * 1.1, t), -x);
     }
 
@@ -415,11 +480,12 @@ public final class NullCounterFx {
 
     /** What comes loose from the trail of his eye. */
     private static void eyes(Run c, int t, RandomSource r) {
-        Vec3 e = eye(c, t);
-        double x = 0.15 + 0.75 * r.nextDouble();
-        Vec3 p = e.add(stream(c, x, t));
-        if (t % 2 == 0) NullFlame.lick(p, c.dir(0.030, 0.014, 0), 0.13f + 0.08f * r.nextFloat(), r.nextFloat(), 6 + r.nextInt(4));
-        NullFx.Piece s = NullFx.add(p.add(NullFx.sph(r, 0.06)), NullFx.GLOW, 0.06f, 0.02f, 0, 9, 1f, SKY);
+        Vec3[] f = face(c, t);
+        Vec3 e = f[0];
+        double x = 0.15 + 0.55 * r.nextDouble();
+        Vec3 p = cling(f, x, t);
+        if (t % 2 == 0) NullFlame.lick(p, c.dir(0.022, 0.012, 0), 0.10f + 0.06f * r.nextFloat(), r.nextFloat(), 5 + r.nextInt(3));
+        NullFx.Piece s = NullFx.add(p.add(NullFx.sph(r, 0.04)), NullFx.GLOW, 0.05f, 0.02f, 0, 8, 1f, SKY);
         s.vel = c.dir(0.03, 0.012 + 0.012 * r.nextGaussian(), 0);
         s.light = true;
         if (t == ZOOM) NullFx.sound(Minecraft.getInstance().level, e, SoundEvents.FIRECHARGE_USE, 0.5f, 1.6f);
@@ -438,10 +504,13 @@ public final class NullCounterFx {
         for (Run c : ALL.values()) {
             float t = c.t + partial, on = t < TURN ? Mth.clamp((t - ZOOM + 1) / 3f, 0f, 1f) : 1f;
             if (on <= 0 || t >= TURN && t < KICK || t >= TORN) continue;
-            boolean far = t >= KICK;
+            if (t < TURN) {
+                near(face(c, t), cam, t, on);
+                continue;
+            }
             Vec3 e = eye(c, t);
             int n = 13;
-            double len = (far ? 1.45 : 1.10) * on;
+            double len = 1.45 * on;
             for (int i = n; i >= 1; i--) {
                 double k = i / (double) n, x = len * k, dx = 0.02;
                 Vec3 p = e.add(stream(c, x, t)), way = stream(c, x + dx, t).subtract(stream(c, x, t)).normalize(), q = p.subtract(cam), side = q.cross(way);
@@ -451,8 +520,26 @@ public final class NullCounterFx {
                 NullFlame.hand(q, side.normalize(), way, size, (float) ((i * 0.37) % 1.0), (float) (on * (1 - 0.22 * k)));
             }
             Vec3 q = e.subtract(cam), to = q.normalize(), ax = Math.abs(to.y) < 0.98 ? to.cross(WORLD_UP).normalize() : new Vec3(1, 0, 0);
-            NullFlame.ball(q.subtract(to.scale(0.05)), ax, ax.cross(to).normalize(), (far ? 0.34f : 0.42f) * on * (1 + 0.05f * Mth.sin(t * 1.1f)), 0.3f);
+            NullFlame.ball(q.subtract(to.scale(0.05)), ax, ax.cross(to).normalize(), 0.34f * on * (1 + 0.05f * Mth.sin(t * 1.1f)), 0.3f);
         }
+    }
+
+    /** Phase two (0.96): the ball lies on the skin, over the eye, and turns with his face; the fire starts out of it and clings to him. */
+    private static void near(Vec3[] f, Vec3 cam, float t, float on) {
+        int n = 13;
+        double len = 0.78 * on;
+        for (int i = n; i >= 1; i--) {
+            double k = i / (double) n, x = len * k;
+            Vec3 p = cling(f, x, t), way = cling(f, x + 0.02, t).subtract(p).normalize(), q = p.subtract(cam), side = q.cross(way);
+            if (side.lengthSqr() < 1e-6) continue;
+            float size = (float) (i == n ? 0.24 : 0.19 + 0.06 * Math.sin(Math.PI * k));
+            NullFlame.hand(q.subtract(q.normalize().scale(0.03)), side.normalize(), way, size, (float) ((i * 0.37) % 1.0), (float) (on * (1 - 0.22 * k)));
+        }
+        Vec3 q = f[0].add(f[1].scale(0.036)).subtract(cam), to = q.normalize();
+        // flat on the face; towards the camera only when that is well off to the side
+        double flat = Mth.clamp((-to.dot(f[1]) - 0.3) / 0.4, 0, 1);
+        Vec3 out = f[1].scale(flat).subtract(to.scale(1 - flat)).normalize(), up = f[2].cross(f[1]), ax = up.cross(out).normalize();
+        NullFlame.ball(q, ax, out.cross(ax).normalize(), 0.31f * on * (1 + 0.05f * Mth.sin(t * 1.1f)), 0.3f);
     }
 
     private static void kick(ClientLevel level, Run c, LivingEntity a, LivingEntity v, int t, RandomSource r) {

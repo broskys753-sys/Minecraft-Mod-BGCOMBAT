@@ -435,7 +435,7 @@ class _Sky(Clip):
 
 
 def null_s4():
-    """The stance: the right foot dragged out to the side, the forearm up; held half a second; back (nobody came)."""
+    """The stance: the right foot slid back as in the parry (0.96), the forearm up; held half a second; back (nobody came)."""
     return _keys("null_s4", S4_LOCK, [(0, IDLE(), None), (1.6, "g_guard0", None), (S4_SET, "g_guard", "snap"), (9, "g_guard2", None), (S4_WINDOW, "g_guard", None), (S4_IDLE, IDLE(), None), (S4_LOCK, IDLE(), None)])
 
 

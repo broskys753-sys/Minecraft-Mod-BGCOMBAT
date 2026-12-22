@@ -466,7 +466,7 @@ public final class AutoTest {
             camReset(mc);
             character(mc, "null");
         });
-        String[] names = {"none", "back", "first", "front", "outside", "low", "late"};
+        String[] names = {"none", "back", "first", "front", "outside", "low", "late", "struck", "struck1"};
         final String some = System.getenv("BGCOMBAT_AUTOTEST_CASES"); // (e.g. "none,back": only those)
         for (int i = 0; i < names.length; i++) {
             final int n = i;
@@ -476,10 +476,10 @@ public final class AutoTest {
             at(t + 2, () -> {
                 camReset(mc);
                 mc.options.hideGui = false;
-                mc.options.setCameraType(n == 2 ? CameraType.FIRST_PERSON : n == 3 ? CameraType.THIRD_PERSON_FRONT : CameraType.THIRD_PERSON_BACK);
+                mc.options.setCameraType(n == 2 || n == 8 ? CameraType.FIRST_PERSON : n == 3 ? CameraType.THIRD_PERSON_FRONT : CameraType.THIRD_PERSON_BACK);
                 mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
                 mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 12 8", at.x, at.y, at.z));
-                if (n >= 5) {
+                if (n == 5 || n == 6) {
                     mc.player.connection.sendCommand(String.format("fill %d %d %d %d %d %d minecraft:%s", bx - 3, by + 3, bz - 3, bx + 3, by + 3, bz + 6, n == 5 ? "glass" : "air"));
                     mc.player.connection.sendCommand(String.format("fill %d %d %d %d %d %d minecraft:%s", bx - 3, by, bz - 4, bx + 3, by + 3, bz - 4, n == 5 ? "stone" : "air"));
                 }
@@ -499,18 +499,22 @@ public final class AutoTest {
                 was[3] = c.getYRot();
                 was[4] = c.getXRot();
                 if (n == 4) dev.bgblades.config.CombatConfig.get().cinematicCamera = false;
-                KeyMapping.click(KeybindManager.ABILITY_4.getKey());
+                if (n < 7) KeyMapping.click(KeybindManager.ABILITY_4.getKey());
+                else serverRun(mc, server -> { // 0.96: he is the one it is done to: the husk counters him
+                    var p = server.getPlayerList().getPlayer(mc.player.getUUID());
+                    for (var h : p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(8))) dev.bgblades.combat.NullCounterSystem.act(h, p);
+                });
             });
             if (n == 6) at(t + 26, () -> mc.player.connection.sendCommand("gamemode survival"));
             if (n == 6) at(t + 66, () -> mc.player.connection.sendCommand("gamemode creative"));
-            if (n > 0) at(t + 34 + (n == 6 ? 19 : 9), () -> mc.player.connection.sendCommand("damage @s 3 minecraft:mob_attack by @e[type=minecraft:husk,limit=1]"));
+            if (n > 0 && n < 7) at(t + 34 + (n == 6 ? 19 : 9), () -> mc.player.connection.sendCommand("damage @s 3 minecraft:mob_attack by @e[type=minecraft:husk,limit=1]"));
             int len = n == 0 || n == 6 ? 34 : 160;
             for (int k = 0; k < len; k++) {
                 final int kk = k;
                 at(t + 34 + k, () -> {
                     if (kk == 2) mc.gui.getChat().clearMessages(false);
                     boolean all = n == 1 && (kk < 38 || kk < 78 && kk % 4 == 0 || kk >= 78 && kk < 120 || kk % 3 == 0) || n == 0 && kk % 3 == 0;
-                    if (all || (n == 2 || n == 3) && kk > 122 && kk % 3 == 0 || n == 5 && kk % 12 == 0 || n > 1 && kk % 10 == 5) shot(mc, "nullg_" + names[n] + "_t" + kk);
+                    if (all || (n == 2 || n == 3) && kk > 122 && kk % 3 == 0 || n == 5 && kk % 12 == 0 || n == 7 && kk % 4 == 0 || n == 7 && kk > 76 && kk < 104 || n == 8 && kk > 112 && kk % 3 == 0 || n > 1 && kk % 10 == 5) shot(mc, "nullg_" + names[n] + "_t" + kk);
                     if (kk % 6 != 0) return;
                     net.minecraft.client.Camera c = mc.gameRenderer.getMainCamera();
                     logLocal(mc, String.format(java.util.Locale.ROOT, "nullg %s k=%d action=%s film=%s contour=%.2f busy=%s hp=%.1f off=(%.2f,%.2f,%.2f yaw %.1f pitch %.1f) him=%.2f,%.2f,%.2f husk=%s", names[n], kk, AnimationSystem.current(mc.player), CamLock.filming(),

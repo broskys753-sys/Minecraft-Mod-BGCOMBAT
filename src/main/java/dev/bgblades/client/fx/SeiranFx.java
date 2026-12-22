@@ -123,14 +123,17 @@ public final class SeiranFx {
             // (he faces the way it will be thrown; it has its back to him)
             lockYaw = Mth.wrapDegrees(mine ? frame.hisYaw() : frame.yaw());
             lockPitch = mc.player.getXRot();
+            lockTurn = 0;
             viewLocked = true;
         }
         NullCounterFx.start(mc.level, owner, target, frame);
     }
 
-    /** The one whose view is locked is turned (0.94: taken round on the leg). */
-    static void turnLocked(float yaw) {
-        if (viewLocked) lockYaw = Mth.wrapDegrees(yaw);
+    /** The one whose view is locked is turned (0.94: taken round on the leg), 'by' of it in this tick. */
+    static void turnLocked(float yaw, float by) {
+        if (!viewLocked) return;
+        lockYaw = Mth.wrapDegrees(yaw);
+        lockTurn = by;
     }
 
     /** SrBarrageMsg: START (target), MISS, END. */
@@ -424,6 +427,8 @@ public final class SeiranFx {
 
     private static boolean viewLocked;
     static float lockYaw, lockPitch;
+    /** How much of lockYaw he has been turned in this tick (0.96: drawn smoothly in between). */
+    private static float lockTurn;
 
     /** 0.54: while the barrage runs neither he nor his target can turn the view. */
     @SubscribeEvent
@@ -441,17 +446,18 @@ public final class SeiranFx {
         var p = Minecraft.getInstance().player;
         if (p == null || !(isBusy(p) || isHeld(p))) {
             viewLocked = false;
+            lockTurn = 0;
             dev.bgblades.client.CamLock.stopOrbit(Minecraft.getInstance());
             return;
         }
         p.setYRot(lockYaw);
-        p.yRotO = lockYaw;
+        p.yRotO = lockYaw - lockTurn;
         p.setXRot(lockPitch);
         p.xRotO = lockPitch;
         p.setYHeadRot(lockYaw);
-        p.yHeadRotO = lockYaw;
+        p.yHeadRotO = lockYaw - lockTurn;
         p.setYBodyRot(lockYaw);
-        p.yBodyRotO = lockYaw;
+        p.yBodyRotO = lockYaw - lockTurn;
     }
 
     /** 0.57: whether he is in the dash punch right now (the fire on his fists burns only then; 0.67: not in the M1s). */
