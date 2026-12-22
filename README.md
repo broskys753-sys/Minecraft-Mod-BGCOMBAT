@@ -116,12 +116,12 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (per ora 
   - **nessuno lo attacca**: torna in idle e per altri 0,2 secondi non può fare niente, scoperto;
   - **qualcuno lo attacca** (il colpo non gli fa niente):
     1. schermo **tutto nero** per 0,3 secondi, per lui e per l'avversario;
-    2. Null è **sospeso in aria dietro all'avversario**, che resta con i piedi a terra; una **sfera azzurra** gli copre l'occhio
+    2. Null è **sospeso in aria dietro all'avversario**, che resta con i piedi a terra; ha la gamba destra distesa quasi in orizzontale, una **sfera azzurra** gli copre l'occhio
        destro e ne esce una **scia di fuoco azzurro**;
     3. inquadrato da dietro, l'avversario gira piano la testa di 105° a destra per guardarsi alle spalle;
-    4. la **gamba destra** di Null, distesa e un po' verso il basso, si avvicina piano alla telecamera per 3 secondi, con lo
+    4. la **gamba destra** di Null, distesa quasi in orizzontale, si avvicina piano alla telecamera per 3 secondi, con lo
        schermo che trema in verticale e l'aria che le scorre attorno;
-    5. quello stesso piede **colpisce la testa dell'avversario**: 0,3 secondi di hitlag, poi l'avversario vola via dritto per 7
+    5. **calcio laterale** con la gamba destra **alla testa dell'avversario**: 0,3 secondi di hitlag, poi l'avversario vola via dritto per 7
        blocchi e si schianta a terra. La telecamera è dietro a Null, spostata a sinistra;
     6. Null **scatta giù in verticale** e atterra a ginocchia piegate, con le mani ai lati rivolte verso l'alto; mezzo secondo
        dopo torna in idle, girato verso l'avversario, e la telecamera torna piano alla visuale di prima.

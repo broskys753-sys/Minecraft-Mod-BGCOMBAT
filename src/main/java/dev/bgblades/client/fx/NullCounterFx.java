@@ -200,10 +200,10 @@ public final class NullCounterFx {
             return new Vec3[]{new Vec3(0, 1.88, d - 1.16 + 0.10 * u), new Vec3(0, 1.80, d), new Vec3(0, 1.64, d - 0.3)};
         }
         if (t < KICK) {
-            // his right leg and nothing else, stretched out and down to the lower right of the picture, coming nearer and nearer to the camera; everything shakes, up and down
+            // his right leg and nothing else, stretched out all but level across the picture, the foot on the right, coming nearer and nearer to the camera; everything shakes, up and down
             double u = Mth.clamp((t - LEG) / (KICK - 1 - LEG), 0, 1), k = 0.010 + 0.022 * u, y = k * (Math.sin(t * 2.9) + 0.5 * Math.sin(t * 5.3 + 1));
-            Vec3 foot = foot(c, t), way = new Vec3(0.84 - 0.08 * u, 0.30, 0.50 + 0.10 * u).normalize();
-            Vec3 look = foot.add(0, y + Mth.lerp(u, 0.10, 0.07), Mth.lerp(u, -0.12, -0.10));
+            Vec3 foot = foot(c, t), way = new Vec3(0.90 - 0.06 * u, 0.20, 0.40 + 0.06 * u).normalize();
+            Vec3 look = foot.add(0, y + Mth.lerp(u, 0.03, 0.02), Mth.lerp(u, -0.22, -0.18));
             return new Vec3[]{look.add(way.scale(Mth.lerp(u, 1.75, 0.66))), look, foot.add(0.3, 0.3, 0.2)};
         }
         // from behind him, to his left, so that he is on the right of the picture and what he kicks goes away before it; down with
@@ -224,7 +224,7 @@ public final class NullCounterFx {
     /** His right heel as he holds the leg out (anims_null: g_leg*), in the frame's terms. */
     private static Vec3 foot(Run c, float t) {
         double u = Mth.clamp((t - LEG) / (KICK - LEG), 0, 1);
-        return new Vec3(0.17, STRIKE + 0.44 + 0.04 * u, c.f.slid(Math.max(t - 1, LEG)) + 0.64 + 0.03 * u);
+        return new Vec3(0.19, STRIKE + 0.58 + 0.05 * u, c.f.slid(Math.max(t - 1, LEG)) + 0.76 + 0.02 * u);
     }
 
     private static Vec3 jolt(float q, double k) {
@@ -458,7 +458,7 @@ public final class NullCounterFx {
 
     /** The air his leg drives before it and leaves behind. */
     private static void leg(ClientLevel level, Run c, LivingEntity a, int t, RandomSource r) {
-        Vec3 p0 = foot(c, t + 1), foot = c.f.at(p0.x, p0.y, p0.z), knee = foot.add(c.dir(-0.02, 0.18, -0.30)), way = c.dir(0.05, -0.42, 0.90).normalize();
+        Vec3 p0 = foot(c, t + 1), foot = c.f.at(p0.x, p0.y, p0.z), knee = foot.add(c.dir(-0.03, 0.09, -0.39)), way = c.dir(0.06, -0.20, 0.97).normalize();
         float k = Mth.clamp((t - LEG) / 40f, 0.25f, 1f);
         // strokes left behind along it
         for (int i = 0; i < 3; i++) {
@@ -486,7 +486,11 @@ public final class NullCounterFx {
         NullCounterSystem.Frame f = c.f;
         Vec3 hip = c.f.his(Math.min(t, DROP)).add(0, 0.75, 0);
         Vec3 right = c.dir(1, 0, 0), ahead = c.dir(0, 0, 1);
-        if (t == KICK) NullFx.sound(level, hip, SoundEvents.PLAYER_ATTACK_SWEEP, 1.2f, 0.5f);
+        if (t == HIT - 1) {
+            // the leg thrust out
+            for (int i = 0; i < 6; i++) NullFx.dart(hip.add(NullFx.sph(r, 0.25)).add(ahead.scale(0.3)), ahead, NullFx.STREAK, 0.5f, 1.3f, 0.06f, 0, 5, 0.8f);
+            NullFx.sound(level, hip, SoundEvents.PLAYER_ATTACK_SWEEP, 1.2f, 0.5f);
+        }
         if (t == HIT) {
             Vec3 p = c.f.at(0, 1.6, BEHIND + c.f.wide() - 0.3); // its head
             // the violet and blue glare beyond it, the star, the burst

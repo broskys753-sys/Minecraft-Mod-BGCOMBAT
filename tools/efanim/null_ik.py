@@ -26,6 +26,13 @@ def B(yaw=0, lean=0, tilt=0, down=0.05, fwd=0.0, side=0.0, torso=0, chest=0, twi
                 Chest=J(pitch=-lean * 0.25 + chest, yaw=twist * 0.6), Head=J(pitch=lean * 0.6 + head, yaw=look))
 
 
+def S(yaw, back, look):
+    """The body side on, laid back over the hip on the far side: back = how far; the head stays up and looks along the leg."""
+    b = B(yaw=yaw, down=0, look=look)
+    b["Root"]["roll"], b["Chest"]["roll"], b["Head"]["roll"] = -back * 0.65, -back * 0.35, back * 0.6
+    return b
+
+
 # name -> (body, right arm, left arm, right leg, left leg): each limb = (upper direction, lower direction)
 G_R, G_L = ((.45, .55, -.7), (-.45, .55, .75)), ((-.45, .55, -.7), (.45, .55, .75))
 POSES = {
@@ -164,21 +171,25 @@ POSES = {
                  ((.63, -.06, -.77), (.47, -.12, -.87)), ((-.20, .31, -.93), (-.10, -.18, -.98))),
     # "Counter-Video1.mp4": over it, behind: the right arm flung wide, the left hand raised open by his head, looking down at it
     "g_loom": (B(yaw=-16, lean=20, tilt=5, down=0, twist=-10, head=-10, look=24), ((.96, -.12, .02), (.99, -.06, -.08)), ((-.80, .34, .14), (-.18, .42, .89)),
-               ((.30, -.42, -.86), (.14, -.90, -.42)), ((-.22, .22, -.95), (-.10, -.40, -.91))),
+               ((.24, .95, -.20), (.18, .95, -.24)), ((-.22, .22, -.95), (-.10, -.40, -.91))),
     "g_loom2": (B(yaw=-18, lean=23, tilt=6, down=0, twist=-12, head=-11, look=27), ((.96, -.16, .06), (.99, -.10, -.04)), ((-.82, .36, .18), (-.18, .46, .87)),
-                ((.30, -.46, -.84), (.14, -.92, -.37)), ((-.22, .24, -.95), (-.10, -.44, -.89))),
-    # the right leg out before him and a little down, stretched to the foot
+                ((.24, .96, -.16), (.18, .96, -.20)), ((-.22, .24, -.95), (-.10, -.44, -.89))),
+    # the right leg out before him, all but level, the foot a little lower
     "g_leg0": (B(yaw=4, lean=-10, down=0, twist=2, head=8, look=-4), ((.60, -.66, -.30), (.50, -.40, .60)), ((-.56, .62, -.10), (-.10, .80, .50)),
-               ((.10, .90, -.30), (.07, .84, -.53)), ((-.12, .10, -.98), (-.05, -.16, -.98))),
+               ((.10, .97, -0.22), (.07, .97, -0.24)), ((-.12, .10, -.98), (-.05, -.16, -.98))),
     "g_leg1": (B(yaw=6, lean=-13, down=0, twist=3, head=10, look=-6), ((.60, -.66, -.30), (.50, -.40, .60)), ((-.56, .62, -.10), (-.10, .80, .50)),
-               ((.10, .91, -.29), (.07, .86, -.49)), ((-.12, .11, -.98), (-.05, -.13, -.98))),
+               ((.10, .97, -0.20), (.07, .97, -0.22)), ((-.12, .11, -.98), (-.05, -.13, -.98))),
     "g_leg2": (B(yaw=8, lean=-16, down=0, twist=4, head=12, look=-8), ((.60, -.66, -.30), (.50, -.40, .60)), ((-.56, .62, -.10), (-.10, .80, .50)),
-               ((.09, .92, -.28), (.06, .88, -.45)), ((-.12, .12, -.98), (-.05, -.10, -.99))),
+               ((.10, .97, -0.18), (.07, .97, -0.20)), ((-.12, .12, -.98), (-.05, -.10, -.98))),
     "g_leg3": (B(yaw=10, lean=-19, down=0, twist=5, head=14, look=-10), ((.60, -.66, -.30), (.50, -.40, .60)), ((-.56, .62, -.10), (-.10, .80, .50)),
-               ((.08, .93, -.27), (.05, .91, -.40)), ((-.12, .16, -.98), (-.05, -.04, -.99))),
-    # the heel on its head, straight on, the body laid back behind it; then he hangs there, the leg coming down
-    "g_hit": (B(yaw=22, lean=-30, down=0, twist=10, head=16, look=-20), ((.36, -.86, -.10), (.10, -.55, .82)), ((-.34, .76, .34), (-.10, .92, .36)),
-              ((.02, .99, .02), (.01, .99, -.02)), ((-.08, .48, -.87), (-.04, .50, -.86))),
+               ((.10, .97, -0.16), (.07, .97, -0.18)), ((-.12, .16, -.98), (-.05, -.04, -.98))),
+    # side on to it, the right knee drawn up; the leg thrust out sideways, level, the body laid back behind it
+    "g_side0": (S(56, 14, -50), ((.20, .62, -.76), (-.30, .66, .69)), ((-.62, .40, -.67), (-.30, .72, .62)),
+                ((.20, .86, .46), (.10, -.10, -.99)), ((-.06, -.08, -.99), (-.10, -.36, -.93))),
+    "g_side1": (S(80, 28, -70), ((.20, .50, -.84), (-.40, .60, .70)), ((-.70, .10, -.70), (-.50, .60, .62)),
+                ((.10, .80, .59), (.05, .10, -.99)), ((-.06, -.06, -.99), (-.16, -.40, -.90))),
+    "g_hit": (S(88, 62, -74), ((.40, .30, -.86), (.10, .66, -.74)), ((-.50, -.80, .30), (-.40, -.50, .76)),
+              ((.02, .99, .05), (.01, .99, .04)), ((-.04, .30, -.95), (-.20, -.10, -.97))),
     "g_hov": (B(yaw=8, lean=-6, down=0, twist=4, head=8, look=-8), ((.52, -.30, -.80), (.34, .20, -.92)), ((-.54, .16, -.82), (-.34, .44, -.83)),
               ((.10, .66, -.74), (.05, .12, -.99)), ((-.12, .14, -.98), (-.05, -.36, -.93))),
     # straight down, and down on his bent knees, his hands at his sides, open to the sky
@@ -239,7 +250,7 @@ def main():
     for name, (body, ra, la, rl, ll) in POSES.items():
         if only and not name.startswith(only):
             continue
-        if name[0] in "zvxy" or name in ("t_pose", "h1_load", "g_guard", "g_loom", "g_hit", "g_hov", "g_fall", "g_land"):
+        if name[0] in "zvxy" or name in ("t_pose", "h1_load", "g_guard", "g_loom", "g_side0", "g_hov", "g_fall", "g_land"):
             last = {k: (20, 0, 0, 30) for k in LIMBS}
         p = Pose(**body)
         for limb, (up, low) in dict(ra=ra, la=la, rl=rl, ll=ll).items():

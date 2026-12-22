@@ -33,7 +33,7 @@ import java.util.WeakHashMap;
  * idle (IDLE), open to anything, and can do nothing for a moment more (LOCK). Somebody strikes: the blow does nothing and, a
  * tick later, the film begins (ticks from there). One: all black (till SHOWN). Two: he hangs in the air behind whoever struck,
  * which stands on the ground all along. Three (TURN): it looks behind it, over its right shoulder. Four (LEG): his right leg,
- * stretched out, comes slowly at its head. Five (KICK): that same foot strikes the head (HIT), everything stops for 0.3 s (LAG) and
+ * stretched out all but level, comes slowly at its head. Five (KICK): side on, that leg drawn up and thrust out into the head (HIT), everything stops for 0.3 s (LAG) and
  * it is thrown straight on, into the ground seven blocks away (LAND). Six (DROP): straight down (DOWN), up again (UP), the camera
  * back (LEN). Where the two are: Frame, the same for the client (client/fx/NullCounterFx). What would kill it waits for LAND.
  */
@@ -42,13 +42,13 @@ public final class NullCounterSystem {
     /** Phases on the SrBarrageMsg: the stance, the end of either; the film has its own message (CounterMsg). */
     public static final int STANCE = 39, END = 40;
     public static final int SET = 4, WINDOW = 15, IDLE = 21, LOCK = 25;
-    public static final int BLACK = 6, SHOWN = 10, ZOOM = 17, TURN = 44, TURNED = 61, LEG = 66, KICK = 126, HIT = 127, LAG = 133, LAND = 143, DROP = 149, DOWN = 151, UP = 162, LEN = 183,
-            GETUP = 171, VLEN = 187;
+    public static final int BLACK = 6, SHOWN = 10, ZOOM = 17, TURN = 44, TURNED = 61, LEG = 66, KICK = 126, HIT = 132, LAG = 138, LAND = 148, DROP = 154, DOWN = 156, UP = 167, LEN = 188,
+            GETUP = 176, VLEN = 192;
     static final int ALL_BLOWS = 2;
     /** How far behind it he is, and how far from him it falls (seven blocks from where it stood). */
     public static final double BEHIND = 1.5, THROWN = 8.5;
     /** How high off the ground he hangs, looking down at it, and as he strikes. The other one never leaves its feet till it is struck. */
-    public static final double OVER = 1.55, STRIKE = 0.95;
+    public static final double OVER = 1.55, STRIKE = 0.95, KICKED = 0.80;
     /** How much lower he hangs, under a ceiling. */
     private static final double[] LOW = {0, 0.3, 0.6};
     /** Nobody further than this is reached. */
@@ -71,7 +71,7 @@ public final class NullCounterSystem {
 
         /** Where he stands (his feet) at tick t. */
         public Vec3 his(float t) {
-            double over = OVER - low, up = t < LEG ? over : Mth.lerp(ease(t, LAG, LAND), STRIKE, over);
+            double over = OVER - low, up = t < LEG ? over : t < KICK ? STRIKE : Mth.lerp(ease(t, LAG, LAND), KICKED, over);
             if (t > DROP) up = Mth.lerp(Math.min(1, Math.pow((t - DROP) / (DOWN - DROP), 1.4)), up, own);
             return at(0, up, slid(t));
         }
@@ -81,7 +81,7 @@ public final class NullCounterSystem {
             if (t < LEG) return 0;
             if (t < KICK) return -0.75 * (1 - (t - LEG) / (KICK - LEG));
             // (as far as its head; thrown back a little by the blow)
-            return (0.46 + wide) * Math.min(ease(t, KICK - 0.5, HIT), 1 - ease(t, LAG, LAND));
+            return Mth.lerp(Math.min(ease(t, HIT - 1.5, HIT), 1 - ease(t, LAG, LAND)), t < HIT ? -0.25 : 0, 0.38 + wide);
         }
 
         /** Where the other is (its feet) at tick t. */
