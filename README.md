@@ -71,7 +71,7 @@ luce e raggi viola, corone di fuoco attorno ai colpi forti.
 - **PvP**: i giocatori subiscono le mosse esattamente come i mob: stesse animazioni (stordito, colpito, lanciato via in volo), stessi effetti, e finché sono storditi o tenuti non possono
   muoversi né saltare.
 
-## Null (0.88)
+## Null (0.89)
 
 Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (per ora ha la Z e la X; C e G non ci sono ancora).
 
@@ -92,11 +92,11 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (per ora 
 - **X – seconda mossa (0.88)**, da terra, con un bersaglio entro circa 4 blocchi (quasi 10 secondi in tutto):
   1. **gancio destro** e poi **gancio sinistro** alla testa: danno e stordimento;
   2. si gira di 90° a destra, poi solo la testa verso l'avversario, e colpisce con il **gomito sinistro**: l'avversario scivola
-     via di circa 6 blocchi restando in piedi, con i detriti ai lati dei piedi, e si inginocchia sul ginocchio destro;
+     via di circa 7 blocchi e mezzo restando in piedi, con i detriti ai lati dei piedi, e si inginocchia sul ginocchio destro;
   3. gamba e braccio destro indietro: una piccola esplosione azzurra accende la **mano destra**, con un minuscolo tornado di
      vento attorno. Telecamera bassa dietro la spalla destra;
   4. l'avversario prende un **contorno azzurro** e viene **attirato** verso Null sempre più veloce, a un soffio da terra, finché
-     esce dall'inquadratura;
+     esce dall'inquadratura. La telecamera è ferma sul **lato sinistro dell'avversario** (0.89), con lui al centro e intero;
   5. Null è già nella posa del pugno caricato quando l'avversario rientra nell'inquadratura; mezzo secondo dopo **tutto va al
      rallentatore** e lo sfondo, pavimento compreso, diventa **nero** gradualmente;
   6. lo sfondo torna di colpo e parte il **pugno azzurro**: mezzo secondo di hitlag, poi un'esplosione azzurra spinge via

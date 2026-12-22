@@ -46,7 +46,7 @@ public final class NullPullSystem {
     static final int ALL_BLOWS = 4;
     private static final double REACH = 3.8, NEAR = 1.30;
     /** How far from him the elbow leaves it, where it waits out of the picture, where it comes into it, where it is as he strikes, where the blast leaves it. */
-    public static final double AWAY = 7.4, EDGE = 4.95, IN = 4.6, STRIKE = 1.6, GONE = 8.4;
+    public static final double AWAY = 8.7, EDGE = 4.95, IN = 4.6, STRIKE = 1.6, GONE = 8.4;
 
     private static double ease(double t, double from, double to) {
         double u = Mth.clamp((t - from) / (to - from), 0, 1);
@@ -67,7 +67,7 @@ public final class NullPullSystem {
         else if (t < 20.5) d = NEAR;
         else if (t < ELBOW) d = NEAR - 0.18 * ease(t, 20.5, ELBOW);
         else if (t < PULL) d = Mth.lerp(skid(t, ELBOW, STOP), NEAR - 0.18, AWAY);
-        else if (t < PART6) d = AWAY - (AWAY - EDGE) * Math.pow((t - PULL) / (PART6 - PULL), 2.2);
+        else if (t < PART6) d = AWAY - (AWAY - EDGE) * Math.pow(Math.min(1, (t - PULL) / (PART6 - 2 - PULL)), 2.2);
         // (out of the picture it waits for him; then in it comes, and time slows down)
         else if (t < POSE) d = EDGE;
         else if (t < ENTER) d = EDGE - (EDGE - IN) * Math.pow((t - POSE) / (ENTER - POSE), 2);

@@ -194,11 +194,10 @@ public final class NullPullFx {
             at = new Vec3(2.86 - 0.12 * u, 0.38, -1.80 + 0.08 * u);
             look = new Vec3(0.02, 0.95, -0.20);
         } else if (t < PART6) {
-            // beside the target, on its right; it does not go after it
-            // (a wall behind it: from the free side)
-            double z = c.far >= NullPullSystem.AWAY ? NullPullSystem.AWAY + 0.8 : c.far - 0.5;
-            at = new Vec3(-3.15, 1.08, z);
-            look = new Vec3(0, 0.97, z);
+            // beside the target, on its left (0.89), square to it: it is in the middle, whole; the camera does not go after it
+            double z = c.far >= NullPullSystem.AWAY ? NullPullSystem.AWAY + 0.05 : c.far;
+            at = new Vec3(3.15, 1.08, z);
+            look = new Vec3(0, 0.99, z);
         } else if (t < PUNCH) {
             at = new Vec3(4.05, 1.25, 0.65);
             look = new Vec3(0, 1.0, 0.65);
@@ -243,7 +242,7 @@ public final class NullPullFx {
         Run run = filming();
         if (run == null || !event.usedConfiguredFov()) return;
         float t = (float) (run.t + event.getPartialTick());
-        double fov = t < PART4 ? 54 : t < PART5 ? 44 : t < PART6 ? 44 : t < PUNCH ? 54 : 52;
+        double fov = t < PART4 ? 54 : t < PART5 ? 44 : t < PART6 ? 47 : t < PUNCH ? 54 : 52;
         if (t >= PART5 && t < PUNCH) {
             // (on a wider screen no more is seen at the sides: the target leaves and enters the picture on time)
             com.mojang.blaze3d.platform.Window w = Minecraft.getInstance().getWindow();
