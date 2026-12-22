@@ -120,6 +120,10 @@ public final class CombatConfig {
     public float nullS1DamagePercent = 30f;
     public int nullS1CooldownTicks = 300;
     public int nullS1MissCooldownTicks = 60;
+    /** 0.88: Null's ability 2, the same. */
+    public float nullS2DamagePercent = 35f;
+    public int nullS2CooldownTicks = 360;
+    public int nullS2MissCooldownTicks = 60;
     /** Seiran's ability 1 - the barrage: % of the target's life bar for all of it, cooldowns (ticks), the kick's throw. */
     public float srS1DamagePercent = 25f;
     public int srS1CooldownTicks = 240;

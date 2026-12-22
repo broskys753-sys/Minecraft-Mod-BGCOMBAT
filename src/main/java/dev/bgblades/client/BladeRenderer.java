@@ -41,7 +41,6 @@ public final class BladeRenderer {
             PatchedEntityRenderer r = event.get(EntityType.PLAYER);
             if (r instanceof PatchedLivingEntityRenderer living) {
                 living.addCustomLayer(new Layer());
-                living.addCustomLayer(new dev.bgblades.client.fx.GuardFx.Layer()); // 0.86: the white contour of Null's parry
                 BGBlades.LOGGER.info("Fighter: layer attached to Epic Fight's player renderer");
             } else {
                 BGBlades.LOGGER.warn("Fighter: no Epic Fight player renderer to attach to ({})", r);
@@ -57,6 +56,7 @@ public final class BladeRenderer {
                 }
                 if (pr instanceof PatchedLivingEntityRenderer living) {
                     living.addCustomLayer(new LimbLayer());
+                    living.addCustomLayer(new dev.bgblades.client.fx.GuardFx.Layer()); // the contour: of Null's parry (0.86), of whoever he pulls (0.88)
                     n++;
                 }
             }

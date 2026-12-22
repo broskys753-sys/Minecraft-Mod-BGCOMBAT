@@ -139,7 +139,12 @@ public enum CombatAction {
     NULL_S1_DEAD("null_s1_dead"),
     /** 0.87: Null's fourth M1 when he is off the ground: once round forwards, the heel brought down; whoever is under it. */
     NULL_M1_4_AIR("null_m1_4_air"),
-    NULL_M1_V5("null_m1_v5");
+    NULL_M1_V5("null_m1_v5"),
+    /** 0.88: Null's second ability (NullPullSystem); nobody in reach; its target, till it is up again / dead. */
+    NULL_S2("null_s2"),
+    NULL_S2_MISS("null_s2_miss"),
+    NULL_S2_VICTIM("null_s2_victim"),
+    NULL_S2_DEAD("null_s2_dead");
 
     private static final CombatAction[] VALUES = values();
 
@@ -177,7 +182,7 @@ public enum CombatAction {
 
     /** 0.84: one of Null's own (his effects are NullFx's, never Seiran's). */
     public boolean isNulls() {
-        return this == NULL_TRANSFORM || this == NULL_DASH_PUNCH || this == NULL_S1 || this == NULL_S1_MISS || isNullM1();
+        return this == NULL_TRANSFORM || this == NULL_DASH_PUNCH || this == NULL_S1 || this == NULL_S1_MISS || this == NULL_S2 || this == NULL_S2_MISS || isNullM1();
     }
 
     public boolean isNullM1() {

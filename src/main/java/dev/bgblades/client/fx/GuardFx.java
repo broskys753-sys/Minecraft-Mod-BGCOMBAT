@@ -68,6 +68,11 @@ public final class GuardFx {
     }
 
     private static final Map<LivingEntity, Shield> SHIELDS = new WeakHashMap<>();
+    /** 0.88: the same contour in light blue: round whoever his second ability draws to him. */
+    private static final Map<LivingEntity, Shield> PULLED = new WeakHashMap<>();
+    private static final float[] WHITE = {1f, 1f, 1f}, BLUE = {0.36f, 0.82f, 1f};
+    /** What is being drawn now. */
+    private static float[] col = WHITE;
 
     private GuardFx() {}
 
@@ -86,6 +91,24 @@ public final class GuardFx {
         if (s.on <= 0 && s.before <= 0) SHIELDS.remove(p);
     }
 
+    /** Every tick while his second ability has it; flare = 1 when it lights up. */
+    static void pull(LivingEntity e, boolean on, boolean flare) {
+        Shield s = PULLED.get(e);
+        if (s == null) {
+            if (!on) return;
+            PULLED.put(e, s = new Shield());
+        }
+        s.before = s.on;
+        s.flareBefore = s.flare;
+        s.on = Mth.clamp(s.on + (on ? 0.2f : -0.5f), 0f, 1f);
+        s.flare = flare ? 1f : s.flare * 0.8f;
+        if (s.on <= 0 && s.before <= 0) PULLED.remove(e);
+    }
+
+    static void letGo(LivingEntity e) {
+        PULLED.remove(e);
+    }
+
     /** How much of the contour is there now (0..1). */
     public static float shown(LivingEntity e) {
         Shield s = SHIELDS.get(e);
@@ -97,10 +120,11 @@ public final class GuardFx {
         @Override
         protected void renderLayer(LivingEntityPatch patch, LivingEntity e, RenderLayer vanilla, PoseStack poseStack, MultiBufferSource buffer,
                                    int light, OpenMatrix4f[] poses, float bob, float yRot, float xRot, float partial) {
-            Shield s = SHIELDS.get(e);
-            if (s == null || e.isInvisible() || poses == null) return;
+            Shield s = SHIELDS.get(e), p = PULLED.get(e);
+            if (s == null && p == null || e.isInvisible() || poses == null) return;
             try {
-                draw(patch.getArmature(), poses, e, s, poseStack.last().pose(), buffer, partial);
+                col = p != null ? BLUE : WHITE;
+                draw(patch.getArmature(), poses, e, p != null ? p : s, poseStack.last().pose(), buffer, partial);
             } catch (Throwable t) {
                 // never break the player's rendering
             }
@@ -193,7 +217,7 @@ public final class GuardFx {
     /** A flat convex shape, in quads. */
     private static void fan(VertexConsumer vc, List<Vector3f> p, float alpha) {
         for (int i = 1; i + 1 < p.size(); i += 2)
-            for (Vector3f v : new Vector3f[]{p.get(0), p.get(i), p.get(i + 1), p.get(Math.min(i + 2, p.size() - 1))}) vc.vertex(v.x, v.y, v.z).color(1f, 1f, 1f, alpha).endVertex();
+            for (Vector3f v : new Vector3f[]{p.get(0), p.get(i), p.get(i + 1), p.get(Math.min(i + 2, p.size() - 1))}) vc.vertex(v.x, v.y, v.z).color(col[0], col[1], col[2], alpha).endVertex();
     }
 
     private static final int[][] FACES = {{0, 1, 3, 2}, {4, 5, 7, 6}, {0, 1, 5, 4}, {2, 3, 7, 6}, {0, 2, 6, 4}, {1, 3, 7, 5}};

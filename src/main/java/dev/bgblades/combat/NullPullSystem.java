@@ -1,0 +1,283 @@
+package dev.bgblades.combat;
+
+import dev.bgblades.BGBlades;
+import dev.bgblades.combat.state.CombatState;
+import dev.bgblades.combat.state.CombatStateType;
+import dev.bgblades.combat.state.CombatStates;
+import dev.bgblades.config.CombatConfig;
+import dev.bgblades.network.NetworkManager;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
+import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.entity.living.MobEffectEvent;
+import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.Map;
+import java.util.WeakHashMap;
+
+/**
+ * 0.88: Null's second ability (X), in the seven parts the user wrote. One, two: a right and a left hook to the head (HOOK1,
+ * HOOK2). Three: a quarter turn to his right, the head after the target, the left elbow (ELBOW): it skids six blocks back on its
+ * feet and goes down on its right knee. Four (PART4): the right leg and arm drawn back, light-blue fire bursts round the hand
+ * (BURST). Five (PART5): the target, outlined in the same blue, is drawn to him faster and faster, head and legs behind. Six
+ * (PART6): he is in the stance of the user's picture by POSE, four ticks later the target comes into the picture (ENTER) and
+ * half a second after that (SLOW) everything is slow; the background goes black (client). Seven (PUNCH): the lit fist (FIST), both stay as they are for half
+ * a second, the blast (BOOM) sends it seven blocks back, still on its feet; it sinks on both knees (KNEEL) and stays there till FREE.
+ * From RETURN to LEN the camera goes back. Where the two stand is in plan, read by the client too (client/fx/NullPullFx).
+ * Nobody in reach: only the first hook, a short cooldown. What would kill it waits for KNEEL.
+ */
+@Mod.EventBusSubscriber(modid = BGBlades.MOD_ID)
+public final class NullPullSystem {
+    /** Phases on the SrBarrageMsg. */
+    public static final int START = 36, END = 37, MISS = 38;
+    public static final int HOOK1 = 6, HOOK2 = 13, ELBOW = 23, STOP = 38, PART4 = 47, BURST = 53, PART5 = 68, PULL = 74, PART6 = 88, POSE = 95, ENTER = 99, SLOW = 109, PUNCH = 153, FIST = 156, BOOM = 166,
+            RETURN = 174, KNEEL = 184, LEN = 194, FREE = 206, MISS_LEN = 22;
+    /** How many blows it all is. */
+    static final int ALL_BLOWS = 4;
+    private static final double REACH = 3.8, NEAR = 1.30;
+    /** How far from him the elbow leaves it, where it waits out of the picture, where it comes into it, where it is as he strikes, where the blast leaves it. */
+    public static final double AWAY = 7.4, EDGE = 4.95, IN = 4.6, STRIKE = 1.6, GONE = 8.4;
+
+    private static double ease(double t, double from, double to) {
+        double u = Mth.clamp((t - from) / (to - from), 0, 1);
+        return u * u * (3 - 2 * u);
+    }
+
+    /** Thrown off and slowing down: 0..1. */
+    private static double skid(double t, double from, double to) {
+        double u = 1 - Mth.clamp((t - from) / (to - from), 0, 1);
+        return 1 - u * u;
+    }
+
+    /** At tick t (d0 = how far it was when the move began): {how far he has come, how far in front of him the target is, how high off the ground}. */
+    public static double[] plan(double d0, float t) {
+        double he = Math.max(0, d0 - NEAR) * ease(t, 0.8, HOOK1) + 0.18 * ease(t, 20.5, ELBOW) + 0.22 * ease(t, PUNCH, FIST);
+        double d;
+        if (t < HOOK1) d = Mth.lerp(ease(t, 0.8, HOOK1), d0, Math.min(d0, NEAR));
+        else if (t < 20.5) d = NEAR;
+        else if (t < ELBOW) d = NEAR - 0.18 * ease(t, 20.5, ELBOW);
+        else if (t < PULL) d = Mth.lerp(skid(t, ELBOW, STOP), NEAR - 0.18, AWAY);
+        else if (t < PART6) d = AWAY - (AWAY - EDGE) * Math.pow((t - PULL) / (PART6 - PULL), 2.2);
+        // (out of the picture it waits for him; then in it comes, and time slows down)
+        else if (t < POSE) d = EDGE;
+        else if (t < ENTER) d = EDGE - (EDGE - IN) * Math.pow((t - POSE) / (ENTER - POSE), 2);
+        else if (t < SLOW) d = IN - 0.18 * (t - ENTER);
+        else if (t < SLOW + 4) d = IN - 0.18 * (SLOW - ENTER) - 0.36 * skid(t, SLOW, SLOW + 4);
+        else if (t < PUNCH) d = Mth.lerp((t - SLOW - 4) / (PUNCH - SLOW - 4), IN - 0.18 * (SLOW - ENTER) - 0.36, STRIKE);
+        else if (t < BOOM) d = Mth.lerp(ease(t, PUNCH, FIST), STRIKE, 1.45);
+        else d = Mth.lerp(skid(t, BOOM, KNEEL - 2), 1.45, GONE);
+        return new double[]{he, d, 0.02 * ease(t, PULL, PULL + 5) * (1 - ease(t, FIST - 1, FIST))};
+    }
+
+    /** How far away it is (d as in plan) when something stopped it 'far' from him: pulled, it comes all the way from there. */
+    public static double within(double d, double far, float t) {
+        if (far >= AWAY || t < ELBOW) return d;
+        return t >= PULL && t < PUNCH && far > STRIKE ? STRIKE + (d - STRIKE) * (far - STRIKE) / (AWAY - STRIKE) : Math.min(d, far);
+    }
+
+    /** How hard the blow of a tick is (0 = none). */
+    private static float weight(int t) {
+        return t == HOOK1 || t == HOOK2 ? 1f : t == ELBOW ? 1.8f : t == FIST ? 4.2f : 0f;
+    }
+
+    private static final class Beat {
+        LivingEntity target;
+        Vec3 fwd, origin;
+        double d0, baseY, wall = 99;
+        float share, owed;
+        boolean miss, killed;
+        int ticks;
+    }
+
+    private static final Map<LivingEntity, Beat> ACTIVE = new WeakHashMap<>();
+    private static final Map<LivingEntity, Long> READY_AT = new WeakHashMap<>();
+
+    private NullPullSystem() {}
+
+    public static boolean isBusy(LivingEntity e) {
+        return ACTIVE.containsKey(e);
+    }
+
+    /** In the film (not an empty swing): he, or the one he has. */
+    static boolean filmed(LivingEntity e) {
+        for (Map.Entry<LivingEntity, Beat> q : ACTIVE.entrySet())
+            if (!q.getValue().miss && (q.getKey() == e || q.getValue().target == e)) return true;
+        return false;
+    }
+
+    public static int cooldownLeft(LivingEntity e) {
+        Long at = READY_AT.get(e);
+        return at == null ? 0 : (int) Math.max(0, at - e.level().getGameTime());
+    }
+
+    public static void request(ServerPlayer player, int seq) {
+        CombatState s = CombatStates.get(player);
+        CombatConfig cfg = CombatConfig.get();
+        if (!s.combatMode || !CombatSystem.canUseCombat(player, s) || ACTIVE.containsKey(player) || NullComboSystem.isBusy(player) || cooldownLeft(player) > 0 || SrUltimateSystem.isBusy(player)
+                || !player.onGround() || player.isPassenger() || CharacterSystem.of(player) != CharacterType.NULL
+                || !PlayerStateManager.canStartAbility(s.type(), PlayerStateManager.asked(s.type(), s.stateTicks, s.attack), s.attack)) {
+            NetworkManager.sendReject(player, seq);
+            s.selfDirty = true;
+            return;
+        }
+        s.blockHeld = false;
+        s.bufferedM1 = false;
+        if (s.is(CombatStateType.ATTACKING)) s.setType(CombatStateType.IDLE, -1);
+        Beat c = new Beat();
+        c.fwd = Vec3.directionFromRotation(0, player.getYRot()).multiply(1, 0, 1).normalize();
+        c.origin = player.position();
+        LivingEntity t = c.target = SrRushSystem.find(player, c.fwd, REACH);
+        if (t == null || !player.hasLineOfSight(t) || SrUltimateSystem.isBusy(t) || filmed(t) || NullComboSystem.filmed(t)) {
+            ACTIVE.put(player, c);
+            c.target = null;
+            c.miss = true;
+            READY_AT.put(player, player.level().getGameTime() + cfg.nullS2MissCooldownTicks);
+            NetworkManager.sendAction(player, CombatAction.NULL_S2_MISS, -1);
+            NetworkManager.sendSrBarrage(player, MISS, cooldownLeft(player), -1);
+            return;
+        }
+        ACTIVE.put(player, c);
+        READY_AT.put(player, player.level().getGameTime() + cfg.nullS2CooldownTicks);
+        Vec3 d = t.position().subtract(player.position()).multiply(1, 0, 1);
+        if (d.lengthSqr() > 1e-3) c.fwd = d.normalize();
+        float yaw = (float) (Math.atan2(-c.fwd.x, c.fwd.z) * 180 / Math.PI);
+        player.setYRot(yaw);
+        player.setYBodyRot(yaw);
+        player.setYHeadRot(yaw);
+        c.d0 = d.length();
+        c.baseY = t.getY();
+        float total = 0;
+        for (int k = 0; k <= LEN; k++) total += weight(k);
+        c.share = t.getMaxHealth() * cfg.nullS2DamagePercent / 100f / total;
+        SeiranM1.release(t);
+        SrRushSystem.face(t, player);
+        SrRushSystem.stun(t, KNEEL);
+        for (Mob m : player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(24), m -> m.getTarget() == player)) m.setTarget(null);
+        NetworkManager.sendAction(player, CombatAction.NULL_S2, -1);
+        CombatSystem.playAbilityReaction(t, CombatAction.NULL_S2_VICTIM);
+        NetworkManager.sendSrBarrage(player, START, cooldownLeft(player), t.getId());
+    }
+
+    @SubscribeEvent
+    public static void onTick(LivingEvent.LivingTickEvent event) {
+        LivingEntity a = event.getEntity();
+        if (a.level().isClientSide) return;
+        Beat c = ACTIVE.get(a);
+        if (c == null) return;
+        int t = ++c.ticks;
+        LivingEntity v = c.target;
+        boolean gone = !c.miss && t < KNEEL && (!v.isAlive() || v.isRemoved() || v.level() != a.level());
+        if (!a.isAlive() || a.isRemoved() || LimbSystem.isDowned(a) || gone) {
+            // stopped half way
+            if (!c.miss && t < KNEEL && v.isAlive() && !v.isRemoved()) SrRushSystem.stun(v, 10);
+            end(a, c);
+            return;
+        }
+        a.setDeltaMovement(0, Math.min(0, a.getDeltaMovement().y), 0);
+        if (t >= (c.miss ? MISS_LEN : LEN)) {
+            end(a, c);
+            return;
+        }
+        if (c.miss) return;
+        CombatState s = CombatStates.get(a);
+        s.invulnerableUntil = a.level().getGameTime() + 3;
+        if (s.type().isIncapacitated()) s.setType(CombatStateType.IDLE, -1);
+        a.fallDistance = 0;
+        a.clearFire();
+        if (c.killed && t == KNEEL + 1) CombatSystem.playAbilityReaction(v, CombatAction.NULL_S2_DEAD);
+        if (!v.isAlive() || v.isRemoved() || t > KNEEL) return;
+        SrRushSystem.face(v, a);
+        double[] pl = plan(c.d0, t);
+        // from where he really is when something stopped him
+        double along = a.position().subtract(c.origin).dot(c.fwd), he = Math.abs(pl[0] - along) > 0.8 ? along : pl[0];
+        double was = v.position().subtract(c.origin).dot(c.fwd), to = he + (t < BOOM ? within(pl[1], c.wall - he, t) : pl[1]);
+        boolean pulled = t >= PULL && t < BOOM;
+        if (t == ELBOW || t == BOOM) c.wall = 99;
+        if (!pulled && to > was + 0.3 && t > ELBOW) {
+            // sent off fast: a wall on the way stops it for good, it does not come out on the other side
+            for (double x = was + 0.25; x < Math.min(to, c.wall); x += 0.25) if (!passes(c, v, x)) c.wall = x - 0.25;
+        }
+        to = Math.min(to, Math.max(c.wall, was < c.wall ? 0 : was));
+        Vec3 at = c.origin.add(c.fwd.scale(to));
+        if (pulled) c.baseY = Mth.lerp(0.12, c.baseY, a.getY());
+        follow(c, v, at, pulled ? 3 : 1);
+        double y = c.baseY + pl[2];
+        if (SrRushSystem.free(v, at.x, y, at.z)) SrRushSystem.put(v, new Vec3(at.x, y, at.z));
+        else SrRushSystem.put(v, v.position());
+        v.clearFire();
+        // (down on its knees: a second from there)
+        SrRushSystem.stun(v, t < KNEEL ? 6 : FREE - KNEEL);
+        float w = weight(t);
+        if (w > 0) {
+            float dmg = w * c.share, can = Math.max(0f, v.getHealth() - 0.5f);
+            if (dmg > can) {
+                c.owed += dmg - can;
+                dmg = can;
+            }
+            if (dmg > 0) SrRushSystem.hit(a, v, dmg);
+        }
+        if (t == KNEEL && c.owed > 0) {
+            SrRushSystem.hit(a, v, c.owed + 1f);
+            c.killed = !v.isAlive();
+        }
+    }
+
+    /** Could it be there, a step up or down allowed? */
+    private static boolean passes(Beat c, LivingEntity v, double x) {
+        Vec3 p = c.origin.add(c.fwd.scale(x));
+        for (double up = 0; up <= 1.01; up += 0.5) if (SrRushSystem.free(v, p.x, c.baseY + up, p.z)) return true;
+        return false;
+    }
+
+    /** The ground it goes over: up a step, down with the slope. */
+    private static void follow(Beat c, LivingEntity v, Vec3 to, double most) {
+        if (!SrRushSystem.free(v, to.x, c.baseY, to.z)) {
+            for (double up = 0.125; up <= most + 0.01; up += 0.125) if (SrRushSystem.free(v, to.x, c.baseY + up, to.z)) {
+                c.baseY += up;
+                return;
+            }
+            return;
+        }
+        for (int i = 0; i < 6 && SrRushSystem.free(v, to.x, c.baseY - 0.125, to.z); i++) c.baseY -= 0.125;
+    }
+
+    private static void end(LivingEntity a, Beat c) {
+        ACTIVE.remove(a);
+        NetworkManager.sendSrBarrage(a, END, cooldownLeft(a), -1);
+    }
+
+    @SubscribeEvent
+    public static void onLogout(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+        Beat c = ACTIVE.remove(event.getEntity());
+        if (c != null && !c.miss && c.target.isAlive() && c.ticks < KNEEL) SrRushSystem.stun(c.target, 10);
+    }
+
+    // ================================================================== nothing reaches the two of them
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onAttacked(LivingAttackEvent event) {
+        if (ACTIVE.isEmpty() || event.getEntity().level().isClientSide || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY) || !filmed(event.getEntity())) return;
+        Beat own = event.getSource().getEntity() instanceof LivingEntity by ? ACTIVE.get(by) : null;
+        if (own == null || own.target != event.getEntity()) event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void onTargeted(LivingChangeTargetEvent event) {
+        if (!ACTIVE.isEmpty() && event.getNewTarget() != null && filmed(event.getNewTarget())) event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void onEffect(MobEffectEvent.Applicable event) {
+        MobEffect e = event.getEffectInstance().getEffect();
+        if (!ACTIVE.isEmpty() && !e.isBeneficial() && filmed(event.getEntity())) event.setResult(Event.Result.DENY);
+    }
+}

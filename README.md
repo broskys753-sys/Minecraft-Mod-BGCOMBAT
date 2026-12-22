@@ -71,9 +71,9 @@ luce e raggi viola, corone di fuoco attorno ai colpi forti.
 - **PvP**: i giocatori subiscono le mosse esattamente come i mob: stesse animazioni (stordito, colpito, lanciato via in volo), stessi effetti, e finché sono storditi o tenuti non possono
   muoversi né saltare.
 
-## Null (0.87)
+## Null (0.88)
 
-Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (per ora ha la Z; X, C e G non ci sono ancora).
+Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (per ora ha la Z e la X; C e G non ci sono ancora).
 
 - **Quando lo selezioni**: (animazione nuova, 0.87) alza la gamba destra e la porta dietro di sé, un po' staccata dalla sinistra; alza
   il braccio destro piegato di 90° davanti a sé e lo tira indietro abbassandolo fin poco sotto la spalla. Resta in posa mezzo
@@ -89,6 +89,22 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (per ora 
   Danno totale 30 % della vita massima (`nullS1DamagePercent`); se basta a ucciderlo, muore quando ricade. Ricarica 15 s
   (`nullS1CooldownTicks`), 3 s a vuoto (`nullS1MissCooldownTicks`: solo il primo pugno). Con `cinematicCamera = false` la
   visuale resta quella normale.
+- **X – seconda mossa (0.88)**, da terra, con un bersaglio entro circa 4 blocchi (quasi 10 secondi in tutto):
+  1. **gancio destro** e poi **gancio sinistro** alla testa: danno e stordimento;
+  2. si gira di 90° a destra, poi solo la testa verso l'avversario, e colpisce con il **gomito sinistro**: l'avversario scivola
+     via di circa 6 blocchi restando in piedi, con i detriti ai lati dei piedi, e si inginocchia sul ginocchio destro;
+  3. gamba e braccio destro indietro: una piccola esplosione azzurra accende la **mano destra**, con un minuscolo tornado di
+     vento attorno. Telecamera bassa dietro la spalla destra;
+  4. l'avversario prende un **contorno azzurro** e viene **attirato** verso Null sempre più veloce, a un soffio da terra, finché
+     esce dall'inquadratura;
+  5. Null è già nella posa del pugno caricato quando l'avversario rientra nell'inquadratura; mezzo secondo dopo **tutto va al
+     rallentatore** e lo sfondo, pavimento compreso, diventa **nero** gradualmente;
+  6. lo sfondo torna di colpo e parte il **pugno azzurro**: mezzo secondo di hitlag, poi un'esplosione azzurra spinge via
+     l'avversario di circa 7 blocchi, sempre in piedi; cade in ginocchio e resta stordito circa 1 secondo.
+
+  Alla fine la telecamera torna alla visuale di prima come nella Z. Danno totale 35 % della vita massima
+  (`nullS2DamagePercent`); se basta a ucciderlo, muore quando si inginocchia alla fine. Ricarica 18 s (`nullS2CooldownTicks`),
+  3 s a vuoto (`nullS2MissCooldownTicks`: solo il primo gancio). Un muro alle sue spalle lo ferma prima.
 - **M1**, rapide e concatenabili in una combo completa:
   1. **gancio destro** – danno e stordimento;
   2. **gancio sinistro** – danno e stordimento;
@@ -98,7 +114,7 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (per ora 
 - **Quarta M1 in aria (0.87)**: se dopo la terza M1 sei in aria (basta saltare durante la terza), la quarta diventa un'altra
   mossa: Null fa **un giro completo di 360° in verticale** e finisce con un calcio dall'alto che **butta a terra** l'avversario
   sul posto; resta giù circa 2 secondi e poi si rialza. Stesso danno della quarta M1 normale.
-- **Dopo la terza M1 (0.86)**: finito il colpo, dash, Z e parata partono subito (al tick 5 invece di aspettare la fine
+- **Dopo la terza M1 (0.86)**: finito il colpo, dash, Z, X e parata partono subito (al tick 5 invece di aspettare la fine
   dell'animazione, al 12), e un dash o una Z premuti un attimo prima non vanno persi. La quarta M1 parte quando partiva prima.
 - **Parata (F)**: il braccio destro al centro, **staccato dalla testa** (0.86), l'avambraccio dritto e la mano destra rivolta
   verso l'alto; il braccio sinistro lungo il fianco. Finché para ha tutto intorno un **contorno bianco** luminoso, che

@@ -95,7 +95,7 @@ public final class NullComboSystem {
     }
 
     /** In the film (not an empty swing): he, or the one he has. */
-    private static boolean filmed(LivingEntity e) {
+    static boolean filmed(LivingEntity e) {
         for (Map.Entry<LivingEntity, Beat> q : ACTIVE.entrySet())
             if (!q.getValue().miss && (q.getKey() == e || q.getValue().target == e)) return true;
         return false;
@@ -109,7 +109,7 @@ public final class NullComboSystem {
     public static void request(ServerPlayer player, int seq) {
         CombatState s = CombatStates.get(player);
         CombatConfig cfg = CombatConfig.get();
-        if (!s.combatMode || !CombatSystem.canUseCombat(player, s) || ACTIVE.containsKey(player) || cooldownLeft(player) > 0 || SrUltimateSystem.isBusy(player)
+        if (!s.combatMode || !CombatSystem.canUseCombat(player, s) || ACTIVE.containsKey(player) || NullPullSystem.isBusy(player) || cooldownLeft(player) > 0 || SrUltimateSystem.isBusy(player)
                 || !player.onGround() || player.isPassenger() || CharacterSystem.of(player) != CharacterType.NULL
                 || !PlayerStateManager.canStartAbility(s.type(), PlayerStateManager.asked(s.type(), s.stateTicks, s.attack), s.attack)) {
             NetworkManager.sendReject(player, seq);
@@ -123,7 +123,7 @@ public final class NullComboSystem {
         c.fwd = Vec3.directionFromRotation(0, player.getYRot()).multiply(1, 0, 1).normalize();
         c.origin = player.position();
         LivingEntity t = c.target = SrRushSystem.find(player, c.fwd, REACH);
-        if (t == null || !player.hasLineOfSight(t) || SrUltimateSystem.isBusy(t) || filmed(t)) {
+        if (t == null || !player.hasLineOfSight(t) || SrUltimateSystem.isBusy(t) || filmed(t) || NullPullSystem.filmed(t)) {
             ACTIVE.put(player, c);
             c.target = null;
             c.miss = true;

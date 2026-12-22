@@ -175,9 +175,10 @@ public final class NetworkManager {
         static void handle(AbilityMsg m, Supplier<NetworkEvent.Context> ctx) {
             ServerPlayer p = ctx.get().getSender();
             if (p == null) return;
-            // 0.85: Null: for now only the first
+            // 0.88: Null: for now the first two
             if (dev.bgblades.combat.CharacterSystem.of(p) == dev.bgblades.combat.CharacterType.NULL && m.ability < 4) {
                 if (m.ability == 0) dev.bgblades.combat.NullComboSystem.request(p, m.seq);
+                else if (m.ability == 1) dev.bgblades.combat.NullPullSystem.request(p, m.seq);
                 else sendReject(p, m.seq);
                 return;
             }

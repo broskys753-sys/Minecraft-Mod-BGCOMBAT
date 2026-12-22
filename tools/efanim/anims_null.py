@@ -339,5 +339,79 @@ def null_s1_dead():
     return Clip("null_s1_dead", s(40), [(0.0, _down(), None), (s(40), _down(), None)])
 
 
+# ============================================================================ 0.88: ability 2
+S2_H1, S2_H2, S2_ELBOW, S2_PART4, S2_BURST, S2_PART5, S2_PULL, S2_PART6, S2_POSE, S2_PUNCH, S2_HIT, S2_BOOM, S2_KNEEL, S2_LEN, S2_FREE, S2_VLEN, S2_MISS = \
+    6, 13, 23, 47, 53, 68, 74, 88, 95, 153, 156, 166, 184, 194, 206, 216, 22
+
+
+def null_s2():
+    """Two hooks, a quarter turn and the elbow; the arm drawn back and lit; the stance of the picture, waiting; the fist."""
+    return _keys("null_s2", S2_LEN, [
+        (0, IDLE(), None), (3.4, "h1_load", None), (4.3, "h1_load", None), (S2_H1, "h1_hit", "snap"), (7.4, "h1_end", None), (10.6, "h2_load", None), (11.4, "h2_load", None),
+        (S2_H2, "h2_hit", "snap"), (14.4, "h2_end", None), (17.2, "x_turn", None), (18, "x_turn", None), (19.8, "x_look", None), (21.6, "x_cock", None), (S2_ELBOW, "x_elbow", "snap"),
+        (25.5, "x_elbow2", None), (28.5, "x_elbow2", None), (36, "x_after", None), (45, "x_after", None), (52, "x_draw", None), (60, "x_draw2", None), (S2_PART5 + 4, "x_draw", None),
+        (S2_PART6, "x_draw2", None), (S2_POSE, "x_photo", None), (124, "x_photo2", None), (S2_PUNCH, "x_photo2", None), (S2_HIT, "x_punch", "snap"), (S2_BOOM, "x_punch2", None),
+        (S2_BOOM + 2.2, "x_recoil", None), (S2_BOOM + 9, "x_recoil", None), (S2_LEN, IDLE(), None)])
+
+
+def null_s2_miss():
+    return _keys("null_s2_miss", S2_MISS, [(0, IDLE(), None), (3.4, "h1_load", None), (4.3, "h1_load", None), (S2_H1, "h1_hit", "snap"), (7.6, "h1_end", None), (S2_MISS, IDLE(), None)])
+
+
+def null_s2_victim():
+    k = []
+
+    def key(t, p, shape=None):
+        k.append((s(t), _p(p) if isinstance(p, str) else p, shape))
+
+    guard = reel(-6, knees=0.35, arms=(48, 16, 90), step=12)
+    key(0, guard)
+    key(S2_H1 - 0.4, guard)
+    knock = [p for _, p, _ in _hooked()]
+    key(S2_H1 + 0.5, knock[1], "snap")
+    key(S2_H1 + 3, knock[2])
+    key(S2_H2 - 0.6, reel(-10, turn=-10, side=6, head=-6, look=-10, knees=0.45, arms=(24, 28, 40), step=14))
+    key(S2_H2 + 0.5, knock[1].mirrored(), "snap")
+    key(S2_H2 + 3, knock[2].mirrored())
+    key(S2_ELBOW - 0.8, reel(-12, turn=8, side=-5, head=-8, look=8, knees=0.5, arms=(20, 22, 24), step=12))
+    # ---- the elbow: the head thrown back; it skids off on its feet, bent forward to stay on them, and goes down on one knee
+    key(S2_ELBOW + 0.5, reel(36, head=52, look=-14, knees=0.25, arms=(10, 52, 30), step=10), "snap")
+    key(26, reel(14, head=20, knees=0.5, arms=(40, 48, 30), step=6))
+    key(29.5, "y_slide")
+    key(35.5, "y_slide")
+    key(39.5, "y_drop")
+    key(43.5, "y_kneel")
+    key(50, "y_kneel2")
+    key(58, "y_kneel")
+    key(69.5, "y_kneel2")
+    # ---- pulled: up off the knee, the chest first
+    key(75, "y_lift")
+    key(80, "y_bow")
+    key(S2_PART6, "y_bow2")
+    key(120, "y_bow")
+    key(S2_HIT - 1.6, "y_bow2")
+    # ---- the fist in its chest: folded over it as long as it stays there, then off
+    key(S2_HIT - 0.4, reel(-62, head=-24, knees=0.5, arms=(74, 24, 16), step=6), "snap")
+    key(S2_BOOM - 0.2, reel(-68, head=-30, knees=0.55, arms=(80, 26, 12), step=6))
+    key(S2_BOOM + 1.2, reel(-64, head=-10, knees=0.4, arms=(96, 30, 10), step=2), "snap")
+    key(S2_BOOM + 5, "y_slide")
+    key(S2_BOOM + 11, "y_slide")
+    key(S2_KNEEL - 3.6, "y_both0")
+    key(S2_KNEEL, "y_both")
+    key(S2_KNEEL + 10, "y_both2")
+    key(S2_FREE - 3, "y_both")
+    key(S2_FREE + 3.5, "y_drop")
+    key(S2_VLEN, reel(0, knees=0.3, arms=(40, 14, 84), step=12), "slow")
+    return Clip("null_s2_victim", s(S2_VLEN), k, delays=QUICK)
+
+
+def null_s2_dead():
+    """From its two knees over on its face."""
+    from anims_seiran_compass import _flat
+    p = _flat(arms=104, legs=2)
+    flat = p.merged(Pose(Root=dict(p["Root"], py=-0.85)))
+    return Clip("null_s2_dead", s(40), [(0.0, _p("y_both"), None), (s(3), _p("y_both2"), None), (s(10), flat, "snap"), (s(40), flat, None)], delays=QUICK)
+
+
 M1S = [null_m1_1, null_m1_2, null_m1_3, null_m1_4, null_m1_4_air, null_m1_v5, null_m1_v1, null_m1_v2, null_m1_v3, null_m1_v4]
-NULL = [null_block_start, null_block_hold, null_block_impact, null_dash, null_dash_punch, null_transform] + M1S + [null_s1, null_s1_miss, null_s1_victim, null_s1_dead]
+NULL = [null_block_start, null_block_hold, null_block_impact, null_dash, null_dash_punch, null_transform] + M1S + [null_s1, null_s1_miss, null_s1_victim, null_s1_dead, null_s2, null_s2_miss, null_s2_victim, null_s2_dead]

@@ -76,9 +76,26 @@ public final class NullFx {
 
     private NullFx() {}
 
+    /** Time as these effects live it: slower while the slow motion of his second ability lasts (0.88). */
     static float now() {
+        return real() - behind;
+    }
+
+    static float real() {
         Minecraft mc = Minecraft.getInstance();
         return mc.level == null ? 0 : mc.level.getGameTime() % 100000L;
+    }
+
+    private static float behind, pace = 1f;
+
+    /** Once a tick: how fast time goes now (1 = as always). */
+    static void pace(float p) {
+        pace = p;
+        behind = (behind + 1 - p) % 100000f;
+    }
+
+    static float paced(float partial) {
+        return now() + partial * pace;
     }
 
     // ================================================================== the pieces
@@ -164,10 +181,10 @@ public final class NullFx {
         ring(c, d, 0.5f * s, 4.6f * s, 0, 7 + 4 * k, 0.95f, WHITE);
         ring(c.subtract(d.scale(0.25 * k)), d, 0.4f * s, 3.2f * s, 1f, 7 + 3 * k, 0.7f, PALE);
         ring(feet.add(0, 0.08, 0), UP, 0.8f * k, 6.4f * k, 0, 8 + 4 * k, 0.9f, WHITE);
-        Distortion.add(c, d, 0.8f * s, 5.4f * s, now(), 8 + 4 * k, 1f);
+        Distortion.add(c, d, 0.8f * s, 5.4f * s, real(), 8 + 4 * k, 1f);
         if (k > 0.7f) {
             ring(feet.add(0, 0.12, 0), UP, 0.6f * k, 4.2f * k, 1.5f, 11, 0.6f, PALE);
-            Distortion.add(feet.add(0, 0.3, 0), UP, 1f, 6.5f * k, now(), 11, 0.8f);
+            Distortion.add(feet.add(0, 0.3, 0), UP, 1f, 6.5f * k, real(), 11, 0.8f);
         }
         int n = Math.round(20 * k);
         for (int i = 0; i < n; i++) {
@@ -216,7 +233,7 @@ public final class NullFx {
         add(p, STAR, 0.7f * k, 1.35f * k, 0, 3.5f, 1f, WHITE);
         add(p, GLOW, 1.6f * k, 2.4f * k, 0, 4, 0.55f, PALE).light = true;
         ring(p, way, 0.3f * k, 1.9f * k, 0.3f, 6, 0.8f, WHITE);
-        Distortion.add(p, way, 0.4f * k, 2.2f * k, now(), 6, 0.7f);
+        Distortion.add(p, way, 0.4f * k, 2.2f * k, real(), 6, 0.7f);
         Vec3 side = Math.abs(way.y) > 0.8 ? new Vec3(1, 0, 0) : way.cross(UP).normalize(), over = side.cross(way);
         for (int i = 0; i < 6; i++) {
             double g = (i + r.nextDouble() * 0.8) * Math.PI / 3;
@@ -289,14 +306,14 @@ public final class NullFx {
             // the leg: from behind his head, over it, down in front
             sweep(hip, UP, f, rt, 1.30f * k, 1.55f * k, -1.1f, 3.0f, 0.75f, 0, 1.7f, 8, 1f);
             sweep(hip.add(rt.scale(0.25)), UP, f, rt, 1.05f * k, 1.95f * k, -0.7f, 2.7f, 0.45f, 0.3f, 1.7f, 7, 0.75f);
-            Distortion.add(hip.add(f.scale(0.6)), rt, 0.8f, 3.4f, now(), 7, 0.6f);
+            Distortion.add(hip.add(f.scale(0.6)), rt, 0.8f, 3.4f, real(), 7, 0.6f);
         }
         if (t != SeiranM1.HEEL || v == null) return;
         Vec3 p = o.add(f.scale(d - 0.15)).add(0, 0.75, 0), down = UP.scale(-1);
         add(p, STAR, 1.6f * k, 2.6f * k, 0, 5f, 1f, WHITE);
         add(p, GLOW, 2.4f * k, 3.4f * k, 0, 4, 0.45f, WHITE).light = true;
         ring(p, UP, 0.5f * k, 3.4f * k, 0, 7, 0.9f, WHITE);
-        Distortion.add(p, UP, 0.6f, 4.0f, now(), 8, 0.9f);
+        Distortion.add(p, UP, 0.6f, 4.0f, real(), 8, 0.9f);
         for (int i = 0; i < 9; i++) dart(p.add(sph(r, 0.8)), down, STREAK, 0.7f, 1.9f, 0.07f, 0.2f * i, 5, 0.8f).vel = down.scale(0.22);
         crumbs(r, p, down, 20, 0.20, 0.06f);
         EffectsManager.shakeOnly(p, 0.9f, 7);
@@ -322,7 +339,7 @@ public final class NullFx {
             sweep(hip, left, f, UP, 1.25f * k, 1.7f * k, -0.75f, 3.5f, 0.80f, -0.4f, 1.6f, 8, 1f);
             sweep(hip.add(0, 0.42, 0), left.add(UP.scale(-0.12)), f, UP, 1.6f * k, 2.5f * k, -0.95f, 3.7f, 0.70f, -0.2f, 1.8f, 9, 1f);
             sweep(hip.add(0, -0.42, 0), left, f, UP, 1.4f * k, 2.1f * k, -0.80f, 2.9f, 0.42f, 0.2f, 1.8f, 7, 0.75f);
-            Distortion.add(hip.add(f.scale(0.5)), UP, 1.2f, 4.0f, now(), 8, 0.6f);
+            Distortion.add(hip.add(f.scale(0.5)), UP, 1.2f, 4.0f, real(), 8, 0.6f);
         }
         if (v == null) return;
         Vec3 p = o.add(f.scale(d - 0.30)).add(0, 1.0, 0);
@@ -331,7 +348,7 @@ public final class NullFx {
             add(p, STAR, 1.8f * k, 2.8f * k, 0, 5f, 1f, WHITE);
             add(p, STAR, 1.0f * k, 3.0f * k, 0.6f, 4f, 0.55f, new float[]{0.62f, 0.64f, 0.68f});
             add(p, GLOW, 2.6f * k, 3.6f * k, 0, 4, 0.45f, WHITE).light = true;
-            Distortion.add(p, f, 0.8f, 5.0f, now(), 10, 1f);
+            Distortion.add(p, f, 0.8f, 5.0f, real(), 10, 1f);
             crumbs(r, p, f.scale(0.2).add(0, 0.4, 0), 34, 0.20, 0.06f);
             EffectsManager.shakeOnly(p, 0.95f, 8);
             sound(level, p, SoundEvents.PLAYER_ATTACK_STRONG, 1.1f, 0.6f);
@@ -378,7 +395,7 @@ public final class NullFx {
         Vec3 c = v.position();
         ring(c.add(0, 0.07, 0), UP, 0.8f, 5.0f, 0, 10, 0.95f, WHITE);
         ring(c.add(0, 0.12, 0), UP, 0.5f, 3.2f, 1.5f, 9, 0.6f, PALE);
-        Distortion.add(c.add(0, 0.3, 0), UP, 0.8f, 5.0f, now(), 10, 0.8f);
+        Distortion.add(c.add(0, 0.3, 0), UP, 0.8f, 5.0f, real(), 10, 0.8f);
         for (int i = 0; i < 20; i++) {
             double g = (i + r.nextDouble()) * Math.PI / 10;
             Vec3 o = new Vec3(Math.cos(g), 0, Math.sin(g));
@@ -488,11 +505,12 @@ public final class NullFx {
     // ================================================================== drawing
     @SubscribeEvent
     public static void onRender(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || PIECES.isEmpty() && SWEEPS.isEmpty() && AURAS.isEmpty() && NullFlame.idle()) return;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
+        if (PIECES.isEmpty() && SWEEPS.isEmpty() && AURAS.isEmpty() && NullFlame.idle() && !NullPullFx.lit()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         SrComboFx.resync();
-        float time = now() + event.getPartialTick();
+        float time = paced(event.getPartialTick());
         Vec3 cam = event.getCamera().getPosition();
         PoseStack.Pose ps = event.getPoseStack().last();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
@@ -505,6 +523,12 @@ public final class NullFx {
         for (Piece p : PIECES) if (p.tex != PUFF) draw(buffers, used, ps, cam, p, time);
         for (Map.Entry<Integer, Integer> en : AURAS.entrySet())
             if (mc.level.getEntity(en.getKey()) instanceof LivingEntity e) hands(buffers, used, ps, cam, e, en.getValue() + event.getPartialTick(), event.getPartialTick());
+        NullPullFx.fists(event.getPartialTick(), (e, g) -> {
+            fist(buffers, used, ps, cam, e, 1, g, time, event.getPartialTick(), 1.08f * NullPullFx.size());
+            // (and up the forearm)
+            Vec3 a = SeiranFx.limb(e, 0, event.getPartialTick()), b = SeiranFx.limb(e, 1, event.getPartialTick());
+            if (a != null && b != null) flame(buffers, used, ps, cam, a.lerp(b, 0.35), 5, g * 0.85f, time, 0.80f * NullPullFx.size());
+        });
         for (RenderType rt : used) buffers.endBatch(rt);
         NullFlame.draw(ps, cam, time);
     }
@@ -525,14 +549,19 @@ public final class NullFx {
         if (g <= 0.02f) return;
         Minecraft mc = Minecraft.getInstance();
         if (e == mc.player && mc.getCameraEntity() == e && mc.options.getCameraType().isFirstPerson()) return;
-        for (int h : new int[]{1, 3}) {
-            Vec3 fist = SeiranFx.limb(e, h, partial);
-            if (fist == null) continue;
-            Vec3 to = cam.subtract(fist).normalize(), q = fist.add(to.scale(0.30)).subtract(cam);
-            Vec3 ax = to.cross(UP).normalize(), ay = ax.cross(to).normalize();
-            card(into(buffers, used, GLOW, true), ps, q, ax, ay, 1.15f * g, 0, 0, 0, 1, 1, 0.05f * g, 0.34f * g, 0.70f * g, 1f);
-            NullFlame.hand(q, ax, UP, (0.66f + 0.03f * Mth.sin(t * 0.9f + h)) * (0.45f + 0.55f * g), h * 0.27f, g);
-        }
+        for (int h : new int[]{1, 3}) fist(buffers, used, ps, cam, e, h, g, t, partial, 1f);
+    }
+
+    private static void fist(MultiBufferSource buffers, Set<RenderType> used, PoseStack.Pose ps, Vec3 cam, LivingEntity e, int h, float g, float t, float partial, float size) {
+        Vec3 fist = SeiranFx.limb(e, h, partial);
+        if (fist != null) flame(buffers, used, ps, cam, fist, h, g, t, size);
+    }
+
+    private static void flame(MultiBufferSource buffers, Set<RenderType> used, PoseStack.Pose ps, Vec3 cam, Vec3 at, int seed, float g, float t, float size) {
+        Vec3 to = cam.subtract(at).normalize(), q = at.add(to.scale(0.30)).subtract(cam);
+        Vec3 ax = to.cross(UP).normalize(), ay = ax.cross(to).normalize();
+        card(into(buffers, used, GLOW, true), ps, q, ax, ay, 1.15f * g * size, 0, 0, 0, 1, 1, 0.05f * g, 0.34f * g, 0.70f * g, 1f);
+        NullFlame.hand(q, ax, UP, (0.66f + 0.03f * Mth.sin(t * 0.9f + seed)) * (0.45f + 0.55f * g) * size, (seed * 0.27f) % 1f, g);
     }
 
     private static void card(VertexConsumer vc, PoseStack.Pose ps, Vec3 q, Vec3 ax, Vec3 ay, float size, float spin, float u0, float v0, float u1, float v1, float r, float g, float b, float a) {

@@ -368,7 +368,7 @@ public final class NullComboFx {
             Vec3 p = at(c, a, 0, 1.5, d - 0.2), f = c.dir(-0.75, 0.1, 0.65);
             NullFx.punch(level, a, p, f, 1.7f);
             NullFx.ring(at(c, a, -0.5, 1.5, d + 0.35), f, 0.6f, 4.6f, 0.4f, 9, 0.9f, WHITE);
-            Distortion.add(p, f, 0.8f, 5f, NullFx.now(), 9, 1f);
+            Distortion.add(p, f, 0.8f, 5f, NullFx.real(), 9, 1f);
             specks(c, p, f, 26, 0.20, 0.085f, DARK, r);
             NullFx.stones(level, a.position(), 22, 0.2);
             EffectsManager.shakeOnly(p, 1.0f, 9);
@@ -415,7 +415,7 @@ public final class NullComboFx {
         // (seen from so near in the film a star would hide the two of them, and the video has none)
         if (!own) NullFx.add(p, NullFx.STAR, 0.5f * k, 1.0f * k, 0, 3, 0.9f, WHITE);
         if (!own) NullFx.ring(p, way, 0.15f * k, 1.5f * k, 0.2f, 5, 0.7f, WHITE);
-        Distortion.add(p, way, 0.3f, 1.4f * k, NullFx.now(), 5, 0.6f);
+        Distortion.add(p, way, 0.3f, 1.4f * k, NullFx.real(), 5, 0.6f);
         if (!own) EffectsManager.shakeOnly(p, 0.25f * k, 3);
         NullFx.sound(level, p, SoundEvents.PLAYER_ATTACK_STRONG, 0.8f, (low ? 0.70f : 0.88f) + 0.12f * r.nextFloat());
         NullFx.sound(level, p, big ? SoundEvents.PLAYER_ATTACK_CRIT : SoundEvents.PLAYER_ATTACK_KNOCKBACK, 0.5f, 0.75f + 0.1f * r.nextFloat());
