@@ -200,9 +200,9 @@ public final class NullCounterFx {
             return new Vec3[]{new Vec3(0, 1.88, d - 1.16 + 0.10 * u), new Vec3(0, 1.80, d), new Vec3(0, 1.64, d - 0.3)};
         }
         if (t < KICK) {
-            // his right leg and nothing else, stretched out all but level across the picture, the foot on the right, coming nearer and nearer to the camera; everything shakes, up and down
+            // his right leg and nothing else, stretched straight out sideways, level, across the picture, the foot on the right, coming nearer and nearer to the camera; everything shakes, up and down
             double u = Mth.clamp((t - LEG) / (KICK - 1 - LEG), 0, 1), k = 0.010 + 0.022 * u, y = k * (Math.sin(t * 2.9) + 0.5 * Math.sin(t * 5.3 + 1));
-            Vec3 foot = foot(c, t), way = new Vec3(0.90 - 0.06 * u, 0.20, 0.40 + 0.06 * u).normalize();
+            Vec3 foot = foot(c, t), way = new Vec3(0.90 - 0.06 * u, 0.13, 0.36 + 0.06 * u).normalize();
             Vec3 look = foot.add(0, y + Mth.lerp(u, 0.03, 0.02), Mth.lerp(u, -0.22, -0.18));
             return new Vec3[]{look.add(way.scale(Mth.lerp(u, 1.75, 0.66))), look, foot.add(0.3, 0.3, 0.2)};
         }
@@ -224,7 +224,7 @@ public final class NullCounterFx {
     /** His right heel as he holds the leg out (anims_null: g_leg*), in the frame's terms. */
     private static Vec3 foot(Run c, float t) {
         double u = Mth.clamp((t - LEG) / (KICK - LEG), 0, 1);
-        return new Vec3(0.19, STRIKE + 0.58 + 0.05 * u, c.f.slid(Math.max(t - 1, LEG)) + 0.76 + 0.02 * u);
+        return new Vec3(0.04, STRIKE + 0.77 + 0.05 * u, c.f.slid(Math.max(t - 1, LEG)) + 0.90);
     }
 
     private static Vec3 jolt(float q, double k) {
@@ -458,7 +458,7 @@ public final class NullCounterFx {
 
     /** The air his leg drives before it and leaves behind. */
     private static void leg(ClientLevel level, Run c, LivingEntity a, int t, RandomSource r) {
-        Vec3 p0 = foot(c, t + 1), foot = c.f.at(p0.x, p0.y, p0.z), knee = foot.add(c.dir(-0.03, 0.09, -0.39)), way = c.dir(0.06, -0.20, 0.97).normalize();
+        Vec3 p0 = foot(c, t + 1), foot = c.f.at(p0.x, p0.y, p0.z), knee = foot.add(c.dir(-0.02, -0.01, -0.40)), way = c.dir(0.03, 0.04, 1).normalize();
         float k = Mth.clamp((t - LEG) / 40f, 0.25f, 1f);
         // strokes left behind along it
         for (int i = 0; i < 3; i++) {
