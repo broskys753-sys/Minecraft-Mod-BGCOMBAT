@@ -29,7 +29,7 @@ final class NullFlame {
     private record Hand(Vec3 q, Vec3 ax, Vec3 up, float size, float seed, float strength) {}
 
     private static final List<Lick> LICKS = new ArrayList<>();
-    private static final List<Hand> HANDS = new ArrayList<>();
+    private static final List<Hand> HANDS = new ArrayList<>(), BALLS = new ArrayList<>();
     private static ShaderInstance shader;
     private static boolean broken;
 
@@ -48,16 +48,22 @@ final class NullFlame {
     }
 
     static boolean idle() {
-        return LICKS.isEmpty() && HANDS.isEmpty();
+        return LICKS.isEmpty() && HANDS.isEmpty() && BALLS.isEmpty();
     }
 
     static void clear() {
         LICKS.clear();
         HANDS.clear();
+        BALLS.clear();
     }
 
     static void hand(Vec3 q, Vec3 ax, Vec3 up, float size, float seed, float strength) {
         HANDS.add(new Hand(q, ax, up, size, seed, strength));
+    }
+
+    /** For this frame: a ball of it, x and y across the screen. */
+    static void ball(Vec3 q, Vec3 ax, Vec3 ay, float size, float seed) {
+        BALLS.add(new Hand(q, ax, ay, size, seed, 1f));
     }
 
     static void lick(Vec3 p, Vec3 vel, float size, float seed, float life) {
@@ -81,7 +87,9 @@ final class NullFlame {
             Vec3 ax = Math.abs(view.y) < 0.98 ? view.cross(new Vec3(0, 1, 0)).normalize() : new Vec3(1, 0, 0), up = ax.cross(view).normalize();
             quad(out, ps, q, ax.scale(size * 0.5), up.scale(size * 0.75), x.seed, k, 1f, 1f);
         }
+        for (Hand h : BALLS) quad(out, ps, h.q, h.ax.scale(h.size * 0.5), h.up.scale(h.size * 0.5), h.seed, 0f, 0.3f, h.strength);
         HANDS.clear();
+        BALLS.clear();
         RenderSystem.enableBlend();
         RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
         RenderSystem.enableDepthTest();
@@ -97,7 +105,7 @@ final class NullFlame {
         RenderSystem.disableBlend();
     }
 
-    /** colour = (seed, how far burnt, 0 the fire of a hand / 1 a lick, strength); v 0 = its foot. */
+    /** colour = (seed, how far burnt, 0 the fire of a hand / 0.3 a ball / 1 a lick, strength); v 0 = its foot. */
     private static void quad(BufferBuilder out, PoseStack.Pose ps, Vec3 q, Vec3 x, Vec3 y, float seed, float k, float kind, float al) {
         Vec3[] c = {q.subtract(x).subtract(y), q.add(x).subtract(y), q.add(x).add(y), q.subtract(x).add(y)};
         for (int i = 0; i < 4; i++)

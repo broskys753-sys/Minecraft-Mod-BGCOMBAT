@@ -181,7 +181,7 @@ public final class AnimationSystem {
         } else if (blockAnim) {
             stopAction(p);
         }
-        dev.bgblades.client.fx.GuardFx.tick(p, blocking);
+        dev.bgblades.client.fx.GuardFx.tick(p, blocking || dev.bgblades.client.fx.NullCounterFx.waiting(p));
     }
 
     public static void clear() {

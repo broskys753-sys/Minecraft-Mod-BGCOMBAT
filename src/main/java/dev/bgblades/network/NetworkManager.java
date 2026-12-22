@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "18";
+    private static final String VERSION = "19";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGBlades.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -179,6 +179,7 @@ public final class NetworkManager {
             if (dev.bgblades.combat.CharacterSystem.of(p) == dev.bgblades.combat.CharacterType.NULL && m.ability < 4) {
                 if (m.ability == 0) dev.bgblades.combat.NullComboSystem.request(p, m.seq);
                 else if (m.ability == 1) dev.bgblades.combat.NullPullSystem.request(p, m.seq);
+                else if (m.ability == 3) dev.bgblades.combat.NullCounterSystem.request(p, m.seq);
                 else sendReject(p, m.seq);
                 return;
             }
@@ -256,6 +257,26 @@ public final class NetworkManager {
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> owner), new SrOrbMsg(owner.getId(), id, what, pos, dir));
     }
 
+    /** 0.92: Null's counter: somebody has struck him; where the film of it is played (NullCounterSystem.Frame). */
+    public record CounterMsg(int owner, int target, int cooldown, dev.bgblades.combat.NullCounterSystem.Frame frame) {
+        static void encode(CounterMsg m, FriendlyByteBuf b) {
+            b.writeVarInt(m.owner); b.writeVarInt(m.target); b.writeVarInt(m.cooldown);
+            b.writeDouble(m.frame.x()); b.writeDouble(m.frame.y()); b.writeDouble(m.frame.z());
+            for (float f : new float[]{m.frame.yaw(), m.frame.low(), m.frame.wide(), m.frame.far(), m.frame.floor(), m.frame.own()}) b.writeFloat(f);
+        }
+        static CounterMsg decode(FriendlyByteBuf b) {
+            return new CounterMsg(b.readVarInt(), b.readVarInt(), b.readVarInt(), new dev.bgblades.combat.NullCounterSystem.Frame(b.readDouble(), b.readDouble(), b.readDouble(),
+                    b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat()));
+        }
+        static void handle(CounterMsg m, Supplier<NetworkEvent.Context> ctx) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.fx.SeiranFx.onCounter(m.owner(), m.target(), m.cooldown(), m.frame()));
+        }
+    }
+
+    public static void sendCounter(LivingEntity owner, LivingEntity target, int cooldown, dev.bgblades.combat.NullCounterSystem.Frame frame) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> owner), new CounterMsg(owner.getId(), target.getId(), cooldown, frame));
+    }
+
     /** The ultimate of the receiving player: how full the bar is (0-100), ticks left of it when it runs, out of how many. */
     public record UltimateMsg(float charge, int left, int total) {
         static void encode(UltimateMsg m, FriendlyByteBuf b) { b.writeFloat(m.charge); b.writeVarInt(m.left); b.writeVarInt(m.total); }
@@ -329,6 +350,7 @@ public final class NetworkManager {
         CHANNEL.messageBuilder(UltimateMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(UltimateMsg::encode).decoder(UltimateMsg::decode).consumerMainThread(UltimateMsg::handle).add();
         CHANNEL.messageBuilder(SrOrbMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(SrOrbMsg::encode).decoder(SrOrbMsg::decode).consumerMainThread(SrOrbMsg::handle).add();
         CHANNEL.messageBuilder(SelectCharacterMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(SelectCharacterMsg::encode).decoder(SelectCharacterMsg::decode).consumerMainThread(SelectCharacterMsg::handle).add();
+        CHANNEL.messageBuilder(CounterMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(CounterMsg::encode).decoder(CounterMsg::decode).consumerMainThread(CounterMsg::handle).add();
     }
 
     // ================================================================== senders

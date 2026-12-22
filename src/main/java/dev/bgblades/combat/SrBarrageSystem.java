@@ -148,7 +148,7 @@ public final class SrBarrageSystem {
         LivingEntity best = null;
         double bestD = 1e9;
         for (LivingEntity v : a.level().getEntitiesOfClass(LivingEntity.class, new AABB(a.blockPosition()).inflate(REACH + 1),
-                v -> v != a && v.isAlive() && !v.isSpectator())) {
+                v -> v != a && v.isAlive() && !v.isSpectator() && !NullCounterSystem.filmed(v))) {
             Vec3 d = v.position().subtract(a.position()).multiply(1, 0, 1);
             double dist = d.length();
             if (dist > REACH || Math.abs(v.getY() - a.getY()) > 2) continue;
@@ -158,7 +158,7 @@ public final class SrBarrageSystem {
                 best = v;
             }
         }
-        return best;
+        return best != null && NullCounterSystem.caught(best, a) ? null : best; // (0.92)
     }
 
     /** Turns e to look at the one punching it. */

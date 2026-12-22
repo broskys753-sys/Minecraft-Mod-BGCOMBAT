@@ -41,7 +41,7 @@ spegnere con `photonFx = false` nella config (tornano le particelle di prima).
 | Abilità 1 – combo (nell'ultimate: Due Pugni); Null: la sua prima mossa | Z |
 | Abilità 2 – raffica (nell'ultimate: Raffica di calci) | X |
 | Abilità 3 – il cristallo | C |
-| Abilità 4 – le sfere (nell'ultimate: Sfere Rosse) | G |
+| Abilità 4 – le sfere (nell'ultimate: Sfere Rosse); Null: il contrattacco | G |
 | Abilità 4 dall'alto | salto + G |
 | Ultimate (quando la barra è piena) | B |
 
@@ -77,9 +77,9 @@ luce e raggi viola, corone di fuoco attorno ai colpi forti.
 - **PvP**: i giocatori subiscono le mosse esattamente come i mob: stesse animazioni (stordito, colpito, lanciato via in volo), stessi effetti, e finché sono storditi o tenuti non possono
   muoversi né saltare.
 
-## Null (0.90)
+## Null (0.92)
 
-Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (per ora ha la Z e la X; C e G non ci sono ancora).
+Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (per ora ha la Z, la X e la G; la C non c'è ancora).
 
 - **Quando lo selezioni**: (più aggressiva, 0.90) alza di scatto la gamba destra fino all'anca e la **pesta a terra** dietro di sé,
   sollevando polvere e detriti; frusta in alto il braccio destro piegato di 90° davanti a sé e lo strappa indietro fin poco sotto la spalla. Resta in posa mezzo
@@ -111,6 +111,23 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (per ora 
   Alla fine la telecamera torna alla visuale di prima come nella Z. Danno totale 35 % della vita massima
   (`nullS2DamagePercent`); se basta a ucciderlo, muore quando si inginocchia alla fine. Ricarica 18 s (`nullS2CooldownTicks`),
   3 s a vuoto (`nullS2MissCooldownTicks`: solo il primo gancio). Un muro alle sue spalle lo ferma prima.
+- **G – contrattacco (0.92)**, da terra. Null striscia la gamba destra verso destra, alza il braccio destro come nella parata e
+  si accende il **contorno bianco**. Resta in guardia mezzo secondo:
+  - **nessuno lo attacca**: torna in idle e per altri 0,2 secondi non può fare niente, scoperto;
+  - **qualcuno lo attacca** (il colpo non gli fa niente):
+    1. schermo **tutto nero** per 0,3 secondi, per lui e per l'avversario;
+    2. Null è **sospeso in aria dietro all'avversario**, che resta con i piedi a terra; una **sfera azzurra** gli copre l'occhio
+       destro e ne esce una **scia di fuoco azzurro**;
+    3. inquadrato da dietro, l'avversario gira piano la testa di 105° a destra per guardarsi alle spalle;
+    4. la **gamba destra** di Null, distesa e un po' verso il basso, si avvicina piano alla telecamera per 3 secondi, con lo
+       schermo che trema in verticale e l'aria che le scorre attorno;
+    5. quello stesso piede **colpisce la testa dell'avversario**: 0,3 secondi di hitlag, poi l'avversario vola via dritto per 7
+       blocchi e si schianta a terra. La telecamera è dietro a Null, spostata a sinistra;
+    6. Null **scatta giù in verticale** e atterra a ginocchia piegate, con le mani ai lati rivolte verso l'alto; mezzo secondo
+       dopo torna in idle, girato verso l'avversario, e la telecamera torna piano alla visuale di prima.
+
+  Danno totale 35 % della vita massima (`nullS4DamagePercent`); se basta a ucciderlo, muore quando si schianta. Ricarica 20 s
+  (`nullS4CooldownTicks`), 5 s se nessuno attacca (`nullS4MissCooldownTicks`). Un muro sulla traiettoria lo ferma prima.
 - **M1**, rapide e concatenabili in una combo completa:
   1. **gancio destro** – danno e stordimento;
   2. **gancio sinistro** – danno e stordimento;

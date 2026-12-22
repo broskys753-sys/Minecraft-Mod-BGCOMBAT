@@ -142,7 +142,7 @@ public final class SrRushSystem {
         LivingEntity best = null;
         double bestD = 1e9;
         for (LivingEntity v : a.level().getEntitiesOfClass(LivingEntity.class, new AABB(a.blockPosition()).inflate(reach + 1),
-                v -> v != a && v.isAlive() && !v.isSpectator())) {
+                v -> v != a && v.isAlive() && !v.isSpectator() && !NullCounterSystem.filmed(v))) {
             Vec3 d = v.position().subtract(a.position()).multiply(1, 0, 1);
             double dist = d.length();
             if (dist > reach || Math.abs(v.getY() - a.getY()) > 2) continue;
@@ -152,7 +152,8 @@ public final class SrRushSystem {
                 best = v;
             }
         }
-        return best;
+        // 0.92: Null was waiting for just that: whoever would take hold of him takes hold of nobody
+        return best != null && NullCounterSystem.caught(best, a) ? null : best;
     }
 
     /** Turns e to look at the one punching it. */

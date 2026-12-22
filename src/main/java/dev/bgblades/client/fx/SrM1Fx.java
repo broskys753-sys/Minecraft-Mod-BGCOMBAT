@@ -179,6 +179,7 @@ public final class SrM1Fx {
         SrNovaFx.unred(mc.level);
         NullComboFx.unred(mc.level);
         NullPullFx.unred(mc.level);
+        NullCounterFx.unred(mc.level);
         for (Run x : RUNS.values()) if (x.target >= 0 && mc.level.getEntity(x.target) instanceof LivingEntity v) v.hurtTime = 0;
         Run run = RUNS.get(mc.player.getId());
         if (run == null || run.target < 0) return;

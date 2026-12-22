@@ -1,7 +1,7 @@
 #version 150
 
 // 0.87: Null's fire (client/fx/NullFlame): light blue, white where it is hottest. colour = (seed, how far burnt 0..1, 0 = over a
-// hand / 1 = a lick come loose, strength); uv.y = 0 at its foot. Ult.x = the time in ticks. Premultiplied: alpha 0 = pure light.
+// hand / 0.3 = a ball / 1 = a lick come loose, strength); uv.y = 0 at its foot. Ult.x = the time in ticks. Premultiplied: alpha 0 = pure light.
 in vec2 texCoord0;
 in vec4 vertexColor;
 
@@ -30,6 +30,21 @@ void main() {
     // x -1..1, y in the same measure; the fist sits at the origin
     vec2 p = vec2(texCoord0.x * 2.0 - 1.0, texCoord0.y * 2.88 - 0.92);
     if (lick > 0.5) p.y = texCoord0.y * 2.6 - 0.8;
+    if (vertexColor.b > 0.15 && vertexColor.b < 0.45) {
+        // the ball: a hot heart a little up from the middle, light blue turning round it, a deep rim, its glare
+        vec2 s = texCoord0 * 2.0 - 1.0;
+        float d = length(s) / 0.46, z = sqrt(max(0.0, 1.0 - d * d)), an = atan(s.y, s.x);
+        float swirl = fbm(vec2(an * 1.6 + d * 3.0 - t * 0.12, d * 2.6 - t * 0.10 + seed)), e = 1.0 + (noise(vec2(an * 2.5 + 9.0, t * 0.25)) - 0.5) * 0.14;
+        float heart = 1.0 - length(s / 0.46 - vec2(-0.16, 0.20));
+        vec3 b = mix(vec3(0.02, 0.26, 0.86), vec3(0.10, 0.62, 1.00), smoothstep(0.05, 0.55, z + (swirl - 0.5) * 0.7));
+        b = mix(b, vec3(0.46, 0.92, 1.00), smoothstep(0.30, 0.62, heart + (swirl - 0.5) * 0.5));
+        b = mix(b, vec3(1.0), smoothstep(0.62, 0.84, heart));
+        float al = smoothstep(e, e - 0.10, d), glare = pow(max(0.0, 1.0 - length(s)), 1.8);
+        vec4 w = vec4(b * al + vec3(0.06, 0.45, 1.0) * glare * (1.0 - al), max(al, glare * 0.35)) * vertexColor.a;
+        if (w.a < 0.004) discard;
+        fragColor = w;
+        return;
+    }
     float up = max(0.0, p.y);
     // it sways more the higher it is
     vec2 q = p;

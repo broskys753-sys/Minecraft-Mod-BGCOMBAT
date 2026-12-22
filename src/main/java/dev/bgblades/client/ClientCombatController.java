@@ -133,7 +133,7 @@ public final class ClientCombatController {
             NetworkManager.sendToServer(new NetworkManager.AbilityMsg(4, seq));
         }
         while (KeybindManager.TRANSFORM.consumeClick()) {
-            if (dev.bgblades.client.fx.SrUltFx.playing(player) || dev.bgblades.client.fx.SrPunishFx.playing(player) || dev.bgblades.client.fx.SrRuinFx.playing(player) || dev.bgblades.client.fx.SrLegsFx.playing(player) || dev.bgblades.client.fx.SrNovaFx.playing(player) || dev.bgblades.client.fx.NullComboFx.playing(player) || dev.bgblades.client.fx.NullPullFx.playing(player)) continue;
+            if (dev.bgblades.client.fx.SrUltFx.playing(player) || dev.bgblades.client.fx.SrPunishFx.playing(player) || dev.bgblades.client.fx.SrRuinFx.playing(player) || dev.bgblades.client.fx.SrLegsFx.playing(player) || dev.bgblades.client.fx.SrNovaFx.playing(player) || dev.bgblades.client.fx.NullComboFx.playing(player) || dev.bgblades.client.fx.NullPullFx.playing(player) || dev.bgblades.client.fx.NullCounterFx.playing(player)) continue;
             if (inGui) continue;
             // 0.85: there is no stance to go in and out of any more: the key is the wheel of the characters, up while it is held
             if (KeybindManager.TRANSFORM.isDown() && player.isAlive() && !player.isSpectator()) mc.setScreen(new dev.bgblades.client.hud.CharacterWheel());
@@ -442,7 +442,7 @@ public final class ClientCombatController {
     /** Abilities 1-4 (Z, X, C, G): asked to the server, which finds the target and runs the whole move. */
     private void tryAbility(LocalPlayer player, int ability) {
         boolean nul = ClientCharacters.of(player) == dev.bgblades.combat.CharacterType.NULL;
-        if (!(ClientCharacters.isSeiran(player) || nul && ability <= 1)) return; // (0.88: Null has the first two, for now)
+        if (!(ClientCharacters.isSeiran(player) || nul && ability != 2)) return; // (0.92: Null has the first two and the fourth, for now)
         if (!PlayerStateManager.canStartAbility(type, stateTicks, attack)) {
             if (PlayerStateManager.isNullThird(type, attack)) nullNext = ability + 1;
             return;

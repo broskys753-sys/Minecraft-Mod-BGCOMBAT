@@ -137,7 +137,7 @@ public final class NullPullSystem {
         c.fwd = Vec3.directionFromRotation(0, player.getYRot()).multiply(1, 0, 1).normalize();
         c.origin = player.position();
         LivingEntity t = c.target = SrRushSystem.find(player, c.fwd, REACH);
-        if (t == null || !player.hasLineOfSight(t) || SrUltimateSystem.isBusy(t) || filmed(t) || NullComboSystem.filmed(t)) {
+        if (t == null || !player.hasLineOfSight(t) || SrUltimateSystem.isBusy(t) || NullCounterSystem.filmed(t) || filmed(t) || NullComboSystem.filmed(t)) {
             ACTIVE.put(player, c);
             c.target = null;
             c.miss = true;
