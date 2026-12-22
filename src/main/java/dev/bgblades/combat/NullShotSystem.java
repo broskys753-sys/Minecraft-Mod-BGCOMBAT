@@ -26,7 +26,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * 0.98: Null's third ability (C). 0.100: first the dash (DASH): the left leg drawn back (WIND ticks), then up to DASH_FAR blocks
+ * 0.98: Null's third ability (C). 0.100: first the dash (DASH): down on both knees, the hands ahead (WIND ticks), then up to DASH_FAR blocks
  * straight ahead, till he touches somebody (touched, read by the client too): only then what follows begins, with its film; nobody
  * there: only the first punch, nothing of the camera changes. A left at the head (P1), a right and a left (P2, P3), he and the target going forward with
  * each; a longer left (P4) that sends it about two blocks off; the right hand on the left shoulder (CROSS), the arm slowly opened

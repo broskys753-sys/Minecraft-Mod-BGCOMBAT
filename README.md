@@ -113,8 +113,8 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   (`nullS2DamagePercent`); se basta a ucciderlo, muore quando si inginocchia alla fine. Ricarica 18 s (`nullS2CooldownTicks`),
   3 s a vuoto (`nullS2MissCooldownTicks`: solo il primo gancio). Un muro alle sue spalle lo ferma prima.
 - **C – terza mossa (0.98, scatto iniziale nella 0.100)**, da terra, (poco più di 5 secondi in tutto):
-  0. **carica e scatto (0.100)**: alza la gamba sinistra e la porta indietro, con le mani verso il basso, poi scatta in avanti
-     tutto piegato, la mano sinistra davanti all'altezza della testa e la destra indietro. Si ferma appena tocca un avversario o
+  0. **carica e scatto (0.100, pose rifatte nella 0.101)**: si abbassa sulle ginocchia con le braccia piegate e le mani in avanti,
+     poi si butta con le gambe in avanti e la schiena piegata, mentre il braccio sinistro si carica per il primo pugno. Si ferma appena tocca un avversario o
      dopo 6 blocchi (o contro un muro). La telecamera non cambia; durante lo scatto può essere colpito e interrotto;
   1. **pugno sinistro alla testa** con la schiena un po' piegata: danno e stordimento, Null avanza insieme all'avversario;
   2. **pugno destro e pugno sinistro** alla testa, rapidi, sempre avanzando;

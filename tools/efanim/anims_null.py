@@ -537,8 +537,8 @@ def null_s3():
 
 
 def null_s3_dash():
-    """0.100: phase 0: the left leg lifted and drawn back, then the dash (from S3_WIND), held till it touches somebody or is over."""
-    return _keys("null_s3_dash", 40, [(0, IDLE(), None), (3.6, "c_wind", None), (S3_WIND - 0.4, "c_wind", None), (S3_WIND + 1.4, "c_dash", "snap"), (40, "c_dash", None)])
+    """0.100: phase 0 (poses of 0.101): down on both knees, the hands ahead, then the dash (from S3_WIND), the left arm drawn back meanwhile, held till it touches somebody or is over."""
+    return _keys("null_s3_dash", 40, [(0, IDLE(), None), (3.6, "c_wind", None), (S3_WIND - 0.4, "c_wind", None), (S3_WIND + 1.4, "c_dash0", "snap"), (S3_WIND + 4.2, "c_dash", None), (40, "c_dash", None)])
 
 
 def null_s3_miss():

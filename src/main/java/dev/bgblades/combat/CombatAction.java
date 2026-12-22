@@ -155,7 +155,7 @@ public enum CombatAction {
     NULL_S3_MISS("null_s3_miss"),
     NULL_S3_VICTIM("null_s3_victim"),
     NULL_S3_DEAD("null_s3_dead"),
-    /** 0.100: what comes before it: the left leg drawn back, the dash. */
+    /** 0.100: what comes before it: down on his knees, the dash. */
     NULL_S3_DASH("null_s3_dash");
 
     private static final CombatAction[] VALUES = values();
