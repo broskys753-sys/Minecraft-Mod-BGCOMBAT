@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.96.0 (branch `blades`)
+# HANDOFF – bgblades 0.97.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -12,9 +12,13 @@ Poi (0.95): in combattimento non si può più passare nemmeno a **Default** (`Ch
 
 Poi (0.96, G): sfera e scia della fase 2 attaccate al viso; film visto anche dal giocatore colpito; guardia con la gamba destra della parata e senza contorno bianco.
 
-**Stato**: 0.96.0 consegnata, codice tutto su GitHub, in attesa del parere dell'utente.
+Poi (0.97, X): l'avversario fuori quadro non si blocca più, è attirato molto piano (`NullPullSystem.plan`, `CREEP`). Cinematica della X all'avversario: **rifiutata**.
+
+**Stato**: 0.97.0 consegnata, codice tutto su GitHub, in attesa del parere dell'utente.
 
 ## 2. File modificati e perché
+
+**0.96.0 → 0.97.0**: `NullPullSystem` (`plan`, `begin`/`act`), `AutoTest` (`struck` nella X).
 
 **0.95.0 → 0.96.0**: `NullCounterFx` (film per tutti e due, `face`/`cling`/`near`), `BladeRenderer` (posizione dell'occhio), `NullCounterSystem` (il giocatore colpito si muove da solo; `act` per i test), `SeiranFx.turnLocked` (giro fluido), `AnimationSystem` (niente contorno nella G), `NetworkManager` (protocollo 20), `AutoTest` (`struck`, `struck1`), `null_ik.py`/`null_poses.py`/`null_s4.json` (guardia).
 
@@ -56,8 +60,8 @@ Poi (0.96, G): sfera e scia della fase 2 attaccate al viso; film visto anche dal
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
-1. **Provare la G tra due giocatori veri** (finora solo contro mob): server + 2 client con la 0.96.0, uno preme G e l'altro lo colpisce entro 0,5 s. Il lato di chi viene colpito è provato solo in un client (casi `struck`): con la latenza vera controllare che nel film si muova fluido durante il calcio e il volo, e che la telecamera torni alla sua visuale. Se qualcosa non va: `SeiranFx.onCounter` e `NullCounterFx`.
-2. Applicare le eventuali correzioni dell'utente alla G → 0.97.0.
+1. **Provare la G tra due giocatori veri** (finora solo contro mob): server + 2 client con la 0.97.0, uno preme G e l'altro lo colpisce entro 0,5 s. Il lato di chi viene colpito è provato solo in un client (casi `struck`): con la latenza vera controllare che nel film si muova fluido durante il calcio e il volo, e che la telecamera torni alla sua visuale. Se qualcosa non va: `SeiranFx.onCounter` e `NullCounterFx`.
+2. Applicare le eventuali correzioni dell'utente alla G → 0.98.0.
 3. **C di Null: solo quando l'utente la chiede** e dà video o descrizione.
 
 **Verifiche fatte sulla 0.96.0**: `nullg` in tutti i casi, compresi `struck`/`struck1`.

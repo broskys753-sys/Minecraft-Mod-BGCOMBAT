@@ -45,8 +45,11 @@ public final class NullPullSystem {
     /** How many blows it all is. */
     static final int ALL_BLOWS = 4;
     private static final double REACH = 3.8, NEAR = 1.30;
-    /** How far from him the elbow leaves it, where it waits out of the picture, where it comes into it, where it is as he strikes, where the blast leaves it. */
+    /** How far from him the elbow leaves it, the nearest it is before it comes into the picture, where it is then, where it is as he strikes, where the blast leaves it. */
     public static final double AWAY = 8.7, EDGE = 4.95, IN = 4.6, STRIKE = 1.6, GONE = 8.4;
+    /** 0.97: out of the picture it never stands still: braked in BRAKE ticks (over BRAKED blocks), then drawn on this slowly (blocks a tick), no nearer than EDGE till POSE. */
+    private static final double CREEP = 0.04, BRAKED = 0.5;
+    private static final int BRAKE = 2;
 
     private static double ease(double t, double from, double to) {
         double u = Mth.clamp((t - from) / (to - from), 0, 1);
@@ -67,10 +70,13 @@ public final class NullPullSystem {
         else if (t < 20.5) d = NEAR;
         else if (t < ELBOW) d = NEAR - 0.18 * ease(t, 20.5, ELBOW);
         else if (t < PULL) d = Mth.lerp(skid(t, ELBOW, STOP), NEAR - 0.18, AWAY);
-        else if (t < PART6) d = AWAY - (AWAY - EDGE) * Math.pow(Math.min(1, (t - PULL) / (PART6 - 2 - PULL)), 2.2);
-        // (out of the picture it waits for him; then in it comes, and time slows down)
-        else if (t < POSE) d = EDGE;
-        else if (t < ENTER) d = EDGE - (EDGE - IN) * Math.pow((t - POSE) / (ENTER - POSE), 2);
+        else if (t < POSE) {
+            // faster and faster; out of the picture very slowly (0.97)
+            double from = PART6 - 2, creep = EDGE + CREEP * (POSE - Math.max(t, from));
+            d = t < from ? AWAY - (AWAY - creep - BRAKED) * Math.pow((t - PULL) / (from - PULL), 2.2) : creep + BRAKED * (1 - skid(t, from, from + BRAKE));
+        }
+        // (then in it comes, and time slows down)
+        else if (t < ENTER) d = EDGE - CREEP * (t - POSE) - (EDGE - IN - CREEP * (ENTER - POSE)) * Math.pow((t - POSE) / (ENTER - POSE), 2);
         else if (t < SLOW) d = IN - 0.18 * (t - ENTER);
         else if (t < SLOW + 4) d = IN - 0.18 * (SLOW - ENTER) - 0.36 * skid(t, SLOW, SLOW + 4);
         else if (t < PUNCH) d = Mth.lerp((t - SLOW - 4) / (PUNCH - SLOW - 4), IN - 0.18 * (SLOW - ENTER) - 0.36, STRIKE);
@@ -146,8 +152,21 @@ public final class NullPullSystem {
             NetworkManager.sendSrBarrage(player, MISS, cooldownLeft(player), -1);
             return;
         }
-        ACTIVE.put(player, c);
         READY_AT.put(player, player.level().getGameTime() + cfg.nullS2CooldownTicks);
+        begin(player, t, c);
+    }
+
+    /** For the test run: 'a' (a mob) does it to 't'. */
+    public static void act(LivingEntity a, LivingEntity t) {
+        Beat c = new Beat();
+        c.fwd = Vec3.directionFromRotation(0, a.getYRot());
+        c.origin = a.position();
+        c.target = t;
+        begin(a, t, c);
+    }
+
+    private static void begin(LivingEntity player, LivingEntity t, Beat c) {
+        ACTIVE.put(player, c);
         Vec3 d = t.position().subtract(player.position()).multiply(1, 0, 1);
         if (d.lengthSqr() > 1e-3) c.fwd = d.normalize();
         float yaw = (float) (Math.atan2(-c.fwd.x, c.fwd.z) * 180 / Math.PI);
@@ -158,7 +177,7 @@ public final class NullPullSystem {
         c.baseY = t.getY();
         float total = 0;
         for (int k = 0; k <= LEN; k++) total += weight(k);
-        c.share = t.getMaxHealth() * cfg.nullS2DamagePercent / 100f / total;
+        c.share = t.getMaxHealth() * CombatConfig.get().nullS2DamagePercent / 100f / total;
         SeiranM1.release(t);
         SrRushSystem.face(t, player);
         SrRushSystem.stun(t, KNEEL);
@@ -198,6 +217,7 @@ public final class NullPullSystem {
         if (!v.isAlive() || v.isRemoved() || t > KNEEL) return;
         SrRushSystem.face(v, a);
         double[] pl = plan(c.d0, t);
+        if (!(a instanceof ServerPlayer)) SrRushSystem.put(a, c.origin.add(c.fwd.scale(pl[0]))); // (a player walks on his own client)
         // from where he really is when something stopped him
         double along = a.position().subtract(c.origin).dot(c.fwd), he = Math.abs(pl[0] - along) > 0.8 ? along : pl[0];
         double was = v.position().subtract(c.origin).dot(c.fwd), to = he + (t < BOOM ? within(pl[1], c.wall - he, t) : pl[1]);

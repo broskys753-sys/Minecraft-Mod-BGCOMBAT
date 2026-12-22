@@ -102,7 +102,8 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (per ora 
   3. gamba e braccio destro indietro: una piccola esplosione azzurra accende la **mano destra**, con un minuscolo tornado di
      vento attorno. Telecamera bassa dietro la spalla destra;
   4. l'avversario prende un **contorno azzurro** e viene **attirato** verso Null sempre più veloce, a un soffio da terra, finché
-     esce dall'inquadratura. La telecamera è ferma sul **lato sinistro dell'avversario** (0.89), con lui al centro e intero;
+     esce dall'inquadratura. La telecamera è ferma sul **lato sinistro dell'avversario** (0.89), con lui al centro e intero.
+     Fuori dall'inquadratura non si ferma mai: continua ad avvicinarsi molto piano (0.97);
   5. Null è già nella posa del pugno caricato quando l'avversario rientra nell'inquadratura; mezzo secondo dopo **tutto va al
      rallentatore** e lo sfondo, pavimento compreso, diventa **nero** gradualmente;
   6. lo sfondo torna di colpo e parte il **pugno azzurro**: mezzo secondo di hitlag, poi un'esplosione azzurra spinge via

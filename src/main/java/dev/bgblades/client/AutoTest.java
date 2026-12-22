@@ -539,7 +539,7 @@ public final class AutoTest {
             camReset(mc);
             character(mc, "null");
         });
-        String[] names = {"back", "first", "outside", "wall", "miss"};
+        String[] names = {"back", "first", "outside", "wall", "miss", "struck"};
         for (int i = 0; i < names.length; i++) {
             final int n = i;
             final double[] was = new double[5];
@@ -554,7 +554,7 @@ public final class AutoTest {
             });
             at(t + 24, () -> {
                 mc.gui.getChat().clearMessages(false);
-                if (n < 4) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
+                if (n != 4) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
                         + "Attributes:[{Name:\"generic.max_health\",Base:200},{Name:\"generic.movement_speed\",Base:0}],Health:%df}", at.x, at.y, at.z + 2.4, n == 2 ? 40 : 200));
                 if (n == 2) camFollow(mc, new Vec3(-7.0, 1.4, 4.0));
             });
@@ -567,7 +567,11 @@ public final class AutoTest {
                 was[3] = c.getYRot();
                 was[4] = c.getXRot();
                 if (n == 2) dev.bgblades.config.CombatConfig.get().cinematicCamera = false;
-                KeyMapping.click(KeybindManager.ABILITY_2.getKey());
+                if (n < 5) KeyMapping.click(KeybindManager.ABILITY_2.getKey());
+                else serverRun(mc, server -> { // 0.97: he is the one it is done to, by the husk
+                    var p = server.getPlayerList().getPlayer(mc.player.getUUID());
+                    for (var h : p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(8))) dev.bgblades.combat.NullPullSystem.act(h, p);
+                });
             });
             int len = n == 4 ? 34 : 222;
             for (int k = 0; k < len; k++) {
@@ -575,6 +579,8 @@ public final class AutoTest {
                 at(t + 34 + k, () -> {
                     boolean all = n == 0 && (kk < 58 ? kk % 2 == 0 : kk < 124 ? kk % 2 == 0 : kk < 152 ? kk % 4 == 0 : kk < 200);
                     if (all || n == 1 && kk > 168 && kk < 200 && kk % 3 == 0 || n > 0 && kk % 10 == 5) shot(mc, "nullx_" + names[n] + "_t" + kk);
+                    if ((n == 0 || n == 5) && kk > 70 && kk < 116) mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(16)).stream().findFirst()
+                            .ifPresent(h -> BGBlades.LOGGER.info(String.format(java.util.Locale.ROOT, "pull %s k=%d d=%.3f", names[n], kk, h.distanceTo(mc.player))));
                     if (kk % 6 != 0) return;
                     net.minecraft.client.Camera c = mc.gameRenderer.getMainCamera();
                     logLocal(mc, String.format(java.util.Locale.ROOT, "nullx %s k=%d action=%s film=%s off=(%.2f,%.2f,%.2f yaw %.1f pitch %.1f) z=%.2f husk=%s", names[n], kk, AnimationSystem.current(mc.player), CamLock.filming(),
