@@ -415,7 +415,7 @@ def null_s2_dead():
 
 # ============================================================================ 0.92: ability 4, the counter (ticks = combat/NullCounterSystem.java)
 S4_SET, S4_WINDOW, S4_IDLE, S4_LOCK = 4, 15, 21, 25
-S4_TURN, S4_TURNED, S4_LEG, S4_KICK, S4_HIT, S4_LAG, S4_LAND, S4_DROP, S4_DOWN, S4_UP, S4_LEN, S4_GETUP, S4_VLEN = 44, 61, 66, 126, 132, 138, 148, 154, 156, 167, 188, 176, 192
+S4_TURN, S4_TURNED, S4_KICK, S4_HIT, S4_LAG, S4_LAND, S4_DROP, S4_DOWN, S4_UP, S4_LEN, S4_GETUP, S4_VLEN = 44, 61, 66, 72, 78, 88, 94, 96, 107, 128, 116, 132
 
 
 class _Sky(Clip):
@@ -437,9 +437,9 @@ def null_s4():
 
 
 def null_s4_hit():
-    """Behind it, off the ground (two); the right leg stretched out before him, coming on (four); side on, drawn up, thrust out, its heel on that head, held there (five);
+    """Behind it, off the ground (two); the right leg stretched out to the side; side on, drawn up, thrust out, its heel on that head, held there (five);
     straight down, on bent knees, his open hands at his sides (six); up again."""
-    k = [(0, "g_loom", None), (18, "g_loom", None), (42, "g_loom2", None), (S4_LEG - 0.6, "g_loom2", None), (S4_LEG, "g_leg0", None), (86, "g_leg1", None), (108, "g_leg2", None), (S4_KICK - 0.7, "g_leg3", None),
+    k = [(0, "g_loom", None), (18, "g_loom", None), (42, "g_loom2", None), (S4_KICK - 0.7, "g_loom2", None),
          (S4_KICK, "g_side0", None), (S4_KICK + 3.4, "g_side1", None), (S4_HIT - 1.2, "g_side1", None),
          (S4_HIT, "g_hit", "snap"), (S4_LAG + 2, "g_hit", None), (S4_LAND - 2, "g_hov", None), (S4_DROP - 1.5, "g_hov", None),
          (S4_DROP, "g_fall", None), (S4_DOWN, "g_land", "snap"), (S4_DOWN + 3, "g_land2", None), (S4_UP, "g_land2", None), (S4_LEN - 4, IDLE(), None), (S4_LEN, IDLE(), None)]
@@ -461,8 +461,6 @@ def null_s4_victim():
     key(20, hang(head=-9, back=-10))
     key(S4_TURN, hang(sway=3))
     key(S4_TURNED, hang(look=-105, head=-2, sway=5))
-    key(74, hang(look=-105, head=-3, sway=2))
-    key(100, hang(look=-104, head=0, back=-2, sway=6))
     key(S4_HIT - 0.3, hang(look=-105, head=0, back=-2, sway=8))
     # (the heel on its head, and there it stays for a moment)
     struck = hang(look=-124, head=-34, back=-18, sway=22)

@@ -502,13 +502,13 @@ public final class AutoTest {
             if (n == 6) at(t + 26, () -> mc.player.connection.sendCommand("gamemode survival"));
             if (n == 6) at(t + 66, () -> mc.player.connection.sendCommand("gamemode creative"));
             if (n > 0) at(t + 34 + (n == 6 ? 19 : 9), () -> mc.player.connection.sendCommand("damage @s 3 minecraft:mob_attack by @e[type=minecraft:husk,limit=1]"));
-            int len = n == 0 || n == 6 ? 34 : 210;
+            int len = n == 0 || n == 6 ? 34 : 150;
             for (int k = 0; k < len; k++) {
                 final int kk = k;
                 at(t + 34 + k, () -> {
                     if (kk == 2) mc.gui.getChat().clearMessages(false);
-                    boolean all = n == 1 && (kk < 30 || kk < 134 && kk % 4 == 0 || kk >= 134 && kk < 184 || kk % 3 == 0) || n == 0 && kk % 3 == 0;
-                    if (all || (n == 2 || n == 3) && kk > 174 && kk % 3 == 0 || n > 1 && kk % 10 == 5) shot(mc, "nullg_" + names[n] + "_t" + kk);
+                    boolean all = n == 1 && (kk < 30 || kk < 74 && kk % 4 == 0 || kk >= 74 && kk < 124 || kk % 3 == 0) || n == 0 && kk % 3 == 0;
+                    if (all || (n == 2 || n == 3) && kk > 114 && kk % 3 == 0 || n > 1 && kk % 10 == 5) shot(mc, "nullg_" + names[n] + "_t" + kk);
                     if (kk % 6 != 0) return;
                     net.minecraft.client.Camera c = mc.gameRenderer.getMainCamera();
                     logLocal(mc, String.format(java.util.Locale.ROOT, "nullg %s k=%d action=%s film=%s contour=%.2f busy=%s hp=%.1f off=(%.2f,%.2f,%.2f yaw %.1f pitch %.1f) him=%.2f,%.2f,%.2f husk=%s", names[n], kk, AnimationSystem.current(mc.player), CamLock.filming(),

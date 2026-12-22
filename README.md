@@ -77,7 +77,7 @@ luce e raggi viola, corone di fuoco attorno ai colpi forti.
 - **PvP**: i giocatori subiscono le mosse esattamente come i mob: stesse animazioni (stordito, colpito, lanciato via in volo), stessi effetti, e finché sono storditi o tenuti non possono
   muoversi né saltare.
 
-## Null (0.92)
+## Null (0.93)
 
 Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (per ora ha la Z, la X e la G; la C non c'è ancora).
 
@@ -116,14 +116,12 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (per ora 
   - **nessuno lo attacca**: torna in idle e per altri 0,2 secondi non può fare niente, scoperto;
   - **qualcuno lo attacca** (il colpo non gli fa niente):
     1. schermo **tutto nero** per 0,3 secondi, per lui e per l'avversario;
-    2. Null è **sospeso in aria dietro all'avversario**, che resta con i piedi a terra; tiene la **gamba destra tesa di lato**, in orizzontale, una **sfera azzurra** gli copre l'occhio
+    2. Null è **sospeso in aria dietro all'avversario**, che resta con i piedi a terra; tiene la **gamba destra tesa di lato**, un po' verso il basso, una **sfera azzurra** gli copre l'occhio
        destro e ne esce una **scia di fuoco azzurro**;
-    3. inquadrato da dietro, l'avversario gira piano la testa di 105° a destra per guardarsi alle spalle;
-    4. la **gamba destra** di Null, tesa di lato in orizzontale, si avvicina piano alla telecamera per 3 secondi, con lo
-       schermo che trema in verticale e l'aria che le scorre attorno;
-    5. **calcio laterale** con la gamba destra ben tesa **alla testa dell'avversario**: 0,3 secondi di hitlag, poi l'avversario vola via dritto per 7
+    3. inquadrato dal suo lato destro, un po' più avanti di lui, l'avversario gira piano la testa di 105° a destra per guardarsi alle spalle;
+    4. **calcio laterale** con la gamba destra ben tesa **alla testa dell'avversario**: 0,3 secondi di hitlag, poi l'avversario vola via dritto per 7
        blocchi e si schianta a terra. La telecamera è dietro a Null, spostata a sinistra;
-    6. Null **scatta giù in verticale** e atterra a ginocchia piegate, con le mani ai lati rivolte verso l'alto; mezzo secondo
+    5. Null **scatta giù in verticale** e atterra a ginocchia piegate, con le mani ai lati rivolte verso l'alto; mezzo secondo
        dopo torna in idle, girato verso l'avversario, e la telecamera torna piano alla visuale di prima.
 
   Danno totale 35 % della vita massima (`nullS4DamagePercent`); se basta a ucciderlo, muore quando si schianta. Ricarica 20 s

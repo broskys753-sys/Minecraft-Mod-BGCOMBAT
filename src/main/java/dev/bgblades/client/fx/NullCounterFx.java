@@ -46,11 +46,9 @@ import static dev.bgblades.combat.NullCounterSystem.HIT;
 import static dev.bgblades.combat.NullCounterSystem.KICK;
 import static dev.bgblades.combat.NullCounterSystem.LAG;
 import static dev.bgblades.combat.NullCounterSystem.LAND;
-import static dev.bgblades.combat.NullCounterSystem.LEG;
 import static dev.bgblades.combat.NullCounterSystem.LEN;
 import static dev.bgblades.combat.NullCounterSystem.OVER;
 import static dev.bgblades.combat.NullCounterSystem.SHOWN;
-import static dev.bgblades.combat.NullCounterSystem.STRIKE;
 import static dev.bgblades.combat.NullCounterSystem.TURN;
 import static dev.bgblades.combat.NullCounterSystem.UP;
 import static dev.bgblades.combat.NullCounterSystem.WINDOW;
@@ -194,22 +192,15 @@ public final class NullCounterFx {
             Vec3 look = lerp(u, new Vec3(0, 1.70, d), new Vec3(0.24, 1.76 + 0.02 * v, d));
             return new Vec3[]{at, look, new Vec3(0, 1.6, d + 0.3)};
         }
-        if (t < LEG) {
-            // from right behind it (he is behind the camera): its head and no more than the shoulders, in the middle
-            double u = mix(TURN, LEG, t);
-            return new Vec3[]{new Vec3(0, 1.88, d - 1.16 + 0.10 * u), new Vec3(0, 1.80, d), new Vec3(0, 1.64, d - 0.3)};
-        }
         if (t < KICK) {
-            // his right leg and nothing else, stretched straight out sideways, level, across the picture, the foot on the right, coming nearer and nearer to the camera; everything shakes, up and down
-            double u = Mth.clamp((t - LEG) / (KICK - 1 - LEG), 0, 1), k = 0.010 + 0.022 * u, y = k * (Math.sin(t * 2.9) + 0.5 * Math.sin(t * 5.3 + 1));
-            Vec3 foot = foot(c, t), way = new Vec3(0.90 - 0.06 * u, 0.13, 0.36 + 0.06 * u).normalize();
-            Vec3 look = foot.add(0, y + Mth.lerp(u, 0.03, 0.02), Mth.lerp(u, -0.22, -0.18));
-            return new Vec3[]{look.add(way.scale(Mth.lerp(u, 1.75, 0.66))), look, foot.add(0.3, 0.3, 0.2)};
+            // from its right side, a little before it: its head and no more than the shoulders, in the middle, as it comes round
+            double u = mix(TURN, KICK, t);
+            return new Vec3[]{new Vec3(1.24 - 0.08 * u, 1.88, d + 0.46), new Vec3(0, 1.80, d), new Vec3(0.3, 1.8, d + 0.1)};
         }
         // from behind him, to his left, so that he is on the right of the picture and what he kicks goes away before it; down with
         // him (he is drawn a tick behind; the camera a little more, as he drops)
         double g = Mth.lerp(mix(LAG, LAND, t), -0.34, -0.16), fly = mix(LAG, LAND, t), back = mix(LAND + 3, DROP, t), away = fly * (1 - back);
-        double his = c.f.his(t - 1).y - c.f.y(), y = c.f.his(t - 1.12f).y - c.f.y();
+        double his = c.f.his(Math.max(t - 1, KICK)).y - c.f.y(), y = c.f.his(Math.max(t - 1.12f, KICK)).y - c.f.y();
         Vec3 fwd = new Vec3(-Math.sin(g), 0, Math.cos(g)), side = new Vec3(Math.cos(g), 0, Math.sin(g));
         Vec3 at = fwd.scale(-3.3 - 0.5 * away).add(side.scale(-1.35)).add(0, y + 1.75 + 0.25 * away, 0);
         Vec3 look = at.add(fwd.scale(4)).add(side.scale(0.12)).add(0, -0.85 - 0.55 * away, 0);
@@ -219,12 +210,6 @@ public final class NullCounterFx {
         if (t >= LAND) by = by.add(jolt(t - LAND, 0.10));
         if (t >= DOWN) by = by.add(jolt(t - DOWN, 0.09));
         return new Vec3[]{at.add(by), look.add(by), new Vec3(0, his + 1.5, 0)};
-    }
-
-    /** His right heel as he holds the leg out (anims_null: g_leg*), in the frame's terms. */
-    private static Vec3 foot(Run c, float t) {
-        double u = Mth.clamp((t - LEG) / (KICK - LEG), 0, 1);
-        return new Vec3(0.04, STRIKE + 0.77 + 0.05 * u, c.f.slid(Math.max(t - 1, LEG)) + 0.90);
     }
 
     private static Vec3 jolt(float q, double k) {
@@ -254,7 +239,7 @@ public final class NullCounterFx {
         Run run = filming();
         if (run == null || !event.usedConfiguredFov()) return;
         float t = (float) (run.t + event.getPartialTick());
-        double fov = t < TURN ? Mth.lerp(torn(t), 47, 60) : t < LEG ? 43 : t < KICK ? Mth.lerp((t - LEG) / (KICK - LEG), 21, 38) : 50;
+        double fov = t < TURN ? Mth.lerp(torn(t), 47, 60) : t < KICK ? 43 : 50;
         event.setFOV(Mth.lerp(Mth.clamp((t - UP) / (LEN - 1 - UP), 0f, 1f), fov, event.getFOV()));
     }
 
@@ -275,9 +260,9 @@ public final class NullCounterFx {
         Minecraft mc = Minecraft.getInstance();
         LivingEntity e = event.getEntity();
         if (e == mc.player) {
-            if (run.t >= TURN && run.t < LEG) event.setCanceled(true); // (the camera is right before him)
+            if (run.t >= TURN && run.t < KICK) event.setCanceled(true); // (its head and nothing else)
             if (run.view.isFirstPerson() && run.t >= UP && mc.gameRenderer.getMainCamera().getPosition().distanceTo(e.getEyePosition(event.getPartialTick())) < 0.8) event.setCanceled(true);
-        } else if (e.getId() != run.target && run.t < UP || e.getId() == run.target && run.t >= LEG && run.t < KICK) event.setCanceled(true);
+        } else if (e.getId() != run.target && run.t < UP) event.setCanceled(true);
     }
 
     // ================================================================== the black
@@ -373,7 +358,7 @@ public final class NullCounterFx {
     }
 
     private static void place(Minecraft mc, Run c, LivingEntity a, LivingEntity v, int t) {
-        boolean cut = t <= 1 || t == LEG || t == KICK; // (a new shot)
+        boolean cut = t <= 1 || t == KICK; // (a new shot)
         if (a == mc.player) {
             if (t <= DOWN) {
                 set(a, c.f.his(t), cut);
@@ -406,7 +391,6 @@ public final class NullCounterFx {
         }
         if (t >= ZOOM && t < TURN) eyes(c, t, r);
         if (t == TURN + 2 || t == TURN + 13) NullFx.sound(level, f.at(0, 1.6, d), SoundEvents.WARDEN_HEARTBEAT, 1.1f, 0.65f);
-        if (t >= LEG && t < KICK) leg(level, c, a, t, r);
         if (t >= KICK) kick(level, c, a, v, t, r);
     }
 
@@ -454,32 +438,6 @@ public final class NullCounterFx {
             Vec3 q = at.subtract(cam), to = q.normalize(), ax = Math.abs(to.y) < 0.98 ? to.cross(WORLD_UP).normalize() : new Vec3(1, 0, 0);
             NullFlame.ball(q.subtract(to.scale(0.05)), ax, ax.cross(to).normalize(), 0.40f * on * (1 + 0.05f * Mth.sin(t * 1.1f)), 0.3f);
         }
-    }
-
-    /** The air his leg drives before it and leaves behind. */
-    private static void leg(ClientLevel level, Run c, LivingEntity a, int t, RandomSource r) {
-        Vec3 p0 = foot(c, t + 1), foot = c.f.at(p0.x, p0.y, p0.z), knee = foot.add(c.dir(-0.02, -0.01, -0.40)), way = c.dir(0.03, 0.04, 1).normalize();
-        float k = Mth.clamp((t - LEG) / 40f, 0.25f, 1f);
-        // strokes left behind along it
-        for (int i = 0; i < 3; i++) {
-            Vec3 p = lerp(r.nextDouble(), knee, foot).add(NullFx.sph(r, 0.24)).subtract(way.scale(0.16));
-            NullFx.Piece s = NullFx.dart(p, way, NullFx.STREAK, 0.16f, 0.36f + 0.30f * k, 0.05f, 0, 5, 0.75f * k);
-            s.vel = way.scale(-0.025 * k);
-            if (r.nextInt(3) == 0) s.col = SKY;
-        }
-        // wind round the shin
-        if (t % 2 == 0) {
-            Vec3 along = foot.subtract(knee).normalize(), x = along.cross(c.dir(1, 0, 0)).normalize(), y = along.cross(x).normalize(), m = lerp(0.2 + 0.7 * r.nextDouble(), knee, foot);
-            NullFx.sweep(m, x, y, along, 0.17f, 0.24f, r.nextFloat() * 6.28f, 3.4f, 0.05f, 0, 2.2f, 5, 0.7f * k);
-        }
-        if (t % 6 == 0) NullFx.ring(foot, way, 0.12f, 0.60f, 0, 7, 0.45f * k, WHITE);
-        if (t % 5 == 0) {
-            NullFx.Piece s = NullFx.add(foot.add(NullFx.sph(r, 0.4)), NullFx.BIT, 0.03f, 0.015f, 0, 9, 0.9f, SKY);
-            s.vel = way.scale(-0.02).add(0, 0.01, 0);
-        }
-        if (t == LEG) NullFx.sound(level, foot, SoundEvents.ELYTRA_FLYING, 0.35f, 0.6f);
-        if ((t - LEG) % 9 == 0) NullFx.sound(level, foot, SoundEvents.GENERIC_EXPLODE, 0.10f + 0.12f * k, 0.5f);
-        if (t == KICK - 8) NullFx.sound(level, foot, SoundEvents.WARDEN_SONIC_CHARGE, 0.8f, 1.4f);
     }
 
     private static void kick(ClientLevel level, Run c, LivingEntity a, LivingEntity v, int t, RandomSource r) {
