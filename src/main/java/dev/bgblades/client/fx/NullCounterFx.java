@@ -42,29 +42,30 @@ import static dev.bgblades.combat.NullCounterSystem.BEHIND;
 import static dev.bgblades.combat.NullCounterSystem.BLACK;
 import static dev.bgblades.combat.NullCounterSystem.DOWN;
 import static dev.bgblades.combat.NullCounterSystem.DROP;
+import static dev.bgblades.combat.NullCounterSystem.FLING;
 import static dev.bgblades.combat.NullCounterSystem.HIT;
 import static dev.bgblades.combat.NullCounterSystem.KICK;
-import static dev.bgblades.combat.NullCounterSystem.LAG;
 import static dev.bgblades.combat.NullCounterSystem.LAND;
 import static dev.bgblades.combat.NullCounterSystem.LEN;
-import static dev.bgblades.combat.NullCounterSystem.OVER;
 import static dev.bgblades.combat.NullCounterSystem.SHOWN;
+import static dev.bgblades.combat.NullCounterSystem.SWEEP;
 import static dev.bgblades.combat.NullCounterSystem.TURN;
 import static dev.bgblades.combat.NullCounterSystem.UP;
 import static dev.bgblades.combat.NullCounterSystem.WINDOW;
 import static dev.bgblades.combat.NullCounterSystem.ZOOM;
 
 /**
- * 0.92: Null's counter on the client (NullCounterSystem). The stance has the white contour of his parry. The film: the screen
- * black, for him and for the one who struck; out of the black the eyes of that one, very close, then the camera torn back and
- * there he is, over its shoulder, light running off his eyes ("Counter-Video1.mp4"); its head turning, his
- * leg, level, coming at the camera, the kick seen from the side, far off, with its great white strokes ("Counter-Video2.mp4"); the camera goes
- * down with him and back to the view it was taken from. Positions are in the Frame's own terms: x = his right, y = over the
- * ground, z = in front of him (the one he counters is there till the kick, then behind him).
+ * 0.92, done again in 0.94: Null's counter on the client (NullCounterSystem). The stance has the white contour of his parry. The
+ * film: the screen black, for him and for the one who struck; out of the black the eyes of that one, very close, then the camera
+ * torn back and there he is, over its shoulder, fire running off his right eye ("Counter-Video1.mp4"); its head from behind, turning;
+ * the kick from his right side, the trail of his eye breaking up, the great white
+ * strokes of the leg ("Counter-Video2.mp4"); the camera goes down with him and back to the view it was taken from. Positions are in
+ * the Frame's own terms: x = his right as he hangs behind it, y = over the ground, z = towards it. The shots were found outside the
+ * game, beside the frames of the videos.
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
 public final class NullCounterFx {
-    private static final float[] WHITE = NullFx.WHITE, SKY = NullFx.SKY, PALE = NullFx.PALE, VIOLET = {0.62f, 0.16f, 1f}, DEEP = {0.22f, 0.10f, 0.95f}, BLUE = {0.16f, 0.55f, 1f};
+    private static final float[] WHITE = NullFx.WHITE, SKY = NullFx.SKY, PALE = NullFx.PALE;
     private static final Vec3 WORLD_UP = new Vec3(0, 1, 0);
 
     private static final class Run {
@@ -147,12 +148,6 @@ public final class NullCounterFx {
         if (mc.player != null && mc.player.getId() == run.owner) CamLock.stop(mc);
     }
 
-    /** How fast time goes for the effects: all but stopped as the kick lands. */
-    static float pace() {
-        Run run = filming();
-        return run != null && run.t >= HIT + 2 && run.t < LAG ? 0.06f : 1f; // (the flash is out, then it hangs there)
-    }
-
     static void unred(ClientLevel level) {
         for (Run c : ALL.values()) if (level.getEntity(c.target) instanceof LivingEntity v && v.isAlive()) v.hurtTime = 0;
     }
@@ -182,34 +177,37 @@ public final class NullCounterFx {
         return 1 - Math.pow(1 - u, 3);
     }
 
+    /** How much higher or lower its eyes are than those the shots were made for. */
+    private static double tall(Run c) {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.level != null && mc.level.getEntity(c.target) instanceof LivingEntity v ? Mth.clamp(v.getEyeHeight() - 1.66, -1.0, 1.5) : 0;
+    }
+
     /** Where the camera stands, what it looks at, a point it must be seen from: in the frame's terms. */
     private static Vec3[] shot(Run c, float t) {
-        double d = BEHIND + c.f.wide();
+        double d = BEHIND + c.f.wide(), e = tall(c);
         if (t < TURN) {
-            // its eyes; torn back; from before it, low, he is over it; a slow drift away
+            // its eyes; torn back; from before it he is there, over its shoulder; a slow drift
             double u = torn(t), v = mix(ZOOM + 3, TURN, t), w = mix(SHOWN - 4, ZOOM, t);
-            Vec3 at = lerp(u, new Vec3(0.03, 1.70, d + 0.62 - 0.03 * w), new Vec3(0.40, 1.52, d + 1.06 + 0.12 * v));
-            Vec3 look = lerp(u, new Vec3(0, 1.70, d), new Vec3(0.24, 1.76 + 0.02 * v, d));
-            return new Vec3[]{at, look, new Vec3(0, 1.6, d + 0.3)};
+            Vec3 at = lerp(u, new Vec3(0.03, 1.70 + e, d + 0.60 - 0.03 * w), new Vec3(0.80 + 0.03 * v, 2.05 + e, d + 1.00 + 0.04 * v));
+            Vec3 look = lerp(u, new Vec3(0, 1.70 + e, d), new Vec3(0.38, 1.81 + 0.02 * v + e * 0.8 - c.f.low() * 0.3, d - 0.10));
+            return new Vec3[]{at, look, new Vec3(0, 1.6 + e, d + 0.3)};
         }
         if (t < KICK) {
-            // from its right side, a little before it: its head and no more than the shoulders, in the middle, as it comes round
+            // from right behind it: its head, whole, in the middle, and no more than its shoulders
             double u = mix(TURN, KICK, t);
-            return new Vec3[]{new Vec3(1.24 - 0.08 * u, 1.88, d + 0.46), new Vec3(0, 1.80, d), new Vec3(0.3, 1.8, d + 0.1)};
+            return new Vec3[]{new Vec3(0, 1.86 + e, d - 1.38 + 0.06 * u), new Vec3(0, 1.72 + e, d), new Vec3(0, 1.9 + e, d - 0.4)};
         }
-        // from behind him, to his left, so that he is on the right of the picture and what he kicks goes away before it; down with
-        // him (he is drawn a tick behind; the camera a little more, as he drops)
-        double g = Mth.lerp(mix(LAG, LAND, t), -0.34, -0.16), fly = mix(LAG, LAND, t), back = mix(LAND + 3, DROP, t), away = fly * (1 - back);
-        double his = c.f.his(Math.max(t - 1, KICK)).y - c.f.y(), y = c.f.his(Math.max(t - 1.12f, KICK)).y - c.f.y();
-        Vec3 fwd = new Vec3(-Math.sin(g), 0, Math.cos(g)), side = new Vec3(Math.cos(g), 0, Math.sin(g));
-        Vec3 at = fwd.scale(-3.3 - 0.5 * away).add(side.scale(-1.35)).add(0, y + 1.75 + 0.25 * away, 0);
-        Vec3 look = at.add(fwd.scale(4)).add(side.scale(0.12)).add(0, -0.85 - 0.55 * away, 0);
+        // from his right side, the one he kicks to the right of the picture; as it is let go of, a little higher and round after
+        // it; down with him (he is drawn a tick behind)
+        double p = mix(HIT + 2, FLING, t), low = c.f.his(DROP).y - c.f.his(Mth.clamp(t - 1.1f, DROP, DOWN)).y;
+        Vec3 at = new Vec3(3.5 + 0.2 * p, 2.0 + 0.8 * p - 0.8 * low, 0.95 - 0.2 * p + c.f.wide() * 0.5), look = lerp(p, new Vec3(0, 1.2, 0.95 + c.f.wide() * 0.5), new Vec3(-1, 1.05, -0.22)).add(0, -0.8 * low, 0);
         Vec3 by = Vec3.ZERO;
-        if (t >= HIT && t < LAG) by = side.scale(0.035 * Math.sin(t * 9.1)).add(0, 0.03 * Math.sin(t * 7.3 + 1), 0); // (held, it trembles)
-        if (t >= LAG) by = jolt(t - LAG, 0.14);
-        if (t >= LAND) by = by.add(jolt(t - LAND, 0.10));
+        if (t >= HIT) by = jolt(t - HIT, 0.07);
+        if (t >= FLING) by = by.add(jolt(t - FLING, 0.12));
+        if (t >= LAND) by = by.add(jolt(t - LAND, 0.09));
         if (t >= DOWN) by = by.add(jolt(t - DOWN, 0.09));
-        return new Vec3[]{at.add(by), look.add(by), new Vec3(0, his + 1.5, 0)};
+        return new Vec3[]{at.add(by), look.add(by), new Vec3(0, c.f.his(t).y - c.f.y() + 1.3, 0.4)};
     }
 
     private static Vec3 jolt(float q, double k) {
@@ -239,7 +237,7 @@ public final class NullCounterFx {
         Run run = filming();
         if (run == null || !event.usedConfiguredFov()) return;
         float t = (float) (run.t + event.getPartialTick());
-        double fov = t < TURN ? Mth.lerp(torn(t), 47, 60) : t < KICK ? 43 : 50;
+        double fov = t < TURN ? Mth.lerp(torn(t), 47, 55) : t < KICK ? 45 : 50;
         event.setFOV(Mth.lerp(Mth.clamp((t - UP) / (LEN - 1 - UP), 0f, 1f), fov, event.getFOV()));
     }
 
@@ -249,7 +247,7 @@ public final class NullCounterFx {
         if (run == null) return;
         float t = (float) (run.t + event.getPartialTick());
         // (askew, as in the video)
-        if (t < TURN) event.setRoll((float) (11 * torn(t)));
+        if (t < TURN) event.setRoll((float) (12 * torn(t)));
     }
 
     /** Nobody else is in the picture; and he is not either, when the camera is in his own eyes. */
@@ -369,14 +367,15 @@ public final class NullCounterFx {
             if (t > 0 && mc.getCameraEntity() != a) mc.player.connection.send(new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.PosRot(
                     a.getX(), a.getY(), a.getZ(), a.getYRot(), a.getXRot(), a.onGround()));
         } else if (t <= DOWN + 6) set(a, c.f.his(t), cut);
+        if (v == mc.player && t <= LAND) SeiranFx.turnLocked(c.f.itsYaw(t));
         if (v == null || v == mc.player || t > LAND + 6 || !v.isAlive() && t < LAND) return; // (a few ticks more: what the server last said of it is behind)
         v.hurtTime = 0;
         set(v, c.f.its(t), cut);
-        float yaw = Mth.wrapDegrees(c.f.yaw());
+        float yaw = Mth.wrapDegrees(c.f.itsYaw(t)), was = yaw + (c.f.itsYaw(t - 1) - c.f.itsYaw(t));
         v.setYRot(yaw);
         v.setYBodyRot(yaw);
         v.setYHeadRot(yaw);
-        v.yRotO = v.yBodyRotO = v.yHeadRotO = yaw;
+        v.yRotO = v.yBodyRotO = v.yHeadRotO = was;
     }
 
     // ================================================================== what is seen
@@ -394,105 +393,139 @@ public final class NullCounterFx {
         if (t >= KICK) kick(level, c, a, v, t, r);
     }
 
-    /** His right eye, from the pose he is drawn in (null_s4_hit, 18..44). */
+    /** His right eye from where he stands, from the pose he is drawn in (null_s4_hit): ZOOM...TURN, then KICK, + 1... */
+    private static final double[][] EYE = {{0.14, 1.72, 0.30}, {0.14, 1.72, 0.28}, {0.14, 1.72, 0.28}, {0.14, 1.72, 0.28}, {0.14, 1.72, 0.28}, {0.14, 1.72, 0.27}, {0.15, 1.73, 0.25}, {0.15, 1.73, 0.22}};
+
     private static Vec3 eye(Run c, float t) {
-        double u = Mth.clamp((t - 18) / 24.0, 0, 1);
-        return new Vec3(0.28 + 0.04 * u, OVER - c.f.low() + 1.49 - 0.03 * u, 0.50 + 0.02 * u);
+        double[] e = {-0.135, 1.63, 0.36};
+        if (t >= KICK) e = EYE[Mth.clamp(Math.round(t) - KICK, 0, EYE.length - 1)];
+        return c.f.his(t).add(c.dir(e[0], e[1], e[2]));
+    }
+
+    /** The two ways its fire streams: to the side of the picture, waving; and straight back from him. */
+    private static Vec3 stream(Run c, double x, float t) {
+        if (t < KICK) return c.dir(x, wave(x, t), -0.05 * x);
+        return c.dir(0.02, 0.55 * wave(x * 1.1, t), -x);
+    }
+
+    /** How high the stream is, x away from the eye. */
+    private static double wave(double x, float t) {
+        return 0.10 * x + 0.17 * Math.min(1, x * 2.6) * Math.sin(x * 6.4 - t * 0.40);
     }
 
     /** What comes loose from the trail of his eye. */
     private static void eyes(Run c, int t, RandomSource r) {
         Vec3 e = eye(c, t);
-        double x = 0.15 + 0.55 * r.nextDouble();
-        Vec3 p = c.f.at(e.x + x, e.y + rise(x, t), e.z - 0.10 * x);
-        if (t % 2 == 0) NullFlame.lick(p, c.dir(0.030, 0.012, 0), 0.10f + 0.07f * r.nextFloat(), r.nextFloat(), 6 + r.nextInt(4));
-        NullFx.Piece s = NullFx.add(p.add(NullFx.sph(r, 0.05)), NullFx.BIT, 0.022f, 0.010f, 0, 9, 0.9f, BLUE);
+        double x = 0.15 + 0.75 * r.nextDouble();
+        Vec3 p = e.add(stream(c, x, t));
+        if (t % 2 == 0) NullFlame.lick(p, c.dir(0.030, 0.014, 0), 0.13f + 0.08f * r.nextFloat(), r.nextFloat(), 6 + r.nextInt(4));
+        NullFx.Piece s = NullFx.add(p.add(NullFx.sph(r, 0.06)), NullFx.GLOW, 0.06f, 0.02f, 0, 9, 1f, SKY);
         s.vel = c.dir(0.03, 0.012 + 0.012 * r.nextGaussian(), 0);
-        if (t == ZOOM) NullFx.sound(Minecraft.getInstance().level, c.f.at(e.x, e.y, e.z), SoundEvents.FIRECHARGE_USE, 0.5f, 1.6f);
+        s.light = true;
+        if (t == ZOOM) NullFx.sound(Minecraft.getInstance().level, e, SoundEvents.FIRECHARGE_USE, 0.5f, 1.6f);
     }
 
-    /** The trail of fire: how high it is, x away from the eye. */
-    private static double rise(double x, float t) {
-        return 0.16 * x + 0.13 * Math.min(1, x * 2.2) * Math.sin(x * 7.0 - t * 0.42);
-    }
+    /** The trail of his eye as he kicks: it streams till here, then it is torn off (frame 6 of the video). */
+    private static final int TORN = KICK + 4;
 
     static boolean lit() {
-        for (Run c : ALL.values()) if (c.t >= ZOOM - 1 && c.t < TURN) return true;
+        for (Run c : ALL.values()) if (c.t >= ZOOM - 1 && c.t < TURN || c.t >= KICK && c.t < TORN) return true;
         return false;
     }
 
-    /** Every frame: a ball of light blue over his right eye, and the fire that streams from it to the left of the picture. */
+    /** Every frame: a ball of light blue over his right eye, and the fire that streams from it. */
     static void fire(Vec3 cam, float partial) {
         for (Run c : ALL.values()) {
-            float t = c.t + partial, on = Mth.clamp((t - ZOOM + 1) / 3f, 0f, 1f);
-            if (on <= 0 || t >= TURN) continue;
-            Vec3 e = eye(c, t), at = c.f.at(e.x, e.y, e.z);
-            int n = 9;
+            float t = c.t + partial, on = t < TURN ? Mth.clamp((t - ZOOM + 1) / 3f, 0f, 1f) : 1f;
+            if (on <= 0 || t >= TURN && t < KICK || t >= TORN) continue;
+            boolean far = t >= KICK;
+            Vec3 e = eye(c, t);
+            int n = 13;
+            double len = (far ? 1.45 : 1.10) * on;
             for (int i = n; i >= 1; i--) {
-                double k = i / (double) n, x = 0.92 * Math.pow(k, 1.1) * on, dx = 0.02;
-                Vec3 p = c.f.at(e.x + x, e.y + rise(x, t), e.z - 0.10 * x), way = c.dir(dx, rise(x + dx, t) - rise(x, t), -0.10 * dx).normalize();
-                Vec3 q = p.subtract(cam), side = q.cross(way);
+                double k = i / (double) n, x = len * k, dx = 0.02;
+                Vec3 p = e.add(stream(c, x, t)), way = stream(c, x + dx, t).subtract(stream(c, x, t)).normalize(), q = p.subtract(cam), side = q.cross(way);
                 if (side.lengthSqr() < 1e-6) continue;
-                NullFlame.hand(q, side.normalize(), way, (float) (0.31 - 0.17 * k), (float) ((i * 0.37) % 1.0), (float) (on * (1 - 0.35 * k)));
+                // (its end is a bright knot, as in the video)
+                float size = (float) (i == n ? 0.30 : 0.34 - 0.13 * k);
+                NullFlame.hand(q, side.normalize(), way, size, (float) ((i * 0.37) % 1.0), (float) (on * (1 - 0.22 * k)));
             }
-            Vec3 q = at.subtract(cam), to = q.normalize(), ax = Math.abs(to.y) < 0.98 ? to.cross(WORLD_UP).normalize() : new Vec3(1, 0, 0);
-            NullFlame.ball(q.subtract(to.scale(0.05)), ax, ax.cross(to).normalize(), 0.40f * on * (1 + 0.05f * Mth.sin(t * 1.1f)), 0.3f);
+            Vec3 q = e.subtract(cam), to = q.normalize(), ax = Math.abs(to.y) < 0.98 ? to.cross(WORLD_UP).normalize() : new Vec3(1, 0, 0);
+            NullFlame.ball(q.subtract(to.scale(0.05)), ax, ax.cross(to).normalize(), (far ? 0.34f : 0.42f) * on * (1 + 0.05f * Mth.sin(t * 1.1f)), 0.3f);
         }
     }
 
     private static void kick(ClientLevel level, Run c, LivingEntity a, LivingEntity v, int t, RandomSource r) {
         NullCounterSystem.Frame f = c.f;
-        Vec3 hip = c.f.his(Math.min(t, DROP)).add(0, 0.75, 0);
+        Vec3 feet = f.his(Math.min(t, DROP)), hip = feet.add(0, 0.80, 0);
         Vec3 right = c.dir(1, 0, 0), ahead = c.dir(0, 0, 1);
-        if (t == HIT - 1) {
-            // the leg thrust out
-            for (int i = 0; i < 6; i++) NullFx.dart(hip.add(NullFx.sph(r, 0.25)).add(ahead.scale(0.3)), ahead, NullFx.STREAK, 0.5f, 1.3f, 0.06f, 0, 5, 0.8f);
+        double g0 = SWEEP * Mth.DEG_TO_RAD;
+        Vec3 out = c.dir(-Math.sin(g0), 0, Math.cos(g0));
+        if (t == TORN) {
+            // torn off: two straight strokes of light, back past the edge of the picture
+            Vec3 e = eye(c, t);
+            for (int i = 0; i < 4; i++) {
+                NullFx.Piece s = NullFx.dart(e.add(c.dir(0, 0.03 - 0.05 * i, -1.6 - 0.2 * i)), c.dir(0, -0.05 - 0.02 * i, -1), NullFx.STREAK, 2.6f, 3.4f, 0.035f, 0, 3.5f, 1f);
+                s.col = i % 2 == 0 ? PALE : SKY;
+                s.vel = c.dir(0, 0, -0.25);
+            }
+        }
+        if (t == TORN + 2) {
+            // and what is left of it: a string of sparks, drifting off
+            for (int i = 0; i < 26; i++) {
+                double x = 0.45 + 1.9 * i / 26 + 0.1 * r.nextGaussian();
+                NullFx.Piece s = NullFx.add(eye(c, t).add(stream(c, x, t)).add(NullFx.sph(r, 0.18)), NullFx.GLOW, 0.10f + 0.10f * r.nextFloat(), 0.05f, 0, 9 + r.nextInt(8), 1f, r.nextInt(3) == 0 ? WHITE : SKY);
+                s.vel = c.dir(0.01 * r.nextGaussian(), 0.008 * r.nextGaussian(), -0.05 - 0.03 * r.nextDouble());
+                s.light = true;
+                s.hold = 0.6f;
+            }
+        }
+        if (t == HIT - 2) {
+            for (int i = 0; i < 6; i++) NullFx.dart(hip.add(NullFx.sph(r, 0.3)).subtract(ahead.scale(0.4)), ahead, NullFx.STREAK, 0.5f, 1.3f, 0.06f, 0, 5, 0.7f);
             NullFx.sound(level, hip, SoundEvents.PLAYER_ATTACK_SWEEP, 1.2f, 0.5f);
         }
+        if (t == HIT - 1) // the first small stroke, where the leg goes in
+            NullFx.sweep(hip, c.dir(1, -0.35, 0), ahead, WORLD_UP, 0.9f, 1.15f, 0.2f, 1.9f, 0.34f, 0.4f, 1.4f, 4, 0.8f);
         if (t == HIT) {
-            Vec3 p = c.f.at(0, 1.6, BEHIND + c.f.wide() - 0.3); // its head
-            // the violet and blue glare beyond it, the star, the burst
-            NullFx.add(p.add(c.dir(-0.6, 0.35, 0.9)), NullFx.GLOW, 2.6f, 5.0f, 0, 9, 0.95f, VIOLET).light = true;
-            NullFx.add(p.add(c.dir(-0.9, 0.6, 1.9)), NullFx.GLOW, 1.8f, 3.6f, 0, 9, 1f, DEEP).light = true;
-            NullFx.add(p.add(c.dir(-0.5, 0.3, 1.2)), NullFx.GLOW, 3.4f, 5.6f, 0, 8, 0.8f, DEEP).light = true;
-            NullFx.add(p.add(c.dir(-0.7, 0.5, 1.4)), NullFx.GLOW, 1.4f, 3.0f, 0, 6, 0.8f, SKY).light = true;
-            NullFx.add(p, NullFx.STAR, 1.6f, 2.8f, 0, 4.5f, 1f, WHITE);
-            NullFx.punch(level, a, p, ahead, 1.6f);
-            NullFx.ring(p, ahead, 0.6f, 4.6f, 0, 9, 0.8f, WHITE);
-            Distortion.add(p, right, 0.8f, 5f, NullFx.real(), 10, 0.9f);
-            for (int i = 0; i < 16; i++) {
-                double g = (i + r.nextDouble() * 0.7) * Math.PI / 8;
-                Vec3 o = c.dir(r.nextGaussian() * 0.2, Math.sin(g), Math.cos(g) + 0.4).normalize();
-                NullFx.dart(p.add(o.scale(0.6)), o, NullFx.SHARD, 0.6f, 1.3f + 0.7f * r.nextFloat(), 0.36f, 0.2f, 5 + r.nextInt(3), 0.95f).vel = o.scale(0.22);
-            }
-            // sparks of light blue left where his eyes were
-            for (int i = 0; i < 16; i++) {
-                NullFx.Piece s = NullFx.add(hip.add(c.dir(0.2, 1.0, -0.6)).add(NullFx.sph(r, 0.8)), NullFx.GLOW, 0.13f, 0.04f, 0, 8 + r.nextInt(8), 1f, SKY);
-                s.vel = c.dir(0, 0.01, -0.10 - 0.08 * r.nextDouble());
-                s.light = true;
-            }
+            Vec3 p = f.at(0, 1.40, BEHIND + f.wide() - 0.30);
+            NullFx.punch(level, a, p, ahead, 1.3f);
+            NullFx.ring(p, ahead, 0.4f, 3.0f, 0, 7, 0.7f, WHITE);
+            Distortion.add(p, right, 0.6f, 3.6f, NullFx.real(), 8, 0.7f);
+            // over the leg and under it: two torn wedges of white
+            NullFx.sweep(hip.add(0, 0.35, 0), c.dir(0.25, 1, -0.35), ahead, right, 1.0f, 1.5f, -0.15f, 1.45f, 1.5f, 0.2f, 1.2f, 6, 0.95f);
+            NullFx.sweep(hip.add(0, -0.1, 0), c.dir(0.25, -1, -0.35), ahead, right, 1.0f, 1.45f, -0.1f, 1.35f, 1.15f, 0.2f, 1.2f, 6, 0.95f);
+            EffectsManager.shakeOnly(p, 0.8f, 6);
             NullFx.sound(level, p, SoundEvents.GENERIC_EXPLODE, 0.9f, 1.1f);
             NullFx.sound(level, p, SoundEvents.PLAYER_ATTACK_CRIT, 1.0f, 0.5f);
-            NullFx.sound(level, p, SoundEvents.ANVIL_LAND, 0.25f, 0.6f);
         }
-        if (t == LAG) {
-            // it is gone, straight on: the air torn open along its way
-            Vec3 p = c.f.at(0, 1.45, BEHIND + c.f.wide());
-            NullFx.ring(p, ahead, 0.5f, 3.6f, 0, 8, 0.9f, WHITE);
-            NullFx.ring(p.add(ahead.scale(0.9)), ahead, 0.4f, 2.6f, 1.2f, 8, 0.8f, SKY);
-            NullFx.ring(p.add(ahead.scale(1.8)), ahead, 0.3f, 1.8f, 2.4f, 8, 0.7f, WHITE);
-            Distortion.add(p, ahead, 0.6f, 4.0f, NullFx.real(), 8, 0.9f);
-            for (int i = 0; i < 14; i++) NullFx.dart(p.add(NullFx.sph(r, 0.7)).add(ahead.scale(1.2 * r.nextDouble())), ahead, NullFx.STREAK, 0.8f, 3.0f + 1.5f * r.nextFloat(), 0.08f, 0, 6 + r.nextInt(3), 0.9f).vel = ahead.scale(0.35);
-            EffectsManager.shakeOnly(hip, 1.1f, 8);
+        if (t == HIT + 1) {
+            // the great stroke, round behind him and up before the camera, across the left of the picture (frames 20-22)
+            NullFx.sweep(hip.add(0, 0.35, 0), c.dir(0.35, 1, -0.55), c.dir(0.75, -0.1, -1), c.dir(0.55, 0.1, 1), 1.25f, 2.0f, -0.9f, 3.0f, 2.3f, 0.2f, 1.8f, 7, 1f);
+            NullFx.sweep(hip, c.dir(1, 0.12, 0), ahead, WORLD_UP, 1.35f, 1.7f, -0.6f, 2.9f, 0.60f, 0.4f, 3.5f, 9, 0.85f);
+            NullFx.sound(level, hip, SoundEvents.PLAYER_ATTACK_SWEEP, 1.2f, 0.65f);
+        }
+        if (t == HIT + 4) {
+            NullFx.sweep(hip.add(0, 0.1, 0), ahead, c.dir(-1, 0.05, 0), WORLD_UP, 1.45f, 2.0f, 0.3f, 2.6f, 0.55f, 0, 2.2f, 8, 0.95f);
+            NullFx.sound(level, hip, SoundEvents.PLAYER_ATTACK_SWEEP, 1.1f, 0.8f);
+        }
+        if (v != null && t > HIT && t < FLING) for (int i = 0; i < 2; i++) NullFx.puff(r, v.position().add(NullFx.sph(r, 0.5)).add(0, 0.8, 0), NullFx.sph(r, 0.04), 0.5f, 8, 0.35f);
+        if (t == FLING) {
+            // it is gone: the air torn open along its way
+            Vec3 p = f.off(SWEEP, 1.35, NullCounterSystem.HELD + f.wide());
+            NullFx.ring(p, out, 0.5f, 3.6f, 0, 8, 0.9f, WHITE);
+            NullFx.ring(p.add(out.scale(0.9)), out, 0.4f, 2.6f, 1.2f, 8, 0.8f, SKY);
+            NullFx.ring(p.add(out.scale(1.8)), out, 0.3f, 1.8f, 2.4f, 8, 0.7f, WHITE);
+            Distortion.add(p, out, 0.6f, 4.0f, NullFx.real(), 8, 0.9f);
+            for (int i = 0; i < 12; i++) NullFx.dart(p.add(NullFx.sph(r, 0.7)).add(out.scale(1.2 * r.nextDouble())), out, NullFx.STREAK, 0.8f, 3.0f + 1.5f * r.nextFloat(), 0.08f, 0, 6 + r.nextInt(3), 0.9f).vel = out.scale(0.35);
+            EffectsManager.shakeOnly(hip, 1.0f, 8);
             NullFx.sound(level, p, SoundEvents.GENERIC_EXPLODE, 0.9f, 1.3f);
             NullFx.sound(level, p, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.0f, 0.6f);
             NullFx.sound(level, p, SoundEvents.TRIDENT_RIPTIDE_2, 0.6f, 1.1f);
         }
-        if (v != null && t > LAG && t < LAND) {
-            Vec3 way = v.position().subtract(v.xo, v.yo, v.zo).add(0, 1e-4, 0).normalize();
-            for (int i = 0; i < 4; i++) NullFx.dart(v.position().add(0, 0.7, 0).add(NullFx.sph(r, 0.8)).subtract(way.scale(0.5)), way, NullFx.STREAK, 0.8f, 2.4f, 0.06f, 0, 6, 0.8f).vel = way.scale(0.12);
-            // the dust it drags off the ground
-            for (int i = 0; i < 2; i++) NullFx.puff(r, v.position().add(NullFx.sph(r, 0.3)).add(0, 0.1, 0), way.scale(0.04).add(0, 0.02, 0), 0.8f, 12, 0.45f);
+        if (v != null && t > FLING && t < LAND) {
+            Vec3 way = f.its(t).subtract(f.its(t - 1)).add(0, 1e-4, 0).normalize();
+            for (int i = 0; i < 3; i++) NullFx.dart(v.position().add(0, 0.8, 0).add(NullFx.sph(r, 0.8)).subtract(way.scale(0.5)), way, NullFx.STREAK, 0.8f, 2.2f, 0.06f, 0, 6, 0.75f).vel = way.scale(0.10);
+            NullFx.puff(r, v.position().add(NullFx.sph(r, 0.3)).add(0, 0.6, 0), way.scale(0.04), 0.7f, 10, 0.35f);
         }
         if (t == LAND && v != null) {
             NullFx.crash(level, v);
@@ -506,7 +539,7 @@ public final class NullCounterFx {
             Vec3 o = f.his(DOWN), top = f.his(DROP);
             double tall = Math.max(0.5, top.y - o.y);
             for (int i = 0; i < 16; i++) {
-                Vec3 p = o.add(c.dir(r.nextGaussian() * 0.28, 0.3 + r.nextDouble() * (tall + 0.8), r.nextGaussian() * 0.28));
+                Vec3 p = o.add(c.dir(r.nextGaussian() * 0.28, 0.3 + r.nextDouble() * (tall + 1.4), r.nextGaussian() * 0.28));
                 NullFx.dart(p, new Vec3(0, -1, 0), NullFx.STREAK, 1.6f, 0.9f, 0.06f, 0, 5 + r.nextInt(3), 0.85f);
             }
             NullFx.ring(o.add(0, 0.07, 0), WORLD_UP, 0.6f, 4.4f, 0, 9, 0.9f, WHITE);

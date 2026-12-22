@@ -43,6 +43,14 @@ def char_rot(pitch, yaw, roll):
     return rz(d(yaw)) @ rx(d(pitch)) @ ry(d(roll))
 
 
+def turned(root, by, near=0.0):
+    """A Root's channels with 'by' (matrix -> matrix) done to its whole rotation, tilt and all; its yaw within half a turn of 'near'."""
+    m = by(ry(math.radians(root.get("tilt", 0.0))) @ char_rot(root.get("pitch", 0.0), root.get("yaw", 0.0), root.get("roll", 0.0)))
+    d = math.degrees
+    yaw = d(math.atan2(-m[0, 1], m[1, 1]))
+    return dict(root, tilt=0.0, pitch=d(math.asin(max(-1.0, min(1.0, m[2, 1])))), yaw=yaw + 360 * round((near - yaw) / 360), roll=d(math.atan2(-m[2, 0], m[2, 2])))
+
+
 class Pose(dict):
     """joint -> {channel: value}. Missing = 0."""
 

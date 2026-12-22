@@ -120,12 +120,17 @@ public final class SeiranFx {
         BARRAGE_TARGET.put(owner, target);
         HELD.put(target, now + NullCounterSystem.LAND);
         if (mine || mc.player.getId() == target) {
-            // (he looks at the back of the one who struck him)
-            lockYaw = Mth.wrapDegrees(frame.yaw());
+            // (he faces the way it will be thrown; it has its back to him)
+            lockYaw = Mth.wrapDegrees(mine ? frame.hisYaw() : frame.yaw());
             lockPitch = mc.player.getXRot();
             viewLocked = true;
         }
         NullCounterFx.start(mc.level, owner, target, frame);
+    }
+
+    /** The one whose view is locked is turned (0.94: taken round on the leg). */
+    static void turnLocked(float yaw) {
+        if (viewLocked) lockYaw = Mth.wrapDegrees(yaw);
     }
 
     /** SrBarrageMsg: START (target), MISS, END. */

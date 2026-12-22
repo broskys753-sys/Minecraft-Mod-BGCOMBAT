@@ -77,7 +77,7 @@ luce e raggi viola, corone di fuoco attorno ai colpi forti.
 - **PvP**: i giocatori subiscono le mosse esattamente come i mob: stesse animazioni (stordito, colpito, lanciato via in volo), stessi effetti, e finché sono storditi o tenuti non possono
   muoversi né saltare.
 
-## Null (0.93)
+## Null (0.94)
 
 Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (per ora ha la Z, la X e la G; la C non c'è ancora).
 
@@ -111,18 +111,18 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (per ora 
   Alla fine la telecamera torna alla visuale di prima come nella Z. Danno totale 35 % della vita massima
   (`nullS2DamagePercent`); se basta a ucciderlo, muore quando si inginocchia alla fine. Ricarica 18 s (`nullS2CooldownTicks`),
   3 s a vuoto (`nullS2MissCooldownTicks`: solo il primo gancio). Un muro alle sue spalle lo ferma prima.
-- **G – contrattacco (0.92)**, da terra. Null striscia la gamba destra verso destra, alza il braccio destro come nella parata e
-  si accende il **contorno bianco**. Resta in guardia mezzo secondo:
+- **G – contrattacco (rifatto nella 0.94)**, da terra. Null striscia la gamba destra verso destra, alza il braccio destro come nella
+  parata e si accende il **contorno bianco**. Resta in guardia mezzo secondo:
   - **nessuno lo attacca**: torna in idle e per altri 0,2 secondi non può fare niente, scoperto;
   - **qualcuno lo attacca** (il colpo non gli fa niente):
     1. schermo **tutto nero** per 0,3 secondi, per lui e per l'avversario;
-    2. Null è **sospeso in aria dietro all'avversario**, che resta con i piedi a terra; tiene la **gamba destra tesa di lato**, un po' verso il basso, una **sfera azzurra** gli copre l'occhio
-       destro e ne esce una **scia di fuoco azzurro**;
-    3. inquadrato dal suo lato destro, un po' più avanti di lui, l'avversario gira piano la testa di 105° a destra per guardarsi alle spalle;
-    4. **calcio laterale** con la gamba destra ben tesa **alla testa dell'avversario**: 0,3 secondi di hitlag, poi l'avversario vola via dritto per 7
-       blocchi e si schianta a terra. La telecamera è dietro a Null, spostata a sinistra;
+    2. il nero sparisce in 0,2 secondi: gli occhi dell'avversario vicinissimi, poi la telecamera si allontana di colpo e si vede
+       Null **sospeso in aria dietro di lui**, con una **sfera azzurra** sull'occhio destro e una **scia di fuoco azzurro**;
+    3. inquadrato da dietro, l'avversario gira piano testa e busto di 110° a destra per guardarsi alle spalle, e resta così;
+    4. di fianco: Null si stacca dalla scia, **calcia con la destra girando verso sinistra**, si porta dietro l'avversario sulla gamba
+       tra grandi colpi bianchi e lo scaglia via per 7 blocchi, fino a schiantarsi a terra;
     5. Null **scatta giù in verticale** e atterra a ginocchia piegate, con le mani ai lati rivolte verso l'alto; mezzo secondo
-       dopo torna in idle, girato verso l'avversario, e la telecamera torna piano alla visuale di prima.
+       dopo torna in idle e la telecamera torna piano alla visuale di prima.
 
   Danno totale 35 % della vita massima (`nullS4DamagePercent`); se basta a ucciderlo, muore quando si schianta. Ricarica 20 s
   (`nullS4CooldownTicks`), 5 s se nessuno attacca (`nullS4MissCooldownTicks`). Un muro sulla traiettoria lo ferma prima.

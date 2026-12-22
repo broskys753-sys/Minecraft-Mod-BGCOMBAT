@@ -7,6 +7,7 @@ Each pose = the body (Root yaw / pitch / tilt / crouch, chest, head) and, for ev
 its lower half in the character's space (x = right, y = forward, z = up; for the kick that is also the video's screen: right,
 away from the camera, up). The angles are found one pose after the other, starting from those of the pose before, so that the
 limbs never take the long way round."""
+import math
 import os
 import sys
 import numpy as np
@@ -26,10 +27,11 @@ def B(yaw=0, lean=0, tilt=0, down=0.05, fwd=0.0, side=0.0, torso=0, chest=0, twi
                 Chest=J(pitch=-lean * 0.25 + chest, yaw=twist * 0.6), Head=J(pitch=lean * 0.6 + head, yaw=look))
 
 
-def S(yaw, back, look):
-    """The body side on, laid back over the hip on the far side: back = how far; the head stays up and looks along the leg."""
-    b = B(yaw=yaw, down=0, look=look)
-    b["Root"]["roll"], b["Chest"]["roll"], b["Head"]["roll"] = -back * 0.65, -back * 0.35, back * 0.6
+def O(over, side=0, **body):
+    """B(), the whole of it then laid over: over = back, away from y, side = towards x, whichever way it is turned itself."""
+    b = B(**body)
+    r = b["Root"]
+    r.update(A.turned(r, lambda m: A.ry(math.radians(side)) @ A.rx(math.radians(over)) @ m))
     return b
 
 
@@ -164,26 +166,39 @@ POSES = {
     "y_both0": (B(lean=40, down=.4, head=-28), ((.40, .34, -.85), (.20, .50, -.84)), ((-.40, .34, -.85), (-.20, .50, -.84)), ((.20, .60, -.77), (.08, -.86, -.50)), ((-.20, .60, -.77), (-.08, -.86, -.50))),
     "y_both": (B(lean=30, down=.5, head=-52), ((.24, .10, -.96), (.08, .14, -.98)), ((-.24, .10, -.96), (-.08, .14, -.98)), ((.18, .42, -.89), (.06, -.99, -.06)), ((-.18, .42, -.89), (-.06, -.99, -.06))),
     "y_both2": (B(lean=35, down=.5, head=-55), ((.24, .13, -.96), (.08, .17, -.98)), ((-.24, .13, -.96), (-.08, .17, -.98)), ((.18, .44, -.88), (.06, -.99, -.06)), ((-.18, .44, -.88), (-.06, -.99, -.06))),
-    # ---- 0.92: ability 4, the counter. The stance: the parry's right arm, the right foot slid out to the right
-    "g_guard": (B(yaw=12, lean=6, down=.17, side=.07, twist=16, head=2, look=-27), ((-.52, .84, -.14), (-.10, .20, .97)), ((-.40, -.14, -.90), (-.20, .24, -.95)),
-                ((.62, -.06, -.78), (.46, -.12, -.88)), ((-.20, .28, -.94), (-.10, -.16, -.98))),
-    "g_guard2": (B(yaw=12, lean=7, down=.19, side=.07, twist=16, head=2, look=-27), ((-.52, .84, -.16), (-.10, .18, .98)), ((-.40, -.14, -.90), (-.20, .27, -.94)),
-                 ((.63, -.06, -.77), (.47, -.12, -.87)), ((-.20, .31, -.93), (-.10, -.18, -.98))),
-    # "Counter-Video1.mp4": over it, behind: the right arm flung wide, the left hand raised open by his head, looking down at it
-    "g_loom": (B(yaw=-16, lean=20, tilt=5, down=0, twist=-10, head=-10, look=24), ((.96, -.12, .02), (.99, -.06, -.08)), ((-.80, .34, .14), (-.18, .42, .89)),
-               ((.94, .08, -.33), (.92, .06, -.38)), ((-.22, .22, -.95), (-.10, -.40, -.91))),
-    "g_loom2": (B(yaw=-18, lean=23, tilt=6, down=0, twist=-12, head=-11, look=27), ((.96, -.16, .06), (.99, -.10, -.04)), ((-.82, .36, .18), (-.18, .46, .87)),
-                ((.95, .08, -.30), (.93, .06, -.35)), ((-.22, .24, -.95), (-.10, -.44, -.89))),
-    # drawn in, and thrust out again: the kick, the leg just as straight
-    "g_side0": (S(84, 16, -64), ((.36, -.30, -.88), (.10, .40, -.91)), ((-.66, -.40, -.63), (-.40, .10, -.91)),
-                ((.10, .86, .46), (.05, .10, -.99)), ((0, 0, -1), (0, -.10, -1))),
-    "g_side1": (S(88, 20, -70), ((.20, .50, -.84), (-.40, .60, .70)), ((-.70, -.20, -.68), (-.50, .40, .76)),
-                ((.05, .80, .59), (.05, .20, -.98)), ((0, 0, -1), (0, -.14, -1))),
-    "g_hit": (S(90, 32, -74), ((.40, -.10, -.90), (.10, .50, -.86)), ((-.60, -.76, -.10), (-.40, -.50, .76)),
-              ((.0, 1, .05), (.0, 1, .05)), ((0, .04, -1), (0, 0, -1))),
-    "g_hov": (B(yaw=8, lean=-6, down=0, twist=4, head=8, look=-8), ((.52, -.30, -.80), (.34, .20, -.92)), ((-.54, .16, -.82), (-.34, .44, -.83)),
-              ((.10, .66, -.74), (.05, .12, -.99)), ((-.12, .14, -.98), (-.05, -.36, -.93))),
-    # straight down, and down on his bent knees, his hands at his sides, open to the sky
+    # ---- 0.92, all of it done again in 0.94: ability 4, the counter. The stance: the parry's right arm, the right foot dragged out to the right
+    "g_guard0": (B(yaw=6, lean=2, down=.10, side=-.03, twist=8, head=2, look=-13), ((-.10, .62, -.78), (.02, .80, .60)), ((-.34, -.10, -.93), (-.16, .22, -.96)),
+                 ((.40, .10, -.91), (.30, -.34, -.89)), ((-.16, .18, -.97), (-.08, -.10, -.99))),
+    "g_guard": (B(yaw=12, lean=6, down=.21, side=.07, twist=16, head=2, look=-27), ((-.52, .84, -.14), (-.10, .20, .97)), ((-.40, -.14, -.90), (-.20, .24, -.95)),
+                ((.74, -.06, -.67), (.56, -.12, -.82)), ((-.22, .32, -.92), (-.10, -.18, -.98))),
+    "g_guard2": (B(yaw=12, lean=7, down=.23, side=.07, twist=16, head=2, look=-27), ((-.52, .84, -.16), (-.10, .18, .98)), ((-.40, -.14, -.90), (-.20, .27, -.94)),
+                 ((.75, -.06, -.66), (.57, -.12, -.81)), ((-.22, .35, -.91), (-.10, -.20, -.98))),
+    # (from here to g_out2: x = his right as he hangs behind it, y = towards it, z = up; null_s4_hit turns them the way he faces in the end)
+    # "Counter-Video1.mp4": over it, behind: the right arm and the right leg out to the side, the left leg hanging, the left hand open by his head
+    "g_loom": (O(4, -20, yaw=-10, lean=12, down=0, twist=-6, head=-7, look=14), ((.93, .02, -.36), (.95, .02, -.30)), ((-.88, .30, .10), (-.30, .36, .88)),
+               ((.97, .10, -.10), (.98, .06, -.14)), ((-.06, .12, -.99), (-.02, -.10, -.99))),
+    "g_loom2": (O(4, -22, yaw=-12, lean=14, down=0, twist=-7, head=-8, look=16), ((.93, .02, -.33), (.95, .02, -.27)), ((-.88, .32, .14), (-.28, .38, .88)),
+                ((.97, .10, -.07), (.98, .06, -.11)), ((-.06, .14, -.99), (-.02, -.14, -.99))),
+    # "Counter-Video2.mp4", from his right: 0-14 the stride in the air, 15 wound up, 17 the right leg in it, 20-26 round to the left with it on the leg, 27- let go of
+    "g_run": (O(-3, yaw=-4, down=0, twist=-6, head=2, look=6), ((.30, -.80, -.50), (.10, -.78, -.60)), ((-.40, .30, -.86), (-.10, .70, -.70)),
+              ((.10, -.74, -.66), (.05, -.92, .38)), ((-.10, .80, -.60), (-.06, .72, -.69))),
+    "g_run2": (O(2, yaw=-10, down=0, twist=-12, head=2, look=14), ((.36, -.46, -.81), (.05, .40, -.90)), ((-.50, .20, -.84), (-.20, .60, .76)),
+               ((.12, -.70, -.70), (.05, -.96, .20)), ((-.10, .76, -.64), (-.06, .68, -.73))),
+    "g_wind": (O(12, yaw=-24, down=0, twist=-22, head=0, look=38), ((.40, .40, -.82), (-.20, .70, .68)), ((-.40, .70, -.60), (.20, .30, .93)),
+               ((.62, .20, -.76), (.20, -.90, -.38)), ((-.06, .40, -.91), (-.04, .44, -.90))),
+    "g_hit": (O(38, yaw=50, lean=0, down=0, twist=14, head=-10, look=-50), ((.40, -.88, .16), (.10, -.50, .86)), ((-.46, .50, -.73), (.30, .70, .64)),
+              ((.04, 1, -.02), (.0, 1, .0)), ((-.04, .30, -.95), (.0, .36, -.93))),
+    "g_carry": (O(26, yaw=80, lean=4, down=0, twist=12, head=0, look=-8), ((.10, .30, -.95), (-.60, .30, -.50)), ((-.50, -.66, -.50), (-.60, .50, .30)),
+                ((-.50, .86, -.02), (-.50, .86, .0)), ((.05, .52, -.85), (.04, .56, -.83))),
+    "g_carry2": (O(8, yaw=96, lean=4, down=0, twist=6, head=2, look=14), ((.16, .86, .48), (.05, .94, .30)), ((-.24, -.60, -.76), (-.60, .10, -.60)),
+                 ((-.86, .48, -.10), (-.88, .46, -.08)), ((.03, .34, -.94), (.04, .50, -.86))),
+    "g_carry3": (O(12, yaw=112, lean=12, down=0, twist=8, head=2, look=22), ((.14, .84, .52), (.02, .90, .42)), ((-.30, -.62, -.72), (-.60, .20, -.40)),
+                 ((-.72, -.60, -.26), (-.70, -.66, -.28)), ((.05, .22, -.97), (.16, .42, -.89))),
+    "g_out": (O(20, yaw=146, lean=6, down=0, twist=-34, head=0, look=24), ((.12, .82, .56), (.02, .88, .47)), ((-.34, -.62, -.70), (-.62, .40, .30)),
+              ((.04, -.97, -.22), (.06, -.96, -.26)), ((-.06, .30, -.95), (.50, .10, -.86))),
+    "g_out2": (O(21, yaw=147, lean=8, down=0, twist=-34, head=0, look=26), ((.12, .80, .59), (.02, .86, .51)), ((-.34, -.60, -.72), (-.62, .42, .24)),
+               ((.04, -.94, -.32), (.06, -.93, -.36)), ((-.06, .32, -.95), (.48, .10, -.87))),
+    # (his own way again) straight down, and down on his bent knees, his hands at his sides, open to the sky
     "g_fall": (B(yaw=0, lean=8, down=0, twist=0, head=-4), ((.62, -.10, .60), (.40, -.10, .90)), ((-.62, -.10, .60), (-.40, -.10, .90)), ((.22, .50, -.84), (.10, -.40, -.91)), ((-.22, .60, -.77), (-.10, -.36, -.93))),
     "g_land": (B(yaw=0, lean=34, down=.50, twist=0, head=-10), ((.62, -.06, -.76), (.88, .26, .40)), ((-.62, -.06, -.76), (-.88, .26, .40)), ((.56, .72, -.42), (.18, -.46, -.87)), ((-.56, .72, -.42), (-.18, -.46, -.87))),
     "g_land2": (B(yaw=0, lean=26, down=.42, twist=0, head=-8), ((.62, -.04, -.78), (.86, .24, .46)), ((-.62, -.04, -.78), (-.86, .24, .46)), ((.56, .66, -.50), (.18, -.40, -.90)), ((-.56, .66, -.50), (-.18, -.40, -.90))),
@@ -241,7 +256,7 @@ def main():
     for name, (body, ra, la, rl, ll) in POSES.items():
         if only and not name.startswith(only):
             continue
-        if name[0] in "zvxy" or name in ("t_pose", "h1_load", "g_guard", "g_loom", "g_side0", "g_hov", "g_fall", "g_land"):
+        if name[0] in "zvxy" or name in ("t_pose", "h1_load", "g_guard0", "g_loom", "g_run", "g_fall", "g_land"):
             last = {k: (20, 0, 0, 30) for k in LIMBS}
         p = Pose(**body)
         for limb, (up, low) in dict(ra=ra, la=la, rl=rl, ll=ll).items():

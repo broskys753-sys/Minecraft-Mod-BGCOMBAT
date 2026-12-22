@@ -29,35 +29,40 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * 0.92: Null's fourth ability (G), a counter. The stance (SET, held till WINDOW): nobody strikes him in it, he goes back to
- * idle (IDLE), open to anything, and can do nothing for a moment more (LOCK). Somebody strikes: the blow does nothing and, a
- * tick later, the film begins (ticks from there). One: all black (till SHOWN). Two: he hangs in the air behind whoever struck,
- * which stands on the ground all along. Three (TURN): it looks behind it, over its right shoulder. Five (KICK; there is no
- * four any more): side on, his right leg drawn up and thrust out into the head (HIT), everything stops for 0.3 s (LAG) and
- * it is thrown straight on, into the ground seven blocks away (LAND). Six (DROP): straight down (DOWN), up again (UP), the camera
- * back (LEN). Where the two are: Frame, the same for the client (client/fx/NullCounterFx). What would kill it waits for LAND.
+ * 0.92, done again in 0.94: Null's fourth ability (G), a counter. The stance (SET, held till WINDOW): nobody strikes him in it, he
+ * goes back to idle (IDLE), open to anything, and can do nothing for a moment more (LOCK). Somebody strikes: the blow does nothing
+ * and, a tick later, the film begins (ticks from there). One: all black (BLACK, gone at SHOWN). Two ("Counter-Video1.mp4"): he hangs
+ * in the air behind whoever struck, which stands on the ground all along; out of its eyes the camera is torn back (ZOOM). Three
+ * (TURN): it looks behind it, over its right shoulder. Four ("Counter-Video2.mp4", tick = KICK + frame / 1.5): in the air at its side,
+ * he turns to the left with his right leg in it (HIT), takes it round on the leg and lets go (FLING): it flies off, SWEEP degrees to
+ * the left, into the ground seven blocks away (LAND). Five (DROP): straight down (DOWN), up again (UP), the camera back (LEN). Where
+ * the two are: Frame, the same for the client (client/fx/NullCounterFx). What would kill it waits for LAND.
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID)
 public final class NullCounterSystem {
     /** Phases on the SrBarrageMsg: the stance, the end of either; the film has its own message (CounterMsg). */
     public static final int STANCE = 39, END = 40;
-    public static final int SET = 4, WINDOW = 15, IDLE = 21, LOCK = 25;
-    public static final int BLACK = 6, SHOWN = 10, ZOOM = 17, TURN = 44, TURNED = 61, KICK = 66, HIT = 72, LAG = 78, LAND = 88, DROP = 94, DOWN = 96, UP = 107, LEN = 128,
-            GETUP = 116, VLEN = 132;
+    public static final int SET = 4, WINDOW = 14, IDLE = 20, LOCK = 24;
+    public static final int BLACK = 6, SHOWN = 10, ZOOM = 20, TURN = 44, TURNED = 63, KICK = 68, HIT = 79, FLING = 86, LAND = 97, DROP = 101, DOWN = 103, UP = 114, LEN = 138,
+            GETUP = 126, VLEN = 142;
     static final int ALL_BLOWS = 2;
-    /** How far behind it he is, and how far from him it falls (seven blocks from where it stood). */
-    public static final double BEHIND = 1.5, THROWN = 8.5;
-    /** How high off the ground he hangs, looking down at it, and as he strikes. The other one never leaves its feet till it is struck. */
-    public static final double OVER = 1.55, STRIKE = 0.80;
+    /** How far behind it he is, how far from him it is as the leg takes it and as it is let go of, and where it falls. */
+    public static final double BEHIND = 1.5, INTO = 0.42, HELD = 1.15, THROWN = 7.3;
+    /** Behind it he hangs so far to his right, so far ahead, so high: as high as he kicks (the user's wish). The other one never leaves its feet till it is struck. */
+    public static final double ASIDE = 0.50, AHEAD = 0.30, STRIKE = 0.62, OVER = STRIKE;
+    /** How far to the left the leg takes it. He faces that way from the start of the film (the clip has him turned back). */
+    public static final float SWEEP = 125;
+    /** Where the leg is on its way round: tick, degrees. */
+    private static final float[][] ROUND = {{HIT, 0}, {HIT + 2.3f, 24}, {HIT + 5, 62}, {HIT + 6, 100}, {FLING, SWEEP}};
     /** How much lower he hangs, under a ceiling. */
-    private static final double[] LOW = {0, 0.3, 0.6};
+    private static final double[] LOW = {0, 0.3};
     /** Nobody further than this is reached. */
     private static final double RANGE = 40;
 
     private NullCounterSystem() {}
 
-    /** x, z = where he is; y = the ground under the one he counters; yaw = the way he faces it; low = how much lower than OVER he
-     *  has to hang; wide = how much wider than a man it is; far = how far off it falls; floor / own = the ground there, and under him. */
+    /** x, z = where he is; y = the ground under the one he counters; yaw = the way it has its back to him; low = how much lower than OVER
+     *  he has to hang; wide = how much wider than a man it is; far = how far from him it falls; floor / own = the ground there, and under him. */
     public record Frame(double x, double y, double z, float yaw, float low, float wide, float far, float floor, float own) {
         public Vec3 fwd() {
             return Vec3.directionFromRotation(0, yaw);
@@ -71,25 +76,44 @@ public final class NullCounterSystem {
 
         /** Where he stands (his feet) at tick t. */
         public Vec3 his(float t) {
-            double over = OVER - low, up = t < KICK ? over : Mth.lerp(ease(t, LAG, LAND), STRIKE, over);
+            if (t < KICK) return at(ASIDE, OVER - low, AHEAD);
+            double up = STRIKE + 0.15 * ease(t, FLING, LAND);
             if (t > DROP) up = Mth.lerp(Math.min(1, Math.pow((t - DROP) / (DOWN - DROP), 1.4)), up, own);
-            return at(0, up, slid(t));
+            return at(0, up, Mth.lerp(ease(t, KICK + 9, HIT), 0.10, INTO));
         }
 
-        /** The leg out, he comes at its head from a little further back. */
-        public double slid(float t) {
-            if (t < KICK) return 0;
-            // (as far as its head; thrown back a little by the blow)
-            return Mth.lerp(Math.min(ease(t, HIT - 1.5, HIT), 1 - ease(t, LAG, LAND)), t < HIT ? -0.25 : 0, 0.38 + wide);
+        /** The way he faces, all through. */
+        public float hisYaw() {
+            return yaw - SWEEP;
+        }
+
+        /** How far round to the left the one on his leg is. */
+        public static float round(float t) {
+            if (t <= HIT) return 0;
+            for (int i = 1; i < ROUND.length; i++)
+                if (t <= ROUND[i][0]) return Mth.lerp((t - ROUND[i - 1][0]) / (ROUND[i][0] - ROUND[i - 1][0]), ROUND[i - 1][1], ROUND[i][1]);
+            return SWEEP;
+        }
+
+        public float itsYaw(float t) {
+            return yaw - round(t);
+        }
+
+        /** r blocks away from him, a degrees to the left, as he kicks. */
+        public Vec3 off(double a, double up, double r) {
+            double g = a * Mth.DEG_TO_RAD;
+            return at(-Math.sin(g) * r, up, INTO + Math.cos(g) * r);
         }
 
         /** Where the other is (its feet) at tick t. */
         public Vec3 its(float t) {
-            double d = BEHIND + wide, u = Mth.clamp((t - LAG) / (LAND - LAG), 0, 1);
-            // on its feet till the kick lets go of it; then straight on, close over the ground
-            return at(0, Mth.lerp(Math.pow(u, 1.7), 0, floor) + u * (1 - u), Mth.lerp(1 - Math.pow(1 - u, 1.5), d, far));
+            double d = BEHIND + wide;
+            if (t < HIT) return at(0, 0, d);
+            if (t < FLING) return off(round(t), 0.5 * ease(t, HIT - 0.5, HIT + 2), Mth.lerp(ease(t, HIT, HIT + 2.3), d - INTO, HELD + wide));
+            // let go of: up a little, and down on its face
+            double u = Mth.clamp((t - FLING) / (LAND - FLING), 0, 1);
+            return off(SWEEP, Mth.lerp(u * u, 0.5, floor) + 1.6 * u * (1 - u), Mth.lerp(1 - Math.pow(1 - u, 1.4), HELD + wide, far));
         }
-
     }
 
     private static double ease(double t, double from, double to) {
@@ -187,7 +211,7 @@ public final class NullCounterSystem {
         NetworkManager.sendCounter(a, v, cooldownLeft(a), c.frame);
         // its back to him
         turn(v, c.frame.yaw);
-        turn(a, c.frame.yaw);
+        turn(a, c.frame.hisYaw());
         c.flew = aloft(a, true);
         c.targetFlew = aloft(v, true);
         SrRushSystem.put(a, c.frame.his(0));
@@ -240,36 +264,39 @@ public final class NullCounterSystem {
         float yaw = (float) (Mth.atan2(-d.x, d.z) * Mth.RAD_TO_DEG), wide = (float) Mth.clamp((v.getBbWidth() - 0.6) * 0.5, 0, 1.2);
         double g = ground(level, v, v.position());
         Vec3 p = new Vec3(v.getX(), g, v.getZ());
-        for (double room : new double[]{0.9, 0.3, 0})
-            for (float side : new float[]{0, 45, -45, 90, -90, 135, -135, 180})
-                for (double low : LOW) {
-                    Frame f = frame(level, a, v, p, yaw + side, (float) low, wide, room);
-                    if (f != null) return f;
-                }
+        // (first where it can fly far enough, then where there is room at all)
+        for (double fly : new double[]{THROWN - 1.5, 3.5, 0})
+            for (double room : new double[]{0.6, 0})
+                for (float side : new float[]{0, 45, -45, 90, -90, 135, -135, 180})
+                    for (double low : LOW) {
+                        Frame f = frame(level, a, v, p, yaw + side, (float) low, wide, room, fly);
+                        if (f != null) return f;
+                    }
         // no room behind it at all: from where he is
         Vec3 o = a.position();
         float back = yaw + 180;
         return new Frame(o.x, o.y, o.z, back, 0, wide, (float) reach(level, v, new Frame(o.x, o.y, o.z, back, 0, wide, (float) THROWN, 0, 0)), 0, 0);
     }
 
-    private static Frame frame(Level level, LivingEntity a, LivingEntity v, Vec3 p, float yaw, float low, float wide, double room) {
+    private static Frame frame(Level level, LivingEntity a, LivingEntity v, Vec3 p, float yaw, float low, float wide, double room, double fly) {
         Vec3 o = p.subtract(Vec3.directionFromRotation(0, yaw).scale(BEHIND + wide));
         Frame f = new Frame(o.x, p.y, o.z, yaw, low, wide, (float) THROWN, 0, 0);
-        if (!free(level, a, f.at(0, OVER - low, 0), room) || !free(level, a, f.at(0, STRIKE, 0), room)) return null;
-        double own = ground(level, a, f.at(0, STRIKE, 0)) - p.y, far = reach(level, v, f);
-        double floor = ground(level, v, f.at(0, 0.3, far)) - p.y;
+        if (!free(level, a, f.his(0), room) || !free(level, a, f.his(KICK), room) || !free(level, a, f.his(HIT), 0)) return null;
+        double far = reach(level, v, f);
+        if (far < fly) return null;
+        double own = ground(level, a, f.his(HIT)) - p.y, floor = ground(level, v, f.off(SWEEP, 0.3, far)) - p.y;
         return new Frame(o.x, p.y, o.z, yaw, low, wide, (float) far, (float) floor, (float) own);
     }
 
     /** How far it can be thrown before something is in its way. */
     private static double reach(Level level, LivingEntity v, Frame f) {
-        double z = BEHIND + f.wide;
-        for (; z + 0.25 <= THROWN + f.wide; z += 0.25) {
+        double r = HELD + f.wide;
+        for (; r + 0.25 <= THROWN + f.wide; r += 0.25) {
             // (a slope or a step up is no wall)
-            Vec3 at = f.at(0, 0.3, z + 0.25);
+            Vec3 at = f.off(SWEEP, 0.3, r + 0.25);
             if (!free(level, v, at, 0) && !free(level, v, at.add(0, 0.9, 0), 0)) break;
         }
-        return z;
+        return r;
     }
 
     // ================================================================== the ticks
@@ -312,7 +339,7 @@ public final class NullCounterSystem {
         if (!(a instanceof ServerPlayer) || a.position().distanceToSqr(his) > 9) SrRushSystem.put(a, his);
         if (c.killed && t == LAND + 1) CombatSystem.playAbilityReaction(v, CombatAction.NULL_S4_DEAD);
         if (!v.isAlive() || v.isRemoved() || t > LAND) return;
-        turn(v, c.frame.yaw);
+        turn(v, c.frame.itsYaw(t));
         Vec3 its = c.frame.its(t);
         SrRushSystem.put(v, SrRushSystem.free(v, its.x, its.y, its.z) || t >= LAND - 1 ? its : v.position());
         v.clearFire();

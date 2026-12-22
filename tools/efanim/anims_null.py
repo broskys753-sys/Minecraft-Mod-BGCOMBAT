@@ -19,6 +19,8 @@
   - null_s1_miss: only the first punch, at nobody;  null_s1_victim: bent over with the right hand on the stomach, beaten
     about, thrown to its right, on its back, up again;  null_s1_dead: it stays down.
 """
+import math
+import author as A
 from author import Pose, J, Clip
 from anims_m1 import RELAXED
 from anims_pose import _arm, _legs, REAL_DELAYS
@@ -413,9 +415,10 @@ def null_s2_dead():
     return Clip("null_s2_dead", s(40), [(0.0, _p("y_both"), None), (s(3), _p("y_both2"), None), (s(10), flat, "snap"), (s(40), flat, None)], delays=QUICK)
 
 
-# ============================================================================ 0.92: ability 4, the counter (ticks = combat/NullCounterSystem.java)
-S4_SET, S4_WINDOW, S4_IDLE, S4_LOCK = 4, 15, 21, 25
-S4_TURN, S4_TURNED, S4_KICK, S4_HIT, S4_LAG, S4_LAND, S4_DROP, S4_DOWN, S4_UP, S4_LEN, S4_GETUP, S4_VLEN = 44, 61, 66, 72, 78, 88, 94, 96, 107, 128, 116, 132
+# ============================================================================ 0.94: ability 4, the counter, done again (ticks = combat/NullCounterSystem.java)
+S4_SET, S4_WINDOW, S4_IDLE, S4_LOCK = 4, 14, 20, 24
+S4_ZOOM, S4_TURN, S4_TURNED, S4_KICK, S4_HIT, S4_FLING, S4_LAND, S4_DROP, S4_DOWN, S4_UP, S4_LEN, S4_GETUP, S4_VLEN = 20, 44, 63, 68, 79, 86, 97, 101, 103, 114, 138, 126, 142
+S4_SWEEP = 125  # how far to the left the kick takes it; he faces that way from the first tick
 
 
 class _Sky(Clip):
@@ -432,48 +435,73 @@ class _Sky(Clip):
 
 
 def null_s4():
-    """The stance: the right foot slid out, the forearm up; held half a second; back (nobody came)."""
-    return _keys("null_s4", S4_LOCK, [(0, IDLE(), None), (S4_SET, "g_guard", "snap"), (9.5, "g_guard2", None), (S4_WINDOW, "g_guard", None), (S4_IDLE, IDLE(), None), (S4_LOCK, IDLE(), None)])
+    """The stance: the right foot dragged out to the side, the forearm up; held half a second; back (nobody came)."""
+    return _keys("null_s4", S4_LOCK, [(0, IDLE(), None), (1.6, "g_guard0", None), (S4_SET, "g_guard", "snap"), (9, "g_guard2", None), (S4_WINDOW, "g_guard", None), (S4_IDLE, IDLE(), None), (S4_LOCK, IDLE(), None)])
+
+
+def _aside(name):
+    """A pose written the way he hangs behind it, seen from the way he faces in the end."""
+    p = _p(name)
+    return p.merged(Pose(Root=A.turned(p["Root"], lambda m: A.rz(math.radians(-S4_SWEEP)) @ m, near=-S4_SWEEP + 50)))
+
+
+def s4_frame(f):
+    """A frame of "Counter-Video2.mp4" (30 a second) as a tick."""
+    return S4_KICK + f / 1.5
 
 
 def null_s4_hit():
-    """Behind it, off the ground (two); the right leg stretched out to the side; side on, drawn up, thrust out, its heel on that head, held there (five);
-    straight down, on bent knees, his open hands at his sides (six); up again."""
-    k = [(0, "g_loom", None), (18, "g_loom", None), (42, "g_loom2", None), (S4_KICK - 0.7, "g_loom2", None),
-         (S4_KICK, "g_side0", None), (S4_KICK + 3.4, "g_side1", None), (S4_HIT - 1.2, "g_side1", None),
-         (S4_HIT, "g_hit", "snap"), (S4_LAG + 2, "g_hit", None), (S4_LAND - 2, "g_hov", None), (S4_DROP - 1.5, "g_hov", None),
-         (S4_DROP, "g_fall", None), (S4_DOWN, "g_land", "snap"), (S4_DOWN + 3, "g_land2", None), (S4_UP, "g_land2", None), (S4_LEN - 4, IDLE(), None), (S4_LEN, IDLE(), None)]
+    """Behind it, off the ground (two); the stride, wound up, the right leg into it and round to the left with it, let go of (four);
+    straight down, on bent knees, his open hands at his sides (five); up again."""
+    f = s4_frame
+    k = [(0, _aside("g_loom"), None), (S4_ZOOM, _aside("g_loom"), None), (S4_TURN + 2, _aside("g_loom2"), None), (S4_TURN + 8, _aside("g_run"), None),  # (out of the picture)
+         (S4_KICK, _aside("g_run"), None), (f(5), _aside("g_run"), None), (f(12), _aside("g_run2"), None), (f(15), _aside("g_wind"), None),
+         (S4_HIT, _aside("g_hit"), "snap"), (f(18.6), _aside("g_hit"), None), (f(20.5), _aside("g_carry"), None), (f(23.5), _aside("g_carry2"), None),
+         (f(25.3), _aside("g_carry3"), None), (S4_FLING, _aside("g_out"), "snap"), (S4_LAND, _aside("g_out2"), None), (S4_DROP - 1, _aside("g_out2"), None),
+         (S4_DROP + 0.6, "g_fall", None), (S4_DOWN, "g_land", "snap"), (S4_DOWN + 3, "g_land2", None), (S4_UP, "g_land2", None), (S4_UP + 13, IDLE(), None), (S4_LEN, IDLE(), None)]
     keys = [(s(t), _p(n) if isinstance(n, str) else n, e) for t, n, e in k]
     return _Sky(-1, S4_DOWN - 1, "null_s4_hit", s(S4_LEN), keys, delays=QUICK)
 
 
 def null_s4_victim():
-    """On its feet, not a sound; its head comes slowly round to the right, till it looks behind it; the heel on it: thrown on, flat over the ground, on its face."""
+    """On its feet, not a sound; its head comes slowly round to the right, the chest with it, till it looks behind it, and so it stays; the leg in its
+    back: bent over it, round, away through the air, on its face. It is turned with the leg by the game (Frame.itsYaw)."""
     k = []
 
     def key(t, p, shape=None):
         k.append((s(t), p, shape))
 
-    def hang(look=0.0, head=-6.0, back=-6.0, sway=0.0):
-        return reel(back, head=head, look=look, knees=0.12, arms=(12 + sway, 14, 16), step=5)
+    def stand(look=0.0, head=-5.0, back=-5.0, sway=0.0):
+        """look = how far round to the right it looks: a quarter of it the body's own turn."""
+        body = 0.30 * look
+        p = reel(back, head=head, look=-(look - body), knees=0.12, arms=(12 + sway, 14, 16), step=5)
+        return p.merged(Pose(Torso=dict(p["Torso"], yaw=-body * 0.4), Chest=dict(p["Chest"], yaw=-body * 0.6)))
 
-    key(0, hang())
-    key(20, hang(head=-9, back=-10))
-    key(S4_TURN, hang(sway=3))
-    key(S4_TURNED, hang(look=-105, head=-2, sway=5))
-    key(S4_HIT - 0.3, hang(look=-105, head=0, back=-2, sway=8))
-    # (the heel on its head, and there it stays for a moment)
-    struck = hang(look=-124, head=-34, back=-18, sway=22)
-    key(S4_HIT, struck, "snap")
-    key(S4_LAG, struck)
+    key(0, stand())
+    key(S4_ZOOM, stand(head=-8, back=-8))
+    key(S4_TURN + 1, stand(sway=2))
+    # (there it stays, without a move, till the leg is in it)
+    key(S4_TURNED, stand(look=110, head=0, sway=5))
+    key(S4_HIT - 0.3, stand(look=110, head=0, sway=5))
+
+    def bent(back, arms, legs, head=26, lift=0.0, turn=0.0, side=0.0):
+        """Bent backwards over the leg, whatever hangs on it left behind."""
+        return Pose(Root=J(pitch=back * 0.45, yaw=turn, roll=side, lift=lift), Torso=J(pitch=back * 0.30), Chest=J(pitch=back * 0.25), Head=J(pitch=head, yaw=-14),
+                    Arm_R=J(pitch=arms, roll=-34), Hand_R=J(flex=22), Arm_L=J(pitch=arms + 18, roll=30), Hand_L=J(flex=26),
+                    Thigh_R=J(pitch=legs, roll=-10), Leg_R=J(flex=38), Thigh_L=J(pitch=legs + 20, roll=10), Leg_L=J(flex=30))
+    key(S4_HIT, bent(34, 60, -20), "snap")
+    key(s4_frame(18.6), bent(44, 40, -26))
+    key(s4_frame(21), bent(40, 74, -10, side=-16))
+    key(s4_frame(24), bent(44, 96, 6, side=-24))
+    key(S4_FLING, bent(30, 120, 24, side=-10))
 
     def flung(pitch, arms, legs, lift=0.0, bend=26):
         """Head first, face down, whatever hangs on it trailing."""
         return Pose(Root=J(pitch=pitch, lift=lift), Torso=J(pitch=8), Chest=J(pitch=8), Head=J(pitch=16, yaw=-20), Arm_R=J(pitch=arms, roll=-26), Hand_R=J(flex=24), Arm_L=J(pitch=arms + 14, roll=30), Hand_L=J(flex=30),
                     Thigh_R=J(pitch=legs, roll=-8), Leg_R=J(flex=bend), Thigh_L=J(pitch=legs + 12, roll=10), Leg_L=J(flex=bend + 16))
-    key(S4_LAG + 1.4, flung(-46, -40, -24), "snap")
-    key(S4_LAG + 4, flung(-74, -20, -16))
-    key(S4_LAND - 1, flung(-86, 60, -6, -0.45))
+    key(S4_FLING + 2, flung(-30, 40, 30))
+    key(S4_FLING + 6, flung(-66, 10, 0))
+    key(S4_LAND - 1, flung(-84, 60, -6, -0.45))
     key(S4_LAND, flung(-88, 130, 0, 0.0, 34))
     key(S4_LAND + 2, flung(-92, 140, 4, 0.10, 44))
     key(S4_LAND + 4.4, flung(-88, 132, 0, 0.0, 10))
@@ -482,7 +510,7 @@ def null_s4_victim():
                            Thigh_R=J(pitch=96, roll=-8), Leg_R=J(flex=112), Thigh_L=J(pitch=60, roll=8), Leg_L=J(flex=84)), "slow")
     key(S4_GETUP + 10.5, reel(-50, head=-8, knees=0.95, arms=(44, 16, 30), step=34), "slow")
     key(S4_VLEN, reel(0, knees=0.3, arms=(40, 14, 84), step=12), "slow")
-    return _Sky(S4_LAG, S4_LAND - 1, "null_s4_victim", s(S4_VLEN), k, delays=QUICK)
+    return _Sky(S4_HIT, S4_LAND - 1, "null_s4_victim", s(S4_VLEN), k, delays=QUICK)
 
 
 def null_s4_dead():

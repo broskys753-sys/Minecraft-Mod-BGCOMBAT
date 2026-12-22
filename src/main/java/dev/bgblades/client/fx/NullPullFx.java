@@ -351,7 +351,7 @@ public final class NullPullFx {
     /** How fast time goes for the effects. */
     private static float pace() {
         Run run = filming();
-        if (run == null) return NullCounterFx.pace();
+        if (run == null) return 1f;
         return run.t >= SLOW && run.t < PUNCH ? 0.28f : run.t > FIST && run.t < BOOM ? 0.22f : 1f;
     }
 
