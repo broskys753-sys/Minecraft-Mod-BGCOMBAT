@@ -61,11 +61,10 @@ public final class CombatHud {
             // 0.57: Seiran's ability 1 (Z); 0.63: and ability 2 (X) next to it; 0.69: and 3 (C); 0.71: and 4 (G)
             var cfg = dev.bgblades.config.CombatConfig.get();
             for (int k = 0; k < 4; k++) {
-                if (nul && k == 2) continue; // (0.92: Null: Z, X, G)
                 int left = k == 0 ? dev.bgblades.client.fx.SeiranFx.cooldown(0) : k == 1 ? dev.bgblades.client.fx.SeiranFx.cooldown(1)
                         : k == 2 ? dev.bgblades.client.fx.SeiranFx.cooldown(2) : dev.bgblades.client.fx.SeiranFx.cooldown(3);
-                float full = Math.max(nul ? k == 0 ? cfg.nullS1CooldownTicks : k == 1 ? cfg.nullS2CooldownTicks : cfg.nullS4CooldownTicks : k == 0 ? UltimateHud.running() ? cfg.srU1CooldownTicks : cfg.srS1CooldownTicks : k == 1 ? UltimateHud.running() ? cfg.srU2CooldownTicks : cfg.srS2CooldownTicks : k == 2 ? UltimateHud.running() ? cfg.srU3CooldownTicks : cfg.srS3CooldownTicks : UltimateHud.running() ? cfg.srU4CooldownTicks : cfg.srDragonsOnG ? cfg.srS4CooldownTicks : cfg.srS5CooldownTicks, left);
-                int bx = ax + (nul && k == 3 ? 2 : k) * (asz + 6);
+                float full = Math.max(nul ? k == 0 ? cfg.nullS1CooldownTicks : k == 1 ? cfg.nullS2CooldownTicks : k == 2 ? cfg.nullS3CooldownTicks : cfg.nullS4CooldownTicks : k == 0 ? UltimateHud.running() ? cfg.srU1CooldownTicks : cfg.srS1CooldownTicks : k == 1 ? UltimateHud.running() ? cfg.srU2CooldownTicks : cfg.srS2CooldownTicks : k == 2 ? UltimateHud.running() ? cfg.srU3CooldownTicks : cfg.srS3CooldownTicks : UltimateHud.running() ? cfg.srU4CooldownTicks : cfg.srDragonsOnG ? cfg.srS4CooldownTicks : cfg.srS5CooldownTicks, left);
+                int bx = ax + k * (asz + 6);
                 String key = k == 0 ? "Z" : k == 1 ? "X" : k == 2 ? "C" : "G";
                 g.fill(bx - 1, ay - 1, bx + asz + 1, ay + asz + 1, BACK);
                 if (left > 0) {

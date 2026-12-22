@@ -80,7 +80,7 @@ public final class AutoTest {
             ticksInWorld++;
             if (ticksInWorld == 0) {
                 buildScript(mc);
-                if (ULT_ONLY || U1_ONLY || U2_ONLY || U3_ONLY || U4_ONLY || G4_ONLY || NULL_ONLY || NULLZ_ONLY || NULLAIR_ONLY || NULLX_ONLY || SWAP_ONLY || NULLG_ONLY) onlySeiran();
+                if (ULT_ONLY || U1_ONLY || U2_ONLY || U3_ONLY || U4_ONLY || G4_ONLY || NULL_ONLY || NULLZ_ONLY || NULLAIR_ONLY || NULLX_ONLY || NULLC_ONLY || SWAP_ONLY || NULLG_ONLY) onlySeiran();
                 steps.sort(java.util.Comparator.comparingInt(Step::at)); // stable: same-tick steps keep their order
             }
             tickDummyMovement(mc);
@@ -113,6 +113,8 @@ public final class AutoTest {
 
     /** =nullg: only his counter (0.92). */
     private static final boolean NULLG_ONLY = "nullg".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
+    /** =nullc: only his third ability (0.98). */
+    private static final boolean NULLC_ONLY = "nullc".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
     /** =nullx: only his second ability (0.88). */
     private static final boolean NULLX_ONLY = "nullx".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
     /** =nullz: only his first ability (0.85). */
@@ -440,17 +442,20 @@ public final class AutoTest {
         t = nullAirScene(mc, t, sr);
         final int pullFrom = t;
         t = nullXScene(mc, t, sr);
+        final int shotFrom = t;
+        t = nullCScene(mc, t, sr);
         final int swapFrom = t;
         t = swapScene(mc, t, sr);
         final int counterFrom = t;
         t = nullGScene(mc, t, sr);
         if (NULLG_ONLY) seiranFrom = counterFrom;
         if (NULLX_ONLY) seiranFrom = pullFrom;
+        if (NULLC_ONLY) seiranFrom = shotFrom;
         if (SWAP_ONLY) seiranFrom = swapFrom;
         if (NULL_ONLY) seiranFrom = nullFrom;
         if (NULLZ_ONLY) seiranFrom = nullTo;
         if (NULLAIR_ONLY) seiranFrom = airFrom;
-        seiranTo = ULT_ONLY ? ultTo : G4_ONLY ? g4To : U1_ONLY ? u1To : U2_ONLY ? u2To : U3_ONLY ? u3To : U4_ONLY ? u4To : NULL_ONLY ? nullTo : NULLZ_ONLY ? airFrom : NULLAIR_ONLY ? pullFrom : NULLX_ONLY ? swapFrom : SWAP_ONLY ? counterFrom : t;
+        seiranTo = ULT_ONLY ? ultTo : G4_ONLY ? g4To : U1_ONLY ? u1To : U2_ONLY ? u2To : U3_ONLY ? u3To : U4_ONLY ? u4To : NULL_ONLY ? nullTo : NULLZ_ONLY ? airFrom : NULLAIR_ONLY ? pullFrom : NULLX_ONLY ? shotFrom : NULLC_ONLY ? swapFrom : SWAP_ONLY ? counterFrom : t;
         at(t, () -> {
             BGBlades.LOGGER.info("[autotest] done, closing");
             mc.stop();
@@ -586,6 +591,70 @@ public final class AutoTest {
                     logLocal(mc, String.format(java.util.Locale.ROOT, "nullx %s k=%d action=%s film=%s off=(%.2f,%.2f,%.2f yaw %.1f pitch %.1f) z=%.2f husk=%s", names[n], kk, AnimationSystem.current(mc.player), CamLock.filming(),
                             c.getPosition().x - mc.player.getX() - was[0], c.getPosition().y - mc.player.getY() - was[1], c.getPosition().z - mc.player.getZ() - was[2], Mth.wrapDegrees(c.getYRot() - was[3]), c.getXRot() - was[4], mc.player.getZ() - at.z,
                             mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(16)).stream()
+                                    .map(h -> String.format(java.util.Locale.ROOT, "%.1f %.2f,%.2f,%.2f", h.getHealth(), h.getX() - at.x, h.getY() - at.y, h.getZ() - at.z)).toList()));
+                });
+            }
+            at(t + 34 + len, () -> dev.bgblades.config.CombatConfig.get().cinematicCamera = true);
+            t += 38 + len;
+        }
+        return t;
+    }
+
+    /** 0.98: Null's third ability: the film from behind, in first person; from outside, the target dying of it; a wall behind the target; nobody there. */
+    private int nullCScene(Minecraft mc, int t, Vec3 at) {
+        at(t, () -> {
+            dev.bgblades.config.CombatConfig.get().nullS3CooldownTicks = 20;
+            camReset(mc);
+            character(mc, "null");
+        });
+        String[] names = {"back", "first", "outside", "wall", "miss", "struck", "front"};
+        for (int i = 0; i < names.length; i++) {
+            final int n = i;
+            if (System.getenv("BGCOMBAT_AUTOTEST_CASES") != null && !java.util.Arrays.asList(System.getenv("BGCOMBAT_AUTOTEST_CASES").split(",")).contains(names[i])) continue;
+            final double[] was = new double[5];
+            at(t + 2, () -> {
+                camReset(mc);
+                mc.options.hideGui = false;
+                mc.options.setCameraType(n == 1 ? CameraType.FIRST_PERSON : n == 6 ? CameraType.THIRD_PERSON_FRONT : CameraType.THIRD_PERSON_BACK);
+                mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 12 8", at.x, at.y, at.z));
+                if (n == 3 || n == 4) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:%s", Mth.floor(at.x) - 2, Mth.floor(at.y), Mth.floor(at.z) + 9, Mth.floor(at.x) + 2,
+                        Mth.floor(at.y) + 3, Mth.floor(at.z) + 9, n == 3 ? "stone" : "air"));
+            });
+            at(t + 24, () -> {
+                mc.gui.getChat().clearMessages(false);
+                if (n != 4) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
+                        + "Attributes:[{Name:\"generic.max_health\",Base:200},{Name:\"generic.movement_speed\",Base:0}],Health:%df}", at.x, at.y, at.z + 2.4, n == 2 ? 40 : 200));
+                if (n == 2) camFollow(mc, new Vec3(-9.0, 2.0, 6.0));
+            });
+            at(t + 30, () -> mc.gui.getChat().clearMessages(false));
+            at(t + 33, () -> {
+                net.minecraft.client.Camera c = mc.gameRenderer.getMainCamera();
+                was[0] = c.getPosition().x - mc.player.getX();
+                was[1] = c.getPosition().y - mc.player.getY();
+                was[2] = c.getPosition().z - mc.player.getZ();
+                was[3] = c.getYRot();
+                was[4] = c.getXRot();
+                if (n == 2) dev.bgblades.config.CombatConfig.get().cinematicCamera = false;
+                if (n != 5) KeyMapping.click(KeybindManager.ABILITY_3.getKey());
+                else serverRun(mc, server -> { // 0.97: he is the one it is done to, by the husk
+                    var p = server.getPlayerList().getPlayer(mc.player.getUUID());
+                    for (var h : p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(8))) dev.bgblades.combat.NullShotSystem.act(h, p);
+                });
+            });
+            int len = n == 4 ? 28 : 108;
+            for (int k = 0; k < len; k++) {
+                final int kk = k;
+                at(t + 34 + k, () -> {
+                    boolean all = n == 0 && (kk < 28 || kk % 3 == 0 || kk > 46);
+                    if (all || (n == 1 || n == 6) && kk > 70 && kk % 3 == 0 || n == 2 && kk > 48 && kk % 4 == 0 || n == 3 && kk > 20 && kk % 5 == 0 || n > 0 && kk % 10 == 5) shot(mc, "nullc_" + names[n] + "_t" + kk);
+                    if ((n == 0 || n == 5) && kk < 80) mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(24)).stream().findFirst()
+                            .ifPresent(h -> BGBlades.LOGGER.info(String.format(java.util.Locale.ROOT, "shot %s k=%d d=%.3f", names[n], kk, h.distanceTo(mc.player))));
+                    if (kk % 6 != 0) return;
+                    net.minecraft.client.Camera c = mc.gameRenderer.getMainCamera();
+                    logLocal(mc, String.format(java.util.Locale.ROOT, "nullc %s k=%d action=%s film=%s off=(%.2f,%.2f,%.2f yaw %.1f pitch %.1f) z=%.2f husk=%s", names[n], kk, AnimationSystem.current(mc.player), CamLock.filming(),
+                            c.getPosition().x - mc.player.getX() - was[0], c.getPosition().y - mc.player.getY() - was[1], c.getPosition().z - mc.player.getZ() - was[2], Mth.wrapDegrees(c.getYRot() - was[3]), c.getXRot() - was[4], mc.player.getZ() - at.z,
+                            mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(24)).stream()
                                     .map(h -> String.format(java.util.Locale.ROOT, "%.1f %.2f,%.2f,%.2f", h.getHealth(), h.getX() - at.x, h.getY() - at.y, h.getZ() - at.z)).toList()));
                 });
             }

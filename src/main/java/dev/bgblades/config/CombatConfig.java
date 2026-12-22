@@ -124,6 +124,10 @@ public final class CombatConfig {
     public float nullS2DamagePercent = 35f;
     public int nullS2CooldownTicks = 360;
     public int nullS2MissCooldownTicks = 60;
+    /** 0.98: Null's ability 3, the same. */
+    public float nullS3DamagePercent = 35f;
+    public int nullS3CooldownTicks = 360;
+    public int nullS3MissCooldownTicks = 60;
     /** 0.92: Null's ability 4, the counter: the same (nobody struck him: the second cooldown). */
     public float nullS4DamagePercent = 35f;
     public int nullS4CooldownTicks = 400;

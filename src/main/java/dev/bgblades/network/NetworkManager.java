@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "20";
+    private static final String VERSION = "21";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGBlades.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -175,12 +175,12 @@ public final class NetworkManager {
         static void handle(AbilityMsg m, Supplier<NetworkEvent.Context> ctx) {
             ServerPlayer p = ctx.get().getSender();
             if (p == null) return;
-            // 0.88: Null: for now the first two
+            // 0.98: Null: all four
             if (dev.bgblades.combat.CharacterSystem.of(p) == dev.bgblades.combat.CharacterType.NULL && m.ability < 4) {
                 if (m.ability == 0) dev.bgblades.combat.NullComboSystem.request(p, m.seq);
                 else if (m.ability == 1) dev.bgblades.combat.NullPullSystem.request(p, m.seq);
-                else if (m.ability == 3) dev.bgblades.combat.NullCounterSystem.request(p, m.seq);
-                else sendReject(p, m.seq);
+                else if (m.ability == 2) dev.bgblades.combat.NullShotSystem.request(p, m.seq);
+                else dev.bgblades.combat.NullCounterSystem.request(p, m.seq);
                 return;
             }
             switch (m.ability) {

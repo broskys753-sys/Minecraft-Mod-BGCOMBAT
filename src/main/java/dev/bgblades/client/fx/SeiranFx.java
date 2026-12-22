@@ -9,6 +9,7 @@ import dev.bgblades.combat.CombatAction;
 import dev.bgblades.combat.SrPunishSystem;
 import dev.bgblades.combat.NullComboSystem;
 import dev.bgblades.combat.NullPullSystem;
+import dev.bgblades.combat.NullShotSystem;
 import dev.bgblades.combat.NullCounterSystem;
 import dev.bgblades.combat.SrLegsSystem;
 import dev.bgblades.combat.SrNovaSystem;
@@ -219,6 +220,37 @@ public final class SeiranFx {
                 }
             }
             NullPullFx.start(mc.level, owner, miss ? -1 : target);
+            return;
+        }
+        // 0.98: Null's third ability
+        if (phase >= NullShotSystem.START && phase <= NullShotSystem.MISS) {
+            boolean mine = mc.player != null && mc.player.getId() == owner;
+            if (mine) null3Until = now + cooldown;
+            if (phase == NullShotSystem.END) {
+                BUSY.remove(owner);
+                Integer held = BARRAGE_TARGET.remove(owner);
+                if (held != null) HELD.remove(held);
+                NullShotFx.end(owner);
+                return;
+            }
+            boolean miss = phase == NullShotSystem.MISS;
+            BUSY.put(owner, now + (miss ? NullShotSystem.MISS_LEN : NullShotSystem.LEN));
+            if (!miss) {
+                BARRAGE_TARGET.put(owner, target);
+                HELD.put(target, now + NullShotSystem.LAND);
+                if (mine || mc.player != null && mc.player.getId() == target) {
+                    net.minecraft.world.entity.Entity other = mc.level.getEntity(mine ? target : owner);
+                    lockYaw = mc.player.getYRot();
+                    if (other != null) {
+                        Vec3 d = other.position().subtract(mc.player.position());
+                        lockYaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90f;
+                    }
+                    // (he looks up or down as before: the camera goes back there)
+                    lockPitch = mc.player.getXRot();
+                    viewLocked = true;
+                }
+            }
+            NullShotFx.start(mc.level, owner, miss ? -1 : target);
             return;
         }
         // 0.77: the first ability of the ultimate: the series, the two fists
@@ -482,7 +514,7 @@ public final class SeiranFx {
 
     /** Ticks left before ability 0..3 (Z, X, C, G) is ready. */
     public static int cooldown(int ability) {
-        if (dev.bgblades.client.ClientCharacters.of(Minecraft.getInstance().player) == dev.bgblades.combat.CharacterType.NULL) return ability == 0 ? nullLeft() : ability == 1 ? null2Left() : ability == 3 ? null4Left() : 0;
+        if (dev.bgblades.client.ClientCharacters.of(Minecraft.getInstance().player) == dev.bgblades.combat.CharacterType.NULL) return ability == 0 ? nullLeft() : ability == 1 ? null2Left() : ability == 2 ? null3Left() : null4Left();
         return switch (ability) {
             case 0 -> dev.bgblades.client.hud.UltimateHud.running() ? punishLeft() : cooldownLeft();
             case 1 -> dev.bgblades.client.hud.UltimateHud.running() ? legsLeft() : cooldown2Left();
@@ -491,12 +523,18 @@ public final class SeiranFx {
         };
     }
 
-    private static long punishUntil, legsUntil, redUntil, novaUntil, nullUntil, null2Until, null4Until;
+    private static long punishUntil, legsUntil, redUntil, novaUntil, nullUntil, null2Until, null3Until, null4Until;
 
     /** 0.92: his fourth. */
     private static int null4Left() {
         Minecraft mc = Minecraft.getInstance();
         return mc.level == null ? 0 : (int) Math.max(0, null4Until - mc.level.getGameTime());
+    }
+
+    /** 0.98: his third. */
+    private static int null3Left() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.level == null ? 0 : (int) Math.max(0, null3Until - mc.level.getGameTime());
     }
 
     /** 0.88: his second. */

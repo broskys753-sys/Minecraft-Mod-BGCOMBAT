@@ -117,7 +117,7 @@ public final class CombatSystem {
         Player player = event.getEntity();
         if (player.level().isClientSide) return;
         CombatState s = CombatStates.getOrNull(player);
-        if (s != null && (s.type().isIncapacitated() || canUseCombat(player, s) || SrUltimateSystem.isBusy(player) || SrPunishSystem.isBusy(player) || SrRuinSystem.isBusy(player) || SrLegsSystem.isBusy(player) || SrNovaSystem.isBusy(player) || (NullComboSystem.isBusy(player) || NullPullSystem.isBusy(player) || NullCounterSystem.isBusy(player)))) event.setCanceled(true);
+        if (s != null && (s.type().isIncapacitated() || canUseCombat(player, s) || SrUltimateSystem.isBusy(player) || SrPunishSystem.isBusy(player) || SrRuinSystem.isBusy(player) || SrLegsSystem.isBusy(player) || SrNovaSystem.isBusy(player) || (NullComboSystem.isBusy(player) || NullPullSystem.isBusy(player) || NullShotSystem.isBusy(player) || NullCounterSystem.isBusy(player)))) event.setCanceled(true);
     }
 
     /** Vanilla damage: stunned mobs can't hit, dash invulnerability, frontal blocking of non-M1 damage. */
@@ -163,7 +163,7 @@ public final class CombatSystem {
         if (!s.combatMode || !player.isAlive() || player.isSpectator() || player.isSleeping()) return false;
         if (CombatHooks.isEpicFightBattleMode(player)) return false;
         if (armsNeeded ? LimbSystem.cannotFight(player) : LimbSystem.isDowned(player)) return false; // down, or no arms left
-        if (SrUltimateSystem.isBusy(player) || SrPunishSystem.isBusy(player) || SrRuinSystem.isBusy(player) || SrLegsSystem.isBusy(player) || SrNovaSystem.isBusy(player) || (NullComboSystem.isBusy(player) || NullPullSystem.isBusy(player) || NullCounterSystem.isBusy(player))) return false;   // or of the ultimate being called up, or of its film
+        if (SrUltimateSystem.isBusy(player) || SrPunishSystem.isBusy(player) || SrRuinSystem.isBusy(player) || SrLegsSystem.isBusy(player) || SrNovaSystem.isBusy(player) || (NullComboSystem.isBusy(player) || NullPullSystem.isBusy(player) || NullShotSystem.isBusy(player) || NullCounterSystem.isBusy(player))) return false;   // or of the ultimate being called up, or of its film
         return !CombatConfig.get().requireEmptyHand || player.getMainHandItem().isEmpty();
     }
 

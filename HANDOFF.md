@@ -1,10 +1,10 @@
-# HANDOFF – bgblades 0.97.0 (branch `blades`)
+# HANDOFF – bgblades 0.98.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
 ## 1. Obiettivo finale
-Completare **Null**, il secondo personaggio, seguendo video e richieste dell'utente. Ha già M1, parata, dash, ultimate, Z, X e G; **manca la C**.
-Ultimo task: la **G, contrattacco, rifatta da capo** (0.94) sui due video "Counter-Video1/2.mp4" dell'utente.
+Completare **Null**, il secondo personaggio, seguendo video e richieste dell'utente. Ha M1, parata, dash, ultimate e tutte e quattro le abilità (Z, X, C, G).
+Prima della C: la **G, contrattacco, rifatta da capo** (0.94) sui due video "Counter-Video1/2.mp4" dell'utente.
 - Guardia di mezzo secondo. Se nessuno attacca: idle, più 0,2 s senza poter agire.
 - Se qualcuno attacca: nero 0,3 s → Null sospeso dietro all'avversario → l'avversario gira testa e busto di 110°, ripreso da dietro → calcio destro girando a sinistra, che se lo porta sulla gamba e lo lancia a 7 blocchi → Null scatta giù → la camera torna alla visuale di prima.
 
@@ -14,9 +14,13 @@ Poi (0.96, G): sfera e scia della fase 2 attaccate al viso; film visto anche dal
 
 Poi (0.97, X): l'avversario fuori quadro non si blocca più, è attirato molto piano (`NullPullSystem.plan`, `CREEP`). Cinematica della X all'avversario: **rifiutata**.
 
-**Stato**: 0.97.0 consegnata, codice tutto su GitHub, in attesa del parere dell'utente.
+Ultimo task (0.98): la **C** dalla descrizione dell'utente in 5 fasi: sinistro, destro e sinistro, sinistro lungo che spinge di 2 blocchi, sfera rossa caricata nella mano destra, sparo che scaraventa a 9 blocchi. Telecamera = fase 1 della Z, sempre centrata sui due.
+
+**Stato**: 0.98.0 consegnata, codice tutto su GitHub, in attesa del parere dell'utente.
 
 ## 2. File modificati e perché
+
+**0.97.0 → 0.98.0**: nuovi `NullShotSystem`, `NullShotFx`, clip `null_s3*` (`null_ik.py` pose `c_*`, `anims_null.py`); `NullFlame` e `null_flame.fsh` (fuoco rosso); collegamenti in `SeiranFx`, `NullFx`, `CombatHud`, `NetworkManager` (protocollo 21), `SrUltimateSystem`, `CombatSystem`, `CombatConfig`; `AutoTest.nullCScene`.
 
 **0.96.0 → 0.97.0**: `NullPullSystem` (`plan`, `begin`/`act`), `AutoTest` (`struck` nella X).
 
@@ -60,9 +64,9 @@ Poi (0.97, X): l'avversario fuori quadro non si blocca più, è attirato molto p
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
-1. **Provare la G tra due giocatori veri** (finora solo contro mob): server + 2 client con la 0.97.0, uno preme G e l'altro lo colpisce entro 0,5 s. Il lato di chi viene colpito è provato solo in un client (casi `struck`): con la latenza vera controllare che nel film si muova fluido durante il calcio e il volo, e che la telecamera torni alla sua visuale. Se qualcosa non va: `SeiranFx.onCounter` e `NullCounterFx`.
-2. Applicare le eventuali correzioni dell'utente alla G → 0.98.0.
-3. **C di Null: solo quando l'utente la chiede** e dà video o descrizione.
+1. **Provare la G tra due giocatori veri** (finora solo contro mob): server + 2 client con la 0.98.0, uno preme G e l'altro lo colpisce entro 0,5 s. Il lato di chi viene colpito è provato solo in un client (casi `struck`): con la latenza vera controllare che nel film si muova fluido durante il calcio e il volo, e che la telecamera torni alla sua visuale. Se qualcosa non va: `SeiranFx.onCounter` e `NullCounterFx`.
+2. Applicare le eventuali correzioni dell'utente alla C e alla G → 0.99.0.
+3. Anche la C tra due giocatori veri è da provare (il lato di chi la subisce è provato solo in un client, caso `struck`).
 
 **Verifiche fatte sulla 0.96.0**: `nullg` in tutti i casi, compresi `struck`/`struck1`.
 

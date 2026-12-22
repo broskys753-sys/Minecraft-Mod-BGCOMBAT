@@ -1,7 +1,7 @@
 #version 150
 
 // 0.87: Null's fire (client/fx/NullFlame): light blue, white where it is hottest. colour = (seed, how far burnt 0..1, 0 = over a
-// hand / 0.3 = a ball / 1 = a lick come loose, strength); uv.y = 0 at its foot. Ult.x = the time in ticks. Premultiplied: alpha 0 = pure light.
+// hand / 0.3 = a ball / 1 = a lick come loose; 0.4, 0.8 = these two in red, strength); uv.y = 0 at its foot. Ult.x = the time in ticks. Premultiplied: alpha 0 = pure light.
 in vec2 texCoord0;
 in vec4 vertexColor;
 
@@ -25,6 +25,12 @@ float fbm(vec2 p) {
     return noise(p) * 0.55 + noise(p * 2.1 + 17.0) * 0.30 + noise(p * 4.3 + 41.0) * 0.15;
 }
 
+// 0.98: the same fire in red: blue and red change places, the light blue turns to a warm pink, white stays white
+vec4 tint(vec4 c, float kind) {
+    bool red = kind > 0.35 && kind < 0.45 || kind > 0.7 && kind < 0.9;
+    return red ? vec4(c.b, mix(c.r, c.g, 0.15), mix(c.r, c.g, 0.06), c.a) : c;
+}
+
 void main() {
     float seed = vertexColor.r * 37.0, k = vertexColor.g, lick = step(0.5, vertexColor.b), t = Ult.x;
     // x -1..1, y in the same measure; the fist sits at the origin
@@ -42,7 +48,7 @@ void main() {
         float al = smoothstep(e, e - 0.10, d), glare = pow(max(0.0, 1.0 - length(s)), 1.8);
         vec4 w = vec4(b * al + vec3(0.06, 0.45, 1.0) * glare * (1.0 - al), max(al, glare * 0.35)) * vertexColor.a;
         if (w.a < 0.004) discard;
-        fragColor = w;
+        fragColor = tint(w, vertexColor.b);
         return;
     }
     float up = max(0.0, p.y);
@@ -66,5 +72,5 @@ void main() {
     // nothing cut off at the sides of the card
     o *= smoothstep(1.0, 0.82, abs(p.x)) * smoothstep(0.0, 0.10, texCoord0.y) * smoothstep(1.0, 0.86, texCoord0.y) * vertexColor.a;
     if (o.r + o.g + o.b + o.a < 0.004) discard;
-    fragColor = o;
+    fragColor = tint(o, vertexColor.b);
 }

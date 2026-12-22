@@ -519,5 +519,80 @@ def null_s4_dead():
     return Clip("null_s4_dead", s(40), [(0.0, down, None), (s(40), down, None)])
 
 
+# ============================================================================ 0.98: ability 3 (C), ticks = combat/NullShotSystem.java
+S3_P1, S3_P2, S3_P3, S3_P4, S3_CROSS, S3_OPEN, S3_AIM, S3_SHOOT, S3_BOOM, S3_LAND, S3_LEN, S3_GETUP, S3_VLEN, S3_MISS = 5, 10, 14, 21, 28, 31, 48, 50, 52, 70, 98, 84, 100, 20
+
+
+def null_s3():
+    """Left, right, left at the head, a longer left; the right hand on the left shoulder, the arm slowly opened out ahead; the shot, as from a pistol."""
+    left = lambda n: _p(n).mirrored()
+    return _keys("null_s3", S3_LEN, [
+        (0, IDLE(), None), (2.8, left("c_load"), None), (3.4, left("c_load"), None), (S3_P1, left("c_hit"), "snap"), (6.3, left("c_hit"), None), (8.3, "c_load", None),
+        (S3_P2, "c_hit", "snap"), (10.9, "c_hit", None), (12.5, left("c_load"), None), (S3_P3, left("c_hit"), "snap"), (15.4, left("c_hit"), None), (18.6, left("c_big0"), None), (19.4, left("c_big0"), None),
+        (S3_P4, left("c_big"), "snap"), (24.2, left("c_big"), None), (S3_CROSS, "c_cross", None), (S3_OPEN, "c_cross", None), (37, "c_ext", None), (43, "c_ext2", None), (S3_AIM, "c_aim", None),
+        (S3_SHOOT, "c_aim", None), (S3_SHOOT + 1.4, "c_shot", "snap"), (S3_SHOOT + 4, "c_shot", None), (S3_SHOOT + 10, "c_after", None), (S3_LAND + 6, "c_after", None), (S3_LEN, IDLE(), None)])
+
+
+def null_s3_miss():
+    left = lambda n: _p(n).mirrored()
+    return _keys("null_s3_miss", S3_MISS, [(0, IDLE(), None), (2.8, left("c_load"), None), (3.4, left("c_load"), None), (S3_P1, left("c_hit"), "snap"), (7.5, left("c_hit"), None), (S3_MISS, IDLE(), None)])
+
+
+def null_s3_victim():
+    k = []
+
+    def key(t, p, shape=None, back=0):
+        """back = whole turns still to come before it lies on its back (it goes over backwards once in the air)."""
+        p = _p(p) if isinstance(p, str) else p
+        k.append((s(t), p.merged(Pose(Root=dict(p["Root"], pitch=p["Root"].get("pitch", 0.0) - 360 * back))), shape))
+
+    limp = (40, 18, 16)
+
+    def face(side, b=1.0, sag=0.0):
+        """A straight fist in the face: the head thrown back and round; side 1 = by his right, -1 = by his left."""
+        p = reel(24 * b - 26 * sag, turn=-20 * b, side=10 * b, head=34 * b - 26 * sag, look=-28 * b, knees=0.35 + 0.25 * sag, arms=(18, 34, 34), arms_l=limp, step=14)
+        return p if side > 0 else p.mirrored()
+
+    guard = reel(-6, knees=0.35, arms=(48, 16, 90), step=12)
+    key(0, guard, back=1)
+    key(S3_P1 - 0.3, guard, back=1)
+    key(S3_P1 + 0.5, face(-1), "snap", 1)
+    key(S3_P1 + 3.2, face(-1, 0.5, 0.5), back=1)
+    key(S3_P2 + 0.5, face(1), "snap", 1)
+    key(S3_P2 + 2.8, face(1, 0.5, 0.4), back=1)
+    key(S3_P3 + 0.5, face(-1), "snap", 1)
+    key(S3_P3 + 4, face(-1, 0.4, 0.6), back=1)
+    # ---- the longer one: pushed off on its heels, then it sways where it stops
+    key(S3_P4 + 0.5, face(-1, 1.5), "snap", 1)
+    key(S3_P4 + 4, face(-1, 0.9), back=1)
+    key(S3_P4 + 8, reel(-30, turn=10, side=-4, head=-14, look=8, knees=0.6, arms=(30, 20, 18), step=16), back=1)
+    key(37, reel(-20, turn=-6, side=5, head=-20, look=-8, knees=0.5, arms=(20, 18, 16), step=16), back=1)
+    key(44, reel(-12, turn=4, side=-4, head=-4, look=4, knees=0.45, arms=(16, 18, 18), step=16), back=1)
+    key(S3_BOOM - 0.4, reel(-6, head=2, knees=0.4, arms=(16, 20, 20), step=14), back=1)
+
+    # ---- the red light in its face: off its feet, over backwards, down on its back
+    def air(pitch, arms, legs, bend, lift=0.0):
+        return reel(16, head=22, look=-10, knees=0.2, arms=(arms, 44, 24), step=8).merged(
+            Pose(Root=J(pitch=pitch, yaw=0, roll=0, lift=lift, pos=(0, 0, 0)), Thigh_R=J(pitch=legs, roll=-10), Leg_R=J(flex=bend), Thigh_L=J(pitch=legs + 16, roll=12), Leg_L=J(flex=bend + 14)))
+    key(S3_BOOM + 0.6, reel(46, head=62, knees=0.2, arms=(34, 60, 24), step=8), "snap", 1)
+    key(S3_BOOM + 3, air(-310, 74, 34, 30), None)
+    key(S3_BOOM + 8, air(-170, 60, 52, 58))
+    key(S3_BOOM + 13, air(-20, 64, 48, 46))
+    key(S3_LAND - 1, air(74, 60, 34, 30))
+    key(S3_LAND, _down(arms=40, legs=34))
+    key(S3_LAND + 2, _down(lift=0.16, pitch=462, arms=60, legs=50))
+    key(S3_LAND + 4.4, _down())
+    key(S3_GETUP, _down())
+    key(S3_GETUP + 5, reel(0).merged(Pose(Root=J(pitch=34, lift=0.0), Torso=J(pitch=-30), Chest=J(pitch=-24), Head=J(pitch=-14), Arm_R=J(pitch=-34, roll=-26), Hand_R=J(flex=14),
+                                          Arm_L=J(pitch=-30, roll=30), Hand_L=J(flex=18), Thigh_R=J(pitch=112, roll=-12), Leg_R=J(flex=104), Thigh_L=J(pitch=86, roll=14), Leg_L=J(flex=40))), "slow")
+    key(S3_GETUP + 10.5, reel(-50, head=-8, knees=0.95, arms=(44, 16, 30), step=34), "slow")
+    key(S3_VLEN, reel(0, knees=0.3, arms=(40, 14, 84), step=12), "slow")
+    return _Sky(S3_BOOM + 1, S3_LAND - 1, "null_s3_victim", s(S3_VLEN), k, delays=QUICK)
+
+
+def null_s3_dead():
+    return Clip("null_s3_dead", s(40), [(0.0, _down(), None), (s(40), _down(), None)])
+
+
 M1S = [null_m1_1, null_m1_2, null_m1_3, null_m1_4, null_m1_4_air, null_m1_v5, null_m1_v1, null_m1_v2, null_m1_v3, null_m1_v4]
-NULL = [null_block_start, null_block_hold, null_block_impact, null_dash, null_dash_punch, null_transform] + M1S + [null_s1, null_s1_miss, null_s1_victim, null_s1_dead, null_s2, null_s2_miss, null_s2_victim, null_s2_dead, null_s4, null_s4_hit, null_s4_victim, null_s4_dead]
+NULL = [null_block_start, null_block_hold, null_block_impact, null_dash, null_dash_punch, null_transform] + M1S + [null_s1, null_s1_miss, null_s1_victim, null_s1_dead, null_s2, null_s2_miss, null_s2_victim, null_s2_dead, null_s3, null_s3_miss, null_s3_victim, null_s3_dead, null_s4, null_s4_hit, null_s4_victim, null_s4_dead]

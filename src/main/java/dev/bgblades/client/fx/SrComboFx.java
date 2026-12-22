@@ -99,7 +99,7 @@ public final class SrComboFx {
             return;
         }
         plainTarget(mc.player != null && (COMBOS.containsKey(mc.player.getId()) || SrM1Fx.busy(mc.player.getId()) || SrRushFx.busy(mc.player.getId())
-                || SrCompassFx.busy(mc.player.getId()) || SrDragonFx.busy(mc.player.getId()) || SrAirFx.busy(mc.player.getId()) || SrPunishFx.busy(mc.player.getId()) || SrRuinFx.busy(mc.player.getId()) || SrLegsFx.busy(mc.player.getId()) || SrNovaFx.busy(mc.player.getId()) || NullComboFx.busy(mc.player.getId()) || NullPullFx.busy(mc.player.getId()) || NullCounterFx.busy(mc.player.getId())));
+                || SrCompassFx.busy(mc.player.getId()) || SrDragonFx.busy(mc.player.getId()) || SrAirFx.busy(mc.player.getId()) || SrPunishFx.busy(mc.player.getId()) || SrRuinFx.busy(mc.player.getId()) || SrLegsFx.busy(mc.player.getId()) || SrNovaFx.busy(mc.player.getId()) || NullComboFx.busy(mc.player.getId()) || NullPullFx.busy(mc.player.getId()) || NullShotFx.busy(mc.player.getId()) || NullCounterFx.busy(mc.player.getId())));
         Iterator<Combo> it = COMBOS.values().iterator();
         while (it.hasNext()) {
             Combo c = it.next();
