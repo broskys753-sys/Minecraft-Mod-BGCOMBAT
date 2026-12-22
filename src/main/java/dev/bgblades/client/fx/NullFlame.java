@@ -23,10 +23,10 @@ import java.util.List;
  * core/null_flame (nothing of Seiran's). hand() = for this frame only; lick() = lives by itself.
  */
 final class NullFlame {
-    private record Lick(Vec3 pos, Vec3 vel, float size, float seed, float born, float life, boolean red) {}
+    private record Lick(Vec3 pos, Vec3 vel, float size, float seed, float born, float life) {}
 
     /** Relative to the eye; ax = to the right on the screen, up = the way it burns. */
-    private record Hand(Vec3 q, Vec3 ax, Vec3 up, float size, float seed, float strength, boolean red) {}
+    private record Hand(Vec3 q, Vec3 ax, Vec3 up, float size, float seed, float strength, boolean orb) {}
 
     private static final List<Lick> LICKS = new ArrayList<>();
     private static final List<Hand> HANDS = new ArrayList<>(), BALLS = new ArrayList<>();
@@ -66,17 +66,13 @@ final class NullFlame {
         BALLS.add(new Hand(q, ax, ay, size, seed, 1f, false));
     }
 
-    /** 0.98: the same in red (his third ability). */
-    static void redBall(Vec3 q, Vec3 ax, Vec3 ay, float size, float seed, float strength) {
-        BALLS.add(new Hand(q, ax, ay, size, seed, strength, true));
+    /** 0.99: the sphere of his third ability, 'across' blocks wide: white, with a red rim and a red light round it; blast = red all through, only its heart white. */
+    static void orb(Vec3 q, Vec3 ax, Vec3 ay, float across, float strength, boolean blast) {
+        BALLS.add(new Hand(q, ax, ay, across * 2.5f, blast ? 1f : 0f, strength, true));
     }
 
     static void lick(Vec3 p, Vec3 vel, float size, float seed, float life) {
-        if (LICKS.size() < 200) LICKS.add(new Lick(p, vel, size, seed, NullFx.now(), life, false));
-    }
-
-    static void redLick(Vec3 p, Vec3 vel, float size, float seed, float life) {
-        if (LICKS.size() < 200) LICKS.add(new Lick(p, vel, size, seed, NullFx.now(), life, true));
+        if (LICKS.size() < 200) LICKS.add(new Lick(p, vel, size, seed, NullFx.now(), life));
     }
 
     static void draw(PoseStack.Pose ps, Vec3 cam, float time) {
@@ -94,9 +90,9 @@ final class NullFlame {
             Vec3 q = x.pos.add(x.vel.scale(age)).subtract(cam), view = q.normalize();
             q = q.subtract(view.scale(0.25));
             Vec3 ax = Math.abs(view.y) < 0.98 ? view.cross(new Vec3(0, 1, 0)).normalize() : new Vec3(1, 0, 0), up = ax.cross(view).normalize();
-            quad(out, ps, q, ax.scale(size * 0.5), up.scale(size * 0.75), x.seed, k, x.red ? 0.8f : 1f, 1f);
+            quad(out, ps, q, ax.scale(size * 0.5), up.scale(size * 0.75), x.seed, k, 1f, 1f);
         }
-        for (Hand h : BALLS) quad(out, ps, h.q, h.ax.scale(h.size * 0.5), h.up.scale(h.size * 0.5), h.seed, 0f, h.red ? 0.4f : 0.3f, h.strength);
+        for (Hand h : BALLS) quad(out, ps, h.q, h.ax.scale(h.size * 0.5), h.up.scale(h.size * 0.5), h.seed, 0f, h.orb ? 0.4f : 0.3f, h.strength);
         HANDS.clear();
         BALLS.clear();
         RenderSystem.enableBlend();
@@ -114,7 +110,7 @@ final class NullFlame {
         RenderSystem.disableBlend();
     }
 
-    /** colour = (seed, how far burnt, 0 the fire of a hand / 0.3 a ball / 1 a lick; 0.4 / 0.8 the red ones, strength); v 0 = its foot. */
+    /** colour = (seed, how far burnt, 0 the fire of a hand / 0.3 a ball / 1 a lick; 0.4 the white and red sphere, strength); v 0 = its foot. */
     private static void quad(BufferBuilder out, PoseStack.Pose ps, Vec3 q, Vec3 x, Vec3 y, float seed, float k, float kind, float al) {
         Vec3[] c = {q.subtract(x).subtract(y), q.add(x).subtract(y), q.add(x).add(y), q.subtract(x).add(y)};
         for (int i = 0; i < 4; i++)

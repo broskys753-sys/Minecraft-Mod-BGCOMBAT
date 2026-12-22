@@ -50,7 +50,7 @@ import static dev.bgblades.combat.NullShotSystem.SHOOT;
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
 public final class NullShotFx {
-    private static final float[] WHITE = NullFx.WHITE, RED = {1f, 0.10f, 0.08f}, HOT = {1f, 0.45f, 0.35f}, SOOT = {0.30f, 0.07f, 0.07f};
+    private static final float[] WHITE = NullFx.WHITE, RED = {1f, 0.10f, 0.08f}, HOT = {1f, 0.45f, 0.35f};
     private static final Vec3 UP = new Vec3(0, 1, 0);
     private static final double FOV = 54;
 
@@ -311,90 +311,48 @@ public final class NullShotFx {
         // it skids off on its heels
         if (t > P4 && t < P4 + 7 && v != null) for (int i = 0; i < 2; i++) NullFx.puff(r, v.position().add(c.dir((i - 0.5) * 0.4, 0.08, 0)), c.dir(0, 0.015, -0.03), 0.45f, 9, 0.45f);
         if (t == CROSS - 1) NullFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.4f, 1.4f);
-        if (t >= OPEN && t < SHOOT) charge(level, a, t, r);
-        if (t == SHOOT) fire(level, c, a, r);
-        if (t > SHOOT && t <= BOOM && c.from != null) {
-            // what it leaves behind it
-            Vec3 p = sphere(c, a, d, t);
-            for (int i = 0; i < 5; i++) {
-                Vec3 q = p.lerp(c.from, 0.18 * i).add(NullFx.sph(r, 0.12));
-                NullFlame.redLick(q, NullFx.sph(r, 0.05), 0.20f + 0.12f * r.nextFloat(), r.nextFloat(), 5);
-            }
-        }
+        if (t >= OPEN && t < SHOOT) charge(level, a, t);
+        if (t == SHOOT) fire(level, c, a);
         if (t == BOOM) blast(level, c, a, d, r);
-        if (t > BOOM && t < LAND && v != null) {
-            Vec3 p = v.position().add(0, 0.9, 0), way = v.position().subtract(v.xo, v.yo, v.zo);
-            if (t % 2 == 0) soot(r, p.add(NullFx.sph(r, 0.4)), Vec3.ZERO, 0.8f, 12, 0.4f);
-            NullFlame.redLick(p.add(NullFx.sph(r, 0.5)), new Vec3(0, 0.02, 0), 0.30f * (1 - 0.6f * (t - BOOM) / (LAND - BOOM)) + 0.1f, r.nextFloat(), 6);
-            if (t % 3 == 0 && way.lengthSqr() > 0.01) NullFx.dart(p.add(NullFx.sph(r, 0.7)), way, NullFx.STREAK, 0.6f, 1.6f, 0.06f, 0, 5, 0.6f).col = HOT;
-        }
         if (t == LAND && v != null) NullFx.crash(level, v);
     }
 
-    private static void soot(RandomSource r, Vec3 p, Vec3 vel, float size, float life, float alpha) {
-        NullFx.Piece q = NullFx.add(p, NullFx.PUFF, size * 0.5f, size * 1.6f, r.nextFloat(), life, alpha, SOOT);
-        q.vel = vel;
-        q.turn = (float) (r.nextGaussian() * 0.03);
-        q.hold = 0.2f;
-    }
-
-    /** In the palm of the right hand. */
+    /** The middle of the sphere: ahead of the right hand, a little off it (0.99). */
     private static Vec3 palm(LivingEntity a, float partial) {
         Vec3 e = SeiranFx.limb(a, 0, partial), h = SeiranFx.limb(a, 1, partial);
-        if (h == null) return a.getPosition(partial).add(SeiranFx.fwd(a).scale(0.8)).add(0, 1.35, 0);
+        if (h == null) return a.getPosition(partial).add(SeiranFx.fwd(a).scale(1.0)).add(0, 1.35, 0);
         Vec3 d = e == null ? Vec3.ZERO : h.subtract(e);
-        return d.lengthSqr() < 1e-4 ? h : h.add(d.normalize().scale(0.16));
+        return d.lengthSqr() < 1e-4 ? h : e.add(d.normalize().scale(FOREARM + GAP + BALL * 0.5));
     }
 
-    /** Red motes drawn into the hand from all round, a light in it that grows. */
-    private static void charge(ClientLevel level, LivingEntity a, int t, RandomSource r) {
+    /** From the elbow to the end of the hand; between the hand and the sphere; how big the sphere is across (the hand: 0.23). */
+    private static final double FOREARM = 0.35, GAP = 0.07, BALL = 0.20;
+
+    /** The sphere fills: only its sound (0.99: nothing burns round it, the user wants the sphere and the blast and no more). */
+    private static void charge(ClientLevel level, LivingEntity a, int t) {
         Vec3 p = palm(a, 1f);
-        float k = Mth.clamp((t - OPEN) / (float) (AIM - OPEN), 0f, 1f);
         if (t == OPEN) {
             NullFx.sound(level, p, SoundEvents.RESPAWN_ANCHOR_CHARGE, 0.5f, 1.5f);
             NullFx.sound(level, p, SoundEvents.WARDEN_SONIC_CHARGE, 0.35f, 1.8f);
         }
-        if (t < AIM) for (int i = 0; i < 2; i++) {
-            Vec3 o = NullFx.sph(r, 1).normalize();
-            double far = 0.45 + 0.35 * r.nextDouble();
-            NullFx.Piece q = NullFx.dart(p.add(o.scale(far)), o, NullFx.STREAK, 0.22f, 0.08f, 0.16f, 0, 6, 0.9f);
-            q.col = r.nextInt(3) == 0 ? HOT : RED;
-            q.vel = o.scale(-far / 4.2);
-            q.hold = 0.6f;
-        }
-        if (t % 2 == 0) NullFlame.redLick(p.add(NullFx.sph(r, 0.14)), new Vec3(0, 0.03, 0), 0.10f + 0.14f * k, r.nextFloat(), 5);
-        if (t == AIM) {
-            // full
-            NullFx.ring(p, SeiranFx.fwd(a), 0.9f, 0.25f, 0, 4, 0.8f, HOT);
-            NullFx.sound(level, p, SoundEvents.AMETHYST_BLOCK_RESONATE, 0.8f, 1.7f);
-        }
+        if (t == AIM) NullFx.sound(level, p, SoundEvents.AMETHYST_BLOCK_RESONATE, 0.8f, 1.7f);
     }
 
-    /** The shot: a flash at the hand, a ring of air, sparks thrown forward. */
-    private static void fire(ClientLevel level, Run c, LivingEntity a, RandomSource r) {
+    /** The shot: the sphere leaves the hand, the air shakes. */
+    private static void fire(ClientLevel level, Run c, LivingEntity a) {
         Vec3 p = c.from = palm(a, 1f);
-        NullFx.add(p, NullFx.STAR, 0.5f, 1.2f, 0, 3.5f, 1f, HOT);
-        NullFx.add(p, NullFx.GLOW, 1.4f, 2.4f, 0, 4, 0.8f, RED).light = true;
-        NullFx.ring(p, c.fwd, 0.2f, 1.6f, 0, 6, 0.9f, HOT);
-        NullFx.ring(p.subtract(c.fwd.scale(0.15)), c.fwd, 0.15f, 1.0f, 0.6f, 6, 0.7f, WHITE);
         Distortion.add(p, c.fwd, 0.3f, 1.8f, NullFx.real(), 6, 0.6f);
-        for (int i = 0; i < 9; i++) {
-            Vec3 o = c.dir(r.nextGaussian() * 0.35, r.nextGaussian() * 0.35, 1).normalize();
-            NullFx.Piece q = NullFx.dart(p.add(o.scale(0.2)), o, NullFx.STREAK, 0.2f, 0.7f, 0.08f, 0, 4, 0.9f);
-            q.col = i % 2 == 0 ? RED : HOT;
-            q.vel = o.scale(0.12);
-        }
         EffectsManager.shakeOnly(p, 0.35f, 4);
-        NullFx.sound(level, p, SoundEvents.FIRECHARGE_USE, 0.9f, 1.4f);
-        NullFx.sound(level, p, SoundEvents.WARDEN_SONIC_BOOM, 0.35f, 1.9f);
+        NullFx.sound(level, p, SoundEvents.WARDEN_SONIC_BOOM, 0.45f, 1.9f);
+        NullFx.sound(level, p, SoundEvents.PLAYER_ATTACK_SWEEP, 0.8f, 1.5f);
     }
 
-    /** The red blast in its face. */
+    /** The blast of red energy in its face (0.99: no flames, no smoke). */
     private static void blast(ClientLevel level, Run c, LivingEntity a, double d, RandomSource r) {
         Vec3 p = c.burst = at(c, a, 0, 1.55, d - 0.30);
         NullFx.add(p, NullFx.GLOW, 4.5f, 6.5f, 0, 7, 0.75f, RED).light = true;
         NullFx.add(p, NullFx.STAR, 1.8f, 4.0f, 0, 5, 1f, RED);
-        NullFx.add(p, NullFx.STAR, 1.0f, 2.4f, 0, 3.5f, 1f, WHITE);
+        NullFx.add(p, NullFx.STAR, 0.8f, 1.6f, 0, 2.5f, 1f, WHITE);
         NullFx.ring(p, c.fwd, 0.5f, 5.0f, 0, 9, 0.95f, HOT);
         NullFx.ring(p, c.fwd, 0.4f, 3.4f, 1.2f, 9, 0.8f, RED);
         NullFx.ring(at(c, a, 0, 0.07, d), UP, 0.8f, 5.6f, 0.4f, 10, 0.8f, HOT);
@@ -407,20 +365,11 @@ public final class NullShotFx {
             q.col = i % 3 == 0 ? HOT : RED;
             q.vel = o.scale(0.24);
         }
-        for (int i = 0; i < 34; i++) {
-            Vec3 o = NullFx.sph(r, 1).normalize();
-            NullFlame.redLick(p.add(o.scale(0.25 + 0.5 * r.nextDouble())), o.scale(0.05 + 0.10 * r.nextDouble()).add(0, 0.03, 0), 0.5f + 0.75f * r.nextFloat(), r.nextFloat(), 7 + r.nextInt(7));
-        }
-        for (int i = 0; i < 12; i++) {
-            Vec3 o = NullFx.sph(r, 1).normalize();
-            soot(r, p.add(o.scale(0.5)), o.scale(0.09).add(0, 0.03, 0), 1.2f, 16 + r.nextInt(8), 0.5f);
-        }
         NullFx.crumbs(r, p, c.dir(0, 0.3, 1), 18, 0.2, 0.06f);
         NullFx.stones(level, at(c, a, 0, 0, d), 16, 0.2);
         EffectsManager.shakeOnly(p, 1.1f, 10);
         NullFx.sound(level, p, SoundEvents.GENERIC_EXPLODE, 1.0f, 1.05f);
         NullFx.sound(level, p, SoundEvents.PLAYER_ATTACK_CRIT, 0.9f, 0.55f);
-        NullFx.sound(level, p, SoundEvents.FIRECHARGE_USE, 0.7f, 0.7f);
     }
 
     /** The sphere on its way, from the hand to the face. */
@@ -433,7 +382,7 @@ public final class NullShotFx {
         return false;
     }
 
-    /** Every frame: the sphere in the hand, on its way, and the ball of fire it ends in. */
+    /** Every frame: the sphere before the hand, on its way, and the blast it ends in. */
     static void draw(Vec3 cam, float partial) {
         Minecraft mc = Minecraft.getInstance();
         for (Run c : ALL.values()) {
@@ -444,17 +393,17 @@ public final class NullShotFx {
             if (c.burst != null) {
                 float k = (t - BOOM) / 6f;
                 p = c.burst;
-                size = 1.3f + 3.4f * (1 - (1 - k) * (1 - k));
+                size = 0.5f + 2.2f * (1 - (1 - k) * (1 - k));
                 al = Mth.clamp(1.25f * (1 - k), 0f, 1f);
             } else if (c.from != null) {
                 p = sphere(c, a, NullShotSystem.plan(c.d0, BOOM)[1], t);
-                size = 0.85f;
+                size = (float) BALL;
             } else {
                 p = palm(a, partial);
-                size = (0.12f + 0.60f * mix(OPEN, AIM - 2, t)) * (1 + 0.05f * Mth.sin(t * 1.3f));
+                size = (float) BALL * (0.15f + 0.85f * mix(OPEN, AIM - 2, t)) * (1 + 0.03f * Mth.sin(t * 1.3f));
             }
             Vec3 q = p.subtract(cam), to = q.normalize(), ax = Math.abs(to.y) < 0.98 ? to.cross(UP).normalize() : new Vec3(1, 0, 0);
-            NullFlame.redBall(q.subtract(to.scale(c.burst != null ? 0.4 : 0.14)), ax, ax.cross(to).normalize(), size, 0.6f, al);
+            NullFlame.orb(q.subtract(to.scale(c.burst != null ? 0.4 : 0.02)), ax, ax.cross(to).normalize(), size, al, c.burst != null);
         }
     }
 }

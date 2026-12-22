@@ -28,7 +28,7 @@ import java.util.WeakHashMap;
 /**
  * 0.98: Null's third ability (C). A left at the head (P1), a right and a left (P2, P3), he and the target going forward with
  * each; a longer left (P4) that sends it about two blocks off; the right hand on the left shoulder (CROSS), the arm slowly opened
- * out ahead (OPEN to AIM) while a small red sphere fills in the hand; the shot (SHOOT), the red blast in its face (BOOM), nine
+ * out ahead (OPEN to AIM) (up first, then ahead) while a small white sphere with a red rim fills off the hand; the shot (SHOOT), the red blast in its face (BOOM), nine
  * blocks through the air and into the ground (LAND). From RETURN to LEN the camera goes back to where it was. Where the two
  * stand is in plan and Way, read by the client too (client/fx/NullShotFx). Nobody in reach: only the first punch, a short
  * cooldown. Damage: nullS3DamagePercent of the target's life bar; what would kill it waits for the fall.

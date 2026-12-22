@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.98.0 (branch `blades`)
+# HANDOFF – bgblades 0.99.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -16,9 +16,13 @@ Poi (0.97, X): l'avversario fuori quadro non si blocca più, è attirato molto p
 
 Ultimo task (0.98): la **C** dalla descrizione dell'utente in 5 fasi: sinistro, destro e sinistro, sinistro lungo che spinge di 2 blocchi, sfera rossa caricata nella mano destra, sparo che scaraventa a 9 blocchi. Telecamera = fase 1 della Z, sempre centrata sui due.
 
-**Stato**: 0.98.0 consegnata, codice tutto su GitHub, in attesa del parere dell'utente.
+Poi (0.99, C): sfera bianca dal contorno rosso, più piccola della mano e staccata; braccio prima verso l'alto e poi in avanti; tolti tutti gli effetti infuocati rossi (**non rimetterli**).
+
+**Stato**: 0.99.0 consegnata, codice tutto su GitHub, in attesa del parere dell'utente.
 
 ## 2. File modificati e perché
+
+**0.98.0 → 0.99.0**: `NullShotFx`, `NullFlame`, `null_flame.fsh` (sfera ed esplosione), `null_ik.py`/`null_poses.py`/`anims_null.py`/`null_s3.json` (braccio).
 
 **0.97.0 → 0.98.0**: nuovi `NullShotSystem`, `NullShotFx`, clip `null_s3*` (`null_ik.py` pose `c_*`, `anims_null.py`); `NullFlame` e `null_flame.fsh` (fuoco rosso); collegamenti in `SeiranFx`, `NullFx`, `CombatHud`, `NetworkManager` (protocollo 21), `SrUltimateSystem`, `CombatSystem`, `CombatConfig`; `AutoTest.nullCScene`.
 
@@ -64,8 +68,8 @@ Ultimo task (0.98): la **C** dalla descrizione dell'utente in 5 fasi: sinistro, 
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
-1. **Provare la G tra due giocatori veri** (finora solo contro mob): server + 2 client con la 0.98.0, uno preme G e l'altro lo colpisce entro 0,5 s. Il lato di chi viene colpito è provato solo in un client (casi `struck`): con la latenza vera controllare che nel film si muova fluido durante il calcio e il volo, e che la telecamera torni alla sua visuale. Se qualcosa non va: `SeiranFx.onCounter` e `NullCounterFx`.
-2. Applicare le eventuali correzioni dell'utente alla C e alla G → 0.99.0.
+1. **Provare la G tra due giocatori veri** (finora solo contro mob): server + 2 client con la 0.99.0, uno preme G e l'altro lo colpisce entro 0,5 s. Il lato di chi viene colpito è provato solo in un client (casi `struck`): con la latenza vera controllare che nel film si muova fluido durante il calcio e il volo, e che la telecamera torni alla sua visuale. Se qualcosa non va: `SeiranFx.onCounter` e `NullCounterFx`.
+2. Applicare le eventuali correzioni dell'utente alla C e alla G → 0.100.0.
 3. Anche la C tra due giocatori veri è da provare (il lato di chi la subisce è provato solo in un client, caso `struck`).
 
 **Verifiche fatte sulla 0.96.0**: `nullg` in tutti i casi, compresi `struck`/`struck1`.

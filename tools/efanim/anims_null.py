@@ -520,16 +520,16 @@ def null_s4_dead():
 
 
 # ============================================================================ 0.98: ability 3 (C), ticks = combat/NullShotSystem.java
-S3_P1, S3_P2, S3_P3, S3_P4, S3_CROSS, S3_OPEN, S3_AIM, S3_SHOOT, S3_BOOM, S3_LAND, S3_LEN, S3_GETUP, S3_VLEN, S3_MISS = 5, 10, 14, 21, 28, 31, 48, 50, 52, 70, 98, 84, 100, 20
+S3_P1, S3_P2, S3_P3, S3_P4, S3_CROSS, S3_OPEN, S3_UP, S3_AIM, S3_SHOOT, S3_BOOM, S3_LAND, S3_LEN, S3_GETUP, S3_VLEN, S3_MISS = 5, 10, 14, 21, 28, 31, 39.5, 48, 50, 52, 70, 98, 84, 100, 20
 
 
 def null_s3():
-    """Left, right, left at the head, a longer left; the right hand on the left shoulder, the arm slowly opened out ahead; the shot, as from a pistol."""
+    """Left, right, left at the head, a longer left; the right hand on the left shoulder, the arm slowly up till the hand points at the sky (0.99), then down to point ahead; the shot, as from a pistol."""
     left = lambda n: _p(n).mirrored()
     return _keys("null_s3", S3_LEN, [
         (0, IDLE(), None), (2.8, left("c_load"), None), (3.4, left("c_load"), None), (S3_P1, left("c_hit"), "snap"), (6.3, left("c_hit"), None), (8.3, "c_load", None),
         (S3_P2, "c_hit", "snap"), (10.9, "c_hit", None), (12.5, left("c_load"), None), (S3_P3, left("c_hit"), "snap"), (15.4, left("c_hit"), None), (18.6, left("c_big0"), None), (19.4, left("c_big0"), None),
-        (S3_P4, left("c_big"), "snap"), (24.2, left("c_big"), None), (S3_CROSS, "c_cross", None), (S3_OPEN, "c_cross", None), (37, "c_ext", None), (43, "c_ext2", None), (S3_AIM, "c_aim", None),
+        (S3_P4, left("c_big"), "snap"), (24.2, left("c_big"), None), (S3_CROSS, "c_cross", None), (S3_OPEN, "c_cross", None), (35, "c_ext", None), (S3_UP - 0.6, "c_up", None), (S3_UP + 0.6, "c_up", None), (44, "c_down", None), (S3_AIM, "c_aim", None),
         (S3_SHOOT, "c_aim", None), (S3_SHOOT + 1.4, "c_shot", "snap"), (S3_SHOOT + 4, "c_shot", None), (S3_SHOOT + 10, "c_after", None), (S3_LAND + 6, "c_after", None), (S3_LEN, IDLE(), None)])
 
 

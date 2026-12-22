@@ -40,7 +40,7 @@ spegnere con `photonFx = false` nella config (tornano le particelle di prima).
 | Parata | F |
 | Abilità 1 – combo (nell'ultimate: Due Pugni); Null: la sua prima mossa | Z |
 | Abilità 2 – raffica (nell'ultimate: Raffica di calci) | X |
-| Abilità 3 – il cristallo; Null: i pugni e la sfera rossa | C |
+| Abilità 3 – il cristallo; Null: i pugni e la sfera | C |
 | Abilità 4 – le sfere (nell'ultimate: Sfere Rosse); Null: il contrattacco | G |
 | Abilità 4 dall'alto | salto + G |
 | Ultimate (quando la barra è piena) | B |
@@ -116,9 +116,9 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   1. **pugno sinistro alla testa** con la schiena un po' piegata: danno e stordimento, Null avanza insieme all'avversario;
   2. **pugno destro e pugno sinistro** alla testa, rapidi, sempre avanzando;
   3. **pugno sinistro più lungo**, con la schiena più piegata e il braccio disteso: spinge via l'avversario di circa 2 blocchi;
-  4. la mano destra va di scatto sulla spalla sinistra, poi il braccio si distende piano in avanti mentre nella mano si carica una
-     **piccola sfera rossa**;
-  5. un decimo di secondo dopo Null **la spara come con una pistola**: esplode in faccia all'avversario e lo scaraventa in aria per
+  4. la mano destra va di scatto sulla spalla sinistra, poi il braccio si muove piano in due tempi: prima la mano si
+     rivolge verso l'alto, poi in avanti. Intanto davanti alla mano si carica una **piccola sfera bianca dal contorno rosso** (0.99);
+  5. un decimo di secondo dopo Null **la spara come con una pistola**: un'esplosione di energia rossa in faccia all'avversario lo scaraventa in aria per
      circa 9 blocchi, fino a schiantarsi a terra. Poi si rialza.
 
   La telecamera è quella della fase 1 della Z (di lato, a metà tra i due), tiene sempre i due al centro e si allontana quando si

@@ -646,7 +646,7 @@ public final class AutoTest {
             for (int k = 0; k < len; k++) {
                 final int kk = k;
                 at(t + 34 + k, () -> {
-                    boolean all = n == 0 && (kk < 28 || kk % 3 == 0 || kk > 46);
+                    boolean all = n == 0 && (kk < 28 || kk % 2 == 0 || kk > 46);
                     if (all || (n == 1 || n == 6) && kk > 70 && kk % 3 == 0 || n == 2 && kk > 48 && kk % 4 == 0 || n == 3 && kk > 20 && kk % 5 == 0 || n > 0 && kk % 10 == 5) shot(mc, "nullc_" + names[n] + "_t" + kk);
                     if ((n == 0 || n == 5) && kk < 80) mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(24)).stream().findFirst()
                             .ifPresent(h -> BGBlades.LOGGER.info(String.format(java.util.Locale.ROOT, "shot %s k=%d d=%.3f", names[n], kk, h.distanceTo(mc.player))));
