@@ -420,7 +420,7 @@ public final class SrNovaFx {
             p = p.subtract(feet);
             if (way.isEmpty() || time > way.get(way.size() - 1)[3] + 0.02) way.add(new double[]{p.x, p.y, p.z, time});
             way.removeIf(q -> time - q[3] > HANGS || q[3] > time + 1);
-            if (way.size() < 3 || k == 2 && (t < KICKS[0] - 1.5f || t > KICKS[0] + 3.5f && t < 107.5f || t > 117) || k == 3 && (t < KICKS[1] - 1.5f || t > KICKS[1] + 3.5f)) continue;
+            if (way.size() < 3 || k == 2 && (t < KICKS[1] - 1.5f || t > KICKS[1] + 3.5f && t < 107.5f || t > 117) || k == 3 && (t < KICKS[0] - 1.5f || t > KICKS[0] + 3.5f)) continue;
             List<Vec3> line = smooth(way);
             double len = 0;
             for (int i = 1; i < line.size(); i++) len += line.get(i).distanceTo(line.get(i - 1));
@@ -1033,7 +1033,7 @@ public final class SrNovaFx {
         SrPunchFx.outline(SeiranFx.hot(c.owner), c.origin.y);
         for (int q = 0; q < KICKS.length; q++) if (t == KICKS[q] + 1) {
             // a kick among the punches, the copies' too: a stroke on out of the foot along the leg, the burst on it
-            Vec3 knee = SeiranFx.limb(a, q == 0 ? 4 : 6, 1f), foot = foot(c, a, q == 0), way = knee == null ? c.fwd : foot.subtract(knee);
+            Vec3 knee = SeiranFx.limb(a, q == 0 ? 6 : 4, 1f), foot = foot(c, a, q != 0), way = knee == null ? c.fwd : foot.subtract(knee);
             way = way.lengthSqr() < 1e-4 ? c.fwd : way.normalize();
             for (int i = 5; i >= -1; i--) {
                 Vec3 f = foot.add(i < 0 ? Vec3.ZERO : c.dir(HEX_X[i], 0, HEX_Z[i])), p = f.add(way.scale(0.9));

@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.106.0 (branch `blades`)
+# HANDOFF – bgblades 0.107.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -32,9 +32,13 @@ Poi (0.105, **C dell'ultimate di Seiran**, richieste dell'utente): colonne di en
 
 Poi (0.106, **C dell'ultimate di Seiran**, richieste dell'utente): bersaglio scagliato lontano alla fine, film visto anche dal giocatore colpito, scie che seguono pugni e piedi al posto delle linee blu a caso, due calci dentro la raffica, fiocco di neve presente fino alla fine.
 
-**Stato**: 0.106.0 consegnata, codice tutto su GitHub.
+Poi (0.107): i due calci della raffica hanno la posa dell'immagine dell'utente (quella del calcio del sigillo).
+
+**Stato**: 0.107.0 consegnata, codice tutto su GitHub.
 
 ## 2. File modificati e perché
+
+**0.106.0 → 0.107.0**: `anims_seiran_nova.py` (`_kick`), clip `sr_u5`, `SrNovaFx` (piede di ogni calcio).
 
 **0.105.0 → 0.106.0**: `SrNovaSystem` (`FLUNG`, `SLIDE`, `KICKS`, `act`, `follow`/`where` comuni a server e client), `SrNovaFx` (`of`, `place`, `follow`, `sole`, `blows`), `SrPunchFx` (`trail`, `outline`), `ClientCombatController.applyMovement`, `anims_seiran_nova.py` (`_kick`) e clip `sr_u5`, `AutoTest.novaStruck`.
 

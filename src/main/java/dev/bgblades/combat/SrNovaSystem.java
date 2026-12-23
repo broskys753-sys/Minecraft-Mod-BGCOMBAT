@@ -40,7 +40,7 @@ public final class SrNovaSystem {
     public static final int START = 30, END = 31, MISS = 32;
     public static final int STAMP = 5, ROOM = 17, COPIES = 21, PALM = 37, EYE = 49, FIRST = 54, PUNCH_END = 108, SEAL = 114, WHITE = 117, BURST = 121, LAST = 146,
             PART3 = 149, BLANK = 192, SMILE = 197, FALL = 214, LAND = 226, LEN = 230, GETUP = 248, VLEN = 264, MISS_LEN = 30;
-    /** 0.106: the two kicks that break the volley: the right foot, then the left (the two punches round each are left out). */
+    /** 0.106: the two kicks that break the volley: the left foot, then the right (the two punches round each are left out). */
     public static final int[] KICKS = {73, 99};
     /** The shots of light on the target, as the video counts them (from 6 to 31). */
     public static final int[] HITS = {150, 154, 157, 161, 163, 166, 169, 173, 175, 177, 179, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192};

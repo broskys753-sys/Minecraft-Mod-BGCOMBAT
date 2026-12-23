@@ -15,8 +15,8 @@ from anims_seiran_compass import _open
 import anims_seiran_dragon as D
 
 STAMP, BUST, ROOM, PALM, CLENCH, EYE, FIRST = 5, 6, 16.7, 36.7, 44, 48.7, 54
-# 0.106: two kicks break the volley (when they land, the leg, how high); the two punches each takes the place of are left out
-KICKS = ((73, "R", 0.0), (99, "L", 1.0))
+# 0.106: two kicks break the volley (when they land, the leg); the two punches each takes the place of are left out
+KICKS = ((73, "L"), (99, "R"))
 PUNCHES = tuple(t for t in range(54, 109, 2) if all(abs(t - k[0]) > 1 for k in KICKS))
 SEAL, BURST, LAST, SMILE, FALL, LAND, LEN = 114, 120.7, 146, 196.7, 213.7, 226, 230
 GETUP, VLEN, MISS_LEN = 248, 264, 30
@@ -124,12 +124,14 @@ def _punch(i):
     return p.merged(_lunge(82, 92, -48, 8))
 
 
-def _kick(side, high, k):
-    """The body thrown back off the standing leg; k = 0 the knee drawn up, 1 the leg driven straight out (high = 1: at the head)."""
-    p = G(Root=J(pitch=6 + (20 + 8 * high) * k, yaw=8 + 14 * k), Torso=J(pitch=4 - 8 * k, yaw=6), Chest=J(pitch=2 - 6 * k, yaw=8), Head=J(pitch=-6 - 12 * k, yaw=-14),
-          Arm_R=J(pitch=30 - 66 * k, roll=-40), Hand_R=J(flex=80 - 40 * k), Arm_L=J(pitch=50 + 10 * k, roll=40 + 14 * k), Hand_L=J(flex=96 - 20 * k),
-          Thigh_R=J(pitch=96 - 16 * k + 30 * high * k, yaw=-4, roll=-6), Leg_R=J(flex=112 - 110 * k), Thigh_L=J(pitch=8 - 30 * k, roll=8), Leg_L=J(flex=30 - 14 * k))
-    return p if side == "R" else p.mirrored()
+def _kick(side, k):
+    """0.107: the pose of the seal's kick (_side_kick), as the user's picture has it: the body thrown over level, the other leg under it, the leg straight
+    up and out; turned side on, so that the leg goes ahead of him. k = 0 the knee drawn in, 1 the leg out."""
+    # (tilt would go round the way ahead however he is turned: roll goes round his own)
+    p = _at(_side_kick(1.0), yaw=-78, roll=62, tilt=0)
+    if k < 1:
+        p = p.merged(Pose(Root=dict(p["Root"], roll=30), Thigh_L=J(roll=52, pitch=40), Leg_L=J(flex=112), Thigh_R=J(roll=-28, pitch=8), Leg_R=J(flex=30)))
+    return p if side == "L" else p.mirrored()
 
 
 def _keys(miss=False):
@@ -164,10 +166,10 @@ def _keys(miss=False):
     key(EYE - 0.4, _clench(1.0))
     key(FIRST - 1.6, _clench(2.0).merged(Pose(Head=J(pitch=-2, yaw=4, roll=4))))
     # ---- the volley: never a rest
-    for t, side, high in KICKS:
-        key(t - 1.4, _kick(side, high, 0.0))
-        key(t, _kick(side, high, 1.0), "snap")
-        key(t + 0.7, _kick(side, high, 0.94))
+    for t, side in KICKS:
+        key(t - 1.3, _kick(side, 0))
+        key(t - 0.1, _kick(side, 1), "snap")
+        key(t + 1.1, _kick(side, 1))
     for t in PUNCHES:
         i = (t - FIRST) // 2
         if i:
