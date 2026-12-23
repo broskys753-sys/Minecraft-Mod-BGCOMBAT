@@ -1,11 +1,10 @@
 package dev.bgblades.client.fx;
 
 import dev.bgblades.BGBlades;
-import dev.bgblades.combat.SrNovaSystem;
-import dev.bgblades.registry.ModSounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -19,29 +18,28 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * 0.123: the Supernova's own sound, given by the user (sounds/sr_nova.ogg, 11.36 s: as long as the film, from tick FROM to the end).
- * It is the only sound of the move: those of the effects and of the blows on the target are left out while it plays. It is in stereo, which
+ * The films of Seiran's ultimate with a sound of their own, given by the user: the Supernova (0.123: sounds/sr_nova.ogg, 11.36 s, ticks 2-229)
+ * and the second half of the two fists (0.124: sounds/sr_ruin.ogg, 5.23 s, ticks 66-171).
+ * It is the only sound of the film: those of the effects and of the blows on the target are left out while it plays. It is in stereo, which
  * the game does not fade with the distance: that is done here. Full for the two of the film; it stops if the move is broken off.
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
-public final class SrNovaSound {
-    /** The film's first frame (tick = 2 + frame / 1.5). */
-    static final int FROM = 2;
+public final class SrFilmSound {
     /** Up to NEAR blocks away it is full, from FAR on it is not heard; ticks it takes to die away when the move is broken off. */
     private static final double NEAR = 10, FAR = 48;
     private static final int FADE = 6;
     private static final Map<Integer, Track> PLAYING = new HashMap<>();
-    /** The effects of a Supernova are being made right now: their sounds are left out. */
+    /** The effects of such a film are being made right now: their sounds are left out. */
     static boolean mute;
 
-    private SrNovaSound() {}
+    private SrFilmSound() {}
 
     private static final class Track extends AbstractTickableSoundInstance {
         final int owner, target;
         int fading;
 
-        Track(int owner, int target) {
-            super(ModSounds.SR_NOVA.get(), SoundSource.PLAYERS, RandomSource.create());
+        Track(SoundEvent sound, int owner, int target) {
+            super(sound, SoundSource.PLAYERS, RandomSource.create());
             this.owner = owner;
             this.target = target;
             relative = true;
@@ -73,9 +71,9 @@ public final class SrNovaSound {
         }
     }
 
-    static void start(int owner, int target) {
+    static void start(SoundEvent sound, int owner, int target) {
         end(owner);
-        Track track = new Track(owner, target);
+        Track track = new Track(sound, owner, target);
         PLAYING.put(owner, track);
         Minecraft.getInstance().getSoundManager().play(track);
     }
@@ -89,7 +87,7 @@ public final class SrNovaSound {
     /** For the tests: is it being played? */
     public static String state() {
         StringBuilder out = new StringBuilder();
-        PLAYING.forEach((id, track) -> out.append(id).append(Minecraft.getInstance().getSoundManager().isActive(track) ? " on " : " OFF ").append(track.getVolume()));
+        PLAYING.forEach((id, track) -> out.append(id).append(' ').append(track.getLocation().getPath()).append(Minecraft.getInstance().getSoundManager().isActive(track) ? " on " : " OFF ").append(track.getVolume()));
         return out.toString();
     }
 
@@ -98,9 +96,13 @@ public final class SrNovaSound {
     public static void onSound(PlaySoundEvent event) {
         SoundInstance s = event.getSound();
         if (s == null || s instanceof Track || PLAYING.isEmpty()) return;
+        if (mute) { // (whatever its kind: the ground that breaks is among the blocks)
+            event.setSound(null);
+            return;
+        }
         SoundSource from = s.getSource();
         if (from != SoundSource.PLAYERS && from != SoundSource.HOSTILE && from != SoundSource.NEUTRAL) return;
-        if (mute || PLAYING.values().stream().anyMatch(t -> beside(t.owner, s) || beside(t.target, s))) event.setSound(null);
+        if (PLAYING.values().stream().anyMatch(t -> beside(t.owner, s) || beside(t.target, s))) event.setSound(null);
     }
 
     private static boolean beside(int id, SoundInstance s) {

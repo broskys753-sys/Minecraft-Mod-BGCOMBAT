@@ -150,6 +150,7 @@ public final class SrRuinFx {
     }
 
     static void end(int owner) {
+        SrFilmSound.end(owner);
         Run run = ALL.remove(owner);
         if (run == null) return;
         Minecraft mc = Minecraft.getInstance();
@@ -289,6 +290,7 @@ public final class SrRuinFx {
         Minecraft mc = Minecraft.getInstance();
         if (event.phase != TickEvent.Phase.END || mc.isPaused()) return;
         if (mc.level == null) {
+            ALL.keySet().forEach(SrFilmSound::end);
             ALL.clear();
             return;
         }
@@ -302,6 +304,7 @@ public final class SrRuinFx {
             boolean miss = run.target < 0;
             if (!(mc.level.getEntity(run.owner) instanceof LivingEntity a) || !a.isAlive() || t > (miss ? MISS_LEN : LEN) + 4) {
                 it.remove();
+                SrFilmSound.end(run.owner);
                 if (mc.player != null && mc.player.getId() == run.owner) {
                     mc.player.setMaxUpStep(0.6f);
                     if (!miss) CamLock.stop(mc);
@@ -311,10 +314,14 @@ public final class SrRuinFx {
             LivingEntity v = !miss && mc.level.getEntity(run.target) instanceof LivingEntity le ? le : null;
             if (!miss) place(mc, run, a, v, t);
             double d = miss ? 1.1 : SrRuinSystem.plan(run.d0, t)[1];
+            // (0.124: the film has its own sound, given by the user; the series before it keeps its own)
+            if (!miss && t == SPHERE) SrFilmSound.start(dev.bgblades.registry.ModSounds.SR_RUIN.get(), run.owner, run.target);
+            SrFilmSound.mute = !miss && t >= SPHERE;
             SrPunchFx.brush(() -> {
                 if (!miss || t < 18) SrDragonFx.series(mc.level, run.owner, run.origin, run.fwd, run.d0, run.ground, a, t, d);
                 if (!miss && t >= SPHERE) play(mc.level, run, a, v, t, d, run == filming());
             });
+            SrFilmSound.mute = false;
         }
     }
 

@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.123.0 (branch `blades`)
+# HANDOFF – bgblades 0.124.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -66,9 +66,13 @@ Poi (0.108, **Z dell'ultimate di Seiran**): posa del bersaglio sui due pugni fin
 
 0.123 (**C dell'ultimate di Seiran**): audio dell'utente sulla Supernova, al posto dei suoni di Minecraft.
 
-**Stato**: 0.123.0 consegnata, codice tutto su GitHub.
+0.124 (**Z dell'ultimate di Seiran**): audio dell'utente sulla parte finale con la cinematica (dalla sfera in poi).
+
+**Stato**: 0.124.0 consegnata, codice tutto su GitHub.
 
 ## 2. File modificati e perché
+
+**0.123.0 → 0.124.0**: nuovo `sounds/sr_ruin.ogg`; `SrNovaSound` è diventato `SrFilmSound` (serve a tutte e due le mosse); `SrRuinFx` (agganci), `SrNovaFx`, `ModSounds`, `sounds.json`, lingue, `AutoTest` (`u1`: suoni nel log).
 
 **0.122.0 → 0.123.0**: nuovi `sounds/sr_nova.ogg`, `client/fx/SrNovaSound`; `SrNovaFx` (agganci), `ModSounds`, `sounds.json`, lingue, `AutoTest` (`u3`: suoni nel log). Non provato: come lo sente un altro giocatore vero.
 

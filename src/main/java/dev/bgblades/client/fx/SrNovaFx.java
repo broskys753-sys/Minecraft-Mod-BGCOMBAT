@@ -183,7 +183,7 @@ public final class SrNovaFx {
 
     static void end(int owner) {
         Run run = ALL.remove(owner);
-        SrNovaSound.end(owner);
+        SrFilmSound.end(owner);
         if (run != null) SrFlakeFx.close(owner, 5);
         Minecraft mc = Minecraft.getInstance();
         if (run == null || mc.player == null || mc.player.getId() != owner && mc.player.getId() != run.target) return;
@@ -724,7 +724,7 @@ public final class SrNovaFx {
         noClouds(mc);
         if (mc.isPaused()) return;
         if (mc.level == null) {
-            ALL.keySet().forEach(SrNovaSound::end);
+            ALL.keySet().forEach(SrFilmSound::end);
             ALL.clear();
             MARKS.clear();
             return;
@@ -736,7 +736,7 @@ public final class SrNovaFx {
             boolean miss = run.target < 0;
             if (!(mc.level.getEntity(run.owner) instanceof LivingEntity a) || !a.isAlive() || t > (miss ? MISS_LEN : LEN) + 4) {
                 it.remove();
-                SrNovaSound.end(run.owner);
+                SrFilmSound.end(run.owner);
                 SrFlakeFx.close(run.owner, 5);
                 if (!miss && mc.player != null && (mc.player.getId() == run.owner || mc.player.getId() == run.target)) CamLock.stop(mc);
                 continue;
@@ -744,13 +744,13 @@ public final class SrNovaFx {
             SeiranFx.heat(run.owner);
             LivingEntity v = !miss && mc.level.getEntity(run.target) instanceof LivingEntity le ? le : null;
             if (!miss) place(mc, run, v, t);
-            if (!miss && t == SrNovaSound.FROM) SrNovaSound.start(run.owner, run.target);
-            SrNovaSound.mute = !miss; // (0.123: its own sound, given by the user, and no other)
+            if (!miss && t == 2) SrFilmSound.start(dev.bgblades.registry.ModSounds.SR_NOVA.get(), run.owner, run.target);
+            SrFilmSound.mute = !miss; // (0.123: its own sound, given by the user, and no other)
             SrPunchFx.brush(() -> {
                 if (miss) missed(mc.level, run, a, t);
                 else play(mc.level, run, a, v, t);
             });
-            SrNovaSound.mute = false;
+            SrFilmSound.mute = false;
             SrFlame.hot = false;
             SrFlame.red = false;
         }

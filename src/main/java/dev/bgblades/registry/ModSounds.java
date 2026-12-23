@@ -21,8 +21,10 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> BLOCK_HIT = register("block_hit");
     public static final RegistryObject<SoundEvent> GUARD_BREAK = register("guard_break");
     public static final RegistryObject<SoundEvent> LAND_HEAVY = register("land_heavy");
-    /** 0.123: the Supernova of Seiran, a file given by the user (played by client/fx/SrNovaSound). */
+    /** 0.123: the Supernova of Seiran, a file given by the user (played by client/fx/SrFilmSound). */
     public static final RegistryObject<SoundEvent> SR_NOVA = register("sr_nova");
+    /** 0.124: the same for the film of the two fists. */
+    public static final RegistryObject<SoundEvent> SR_RUIN = register("sr_ruin");
 
     private ModSounds() {}
 

@@ -302,6 +302,7 @@ terra, bersaglio entro 4 blocchi:
   blocchi** (0.109), resta a terra circa 2 secondi e si rialza. Seiran finisce in piedi sul terreno spezzato, con la mano alzata.
 - Durante la mossa i due sono intoccabili e (0.82) **nessun altro si può avvicinare**: come nell'attivazione dell'ultimate, il pestone scaglia via tutti tranne il bersaglio (`ultRepelRadius`) e chi torna vicino viene respinto fino alla fine. Danno totale 75 % della vita massima (`srU1DamagePercent`); se basta a uccidere, il
   bersaglio muore solo alla fine. Ricarica 30 s (`srU1CooldownTicks`), 2 s a vuoto (`srU1MissCooldownTicks`).
+- La parte finale, quella con la cinematica, ha un **audio tutto suo** (0.124, scelto dall'utente), dalla sfera fino al ritorno della camera; la serie di colpi prima tiene i suoi suoni. Come per la Supernova, lo sentono anche gli altri, più piano da lontano.
 - La mossa avanza di circa 10 blocchi: serve spazio davanti.
 - Chi guarda (e chi gioca con `cinematicCamera = false`) vede gli stessi momenti nel mondo, senza sfondi e cambi di camera.
 

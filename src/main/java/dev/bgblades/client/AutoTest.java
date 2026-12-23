@@ -60,10 +60,10 @@ public final class AutoTest {
         }
     }
 
-    /** =u3: every sound that is really heard (0.123). */
+    /** =u3, =u1: every sound that is really heard (0.123). */
     @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
     public void onSound(net.minecraftforge.client.event.sound.PlaySoundEvent event) {
-        if (U3_ONLY && event.getSound() != null) BGBlades.LOGGER.info("nova heard: {} {}", event.getSound().getLocation(), event.getSound().getSource());
+        if ((U3_ONLY || U1_ONLY) && event.getSound() != null) BGBlades.LOGGER.info("film heard: {} {}", event.getSound().getLocation(), event.getSound().getSource());
     }
 
     @SubscribeEvent
@@ -419,9 +419,9 @@ public final class AutoTest {
         }
         final int u3To = t + 5;
         // (0.123: its sound: played from the first frame to the last, and nothing else heard)
-        if (U3_ONLY) for (int k = seiranFrom; k < u3To; k += 5) at(k, () -> {
-            String on = dev.bgblades.client.fx.SrNovaSound.state();
-            if (!on.isEmpty()) BGBlades.LOGGER.info("nova sound: {}", on);
+        if (U3_ONLY || U1_ONLY) for (int k = seiranFrom; k < (U1_ONLY ? u1To : u3To); k += 5) at(k, () -> {
+            String on = dev.bgblades.client.fx.SrFilmSound.state();
+            if (!on.isEmpty()) BGBlades.LOGGER.info("film sound: {}", on);
         });
         // ---------------------------------------------------------------- 0.79: the fourth: the red spheres
         if (U4_ONLY) seiranFrom = t;

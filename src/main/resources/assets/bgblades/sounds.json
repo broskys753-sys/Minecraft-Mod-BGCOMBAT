@@ -113,6 +113,15 @@
       }
     ]
   },
+  "sr_ruin": {
+    "subtitle": "subtitles.bgblades.sr_ruin",
+    "sounds": [
+      {
+        "name": "bgblades:sr_ruin",
+        "preload": true
+      }
+    ]
+  },
   "land_heavy": {
     "subtitle": "subtitles.bgblades.land",
     "sounds": [
