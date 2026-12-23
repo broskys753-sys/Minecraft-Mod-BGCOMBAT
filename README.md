@@ -282,8 +282,8 @@ terra, bersaglio entro 4 blocchi:
 - **La serie**: i dodici colpi della vecchia quarta mossa (i draghi), con le fiamme blu a contorno rosso.
 - **La sfera**: tra le mani cresce una sfera di energia che scoppia in filamenti; allarga le braccia e l'energia si raccoglie sui due
   pugni; il volto, poi l'occhio. Sfondo viola come nel video.
-- **Il colpo**: pennellata rosa e inchiostro bianco e nero, poi **entrambi i pugni insieme** nel ventre del bersaglio, che resta **in
-  piedi a terra e si piega in avanti**. Dietro di loro la tempesta viola e il bianco che avanza.
+- **Il colpo**: pennellata rosa e inchiostro bianco e nero, poi **entrambi i pugni insieme** nel ventre del bersaglio, che resta
+  **sospeso sui pugni con la schiena ad arco**, testa e braccia in avanti sopra quelle di Seiran e gambe distese in avanti (0.108). Dietro di loro la tempesta viola e il bianco che avanza.
 - **L'esplosione**: la spirale, la stella, il nero, la cupola e la colonna di luce con i massi. Il bersaglio viene lanciato a circa 6
   blocchi, resta a terra circa 2 secondi e si rialza. Seiran finisce in piedi sul terreno spezzato, con la mano alzata.
 - Durante la mossa i due sono intoccabili e (0.82) **nessun altro si può avvicinare**: come nell'attivazione dell'ultimate, il pestone scaglia via tutti tranne il bersaglio (`ultRepelRadius`) e chi torna vicino viene respinto fino alla fine. Danno totale 75 % della vita massima (`srU1DamagePercent`); se basta a uccidere, il

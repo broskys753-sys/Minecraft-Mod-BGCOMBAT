@@ -350,18 +350,19 @@ public final class AutoTest {
         // ---------------------------------------------------------------- 0.73: the first ability of the ultimate
         if (U1_ONLY) seiranFrom = t;
         at(t, () -> dev.bgblades.config.CombatConfig.get().srU1CooldownTicks = 0);
-        if (U1_ONLY) t = cineScene(mc, t, sr, "seiran", "z", KeybindManager.ABILITY_1, true, 100, new int[]{6, 20, 36, 46, 60, 72});
+        final boolean u1Film = "film".equals(System.getenv("BGCOMBAT_AUTOTEST_CASES")); // (only the film itself, ~1 min)
+        if (U1_ONLY && !u1Film) t = cineScene(mc, t, sr, "seiran", "z", KeybindManager.ABILITY_1, true, 100, new int[]{6, 20, 36, 46, 60, 72});
         t = u1Scene(mc, t, sr, "u1", true, 0, 225, new int[]{2, 5, 8, 12, 16, 21, 25, 29, 35, 38, 43, 48, 52, 56, 60, 64, 66, 67, 68, 70, 72, 74, 75, 76, 77, 78, 79, 80, 82, 84, 86, 88, 90, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 103, 106, 110, 114, 118, 122, 124, 125, 126, 127, 128, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 148, 150, 152, 154, 156, 158, 159, 161, 163, 166, 170, 175, 182, 190, 196});
-        t = u1Scene(mc, t, sr, "u1miss", false, 0, 60, new int[]{8, 16, 22});
+        if (!u1Film) t = u1Scene(mc, t, sr, "u1miss", false, 0, 60, new int[]{8, 16, 22});
         final int killing = t;
         for (int k : new int[]{340, 375, 387, 400, 425}) at(killing + 120 + k, () -> logLocal(mc, "sr u1 kill t" + k + " husks=" + mc.level.getEntitiesOfClass(
                 net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(24)).stream().map(h -> h.getHealth() + "/" + h.isAlive()).toList()));
-        t = u1Scene(mc, t, sr, "u1kill", true, 130, 225, new int[]{158, 164, 172, 190, 205});
+        if (!u1Film) t = u1Scene(mc, t, sr, "u1kill", true, 130, 225, new int[]{158, 164, 172, 190, 205});
         at(t, () -> dev.bgblades.config.CombatConfig.get().cinematicCamera = false);
-        t = u1Scene(mc, t, sr, "u1w", true, 0, 225, new int[]{8, 21, 43, 60, 68, 73, 76, 80, 88, 96, 98, 99, 101, 106, 115, 127, 132, 138, 141, 142, 144, 147, 152, 158, 163, 175, 190, 205});
+        if (!u1Film) t = u1Scene(mc, t, sr, "u1w", true, 0, 225, new int[]{8, 21, 43, 60, 68, 73, 76, 80, 88, 96, 98, 99, 101, 106, 115, 127, 132, 138, 141, 142, 144, 147, 152, 158, 163, 175, 190, 205});
         // the other moves while it runs: the red outline
-        t = u1Scene(mc, t, sr, "hotm1", null, true, 0, 70, new int[]{5, 15, 24, 28, 44, 48});
-        t = u1Scene(mc, t, sr, "hotc", KeybindManager.ABILITY_3, true, 0, 112, new int[]{8, 24, 40, 42});
+        if (!u1Film) t = u1Scene(mc, t, sr, "hotm1", null, true, 0, 70, new int[]{5, 15, 24, 28, 44, 48});
+        if (!u1Film) t = u1Scene(mc, t, sr, "hotc", KeybindManager.ABILITY_3, true, 0, 112, new int[]{8, 24, 40, 42});
         at(t, () -> {
             dev.bgblades.config.CombatConfig.get().cinematicCamera = true;
             dev.bgblades.config.CombatConfig.get().srU1CooldownTicks = 600;

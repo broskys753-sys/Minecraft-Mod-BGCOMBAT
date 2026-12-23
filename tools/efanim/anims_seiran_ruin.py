@@ -28,7 +28,7 @@ def _wide(k=0.0, head=-8, shake=0.0):
 
 def _two(k=0.0, deep=0.0):
     """Both fists driven in side by side, the front leg bent double, the other stretched right out behind."""
-    p = P(_w(lean=40 + 3 * deep, crouch=0.98 + 0.06 * deep, fwd=0.24), _both_arms(112 + 1.5 * k, yaw=15, roll=-2, flex=4, sh=(16, 20)))
+    p = P(_w(lean=26 + 3 * deep, crouch=0.98 + 0.06 * deep, fwd=0.24), _both_arms(100 + 1.5 * k, yaw=15, roll=-2, flex=4, sh=(16, 20)))
     return p.merged(Pose(Thigh_L=J(pitch=92, yaw=-10, roll=10), Leg_L=J(flex=96 + 3 * deep), Thigh_R=J(pitch=-50, yaw=12, roll=-10), Leg_R=J(flex=2), Head=J(pitch=26 - 4 * deep, yaw=-6)))
 
 
@@ -95,9 +95,12 @@ def sr_u2_victim():
     key(92, reel(6, head=2, knees=0.35, arms=(12, 20, 30), step=12), "slow")
     key(HIT - 0.4, reel(4, head=4, knees=0.35, arms=(20, 24, 30), step=12))
 
-    # ---- both fists in its belly: it folds forward over them, its feet on the ground
+    # ---- both fists in its belly (0.108: as the yellow figure of the user's picture): carried on them, its feet off the ground, its back
+    # bowed out behind, the head and both arms hanging forward over his, the legs trailing out ahead of it
     def fold(d=0.0, deep=0.0):
-        return reel(-80 - 10 * deep + 2.5 * d, turn=3 * d, head=-22 + 6 * d - 8 * deep, knees=0.34 + 0.16 * deep, arms=(96 + 5 * d + 10 * deep, 20, 12), step=6)
+        return G(Root=J(pitch=26 + 1.5 * d + 3 * deep, lift=0.20, pos=(0, 0.06, 0)), Torso=J(pitch=-38 - 4 * deep), Chest=J(pitch=-40 - 4 * deep), Head=J(pitch=30 + 5 * d - 6 * deep),
+                 Arm_R=J(pitch=144 + 3 * d + 6 * deep, yaw=-16, roll=-8), Hand_R=J(flex=4), Arm_L=J(pitch=140 - 3 * d + 6 * deep, yaw=16, roll=8), Hand_L=J(flex=8),
+                 Thigh_R=J(pitch=46 + 2 * d, roll=-6), Leg_R=J(flex=16 - 3 * d), Thigh_L=J(pitch=38 - 2 * d, roll=6), Leg_L=J(flex=22 + 3 * d))
 
     key(HIT + 0.5, fold(), "snap")
     for i in range(9):

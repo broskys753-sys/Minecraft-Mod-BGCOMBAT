@@ -727,10 +727,12 @@ public final class SrRuinFx {
         float beam = 1 - 0.85f * ramp(FISTS + 4, FISTS + 14, t);
         // (the streak lies behind him, the claws of light before the two)
         screen(P_WAKES, age, beam, 0, f[0], f[1], 0.62f, ONE, beam);
+        // (0.108: the light shines through the bow of its body from behind; only its heart is before the two, or it would hide the legs)
+        screen(P_BALL, age, 1, 0, f[0], f[1] + 0.05f, 0.36f + 0.04f * Mth.sin(t * 2.1f) - 0.08f * k, ONE, 1 - 0.25f * k);
         float d = mix(FISTS + 2, FISTS + 16, t);
         someone(mc, ps, it, cam, partial, Mth.lerp(d, 1.25f, 0.46f), Mth.lerp(d, 1.0f, 0.32f), Mth.lerp(d, 1.9f, 1.25f));
         someone(mc, ps, he, cam, partial, Mth.lerp(d, 1.05f, 0.17f), Mth.lerp(d, 0.95f, 0.22f), Mth.lerp(d, 1.5f, 0.75f));
-        screen(P_BALL, age, 1, 0, f[0], f[1], 0.36f + 0.04f * Mth.sin(t * 2.1f) - 0.08f * k, ONE, 1 - 0.25f * k);
+        screen(P_BALL, age, 1, 0, f[0], f[1] + 0.05f, 0.17f + 0.02f * Mth.sin(t * 2.1f) - 0.03f * k, ONE, 1 - 0.25f * k);
         screen(P_DASHES, age * 0.6f, k, 0, 0, 0, 1, ONE, 1);
         white(wash(t, FISTS, 2.2f));
         // it all runs at the end
