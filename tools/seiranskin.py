@@ -19,8 +19,9 @@ def c(h): return np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)] + [255], np.u
 
 CREAM, SHADE, GREY = c("DEDCC6"), c("C4C0A4"), c("9C978A")
 BLUE, NAVY, DEEP = c("2B4A7A"), c("1D2F60"), c("1A1D50")
-HAIR = [c("A8447C"), c("BE5082"), c("D6628A"), c("E5788A"), c("FF8A92")]
-VEST = [c("A84876"), c("C45E80"), c("D8748E")]
+LASH = [c("A8447C"), c("BE5082"), c("D6628A"), c("E5788A"), c("FF8A92")]  # around the eyes
+HAIR = [c("A03458"), c("B83C5A"), c("D24A60"), c("E45E64"), c("FC7070")]  # (0.120: a little redder than the pink of the image, as the user asked)
+VEST = [c("A03850"), c("BE4A58"), c("D25C62")]
 WHITE = [c("B2B4C4"), c("D0D4DC"), c("E8EBF0"), c("F6F8FC")]
 TEAL = [c("1286A0"), c("17A5B0"), c("1FD0BE"), c("2BEFCF")]
 RED = [c("9A1846"), c("C8264F"), c("F04A6E")]
@@ -96,9 +97,9 @@ def head():
             y = 18 - round((d - 2) * 3 / 11)
             if d <= 9:
                 for yy in range(16, y): put(yy, d, BLUE if d in (4, 5, 7, 8) else SHADE)
-            for yy in (y - 1, y) if d <= 9 else (): put(yy, d, HAIR[2])  # (behind the lid in relief)
-        for y in range(18, 23): put(y, 2, HAIR[1])
-        for y in range(17, 22): put(y, 10, HAIR[2])
+            for yy in (y - 1, y) if d <= 9 else (): put(yy, d, LASH[2])  # (behind the lid in relief)
+        for y in range(18, 23): put(y, 2, LASH[1])
+        for y in range(17, 22): put(y, 10, LASH[2])
     # mouth
     f[29, 10:22] = MOUTH; f[28, 10] = f[28, 21] = MOUTH
     # the sides: the three stripes go on towards the ear, rising
@@ -665,7 +666,7 @@ pair(H, "fringe_strip_low", (4.25, 29.65, -4.62), (4.66, 30.6, -4.0), one(2))
 pair(H, "lock_strip_end", (4.35, 29.65, -4.7), (4.95, 29.95, -4.35), one(4))
 # ----------------------------------------------------------------- face
 pair(H, "ear", (3.9, 25.3, -1.5), (4.75, 28.6, 0.9), ear)
-pair(H, "lid", (0.5, 27.3, -4.17), (3.6, 27.72, -3.95), strip([HAIR[1], HAIR[2], HAIR[3], HAIR[4], HAIR[4]]), (0, 0, 16), (0.5, 27.4, -4))
+pair(H, "lid", (0.5, 27.3, -4.17), (3.6, 27.72, -3.95), strip([LASH[1], LASH[2], LASH[3], LASH[4], LASH[4]]), (0, 0, 16), (0.5, 27.4, -4))
 pair(H, "brow", (0.7, 28.75, -4.2), (3.4, 29.12, -3.95), strip([HAIR[1], HAIR[2], HAIR[3], HAIR[4], HAIR[4]]), (0, 0, 9), (0.7, 28.8, -4))
 # ----------------------------------------------------------------- the open jacket
 T = "torso"

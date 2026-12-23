@@ -179,7 +179,7 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   **THE HONORED ONE**. Attivata, **cura subito il 100 % della vita**, senza animazioni; la barra si svuota.
 
 ## Seiran
-**Aspetto (0.114, capelli 0.116, pantaloni 0.119)**: chi sceglie Seiran ne indossa la skin, con i dettagli in rilievo: capelli rosa corti a ciocche di blocchi irregolari, tatuaggi blu su viso, busto, schiena e
+**Aspetto (0.114, capelli 0.120, pantaloni 0.119)**: chi sceglie Seiran ne indossa la skin, con i dettagli in rilievo: capelli rosa-rossi corti a ciocche di blocchi irregolari, tatuaggi blu su viso, busto, schiena e
 braccia, gilet rosa aperto, pantaloni bianchi larghi, cordone turchese con le nappe rosse e perle rosse alle caviglie. La vedono anche gli
 altri giocatori con la mod; con un altro personaggio torna la propria skin.
 
