@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.122.0 (branch `blades`)
+# HANDOFF – bgblades 0.123.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -64,9 +64,13 @@ Poi (0.108, **Z dell'ultimate di Seiran**): posa del bersaglio sui due pugni fin
 
 0.122 (**Seiran**): blu di tutti gli effetti un po' più chiaro (non nel film di attivazione dell'ultimate).
 
-**Stato**: 0.122.0 consegnata, codice tutto su GitHub.
+0.123 (**C dell'ultimate di Seiran**): audio dell'utente sulla Supernova, al posto dei suoni di Minecraft.
+
+**Stato**: 0.123.0 consegnata, codice tutto su GitHub.
 
 ## 2. File modificati e perché
+
+**0.122.0 → 0.123.0**: nuovi `sounds/sr_nova.ogg`, `client/fx/SrNovaSound`; `SrNovaFx` (agganci), `ModSounds`, `sounds.json`, lingue, `AutoTest` (`u3`: suoni nel log). Non provato: come lo sente un altro giocatore vero.
 
 **0.121.0 → 0.122.0**: nuovi `shaders/include/sr_light.glsl` e `tools/srlight.py`; shader `sr_flake/flame/nova/punch/punish/ruin`, `SeiranFx` (`v`, `raw`), `NullFx` (usa `raw`), `PhotonFx` (`cold`), texture blu `sr_*.png`, `srcombogen.py`, `srs4gen.py`.
 

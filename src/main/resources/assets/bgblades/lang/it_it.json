@@ -8,6 +8,7 @@
   "death.attack.bgblades.punch": "%1$s è stato messo KO da %2$s",
   "death.attack.bgblades.punch.item": "%1$s è stato messo KO da %2$s usando %3$s",
   "death.attack.bgblades.punch.player": "%1$s è stato messo KO combattendo contro %2$s",
+  "subtitles.bgblades.sr_nova": "Supernova",
   "subtitles.bgblades.swing": "Colpo a vuoto",
   "subtitles.bgblades.hit": "Colpo a segno",
   "subtitles.bgblades.finisher": "Colpo pesante",

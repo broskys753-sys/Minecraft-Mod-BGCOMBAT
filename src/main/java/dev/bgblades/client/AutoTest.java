@@ -60,6 +60,12 @@ public final class AutoTest {
         }
     }
 
+    /** =u3: every sound that is really heard (0.123). */
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    public void onSound(net.minecraftforge.client.event.sound.PlaySoundEvent event) {
+        if (U3_ONLY && event.getSound() != null) BGBlades.LOGGER.info("nova heard: {} {}", event.getSound().getLocation(), event.getSound().getSource());
+    }
+
     @SubscribeEvent
     public void onTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
@@ -412,6 +418,11 @@ public final class AutoTest {
         });
         }
         final int u3To = t + 5;
+        // (0.123: its sound: played from the first frame to the last, and nothing else heard)
+        if (U3_ONLY) for (int k = seiranFrom; k < u3To; k += 5) at(k, () -> {
+            String on = dev.bgblades.client.fx.SrNovaSound.state();
+            if (!on.isEmpty()) BGBlades.LOGGER.info("nova sound: {}", on);
+        });
         // ---------------------------------------------------------------- 0.79: the fourth: the red spheres
         if (U4_ONLY) seiranFrom = t;
         at(t, () -> dev.bgblades.config.CombatConfig.get().srU4CooldownTicks = 0);

@@ -104,6 +104,15 @@
       }
     ]
   },
+  "sr_nova": {
+    "subtitle": "subtitles.bgblades.sr_nova",
+    "sounds": [
+      {
+        "name": "bgblades:sr_nova",
+        "preload": true
+      }
+    ]
+  },
   "land_heavy": {
     "subtitle": "subtitles.bgblades.land",
     "sounds": [

@@ -331,6 +331,7 @@ circa 11,5 secondi, solo da terra, bersaglio entro 15 blocchi.
 - Il suo viso tra le fiamme blu; infine un'ultima esplosione **scaglia il bersaglio lontano**, a quasi 20 blocchi (0.106), mentre lui si rialza sotto una pioggia di scintille blu.
 - Se il bersaglio è un giocatore, **vede anche lui tutto il film** (0.106).
 - Il bersaglio sta a terra e fuori dal fiocco fino al bianco, poi resta sospeso in aria come nel video. Può morire solo quando tocca terra.
+- Ha un **audio tutto suo** (0.123, scelto dall'utente), dal primo fotogramma alla fine: durante la mossa si sente solo quello. Lo sentono anche gli altri giocatori, sempre più piano fino a 48 blocchi; se la mossa si interrompe si spegne. Volume: cursore "Giocatori" di Minecraft. A vuoto restano i suoni normali.
 - A vuoto: pestata e due pugni, ricarica breve. Con `cinematicCamera = false` la camera resta quella normale.
 - Config: `srU3DamagePercent`, `srU3CooldownTicks`, `srU3MissCooldownTicks`.
 

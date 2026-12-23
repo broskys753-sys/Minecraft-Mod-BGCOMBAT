@@ -1,0 +1,111 @@
+package dev.bgblades.client.fx;
+
+import dev.bgblades.BGBlades;
+import dev.bgblades.combat.SrNovaSystem;
+import dev.bgblades.registry.ModSounds;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.sound.PlaySoundEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * 0.123: the Supernova's own sound, given by the user (sounds/sr_nova.ogg, 11.36 s: as long as the film, from tick FROM to the end).
+ * It is the only sound of the move: those of the effects and of the blows on the target are left out while it plays. It is in stereo, which
+ * the game does not fade with the distance: that is done here. Full for the two of the film; it stops if the move is broken off.
+ */
+@Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
+public final class SrNovaSound {
+    /** The film's first frame (tick = 2 + frame / 1.5). */
+    static final int FROM = 2;
+    /** Up to NEAR blocks away it is full, from FAR on it is not heard; ticks it takes to die away when the move is broken off. */
+    private static final double NEAR = 10, FAR = 48;
+    private static final int FADE = 6;
+    private static final Map<Integer, Track> PLAYING = new HashMap<>();
+    /** The effects of a Supernova are being made right now: their sounds are left out. */
+    static boolean mute;
+
+    private SrNovaSound() {}
+
+    private static final class Track extends AbstractTickableSoundInstance {
+        final int owner, target;
+        int fading;
+
+        Track(int owner, int target) {
+            super(ModSounds.SR_NOVA.get(), SoundSource.PLAYERS, RandomSource.create());
+            this.owner = owner;
+            this.target = target;
+            relative = true;
+            attenuation = Attenuation.NONE;
+            volume = heard();
+        }
+
+        /** How loud it is for this player, from where he stands. */
+        private float heard() {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player == null || mc.level == null) return 0;
+            if (mc.player.getId() == owner || mc.player.getId() == target) return 1;
+            Entity a = mc.level.getEntity(owner);
+            return a == null ? 0 : (float) Mth.clamp((FAR - mc.player.distanceTo(a)) / (FAR - NEAR), 0, 1);
+        }
+
+        @Override
+        public boolean canStartSilent() {
+            return true; // (he may come nearer)
+        }
+
+        @Override
+        public void tick() {
+            if (Minecraft.getInstance().level == null || fading > 0 && ++fading > FADE) {
+                stop();
+                return;
+            }
+            volume = heard() * (1 - fading / (float) FADE);
+        }
+    }
+
+    static void start(int owner, int target) {
+        end(owner);
+        Track track = new Track(owner, target);
+        PLAYING.put(owner, track);
+        Minecraft.getInstance().getSoundManager().play(track);
+    }
+
+    /** The move is over: what is left of the sound dies away. */
+    static void end(int owner) {
+        Track track = PLAYING.remove(owner);
+        if (track != null && track.fading == 0) track.fading = 1;
+    }
+
+    /** For the tests: is it being played? */
+    public static String state() {
+        StringBuilder out = new StringBuilder();
+        PLAYING.forEach((id, track) -> out.append(id).append(Minecraft.getInstance().getSoundManager().isActive(track) ? " on " : " OFF ").append(track.getVolume()));
+        return out.toString();
+    }
+
+    /** The cries and the blows come from the server, beside one of the two. */
+    @SubscribeEvent
+    public static void onSound(PlaySoundEvent event) {
+        SoundInstance s = event.getSound();
+        if (s == null || s instanceof Track || PLAYING.isEmpty()) return;
+        SoundSource from = s.getSource();
+        if (from != SoundSource.PLAYERS && from != SoundSource.HOSTILE && from != SoundSource.NEUTRAL) return;
+        if (mute || PLAYING.values().stream().anyMatch(t -> beside(t.owner, s) || beside(t.target, s))) event.setSound(null);
+    }
+
+    private static boolean beside(int id, SoundInstance s) {
+        Minecraft mc = Minecraft.getInstance();
+        Entity e = mc.level == null ? null : mc.level.getEntity(id);
+        return e != null && e.distanceToSqr(s.getX(), s.getY(), s.getZ()) < 9;
+    }
+}
