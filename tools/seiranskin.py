@@ -114,7 +114,10 @@ def head():
             for y in (18, 21): a[y - up, xx] = SHADE
         a[25:, :] = CREAM
         (a[:, 0:2] if flip else a[:, 30:32])[:] = SHADE
-    b["back"][:] = SHADE
+        a[0:5] = HAIR[1]  # the skin under the hair is pink too: nothing pale shows between the locks
+        (a[:30, 0:11] if flip else a[:30, 21:])[:] = HAIR[1]
+    f[0:3] = HAIR[1]
+    b["back"][:] = HAIR[1]; b["back"][30:] = HAIR[0]
     b["top"][:] = HAIR[1]
     b["bottom"][:] = SHADE
 
@@ -461,18 +464,25 @@ def crest_picture():
         11222321100001223444
         22223222110011223444
     """.split()
-    p = np.zeros((20, 40, 4), np.uint8)
+    a = np.full((20, 40), -1)
     for y, line in enumerate(rows):
         for x, t in enumerate(line):
-            if t != ".": p[y, 20 + x] = p[y, 19 - x] = np.append(np.array(HAIR[int(t)])[:3], 255)
-    return p
+            if t != ".": a[y, 20 + x] = a[y, 19 - x] = int(t)
+    # nobody's hair is the same on both sides: some tips shorter, longer or moved on his left
+    a[0, 14:18] = -1; a[1, 17] = 4; a[2, 5:8] = -1; a[3, 4:6] = 4; a[4, 0:3] = -1; a[5, 1:3] = 4; a[1, 27:29] = 4; a[0, 26] = 4; a[2, 33] = 4; a[7, 38:] = -1; a[8, 39] = 3
+    for y, most in enumerate((13, 14, 14, 15, 16, 16, 17, 17, 18, 18, 19, 19)):  # rounder towards the top
+        a[y, :20 - most] = -1; a[y, 20 + most + (y % 3 == 1):] = -1
+    for y in range(10, 15):  # the band over the forehead lies in shadow
+        q = a[y, 5 + y % 2:35 - y % 2]; q[q >= 3] -= 1
+    a[13, 19:21] = 4; a[14, 19:21] = 3
+    r = random.Random(23)
+    for _ in range(34):
+        x, y, w, h = r.randint(0, 37), r.randint(2, 9), r.choice((2, 3, 4)), r.choice((1, 2))
+        q = a[y:y + h, x:x + w]; q[q >= 0] = r.choice((2, 3, 3, 4))
+    return a
 
 
 CREST = crest_picture()
-
-
-def crest(s, w, h, box):
-    return CREST[np.clip((np.arange(h) + 0.5) * 20 / h, 0, 19).astype(int)][:, np.clip((np.arange(w) + 0.5) * 40 / w, 0, 39).astype(int)]
 
 
 def flank_picture():
@@ -498,14 +508,6 @@ def flank_picture():
 FLANK = flank_picture()
 
 
-def flank(s, w, h, box):
-    (x0, y0, z0), (x1, y1, z1) = box
-    if s not in ("east", "west"): return locks(s, w, h, box)
-    zs = z0 + (np.arange(w) + 0.5) / w * (z1 - z0); ys = y1 - (np.arange(h) + 0.5) / h * (y1 - y0)
-    if s == "east": zs = zs[::-1]  # (his right, seen from outside: the face is on the right)
-    return np.array(HAIR)[FLANK[np.clip(((36 - ys) * 4).astype(int), 0, 47)][:, np.clip(((zs + 6) * 4).astype(int), 0, 47)]]
-
-
 def back_picture():
     """What lies behind the crest, from the top over the back down to the neck, unrolled: 40 columns, 72 rows; locks falling straight."""
     r = random.Random(5)
@@ -521,25 +523,9 @@ def back_picture():
 BACK = back_picture()
 
 
-def locks(s, w, h, box):
-    if s == "down": return np.tile(HAIR[0], (h, w, 1))
-    return tone(np.full((h, w), 0.5), HAIR)
-
-
-def behind(at, long):
-    """The painter of the piece of the unrolled back that starts at row `at`."""
-    def paint(s, w, h, box):
-        if s not in ("north", "south"): return np.tile(HAIR[0 if s == "down" else 3], (h, w, 1))
-        rows = at + (np.arange(h) + 0.5) / h * long * 4
-        if s == "north": rows = rows[::-1]  # (on the vault the texels run from its lower end)
-        return np.array(HAIR)[BACK[np.clip(rows.astype(int), 0, 71)][:, np.clip((np.arange(w) + 0.5) * 40 / w, 0, 39).astype(int)]]
-    return paint
-
-
 rnd = random.Random(3)
 # seen from the side: the sheet over the forehead, then the round body behind it down to the neck: (z, y)
-SHEET = dict(turn=(38, 0, 0), pivot=(0, 31.05, -5.05))
-OUTLINE = [(-4.9, 31.1), (-2.85, 33.6), (0.0, 34.05), (2.5, 33.55), (4.2, 32.2), (5.0, 30.4)]
+OUTLINE = [(-4.6, 31.1), (-2.6, 33.3), (0.0, 33.6), (2.2, 33.0), (4.0, 32.15), (4.27, 30.1)]
 
 
 def over(z):
@@ -548,38 +534,145 @@ def over(z):
     return OUTLINE[0][1] if z < 0 else OUTLINE[-1][1]
 
 
-cube(H, "lock_crest", (-5.1, 31.05, -5.17), (5.1, 36.05, -5.0), crest, skip=("up", "down", "east", "west"), **SHEET)
-row = 0
+one = lambda t: (lambda s, w, h, b: np.tile(HAIR[t], (h, w, 1)))
+DEEP_IN = (0.0, 0.06, 0.12, 0.18, 0.24)  # how far a lock stands out: the lighter, the further
+
+
+def drop(x):
+    """How much lower the top lies towards the two sides."""
+    return 0.7 * max(0.0, (abs(x) - 2.6) / 2.3) ** 2
+
+
+def tuft(t):
+    """The skin of one lock: its own pink, a lighter root or tip, a darker underside and edge."""
+    def paint(s, w, h, box):
+        a = np.full((h, w), t)
+        if s == "down": a[:] = max(0, t - 2)
+        elif s == "up": a[:] = min(4, t + 1)
+        elif h > 2:
+            a[-1] = max(0, t - 1)
+            if w > 1 and random.random() < 0.5: a[random.randrange(h - 1), random.randrange(w)] = min(4, t + 1)
+        return np.array(HAIR)[a]
+    return paint
+
+
+def blocks(a, wide, tall, r):
+    """Cuts a picture of tones into boxes of one tone, never larger than wide x tall: (row, column, height, width, tone)."""
+    left, out = a >= 0, []
+    for y in range(a.shape[0]):
+        for x in range(a.shape[1]):
+            if not left[y, x]: continue
+            W, T, t, w, h = r.randint(1, wide), r.randint(max(2, tall // 2), tall), a[y, x], 1, 1
+            while w < W and x + w < a.shape[1] and left[y, x + w] and a[y, x + w] == t: w += 1
+            while h < T and y + h < a.shape[0] and left[y + h, x:x + w].all() and (a[y + h, x:x + w] == t).all(): h += 1
+            left[y:y + h, x:x + w] = False; out.append((y, x, h, w, int(t)))
+    return out
+
+
+G = 0.02  # neighbours overlap by a hair
+# ahead: every lock of the picture a block of its own, its free end upwards; some lift off
+for n, (y, x, h, w, t) in enumerate(blocks(CREST, 4, 3, rnd)):
+    x0, x1 = (x - 20) / 4 * 0.94, (x + w - 20) / 4 * 0.94
+    y0, y1, out = 31.05 + (20 - y - h) / 5.25, 31.05 + (20 - y) / 5.25, DEEP_IN[t] + rnd.uniform(0, 0.09)
+    rim = y < 12 and (y == 0 or (CREST[y - 1, x:x + w] < 0).any())
+    e = rnd.choice((0.1, 0.25, 0.4)) if rim else rnd.choice((0, 0, 0.12, 0.25)) if t > 2 and y < 12 else 0
+    lift = rnd.uniform(-4, 14) if rim else rnd.uniform(6, 16) if e else 0
+    py, pz = 31.05 + (y0 - 31.05) * math.cos(math.radians(37)), -4.72 + (y0 - 31.05) * math.sin(math.radians(37))
+    cube(H, "lock_crest_%d" % n, (x0 - G, py - G, pz - out), (x1 + G, py + y1 - y0 + G + e, pz + 0.3), tuft(t), (37 - lift, 0, 0), (0, py, pz))
+for sg in (1, -1):
+    for n in range(12):
+        z = -4.45 + n * 0.22; y = over(z) - 0.12 + rnd.uniform(-0.1, 0.12); X = sorted((sg * 3.7, sg * (4.58 - max(0, n - 6) * 0.07 + rnd.uniform(0, 0.06))))
+        cube(H, "lock_join_%d%s" % (n, "r" if sg > 0 else "l"), (X[0], y - 0.95, z), (X[1], y, z + 0.42), tuft(rnd.choice((3, 4, 3, 2))))
+# behind: a dark ground under it all, and on it the locks falling from the top down to the neck
+row, pieces = 0, []
 for i, ((z0, y0), (z1, y1)) in enumerate(zip(OUTLINE, OUTLINE[1:])):
     long, lean = math.hypot(z1 - z0, y1 - y0), math.degrees(math.atan2(z1 - z0, y1 - y0))
-    cube(H, "hair_vault_%d" % i, (-5.03, y0 - 0.05, z0), (5.03, y0 + long + 0.05, z0 + 0.4), behind(row, long) if i else (lambda s, w, h, b: np.tile(HAIR[3], (h, w, 1))), skip=("up", "down", "south"), turn=(lean, 0, 0), pivot=(0, y0, z0))
-    if i: row += long * 4
-cube(H, "hair_back", (-4.98, 24.2, 4.2), (4.98, 30.6, 4.95), behind(row, 6.25), skip=("up", "east", "west"))
-z = -4.95
-while z < 4.75:  # the sides: a lobe down to the ears, and behind these down to the neck
-    hi = min(4.8, z + 0.25)
-    low = 30.5 if z < -4.4 else 29.9 if z < -3.9 else 29.3 if z < -3.4 else 28.85 if z < -2.6 else 28.6 if z < 0.9 else 24.2
-    pair(H, "lock_side_%d" % round(z * 100), (3.95, low, z), (4.98, min(over(z), over(hi)) - 0.05, hi), flank, skip=("up", "west", "south"))
-    z = hi
-pair(H, "hair_under", (3.6, 24.2, -0.7), (4.55, 25.4, 1.0), lambda s, w, h, b: np.tile(HAIR[1 if s != "down" else 0], (h, w, 1)))
+    cube(H, "hair_ground_%d" % i, (-3.7, y0 - 0.05, z0 + 0.35), (3.7, y0 + long + 0.05, z0 + 0.8), one(1), skip=("up", "down", "south"), turn=(lean, 0, 0), pivot=(0, y0, z0))
+    if i: pieces.append((row, y0, z0, long, lean)); row += long * 4
+cube(H, "hair_ground_back", (-4.4, 24.35, 3.7), (4.4, 30.2, 4.14), one(1), skip=("up", "east", "west"))
+pieces.append((row, 30.1, 4.27, 5.9, 180))
+for i, (at, y0, z0, long, lean) in enumerate(pieces):
+    first, last = round(at), round(at + long * 4)
+    d = (math.sin(math.radians(lean)), math.cos(math.radians(lean)))  # the way down along the head (z, y)
+    for n, (y, x, h, w, t) in enumerate(blocks(BACK[first:last], 3, 8, rnd)):
+        a0, a1 = y / 4, (y + h) / 4 + rnd.choice((0, 0.1, 0.3))
+        if i == len(pieces) - 1: a1 = min(a1, long + rnd.choice((0, 0, 0.15, 0.3)))
+        out = DEEP_IN[t] + rnd.uniform(0, 0.08)
+        out *= 0.65  # (close to the head behind)
+        if i < len(pieces) - 1: out -= drop((x + w / 2 - 20) / 4) * (1.0 if i < len(pieces) - 3 else 0.35 if i < len(pieces) - 2 else 0.0)
+        py, pz = y0 + a0 * d[1], z0 + a0 * d[0]
+        lift = rnd.uniform(3, 7) if rnd.random() < 0.3 else 0
+        cube(H, "lock_back_%d_%d" % (i, n), ((x - 20) / 4 * 0.92 - G, py - G, pz - out), ((x + w - 20) / 4 * 0.92 + G, py + a1 - a0 + G, pz + max(0.25, 0.4 - out)), tuft(t), (lean - lift, 0, 0), (0, py, pz), skip=("south",))
+# the sides: a lobe down to the ears, and behind these down to the neck; the two are not alike
+for right in (True, False):
+    sg = 1 if right else -1
+    a = FLANK.copy(); r = random.Random(41 if right else 77)
+    for _ in range(26):
+        x, y, w, h = r.randint(2, 44), r.randint(4, 44), 2, r.randint(2, 5); q = a[y:y + h, x:x + w]; q[:] = np.clip(q + r.choice((-1, 1)), 0, 4)
+    for yy in range(48):
+        for xx in range(48):
+            z, y = (xx + 0.5) / 4 - 6, 36 - (yy + 0.5) / 4
+            low = 30.5 if z < -4.4 else 29.9 if z < -3.9 else 29.3 if z < -3.4 else 28.85 if z < -2.6 else 28.6 if z < 0.9 else 24.2
+            if (xx // 2 + (0 if right else 1)) % 3 == 0 and z < 0.9: low += 0.25
+            if z < -4.65 or z > 4.25 or y < low or y > over(z) - (0.3 if z < 3.5 else 0.15): a[yy, xx] = -1
+    lo, hi = (3.95, 4.4) if right else (-4.4, -3.95)
+    for k, (z0, z1, y0) in enumerate(((-4.3, -3.2, 30.0), (-3.2, 0.95, 28.9), (0.95, 4.1, 24.4))):  # the ground
+        zz = z0
+        while zz < z1 - 0.01:
+            ze = min(z1, zz + 0.55); cube(H, "lock_ground_%d_%d%s" % (k, round(zz * 100), "r" if right else "l"), (lo, y0, zz), (hi, min(over(zz), over(ze)) - 0.75, ze), one(1), skip=("up", "west" if right else "east")); zz = ze
+    for n, (y, x, h, w, t) in enumerate(blocks(a, 3, 7, rnd)):
+        z0, z1, y1, y0 = x / 4 - 6, (x + w) / 4 - 6, 36 - y / 4, 36 - (y + h) / 4 - rnd.choice((0, 0.1, 0.25))
+        if y0 < 28.6 and z0 < 0.9: y0 = 28.6
+        out = DEEP_IN[t] + rnd.uniform(0, 0.08)
+        lift = sg * rnd.uniform(4, 11) if rnd.random() < 0.3 and h > 3 else 0  # (the lower end comes away)
+        X0, X1 = sorted((sg * 4.25, sg * (4.5 + out)))
+        cube(H, "lock_side_%d%s" % (n, "r" if right else "l"), (X0, y0, z0 - G), (X1, y1, z1 + G), tuft(t), (0, 0, lift), (sg * 4.5, y1, z0), skip=("west" if right else "east",))
+# tips breaking the outline: short, uneven, pointing up and back on top, outwards at the back edges
+for n in range(30):
+    z = rnd.uniform(-1.6, 3.4); x = rnd.uniform(-4.4, 3.8); l = rnd.uniform(0.6, 1.15)
+    cube(H, "lock_tip_%d" % n, (x, over(z) - 0.1 - drop(x), z), (x + rnd.uniform(0.4, 0.85), over(z) - drop(x) + rnd.uniform(0.18, 0.36), z + l), tuft(rnd.choice((4, 4, 3))), (rnd.uniform(-12, 22), rnd.uniform(-22, 22), 0))
+for n in range(13):
+    sg = 1 if n % 2 else -1; y = 25.2 + n * 0.5 + rnd.uniform(-0.3, 0.3); z = rnd.uniform(2.8, 3.7) if y < 30.5 else rnd.uniform(1.6, 2.8); X = sorted((sg * 4.2, sg * rnd.uniform(4.75, 5.0)))
+    cube(H, "lock_edge_%d" % n, (X[0], y, z), (X[1], y + 0.28, z + rnd.uniform(0.45, 0.8)), tuft(rnd.choice((3, 3, 4, 2))), (0, 0, -sg * rnd.uniform(0, 22)), (sg * 4.5, y, z))
 # at the corners of the forehead: a thin strip hanging down, its end turned outwards
-one = lambda t: (lambda s, w, h, b: np.tile(HAIR[t], (h, w, 1)))
-pair(H, "fringe_strip", (4.5, 29.95, -5.0), (5.0, 31.2, -4.55), one(3), skip=("south",))
-pair(H, "lock_strip_end", (4.7, 29.65, -5.0), (5.35, 29.95, -4.65), one(4))
-# the few tips breaking the outline behind
-for i, (x, y, z, w, l) in enumerate(((4.2, 32.6, 3.3, 1.1, 0.8), (-5.35, 31.5, 4.2, 1.2, 0.6), (4.5, 30.9, 4.5, 0.75, 0.75), (-5.2, 29.3, 4.5, 0.6, 0.7), (4.6, 27.7, 4.45, 0.8, 0.65), (-5.3, 26.1, 4.4, 0.7, 0.6))):
-    cube(H, "lock_corner_%d" % i, (x, y, z), (x + w, y + 0.27, z + l), one(3))
-for i, (z, up) in enumerate(((1.3, 0.2), (2.9, 0.26))):  # on top, behind the crest
-    for k, x in enumerate((-4.2, -1.9, 0.8, 3.1)):
-        x += (i % 2) * 0.9 + rnd.uniform(-0.3, 0.3)
-        cube(H, "lock_top_%d_%d" % (i, k), (x, over(z) - 0.1, z), (x + rnd.uniform(0.6, 0.95), over(z) + up, z + 0.75), one(4), (rnd.uniform(5, 14), 0, 0))
+pair(H, "fringe_strip", (4.15, 29.95, -4.68), (4.62, 31.2, -4.25), one(3), skip=("south",))
+pair(H, "fringe_strip_low", (4.25, 29.65, -4.62), (4.66, 30.6, -4.0), one(2))
+pair(H, "lock_strip_end", (4.35, 29.65, -4.7), (4.95, 29.95, -4.35), one(4))
+# under the ears the hair goes on into the two long locks ahead of the shoulders
+pair(H, "hair_under", (3.6, 24.2, -0.7), (4.55, 25.4, 1.0), one(1))
+pair(H, "lock_under_a", (3.95, 24.0, -1.5), (4.65, 25.35, -0.6), tuft(2)); pair(H, "lock_under_b", (3.9, 23.9, -2.3), (4.5, 24.9, -1.4), tuft(1))
 # ----------------------------------------------------------------- face
 pair(H, "ear", (3.9, 25.3, -1.5), (4.75, 28.6, 0.9), ear)
 pair(H, "lid", (0.5, 27.3, -4.17), (3.6, 27.72, -3.95), strip([HAIR[1], HAIR[2], HAIR[3], HAIR[4], HAIR[4]]), (0, 0, 16), (0.5, 27.4, -4))
 pair(H, "brow", (0.7, 28.75, -4.2), (3.4, 29.12, -3.95), strip([HAIR[1], HAIR[2], HAIR[3], HAIR[4], HAIR[4]]), (0, 0, 9), (0.7, 28.8, -4))
 # ----------------------------------------------------------------- the open jacket
 T = "torso"
-pair(T, "vest_front", (2.05, 15.0, -2.75), (4.6, 24.0, -2.05), vest, (2.5, 0, 0), (3, 24, -2))
+pair(T, "vest_front", (2.05, 15.15, -2.6), (4.6, 24.0, -2.05), vest, (2.5, 0, 0), (3, 24, -2))
+
+
+def strand(t):
+    def paint(s, w, h, box):
+        a = np.full((h, w), t)
+        if h > 3:
+            a[-2:] = max(0, t - 1)
+            for _ in range(h // 9): q = random.randrange(1, h - 3); a[q:q + 3, random.randrange(w):][:, :2] = max(0, t - 1)
+        if s == "down": a[:] = 0
+        return np.array(VEST + [c("E5808F")])[a]
+    return paint
+
+
+for side in (1, -1):  # strands side by side and one over the other, their ends uneven
+    r = random.Random(5 + side)
+    for n, (x, w, t, out) in enumerate(((2.02, 0.42, 0, 0.04), (2.4, 0.78, 2, 0.17), (3.12, 0.62, 1, 0.1), (3.68, 0.98, 2, 0.2))):
+        y = 24.1 - r.uniform(0, 0.3); k = 0
+        while y > 15.4:
+            y0 = max(14.95 + r.uniform(0, 0.35), y - r.uniform(2.2, 4.0))
+            if y0 < 16.6: y0 = 14.95 + r.uniform(0, 0.4)
+            tt = t if r.random() < 0.7 else min(3, t + 1) if t else 1
+            q = sorted((side * x, side * (x + w)))
+            cube(T, "lock_long_%d_%d%s" % (n, k, "r" if side > 0 else "l"), (q[0], y0, -2.6 - out - 0.035 * k), (q[1], y + 0.12, -2.3), strand(tt), (2.5 + r.choice((0, 0, -1.5)), 0, 0), (3, 24, -2), skip=("south",))
+            y = y0; k += 1
+            if y0 < 15.4: break
 pair(T, "vest_shoulder", (1.75, 23.8, -2.7), (4.45, 24.5, 2.7), vest)
 pair(T, "vest_side", (3.95, 15.4, -2.6), (4.5, 23.9, 2.4), vest, (0, 0, 5), (4.2, 23.9, 0))
 cube(T, "vest_back", (-4.6, 16.6, 2.0), (4.6, 24.4, 2.7), vest)
