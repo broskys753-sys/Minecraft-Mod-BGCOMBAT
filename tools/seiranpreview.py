@@ -43,8 +43,9 @@ def quads(pose):
                 if e["name"].startswith(("hair", "fringe", "lock")): n = (lambda q: q / np.linalg.norm(q))(n * 1.2 + (lambda q: q / np.linalg.norm(q))((a + b) / 2 - np.array([0, 28.5, 0.2])) + np.array([0, 0.5, 0]))  # (as in the game)
                 if g in HINGE and g in P:
                     up, low = P[g]
-                    if (a[1] + b[1]) / 2 < HINGE[g][1][1]:
-                        L = rot(low); p = (p - HINGE[g][1]) @ L.T + HINGE[g][1]; n = L @ n
+                    knee = e["name"].startswith("knee")  # (half of the bend, as in the game)
+                    if knee or (a[1] + b[1]) / 2 < HINGE[g][1][1]:
+                        L = rot([t / 2 for t in low] if knee else low); p = (p - HINGE[g][1]) @ L.T + HINGE[g][1]; n = L @ n
                     U = rot(up); p = (p - HINGE[g][0]) @ U.T + HINGE[g][0]; n = U @ n
                 u0, w0, u1, w1 = f["uv"]
                 if s not in ("up", "down"): w0, w1 = w0 + (w1 - w0) * v0, w0 + (w1 - w0) * v1

@@ -123,11 +123,11 @@ public final class SeiranSkin {
     }
 
     // ================================================================== the parts in relief
-    /** One side of a box at rest (model space, 1 = 16 px): four corners, the way it faces, its picture; joint = what it follows (-1 = the trunk: chest and waist share it by height). */
+    /** One side of a box at rest (model space, 1 = 16 px): four corners, the way it faces, its picture; joint = what it follows (-1 = the trunk: chest and waist share it by height; KNEE_R/L = halfway between thigh and shin). */
     private record Side(int joint, boolean painted, Vec3[] at, Vec3 normal, float[] u, float[] v) {}
 
     private static final String[] JOINTS = {"Head", "Root", "Arm_R", "Hand_R", "Arm_L", "Hand_L", "Thigh_R", "Leg_R", "Thigh_L", "Leg_L", "Torso", "Chest"};
-    private static final int TORSO = 10, CHEST = 11;
+    private static final int TORSO = 10, CHEST = 11, KNEE_R = 12, KNEE_L = 13;
     private static List<Side> sides;
     /** The jacket is cut in slices this high (pixels), to bend with the trunk. */
     private static final float SLICE = 2;
@@ -186,6 +186,7 @@ public final class SeiranSkin {
             default -> -1;
         };
         String name = e.get("name").getAsString();
+        if (group.startsWith("leg") && name.startsWith("knee")) joint = right ? KNEE_R : KNEE_L;
         boolean hair = name.startsWith("hair") || name.startsWith("fringe") || name.startsWith("lock");
         for (Map.Entry<String, JsonElement> f : e.getAsJsonObject("faces").entrySet()) {
             JsonObject face = f.getValue().getAsJsonObject();
@@ -227,6 +228,29 @@ public final class SeiranSkin {
         return Math.min(1, 0.77 + 0.23 * (p - 22) / 2);
     }
 
+    /** The balloon of the trousers: it sits on the knee and turns halfway between the thigh and the shin. */
+    private record Bend(Quaternionf turn, Vector3f from, Vector3f to, float size) {
+        static Bend of(OpenMatrix4f thigh, OpenMatrix4f shin, float x) {
+            if (thigh == null || shin == null) return null;
+            Vec3 knee = new Vec3(x / 16, 6 / 16.0, 0);
+            float size = (float) axis(thigh, 1, 0, 0).length();
+            if (size < 0.01 || axis(shin, 1, 0, 0).length() < 0.01) return null; // (a leg that has been cut off)
+            return new Bend(turn(thigh).slerp(turn(shin), 0.5f), knee.toVector3f(), OpenMatrix4f.transform(thigh, knee).toVector3f(), size);
+        }
+
+        private static Vec3 axis(OpenMatrix4f m, double x, double y, double z) {
+            return OpenMatrix4f.transform(m, new Vec3(x, y, z)).subtract(OpenMatrix4f.transform(m, Vec3.ZERO));
+        }
+
+        private static Quaternionf turn(OpenMatrix4f m) {
+            return new Quaternionf().setFromUnnormalized(new Matrix3f(axis(m, 1, 0, 0).toVector3f(), axis(m, 0, 1, 0).toVector3f(), axis(m, 0, 0, 1).toVector3f()));
+        }
+
+        Vector3f at(Vec3 p) {
+            return turn.transform(p.toVector3f().sub(from).mul(size)).add(to);
+        }
+    }
+
     @SuppressWarnings({"rawtypes", "unchecked"})
     static final class Layer extends PatchedLayer {
         @Override
@@ -243,11 +267,12 @@ public final class SeiranSkin {
 
     private static void draw(LivingEntityPatch<?> patch, LivingEntity e, OpenMatrix4f[] poses, PoseStack.Pose ps, MultiBufferSource buffer, int light, float partial) {
         Armature a = patch.getArmature();
-        OpenMatrix4f[] d = new OpenMatrix4f[JOINTS.length];
-        for (int i = 0; i < d.length; i++) {
+        OpenMatrix4f[] d = new OpenMatrix4f[JOINTS.length + 2];
+        for (int i = 0; i < JOINTS.length; i++) {
             Joint j = a.searchJointByName(JOINTS[i]);
             if (j != null && j.getId() >= 0 && j.getId() < poses.length && poses[j.getId()] != null) d[i] = OpenMatrix4f.mul(poses[j.getId()], j.getToOrigin(), null);
         }
+        Bend[] knees = {Bend.of(d[6], d[7], 2), Bend.of(d[8], d[9], -2)};
         // tint, light and the red of a blow: the same as the body's
         Vector4f tint = new Vector4f(1, 1, 1, 1);
         Vec2i lit = new Vec2i((light & 240) >> 4, (light & 15728640) >> 20), over = new Vec2i(0, OverlayTexture.v(e.hurtTime > 0 || e.deathTime > 0));
@@ -262,6 +287,17 @@ public final class SeiranSkin {
             VertexConsumer vc = buffer.getBuffer(RenderType.entityCutoutNoCull(pass == 0 ? SKIN : PARTS));
             for (Side s : sides()) {
                 if (s.painted != (pass == 0)) continue;
+                if (s.joint >= KNEE_R) {
+                    Bend b = knees[s.joint - KNEE_R];
+                    if (b == null) continue;
+                    Vector3f n = b.turn.transform(new Vector3f((float) s.normal.x, (float) s.normal.y, (float) s.normal.z));
+                    for (int i = 0; i < 4; i++) {
+                        Vector3f p = b.at(s.at[i]);
+                        vc.vertex(m, p.x, p.y, p.z).color(tint.x, tint.y, tint.z, tint.w).uv(s.u[i], s.v[i]).overlayCoords(overlay).uv2(shine)
+                                .normal(nm, n.x, n.y, n.z).endVertex();
+                    }
+                    continue;
+                }
                 OpenMatrix4f by = s.joint < 0 ? d[CHEST] : d[s.joint];
                 if (by == null || s.joint < 0 && d[TORSO] == null) continue;
                 Vec3 n = OpenMatrix4f.transform(by, s.normal).subtract(OpenMatrix4f.transform(by, Vec3.ZERO));

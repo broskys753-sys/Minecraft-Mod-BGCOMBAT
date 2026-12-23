@@ -344,27 +344,46 @@ def vest(s, w, h, box):
     return p
 
 
+# The folds of the trousers, half a pixel a letter, 0 = the darkest grey ... 3 = white; from the belt (12.4) down to the hem (3.9).
+# Ahead: from the outer edge to the inner one; beside: from the front to the back.
+FOLD_A = """333332233333 333322233322 333322333221 333222332211 332223322111 332233221110 322332211100 223322111000
+333322211000 333221111100 332211111110 332211111100 322211111000 332221110001 322200000011 332221100111 222111000000""".split()
+FOLD_B = """333333323332 333332223322 333322233321 333322333211 333223332110 332233321100 322333221000 223332211000
+333322233321 332223333321 322233333211 322233333211 332233333221 322223332211 221111222211 332222111100 222211111000""".split()
+FOLD_SIDE = """33333322333333 33332223333322 33322233333222 33322333332223 33223333322233 32233332222333 22333322223332 23333222233322
+33333333333333 33332233333222 33322223332221 33222223322211 32222233222111 32221133221112 22111122211122 33222233322222 22111122211111""".split()
+
+
+def slant(a):
+    """Twice as fine, the steps of a slanting edge cut at 45 degrees (Scale2x)."""
+    q = np.pad(a, 1, mode="edge"); up, dn, lf, rt = q[:-2, 1:-1], q[2:, 1:-1], q[1:-1, :-2], q[1:-1, 2:]
+    o = np.repeat(np.repeat(a, 2, 0), 2, 1); go = (up != dn) & (lf != rt)
+    for y, x, v, z in ((0, 0, up, lf), (0, 1, up, rt), (1, 0, dn, lf), (1, 1, dn, rt)): o[y::2, x::2] = np.where(go & (v == z), v, a)
+    return o
+
+
+FOLDS = [np.kron(slant(np.array([[int(c_) for c_ in r] for r in f])), np.ones((2, 2), int)) for f in (FOLD_A, FOLD_B, FOLD_SIDE)]  # (8 to the pixel)
+
+
 def cloth(s, w, h, box):
-    """White cloth in upright folds, square like the rest: white at the hips, greyer and greyer below."""
-    y = heights(s, w, h, box)[:, 0]
-    a = np.repeat(np.where(y > 9.2, 3, np.where(y > 7.2, 2, 1))[:, None], w, 1)
-    if s == "up": a[:] = 3
-    if s == "down": a[:] = 0
-    if s in ("up", "down"): return np.array(WHITE)[a]
-    dark = s in ("east", "west") and (s == "east") != (box[1][0] > 0 and box[0][0] > -1)  # between the legs
-    for _ in range(max(2, w * h // 46)):
-        pw, ph = random.choice((2, 4, 4, 6)), random.choice((4, 6, 8, 10))
-        x, yy, d = random.randint(-1, w // 2) * 2, random.randint(-1, h // 2) * 2, random.choice((-1, 0, 0, 0, 1)) * 2
-        k = random.choice((-1, -1, 1, 1, 0))
-        for j in range(ph):  # each fold may lean a little
-            r = yy + j
-            if not 0 <= r < h: continue
-            x0 = max(0, x + d * (j // 4)); x1 = min(w, x + d * (j // 4) + pw)
-            base = 3 if y[r] > 9.2 else 2 if y[r] > 7.2 else 1
-            a[r, x0:x1] = np.clip(base + k, 0, 3)
-    a[0] = np.minimum(3, a[0] + 1)
-    if dark: a = np.maximum(0, a - 1)
-    return np.array(WHITE)[a]
+    """White cloth in big slanting folds that run on from one box to the next."""
+    if s in ("up", "down"): return np.tile(np.array(WHITE)[3 if s == "up" else 0], (h, w, 1)).reshape(h, w, -1)
+    right = box[1][0] > 1
+    out = np.zeros((h, w), int)
+    for x in range(w):
+        k = (x + 0.5) / w
+        if s in ("north", "south"):
+            at = box[1][0] + (box[0][0] - box[1][0]) * (k if s == "north" else 1 - k)
+            f, c_ = FOLDS[int(right == (s == "south"))], 5.3 - abs(at)
+        else:
+            at = box[0][2] + (box[1][2] - box[0][2]) * (k if s == "west" else 1 - k)
+            f, c_ = FOLDS[2], (at + 2.9) * 1.2
+        for y in range(h):
+            r = 12.4 - (box[1][1] + (box[0][1] - box[1][1]) * (y + 0.5) / h)
+            out[y, x] = f[min(max(int(r * 8), 0), f.shape[0] - 1), min(max(int(c_ * 8), 0), f.shape[1] - 1)]
+    if h > 5: out[0] = np.minimum(3, out[0] + 1)
+    if s in ("east", "west") and (s == "east") != right: out = np.maximum(0, out - 1)  # between the legs
+    return np.array(WHITE)[out]
 
 
 def belt(s, w, h, box):
@@ -671,13 +690,13 @@ pair(R, "cord_side", (4.6, 11.55, -2.9), (4.9, 12.0, 2.9), cord)
 cube(R, "cord_back", (-4.9, 11.55, 2.6), (4.9, 12.0, 2.95), cord)
 pair(R, "tassel_out", (1.95, 8.9, -3.35), (2.6, 10.7, -2.95), tassel, (0, 0, 7), (2.2, 10.7, -3.1))
 pair(R, "tassel_in", (1.25, 8.9, -3.4), (1.95, 10.7, -3.0), tassel, (0, 0, -6), (1.7, 10.7, -3.1))
-# ----------------------------------------------------------------- trousers: two boxes meet at the knee, one on each half of the leg
-pair("leg", "hip", (-0.05, 7.0, -2.5), (4.45, 12.3, 2.5), cloth)
-pair("leg", "thigh", (-0.03, 6.6, -2.8), (4.95, 9.6, 2.8), cloth)
-pair("leg", "knee", (-0.02, 5.1, -3.3), (5.45, 8.3, 3.15), cloth)
-pair("leg", "calf", (0.02, 4.3, -3.15), (5.3, 6.9, 3.25), cloth)
-pair("leg", "calf_low", (0.12, 3.95, -2.8), (4.95, 4.5, 2.85), cloth)
-pair("leg", "hem", (0.3, 3.5, -2.45), (4.5, 4.1, 2.5), cloth)
+# ----------------------------------------------------------------- trousers: narrow on the thigh, then one small step around the knee (wider was refused: "troppo gonfia")
+# (the "knee" boxes turn half as much as the knee does: thigh and shin would otherwise carry two boxes that cross each other)
+pair("leg", "hip", (-0.05, 6.4, -2.36), (4.4, 12.3, 2.36), cloth)
+pair("leg", "knee_wide", (0.0, 5.3, -2.75), (4.95, 8.2, 2.75), cloth)
+pair("leg", "knee_low", (0.04, 4.6, -2.55), (4.7, 5.6, 2.55), cloth)
+pair("leg", "calf", (0.1, 4.3, -2.2), (4.2, 5.9, 2.2), cloth)
+pair("leg", "hem", (0.2, 3.95, -2.15), (4.15, 4.6, 2.2), cloth)
 # ----------------------------------------------------------------- ankles and feet
 for i in range(12):  # three on each side of the ankle, the ring lower ahead
     a = (i + 0.5) / 12 * 2 * math.pi
