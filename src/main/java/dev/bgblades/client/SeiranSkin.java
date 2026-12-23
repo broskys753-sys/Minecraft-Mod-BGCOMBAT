@@ -1,0 +1,279 @@
+package dev.bgblades.client;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.mojang.authlib.minecraft.MinecraftProfileTexture;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.bgblades.BGBlades;
+import dev.bgblades.combat.CharacterType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+import org.joml.Vector4f;
+import yesman.epicfight.api.animation.Joint;
+import yesman.epicfight.api.model.Armature;
+import yesman.epicfight.api.utils.math.OpenMatrix4f;
+import yesman.epicfight.api.utils.math.Vec2i;
+import yesman.epicfight.client.renderer.patched.layer.PatchedLayer;
+import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
+
+import java.io.Reader;
+import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+
+/**
+ * 0.114: Seiran's looks. Whoever plays him wears a painted body - a common player skin, put in the place of his own for as
+ * long as he plays Seiran, so that everything that draws him shows it: the body, the bare hands, a limb cut off - and over it
+ * the parts in relief (hair, jacket, trousers, cord, beads), boxes that follow the joints of Epic Fight's body.
+ * Both come from tools/seiranskin.py; the boxes are read from the Blockbench file itself (skins/seiran.bbmodel).
+ */
+@Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
+public final class SeiranSkin {
+    private static final ResourceLocation SKIN = tex("seiran_skin"), PARTS = tex("seiran_parts");
+    private static final ResourceLocation MODEL = new ResourceLocation(BGBlades.MOD_ID, "skins/seiran.bbmodel");
+
+    private SeiranSkin() {}
+
+    private static ResourceLocation tex(String name) {
+        return new ResourceLocation(BGBlades.MOD_ID, "textures/entity/" + name + ".png");
+    }
+
+    // ================================================================== the painted body
+    /** What a player wore before: his own skin, cape and arms. */
+    private record Own(ResourceLocation skin, ResourceLocation cape, String arms) {}
+
+    private static final Map<PlayerInfo, Own> OWN = new WeakHashMap<>();
+    /** PlayerInfo's pictures and the width of the arms, found by their types (the names change outside the workshop). */
+    private static Field pictures, arms;
+    private static boolean failed;
+
+    @SubscribeEvent
+    public static void onTick(TickEvent.ClientTickEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (event.phase != TickEvent.Phase.START || mc.level == null || mc.getConnection() == null || failed) return;
+        try {
+            for (AbstractClientPlayer p : mc.level.players()) {
+                PlayerInfo info = mc.getConnection().getPlayerInfo(p.getUUID());
+                if (info != null) dress(info, ClientCharacters.of(p) == CharacterType.SEIRAN);
+            }
+        } catch (Throwable t) {
+            failed = true;
+            BGBlades.LOGGER.error("Seiran's skin cannot be put on", t);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void dress(PlayerInfo info, boolean seiran) throws IllegalAccessException {
+        Own own = OWN.get(info);
+        if (!seiran && own == null) return;
+        if (pictures == null) {
+            for (Field f : PlayerInfo.class.getDeclaredFields()) {
+                if (f.getType() == Map.class) pictures = f;
+                if (f.getType() == String.class) arms = f;
+            }
+            pictures.setAccessible(true);
+            arms.setAccessible(true);
+        }
+        Map<MinecraftProfileTexture.Type, ResourceLocation> m = (Map<MinecraftProfileTexture.Type, ResourceLocation>) pictures.get(info);
+        if (seiran) {
+            info.getSkinLocation(); // (asks for his own, if nobody has yet: it comes later and is kept for afterwards)
+            boolean first = own == null, came = !SKIN.equals(m.get(MinecraftProfileTexture.Type.SKIN)), cape = m.containsKey(MinecraftProfileTexture.Type.CAPE);
+            if (!first && !came && !cape) return;
+            OWN.put(info, new Own(first || came ? m.get(MinecraftProfileTexture.Type.SKIN) : own.skin,
+                    cape ? m.get(MinecraftProfileTexture.Type.CAPE) : first ? null : own.cape, first || came ? (String) arms.get(info) : own.arms));
+            m.put(MinecraftProfileTexture.Type.SKIN, SKIN);
+            m.remove(MinecraftProfileTexture.Type.CAPE);
+            arms.set(info, "default");
+        } else {
+            OWN.remove(info);
+            if (SKIN.equals(m.get(MinecraftProfileTexture.Type.SKIN))) {
+                put(m, MinecraftProfileTexture.Type.SKIN, own.skin);
+                arms.set(info, own.arms);
+            }
+            if (own.cape != null) m.putIfAbsent(MinecraftProfileTexture.Type.CAPE, own.cape);
+        }
+    }
+
+    private static void put(Map<MinecraftProfileTexture.Type, ResourceLocation> m, MinecraftProfileTexture.Type type, ResourceLocation what) {
+        if (what == null) m.remove(type);
+        else m.put(type, what);
+    }
+
+    // ================================================================== the parts in relief
+    /** One side of a box at rest (model space, 1 = 16 px): four corners, the way it faces, its picture; joint = what it follows (-1 = the trunk: chest and waist share it by height). */
+    private record Side(int joint, boolean painted, Vec3[] at, Vec3 normal, float[] u, float[] v) {}
+
+    private static final String[] JOINTS = {"Head", "Root", "Arm_R", "Hand_R", "Arm_L", "Hand_L", "Thigh_R", "Leg_R", "Thigh_L", "Leg_L", "Torso", "Chest"};
+    private static final int TORSO = 10, CHEST = 11;
+    private static List<Side> sides;
+    /** The jacket is cut in slices this high (pixels), to bend with the trunk. */
+    private static final float SLICE = 2;
+
+    /** Which corners make each side: x, y, z of the lower (0) or upper (1) bound, from the top left as seen from outside. */
+    private static final Map<String, String[]> CORNERS = Map.of("north", new String[]{"110", "010", "000", "100"}, "south", new String[]{"011", "111", "101", "001"},
+            "east", new String[]{"111", "110", "100", "101"}, "west", new String[]{"010", "011", "001", "000"},
+            "up", new String[]{"010", "110", "111", "011"}, "down", new String[]{"001", "101", "100", "000"});
+    private static final Map<String, Vector3f> FACING = Map.of("north", new Vector3f(0, 0, -1), "south", new Vector3f(0, 0, 1), "east", new Vector3f(1, 0, 0),
+            "west", new Vector3f(-1, 0, 0), "up", new Vector3f(0, 1, 0), "down", new Vector3f(0, -1, 0));
+
+    private static List<Side> sides() {
+        if (sides != null) return sides;
+        List<Side> out = new ArrayList<>();
+        try (Reader r = Minecraft.getInstance().getResourceManager().openAsReader(MODEL)) {
+            JsonObject model = JsonParser.parseReader(r).getAsJsonObject();
+            float res = model.getAsJsonObject("resolution").get("width").getAsFloat();
+            Map<String, String> group = new HashMap<>();
+            for (JsonElement g : model.getAsJsonArray("outliner")) {
+                if (g.isJsonObject()) gather(g.getAsJsonObject(), g.getAsJsonObject().get("name").getAsString(), group);
+            }
+            for (JsonElement el : model.getAsJsonArray("elements")) {
+                JsonObject e = el.getAsJsonObject();
+                String g = group.getOrDefault(e.get("uuid").getAsString(), "base");
+                if (!g.equals("base")) box(out, e, g, res);
+            }
+        } catch (Throwable t) {
+            BGBlades.LOGGER.error("Seiran's model cannot be read", t);
+        }
+        BGBlades.LOGGER.info("Seiran's skin: {} sides in relief", out.size());
+        return sides = out;
+    }
+
+    private static void gather(JsonObject group, String name, Map<String, String> into) {
+        for (JsonElement c : group.getAsJsonArray("children")) {
+            if (c.isJsonObject()) gather(c.getAsJsonObject(), name, into);
+            else into.put(c.getAsString(), name);
+        }
+    }
+
+    private static Vector3f vec(JsonObject e, String key) {
+        JsonArray a = e.getAsJsonArray(key);
+        return a == null ? new Vector3f() : new Vector3f(a.get(0).getAsFloat(), a.get(1).getAsFloat(), a.get(2).getAsFloat());
+    }
+
+    private static void box(List<Side> out, JsonObject e, String group, float res) {
+        Vector3f from = vec(e, "from"), to = vec(e, "to"), pivot = vec(e, "origin"), turn = vec(e, "rotation").mul((float) Math.PI / 180);
+        Quaternionf q = new Quaternionf().rotationZYX(turn.z, turn.y, turn.x);
+        Vector3f mid = new Vector3f(from).add(to).mul(0.5f);
+        boolean right = group.endsWith("_R");
+        int joint = switch (group) {
+            case "head" -> 0;
+            case "root" -> 1;
+            case "arm_R", "arm_L" -> (right ? 2 : 4) + (mid.y < 18 ? 1 : 0);
+            case "leg_R", "leg_L" -> (right ? 6 : 8) + (mid.y < 6 ? 1 : 0);
+            default -> -1;
+        };
+        String name = e.get("name").getAsString();
+        boolean hair = name.startsWith("hair") || name.startsWith("fringe") || name.startsWith("lock");
+        for (Map.Entry<String, JsonElement> f : e.getAsJsonObject("faces").entrySet()) {
+            JsonObject face = f.getValue().getAsJsonObject();
+            if (!face.has("texture") || face.get("texture").isJsonNull()) continue;
+            JsonArray uv = face.getAsJsonArray("uv");
+            float u0 = uv.get(0).getAsFloat() / res, v0 = uv.get(1).getAsFloat() / res, u1 = uv.get(2).getAsFloat() / res, v1 = uv.get(3).getAsFloat() / res;
+            // the hair takes the light partly by its own sides, partly like the round head it makes up
+            Vector3f n = q.transform(new Vector3f(FACING.get(f.getKey())));
+            if (hair) n.mul(1.2f).add(new Vector3f(mid).sub(0, 28.5f, 0.2f).normalize()).add(0, 0.5f, 0).normalize();
+            Vector3f[] at = new Vector3f[4];
+            for (int i = 0; i < 4; i++) {
+                String c = CORNERS.get(f.getKey())[i];
+                at[i] = new Vector3f(c.charAt(0) == '1' ? to.x : from.x, c.charAt(1) == '1' ? to.y : from.y, c.charAt(2) == '1' ? to.z : from.z);
+                q.transform(at[i].sub(pivot)).add(pivot);
+            }
+            boolean upright = !f.getKey().equals("up") && !f.getKey().equals("down");
+            int cuts = joint < 0 && upright ? Math.max(1, Math.round((to.y - from.y) / SLICE)) : 1;
+            for (int k = 0; k < cuts; k++) {
+                float a = k / (float) cuts, b = (k + 1) / (float) cuts;
+                out.add(new Side(joint, face.get("texture").getAsInt() == 0,
+                        new Vec3[]{on(at[0], at[3], a), on(at[1], at[2], a), on(at[1], at[2], b), on(at[0], at[3], b)}, new Vec3(n),
+                        new float[]{u0, u1, u1, u0}, new float[]{v0 + (v1 - v0) * a, v0 + (v1 - v0) * a, v0 + (v1 - v0) * b, v0 + (v1 - v0) * b}));
+            }
+        }
+    }
+
+    private static Vec3 on(Vector3f a, Vector3f b, float k) {
+        return new Vec3(new Vector3f(a).lerp(b, k).mul(1 / 16f));
+    }
+
+    /** How much of the trunk's bending comes from the chest at this height (as in Epic Fight's own body). */
+    private static double chest(double y) {
+        double p = y * 16;
+        if (p <= 12) return 0;
+        if (p <= 14) return 0.25 * (p - 12) / 2;
+        if (p <= 16) return 0.25;
+        if (p <= 20) return 0.25 + 0.49 * (p - 16) / 4;
+        if (p <= 22) return 0.74 + 0.03 * (p - 20) / 2;
+        return Math.min(1, 0.77 + 0.23 * (p - 22) / 2);
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    static final class Layer extends PatchedLayer {
+        @Override
+        protected void renderLayer(LivingEntityPatch patch, LivingEntity e, RenderLayer vanilla, PoseStack poseStack, MultiBufferSource buffer,
+                                   int light, OpenMatrix4f[] poses, float bob, float yRot, float xRot, float partial) {
+            if (poses == null || ClientCharacters.of(e) != CharacterType.SEIRAN || e.isInvisible()) return;
+            try {
+                draw(patch, e, poses, poseStack.last(), buffer, light, partial);
+            } catch (Throwable t) {
+                // never break the player's rendering
+            }
+        }
+    }
+
+    private static void draw(LivingEntityPatch<?> patch, LivingEntity e, OpenMatrix4f[] poses, PoseStack.Pose ps, MultiBufferSource buffer, int light, float partial) {
+        Armature a = patch.getArmature();
+        OpenMatrix4f[] d = new OpenMatrix4f[JOINTS.length];
+        for (int i = 0; i < d.length; i++) {
+            Joint j = a.searchJointByName(JOINTS[i]);
+            if (j != null && j.getId() >= 0 && j.getId() < poses.length && poses[j.getId()] != null) d[i] = OpenMatrix4f.mul(poses[j.getId()], j.getToOrigin(), null);
+        }
+        // tint, light and the red of a blow: the same as the body's
+        Vector4f tint = new Vector4f(1, 1, 1, 1);
+        Vec2i lit = new Vec2i((light & 240) >> 4, (light & 15728640) >> 20), over = new Vec2i(0, OverlayTexture.v(e.hurtTime > 0 || e.deathTime > 0));
+        patch.getEntityDecorations().modifyColor(tint, partial);
+        patch.getEntityDecorations().modifyLight(lit, partial);
+        patch.getEntityDecorations().modifyOverlay(over, partial);
+        int shine = LightTexture.pack(lit.x, lit.y), overlay = OverlayTexture.pack(over.x, over.y);
+        Matrix4f m = ps.pose();
+        Matrix3f nm = ps.normal();
+        // one picture at a time: asking for a second kind of drawing closes the first
+        for (int pass = 0; pass < 2; pass++) {
+            VertexConsumer vc = buffer.getBuffer(RenderType.entityCutoutNoCull(pass == 0 ? SKIN : PARTS));
+            for (Side s : sides()) {
+                if (s.painted != (pass == 0)) continue;
+                OpenMatrix4f by = s.joint < 0 ? d[CHEST] : d[s.joint];
+                if (by == null || s.joint < 0 && d[TORSO] == null) continue;
+                Vec3 n = OpenMatrix4f.transform(by, s.normal).subtract(OpenMatrix4f.transform(by, Vec3.ZERO));
+                if (n.lengthSqr() < 1e-4) continue; // (a limb that has been cut off)
+                n = n.normalize();
+                for (int i = 0; i < 4; i++) {
+                    Vec3 p = OpenMatrix4f.transform(by, s.at[i]);
+                    if (s.joint < 0) p = OpenMatrix4f.transform(d[TORSO], s.at[i]).lerp(p, chest(s.at[i].y));
+                    vc.vertex(m, (float) p.x, (float) p.y, (float) p.z).color(tint.x, tint.y, tint.z, tint.w).uv(s.u[i], s.v[i]).overlayCoords(overlay).uv2(shine)
+                            .normal(nm, (float) n.x, (float) n.y, (float) n.z).endVertex();
+                }
+            }
+        }
+    }
+}

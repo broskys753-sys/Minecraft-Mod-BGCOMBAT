@@ -80,7 +80,7 @@ public final class AutoTest {
             ticksInWorld++;
             if (ticksInWorld == 0) {
                 buildScript(mc);
-                if (FLAKE_ONLY || ULT_ONLY || SRZ_ONLY || SRBASE_ONLY || U1_ONLY || U2_ONLY || U3_ONLY || U4_ONLY || G4_ONLY || NULL_ONLY || NULLZ_ONLY || NULLAIR_ONLY || NULLX_ONLY || NULLC_ONLY || SWAP_ONLY || NULLG_ONLY) onlySeiran();
+                if (SKIN_ONLY || FLAKE_ONLY || ULT_ONLY || SRZ_ONLY || SRBASE_ONLY || U1_ONLY || U2_ONLY || U3_ONLY || U4_ONLY || G4_ONLY || NULL_ONLY || NULLZ_ONLY || NULLAIR_ONLY || NULLX_ONLY || NULLC_ONLY || SWAP_ONLY || NULLG_ONLY) onlySeiran();
                 steps.sort(java.util.Comparator.comparingInt(Step::at)); // stable: same-tick steps keep their order
             }
             tickDummyMovement(mc);
@@ -106,6 +106,8 @@ public final class AutoTest {
     /** =u1: only the first ability of the ultimate. */
     private static final boolean U4_ONLY = "u4".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")); // (=u4: the red spheres)
     /** =flake: the snow crystal in the four moves that open it (0.113); BGCOMBAT_AUTOTEST_CASES = only some of them. */
+    /** =skin: Seiran's looks (0.114): from every side, fighting, in the inventory, in first person, and off again. */
+    private static final boolean SKIN_ONLY = "skin".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
     private static final boolean FLAKE_ONLY = "flake".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
     private static final boolean U3_ONLY = "u3".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")); // (=u3: the third)
     private static final boolean U2_ONLY = "u2".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")); // (=u2: the second)
@@ -385,9 +387,9 @@ public final class AutoTest {
         });
         final int u2To = t + 5;
         // ---------------------------------------------------------------- 0.113: the snow crystal, wherever he opens it
-        if (FLAKE_ONLY) {
+        if (SKIN_ONLY || FLAKE_ONLY) {
             seiranFrom = t;
-            t = flakeScenes(mc, t, sr);
+            t = SKIN_ONLY ? skinScenes(mc, t, sr) : flakeScenes(mc, t, sr);
         }
         final int flakeTo = t;
         // ---------------------------------------------------------------- 0.80: the third: the dark room and the star
@@ -499,7 +501,7 @@ public final class AutoTest {
         if (NULL_ONLY) seiranFrom = nullFrom;
         if (NULLZ_ONLY) seiranFrom = nullTo;
         if (NULLAIR_ONLY) seiranFrom = airFrom;
-        seiranTo = FLAKE_ONLY ? flakeTo : SRZ_ONLY ? seiranFrom + 300 : SRBASE_ONLY ? srBaseTo : ULT_ONLY ? ultTo : G4_ONLY ? g4To : U1_ONLY ? u1To : U2_ONLY ? u2To : U3_ONLY ? u3To : U4_ONLY ? u4To : NULL_ONLY ? nullTo : NULLZ_ONLY ? airFrom : NULLAIR_ONLY ? pullFrom : NULLX_ONLY ? shotFrom : NULLC_ONLY ? swapFrom : SWAP_ONLY ? counterFrom : t;
+        seiranTo = SKIN_ONLY || FLAKE_ONLY ? flakeTo : SRZ_ONLY ? seiranFrom + 300 : SRBASE_ONLY ? srBaseTo : ULT_ONLY ? ultTo : G4_ONLY ? g4To : U1_ONLY ? u1To : U2_ONLY ? u2To : U3_ONLY ? u3To : U4_ONLY ? u4To : NULL_ONLY ? nullTo : NULLZ_ONLY ? airFrom : NULLAIR_ONLY ? pullFrom : NULLX_ONLY ? shotFrom : NULLC_ONLY ? swapFrom : SWAP_ONLY ? counterFrom : t;
         at(t, () -> {
             BGBlades.LOGGER.info("[autotest] done, closing");
             mc.stop();
@@ -1218,6 +1220,62 @@ public final class AutoTest {
         at(go + len + 20, () -> logLocal(mc, "cine " + name + " END camera back=" + (mc.getCameraEntity() == mc.player)
                 + " type=" + mc.options.getCameraType() + " locked=" + CamLock.active() + " " + CineCam.debug()));
         return go + len + 30;
+    }
+
+    private int skinScenes(Minecraft mc, int t, Vec3 at) {
+        java.util.function.BiConsumer<Integer, String> wear = (when, who) -> at(when, () -> character(mc, who));
+        at(t, () -> {
+            camReset(mc);
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", at.x, at.y, at.z));
+        });
+        wear.accept(t + 10, "default");
+        at(t + 30, () -> camAt(mc, at.add(0.5, -0.2, 2.6), at.add(0, 1.0, 0)));
+        at(t + 34, () -> shot(mc, "skin_default"));
+        wear.accept(t + 36, "seiran");
+        for (int k : new int[]{4, 10, 16, 24}) at(t + 36 + k, () -> shot(mc, "skin_intro" + k));
+        Object[][] views = {{"front", 0.0, 1.5, 2.2}, {"right", -2.2, 1.5, 0.3}, {"back", 0.6, 1.7, -2.2}, {"left", 1.6, 1.4, 1.5}, {"top", 0.8, 3.0, 1.2}, {"face", 0.25, 1.7, 1.25}, {"feet", 0.7, 0.8, 1.3}};
+        int s = t + 90;
+        for (Object[] v : views) {
+            double y = v[0].equals("face") ? 1.6 : v[0].equals("feet") ? 0.35 : 1.0;
+            at(s, () -> camAt(mc, at.add((double) v[1], (double) v[2] - 1.78, (double) v[3]), at.add(0, y, 0)));
+            at(s + 4, () -> shot(mc, "skin_" + v[0]));
+            s += 6;
+        }
+        at(s, () -> {
+            camReset(mc);
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+        });
+        at(s + 5, () -> shot(mc, "skin_inventory"));
+        at(s + 6, () -> {
+            mc.setScreen(null);
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+        });
+        at(s + 14, () -> ClientCombatController.INSTANCE.interceptAttack());
+        for (int k = 1; k < 6; k += 2) {
+            final int kk = k;
+            at(s + 14 + k, () -> shot(mc, "skin_first" + kk));
+        }
+        s += 30;
+        at(s + 15, () -> {
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            camAt(mc, at.add(2.4, -0.4, 2.4), at.add(0, 0.9, 1.0));
+        });
+        for (int m = 0; m < 4; m++) at(s + 20 + new int[]{0, 9, 18, 30}[m], () -> ClientCombatController.INSTANCE.interceptAttack());
+        for (int k = 2; k < 60; k += 4) {
+            final int kk = k;
+            at(s + 20 + k, () -> shot(mc, "skin_m1_" + kk));
+        }
+        wear.accept(s + 90, "null");
+        at(s + 135, () -> shot(mc, "skin_null"));
+        wear.accept(s + 136, "default");
+        at(s + 150, () -> {
+            shot(mc, "skin_off");
+            camReset(mc);
+        });
+        return s + 160;
     }
 
     /** 0.113: the birth of the crystal, a picture a tick: C (the film; from above; into the air), G (from the ground, from above, from the air), the ultimate's G and C. */

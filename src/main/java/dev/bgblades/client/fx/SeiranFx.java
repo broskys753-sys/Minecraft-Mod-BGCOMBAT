@@ -665,8 +665,8 @@ public final class SeiranFx {
             case SR_TRANSFORM -> {
                 if (t == 9) {
                     Vec3 chest = feet.add(0, 1.3, 0);
-                    sprite(chest, Vec3.ZERO, null, BURST, true, 0.6f, 3.0f, 7, CYAN, 1f);
-                    sprite(chest, Vec3.ZERO, null, BURST, true, 0.3f, 1.4f, 4, WHITE, 1f);
+                    sprite(chest, Vec3.ZERO, null, BURST, false, 0.6f, 3.0f, 7, WHITE, 1f); // (its empty part is not black: added to the light it showed as a square)
+                    sprite(chest, Vec3.ZERO, null, BURST, false, 0.3f, 1.4f, 4, WHITE, 1f);
                     sprite(feet.add(0, 0.06, 0), Vec3.ZERO, new Vec3(0, 1, 0), RING, true, 0.6f, 4.5f, 10, CYAN, 1f);
                     glints(r, chest, 24, 0.9, 0.12);
                     EffectsManager.shake(chest, 0.9f, 8);

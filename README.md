@@ -179,6 +179,10 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   **THE HONORED ONE**. Attivata, **cura subito il 100 % della vita**, senza animazioni; la barra si svuota.
 
 ## Seiran
+**Aspetto (0.114)**: chi sceglie Seiran ne indossa la skin, con i dettagli in rilievo: capelli rosa, tatuaggi blu su viso, busto, schiena e
+braccia, gilet rosa aperto, pantaloni bianchi larghi, cordone turchese con le nappe rosse e perle rosse alle caviglie. La vedono anche gli
+altri giocatori con la mod; con un altro personaggio torna la propria skin.
+
 Personaggio **a mani nude**, effetti **blu**. Quando lo selezioni: pugni ai fianchi, testa bassa, poi il petto si apre in
 un'esplosione blu con un anello a terra, e va in guardia.
 **M1 (0.67, dal secondo video dell'utente, stessi tempi e distanze)** – tenendo premuto la catena scorre senza pause:
