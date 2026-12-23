@@ -30,7 +30,7 @@ import java.util.WeakHashMap;
  * The stamp (STAMP); his bust among the pillars of light; the crystal on the floor, the red copies of him (ROOM); the hand that opens and
  * closes, the eye (PALM, EYE); the blows into the air, one every 2 ticks without a rest (FIRST to PUNCH_END); the axe kick; the seal (SEAL) and the white; the target,
  * up in the air ahead of him, among the fireworks (BURST), struck once more (LAST) and then by shots of light from every side (HITS) till all is white;
- * his face (SMILE); the target falls slowly out of the air (FALL) on its back (LAND), where it lies till GETUP. The stamp shoves it out past the edge of
+ * his face (SMILE); the light left in the target bursts and flings it far away (FALL; 0.106) on its back (LAND), it slides on and lies there till GETUP. The stamp shoves it out past the edge of
  * the crystal: the attack is from afar. Where the two stand is in plan, read by the client too (client/fx/SrNovaFx). Nobody in reach: the
  * stamp and two blows into the air, a short cooldown. Damage: srU3DamagePercent of the target's life bar; what would kill it waits for the landing.
  */
@@ -40,10 +40,14 @@ public final class SrNovaSystem {
     public static final int START = 30, END = 31, MISS = 32;
     public static final int STAMP = 5, ROOM = 17, COPIES = 21, PALM = 37, EYE = 49, FIRST = 54, PUNCH_END = 108, SEAL = 114, WHITE = 117, BURST = 121, LAST = 146,
             PART3 = 149, BLANK = 192, SMILE = 197, FALL = 214, LAND = 226, LEN = 230, GETUP = 248, VLEN = 264, MISS_LEN = 30;
+    /** 0.106: the two kicks that break the volley: the right foot, then the left (the two punches round each are left out). */
+    public static final int[] KICKS = {73, 99};
     /** The shots of light on the target, as the video counts them (from 6 to 31). */
     public static final int[] HITS = {150, 154, 157, 161, 163, 166, 169, 173, 175, 177, 179, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192};
     /** How far the target is sent: at least OUT (past the crystal, CRYSTAL wide), at most FAR; how high it hangs; how near him it comes down. */
     public static final double CRYSTAL = 8.5, OUT = 10.0, FAR = 13.0, HIGH = 4.6, NEAR = 7.0;
+    /** 0.106: how far from him it is flung at the end, and how far it slides on its back from there. */
+    public static final double FLUNG = 18.0, SLIDE = 1.5;
     private static final double REACH = 15.0;
 
     private static double ease(double t, double from, double to) {
@@ -56,7 +60,9 @@ public final class SrNovaSystem {
     public static double[] plan(double d0, float t) {
         double d1 = Mth.clamp(d0, OUT, FAR), u = t < STAMP ? 0 : Mth.clamp((t - STAMP) / 6.0, 0, 1);
         double d = Mth.lerp(ease(t, SMILE - 6, SMILE), Mth.lerp(1 - (1 - u) * (1 - u), d0, d1), NEAR), v = Mth.clamp((t - FALL) / (double) (LAND - FALL), 0, 1);
-        return new double[]{0, d + 0.8 * v, HIGH * ease(t, WHITE - 1, BURST - 1) * (1 - Math.pow(v, 1.5))};
+        double on = 1 - Mth.clamp((t - LAND) / (double) (LEN - LAND), 0, 1);
+        d += (FLUNG - NEAR) * (1 - Math.pow(1 - v, 1.25)) + SLIDE * (1 - on * on);
+        return new double[]{0, d, HIGH * ease(t, WHITE - 1, BURST - 1) * (1 - v * v) + 1.3 * Math.sin(Math.PI * v)};
     }
 
     /** How hard the blow of a tick is (0 = none). */
@@ -72,7 +78,7 @@ public final class SrNovaSystem {
         Vec3 fwd, origin;
         double d0, baseY;
         float share, owed;
-        boolean miss, killed;
+        boolean miss, killed, flew;
         int ticks;
     }
 
@@ -123,6 +129,20 @@ public final class SrNovaSystem {
             NetworkManager.sendSrBarrage(player, MISS, cooldownLeft(player), -1);
             return;
         }
+        begin(player, t, c);
+    }
+
+    /** 0.106: the move done by whoever, to whoever (the tests: how it is for the player it is done to). */
+    public static void act(LivingEntity a, LivingEntity t) {
+        Nova c = new Nova();
+        c.fwd = Vec3.directionFromRotation(0, a.getYRot());
+        c.origin = a.position();
+        c.target = t;
+        begin(a, t, c);
+    }
+
+    private static void begin(LivingEntity player, LivingEntity t, Nova c) {
+        CombatConfig cfg = CombatConfig.get();
         ACTIVE.put(player, c);
         READY_AT.put(player, player.level().getGameTime() + cfg.srU3CooldownTicks);
         Vec3 d = t.position().subtract(player.position()).multiply(1, 0, 1);
@@ -139,6 +159,7 @@ public final class SrNovaSystem {
         SeiranM1.release(t);
         SrRushSystem.face(t, player);
         SrRushSystem.stun(t, LEN);
+        c.flew = NullCounterSystem.aloft(t, true);
         for (Mob m : player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(24), m -> m.getTarget() == player)) m.setTarget(null);
         NetworkManager.sendAction(player, CombatAction.SR_U5, -1);
         CombatSystem.playAbilityReaction(t, CombatAction.SR_U5_VICTIM);
@@ -177,18 +198,24 @@ public final class SrNovaSystem {
         a.fallDistance = 0;
         a.clearFire();
         if (c.killed && t == LAND + 1) CombatSystem.playAbilityReaction(v, CombatAction.SR_U5_DEAD);
-        if (!v.isAlive() || v.isRemoved() || t > LAND) return;
-        SrRushSystem.face(v, a);
+        if (!v.isAlive() || v.isRemoved()) return;
+        ServerPlayer p = v instanceof ServerPlayer sp ? sp : null;
+        // (a player's own client turns him: it sees the film too)
+        if (p == null) SrRushSystem.face(v, a);
         double[] pl = plan(c.d0, t);
         Vec3 to = c.origin.add(c.fwd.scale(pl[1]));
-        follow(c, v, to, 0);
-        double y = c.baseY + pl[2];
-        // a wall: it stays against it; a ceiling: under it
-        if (SrRushSystem.free(v, to.x, y, to.z)) SrRushSystem.put(v, new Vec3(to.x, y, to.z));
-        else SrRushSystem.put(v, SrRushSystem.free(v, v.getX(), y, v.getZ()) ? new Vec3(v.getX(), y, v.getZ()) : v.position());
+        c.baseY = follow(v, to, c.baseY);
+        to = where(v, to, c.baseY + pl[2]);
+        // (0.106: a player moves himself along the plan, on his own client; put there only if he is not where he should be)
+        if (p == null) SrRushSystem.put(v, to);
+        else {
+            if (t == LAND || p.position().distanceToSqr(to) > 9) p.connection.teleport(to.x, to.y, to.z, p.getYRot(), p.getXRot());
+            p.setDeltaMovement(Vec3.ZERO);
+            p.fallDistance = 0;
+        }
         v.clearFire();
         if (t < LAND) SrRushSystem.stun(v, 6);
-        else SrCompassSystem.flatten(v, VLEN - LAND);
+        else SrCompassSystem.flatten(v, VLEN - t);
         float w = weight(t);
         if (w > 0) {
             float dmg = w * c.share, can = Math.max(0f, v.getHealth() - 0.5f);
@@ -198,33 +225,45 @@ public final class SrNovaSystem {
             }
             if (dmg > 0) SrRushSystem.hit(a, v, dmg);
         }
+        if (t == LAND) grounded(c);
         if (t == LAND && c.owed > 0) {
             SrRushSystem.hit(a, v, c.owed + 1f);
             c.killed = !v.isAlive();
         }
     }
 
-    /** The ground it is sent over: up a step, down with the slope. */
-    private static void follow(Nova c, LivingEntity v, Vec3 to, double high) {
-        if (!SrRushSystem.free(v, to.x, c.baseY + high, to.z)) {
-            if (high > 1.5) return; // (a ceiling)
-            for (double up = 0.25; up <= 1.01; up += 0.25) if (SrRushSystem.free(v, to.x, c.baseY + high + up, to.z)) {
-                c.baseY += up;
-                return;
-            }
-            return;
+    /** The height of the ground it is sent over (read by its own client too): up a step, down with the slope. */
+    public static double follow(LivingEntity v, Vec3 to, double baseY) {
+        if (!SrRushSystem.free(v, to.x, baseY, to.z)) {
+            for (double up = 0.25; up <= 1.01; up += 0.25) if (SrRushSystem.free(v, to.x, baseY + up, to.z)) return baseY + up;
+            return baseY;
         }
-        for (int i = 0; i < 4 && SrRushSystem.free(v, to.x, c.baseY - 0.125, to.z); i++) c.baseY -= 0.125;
+        for (int i = 0; i < 8 && SrRushSystem.free(v, to.x, baseY - 0.125, to.z); i++) baseY -= 0.125;
+        return baseY;
+    }
+
+    /** Where it can be: a wall: it stays against it; a ceiling: under it. */
+    public static Vec3 where(LivingEntity v, Vec3 to, double y) {
+        if (SrRushSystem.free(v, to.x, y, to.z)) return new Vec3(to.x, y, to.z);
+        return SrRushSystem.free(v, v.getX(), y, v.getZ()) ? new Vec3(v.getX(), y, v.getZ()) : v.position();
+    }
+
+    private static void grounded(Nova c) {
+        if (c.flew) NullCounterSystem.aloft(c.target, false);
+        c.flew = false;
     }
 
     private static void end(LivingEntity a, Nova c) {
         ACTIVE.remove(a);
+        grounded(c);
         NetworkManager.sendSrBarrage(a, END, cooldownLeft(a), -1);
     }
 
     @SubscribeEvent
     public static void onLogout(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
         Nova c = ACTIVE.remove(event.getEntity());
+        if (c != null) grounded(c);
+        for (Nova q : ACTIVE.values()) if (q.target == event.getEntity()) grounded(q);
         if (c != null && !c.miss && c.target.isAlive() && c.ticks < LAND) SrRushSystem.falling(c.target);
     }
 

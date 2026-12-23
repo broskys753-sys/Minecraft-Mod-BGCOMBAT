@@ -239,7 +239,7 @@ public final class NullCounterSystem {
     }
 
     /** A server that does not allow flight throws out whoever hangs in the air for long: not while the film holds him there. (Never told to the client.) */
-    private static boolean aloft(LivingEntity e, boolean on) {
+    static boolean aloft(LivingEntity e, boolean on) {
         if (!(e instanceof ServerPlayer p) || on && p.getAbilities().mayfly) return false;
         p.getAbilities().mayfly = on;
         return on;

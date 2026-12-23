@@ -309,10 +309,13 @@ entro 4,5 blocchi:
 circa 11,5 secondi, solo da terra, bersaglio entro 15 blocchi.
 - Il piede che pesta su fondo rosso, il viso, il busto tra le colonne di luce bianche e azzurre.
 - Il fiocco di neve si apre a terra, dai suoi **sei esagoni si alzano colonne di energia** rosse, nere e azzurre (0.105), e da lì escono le copie rosse.
-- La mano che si apre e si chiude, il pugno, l'occhio; poi una **raffica di pugni continua**, uno ogni decimo di secondo senza pause (0.105), dentro una **tempesta** di sfere di luce, schegge, anelli e raggi che cresce fino alla fine; le copie colpiscono con lui.
+- La mano che si apre e si chiude, il pugno, l'occhio; poi una **raffica di pugni continua**, uno ogni decimo di secondo senza pause (0.105), dentro una **tempesta** di sfere di luce, esplosioni e schegge che cresce fino alla fine; le copie colpiscono con lui.
+- Le scie **seguono i suoi pugni e i suoi piedi**, e quelli delle copie (0.106); **due calci** spezzano la raffica, uno di destro e uno di sinistro.
+- Il fiocco di neve resta a terra **fino alla fine della mossa** (0.106); non si vede solo nelle inquadrature del bersaglio colpito dai raggi di luce.
 - Il calcio finale dall'alto, il sigillo con le sagome nere, tutto bianco.
 - Da dietro e dall'alto: raggi e fuochi d'artificio attorno al bersaglio sospeso; un altro pugno, poi la raffica di luce sempre più fitta fino al bianco.
-- Il suo viso tra le fiamme blu; infine il bersaglio cade a terra mentre lui si rialza sotto una pioggia di scintille blu.
+- Il suo viso tra le fiamme blu; infine un'ultima esplosione **scaglia il bersaglio lontano**, a quasi 20 blocchi (0.106), mentre lui si rialza sotto una pioggia di scintille blu.
+- Se il bersaglio è un giocatore, **vede anche lui tutto il film** (0.106).
 - Il bersaglio sta a terra e fuori dal fiocco fino al bianco, poi resta sospeso in aria come nel video. Può morire solo quando tocca terra.
 - A vuoto: pestata e due pugni, ricarica breve. Con `cinematicCamera = false` la camera resta quella normale.
 - Config: `srU3DamagePercent`, `srU3CooldownTicks`, `srU3MissCooldownTicks`.

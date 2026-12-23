@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.105.0 (branch `blades`)
+# HANDOFF – bgblades 0.106.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -30,9 +30,13 @@ Poi (0.104, **C dell'ultimate di Seiran**): Supernova rifatta copiando "Video Pr
 
 Poi (0.105, **C dell'ultimate di Seiran**, richieste dell'utente): colonne di energia sugli esagoni da cui escono le copie, raffica di pugni senza pause (tolti i calci in mezzo e il sorriso), tempesta di effetti ovunque.
 
-**Stato**: 0.105.0 consegnata, codice tutto su GitHub.
+Poi (0.106, **C dell'ultimate di Seiran**, richieste dell'utente): bersaglio scagliato lontano alla fine, film visto anche dal giocatore colpito, scie che seguono pugni e piedi al posto delle linee blu a caso, due calci dentro la raffica, fiocco di neve presente fino alla fine.
+
+**Stato**: 0.106.0 consegnata, codice tutto su GitHub.
 
 ## 2. File modificati e perché
+
+**0.105.0 → 0.106.0**: `SrNovaSystem` (`FLUNG`, `SLIDE`, `KICKS`, `act`, `follow`/`where` comuni a server e client), `SrNovaFx` (`of`, `place`, `follow`, `sole`, `blows`), `SrPunchFx` (`trail`, `outline`), `ClientCombatController.applyMovement`, `anims_seiran_nova.py` (`_kick`) e clip `sr_u5`, `AutoTest.novaStruck`.
 
 **0.104.0 → 0.105.0**: `SrNovaFx` (`columns`, `blows`, inquadrature 54-114), shader `sr_nova`, `SrNovaSystem` (`COPIES`, `PUNCH_END`), `anims_seiran_nova.py` e clip `sr_u5`.
 
@@ -94,7 +98,8 @@ Poi (0.105, **C dell'ultimate di Seiran**, richieste dell'utente): colonne di en
 ## 5. Prossimo passo
 1. **Provare la G tra due giocatori veri** (finora solo contro mob): server + 2 client con la 0.105.0, uno preme G e l'altro lo colpisce entro 0,5 s. Il lato di chi viene colpito è provato solo in un client (casi `struck`): con la latenza vera controllare che nel film si muova fluido durante il calcio e il volo, e che la telecamera torni alla sua visuale. Se qualcosa non va: `SeiranFx.onCounter` e `NullCounterFx`.
 2. Applicare le eventuali correzioni dell'utente alla C e alla G di Null, e alla Z di Seiran. Se la Z piace, chiedere se portare lo stesso stile sulle altre mosse di Seiran.
-3. Anche la C tra due giocatori veri è da provare (il lato di chi la subisce è provato solo in un client, caso `struck`).
+3. Anche la C di Null e la **Supernova di Seiran** tra due giocatori veri sono da provare (il lato di chi le subisce è provato solo in un client, caso `struck`).
+4. `SeiranFx.limb` 5 e 7 (piedi) cadono dalla parte sbagliata del ginocchio quando la gamba è piegata o alzata (`BladeRenderer`: -0,72 invece di circa +0,36). La Supernova usa `SrNovaFx.sole`; le altre mosse (C normale di Seiran, Null) non sono state toccate: correggere solo se l'utente vuole, poi riguardarle.
 
 **Verifiche fatte sulla 0.96.0**: `nullg` in tutti i casi, compresi `struck`/`struck1`.
 

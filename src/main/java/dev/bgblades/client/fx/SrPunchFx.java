@@ -118,8 +118,57 @@ final class SrPunchFx {
         DASHES.add(new Dash(a, b, w, seed, force, hot ? HOT : BLUE));
     }
 
+    /** What is made from now on has the red outline of the ultimate, or not; 'ground' = the height nothing is drawn below. */
+    static void outline(boolean hot, double ground) {
+        heat = hot ? HOT : BLUE;
+        floor = ground;
+    }
+
+    private record Trail(List<Vec3> way, float w, float seed, float force, float heat) {}
+
+    private static final List<Trail> TRAILS = new ArrayList<>();
+
+    /** 0.106: the same stroke along the way a fist or a foot has really gone in the last moments (first = the tail), for the frame that is being drawn. */
+    static void trail(List<Vec3> way, float w, float seed, float force, boolean hot) {
+        TRAILS.add(new Trail(way, w, seed, force, hot ? HOT : BLUE));
+    }
+
+    private static void trail(BufferBuilder out, PoseStack.Pose ps, Vec3 cam, Trail q) {
+        double len = 0;
+        for (int i = 1; i < q.way.size(); i++) len += q.way.get(i).distanceTo(q.way.get(i - 1));
+        // (never a wall before the camera)
+        double near = 1e9, gone = 0;
+        for (Vec3 p : q.way) near = Math.min(near, p.distanceTo(cam));
+        double w = Math.min(Math.min(q.w, len * 0.6), near * 0.35);
+        if (w < 0.02) return;
+        int code = code(len / w);
+        Vec3 pa = null, pb = null, was = null;
+        float pu = 0;
+        for (int i = 0; i < q.way.size(); i++) {
+            Vec3 p = q.way.get(i), run = q.way.get(Math.min(i + 1, q.way.size() - 1)).subtract(q.way.get(Math.max(i - 1, 0))), m = p.subtract(cam);
+            if (i > 0) gone += p.distanceTo(q.way.get(i - 1));
+            Vec3 side = run.cross(m);
+            side = side.lengthSqr() < 1e-9 ? was == null ? new Vec3(0, 1, 0) : was : side.normalize();
+            if (was != null && side.dot(was) < 0) side = side.scale(-1);
+            was = side;
+            Vec3 a = m.subtract(side.scale(w * 0.5)), b = m.add(side.scale(w * 0.5));
+            float u = (float) (gone / len);
+            if (pa != null) quad(out, ps, pa, pb, b, a, pu, u, code, q.seed, 0.30f, STROKE + q.heat, q.force);
+            pa = a;
+            pb = b;
+            pu = u;
+        }
+    }
+
     /** Draws them (the caller is within a render stage of the world). */
     static void dashes(PoseStack.Pose ps, Vec3 cam, float partial) {
+        if (!TRAILS.isEmpty() && ready()) {
+            BufferBuilder out = Tesselator.getInstance().getBuilder();
+            out.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+            for (Trail q : TRAILS) trail(out, ps, cam, q);
+            flush(out, clock + partial);
+        }
+        TRAILS.clear();
         if (!DASHES.isEmpty() && ready()) {
             BufferBuilder out = Tesselator.getInstance().getBuilder();
             out.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
@@ -306,15 +355,21 @@ final class SrPunchFx {
             case FACE -> {
                 Vec3 m = q.p.subtract(cam), view = m.normalize(), ax = view.cross(new Vec3(0, 1, 0.001)).normalize(), ay = ax.cross(view).normalize();
                 // (never more than most of the picture, however near)
-                double wide = q.kind == BURST ? Math.min(q.w, m.length() * 1.15) : q.w, cs = Math.cos(q.a) * wide * 0.5, sn = Math.sin(q.a) * wide * 0.5;
+                double wide = q.kind == BURST ? Math.min(q.w, m.length() * (SrNovaFx.filming() ? 0.8 : 1.15)) : q.w, cs = Math.cos(q.a) * wide * 0.5, sn = Math.sin(q.a) * wide * 0.5;
                 Vec3 x = ax.scale(cs).add(ay.scale(sn)), y = ay.scale(cs).subtract(ax.scale(sn));
                 // nearer to the eye and smaller by as much: the same to see, but before the bodies and the ground it lands on
                 double low = q.p.y - 0.36 * wide, near = 1 - Math.min(0.6 / m.length(), 0.3);
                 if (low < q.floor && cam.y > q.floor + 0.1) near = Math.min(near, Math.max(0.5, (cam.y - q.floor) / (cam.y - low)));
                 face(out, ps, m.scale(near), x.scale(near), y.scale(near), q.seed, l, q.kind + q.heat, q.force);
             }
-            case BEAM -> beam(out, ps, q.p.subtract(cam), q.x.subtract(cam), q.kind == SPLINTER ? (float) Math.min(q.w, q.p.add(q.x).scale(0.5).distanceTo(cam) * 0.012) : q.w, q.seed, l, q.kind + q.heat, q.force);
+            case BEAM -> beam(out, ps, q.p.subtract(cam), q.x.subtract(cam), SrNovaFx.filming() && q.kind == STROKE ? (float) Math.min(q.w, reach(q.p.subtract(cam), q.x.subtract(cam)) * 0.32) : q.kind == SPLINTER ? (float) Math.min(q.w, q.p.add(q.x).scale(0.5).distanceTo(cam) * 0.012) : q.w, q.seed, l, q.kind + q.heat, q.force);
         }
+    }
+
+    /** How near the camera (the origin) the way from a to b comes. */
+    private static double reach(Vec3 a, Vec3 b) {
+        Vec3 d = b.subtract(a);
+        return a.add(d.scale(Mth.clamp(-a.dot(d) / Math.max(d.lengthSqr(), 1e-6), 0, 1))).length();
     }
 
     private static void spark(BufferBuilder out, PoseStack.Pose ps, Vec3 cam, Spark q, float t) {

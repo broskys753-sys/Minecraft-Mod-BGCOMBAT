@@ -468,7 +468,7 @@ public final class ClientCombatController {
         if (type == CombatStateType.KNOCKDOWN) {
             // blown away (4th M1): fly first, the pin starts where we land
             // (still sliding = still being launched by the server: wait for it to stop)
-            if (knockdownPin == null && (!player.onGround() || stateTicks <= 2
+            if (knockdownPin == null && (!player.onGround() || stateTicks <= 2 || dev.bgblades.client.fx.SrNovaFx.holds(player) // (0.106: it is still sliding)
                     || player.getDeltaMovement().horizontalDistanceSqr() > 0.01)) return;
             if (knockdownPin == null) knockdownPin = player.position();
             if (player.getX() != knockdownPin.x || player.getZ() != knockdownPin.z) {

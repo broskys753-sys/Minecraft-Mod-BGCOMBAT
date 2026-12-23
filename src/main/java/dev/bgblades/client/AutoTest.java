@@ -385,7 +385,9 @@ public final class AutoTest {
         if (U3_ONLY) seiranFrom = t;
         at(t, () -> dev.bgblades.config.CombatConfig.get().srU3CooldownTicks = 0);
         // (0.104: tick = 2 + frame / 1.5 of "Video Project 19"; BGCOMBAT_AUTOTEST_CASES=film = only the film itself)
-        final boolean u3Film = "film".equals(System.getenv("BGCOMBAT_AUTOTEST_CASES"));
+        final boolean u3Film = "film".equals(System.getenv("BGCOMBAT_AUTOTEST_CASES")), u3Struck = "struck".equals(System.getenv("BGCOMBAT_AUTOTEST_CASES"));
+        if (!u3Film) t = novaStruck(mc, t, sr);
+        if (!u3Struck) {
         t = u1Scene(mc, t, sr, "u3", KeybindManager.ABILITY_3, true, 0, 270, java.util.stream.IntStream.rangeClosed(1, 118).map(k -> 2 * k).toArray());
         if (!u3Film) {
             t = u1Scene(mc, t, sr, "u3miss", KeybindManager.ABILITY_3, false, 0, 60, new int[]{2, 6, 12, 18, 24});
@@ -397,6 +399,7 @@ public final class AutoTest {
             dev.bgblades.config.CombatConfig.get().cinematicCamera = true;
             dev.bgblades.config.CombatConfig.get().srU3CooldownTicks = 400;
         });
+        }
         final int u3To = t + 5;
         // ---------------------------------------------------------------- 0.79: the fourth: the red spheres
         if (U4_ONLY) seiranFrom = t;
@@ -1136,6 +1139,45 @@ public final class AutoTest {
     }
 
     /** One ability in plain third person, HUD on: pictures at the given ticks, then the camera must be back to him. */
+    /** 0.106: the Supernova done to the player, by a husk: he sees the film too, his own client moves him, he ends far away. */
+    private int novaStruck(Minecraft mc, int t, Vec3 at) {
+        at(t, () -> {
+            character(mc, "default");
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+        });
+        at(t + 20, () -> {
+            camReset(mc);
+            mc.options.hideGui = false;
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 8", at.x, at.y, at.z));
+            mc.player.connection.sendCommand("bgblades character seiran");
+            mc.player.connection.sendCommand("gamemode survival"); // (hurt for real, and not allowed to fly)
+        });
+        at(t + 60, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f]}", at.x, at.y, at.z + 3.0)));
+        final int go = t + 75;
+        at(go, () -> serverRun(mc, server -> {
+            var p = server.getPlayerList().getPlayer(mc.player.getUUID());
+            for (var h : p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(8))) dev.bgblades.combat.SrNovaSystem.act(h, p);
+        }));
+        for (int k = 2; k < 280; k += 2) {
+            final int kk = k;
+            at(go + k, () -> {
+                if (kk < 30 || kk % 6 == 0 || kk > 210 && kk < 236) shot(mc, "cine_u3struck_t" + kk);
+                if (kk % 6 != 0) return;
+                net.minecraft.client.Camera c = mc.gameRenderer.getMainCamera();
+                double ax = mc.player.getX(), ay = mc.player.getY(), az = mc.player.getZ();
+                serverRun(mc, server -> {
+                    var p = server.getPlayerList().getPlayer(mc.player.getUUID());
+                    BGBlades.LOGGER.info(String.format(java.util.Locale.ROOT, "nova struck k=%d hp=%.1f z=%.2f y=%.2f server off=%.2f fly=%s", kk, p.getHealth(), az - at.z, ay - at.y, p.position().distanceTo(new Vec3(ax, ay, az)), p.getAbilities().mayfly));
+                });
+                logLocal(mc, String.format(java.util.Locale.ROOT, "nova struck k=%d film=%s action=%s view=%s cam=(%.2f,%.2f,%.2f)", kk, CamLock.filming(), AnimationSystem.current(mc.player), mc.options.getCameraType(),
+                        c.getPosition().x - ax, c.getPosition().y - ay, c.getPosition().z - az));
+            });
+        }
+        at(go + 282, () -> mc.player.connection.sendCommand("gamemode creative"));
+        return go + 285;
+    }
+
     private int cineScene(Minecraft mc, int t, Vec3 at, String who, String name, KeyMapping key, boolean target, int len, int[] ticks) {
         at(t, () -> {
             character(mc, "default");

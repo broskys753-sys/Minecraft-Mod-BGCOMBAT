@@ -60,7 +60,7 @@ import static dev.bgblades.combat.SrNovaSystem.*;
  * splinters, great rings and beams (0.105); the seal with their black shapes; the white; from behind and above him, the target
  * far off among the fireworks; struck once more; the shots of light on it, head on, from the side, then a rush of light that turns white; his face
  * in the night of blue flames; the target falling out of the air, he on one knee under a rain of blue glitter. What stands behind them and hangs in the
- * air is worked out by the shader sr_nova (Mark, screen). The one who does it sees it as a film (CamLock.film); the others see the room, the crystal,
+ * air is worked out by the shader sr_nova (Mark, screen). The one who does it and (0.106) the one it is done to see it as a film (CamLock.film); the others see the room, the crystal,
  * the copies and what hangs in the air. Positions are in the pair's frame: x = his right, y = up, z = forward (from his feet).
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
@@ -94,6 +94,8 @@ public final class SrNovaFx {
         /** The height of the ground the target stood on. */
         double baseY;
         int t;
+        /** 0.106: where his right fist, left fist, right foot and left foot have been in the last moments (from his feet): {x, y, z, when}. */
+        final List<List<double[]>> ways = List.of(new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
 
         Run(int owner, int target, Vec3 origin, Vec3 fwd, double d0, BlockState ground) {
             this.owner = owner;
@@ -132,9 +134,23 @@ public final class SrNovaFx {
         return ALL.containsKey(id);
     }
 
+    /** The move is being done to him. */
+    public static boolean holds(LivingEntity e) {
+        for (Run run : ALL.values()) if (run.target == e.getId() && run.t <= LEN) return true;
+        return false;
+    }
+
     public static boolean playing(LivingEntity e) {
         Run run = ALL.get(e.getId());
         return run != null && run.target >= 0;
+    }
+
+    /** The move he does, or that is done to him (0.106), or null. */
+    private static Run of(int id) {
+        Run own = ALL.get(id);
+        if (own != null) return own;
+        for (Run run : ALL.values()) if (run.target == id) return run;
+        return null;
     }
 
     static void start(ClientLevel level, int owner, int target) {
@@ -151,7 +167,7 @@ public final class SrNovaFx {
         Run run = new Run(owner, target, a.position(), fwd, d0, SeiranFx.groundAt(level, a.position()));
         run.baseY = v != null ? v.getY() : a.getY();
         ALL.put(owner, run);
-        if (target >= 0 && a == mc.player && CombatConfig.get().cinematicCamera)
+        if (target >= 0 && (a == mc.player || v == mc.player) && CombatConfig.get().cinematicCamera)
             CamLock.film(mc, partial -> {
                 float t = run.t + partial;
                 Vec3 b = a.getPosition(partial);
@@ -166,7 +182,7 @@ public final class SrNovaFx {
     static void end(int owner) {
         Run run = ALL.remove(owner);
         Minecraft mc = Minecraft.getInstance();
-        if (run == null || mc.player == null || mc.player.getId() != owner) return;
+        if (run == null || mc.player == null || mc.player.getId() != owner && mc.player.getId() != run.target) return;
         if (run.target >= 0) CamLock.stop(mc);
     }
 
@@ -183,10 +199,14 @@ public final class SrNovaFx {
         return from.add(d.scale(Math.max(0.15, k / l)));
     }
 
+    static boolean filming() {
+        return film() != null;
+    }
+
     /** The film that is being shown to this player, or null. */
     private static Run film() {
         Minecraft mc = Minecraft.getInstance();
-        Run run = mc.player == null ? null : ALL.get(mc.player.getId());
+        Run run = mc.player == null ? null : of(mc.player.getId());
         return run != null && run.target >= 0 && CombatConfig.get().cinematicCamera && CamLock.filming() ? run : null;
     }
 
@@ -245,8 +265,9 @@ public final class SrNovaFx {
         else {                                                                                                             // from behind him, the target coming down
             float k = mix(FALL + 3, LAND, t);
             s = v(-1.35, 2.75 - 0.35 * k, -3.3 - 1.0 * k, -0.95 + 0.15 * k, 2.30 - 0.75 * k, 3.5);
+            s[1] = new Vec3(s[1].x, s[1].y, s[1].z + 1.5 * k);
         }
-        Vec3 by = shake(t, STAMP, 0.10f, 0.35f).add(shake(t, FIRST, 0.05f, 0.5f)).add(shake(t, 66, 0.06f, 0.4f)).add(shake(t, 89, 0.08f, 0.35f)).add(shake(t, 100, 0.08f, 0.35f))
+        Vec3 by = shake(t, STAMP, 0.10f, 0.35f).add(shake(t, FIRST, 0.05f, 0.5f)).add(shake(t, 66, 0.06f, 0.4f)).add(shake(t, 89, 0.08f, 0.35f)).add(shake(t, KICKS[0] + 1, 0.10f, 0.35f)).add(shake(t, KICKS[1] + 1, 0.10f, 0.35f))
                 .add(shake(t, 110, 0.10f, 0.3f)).add(shake(t, BURST, 0.16f, 0.2f)).add(shake(t, LAST, 0.12f, 0.3f));
         for (int q : HITS) if (t >= q && t < q + 3) by = by.add(shake(t, q, 0.045f, 0.7f));
         return new Vec3[]{s[0].add(by), s[1].add(by)};
@@ -361,11 +382,12 @@ public final class SrNovaFx {
                 if (!miss && mc.level.getEntity(c.owner) instanceof LivingEntity a) copies(mc, event.getPoseStack(), c, a, cam, t, partial);
                 if (!miss) room(buffers, pose, cam, c, mix(ROOM - 0.6f, ROOM - 0.3f, t) * (1 - mix(WHITE - 0.5f, WHITE, t)), t);
                 Vec3 o = c.origin.subtract(cam);
-                float end = miss ? 0 : mix(FALL - 0.6f, FALL - 0.4f, t) * (1 - mix(FALL + 1, FALL + 6, t));
-                float al = miss ? mix(STAMP - 0.5f, STAMP + 1, t) * (1 - mix(18, 26, t)) : Math.max(mix(ROOM - 0.6f, ROOM - 0.3f, t) * (1 - mix(PART3 - 0.6f, PART3 - 0.1f, t)), end);
-                float size = FLAKE_SIZE * (end > 0 ? 0.55f : 1f);
+                float al = miss ? mix(STAMP - 0.5f, STAMP + 1, t) * (1 - mix(18, 26, t)) : mix(ROOM - 0.6f, ROOM - 0.3f, t) * (1 - mix(LEN - 3, LEN, t)); // (0.106: it stays to the very end)
+                // (not in the shots of the target being struck: there it is out of the film)
+                if (film == c && t >= PART3 - 0.4f && t < SMILE - 0.5f) al = 0;
+                float size = FLAKE_SIZE;
                 flake(buffers, pose, o, c.fwd, FLAKE, al, 0.10f, 0.24f, 0.60f, size);
-                float lines = miss ? 0 : Math.max((0.93f + 0.07f * (float) Math.sin(t * 0.4)) * al, mix(ROOM - 0.6f, ROOM, t) * (1 - mix(ROOM + 2, ROOM + 7, t)));
+                float lines = miss || al <= 0 ? 0 : Math.max((0.93f + 0.07f * (float) Math.sin(t * 0.4)) * al, mix(ROOM - 0.6f, ROOM, t) * (1 - mix(ROOM + 2, ROOM + 7, t)));
                 if (lines > 0.03f) flake(buffers, pose, o.add(0, 0.01, 0), c.fwd, FLAKE_HOT, lines, 0.80f, 0.98f, 1f, size);
             }
             return;
@@ -378,7 +400,55 @@ public final class SrNovaFx {
         for (Run c : ALL.values()) if (c.target >= 0) columns(out, pose, c, cam, c.t + partial);
         for (int layer = 0; layer < 2; layer++) for (Mark q : MARKS) if (time >= q.born && (q.kind == FIREWORK) == (layer == 0)) draw(out, pose, cam, q, (time - q.born) / q.life);
         flush(out, time, 0, 0, true);
+        for (Run c : ALL.values()) if (mc.level.getEntity(c.owner) instanceof LivingEntity a) follow(c, a, c.t + partial, time, partial);
+        SrPunchFx.dashes(pose, cam, partial);
         if (film != null && film.t + partial >= SEAL - 0.1f && film.t + partial < WHITE) shapes(mc, event, film, cam, film.t + partial, partial);
+    }
+
+    /** How long the light hangs on behind a fist, in ticks. */
+    private static final double HANGS = 2.8;
+
+    /** 0.106: strokes of light drawn along the way his fists (and the foot of the axe kick) really go, frame by frame; the copies' too. */
+    private static void follow(Run c, LivingEntity a, float t, float time, float partial) {
+        if (t < STAMP + 1 || c.target >= 0 && t >= PART3) return;
+        Vec3 feet = a.getPosition(partial);
+        boolean many = c.target >= 0 && t >= FIRST - 1 && t < WHITE, hot = SeiranFx.hot(c.owner);
+        for (int k = 0; k < 4; k++) {
+            List<double[]> way = c.ways.get(k);
+            Vec3 p = k < 2 ? SeiranFx.limb(a, 2 * k + 1, partial) : sole(a, k == 2, partial);
+            if (p == null || p.distanceToSqr(feet) > 16) continue;
+            p = p.subtract(feet);
+            if (way.isEmpty() || time > way.get(way.size() - 1)[3] + 0.02) way.add(new double[]{p.x, p.y, p.z, time});
+            way.removeIf(q -> time - q[3] > HANGS || q[3] > time + 1);
+            if (way.size() < 3 || k == 2 && (t < KICKS[0] - 1.5f || t > KICKS[0] + 3.5f && t < 107.5f || t > 117) || k == 3 && (t < KICKS[1] - 1.5f || t > KICKS[1] + 3.5f)) continue;
+            List<Vec3> line = smooth(way);
+            double len = 0;
+            for (int i = 1; i < line.size(); i++) len += line.get(i).distanceTo(line.get(i - 1));
+            float force = (float) Mth.clamp((len - 0.45) / 0.5, 0, 1);
+            if (force <= 0.02f) continue;
+            float w = k > 1 ? 1.0f : 0.72f, seed = 0.17f + 0.31f * k;
+            for (int i = many ? 5 : -1; i >= -1; i--) {
+                Vec3 o = i < 0 ? feet : feet.add(c.dir(HEX_X[i], 0, HEX_Z[i]));
+                SrPunchFx.trail(line.stream().map(o::add).toList(), w, (seed + 0.13f * (i + 1)) % 1f, force, hot);
+            }
+        }
+    }
+
+    /** A curve through the points (Catmull-Rom). */
+    private static List<Vec3> smooth(List<double[]> q) {
+        List<Vec3> out = new ArrayList<>();
+        for (int i = 0; i + 1 < q.size(); i++) {
+            double[] a = q.get(Math.max(i - 1, 0)), b = q.get(i), d = q.get(i + 1), e = q.get(Math.min(i + 2, q.size() - 1));
+            for (int s = 0; s < 4; s++) {
+                double u = s / 4.0, u2 = u * u, u3 = u2 * u;
+                double[] p = new double[3];
+                for (int n = 0; n < 3; n++) p[n] = 0.5 * (2 * b[n] + (d[n] - a[n]) * u + (2 * a[n] - 5 * b[n] + 4 * d[n] - e[n]) * u2 + (3 * b[n] - a[n] - 3 * d[n] + e[n]) * u3);
+                out.add(new Vec3(p[0], p[1], p[2]));
+            }
+        }
+        double[] z = q.get(q.size() - 1);
+        out.add(new Vec3(z[0], z[1], z[2]));
+        return out;
     }
 
     private static boolean ready() {
@@ -503,6 +573,8 @@ public final class SrNovaFx {
         }
         Vec3 m = q.p.subtract(cam), x = q.x, y = q.y;
         double size = Mth.lerp(1 - Math.pow(1 - l, 3), q.s0, q.s1);
+        // (0.106: nor bands across the picture from what is right before it)
+        if (q.kind == GLARE && m.length() < 2.6 || q.kind == RING && y != null && Math.abs(y.y) + Math.abs(x.y) > 0.01 && Math.abs(m.length() - size) < 1.3) return;
         if (q.kind == PILLAR) {
             // upright, its foot on the ground, turned to the eye round itself: s0 = half as wide, s1 = as high
             Vec3 side = new Vec3(-m.z, 0, m.x).normalize().scale(q.s0);
@@ -673,7 +745,7 @@ public final class SrNovaFx {
             boolean miss = run.target < 0;
             if (!(mc.level.getEntity(run.owner) instanceof LivingEntity a) || !a.isAlive() || t > (miss ? MISS_LEN : LEN) + 4) {
                 it.remove();
-                if (!miss && mc.player != null && mc.player.getId() == run.owner) CamLock.stop(mc);
+                if (!miss && mc.player != null && (mc.player.getId() == run.owner || mc.player.getId() == run.target)) CamLock.stop(mc);
                 continue;
             }
             SeiranFx.heat(run.owner);
@@ -702,12 +774,24 @@ public final class SrNovaFx {
 
     /** The target where the plan has it (it is the server's to move; this only keeps the picture smooth). */
     private static void place(Minecraft mc, Run c, LivingEntity v, int t) {
-        if (v == null || v == mc.player || !v.isAlive() || t > LAND + 4) return;
+        if (v == null || !v.isAlive() || t > LEN) return;
         v.hurtTime = 0;
         double[] now = SrNovaSystem.plan(c.d0, t);
         Vec3 to = c.origin.add(c.fwd.scale(now[1]));
+        c.baseY = SrNovaSystem.follow(v, to, c.baseY);
+        if (v == mc.player) {
+            // 0.106: he sees the film too: his own client moves him along the plan (the server only if he is not where he should be)
+            Vec3 at = SrNovaSystem.where(v, to, c.baseY + now[2]);
+            v.setPos(at.x, at.y, at.z);
+            v.setDeltaMovement(Vec3.ZERO);
+            v.setOnGround(now[2] < 0.01);
+            v.fallDistance = 0;
+            // (while the camera is not the player the game does not send where he is)
+            if (mc.getCameraEntity() != v) mc.player.connection.send(new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.PosRot(at.x, at.y, at.z, v.getYRot(), v.getXRot(), v.onGround()));
+            return;
+        }
         Vec3 by = new Vec3(to.x - v.getX(), 0, to.z - v.getZ());
-        if (by.horizontalDistanceSqr() < 9 && mc.level.noCollision(v, v.getBoundingBox().move(by).deflate(1e-3))) v.setPos(to.x, t >= WHITE - 1 && t <= LAND ? c.baseY + now[2] : v.getY(), to.z);
+        if (by.horizontalDistanceSqr() < 16 && mc.level.noCollision(v, v.getBoundingBox().move(by).deflate(1e-3))) v.setPos(to.x, t >= WHITE - 1 ? c.baseY + now[2] : v.getY(), to.z);
     }
 
     /** Where a fist of his is now (right = 1, left = 3 in SeiranFx.limb), moved to where copy i stands (i < 0 = his own). */
@@ -717,9 +801,15 @@ public final class SrNovaFx {
         return i < 0 ? f : f.add(c.dir(HEX_X[i], 0, HEX_Z[i]));
     }
 
+    /** 0.106: the sole of a foot. (SeiranFx.limb 5 and 7 lie the other way from the knee, up along the thigh: right only for a leg that stands straight.) */
+    private static Vec3 sole(LivingEntity a, boolean right, float partial) {
+        Vec3 knee = SeiranFx.limb(a, right ? 4 : 6, partial), up = SeiranFx.limb(a, right ? 5 : 7, partial);
+        return knee == null || up == null ? null : knee.subtract(up.subtract(knee).scale(0.5));
+    }
+
     private static Vec3 foot(Run c, LivingEntity a, boolean right) {
-        Vec3 f = SeiranFx.limb(a, right ? 5 : 7, 1f);
-        if (f == null || f.distanceToSqr(a.position()) > 4) f = a.position().add(c.dir(right ? 0.35 : -0.35, 0.1, 0));
+        Vec3 f = sole(a, right, 1f);
+        if (f == null || f.distanceToSqr(a.position()) > 9) f = a.position().add(c.dir(right ? 0.35 : -0.35, 0.1, 0));
         return f;
     }
 
@@ -745,15 +835,23 @@ public final class SrNovaFx {
         MARKS.add(new Mark(BEAM, from, to, null, 0, wide * 0.55f, clock, life, (float) Math.random(), 0.9f));
     }
 
-    /** A blow into the air lands: the ball of light and its splinters, rings round it, a glare now and then. */
-    private static void land(ClientLevel level, LivingEntity a, Vec3 p, double size, RandomSource r, boolean loud) {
+    /** A blow into the air lands, driven along 'way': the ball of light, a ring thrown open square to the blow, a glare now and then. */
+    private static void land(ClientLevel level, LivingEntity a, Vec3 p, Vec3 way, double size, RandomSource r, boolean loud) {
         mark(BALL, p, size * 0.8, size, 0, 11, r.nextFloat(), 1f);
-        ring(p, size * (0.9 + 0.4 * r.nextFloat()), r, 0.4f, 12);
-        if (r.nextFloat() < 0.35f) ring(p, size * (1.4 + 0.5 * r.nextFloat()), r, 1.2f, 14);
-        if (r.nextFloat() < 0.4f) mark(GLARE, p.add(SeiranFx.sph(r, 0.8)), 1.4, 2.6, 0.5f, 6, r.nextFloat(), 0.9f);
+        Vec3 x = way.cross(UP);
+        x = x.lengthSqr() < 1e-3 ? X : x.normalize();
+        MARKS.add(new Mark(RING, p, x, way.cross(x).normalize(), (float) (size * 0.4), (float) (size * 1.1), clock + 0.4f, 8, r.nextFloat(), 1f));
+        if (r.nextFloat() < 0.4f) mark(GLARE, p, 1.4, 2.6, 0.5f, 6, r.nextFloat(), 0.9f);
         if (!loud) return;
         SrComboFx.blow(level, a, 0.45f, 1.0f + 0.25f * r.nextFloat(), size > 1.2);
         SeiranFx.sound(level, p, r.nextBoolean() ? SoundEvents.FIREWORK_ROCKET_BLAST : SoundEvents.FIREWORK_ROCKET_TWINKLE, 0.7f, 0.8f + 0.4f * r.nextFloat());
+    }
+
+    /** Which way his forearm drives the fist. */
+    private static Vec3 driven(Run c, LivingEntity a, boolean right) {
+        Vec3 e = SeiranFx.limb(a, right ? 0 : 2, 1f), f = SeiranFx.limb(a, right ? 1 : 3, 1f);
+        Vec3 d = e == null || f == null ? c.fwd : f.subtract(e);
+        return d.lengthSqr() < 1e-4 ? c.fwd : d.normalize().add(c.fwd.scale(0.35)).normalize();
     }
 
     private static void pillar(Vec3 foot, double wide, double high, float delay, float life, RandomSource r) {
@@ -877,6 +975,19 @@ public final class SrNovaFx {
         for (int i = 0; i < HITS.length; i++) if (t == HITS[i]) struck(level, a, chest, i, r);
         // ---- his face; the glitter in the air, the glow he kneels in; the target comes down
         if (t == SMILE) SeiranFx.sound(level, a.position(), SoundEvents.AMETHYST_BLOCK_CHIME, 1.0f, 0.6f);
+        if (t == FALL) {
+            // 0.106: the light left in it bursts and flings it away
+            Vec3 p = chest.subtract(c.fwd.scale(0.5));
+            SrPunchFx.outline(SeiranFx.hot(c.owner), c.origin.y);
+            SrPunchFx.impact(p, 7.0, c.dir(0, 0.35, 1), 40, 0f);
+            SrPunchFx.outline(false, -1e9);
+            mark(BALL, p, 1.3, 2.0, 0, 8, r.nextFloat(), 1f);
+            for (int i = 0; i < 3; i++) MARKS.add(new Mark(RING, p.add(c.fwd.scale(0.9 * i)), c.dir(1, 0, 0), UP, 0.6f, 2.8f - 0.6f * i, clock + 0.8f * i, 10, 0.3f * i, 1f));
+            SrComboFx.blow(level, a, 1.5f, 0.7f, true);
+            SeiranFx.sound(level, p, SoundEvents.WARDEN_SONIC_BOOM, 0.8f, 1.2f);
+            EffectsManager.shakeOnly(a.position(), 0.6f, 7);
+        }
+        if (t > LAND && t < LEN && v != null) DustFx.burst(level, v.position().add(0, 0.1, 0), c.dir(0.5 * r.nextGaussian(), 0.4, -0.6), SeiranFx.groundAt(level, v.position()), 6);
         if (t == FALL - 1) for (int i = 0; i < 170; i++) glitter(c, d, r, 6 + 14 * r.nextFloat());
         if (t >= FALL && t < LAND) for (int i = 0; i < 16; i++) glitter(c, d, r, 8);
         if (t >= FALL - 1 && t < FALL + 6) {
@@ -919,63 +1030,74 @@ public final class SrNovaFx {
             SeiranFx.sound(level, a.position(), SoundEvents.WARDEN_SONIC_BOOM, 0.5f, 1.6f);
         }
         float storm = Mth.clamp((t - FIRST) / 30f, 0f, 1f);
-        if (t <= PUNCH_END + 1 && (t - FIRST) % 2 == 1 || t == FIRST) {
-            // (the fist is there a tick after its key)
+        SrPunchFx.outline(SeiranFx.hot(c.owner), c.origin.y);
+        for (int q = 0; q < KICKS.length; q++) if (t == KICKS[q] + 1) {
+            // a kick among the punches, the copies' too: a stroke on out of the foot along the leg, the burst on it
+            Vec3 knee = SeiranFx.limb(a, q == 0 ? 4 : 6, 1f), foot = foot(c, a, q == 0), way = knee == null ? c.fwd : foot.subtract(knee);
+            way = way.lengthSqr() < 1e-4 ? c.fwd : way.normalize();
+            for (int i = 5; i >= -1; i--) {
+                Vec3 f = foot.add(i < 0 ? Vec3.ZERO : c.dir(HEX_X[i], 0, HEX_Z[i])), p = f.add(way.scale(0.9));
+                if (hides(c, p, 1.0)) continue;
+                SrPunchFx.thrust(f.subtract(way.scale(0.7)), f.add(way.scale(2.3)), i < 0 ? 1.5 : 1.2, 0f, 6f);
+                SrPunchFx.impact(p, i < 0 ? 4.4 : 3.0, way, i < 0 ? 22 : 7, 0.3f);
+                if (i < 0) land(level, a, p.add(way.scale(0.5)), way, 1.3, r, true);
+            }
+            SeiranFx.sound(level, foot, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.0f, 0.7f);
+            SeiranFx.sound(level, foot, SoundEvents.WARDEN_SONIC_BOOM, 0.35f, 1.8f);
+        }
+        boolean kicking = false;
+        for (int k : KICKS) kicking |= Math.abs(t - 1 - k) <= 1;
+        if (!kicking && t <= PUNCH_END + 1 && (t - FIRST) % 2 == 1 || t == FIRST) {
+            // (the fist is there a tick after its key) everything goes the way the arm goes: a stroke on out of the fist, what it lands on at its end
             int n = (t - FIRST + 1) / 2;
             boolean right = (t == FIRST ? 0 : (t - FIRST - 1) / 2) % 2 == 0;
-            Vec3 f = fist(c, a, right, -1), out = c.dir((right ? 1 : -1) * (0.15 + 0.5 * r.nextDouble()), 0.35 * r.nextGaussian(), 1).normalize(), p = f.add(out.scale(1.0 + 0.5 * r.nextDouble()));
-            double size = 1.25 + 0.55 * r.nextDouble();
-            if (hides(c, p, size)) p = c.at((right ? 1 : -1) * (1.7 + 0.5 * r.nextDouble()), 1.2 + 0.8 * r.nextDouble(), 0.9);
-            land(level, a, p, size, r, true);
-            if (!hides(c, f.add(out.scale(1.4)), 1.0) && !hides(c, f.add(out.scale(3.2)), 1.2)) beam(f.subtract(out.scale(0.3)), f.add(out.scale(3.2)), 0.45 + 0.25 * r.nextDouble(), 0, 5, r);
+            Vec3 f = fist(c, a, right, -1), way = driven(c, a, right), p = f.add(way.scale(1.3));
+            double size = 1.15 + 0.5 * r.nextDouble();
+            boolean hidden = hides(c, p, size);
+            if (!hidden) {
+                SrPunchFx.thrust(f.subtract(way.scale(0.55)), f.add(way.scale(1.9)), 1.0 + 0.3 * r.nextDouble(), 0f, 5f);
+                SrPunchFx.impact(p, 2.6 + 0.9 * r.nextDouble(), way, 9, 0.4f);
+                land(level, a, p.add(way.scale(0.3)), way, size * 0.8, r, true);
+            } else {
+                // (right between him and the camera: small, on the knuckles)
+                SrPunchFx.impact(f.add(way.scale(0.15)), 0.9, way, 9, 0f);
+                SrComboFx.blow(level, a, 0.45f, 1.0f + 0.25f * r.nextFloat(), true);
+            }
             if (n % 2 == 0) SeiranFx.sound(level, f, SoundEvents.PLAYER_ATTACK_SWEEP, 0.9f, 0.8f + 0.4f * r.nextFloat());
-            // the stroke of the arm itself
-            if (n % 3 == 0) SrPunchFx.swing(c.at(0, 1.25, 0), c.dir(0, 0, 1), c.dir(right ? 1 : -1, 0.35 * r.nextGaussian(), 0).normalize(), 1.5 + 0.5 * r.nextDouble(), -20, 120, 0.45, 0f, 3f);
             // the copies strike with him
-            for (int k = 0; k < (storm < 0.4f ? 2 : 3); k++) {
-                int i = (n + k * 2) % 6;
-                Vec3 q = fist(c, a, right, i).add(out.scale(0.9));
-                double big = 1.0 + 0.6 * r.nextDouble();
-                if (!hides(c, q, big)) land(level, a, q, big, r, false);
+            for (int k = 0; k < (storm < 0.4f ? 3 : 4); k++) {
+                int i = (n + k * 2 + k / 3) % 6;
+                Vec3 g = fist(c, a, right, i), q = g.add(way.scale(1.2));
+                double big = 0.9 + 0.5 * r.nextDouble();
+                if (hides(c, q, big)) continue;
+                SrPunchFx.thrust(g.subtract(way.scale(0.5)), g.add(way.scale(1.7)), 0.95, 0f, 5f);
+                SrPunchFx.impact(q, 2.4 + 0.8 * r.nextDouble(), way, 5, 0.4f);
+                if (k < 2) land(level, a, q.add(way.scale(0.3)), way, big * 0.8, r, false);
             }
         }
-        // ---- the storm: everywhere round him, every tick
+        // ---- the storm: the blows landing everywhere round him, thrown outwards from him
         for (int k = 0; k < 2; k++) {
-            Vec3 p = around(c, r, 2.4, 7);
-            double big = 0.9 + 1.1 * r.nextDouble();
-            if ((k == 0 || r.nextFloat() < storm) && !hides(c, p, big)) mark(BALL, p, big * 0.8, big, r.nextFloat(), 10, r.nextFloat(), 1f);
-        }
-        if (t % 2 == 0) ring(around(c, r, 1.0, 4), 1.4 + 1.8 * r.nextDouble(), r, 0, 12);
-        if (r.nextFloat() < 0.45f + 0.4f * storm) {
-            // beams crossing the whole room
-            Vec3 p = around(c, r, 2.6, 5.5), w = new Vec3(r.nextGaussian(), 0.55 * r.nextGaussian(), r.nextGaussian()).normalize().scale(3.0 + 2.5 * r.nextDouble());
-            if (!hides(c, p, 1.6) && !hides(c, p.add(w), 1.2) && !hides(c, p.subtract(w), 1.2)) beam(p.subtract(w), p.add(w), 0.35 + 0.65 * r.nextDouble(), 0, 7, r);
-        }
-        for (int k = 0; k < 5 + (int) (6 * storm); k++) {
-            // splinters driven outwards
-            Vec3 p = around(c, r, 1.3, 6), w = p.subtract(c.at(0, 1.2, 0)).normalize();
-            shard(p, p.add(w.scale(0.5 + 1.1 * r.nextDouble())), 0.10f + 0.14f * r.nextFloat(), 3 + 3 * r.nextFloat());
+            Vec3 p = around(c, r, 2.6, 7), way = p.subtract(c.at(0, 1.2, 0)).normalize();
+            double big = 0.9 + 1.0 * r.nextDouble();
+            if (k > 0 && r.nextFloat() > storm || hides(c, p, big)) continue;
+            if (r.nextInt(3) == 0) SrPunchFx.impact(p, 2.0 + 1.6 * r.nextDouble(), way, 6, 0f);
+            else mark(BALL, p, big * 0.8, big, r.nextFloat(), 10, r.nextFloat(), 1f);
         }
         if (t % 3 == 0) mark(GLARE, around(c, r, 2, 5), 1.6, 3.0, 0, 6, r.nextFloat(), 0.9f);
         if (t % 4 == 0) {
             Vec3 p = around(c, r, 4, 7.5);
             if (!hides(c, p, 2)) mark(FIREWORK, p, 1.0, 1.6 + 1.2 * r.nextDouble(), 0, 12, r.nextFloat(), 0.85f);
         }
-        if (t % 3 == 1) {
-            // light driven up out of the crystal, and a wave over it
-            Vec3 p = around(c, r, 2.5, 7.5);
-            pillar(new Vec3(p.x, c.origin.y + 0.05, p.z), 0.08 + 0.12 * r.nextDouble(), 3 + 5 * r.nextDouble(), 0, 8, r);
-        }
         if (t % 6 == 0) MARKS.add(new Mark(RING, c.at(0, 0.12, 0), X, Z, 1.2f, 7.5f, clock, 12, 0.5f * r.nextFloat(), 1f));
-        // the two great ones of the video, slanting across the picture
-        if (t == 89) beam(c.at(-3.8, 3.3, 1.0), c.at(3.0, 0.2, 0.6), 1.25, 0, 6, r);
-        if (t == 93) beam(c.at(-3.8, 2.3, 1.2), c.at(3.8, 0.9, 0.9), 1.15, 0, 4, r);
-        if (t == 110) {
-            SrPunchFx.swing(c.at(-0.55, 0.7, -0.1), UP, Z(c), 1.8, -12, 112, 0.6, 0f, 3.5f);
-            beam(c.at(-0.5, 3.0, -0.4), c.at(-1.3, 0.0, 0.3), 0.75, 0, 5, r);
-            beam(c.at(-0.9, 2.9, -0.5), c.at(-1.8, 0.0, 0.1), 0.35, 0.5f, 5, r);
+        if (t == 111) {
+            // the axe kick comes down (its stroke follows the foot: follow)
+            for (int i = 5; i >= -1; i--) {
+                Vec3 f = foot(c, a, true).add(i < 0 ? Vec3.ZERO : c.dir(HEX_X[i], 0, HEX_Z[i]));
+                if (!hides(c, f, 0.8)) SrPunchFx.impact(f, i < 0 ? 3.4 : 2.6, c.dir(0, 0.6, 1), i < 0 ? 18 : 6, 0f);
+            }
             SeiranFx.sound(level, a.position(), SoundEvents.WARDEN_SONIC_BOOM, 0.5f, 1.5f);
         }
+        SrPunchFx.outline(false, -1e9);
     }
 
     /** Somewhere round him, from 'near' to 'far' blocks off. */
@@ -1026,7 +1148,7 @@ public final class SrNovaFx {
     private static void missed(ClientLevel level, Run c, LivingEntity a, int t) {
         RandomSource r = level.random;
         if (t == STAMP) stamp(level, c, a, foot(c, a, true), r);
-        if (t == 14 || t == 19) land(level, a, fist(c, a, t == 14, -1).add(c.fwd.scale(1.1)), 0.9, r, true);
+        if (t == 14 || t == 19) land(level, a, fist(c, a, t == 14, -1).add(c.fwd.scale(1.1)), c.fwd, 0.9, r, true);
     }
 
     /** 5: the foot comes down in red fire: the floor splits, the red bursts out under it. */

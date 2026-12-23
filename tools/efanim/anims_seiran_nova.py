@@ -15,7 +15,9 @@ from anims_seiran_compass import _open
 import anims_seiran_dragon as D
 
 STAMP, BUST, ROOM, PALM, CLENCH, EYE, FIRST = 5, 6, 16.7, 36.7, 44, 48.7, 54
-PUNCHES = tuple(range(54, 109, 2))
+# 0.106: two kicks break the volley (when they land, the leg, how high); the two punches each takes the place of are left out
+KICKS = ((73, "R", 0.0), (99, "L", 1.0))
+PUNCHES = tuple(t for t in range(54, 109, 2) if all(abs(t - k[0]) > 1 for k in KICKS))
 SEAL, BURST, LAST, SMILE, FALL, LAND, LEN = 114, 120.7, 146, 196.7, 213.7, 226, 230
 GETUP, VLEN, MISS_LEN = 248, 264, 30
 HITS = (150, 154, 157, 161, 163, 166, 169, 173, 175, 177, 179, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192)
@@ -122,6 +124,14 @@ def _punch(i):
     return p.merged(_lunge(82, 92, -48, 8))
 
 
+def _kick(side, high, k):
+    """The body thrown back off the standing leg; k = 0 the knee drawn up, 1 the leg driven straight out (high = 1: at the head)."""
+    p = G(Root=J(pitch=6 + (20 + 8 * high) * k, yaw=8 + 14 * k), Torso=J(pitch=4 - 8 * k, yaw=6), Chest=J(pitch=2 - 6 * k, yaw=8), Head=J(pitch=-6 - 12 * k, yaw=-14),
+          Arm_R=J(pitch=30 - 66 * k, roll=-40), Hand_R=J(flex=80 - 40 * k), Arm_L=J(pitch=50 + 10 * k, roll=40 + 14 * k), Hand_L=J(flex=96 - 20 * k),
+          Thigh_R=J(pitch=96 - 16 * k + 30 * high * k, yaw=-4, roll=-6), Leg_R=J(flex=112 - 110 * k), Thigh_L=J(pitch=8 - 30 * k, roll=8), Leg_L=J(flex=30 - 14 * k))
+    return p if side == "R" else p.mirrored()
+
+
 def _keys(miss=False):
     k = [(0.0, STANCE(), None)]
 
@@ -154,7 +164,12 @@ def _keys(miss=False):
     key(EYE - 0.4, _clench(1.0))
     key(FIRST - 1.6, _clench(2.0).merged(Pose(Head=J(pitch=-2, yaw=4, roll=4))))
     # ---- the volley: never a rest
-    for i, t in enumerate(PUNCHES):
+    for t, side, high in KICKS:
+        key(t - 1.4, _kick(side, high, 0.0))
+        key(t, _kick(side, high, 1.0), "snap")
+        key(t + 0.7, _kick(side, high, 0.94))
+    for t in PUNCHES:
+        i = (t - FIRST) // 2
         if i:
             key(t - 1.0, _back("R" if i % 2 == 0 else "L").merged(_lunge(82, 92, -48, 8)))
         key(t, _punch(i), "snap")
@@ -182,7 +197,7 @@ def _keys(miss=False):
     key(218, _at(D._kneel(1.0)), "slow")
     key(223, _at(P(_w(turn=6, lean=6, crouch=0.5), _arm("R", 84, yaw=22, roll=-20, flex=112), _arm("L", 20, yaw=6, roll=-34, flex=90))), "slow")
     key(LEN, _at(STANCE()), "slow")
-    return k
+    return sorted(k, key=lambda e: e[0])
 
 
 def sr_u5():

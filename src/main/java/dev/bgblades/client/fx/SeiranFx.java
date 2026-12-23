@@ -308,7 +308,7 @@ public final class SeiranFx {
             BUSY.put(owner, now + (miss ? SrNovaSystem.MISS_LEN : SrNovaSystem.LEN));
             if (!miss) {
                 BARRAGE_TARGET.put(owner, target);
-                HELD.put(target, now + SrNovaSystem.LAND);
+                HELD.put(target, now + SrNovaSystem.LEN);
                 if (mine || mc.player != null && mc.player.getId() == target) {
                     net.minecraft.world.entity.Entity other = mc.level.getEntity(mine ? target : owner);
                     lockYaw = mc.player.getYRot();
