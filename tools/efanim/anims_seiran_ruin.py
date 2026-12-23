@@ -97,15 +97,12 @@ def sr_u2_victim():
 
     # ---- both fists in its belly (0.108: as the yellow figure of the user's picture): carried on them, its feet off the ground, its back
     # bowed out behind, the head and both arms hanging forward over his, the legs trailing out ahead of it
-    def fold(d=0.0, deep=0.0):
-        return G(Root=J(pitch=26 + 1.5 * d + 3 * deep, lift=0.20, pos=(0, 0.06, 0)), Torso=J(pitch=-38 - 4 * deep), Chest=J(pitch=-40 - 4 * deep), Head=J(pitch=30 + 5 * d - 6 * deep),
-                 Arm_R=J(pitch=144 + 3 * d + 6 * deep, yaw=-16, roll=-8), Hand_R=J(flex=4), Arm_L=J(pitch=140 - 3 * d + 6 * deep, yaw=16, roll=8), Hand_L=J(flex=8),
-                 Thigh_R=J(pitch=46 + 2 * d, roll=-6), Leg_R=J(flex=16 - 3 * d), Thigh_L=J(pitch=38 - 2 * d, roll=6), Leg_L=J(flex=22 + 3 * d))
-
-    key(HIT + 0.5, fold(), "snap")
-    for i in range(9):
-        key(99.8 + 2.9 * i, fold((-1) ** i, 0.12 * i))
-    key(BLAST - 0.4, fold(0, 1.0))
+    # 0.109: perfectly still till the blast (the user's request: no swaying of the arms and legs)
+    fold = G(Root=J(pitch=27, lift=0.20, pos=(0, 0.06, 0)), Torso=J(pitch=-40), Chest=J(pitch=-42), Head=J(pitch=27), Arm_R=J(pitch=147, yaw=-16, roll=-8), Hand_R=J(flex=4),
+             Arm_L=J(pitch=143, yaw=16, roll=8), Hand_L=J(flex=8), Thigh_R=J(pitch=46, roll=-6), Leg_R=J(flex=16), Thigh_L=J(pitch=38, roll=6), Leg_L=J(flex=22))
+    key(HIT + 0.5, fold, "linear")  # (not "snap": that would add a swing after the blow)
+    key(HIT + 1.5, fold, "linear")
+    key(BLAST - 0.4, fold, "linear")
 
     # ---- thrown: over backwards, one turn, on its back
     def flung(pitch, o):

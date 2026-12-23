@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.108.0 (branch `blades`)
+# HANDOFF – bgblades 0.109.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -36,9 +36,13 @@ Poi (0.107): i due calci della raffica hanno la posa dell'immagine dell'utente (
 
 Poi (0.108, **Z dell'ultimate di Seiran**): posa del bersaglio sui due pugni finali come lo stickman giallo della foto dell'utente.
 
-**Stato**: 0.108.0 consegnata, codice tutto su GitHub.
+0.109: bersaglio immobile nella posa e lanciato a 16 blocchi.
+
+**Stato**: 0.109.0 consegnata, codice tutto su GitHub.
 
 ## 2. File modificati e perché
+
+**0.108.0 → 0.109.0**: `anims_seiran_ruin.py` (`fold` fisso), clip `sr_u2_victim`, `SrRuinSystem` (`FLUNG` 16, arco alto 3,2).
 
 **0.107.0 → 0.108.0**: `anims_seiran_ruin.py` (`fold`, `_two`), clip `sr_u2`/`sr_u2_victim`, `SrRuinFx.fists` (luce dietro i due), `AutoTest` (`u1`, caso `film`).
 

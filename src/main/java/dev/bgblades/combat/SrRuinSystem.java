@@ -31,7 +31,7 @@ import java.util.WeakHashMap;
  * a second, tick = 66 + frame / 1.5): a sphere of light grows between his hands (SPHERE), it bursts (PART), his arms are
  * flung wide with the light on his fists (WIDE), his face (FACE), his eye (EYE), and both fists go into its belly together
  * (HIT): it stands on the ground, doubled up over them, while everything holds its breath. The light winds in on him (NIGHT),
- * a star (NOVA), and the blast (BLAST) throws it six blocks away (LAND), where it lies till GETUP.
+ * a star (NOVA), and the blast (BLAST) throws it sixteen blocks away (LAND), where it lies till GETUP.
  * Where the two stand is in plan, read by the client too (client/fx/SrRuinFx). Nobody in reach: the first two blows and a
  * short cooldown. Damage: srU1DamagePercent of the target's life bar; what would kill it waits for the landing.
  */
@@ -44,8 +44,10 @@ public final class SrRuinSystem {
     private static final double REACH = 4.0;
     /** Blocks gained with every blow. */
     private static final double STEP = 0.75;
+    /** How far from him the blast throws it (0.109, the user's request: further than the 6.6 of the video). */
+    private static final double FLUNG = 16.0;
     /** {tick, how far from him the target is} after the series. */
-    private static final double[][] DIST = {{60, 1.12}, {64, 2.2}, {95.6, 2.2}, {97.8, 1.55}, {125, 1.55}, {141, 1.55}, {160, 6.6}};
+    private static final double[][] DIST = {{60, 1.12}, {64, 2.2}, {95.6, 2.2}, {97.8, 1.55}, {125, 1.55}, {141, 1.55}, {160, FLUNG}};
 
     private static double at(double[][] table, float t) {
         if (t <= table[0][0]) return table[0][1];
@@ -67,7 +69,7 @@ public final class SrRuinSystem {
         he += 0.65 * Mth.clamp((t - 95.6) / 2.2, 0, 1) + 0.35 * Mth.clamp((t - HIT) / 27, 0, 1);
         double d = t < BLOWS[BLOWS.length - 1] ? Mth.lerp(ease(t, 3.5, 7.5), d0, Math.max(DIST[0][1], near)) : at(DIST, t);
         double u = Mth.clamp((t - BLAST) / (LAND - BLAST), 0, 1);
-        return new double[]{he, d, 2.4 * 4 * u * (1 - u)};
+        return new double[]{he, d, 3.2 * 4 * u * (1 - u)};
     }
 
     /** How hard the blow of a tick is (0 = none). */
