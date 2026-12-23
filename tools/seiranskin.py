@@ -236,7 +236,7 @@ def euler(m):
 def cube(group, name, a, b, paint, turn=(0, 0, 0), pivot=None, skip=(), fine=1):
     """A box from a to b; paint(side, w, h, box) -> its picture as seen from outside, or a ready uv on the skin."""
     a, b = [min(p, q) for p, q in zip(a, b)], [max(p, q) for p, q in zip(a, b)]
-    if not name.startswith(("lock", "bead", "lid", "brow")):  # every box a hair bigger than the one before: no two sides on the same plane (they would flicker)
+    if not name.startswith(("lock", "bead", "lid", "brow", "knee")):  # every box a hair bigger than the one before: no two sides on the same plane (they would flicker)
         g = 0.013 * (len(elements) // 2 % 11 + 1)
         a, b = [p - g for p in a], [q + g for q in b]
     d = [q - p for p, q in zip(a, b)]
@@ -366,10 +366,10 @@ def slant(a):
 FOLDS = [np.kron(slant(np.array([[int(c_) for c_ in r] for r in f])), np.ones((2, 2), int)) for f in (FOLD_A, FOLD_B, FOLD_SIDE)]  # (8 to the pixel)
 
 
-def cloth(s, w, h, box):
+def cloth(s, w, h, box, dim=0):
     """White cloth in big slanting folds that run on from one box to the next."""
     if s in ("up", "down"): return np.tile(np.array(WHITE)[3 if s == "up" else 0], (h, w, 1)).reshape(h, w, -1)
-    right = box[1][0] > 1
+    right = box[0][0] + box[1][0] > 0
     out = np.zeros((h, w), int)
     for x in range(w):
         k = (x + 0.5) / w
@@ -384,7 +384,7 @@ def cloth(s, w, h, box):
             out[y, x] = f[min(max(int(r * 8), 0), f.shape[0] - 1), min(max(int(c_ * 8), 0), f.shape[1] - 1)]
     if h > 5 and s in ("east", "west"): out[0] = np.minimum(3, out[0] + 1)
     if s in ("east", "west") and (s == "east") != right: out = np.maximum(0, out - 1)  # between the legs
-    return np.array(WHITE)[out]
+    return np.array(WHITE)[np.maximum(0, out - dim)]
 
 
 def belt(s, w, h, box):
@@ -693,14 +693,20 @@ pair(R, "tassel_out", (1.95, 8.9, -3.35), (2.6, 10.7, -2.95), tassel, (0, 0, 7),
 pair(R, "tassel_in", (1.25, 8.9, -3.4), (1.95, 10.7, -3.0), tassel, (0, 0, -6), (1.7, 10.7, -3.1))
 # ----------------------------------------------------------------- trousers: narrow on the thigh, then one small step around the knee (wider was refused: "troppo gonfia")
 # (the "knee" boxes turn half as much as the knee does: thigh and shin would otherwise carry two boxes that cross each other)
-# The step goes all around, thin (about a third of a pixel), and hangs crooked, its outer corner lower.
-pair("leg", "hip", (-0.05, 6.4, -2.4), (4.3, 12.3, 2.4), cloth)
-pair("leg", "hip_slope", (2.6, 6.0, -2.36), (4.4, 12.2, 2.36), cloth, (0, 0, 4), (4.4, 12.2, 0))
-pair("leg", "knee_wide", (0.3, 5.2, -2.74), (4.9, 8.3, 2.74), cloth, (0, 0, -9), (2.4, 6.8, 0))
-pair("leg", "knee_low", (0.5, 4.6, -2.5), (4.55, 5.6, 2.5), cloth, (0, 0, -9), (2.4, 6.8, 0))
-pair("leg", "knee_inner", (-0.25, 5.4, -2.62), (0.9, 8.55, 2.62), cloth)
-pair("leg", "calf", (0.1, 4.3, -2.2), (4.2, 5.9, 2.2), cloth)
-pair("leg", "hem", (0.2, 3.95, -2.15), (4.15, 4.6, 2.2), cloth)
+# As in the outline the user drew: the thigh straight; a step on both flanks, each hanging down outwards (two halves, leaning
+# apart), the cloth narrowing below it; its lower edge ragged, a second, narrower layer coming out from under it.
+pair("leg", "hip", (-0.05, 6.4, -2.26), (4.22, 12.3, 2.26), cloth)
+pair("leg", "knee_outer", (1.6, 5.4, -2.6), (4.62, 8.4, 2.6), cloth, (0, 0, -10), (1.9, 6.8, 0))
+pair("leg", "knee_inner", (-0.2, 5.4, -2.56), (2.4, 8.4, 2.56), cloth, (0, 0, 10), (1.9, 6.8, 0))
+for i, low in enumerate((5.15, 5.3, 4.7, 4.9, 5.05, 5.25)):  # the ragged edge, from the inner side to the outer one
+    x = -0.05 + i * 0.74
+    pair("leg", "knee_rag_f%d" % i, (x, low, -2.64), (x + 0.74, 5.9, -2.1), cloth, skip=("up",))
+    pair("leg", "knee_rag_b%d" % i, (x, low + 0.12 * (i % 3) - 0.1, 2.1), (x + 0.74, 5.9, 2.64), cloth, skip=("up",))
+for i, low in enumerate((5.2, 4.8, 5.0, 4.7, 5.15)):
+    pair("leg", "knee_rag_s%d" % i, (3.8, low, -2.2 + i * 0.88), (4.5, 5.9, -1.32 + i * 0.88), cloth, skip=("up",))
+pair("leg", "knee_low", (0.1, 4.3, -2.4), (4.28, 5.7, 2.4), lambda *q: cloth(*q, dim=1))
+pair("leg", "calf", (0.1, 4.3, -2.14), (4.1, 5.9, 2.14), cloth)
+pair("leg", "hem", (0.2, 3.95, -2.08), (4.08, 4.6, 2.08), cloth)
 # ----------------------------------------------------------------- ankles and feet
 for i in range(12):  # three on each side of the ankle, the ring lower ahead
     a = (i + 0.5) / 12 * 2 * math.pi

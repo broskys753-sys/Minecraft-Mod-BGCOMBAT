@@ -1,4 +1,4 @@
-"""A look at skins/seiran.bbmodel without the game: python tools/seiranpreview.py out.png [yaw,pitch,pose[,zoom,height] ...]   (pose: stand, guard, cross)"""
+"""A look at skins/seiran.bbmodel without the game: python tools/seiranpreview.py out.png [yaw,pitch,pose[,zoom,height] ...]   (pose: stand, guard, spread, cross)"""
 import json, math, os, sys
 import numpy as np
 from PIL import Image
@@ -17,6 +17,7 @@ def rot(e):
 
 # upper turn, lower turn of every limb; ahead = -z: a positive x turn lifts a limb ahead
 POSES = dict(stand={}, guard=dict(arm_R=((60, -35, 20), (30, 0, 0)), arm_L=((-25, 0, -25), (75, 0, 0)), leg_R=((35, 0, 48), (-60, 0, -40)), leg_L=((35, 0, -48), (-60, 0, 40))),
+             spread=dict(leg_R=((12, 0, 42), (-20, 0, -8)), leg_L=((12, 0, -42), (-20, 0, 8))),
              cross=dict(arm_R=((45, 25, -8), (95, 0, 0)), arm_L=((50, -25, 8), (95, 0, 0)), leg_R=((0, 0, 4), (0, 0, 0)), leg_L=((0, 0, -4), (0, 0, 0))))
 HINGE = dict(arm_R=((5, 22, 0), (6, 18, 0)), arm_L=((-5, 22, 0), (-6, 18, 0)), leg_R=((2, 12, 0), (2, 6, 0)), leg_L=((-2, 12, 0), (-2, 6, 0)))
 CORN = dict(north=("110", "010", "000", "100"), south=("011", "111", "101", "001"), east=("111", "110", "100", "101"), west=("010", "011", "001", "000"),
