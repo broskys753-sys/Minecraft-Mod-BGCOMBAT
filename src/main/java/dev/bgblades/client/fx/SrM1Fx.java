@@ -26,20 +26,15 @@ import static dev.bgblades.client.fx.SrComboFx.*;
 
 /**
  * Seiran's M1s on the client (0.67, after the user's second reference video): he walks up to the target and the target is
- * drawn at the distance of the tables of SeiranM1, and the effects: a white-hot burst of crystal that opens into a hollow
- * corona, brushed rings turning round the first blow, a stroke over his head with the flip, rays of light and white ink
- * for the last ones, dust hanging behind him. Textures: tools/srm1gen.py; the pieces are SrComboFx's.
+ * drawn at the distance of the tables of SeiranM1, and the effects: since 0.112 the brush strokes and bursts of his Z (SrPunchFx),
+ * with dust hanging behind him.
  * Positions are in the pair's frame: x = his right, y = up, z = forward (from his feet).
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
 public final class SrM1Fx {
     private static final ResourceLocation BLAZE = SeiranFx.tex("sr_blaze"), BLAZE_B = SeiranFx.tex("sr_blaze_b"), CORONA = SeiranFx.tex("sr_corona"),
-            CORONA_B = SeiranFx.tex("sr_corona_b"), SWIRL = SeiranFx.tex("sr_swirl"), SWIRL_B = SeiranFx.tex("sr_swirl_b"),
-            WHITEINK = SeiranFx.tex("sr_whiteink"), RAY = SeiranFx.tex("sr_ray");
-    private static final float[] BLUE = {0.10f, 0.42f, 0.85f}, WHITE = {1f, 1f, 1f};
-
-    /** How big the effects of the M1s are drawn, and how many of the small bits are left (0.110, 0.111: the user's requests, a little less each time). */
-    private static final float LESS = 0.74f, FEWER = 0.87f;
+            CORONA_B = SeiranFx.tex("sr_corona_b");
+    private static final float[] BLUE = {0.10f, 0.42f, 0.85f};
 
     private static final class Run {
         final int owner;
@@ -209,190 +204,131 @@ public final class SrM1Fx {
         if (v == null) d = Math.min(d, 1.6);
         // in the first person the bursts are right before his eyes
         Minecraft mc = Minecraft.getInstance();
-        float k = a == mc.player && mc.getCameraEntity() == a && mc.options.getCameraType().isFirstPerson() ? 0.6f * LESS : LESS;
+        float k = a == mc.player && mc.getCameraEntity() == a && mc.options.getCameraType().isFirstPerson() ? 0.6f : 1f;
         if (c.action.isNullM1()) {
             NullFx.m1(level, a, v, c.fwd, d, c.action, t);
             return;
         }
+        double dist = d;
+        SrPunchFx.normal(k, a.getY(), () -> energy(c, a, v, dist, t));
         switch (c.action) {
-            case SR_M1_1 -> first(level, c, a, d, t, k, r);
-            case SR_M1_2 -> second(level, c, a, d, t, k, r);
-            case SR_M1_3 -> third(level, c, a, d, t, k, r);
-            default -> fourth(level, c, a, d, t, k, r);
+            case SR_M1_1 -> first(level, c, a, t, r);
+            case SR_M1_2 -> second(level, c, a, d, t, r);
+            case SR_M1_3 -> third(level, c, a, t, r);
+            default -> fourth(level, c, a, d, t, r);
         }
     }
 
-    /** The level right: the burst, then rings turning round the target inside a white blaze; they thin and go. */
-    private static void first(ClientLevel level, Run c, LivingEntity a, double d, int t, float k, RandomSource r) {
+    /** 0.112: the energy of every blow in the brush of the Z (the user's request): a stroke that sets out a moment before the blow and a burst where it lands. */
+    private static void energy(Run c, LivingEntity a, LivingEntity v, double d, int t) {
+        // (a stroke stays where it is made and he is still walking up: it is drawn round where he will strike from)
+        int hit = c.action == CombatAction.SR_M1_1 || c.action == CombatAction.SR_M1_4 && t < 3 ? 3 : c.action == CombatAction.SR_M1_2 ? t < 3 ? 3 : 6 : c.action == CombatAction.SR_M1_3 ? 8 : 17;
+        double on = v == null || t >= hit ? 0 : Mth.clamp(SeiranM1.advance(c.action, c.d0, hit, v) - a.position().subtract(c.origin).dot(c.fwd), 0, 2.5);
+        Vec3 up = dir(c, 0, 1, 0);
+        switch (c.action) {
+            case SR_M1_1 -> {
+                // the right, level, round from behind him
+                if (t == 1) SrPunchFx.swing(at(c, a, 0, 1.05, 0.25 + on), dir(c, -0.05, 0.12, 1), dir(c, 1, -0.20, 0), 2.1, 190, -212, 1.9, 0.5f, 10);
+                if (t == 3) SrPunchFx.impact(at(c, a, 0.1, 1.15, d + 0.1), 5.0, c.fwd, 16, 0);
+                if (t == 4) SrPunchFx.smoke(at(c, a, 0, 1.15, d), dir(c, 1, 0, 0.2), up, 1.25, 30, 310, 1.2, 0.3f, 9);
+            }
+            case SR_M1_2 -> {
+                // the dive, low and straight, then up from under it
+                if (t == 2) SrPunchFx.thrust(at(c, a, 0.25, 0.75, on - 1.5), at(c, a, 0, 0.65, d + 1.2), 1.6, 0, 8);
+                if (t == 3) SrPunchFx.impact(at(c, a, 0.05, 0.70, d + 0.1), 4.0, c.fwd, 12, 0);
+                if (t == 4) SrPunchFx.swing(at(c, a, 0.1, 1.15, d - 0.6 + on), dir(c, 0.1, 0, 1), dir(c, 0.15, 1, 0), 1.8, 190, 225, 1.9, 0.6f, 10);
+                if (t == 6) SrPunchFx.impact(at(c, a, 0.1, 0.95, d + 0.2), 5.6, dir(c, 0, 0.8, 0.6), 22, 0);
+            }
+            case SR_M1_3 -> {
+                // the leg over the top
+                if (t == 5) SrPunchFx.swing(at(c, a, 0.12, 1.40, 0.40 + on), dir(c, 0.04, 0, 1), up, 2.0, 215, -238, 2.1, 0.2f, 12);
+                if (t == 8) SrPunchFx.impact(at(c, a, 0.1, 1.05, d + 0.1), 5.8, dir(c, 0, 0.8, 1), 22, 0);
+                if (t == 9) SrPunchFx.smoke(at(c, a, 0, 1.0, 0.5), dir(c, 0, 0, 1), up, 1.7, 40, -200, 1.2, 0, 9);
+            }
+            default -> {
+                // the belly, low from far behind him
+                if (t == 1) SrPunchFx.swing(at(c, a, 0, 0.85, 0.30 + on), dir(c, -0.05, 0.10, 1), dir(c, 1, -0.26, 0), 2.2, 192, -215, 1.9, 0.4f, 10);
+                if (t == 3) SrPunchFx.impact(at(c, a, 0.1, 0.95, d + 0.1), 5.0, dir(c, 0, 0.4, 1), 16, 0);
+                if (t == 6) SrPunchFx.smoke(at(c, a, 0, 1.0, 0.1), dir(c, 0.2, 0, 1), up, 1.2, 60, 300, 1.3, 0, 8);
+                // three long ones straight through
+                for (int i = 0; i < 3; i++) if (t == 9 + 2 * i) {
+                    double x = i == 1 ? 0.25 : -0.25, y = 1.35 - 0.18 * i;
+                    SrPunchFx.thrust(at(c, a, x, y, -1.4), at(c, a, x * 0.3, y, d + 1.7), 1.6, 0.3f, 8);
+                    SrPunchFx.impact(at(c, a, x * 0.3, y, d + 0.3), 3.8 + 0.3 * i, c.fwd, 10, 1);
+                }
+                // the last right, with everything
+                if (t == 15) SrPunchFx.swing(at(c, a, 0, 0.95, 0.7 + on), dir(c, -0.05, 0.18, 1), dir(c, 1, -0.32, 0), 2.7, 195, -222, 2.5, 0.4f, 14);
+                if (t == 17) SrPunchFx.impact(at(c, a, 0, 1.20, d + 0.4), 7.8, c.fwd, 38, 0);
+                if (t == 18) SrPunchFx.swing(at(c, a, 0, 1.0, 0.7), dir(c, 0.10, -0.26, 1), dir(c, 0.55, 0.60, 0), 2.4, 215, -235, 1.7, 0.3f, 12);
+                if (t == 21) SrPunchFx.smoke(at(c, a, 0, 1.05, 0.4), dir(c, 0.1, -0.12, 1), dir(c, -0.6, 0.38, 0), 2.0, -45, 230, 1.3, 0, 12);
+            }
+        }
+    }
+
+    // ---- what is heard and felt, and the earth
+    private static void first(ClientLevel level, Run c, LivingEntity a, int t, RandomSource r) {
         if (t == 1) {
             SeiranFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.6f, 1.3f);
             DustFx.step(level, a, c.fwd.scale(-1), 6);
         }
-        Vec3 p = at(c, a, 0.1, 1.15, d - 0.25);
         if (t == 3) {
-            burst(level, p, 1.05f * k, r);
-            darts(r, p, c.fwd, 10, 1.2);
-            // thin dark lines of speed through the fist
-            BOLTS.add(new Bolt(at(c, a, 0.25, 1.2, -1.1), at(c, a, 0.15, 1.2, 0.5), 0.3f, RUSH, now() + 0.2f, 3f));
-            ground(level, at(c, a, 0, 0, 0.1), c.fwd.scale(-1), 10);
+            ground(level, at(c, a, 0, 0, 0.1), c.fwd.scale(-1), 9);
             blow(level, a, 0.5f, 1.15f, false);
         }
-        if (t == 4) {
-            Vec3 m = at(c, a, 0, 1.15, d - 0.15);
-            card(m, 1.5f * k, 2.5f * k, SWIRL, 0.6f, 7f, 1f, PLAIN, r.nextFloat() * 360, 0, false);
-            card(m, 1.0f * k, 2.1f * k, SWIRL_B, 1.2f, 5f, 1f, PLAIN, r.nextFloat() * 360, 0, false);
-            card(m, 2.4f * k, 2.9f * k, SWIRL_B, 2.5f, 7.5f, 0.8f, PLAIN, r.nextFloat() * 360, 0, false);
-            card(m, 2.0f * k, 2.9f * k, HALO, 1.4f, 3.2f, 0.95f, PLAIN, r.nextFloat() * 360, 0, false);
-        }
-        if (t == 5) {
-            // the white blaze round the rings
-            Vec3 m = at(c, a, 0, 1.2, d - 0.1);
-            for (int i = 0; i < 5; i++) {
-                double g = Math.toRadians(-20 + 55 * i + r.nextInt(20));
-                fan(m.add(dir(c, 0, Math.sin(g) * 0.75 * k, Math.cos(g) * 0.75 * k)), dir(c, 0.1, Math.sin(g), Math.cos(g)), (1.0f + 0.5f * r.nextFloat()) * k, 0.9f * k, 0.2f * i, 3f, WHITEINK);
-            }
-            SeiranFx.sound(level, p, SoundEvents.TRIDENT_RIPTIDE_1, 0.35f, 1.5f);
-        }
-        // a splash of ice off the ground between them
-        if (t == 6) {
-            fan(at(c, a, 0.1, 0.02, 0.75), dir(c, 0, 1, -0.3), 0.9f * k, 0.7f * k, 0f, 6f, SHARDS_B);
-            for (int i = 0; i < 8; i++) SeiranFx.fleck(r, at(c, a, r.nextGaussian() * 0.5, 0.4 + r.nextDouble() * 1.4, d + r.nextGaussian() * 0.6));
-        }
+        if (t == 5) SeiranFx.sound(level, a.position(), SoundEvents.TRIDENT_RIPTIDE_1, 0.35f, 1.5f);
         if (t >= 3 && t <= 7) dust(c, a, r, 1);
     }
 
-    /** The dive: a low burst, then a bigger one a step on, white specks and earth flying. */
-    private static void second(ClientLevel level, Run c, LivingEntity a, double d, int t, float k, RandomSource r) {
-        if (t == 1) {
-            SeiranFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.7f, 0.9f);
-            for (int i = 0; i < 3; i++)
-                BOLTS.add(new Bolt(at(c, a, 0.3 - 0.3 * i, 0.9 - 0.15 * i, -1.2), at(c, a, 0.2 - 0.2 * i, 0.55, 0.9), 0.35f, GUST, now() + 0.3f * i, 4f));
-        }
+    private static void second(ClientLevel level, Run c, LivingEntity a, double d, int t, RandomSource r) {
+        if (t == 1) SeiranFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.7f, 0.9f);
         if (t == 3) {
-            Vec3 p = at(c, a, -0.05, 0.65, d - 0.15);
-            card(p, 2.0f * k, 3.4f * k, NEEDLES, 0.2f, 2.2f, 0.9f, PLAIN, r.nextFloat() * 360, 0, false);
-            burst(level, p, 0.95f * k, r);
-            ground(level, at(c, a, 0, 0, d - 0.2), dir(c, 0, 1, 0), 16);
+            ground(level, at(c, a, 0, 0, d - 0.2), dir(c, 0, 1, 0), 14);
             blow(level, a, 0.55f, 1.1f, false);
         }
         if (t == 6) {
-            Vec3 p = at(c, a, 0.1, 0.6, d + 0.1);
-            burst(level, p, 1.15f * k, r);
-            fan(p, dir(c, 0, 0.5, 1), 2.0f * k, 1.5f * k, 0.2f, 4f, SHARDS);
-            fan(at(c, a, 0, 0.05, d), dir(c, 0.1, 1, 0.5), 1.6f * k, 1.4f * k, 0.6f, 4f, SHARDS_B);
-            darts(r, p, dir(c, 0, 1, -0.2), 26, 2.2);
-            ground(level, at(c, a, 0, 0, d), dir(c, 0, 1, 0), 26);
-            DustFx.burst(level, at(c, a, 0, 0.3, d), dir(c, 0, 0.5, 1), SeiranFx.groundAt(level, a.position()), 8);
+            ground(level, at(c, a, 0, 0, d), dir(c, 0, 1, 0), 22);
+            DustFx.burst(level, at(c, a, 0, 0.3, d), dir(c, 0, 0.5, 1), SeiranFx.groundAt(level, a.position()), 7);
             blow(level, a, 0.9f, 0.95f, true);
         }
-        if (t >= 2 && t <= 9) dust(c, a, r, t < 7 ? 2 : 1);
+        if (t >= 2 && t <= 9) dust(c, a, r, 1);
     }
 
-    /** Up, over, and the leg's great stroke from behind him over the top and down on the target. */
-    private static void third(ClientLevel level, Run c, LivingEntity a, double d, int t, float k, RandomSource r) {
+    private static void third(ClientLevel level, Run c, LivingEntity a, int t, RandomSource r) {
         if (t == 2) {
             SeiranFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.6f, 0.8f);
             DustFx.step(level, a, c.fwd.scale(-1), 9);
         }
-        if (t == 5) {
-            Vec3 m = at(c, a, 0.12, 1.55, 0.35), x = dir(c, 0.04, 0, 1), y = dir(c, 0, 1, 0);
-            slash(m, x, y, 1.35f * Math.max(k, 0.7f), 208, -200, 0.62f, 14, 0.3f, 4.6f);
-            // the air it turns over, grey, farther out
-            for (int i = 0; i < 2; i++)
-                ARCS.add(new Arc(m, x, y, 1.95f + 0.22f * i, 2.1f + 0.25f * i, (float) Math.toRadians(215), (float) Math.toRadians(-245), 0.34f, (float) Math.toRadians(20), GUST,
-                        GREY, 0.75f, now() + 1.1f + 0.5f * i, 7.5f, false));
-            SeiranFx.sound(level, m, SoundEvents.PLAYER_ATTACK_SWEEP, 0.9f, 0.6f);
-        }
-        if (t == 8) {
-            Vec3 p = at(c, a, 0.1, 1.1, d - 0.2);
-            card(p, 2.0f * k, 3.8f * k, NEEDLES, 0.2f, 2.2f, 0.9f, PLAIN, r.nextFloat() * 360, 0, false);
-            burst(level, p, 1.25f * k, r);
-            fan(p, dir(c, 0, 0.9, 1), 2.0f * k, 1.4f * k, 0.5f, 4.5f, SHARDS);
-            darts(r, p, dir(c, 0, 0.8, 1), 16, 1.6);
-            blow(level, a, 0.95f, 0.9f, true);
-        }
-        if (t == 9) ground(level, at(c, a, 0, 0, 0.2), dir(c, 0, 1, 0), 18);
+        if (t == 5) SeiranFx.sound(level, at(c, a, 0.12, 1.55, 0.35), SoundEvents.PLAYER_ATTACK_SWEEP, 0.9f, 0.6f);
+        if (t == 8) blow(level, a, 0.95f, 0.9f, true);
+        if (t == 9) ground(level, at(c, a, 0, 0, 0.2), dir(c, 0, 1, 0), 16);
         if (t >= 2 && t <= 9) dust(c, a, r, 1);
     }
 
-    /** The belly; three long blows with rays of light through them; the last right, with everything. */
-    private static void fourth(ClientLevel level, Run c, LivingEntity a, double d, int t, float k, RandomSource r) {
+    private static void fourth(ClientLevel level, Run c, LivingEntity a, double d, int t, RandomSource r) {
         switch (t) {
-            case 1 -> {
-                SeiranFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.7f, 0.8f);
-                // the fist comes round low from far behind him
-                slash(at(c, a, 0.1, 0.95, 0.1), dir(c, 0, -0.16, 1), dir(c, 1, 0, 0), 1.35f * Math.max(k, 0.7f), 196, -190, 0.36f, 60, 0.6f, 5f);
-            }
+            case 1 -> SeiranFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.7f, 0.8f);
             case 3 -> {
-                Vec3 p = at(c, a, 0.1, 0.95, d - 0.1);
-                burst(level, p, 1.2f * k, r);
-                fan(p, dir(c, 0, 1, 0.5), 1.9f * k, 1.2f * k, 0.6f, 4.5f, SHARDS);
-                darts(r, p, dir(c, 0, 0.7, 1), 14, 1.6);
-                ground(level, at(c, a, 0, 0, d), c.fwd, 10);
+                ground(level, at(c, a, 0, 0, d), c.fwd, 9);
                 blow(level, a, 0.8f, 1.0f, true);
             }
-            case 8 -> {
-                ray(c, a, -0.35, 1.45, -0.5, d + 1.3, 0.55f, 5f);
-                card(at(c, a, -0.3, 1.45, 0.3), 0.5f, 0.32f, GLOW, 0f, 4f, 1f, new float[]{0.3f, 0.9f, 1f}, 0, 0, true);
-                SeiranFx.sound(level, a.position(), SoundEvents.AMETHYST_BLOCK_CHIME, 0.9f, 1.6f);
-            }
+            case 8 -> SeiranFx.sound(level, a.position(), SoundEvents.AMETHYST_BLOCK_CHIME, 0.9f, 1.6f);
             case 10, 12, 14 -> {
                 int i = (t - 10) / 2;
-                Vec3 p = at(c, a, i == 1 ? 0.1 : -0.1, 1.2 - 0.08 * i, d * 0.72);
-                burst(level, p, (1.0f + 0.08f * i) * k, r);
-                for (int j = 0; j < 3; j++)
-                    ray(c, a, r.nextGaussian() * 0.35, 0.45 + 0.45 * j + r.nextDouble() * 0.25, 0.4 + r.nextDouble() * 0.5, d + 1.6 + r.nextDouble(), 0.34f + 0.2f * r.nextFloat(), 3.6f);
-                darts(r, p, c.fwd, 9, 1.3);
                 blow(level, a, 0.5f + 0.08f * i, 1.2f - 0.06f * i, false);
                 DustFx.step(level, a, c.fwd.scale(-1), 5);
             }
-            case 15 -> {
-                Vec3 p = at(c, a, 0.2, 1.05, 0.9);
-                card(p, 0.5f * k, 0.95f * k, SWIRL_B, 0f, 5f, 1f, PLAIN, 0, 0, false);
-                card(p.add(0, 0.35, 0), 0.4f * k, 0.8f * k, SWIRL, 0.6f, 4.5f, 1f, PLAIN, 90, 0, false);
-                SeiranFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.8f, 0.6f);
-            }
-            case 17 -> last(level, c, a, d, k, r);
-            case 18 -> {
-                // what went through the target bursts behind it
-                Vec3 q = at(c, a, 0, 1.15, d + 1.5);
-                card(q, 1.6f * k, 3.4f * k, BLAZE_B, 0f, 2.6f, 1f, PLAIN, r.nextFloat() * 360, 0, false);
-                card(q, 2.6f * k, 4.2f * k, CORONA, 1.4f, 4f, 0.95f, PLAIN, r.nextFloat() * 360, 0, false);
-                fan(at(c, a, 0, 1.1, d + 0.5), dir(c, 0, 0.1, 1), 3.2f * k, 2.8f * k, 0f, 4.5f, SHARDS);
-                fan(at(c, a, 0, 1.2, d), dir(c, 0, 1, 0.5), 2.8f * k, 2.0f * k, 0.3f, 5f, SHARDS_B);
+            case 15 -> SeiranFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.8f, 0.6f);
+            case 17 -> {
+                ground(level, at(c, a, 0, 0, 0.5), dir(c, 0, 1, 0), 30);
+                DustFx.burst(level, at(c, a, 0, 0.4, 0), dir(c, 0, 0.2, -1), SeiranFx.groundAt(level, a.position()), 12);
+                blow(level, a, 1.4f, 0.75f, true);
+                SeiranFx.sound(level, at(c, a, 0, 1.15, d), SoundEvents.LIGHTNING_BOLT_IMPACT, 0.35f, 1.6f);
             }
             default -> {}
         }
-        // blue and violet flecks rising round him while he holds the pose
-        if (t >= 17 && t <= 28) for (int i = 0; i < (t < 22 ? 7 : 3); i++)
-            SeiranFx.fleck(r, at(c, a, r.nextGaussian() * 0.5, 0.5 + r.nextDouble() * 1.3, 0.2 + r.nextGaussian() * 0.6));
         // the target skidding away
-        if (t >= 19 && t <= 25 && c.landed) ground(level, at(c, a, 0, 0, d - 0.3), c.fwd.scale(-1), 5);
-        if (t >= 10 && t <= 20) dust(c, a, r, t >= 17 ? 2 : 1);
-    }
-
-    private static void last(ClientLevel level, Run c, LivingEntity a, double d, float k, RandomSource r) {
-        Vec3 p = at(c, a, 0.1, 1.15, d - 0.35);
-        card(p, 2.6f * k, 4.4f * k, NEEDLES, 0.2f, 2.4f, 0.95f, PLAIN, r.nextFloat() * 360, 0, false);
-        burst(level, p, 1.35f * k, r);
-        // white ink thrown back past him, and a little over the top
-        fan(at(c, a, 0, 1.0, 0.5), dir(c, 0.15, 0.12, -1), 3.6f * k, 3.4f * k, 0f, 5.5f, WHITEINK);
-        fan(at(c, a, 0, 0.9, 0.3), dir(c, -0.2, 0.75, -1), 2.6f * k, 2.0f * k, 0.5f, 5f, WHITEINK);
-        fan(at(c, a, 0, 0.8, 0.4), dir(c, 0, -0.18, -1), 2.8f * k, 1.6f * k, 0.9f, 5f, WHITEINK);
-        // hoops of white standing across the line of the blow, one after the other
-        Vec3 x = dir(c, 1, 0, 0), y = dir(c, 0, 1, 0);
-        for (int i = 0; i < 5; i++) {
-            float rad = 1.25f + 0.28f * i;
-            ARCS.add(new Arc(at(c, a, 0, 1.05, -0.25 + 0.42 * i), x, y, rad * k, rad * 1.35f * k, r.nextFloat() * 6.28f, 4.6f + r.nextFloat(), 0.24f, (float) Math.toRadians(68),
-                    GUST, WHITE, 0.95f, now() + 0.3f + 0.35f * i, 5.5f + i, false));
-        }
-        for (int j = 0; j < 5; j++) ray(c, a, r.nextGaussian() * 0.5, 0.4 + 0.35 * j, 0.6, d + 2.6 + r.nextDouble(), 0.4f, 4f);
-        ink(at(c, a, -0.6, 1.4, d + 0.3), 2.6f * k, 3.4f);
-        darts(r, p, dir(c, 0, 0.3, 1), 28, 1.9);
-        ground(level, at(c, a, 0, 0, 0.5), dir(c, 0, 1, 0), 34);
-        DustFx.burst(level, at(c, a, 0, 0.4, 0), dir(c, 0, 0.2, -1), SeiranFx.groundAt(level, a.position()), 14);
-        blow(level, a, 1.4f, 0.75f, true);
-        SeiranFx.sound(level, p, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.35f, 1.6f);
+        if (t >= 19 && t <= 25 && c.landed) ground(level, at(c, a, 0, 0, d - 0.3), c.fwd.scale(-1), 4);
+        if (t >= 10 && t <= 20) dust(c, a, r, 1);
     }
 
     // ================================================================== what they are made of
@@ -413,18 +349,6 @@ public final class SrM1Fx {
         card(p, 2.2f * k, 2.75f * k, b ? CORONA : CORONA_B, 1.7f, 2.2f, 1f, PLAIN, rot + 50, 0, false);
         card(p, 2.75f * k, 3.3f * k, b ? CORONA_B : CORONA, 3.2f, 3.0f, 0.85f, PLAIN, rot + 95, 0, false);
         card(p, 0.75f * k, 0.35f * k, b ? BLAZE_B : BLAZE, 1.8f, 3.4f, 1f, new float[]{0.55f, 0.9f, 1f}, rot, 0, false);
-    }
-
-    private static void darts(RandomSource r, Vec3 p, Vec3 dir, int n, double speed) {
-        SrComboFx.darts(r, p, dir, Math.round(n * FEWER), speed);
-    }
-
-    private static void ground(ClientLevel level, Vec3 at, Vec3 dir, int n) {
-        SrComboFx.ground(level, at, dir, Math.round(n * FEWER));
-    }
-
-    private static void ray(Run c, LivingEntity a, double x, double y, double z0, double z1, float width, float life) {
-        BOLTS.add(new Bolt(at(c, a, x, y, z0), at(c, a, x * 1.1, y, z1), width * LESS, RAY, now() + 0.2f, life));
     }
 
     /** Dust left hanging low behind him. */

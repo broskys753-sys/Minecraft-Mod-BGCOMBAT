@@ -38,8 +38,10 @@ final class SrPunchFx {
     private static final float BLUE = 0.1f, HOT = 0.5f, RED = 0.8f;
     /** How big Seiran's Z is drawn. */
     private static final double SIZE = 0.86;
-    /** 0.110: 1, or a little less while the normal Z is adding its own (the user's request: slightly smaller effects there). */
+    /** 0.110: 1, or a little less while the normal moves add their own (the user's request: slightly smaller effects there). */
     static double less = 1;
+    /** The size of the normal moves (0.111). */
+    private static final double NORMAL = 0.74;
 
     private enum Shape {ARC, FACE, BEAM}
 
@@ -65,6 +67,18 @@ final class SrPunchFx {
     private static boolean broken;
 
     private SrPunchFx() {}
+
+    /** 0.112: what 'play' makes for one of the normal moves: k = its size, blue or with the red outline, nothing drawn below 'ground'. */
+    static void normal(double k, double ground, Runnable play) {
+        less = NORMAL * k;
+        outline(SrFlame.hot, ground);
+        try {
+            play.run();
+        } finally {
+            less = 1;
+            outline(false, -1e9);
+        }
+    }
 
     static void clear() {
         PIECES.clear();

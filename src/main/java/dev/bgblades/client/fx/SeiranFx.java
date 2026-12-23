@@ -502,14 +502,6 @@ public final class SeiranFx {
         p.yBodyRotO = lockYaw - lockTurn;
     }
 
-    /** 0.57: whether he is in the dash punch right now (the fire on his fists burns only then; 0.67: not in the M1s). */
-    private static boolean striking(LivingEntity e) {
-        Object[] st = ACTIVE.get(e.getId());
-        if (st == null) return false;
-        CombatAction a = (CombatAction) st[0];
-        return a == CombatAction.SR_DASH_PUNCH && e.level().getGameTime() - (Long) st[1] <= 19;
-    }
-
     public static boolean isBusy(net.minecraft.world.entity.Entity e) {
         Long u = BUSY.get(e.getId());
         return u != null && e.level().getGameTime() < u;
@@ -606,28 +598,6 @@ public final class SeiranFx {
         return mc.level == null ? 0 : (int) Math.max(0, cooldownUntil - mc.level.getGameTime());
     }
 
-    /**
-     * The air pushed away by a blow, anime style: white rings flung out across 'n', white crescents of wind round it,
-     * straight streaks of air shot out along it.
-     */
-    private static void airBlast(ClientLevel level, Vec3 c, Vec3 n, float k) {
-        RandomSource r = level.random;
-        n = n.normalize();
-        sprite(c, Vec3.ZERO, n, RING, true, 0.6f * k, 4.2f * k, 8, WHITE, 0.55f);
-        sprite(c.add(n.scale(0.4)), n.scale(0.08), n, RING, true, 0.4f * k, 3.0f * k, 7, WHITE, 0.4f);
-        Vec3 x = Math.abs(n.y) < 0.9 ? n.cross(new Vec3(0, 1, 0)).normalize() : n.cross(new Vec3(1, 0, 0)).normalize();
-        Vec3 y = n.cross(x).normalize();
-        for (int i = 0; i < 3; i++)
-            crescent(c.add(n.scale(0.2 * i)), x, y, 0.8f * k, (2.2f + 0.6f * i) * k, (float) (r.nextDouble() * 6.28), 2.2f + r.nextFloat(), 0.16f * k, 7 + i, i * 0.7f);
-        for (int i = 0; i < 18 * k; i++) {
-            double a = r.nextDouble() * Math.PI * 2;
-            Vec3 out = x.scale(Math.cos(a)).add(y.scale(Math.sin(a)));
-            Vec3 d = out.scale(0.8).add(n.scale(0.6)).normalize();
-            STREAKS.add(new Streak(c.add(out.scale(0.3)), d, (float) (0.6 + r.nextDouble() * 0.6) * k, 0.8f + r.nextFloat(), 0.04f + r.nextFloat() * 0.04f,
-                    now(0f) + r.nextFloat(), 5 + r.nextInt(3), WHITE));
-        }
-    }
-
     /** Every client tick for a Seiran in his stance (BladeClient): the events of what he is doing, the glints. */
     public static void tickFx(ClientLevel level, LivingEntity e, boolean on, int sinceToggle) {
         heat(e.getId());
@@ -638,8 +608,8 @@ public final class SeiranFx {
                 Vec3 p = limb(e, right ? 1 : 3, 1f);
                 if (p == null) continue;
                 float g = glowNow(e, right, false);
-                // 0.57: the blue fire on his fists only while he strikes (an M1, the dash punch) or an arm is lit
-                if (!striking(e) && g < 0.05f) continue;
+                // the blue fire on his fists only while an arm is lit
+                if (g < 0.05f) continue;
                 PhotonFx.coldFlame(p, 0.75f + 0.9f * g);
                 if (g > 0.3f) {
                     Vec3 el = limb(e, right ? 0 : 2, 1f);
@@ -707,10 +677,14 @@ public final class SeiranFx {
             case SR_DASH_PUNCH -> {
                 // 0.57: the forward dash ending in a straight right into whoever it ran into
                 if (t == 1) sound(level, feet, SoundEvents.PLAYER_ATTACK_SWEEP, 0.6f, 1.4f);
-                if (t == 5) {
-                    punchBlast(level, e, fist(e, true, 0.35), f, 1.1f);
-                    airBlast(level, fist(e, true, 0.6), f, 0.9f);
-                }
+                // 0.112: a stroke straight through and a burst, in the brush of the Z (the user's request)
+                Vec3 p = fist(e, true, 0.35);
+                SrPunchFx.normal(1, e.getY(), () -> {
+                    if (t == 4) SrPunchFx.thrust(p.subtract(f.scale(2.6)).add(0, -0.1, 0), p.add(f.scale(1.9)), 1.8, 0.3f, 9);
+                    if (t == 5) SrPunchFx.impact(p.add(f.scale(0.3)), 5.8, f, 22, 0);
+                    if (t == 6) SrPunchFx.smoke(p.subtract(f.scale(0.4)), new Vec3(-f.z, 0, f.x), new Vec3(0, 1, 0), 1.3, 30, 310, 1.2, 0, 9);
+                });
+                if (t == 5) punchBlast(level, e, p, f, 1.1f);
             }
             default -> {}
         }
@@ -721,72 +695,21 @@ public final class SeiranFx {
         if (dev.bgblades.combat.SeiranM1.is(a)) return; // 0.67: SrM1Fx
         heat(attacker.getId());
         RandomSource r = level.random;
-        SrM1Fx.burst(level, at, 0.6f, r);
-        glints(r, at, 6, 0.3, 0.09);
+        // (0.112: the dash has its own burst)
+        if (a != CombatAction.SR_DASH_PUNCH) {
+            SrM1Fx.burst(level, at, 0.6f, r);
+            glints(r, at, 6, 0.3, 0.09);
+        }
         sound(level, at, SoundEvents.PLAYER_ATTACK_STRONG, 0.8f, 0.9f + 0.1f * r.nextFloat());
         sound(level, at, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, 0.25f, 1.6f);
     }
 
-    /** A punch's blast at p going along f: the burst, rings inside rings of force, the white spiked edge, glints. */
+    /** What is heard and felt of the dash's punch, the air bent before it, dust and stones off the ground. */
     private static void punchBlast(ClientLevel level, LivingEntity e, Vec3 p, Vec3 f, float k) {
         RandomSource r = level.random;
-        EffectsManager.shakeOnly(p, k >= 1.5f ? 1.2f : 0.32f * k, k >= 1.5f ? 11 : 5);
-        energyWave(level, e, p, f, k);
-        // speed lines shot forward out of the blow, the cold fire bursting off the fist, a lingering blue haze,
-        // a ripple along the ground under it
-        Vec3 side = new Vec3(-f.z, 0, f.x), up = new Vec3(0, 1, 0);
-        for (int i = 0; i < 14 * k; i++) {
-            Vec3 d = f.add(side.scale(r.nextGaussian() * 0.35)).add(up.scale(r.nextGaussian() * 0.3)).normalize();
-            STREAKS.add(new Streak(p.add(sph(r, 0.25)), d, (float) (0.5 + r.nextDouble() * 0.6) * k, 0.6f + r.nextFloat() * 0.8f, 0.05f + r.nextFloat() * 0.05f,
-                    now(0f) + r.nextFloat() * 1.5f, 5 + r.nextInt(3), r.nextFloat() < 0.35f ? WHITE : CYAN));
-        }
-        for (int i = 0; i < 3; i++) PhotonFx.coldFlame(p.add(f.scale(0.3 * i)), 1.5f * k);
-        sprite(p.add(f.scale(0.6)), f.scale(0.03), null, ORB, true, 1.2f * k, 2.6f * k, 14, DEEP, 0.35f);
-        sprite(new Vec3(p.x, e.getY() + 0.05, p.z).add(f.scale(0.5)), Vec3.ZERO, up, RING, true, 0.3f * k, 2.4f * k, 9, CYAN, 0.6f);
-        SrM1Fx.burst(level, p, 0.9f * k, r);
-        SrComboFx.fan(p, f, 2.0f * k, 1.5f * k, 0.2f, 6f, SrComboFx.SHARDS);
-        Vec3 c = p.add(f.scale(0.4));
-        ring(c, f, 0.4f * k, 2.4f * k, 9, 0);
-        ring(c.add(f.scale(0.2)), f, 0.3f * k, 1.7f * k, 8, 1.2f);
-        ring(c.subtract(f.scale(0.2)), f, 0.6f * k, 3.0f * k, 10, 2.4f);
-        sprite(c, Vec3.ZERO, f, BURST, true, 1.2f * k, 3.8f * k, 7, WHITE, 0.55f);
-        glints(level.random, p, (int) (14 * k), 0.6 * k, 0.1);
-        sound(level, p, SoundEvents.PLAYER_ATTACK_STRONG, 1.0f, 0.8f);
-        sound(level, p, SoundEvents.AMETHYST_BLOCK_BREAK, 0.9f, 0.6f);
-        sound(level, p, SoundEvents.GENERIC_EXPLODE, 0.35f * k, 1.7f);
-    }
-
-    /**
-     * 0.57: the energy wave of a blow, as in the user's image: big rings of blue light facing along the blow, one
-     * inside the other with watery swirls streaming round, a white rim, the air behind bent (Distortion), white gusts
-     * of wind curling round the sides, dust and stones kicked up off the ground.
-     */
-    private static void energyWave(ClientLevel level, LivingEntity e, Vec3 p, Vec3 f, float k) {
-        RandomSource r = level.random;
+        EffectsManager.shakeOnly(p, 0.32f * k, 5);
         Vec3 c = p.add(f.scale(0.5));
-        sprite(c, f.scale(0.02), f, WAVE, true, 1.4f * k, 4.2f * k, 11, CYAN, 1f);
-        sprite(c.add(f.scale(0.15)), f.scale(0.03), f, WAVE, true, 1.0f * k, 3.0f * k, 10, ICE, 0.85f);
-        sprite(c.subtract(f.scale(0.1)), f.scale(0.01), f, WAVE, true, 1.8f * k, 5.0f * k, 13, DEEP, 0.65f);
-        sprite(c, Vec3.ZERO, f, RING, true, 1.2f * k, 4.6f * k, 7, WHITE, 0.55f);
         Distortion.add(c, f, 1.6f * k, 5.4f * k, now(0f), 14, 1f);
-        // the white gusts curling round its sides
-        Vec3 up = new Vec3(0, 1, 0), side = new Vec3(-f.z, 0, f.x);
-        for (int i = 0; i < 4; i++) {
-            Vec3 x = side.scale(i % 2 == 0 ? 1 : -1), y = up.add(f.scale(-0.4)).normalize();
-            float a0 = (float) (r.nextFloat() * 0.6 - 0.3 + (i < 2 ? -0.9 : 0.6));
-            crescent(c.subtract(f.scale(0.4 + 0.3 * r.nextFloat())), x, y, 1.6f * k, 2.4f * k, a0, 1.3f + r.nextFloat() * 0.6f,
-                    0.28f + r.nextFloat() * 0.15f, 9 + r.nextInt(3), r.nextFloat() * 1.5f, WHITE);
-        }
-        for (int i = 0; i < 6; i++) {
-            Vec3 d = f.scale(-0.3).add(sph(r, 1)).normalize();
-            STREAKS.add(new Streak(c.add(d.scale(1.3 * k)), d, 0.4f, 0.9f + r.nextFloat(), 0.08f, now(0f) + r.nextFloat() * 2f, 6, WHITE));
-        }
-        // flecks of light in the swirl
-        for (int i = 0; i < 12 * k; i++) {
-            Vec3 q = c.add(side.scale(r.nextGaussian() * 0.9 * k)).add(0, r.nextGaussian() * 0.9 * k, 0);
-            sprite(q, sph(r, 0.05), null, SPARK, true, 0.12f, 0.03f, 8 + r.nextInt(6), r.nextBoolean() ? ICE : WHITE, 1f);
-        }
-        // dust and stones off the ground
         BlockState under = groundAt(level, e.position());
         Vec3 ground = new Vec3(c.x, e.getY() + 0.1, c.z);
         DustFx.burst(level, ground, f.add(0, 0.4, 0).normalize(), under, (int) (10 * k));
@@ -797,6 +720,9 @@ public final class SeiranFx {
                 level.addParticle(bits, ground.x + r.nextGaussian() * 0.6, ground.y, ground.z + r.nextGaussian() * 0.6, v.x, v.y, v.z);
             }
         }
+        sound(level, p, SoundEvents.PLAYER_ATTACK_STRONG, 1.0f, 0.8f);
+        sound(level, p, SoundEvents.AMETHYST_BLOCK_BREAK, 0.9f, 0.6f);
+        sound(level, p, SoundEvents.GENERIC_EXPLODE, 0.35f * k, 1.7f);
     }
 
     static BlockState groundAt(ClientLevel level, Vec3 feet) {

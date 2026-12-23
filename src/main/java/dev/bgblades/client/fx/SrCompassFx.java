@@ -245,7 +245,9 @@ public final class SrCompassFx {
                 if (t == (int) CUT && a == mc.player && v != null && CombatConfig.get().cinematicCamera)
                     CamLock.film(mc, partial -> shot(mc, run, a, partial), Math.round(SIDE - CUT) + 1);
             }
-            play(mc.level, run, a, v, t, miss);
+            // 0.112: in the brush of the Z (the user's request)
+            SrPunchFx.brush(() -> play(mc.level, run, a, v, t, miss));
+            SrPunchFx.normal(1, a.getY(), () -> energy(run, a, v, t));
         }
     }
 
@@ -342,8 +344,6 @@ public final class SrCompassFx {
             // 0.70: the heel's way down, a crescent from over his head to the ground
             if (t == HIT - 1) {
                 Vec3 hip = hole(c, a).add(c.fwd.scale(-0.35)).add(0, 1.25, 0);
-                slash(hip, c.fwd, new Vec3(0, 1, 0), 1.35f, 105, -150, 0.95f, 8, 0f, 4.5f);
-                wisp(hip, c.fwd, new Vec3(0, 1, 0), 1.75f, 100, -150, 0.5f, -6, 0.4f, 6f);
                 SeiranFx.sound(level, hip, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.6f);
             }
         }
@@ -398,7 +398,6 @@ public final class SrCompassFx {
         }
         if (t == FLIP) {
             SeiranFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.9f, 0.8f);
-            wisp(at(c, a, 0, 1.2, 0), dir(c, 0, 0, 1), new Vec3(0, 1, 0), 1.1f, 0, -300, 0.5f, 10, 0f, 7f);
             lumps(c, at(c, a, 0, 0.2, 0.4), 6, 0.08f, 0.16f, 0.10, 0.2, 0.03, 20, r);
         }
         if (t == TIP) {
@@ -410,6 +409,20 @@ public final class SrCompassFx {
             ARCS.add(new Arc(at(c, a, 0, 0.08, 0), X, Z, 0.7f, 2.4f, 0f, 6.28f, 0.3f, (float) Math.toRadians(30), WISP, PLAIN, 0.8f, now(), 8f, false));
             SeiranFx.sound(level, a.position(), SoundEvents.BLAZE_SHOOT, 0.5f, 0.7f);
         }
+    }
+
+    /** The blows themselves: the blast that reaches the target, the heel's way down and where it lands. */
+    private static void energy(Run c, LivingEntity a, LivingEntity v, int t) {
+        if (v == null) return;
+        if (t == BLAST) SrPunchFx.impact(v.position().add(0, 0.95, 0).subtract(c.fwd.scale(0.2)), 5.4, dir(c, 0, 0.4, 1), 20, 0);
+        if (t == DASH) {
+            SrPunchFx.thrust(at(c, a, 0.2, 1.2, -1.6), at(c, a, 0, 1.2, 1.8), 1.7, 0, 9);
+            SrPunchFx.thrust(at(c, a, -0.25, 0.6, -1.3), at(c, a, 0, 0.7, 1.4), 1.2, 0.5f, 9);
+        }
+        if (t == HIT - 2) SrPunchFx.swing(hole(c, a).add(c.fwd.scale(-0.35)).add(0, 1.25, 0), c.fwd, new Vec3(0, 1, 0), 2.0, 165, -215, 2.2, 0.3f, 11);
+        if (t == HIT) SrPunchFx.impact(hole(c, a).add(0, 0.45, 0), 7.4, new Vec3(0, 1, 0), 34, 0);
+        if (t == HIT + 3 && c.hole != null) SrPunchFx.impact(c.hole.add(0, 0.6, 0), 8.6, new Vec3(0, 1, 0), 44, 0);
+        if (t == FLIP) SrPunchFx.smoke(at(c, a, 0, 1.2, 0), dir(c, 0, 0, 1), new Vec3(0, 1, 0), 1.4, 0, -300, 1.2, 0, 10);
     }
 
     private static void foot(LivingEntity a, float k, boolean fire) {
@@ -434,8 +447,6 @@ public final class SrCompassFx {
         Vec3 x = dir(c, 1, 0, 0), z = dir(c, 0, 0, 1);
         DISCS.add(new Disc(p.add(0, 0.04, 0), x, z, 1.5f, CIRCLE_SIZE * 1.04f, HOT, PLAIN, 1f, 0f, 0f, now(), 8f));
         DISCS.add(new Disc(p.add(0, 0.045, 0), x, z, CIRCLE_SIZE * 0.96f, CIRCLE_SIZE * 1.03f, HOT, PLAIN, 0.55f, 0f, 0f, now() + 9f, 9f));
-        for (int i = 0; i < 2; i++)
-            ARCS.add(new Arc(p.add(0, 0.06 + 0.1 * i, 0), X, Z, 1.2f + i, 7.0f + 1.2f * i, r.nextFloat() * 6.28f, 5.6f, 0.7f, (float) Math.toRadians(14 + 30 * i), GUST, WHITE, 0.95f, now() + 0.6f * i, 7f + 2 * i, false));
         for (int ring = 0; ring < 2; ring++) for (int i = 0; i < 9; i++) {
             double g = Math.PI * 2 * (i + 0.5 * ring) / 9 + r.nextDouble() * 0.2;
             Vec3 o = new Vec3(Math.cos(g), 0, Math.sin(g));
@@ -453,31 +464,20 @@ public final class SrCompassFx {
     /** The blast reaches the target. */
     private static void blast(ClientLevel level, Run c, LivingEntity v, RandomSource r) {
         Vec3 p = v.position().add(0, 0.95, 0).subtract(c.fwd.scale(0.35));
-        card(p, 1.6f, 3.6f, NEEDLES, 0f, 4f, 1f, PLAIN, r.nextFloat() * 360, 0, false);
-        card(p, 1.2f, 2.0f, BLAZE, 0f, 2.6f, 1f, PLAIN, r.nextFloat() * 360, 0, false);
-        card(p, 3.4f, 4.2f, GLOW, 0f, 5f, 0.6f, BLUE, 0, 0, true);
-        halo(p, 0.8f, 2.4f, 3.5f);
-        fan(p, dir(c, 0.2, 0.5, 1), 1.9f, 1.4f, 0.2f, 4.5f, SHARDS);
-        fan(p, dir(c, -0.5, 0.9, 0.3), 1.8f, 1.3f, 0.5f, 4.5f, SHARDS_B);
-        darts(r, p, dir(c, 0, 0.3, 1), 16, 1.6);
-        PhotonFx.blueImpact(p, 0.8f);
         SeiranFx.sound(level, p, SoundEvents.PLAYER_ATTACK_STRONG, 1.0f, 0.8f);
         SeiranFx.sound(level, p, SoundEvents.FIREWORK_ROCKET_BLAST, 0.7f, 1.2f);
     }
 
     /** The heel drives it into the ground. */
     private static void impact(ClientLevel level, Run c, LivingEntity a, RandomSource r) {
-        Vec3 h = c.hole, p = h.add(0, 0.3, 0);
+        Vec3 h = c.hole;
         // feathers of blue and violet thrown up all round, white at the root
         for (int i = 0; i < 9; i++) {
             double g = Math.PI * 2 * i / 9 + r.nextDouble() * 0.3;
-            fan(h, new Vec3(Math.cos(g) * 0.85, 0.5 + 0.8 * r.nextDouble(), Math.sin(g) * 0.85), 3.4f + 1.4f * r.nextFloat(), 3.0f, 0.1f * (i % 3), 4.2f, i % 2 == 0 ? BURST : BURST_B);
+            fan(h, new Vec3(Math.cos(g) * 0.85, 0.5 + 0.8 * r.nextDouble(), Math.sin(g) * 0.85), 2.6f + 1.0f * r.nextFloat(), 2.4f, 0.1f * (i % 3), 4.2f, i % 2 == 0 ? BURST : BURST_B);
         }
-        card(p, 2.0f, 3.4f, BLAZE, 0f, 2.2f, 1f, PLAIN, r.nextFloat() * 360, 0, false);
-        card(p, 5f, 7f, GLOW, 0f, 7f, 0.6f, VIOLET, 0, 0, true);
         // the light left in the hole: it goes on shining under the one lying there
         DISCS.add(new Disc(h.add(0, 0.045, 0), X, Z, 2.5f, 7.2f, CRATER, PLAIN, 1f, r.nextFloat() * 6.28f, 0f, now(), 34f));
-        ARCS.add(new Arc(h.add(0, 0.12, 0), X, Z, 0.8f, 4.6f, r.nextFloat() * 6.28f, 6.0f, 0.6f, (float) Math.toRadians(16), GUST, WHITE, 0.95f, now() + 2.4f, 9f, false));
         EffectsManager.shakeOnly(h, 1.2f, 6);
         SeiranFx.sound(level, h, SoundEvents.PLAYER_ATTACK_CRIT, 1.0f, 0.5f);
         SeiranFx.sound(level, h, SoundEvents.ANVIL_LAND, 0.25f, 0.5f);

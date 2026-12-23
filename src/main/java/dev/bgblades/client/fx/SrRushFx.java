@@ -33,17 +33,13 @@ import static dev.bgblades.combat.SrRushSystem.*;
 /**
  * Seiran's ability 2 (X, 0.68) on the client, after the user's third reference video: where the two stand (the tables of
  * SrRushSystem, every tick), the two close ups (his face, his fist - for the one who does the move), the blur of the dash,
- * the cloud of flashes and pale bursts of the barrage, and the last blow: a tunnel of torn air with the target shot down
- * it, white ink, stones, violet flecks. Textures: tools/srs2gen.py; the pieces are SrComboFx's.
+ * and since 0.112 the brush strokes and bursts of the Z (SrPunchFx) for the barrage and the last blow. Textures: tools/srs2gen.py.
  * Positions are in the pair's frame: x = his right, y = up, z = forward (from his feet).
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
 public final class SrRushFx {
-    private static final ResourceLocation FLASH = SeiranFx.tex("sr_flash"), FLASH_B = SeiranFx.tex("sr_flash_b"), PLUME = SeiranFx.tex("sr_plume"),
-            PLUME_B = SeiranFx.tex("sr_plume_b"), TUNNEL = SeiranFx.tex("sr_tunnel"), TUNNEL_B = SeiranFx.tex("sr_tunnel_b"), INKRAYS = SeiranFx.tex("sr_inkrays"),
-            BLUR = SeiranFx.tex("sr_rushblur"), BLAZE = SeiranFx.tex("sr_blaze"), CORONA = SeiranFx.tex("sr_corona"), WHITEINK = SeiranFx.tex("sr_whiteink"),
-            RAY = SeiranFx.tex("sr_ray");
-    private static final float[] BLUE = {0.10f, 0.35f, 1f}, TEAL = {0.35f, 0.80f, 0.90f}, SMOKE = {0.86f, 0.90f, 0.96f}, WHITE = {1f, 1f, 1f};
+    private static final ResourceLocation INKRAYS = SeiranFx.tex("sr_inkrays"), BLUR = SeiranFx.tex("sr_rushblur");
+    private static final float[] BLUE = {0.10f, 0.35f, 1f}, SMOKE = {0.86f, 0.90f, 0.96f};
     /** The close ups last this long; then the camera goes back to their side (under the blur). */
     private static final int FILM = 14;
 
@@ -228,109 +224,105 @@ public final class SrRushFx {
     // ================================================================== what is seen
     private static void play(Minecraft mc, ClientLevel level, Run c, LivingEntity a, LivingEntity v, int t, boolean miss) {
         RandomSource r = level.random;
-        if (miss) {
-            if (t >= 4 && t <= 13) volley(level, c, a, 1.15, t, 0.55f, true, r);
-            return;
-        }
-        double d = SrRushSystem.plan(c.d0, t)[1];
+        double d = miss ? 1.15 : SrRushSystem.plan(c.d0, t)[1];
         // in the first person the bursts are right before his eyes
         float k = a == mc.player && mc.getCameraEntity() == a && mc.options.getCameraType().isFirstPerson() ? 0.6f : 1f;
-        // the blue fire: the cocked fist, both in the barrage, both as he winds up, the right one after the blow
-        if (t >= 2 && t <= 56) fire(a, true, t < RUSH0 ? 1.5f : 1.2f);
-        if (t >= RUSH0 && t <= 54) fire(a, false, t > RUSH1 && t < FIN ? 1.7f : 1.2f);
-        if (t >= RUSH0 && t < RUSH1) volley(level, c, a, d, t, k, false, r);
+        SrPunchFx.normal(k, a.getY(), () -> energy(c, a, v, d, t, miss));
+        if (miss) {
+            if (t >= 4 && t <= 13 && t % 3 != 2) SeiranFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_STRONG, 0.75f, 1.0f + 0.25f * r.nextFloat());
+            return;
+        }
+        // the blue fire on the cocked fist, and on both when he lets it go
+        if (t >= 2 && t <= THROW) fire(a, true, 1.3f);
+        if (t >= RUSH0 && t < RUSH1) beat(level, c, a, d, t, r);
         switch (t) {
             case 1 -> SeiranFx.sound(level, a.position(), SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0f, 0.6f);
             case 3 -> SeiranFx.sound(level, a.position(), SoundEvents.WARDEN_SONIC_CHARGE, 0.45f, 1.7f);
             case THROW -> {
                 SeiranFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.6f);
                 SeiranFx.sound(level, a.position(), SoundEvents.TRIDENT_RIPTIDE_2, 0.5f, 1.4f);
-                card(at(c, a, -0.14, 1.06, 1.0), 1.6f, 2.6f, GLOW, 0f, 4f, 0.8f, BLUE, 0, 0, true);
             }
             case 12 -> {
-                // the dash: lines of light from where he stood
-                for (int i = 0; i < 6; i++)
-                    BOLTS.add(new Bolt(at(c, a, r.nextGaussian() * 0.35, 0.4 + 0.24 * i, -0.8), at(c, a, r.nextGaussian() * 0.2, 0.5 + 0.2 * i, Math.max(1.4, c.d0)), 0.45f,
-                            i % 2 == 0 ? RAY : RUSH_B, now() + 0.2f * i, 4f));
                 DustFx.step(level, a, c.fwd.scale(-1), 12);
                 ground(level, at(c, a, 0, 0, 0), c.fwd.scale(-1), 14);
             }
-            case RUSH1 + 1 -> {
-                // the cloud comes apart: shreds of light, blue haze drifting off behind the target
-                darts(r, at(c, a, 0, 1.3, d), dir(c, 0, 0.4, 1), 26, 2.6);
-                for (int i = 0; i < 6; i++) haze(c, a, r, d, 9 + r.nextInt(5));
-                SeiranFx.sound(level, a.position(), SoundEvents.AMETHYST_BLOCK_CHIME, 1.0f, 0.7f);
-            }
+            case RUSH1 + 1 -> SeiranFx.sound(level, a.position(), SoundEvents.AMETHYST_BLOCK_CHIME, 1.0f, 0.7f);
             case 41 -> SeiranFx.sound(level, a.position(), SoundEvents.WARDEN_SONIC_CHARGE, 0.5f, 1.8f);
             case 43 -> {
                 SeiranFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.9f, 0.5f);
                 DustFx.step(level, a, c.fwd.scale(-1), 12);
-                // the fist comes past his hip
-                slash(at(c, a, -0.1, 0.95, 0.1), dir(c, 0, 0.06, 1), dir(c, -1, 0, 0), 1.2f * Math.max(k, 0.8f), 175, -170, 0.34f, 60, 0.4f, 4f);
             }
-            case FIN -> finish(level, c, a, d, k, r);
-            case FIN + 1 -> {
-                // white torn up over them
-                Vec3 p = at(c, a, 0, 1.2, 1.3);
-                for (int i = 0; i < 5; i++) {
-                    double g = Math.toRadians(20 + 35 * i + r.nextInt(12));
-                    fan(p.add(dir(c, Math.cos(g) * 0.9 * k, Math.sin(g) * 0.9 * k, 0.3)), dir(c, Math.cos(g), Math.sin(g), 0.35), (2.4f + r.nextFloat()) * k,
-                            (1.8f + 0.6f * r.nextFloat()) * k, 0.25f * i, 6.5f, WHITEINK);
-                }
-                tunnel(c, a, k, r);
-            }
-            case FIN + 3 -> {
-                // hoops of white standing round him, one behind the other
-                for (int i = 0; i < 4; i++) {
-                    float rad = (1.7f + 0.35f * i) * k;
-                    ARCS.add(new Arc(at(c, a, 0, 1.15, -0.5 + 0.5 * i), dir(c, 1, 0, 0), dir(c, 0, 1, 0), rad, rad * 1.45f, r.nextFloat() * 6.28f, 3.4f + r.nextFloat() * 1.6f, 0.3f,
-                            (float) Math.toRadians(68), GUST, WHITE, 0.9f, now() + 0.5f * i, 7f + i, false));
-                }
-            }
+            case FIN -> finish(level, c, a, d);
             case LAND -> {
                 if (v != null) {
                     Vec3 p = v.position();
-                    halo(p.add(0, 0.5, 0), 0.8f, 3.2f, 5f);
-                    halo(p.add(0, 0.4, 0), 0.4f, 2.0f, 4f);
                     ground(level, p, new Vec3(0, 1, 0), 22);
                     DustFx.burst(level, p.add(0, 0.3, 0), c.fwd, SeiranFx.groundAt(level, p), 8);
                     EffectsManager.shakeOnly(p, 0.5f, 6);
                 }
             }
             case 66 -> {
-                // he lets it go: the aura
                 Vec3 p = at(c, a, 0, 1.1, 0);
-                card(p, 1.6f, 4.2f, GLOW, 0f, 7f, 0.6f, new float[]{0.1f, 0.6f, 0.9f}, 0, 0, true);
-                ARCS.add(new Arc(at(c, a, 0, 0.08, 0), dir(c, 1, 0, 0), dir(c, 0, 0, 1), 0.7f, 2.4f, 0f, 6.28f, 0.3f, (float) Math.toRadians(30), WISP, PLAIN, 0.8f, now(), 8f, false));
                 SeiranFx.sound(level, p, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0f, 0.9f);
                 SeiranFx.sound(level, p, SoundEvents.BLAZE_SHOOT, 0.5f, 0.7f);
             }
             default -> {}
         }
-        // before the last blow: wind drawn in to the raised fist, the haze of the barrage still hanging
-        if (t > RUSH1 && t < FIN - 2 && t % 2 == 0) wisp(at(c, a, -0.3, 1.5, -0.2), dir(c, 1, 0.2, 0), dir(c, 0, 0.3, 1), 1.1f, r.nextFloat() * 360, 150, 0.45f, 40, 0f, 5f);
-        if (t >= RUSH1 && t < FIN && t % 3 == 0) haze(c, a, r, d, 8);
-        // dust and stones hanging round him, flecks of blue and violet pouring off the fist that struck
+        // dust and stones hanging round him
         if (t >= FIN && t <= FIN + 10) {
             if (t % 2 == 1)
                 card(at(c, a, r.nextGaussian() * 0.8, 0.3 + r.nextDouble() * 0.5, -0.6 + r.nextGaussian() * 0.7), 0.9f, 2.4f, CLOUD, r.nextFloat(), 11 + r.nextInt(5), 0.45f, SMOKE,
                         r.nextFloat() * 360, 0, false);
             if (t % 3 == 0) ground(level, at(c, a, 0, 0, 0.2), new Vec3(0, 1, 0), 9);
         }
-        if (t >= FIN && t <= 62) for (int i = 0; i < (t < 54 ? 14 : 4); i++)
-            SeiranFx.fleck(r, at(c, a, r.nextGaussian() * 0.55, 0.6 + r.nextDouble() * 1.5, 0.5 + r.nextGaussian() * 0.8));
-        // the target in the air: the wake of it
-        if (t > FIN && t < LAND && v != null) {
-            Vec3 p = v.position().add(0, 0.5, 0);
-            if (t <= FIN + 9) BOLTS.add(new Bolt(p.subtract(c.fwd.scale(2.4)).add(0, r.nextGaussian() * 0.25, 0), p.add(0, r.nextGaussian() * 0.2, 0), 0.5f, t % 2 == 0 ? RUSH : RUSH_B, now(), 4f));
-            card(p, 0.8f, 1.8f, CLOUD, 0f, 10f, 0.45f, SMOKE, r.nextFloat() * 360, 0, false);
-        }
         if (t >= 64 && t <= 71) {
-            fire(a, true, 1.8f);
-            fire(a, false, 1.8f);
-            for (int i = 0; i < 3; i++) PhotonFx.coldFlame(at(c, a, r.nextGaussian() * 0.3, 0.3 + r.nextDouble() * 1.4, r.nextGaussian() * 0.25), 0.9f);
-            for (int i = 0; i < 4; i++) SeiranFx.fleck(r, at(c, a, r.nextGaussian() * 0.5, 0.3 + r.nextDouble() * 1.5, r.nextGaussian() * 0.4));
+            fire(a, true, 1.5f);
+            fire(a, false, 1.5f);
         }
+    }
+
+    /** 0.112: the energy of the move in the brush of the Z (the user's request). */
+    private static void energy(Run c, LivingEntity a, LivingEntity v, double d, int t, boolean miss) {
+        Vec3 up = new Vec3(0, 1, 0);
+        // ---- the barrage: strokes straight through, high and low, a burst for every one (the clip: two fists in every three ticks)
+        if (miss ? t >= 4 && t <= 13 : t >= RUSH0 && t < RUSH1) {
+            if (t % 3 != 2) {
+                int i = t % 9;
+                double y = new double[]{1.55, 0.60, 1.10, 1.65, 0.45, 1.35, 0.80, 1.45, 1.00}[i], x = t % 3 == 0 ? 0.35 : -0.25;
+                SrPunchFx.thrust(at(c, a, x, 0.5 * y + 0.5, -1.2), at(c, a, x * 0.6, y, d + 1.2 + 0.3 * (i % 4)), i % 3 == 0 ? 1.35 : 1.05, 0.2f, 7);
+                if (!miss) SrPunchFx.impact(at(c, a, x * 0.6, y, d + 0.4), i % 3 == 0 ? 3.4 : 2.5, c.fwd, 5, 0.9f);
+            }
+            // now and then one that comes round, from one side and the other
+            if (!miss && t % 6 == 1) {
+                int s = t % 12 == 1 ? 1 : -1;
+                SrPunchFx.swing(at(c, a, 0, 1.05, 0.30), dir(c, 0, 0.12 * s, 1), dir(c, s, 0.22, 0), 1.9, 190, -212, 1.5, 0, 9);
+            }
+        }
+        if (miss) return;
+        // ---- the dash in
+        if (t == 12) {
+            SrPunchFx.thrust(at(c, a, 0.2, 1.25, -1.2), at(c, a, 0, 1.2, Math.max(1.4, d)), 1.5, 0, 9);
+            SrPunchFx.thrust(at(c, a, -0.2, 0.6, -1.0), at(c, a, 0, 0.7, Math.max(1.2, d - 0.3)), 1.1, 0.5f, 9);
+        }
+        // ---- drawn in to the fist for the last one
+        if (t == RUSH1 + 1) SrPunchFx.smoke(at(c, a, 0, 1.0, 0), dir(c, 0.2, 0, 1), up, 1.35, 40, 320, 1.6, 0, 9);
+        if (t == 40) SrPunchFx.smoke(at(c, a, 0, 0.8, 0), dir(c, 0, 0.1, 1), dir(c, -1, 0, 0), 1.5, 200, 330, 1.3, 0, 8);
+        // ---- the last left, past his hip and through the target
+        if (t == 43) SrPunchFx.swing(at(c, a, 0, 0.95, 0.5), dir(c, 0.05, 0.16, 1), dir(c, -1, -0.30, 0), 2.7, 195, -222, 2.5, 0.4f, 14);
+        if (t == FIN) {
+            SrPunchFx.impact(at(c, a, 0, 1.2, d + 0.4), 8.6, c.fwd, 44, 0);
+            SrPunchFx.thrust(at(c, a, -0.1, 1.05, -1.4), at(c, a, 0, 1.45, d + 5.0), 2.4, 0.4f, 11);
+        }
+        if (t == FIN + 2) SrPunchFx.swing(at(c, a, 0, 1.0, 0.6), dir(c, -0.10, -0.26, 1), dir(c, -0.55, 0.60, 0), 2.5, 215, -235, 1.8, 0, 13);
+        if (t == FIN + 5 || t == FIN + 9) SrPunchFx.smoke(at(c, a, 0, 1.05, 0.4), dir(c, -0.1, -0.12, 1), dir(c, 0.6, 0.38, 0), 2.1, t == FIN + 5 ? -45 : -20, 230, 1.4, 0, 13);
+        // ---- the wake of the one in the air, and where it comes down
+        if (t > FIN + 1 && t < LAND - 3 && t % 2 == 0 && v != null) {
+            Vec3 p = v.position().add(0, 0.6, 0);
+            SrPunchFx.thrust(p.subtract(c.fwd.scale(2.6)), p.add(c.fwd.scale(0.4)), 1.1, 0, 7);
+        }
+        if (t == LAND && v != null) SrPunchFx.impact(v.position().add(0, 0.5, 0), 4.4, up, 18, 0);
+        // ---- he lets it go
+        if (t == 66) SrPunchFx.smoke(at(c, a, 0, 0.35, 0), dir(c, 1, 0, 0), dir(c, 0, 0, 1), 1.5, 0, 330, 1.1, 0, 10);
     }
 
     /** The blue fire on a fist, with its light. */
@@ -341,40 +333,11 @@ public final class SrRushFx {
         card(p, 0.55f * k, 0.7f * k, GLOW, 0f, 1.6f, 0.9f, BLUE, 0, 0, true);
     }
 
-    /** Dust lit blue, behind and round the target. */
-    private static void haze(Run c, LivingEntity a, RandomSource r, double d, float life) {
-        card(at(c, a, -0.6 + r.nextGaussian() * 0.4, 0.5 + r.nextDouble() * 1.5, d + 0.4 + r.nextGaussian() * 0.6), 1.4f, 2.8f, CLOUD, r.nextFloat(), life, 0.4f, TEAL,
-                r.nextFloat() * 360, 0, false);
-    }
-
-    /** A tick of the barrage: flashes bursting all over the target and round it, the great pale ones behind them, lines of
-     *  white driven through it from his fists. */
-    private static void volley(ClientLevel level, Run c, LivingEntity a, double d, int t, float k, boolean air, RandomSource r) {
-        for (int i = 0; i < 2; i++) {
-            // never on him: from between the two of them to well behind the target, knee to over the head
-            Vec3 p = at(c, a, (r.nextDouble() * 2 - 1) * 0.8, 0.25 + r.nextDouble() * 2.2, d - 0.55 + r.nextDouble() * 1.7);
-            float s = (0.55f + 0.55f * r.nextFloat()) * k;
-            card(p, s * 0.6f, s * 1.25f, r.nextBoolean() ? FLASH : FLASH_B, 0.5f * i, 3.2f, 1f, PLAIN, r.nextFloat() * 360, 0, false);
-            if (i == 0) card(p, s * 2.2f, s * 2.8f, GLOW, 0f, 3.5f, 0.5f, BLUE, 0, 0, true);
-        }
-        if (!air) {
-            Vec3 q = at(c, a, -0.35 + (r.nextDouble() * 2 - 1) * 0.6, 0.7 + r.nextDouble() * 1.6, d + 0.15 + r.nextDouble() * 0.9);
-            card(q, 1.1f * k, (2.0f + 0.9f * r.nextFloat()) * k, r.nextBoolean() ? PLUME : PLUME_B, 0f, 4.6f, 0.95f, PLAIN, r.nextFloat() * 360, 0, false);
-            if (t % 4 == 0) card(q, 1.4f * k, 2.6f * k, CORONA, 0.6f, 3.6f, 0.9f, PLAIN, r.nextFloat() * 360, 0, false);
-            // 0.75: a crescent of fire after every few fists, now from one side, now from the other
-            if (t % 4 == 1) slash(at(c, a, 0, 1.15, d * 0.55), dir(c, 0, r.nextGaussian() * 0.25, 1), dir(c, t % 8 == 1 ? 1 : -1, r.nextGaussian() * 0.4, 0), 1.15f * k, 190, -200, 0.5f, 45, 0f, 3.2f);
-            if (t % 5 == 0) halo(q, 1.2f * k, 2.6f * k, 3f);
-            if (t % 3 == 0) haze(c, a, r, d, 8);
-        }
-        // the sheaf of lines along the arm
-        double x = t % 2 == 0 ? 0.25 : -0.25, y = 0.95 + r.nextDouble() * 0.6;
-        BOLTS.add(new Bolt(at(c, a, x, y, 0.3), at(c, a, x * 0.3, y + r.nextGaussian() * 0.15, d + 0.5), 0.5f, GUST, now() + 0.2f, 2.8f));
-        BOLTS.add(new Bolt(at(c, a, -x, y * 0.9 + 0.2, 0.2), at(c, a, -x * 0.4, y * 0.9 + 0.2, d + 0.9), 0.42f, t % 3 == 0 ? RAY : RUSH, now() + 0.5f, 2.6f));
-        darts(r, at(c, a, 0, 1.2, d), dir(c, 0, 0.3, 1), 3, 2.2);
-        if (t % 3 == 2) return; // (the clip: two fists in every three ticks)
+    /** What is heard and felt of a tick of the barrage. */
+    private static void beat(ClientLevel level, Run c, LivingEntity a, double d, int t, RandomSource r) {
+        if (t % 3 == 2) return;
         Vec3 p = at(c, a, 0, 1.1, d);
         SeiranFx.sound(level, p, SoundEvents.PLAYER_ATTACK_STRONG, 0.75f, 1.0f + 0.25f * r.nextFloat());
-        if (air) return;
         EffectsManager.shakeOnly(p, 0.3f, 4);
         SeiranFx.sound(level, p, SoundEvents.FIREWORK_ROCKET_BLAST, 0.4f, 1.3f + 0.3f * r.nextFloat());
         if (t % 6 == 0) {
@@ -383,43 +346,14 @@ public final class SrRushFx {
         }
     }
 
-    /** The last left: the air bursts, cyan over the target, rays of white everywhere, the ground blown flat. */
-    private static void finish(ClientLevel level, Run c, LivingEntity a, double d, float k, RandomSource r) {
+    /** The last left: the ground blown flat, the air bent. */
+    private static void finish(ClientLevel level, Run c, LivingEntity a, double d) {
         Vec3 p = at(c, a, 0.05, 1.2, d - 0.1);
-        card(p, 5.5f * k, 7f * k, GLOW, 0f, 7f, 0.55f, BLUE, 0, 0, true);
-        card(p, 2.2f * k, 5.0f * k, NEEDLES, 0.1f, 2.6f, 0.95f, PLAIN, r.nextFloat() * 360, 0, false);
-        card(p, 1.8f * k, 3.0f * k, BLAZE, 0.1f, 2.2f, 1f, PLAIN, r.nextFloat() * 360, 0, false);
-        card(p, 2.6f * k, 4.2f * k, PLUME, 1.2f, 4.5f, 1f, PLAIN, r.nextFloat() * 360, 0, false);
-        halo(p, 1.4f * k, 4.4f * k, 4f);
-        fan(p, dir(c, 0, 1, 0.5), 2.6f * k, 2.2f * k, 0.2f, 5f, SHARDS);
-        fan(p, dir(c, 0.1, 0.4, 1), 2.8f * k, 2.0f * k, 0.5f, 5f, SHARDS_B);
-        // long thin rays, up and to the sides
-        for (int i = 0; i < 12; i++) {
-            double g = Math.toRadians(-10 + 200.0 * i / 11 + r.nextInt(8));
-            Vec3 o = dir(c, Math.cos(g), Math.sin(g), 0.25 + r.nextDouble() * 0.4).normalize();
-            BOLTS.add(new Bolt(p.add(o.scale(0.9 * k)), p.add(o.scale((3.4 + r.nextDouble() * 1.8) * k)), 0.22f, GUST, now() + 0.15f * (i % 3), 4.5f));
-        }
-        for (int i = 0; i < 5; i++)
-            BOLTS.add(new Bolt(at(c, a, r.nextGaussian() * 0.6, 0.15 + 0.4 * i, 0.4), at(c, a, r.nextGaussian() * 0.9, 0.15 + 0.45 * i, 5.5), 0.5f, i % 2 == 0 ? GUST : RAY, now() + 0.2f * i, 5f));
-        ink(at(c, a, -0.8, 1.4, d + 1.0), 3.0f * k, 4.5f);
-        darts(r, p, dir(c, 0, 0.35, 1), 34, 2.0);
-        ground(level, at(c, a, 0, 0, 0.4), new Vec3(0, 1, 0), 46);
-        DustFx.burst(level, at(c, a, 0, 0.4, 1.6), c.fwd, SeiranFx.groundAt(level, a.position()), 14);
+        ground(level, at(c, a, 0, 0, 0.4), new Vec3(0, 1, 0), 40);
+        DustFx.burst(level, at(c, a, 0, 0.4, 1.6), c.fwd, SeiranFx.groundAt(level, a.position()), 12);
         blow(level, a, 1.7f, 0.6f, true);
         Distortion.add(p, c.fwd, 1.8f, 6.5f, now(), 16, 1f);
         SeiranFx.sound(level, p, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.5f, 1.2f);
         SeiranFx.sound(level, p, SoundEvents.WARDEN_SONIC_BOOM, 0.5f, 1.5f);
-    }
-
-    /** The air bored through: rings of it one after the other down the line of the blow, turning, opening, dark inside. */
-    private static void tunnel(Run c, LivingEntity a, float k, RandomSource r) {
-        Vec3 x = dir(c, 1, 0, 0), y = new Vec3(0, 1, 0);
-        for (int i = 0; i < 9; i++) {
-            float s = (2.3f + 0.28f * i) * k;
-            DISCS.add(new Disc(at(c, a, 0.05, 1.25 + 0.03 * i, 0.9 + 0.62 * i), x, y, s, s * 1.75f, i % 2 == 0 ? TUNNEL : TUNNEL_B, i % 3 == 2 ? new float[]{0.62f, 0.95f, 1f} : PLAIN, 0.95f,
-                    r.nextFloat() * 6.28f, 0.22f - 0.012f * i, now() + 0.28f * i, 9.5f + 0.4f * i));
-        }
-        for (int i = 0; i < 7; i++)
-            card(at(c, a, -0.5 + r.nextGaussian() * 0.7, 0.6 + r.nextDouble() * 1.4, 2.2 + 0.7 * i), 1.8f, 4.0f, CLOUD, 0.3f * i, 11 + r.nextInt(5), 0.42f, SMOKE, r.nextFloat() * 360, 0, false);
     }
 }

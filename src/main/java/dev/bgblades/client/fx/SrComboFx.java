@@ -185,12 +185,7 @@ public final class SrComboFx {
             ground(level, at(c, a, 0, 0, d - 0.3), c.fwd.scale(-1), t < FIN + 8 ? 7 : 4);
         }
         // ---- the energy, each piece at its moment of the video (0.103)
-        SrPunchFx.less = 0.74;
-        try {
-            energy(c, a, d, t, miss);
-        } finally {
-            SrPunchFx.less = 1;
-        }
+        SrPunchFx.normal(1, a.getY(), () -> energy(c, a, d, t, miss));
         // ---- what is heard and felt, and the earth
         switch (t) {
             case H1 -> blow(level, a, 0.45f, 1.25f, false);
@@ -246,7 +241,6 @@ public final class SrComboFx {
      *  (his right), y up, z ahead, in blocks on the two bodies. One wide stroke and one burst for each; it lasts until the next is on its way. */
     private static void energy(Combo c, LivingEntity a, double d, int t, boolean miss) {
         float f;
-        SrPunchFx.floor = a.getY();
         // ---- 5: the left into the belly, swung low round the two and up behind the target
         if ((f = due(t, 2.2f)) >= 0) SrPunchFx.swing(at(c, a, 0, 0.75, 0.30), dir(c, -0.05, 0.16, 1), dir(c, 1, -0.30, 0), 2.3, 188, -215, 1.9, f, 10);
         if ((f = due(t, 5)) >= 0) SrPunchFx.impact(at(c, a, 0.1, 0.95, d + 0.1), 4.6, c.fwd, 14, f);

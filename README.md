@@ -47,8 +47,12 @@ spegnere con `photonFx = false` nella config (tornano le particelle di prima).
 
 Con Seiran e Null la barra degli oggetti non si vede e non si può usare; l'inventario si apre normalmente con E.
 
+## Pennellate di energia (0.112)
+Tutte le mosse di Seiran, tranne le due G (normale e dell'ultimate), hanno lo **stesso stile della Z**: a ogni colpo una scia larga e bianca in testa, sottile come un ago in coda, dai bordi
+strappati, e dove arriva un'esplosione a punte con schegge: M1, pugno del dash, Z, X, C e le Z, X e C dell'ultimate.
+
 ## Fiamme blu (0.75)
-Scie, impatti, getti e anelli delle mosse di Seiran (tranne la Z e, durante l'ultimate, Z, X e C, che dalla 0.103 hanno le grandi pennellate di energia) sono **vere fiamme blu animate**: mezzelune di fuoco con il cuore
+Nelle due G scie, impatti, getti e anelli restano **vere fiamme blu animate**: mezzelune di fuoco con il cuore
 ciano e i bordi blu-viola che si strappano e bruciano via, fiammelle che si staccano e salgono, colpi a stella con schegge di
 luce e raggi viola, corone di fuoco attorno ai colpi forti.
 
@@ -171,21 +175,19 @@ Personaggio **a mani nude**, effetti **blu**. Quando lo selezioni: pugni ai fian
 un'esplosione blu con un anello a terra, e va in guardia.
 **M1 (0.67, dal secondo video dell'utente, stessi tempi e distanze)** – tenendo premuto la catena scorre senza pause:
 1. **Diretto in posizione a cavallo (0,7 s)**: si rannicchia contro il bersaglio e gli stende il destro nello stomaco,
-   di fianco, gambe larghe. Esplosione di cristalli bianchi e azzurri, poi **anelli a pennello** che girano attorno a lui.
-2. **Tuffo con due pugni bassi (0,6 s)**: si butta quasi a terra, sinistro alle gambe e poi destro, avanzando; scintille
-   bianche, terra e sassi che volano.
+   di fianco, gambe larghe. Una pennellata gli gira attorno da dietro e scoppia sul bersaglio.
+2. **Tuffo con due pugni bassi (0,6 s)**: si butta quasi a terra, sinistro alle gambe e poi destro, avanzando: una
+   pennellata dritta e una che risale da sotto, terra e sassi che volano.
 3. **Salto con calcio ad ascia (0,75 s)**: ginocchio su, capriola in aria, la gamba passa sopra la testa con una grande
    pennellata azzurra e cala sul bersaglio, che si piega in due.
-4. **Finisher (1,55 s)**: destro allo stomaco che lo solleva da terra, braccia incrociate, **tre colpi lunghi** con raggi di
-   luce, poi il diretto finale: inchiostro bianco alle sue spalle, cerchi bianchi attorno alla linea del colpo,
-   un'esplosione dietro il bersaglio, scintille blu e viola mentre resta in posa.
+4. **Finisher (1,55 s)**: destro allo stomaco che lo solleva da terra, braccia incrociate, **tre colpi lunghi** che passano
+   da parte a parte, poi il diretto finale: due grandi pennellate incrociate e l'esplosione più forte.
 - **Distanze del video**: ~1 blocco nei colpi a contatto, 1,5-2 nei colpi lunghi, 3,2 alla fine (mai sotto 0,95, perché i
   corpi a cubi non si compenetrino). Seiran raggiunge da solo chi ha davanti entro ~3,2 blocchi e la visuale si gira
   piano verso il bersaglio; questo resta alla distanza giusta, con una reazione fatta apposta per ogni M1.
 - Il finisher **non butta più a terra**: il bersaglio scivola indietro in piedi, stordito ~1,2 s.
-- Ogni colpo si apre in una **corona cava di cristalli** (`SrM1Fx`, texture originali da `tools/srm1gen.py`); in prima persona
-  gli effetti sono più piccoli. Danno totale di ogni M1 invariato.
-**Dash in avanti contro un bersaglio (0.57)**: finisce con un diretto destro e l'onda blu (stordisce come il taglio
+- Effetti rifatti nella 0.112 con le **pennellate della Z**; in prima persona sono più piccoli. Danno totale di ogni M1 invariato.
+**Dash in avanti contro un bersaglio (0.57)**: finisce con un diretto destro, una pennellata che passa da parte a parte (0.112) e l'aria che si piega (stordisce come il taglio
 del dash degli altri personaggi).
 **Z – Combo di undici colpi (abilità 1, rifatta nella 0.66 sul video dell'utente)** – bersaglio davanti entro ~3,5
 blocchi (cooldown 12 s; a vuoto i primi due colpi e 3 s). Dura 3,9 s, con gli stessi tempi del video:
@@ -207,10 +209,10 @@ sinistro; 7. secondo calcio in aria; 8. gamba sinistra tesa in alto; 9. **caprio
 **X – Raffica (abilità 2, rifatta nella 0.68 dal terzo video dell'utente)**, 3,6 secondi:
 - **Primo piano**: la telecamera gli si mette davanti al viso mentre si abbassa e carica il pugno destro dietro la testa,
   acceso di fuoco blu; poi il pugno parte verso lo schermo tra raggi d'inchiostro, e una scia blu copre lo scatto.
-- **Raffica**: 15 pugni in 1,1 secondi (nel video dura 0,5), con lampi, esplosioni chiare e linee bianche sul bersaglio,
+- **Raffica**: 15 pugni in 1,1 secondi (nel video dura 0,5), con una pennellata e un'esplosione per ogni pugno (0.112),
   a 1,25 → 1,6 blocchi di distanza come nel video.
-- **Colpo finale**: si gira tutto indietro, affonda fino a 1,1 blocchi e colpisce di sinistro: un **tunnel d'aria** si apre
-  lungo il colpo e il bersaglio ci vola dentro, atterrando a **8 blocchi** e restando a terra. Poi Seiran lascia andare l'aura.
+- **Colpo finale**: si gira tutto indietro, affonda fino a 1,1 blocchi e colpisce di sinistro: una **grande pennellata**
+  passa attraverso il bersaglio e lo fa volare via, atterrando a **8 blocchi** e restando a terra. Poi Seiran lascia andare l'aura.
 - Danno totale 25 % della vita massima (`srS2DamagePercent`); chi ne muore cade solo quando tocca terra. Ricarica 15 s
   (`srS2CooldownTicks`), 3 s a vuoto (`srS2MissCooldownTicks`). I primi piani si spengono con `cinematicCamera`.
 

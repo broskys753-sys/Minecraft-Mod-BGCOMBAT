@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.111.0 (branch `blades`)
+# HANDOFF – bgblades 0.112.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -42,9 +42,13 @@ Poi (0.108, **Z dell'ultimate di Seiran**): posa del bersaglio sui due pugni fin
 
 0.111: gli stessi effetti ancora un po' più piccoli (0,74 della grandezza della 0.109).
 
-**Stato**: 0.111.0 consegnata, codice tutto su GitHub.
+0.112: le pennellate della Z anche su M1, X, C e pugno del dash di Seiran (non sulle due G).
+
+**Stato**: 0.112.0 consegnata, codice tutto su GitHub.
 
 ## 2. File modificati e perché
+
+**0.111.0 → 0.112.0**: `SrPunchFx.normal`, `energy` in `SrM1Fx`/`SrRushFx`/`SrCompassFx`, `SeiranFx` (dash), `SrComboFx`.
 
 **0.110.0 → 0.111.0**: `SrM1Fx` (`LESS`, `FEWER`), `SrPunchFx`, `SrComboFx`.
 
