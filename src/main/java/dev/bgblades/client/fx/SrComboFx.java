@@ -185,7 +185,7 @@ public final class SrComboFx {
             ground(level, at(c, a, 0, 0, d - 0.3), c.fwd.scale(-1), t < FIN + 8 ? 7 : 4);
         }
         // ---- the energy, each piece at its moment of the video (0.103)
-        SrPunchFx.less = 0.87;
+        SrPunchFx.less = 0.74;
         try {
             energy(c, a, d, t, miss);
         } finally {

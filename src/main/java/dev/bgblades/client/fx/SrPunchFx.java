@@ -38,7 +38,7 @@ final class SrPunchFx {
     private static final float BLUE = 0.1f, HOT = 0.5f, RED = 0.8f;
     /** How big Seiran's Z is drawn. */
     private static final double SIZE = 0.86;
-    /** 0.110: 1, or a little less while the normal Z is adding its own (the user's request: slightly fewer effects there). */
+    /** 0.110: 1, or a little less while the normal Z is adding its own (the user's request: slightly smaller effects there). */
     static double less = 1;
 
     private enum Shape {ARC, FACE, BEAM}
@@ -102,7 +102,7 @@ final class SrPunchFx {
     static void impact(Vec3 p, double size, Vec3 dir, int sparks, float delay) {
         RandomSource r = Minecraft.getInstance().level.random;
         size *= SIZE * less;
-        sparks = (int) Math.round(sparks * less);
+        sparks = (int) Math.round(sparks * Math.sqrt(less));
         add(Shape.FACE, LIGHT, p, Vec3.ZERO, Vec3.ZERO, 0, 0, 0, size * 1.5, delay, 8, 0.6f);
         add(Shape.FACE, BURST, p, Vec3.ZERO, Vec3.ZERO, 0, r.nextFloat() * 6.28, 0, size, delay, 8f + (float) size * 0.5f, 1f);
         Vec3 d = dir.normalize().scale(0.45);

@@ -38,8 +38,8 @@ public final class SrM1Fx {
             WHITEINK = SeiranFx.tex("sr_whiteink"), RAY = SeiranFx.tex("sr_ray");
     private static final float[] BLUE = {0.10f, 0.42f, 0.85f}, WHITE = {1f, 1f, 1f};
 
-    /** 0.110: how much of the effects of the M1s is left (the user's request: slightly fewer). */
-    private static final float LESS = 0.87f;
+    /** How big the effects of the M1s are drawn, and how many of the small bits are left (0.110, 0.111: the user's requests, a little less each time). */
+    private static final float LESS = 0.74f, FEWER = 0.87f;
 
     private static final class Run {
         final int owner;
@@ -296,7 +296,7 @@ public final class SrM1Fx {
         }
         if (t == 5) {
             Vec3 m = at(c, a, 0.12, 1.55, 0.35), x = dir(c, 0.04, 0, 1), y = dir(c, 0, 1, 0);
-            slash(m, x, y, 1.35f * Math.max(k, 0.8f), 208, -200, 0.62f, 14, 0.3f, 4.6f);
+            slash(m, x, y, 1.35f * Math.max(k, 0.7f), 208, -200, 0.62f, 14, 0.3f, 4.6f);
             // the air it turns over, grey, farther out
             for (int i = 0; i < 2; i++)
                 ARCS.add(new Arc(m, x, y, 1.95f + 0.22f * i, 2.1f + 0.25f * i, (float) Math.toRadians(215), (float) Math.toRadians(-245), 0.34f, (float) Math.toRadians(20), GUST,
@@ -321,7 +321,7 @@ public final class SrM1Fx {
             case 1 -> {
                 SeiranFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.7f, 0.8f);
                 // the fist comes round low from far behind him
-                slash(at(c, a, 0.1, 0.95, 0.1), dir(c, 0, -0.16, 1), dir(c, 1, 0, 0), 1.35f * Math.max(k, 0.8f), 196, -190, 0.36f, 60, 0.6f, 5f);
+                slash(at(c, a, 0.1, 0.95, 0.1), dir(c, 0, -0.16, 1), dir(c, 1, 0, 0), 1.35f * Math.max(k, 0.7f), 196, -190, 0.36f, 60, 0.6f, 5f);
             }
             case 3 -> {
                 Vec3 p = at(c, a, 0.1, 0.95, d - 0.1);
@@ -416,11 +416,11 @@ public final class SrM1Fx {
     }
 
     private static void darts(RandomSource r, Vec3 p, Vec3 dir, int n, double speed) {
-        SrComboFx.darts(r, p, dir, Math.round(n * LESS), speed);
+        SrComboFx.darts(r, p, dir, Math.round(n * FEWER), speed);
     }
 
     private static void ground(ClientLevel level, Vec3 at, Vec3 dir, int n) {
-        SrComboFx.ground(level, at, dir, Math.round(n * LESS));
+        SrComboFx.ground(level, at, dir, Math.round(n * FEWER));
     }
 
     private static void ray(Run c, LivingEntity a, double x, double y, double z0, double z1, float width, float life) {
