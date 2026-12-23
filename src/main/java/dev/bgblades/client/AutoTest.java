@@ -384,11 +384,15 @@ public final class AutoTest {
         // ---------------------------------------------------------------- 0.80: the third: the dark room and the star
         if (U3_ONLY) seiranFrom = t;
         at(t, () -> dev.bgblades.config.CombatConfig.get().srU3CooldownTicks = 0);
-        t = u1Scene(mc, t, sr, "u3", KeybindManager.ABILITY_3, true, 0, 400, java.util.stream.IntStream.rangeClosed(0, 98).map(k -> 4 * k).toArray());
-        t = u1Scene(mc, t, sr, "u3miss", KeybindManager.ABILITY_3, false, 0, 60, new int[]{2, 6, 12, 18, 24});
-        t = u1Scene(mc, t, sr, "u3kill", KeybindManager.ABILITY_3, true, 150, 400, new int[]{100, 300, 340, 352, 380});
+        // (0.104: tick = 2 + frame / 1.5 of "Video Project 19"; BGCOMBAT_AUTOTEST_CASES=film = only the film itself)
+        final boolean u3Film = "film".equals(System.getenv("BGCOMBAT_AUTOTEST_CASES"));
+        t = u1Scene(mc, t, sr, "u3", KeybindManager.ABILITY_3, true, 0, 270, java.util.stream.IntStream.rangeClosed(1, 118).map(k -> 2 * k).toArray());
+        if (!u3Film) {
+            t = u1Scene(mc, t, sr, "u3miss", KeybindManager.ABILITY_3, false, 0, 60, new int[]{2, 6, 12, 18, 24});
+            t = u1Scene(mc, t, sr, "u3kill", KeybindManager.ABILITY_3, true, 150, 280, new int[]{100, 200, 220, 230, 250});
+        }
         at(t, () -> dev.bgblades.config.CombatConfig.get().cinematicCamera = false);
-        t = u1Scene(mc, t, sr, "u3w", KeybindManager.ABILITY_3, true, 0, 400, new int[]{6, 40, 80, 120, 150, 180, 200, 240, 270, 290, 320, 338, 350, 370});
+        if (!u3Film) t = u1Scene(mc, t, sr, "u3w", KeybindManager.ABILITY_3, true, 0, 270, new int[]{6, 20, 40, 66, 80, 89, 100, 110, 122, 140, 152, 176, 200, 215, 222, 240});
         at(t, () -> {
             dev.bgblades.config.CombatConfig.get().cinematicCamera = true;
             dev.bgblades.config.CombatConfig.get().srU3CooldownTicks = 400;

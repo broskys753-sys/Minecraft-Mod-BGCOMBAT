@@ -305,27 +305,17 @@ entro 4,5 blocchi:
   (`srU2MissCooldownTicks`), separata da quella della X normale.
 - La telecamera guarda i due di fianco come nel video; con `cinematicCamera = false` resta quella normale.
 
-**C durante l'ultimate – Supernova (dai Video Project 26, 23 e 23 (1) dell'utente, 0.80)**, circa 18 secondi, solo da terra,
-bersaglio entro 15 blocchi. È un attacco a distanza: il bersaglio resta **sempre con i piedi a terra e fuori dal fiocco di neve**.
-
-- **Il pestone** (barre nere da film): primo piano del piede che sbatte a terra nel fuoco rosso, la polvere, il buio; le caviglie
-  accese di rosso e il fuoco che sale. Il bersaglio viene spinto fuori dal fiocco (almeno 10 blocchi).
-- **Il fiocco di neve** (0.81, come nel video; più grande: 17 blocchi di diametro; 0.82: nasce in mezzo secondo, molto più in fretta di quello dell'attivazione): lo schermo si riempie di rosso e si strappa in
-  lingue verticali; dall'alto, sul fondo scuro, un disco rosso si stringe in una stella rossa a sei punte, scintille bianche e
-  azzurre la percorrono finché diventa il fiocco blu con gli esagoni accesi; la camera ci si tuffa dentro tra strisce blu verticali;
-  colonne di luce, i suoi occhi accesi, l'avambraccio davanti al viso, la guardia bassa con il fuoco rosso e azzurro alle spalle.
-- **La stanza di nebbia blu**: attorno a lui si chiude uno sfondo di nebbia blu con il pavimento scuro; dagli esagoni del fiocco
-  salgono **sei copie rosse** di Seiran (0.81: due anche davanti; 0.82: prima di ognuna si alza una **colonna di energia blu** sul suo esagono, e la copia esce da lì) avvolte nel fumo rosso, e fanno le sue stesse mosse.
-  Poi il palmo aperto, tutto rosso.
-- **La raffica nell'aria** (0.82: continua, un colpo ogni 3 tick senza mai fermarsi): ventiquattro colpi (diretti, ganci, dal basso, dall'alto, due ampie spazzate) insieme alle copie, con anelli
-  sottili e fuochi d'artificio blu; il sigillo (nero, anello rosso e centro azzurro), il bianco e lo scoppio di luce.
-- **Le luci sul bersaglio** (0.81, sfondo del terzo video): dietro il bersaglio un tunnel di linee di velocità blu e azzurre, poi
-  strisce diagonali sempre più chiare fino al bianco; ventisei piccoli colpi di luce lo raggiungono da ogni direzione e il bersaglio
-  resta visibile. Seiran tiene il pugno teso su uno sfondo scuro con luci blu sfocate, poi si torna nel mondo tra scintille blu e il bersaglio viene **scaraventato lungo il terreno** (circa 5 blocchi) e cade di schiena.
-- Durante la mossa i due sono intoccabili. Danno totale 60 % della vita massima (`srU3DamagePercent`); se basta a uccidere, il
-  bersaglio muore solo quando cade. Ricarica 20 s (`srU3CooldownTicks`), 2 s a vuoto (`srU3MissCooldownTicks`), separata da quella
-  della C normale. A vuoto: pestone e due colpi nell'aria.
-- Chi guarda (e chi gioca con `cinematicCamera = false`) vede il fiocco, la stanza di nebbia e le copie nel mondo, senza tagli di camera.
+**C durante l'ultimate – Supernova (rifatta nella 0.104 dal "Video Project 19" dell'utente, inquadratura per inquadratura)**,
+circa 11,5 secondi, solo da terra, bersaglio entro 15 blocchi.
+- Il piede che pesta su fondo rosso, il viso, il busto tra le colonne di luce bianche e azzurre.
+- Il fiocco di neve si apre a terra, il sipario rosso e azzurro si strappa verso l'alto, spuntano le copie rosse nel fumo.
+- La mano che si apre e si chiude, il pugno, l'occhio; poi pugni e calci nell'aria sempre più veloci, con sfere di luce, schegge, grandi anelli e raggi.
+- Il sorriso, l'ultimo calcio, il sigillo con le sagome nere, tutto bianco.
+- Da dietro e dall'alto: raggi e fuochi d'artificio attorno al bersaglio sospeso; un altro pugno, poi la raffica di luce sempre più fitta fino al bianco.
+- Il suo viso tra le fiamme blu; infine il bersaglio cade a terra mentre lui si rialza sotto una pioggia di scintille blu.
+- Il bersaglio sta a terra e fuori dal fiocco fino al bianco, poi resta sospeso in aria come nel video. Può morire solo quando tocca terra.
+- A vuoto: pestata e due pugni, ricarica breve. Con `cinematicCamera = false` la camera resta quella normale.
+- Config: `srU3DamagePercent`, `srU3CooldownTicks`, `srU3MissCooldownTicks`.
 
 **G durante l'ultimate – Sfere Rosse (0.79)**: la stessa mossa delle sfere, anche nella versione salto + G, ma più forte:
 

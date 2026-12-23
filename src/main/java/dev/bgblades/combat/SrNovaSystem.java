@@ -26,35 +26,25 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * 0.80: the third ability of Seiran's ultimate (C while it runs), after the user's three videos of one move ("Video Project
- * 26", "23", "23 (1)", tick = seconds * 20, the parts at 0, PART2, PART3). Part one: the stamp (STAMP) that opens the snow
- * crystal round him, red, then blue; the room of blue fog; the red copies of him rising out of its hexagons; the open palm.
- * Part two: the blows thrown into the air with the copies, the fireworks, the seal, the white, the burst of light. Part
- * three: the target is struck by shots of light from every side (HITS), the white, he holds his fist out, and the target is
- * thrown away along the ground (LAUNCH) and goes down on its back (LAND), where it lies till GETUP. The target keeps its
- * feet on the ground the whole time, outside the crystal (shoved out past its edge by the stamp): the attack is from
- * afar. Where the two stand is in plan, read by the client too (client/fx/SrNovaFx). Nobody in reach: the stamp and two
- * blows into the air, a short cooldown. Damage: srU3DamagePercent of the target's life bar; what would kill it waits for
- * the landing.
+ * The third ability of Seiran's ultimate (C while it runs). 0.104: after the user's "Video Project 19", copied to the letter (tick = 2 + frame / 1.5).
+ * The stamp (STAMP); his bust among the pillars of light; the crystal on the floor, the red copies of him (ROOM); the hand that opens and
+ * closes, the eye (PALM, EYE); the blows and kicks into the air, faster and faster (FIRST); the smile; the seal (SEAL) and the white; the target,
+ * up in the air ahead of him, among the fireworks (BURST), struck once more (LAST) and then by shots of light from every side (HITS) till all is white;
+ * his face (SMILE); the target falls slowly out of the air (FALL) on its back (LAND), where it lies till GETUP. The stamp shoves it out past the edge of
+ * the crystal: the attack is from afar. Where the two stand is in plan, read by the client too (client/fx/SrNovaFx). Nobody in reach: the
+ * stamp and two blows into the air, a short cooldown. Damage: srU3DamagePercent of the target's life bar; what would kill it waits for the landing.
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID)
 public final class SrNovaSystem {
     /** Phases on the SrBarrageMsg. */
     public static final int START = 30, END = 31, MISS = 32;
-    public static final int STAMP = 4, DUST = 24, ANKLES = 32, TOP = 48, TO_BLUE = 58, PILLARS = 92, EYES = 102, ARM = 108, STANCE = 116, ROOM = 126, COPIES = 134,
-            PALM = 174, PART2 = 188, SMILE = 243, SEAL = 262, WHITE = 264, BURST = 268, PART3 = 274, BLANK = 308, FIST = 318, LAUNCH = 336, LAND = 344,
-            LEN = 360, GETUP = 376, VLEN = 392, MISS_LEN = 30;
-    /** The blows into the air (0.82: one every 3 ticks, never a pause; tick, and what: 0 straight, 1 hook, 2 from below, 3 from above, 4 the arm swept wide; arm: 1 right). */
-    public static final int[][] BLOWS = {{190, 4, 1}, {193, 0, 0}, {196, 0, 1}, {199, 0, 0}, {202, 0, 1}, {205, 0, 0}, {208, 0, 1}, {211, 0, 0}, {214, 1, 1}, {217, 1, 0}, {220, 2, 1}, {223, 3, 0},
-            {226, 4, 1}, {229, 0, 0}, {232, 0, 1}, {235, 0, 0}, {238, 0, 1}, {241, 0, 0}, {244, 1, 1}, {247, 1, 0}, {250, 2, 1}, {253, 3, 0}, {256, 0, 1}, {259, 0, 0}};
-    public static final int[] HITS = new int[26];
-    /** How far the target is sent: at least OUT (past the crystal, CRYSTAL wide), at most FAR; then THROWN further. */
-    public static final double CRYSTAL = 8.5, OUT = 10.0, FAR = 13.0, THROWN = 5.0;
+    public static final int STAMP = 5, ROOM = 17, COPIES = 19, PALM = 37, EYE = 49, FIRST = 54, GRIN = 94, SEAL = 114, WHITE = 117, BURST = 121, LAST = 146,
+            PART3 = 149, BLANK = 192, SMILE = 197, FALL = 214, LAND = 226, LEN = 230, GETUP = 248, VLEN = 264, MISS_LEN = 30;
+    /** The shots of light on the target, as the video counts them (from 6 to 31). */
+    public static final int[] HITS = {150, 154, 157, 161, 163, 166, 169, 173, 175, 177, 179, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192};
+    /** How far the target is sent: at least OUT (past the crystal, CRYSTAL wide), at most FAR; how high it hangs; how near him it comes down. */
+    public static final double CRYSTAL = 8.5, OUT = 10.0, FAR = 13.0, HIGH = 4.6, NEAR = 7.0;
     private static final double REACH = 15.0;
-
-    static {
-        for (int i = 0; i < HITS.length; i++) HITS[i] = 280 + i;
-    }
 
     private static double ease(double t, double from, double to) {
         double u = Mth.clamp((t - from) / (to - from), 0, 1);
@@ -62,17 +52,17 @@ public final class SrNovaSystem {
     }
 
     /** At tick t (d0 = how far it was when the move began): {how far he has come (never: he stays in the middle), how far
-     *  in front of him the target is, how high off the ground it is (always 0: it keeps its feet)}. */
+     *  in front of him the target is, how high off the ground it is}. It goes up, and comes nearer, while all is white. */
     public static double[] plan(double d0, float t) {
         double d1 = Mth.clamp(d0, OUT, FAR), u = t < STAMP ? 0 : Mth.clamp((t - STAMP) / 6.0, 0, 1);
-        double v = Mth.clamp((t - LAUNCH) / (LAND + 4 - LAUNCH), 0, 1);
-        double d = Mth.lerp(1 - (1 - u) * (1 - u), d0, d1) + THROWN * (1 - (1 - v) * (1 - v));
-        return new double[]{0, d, 0};
+        double d = Mth.lerp(ease(t, SMILE - 6, SMILE), Mth.lerp(1 - (1 - u) * (1 - u), d0, d1), NEAR), v = Mth.clamp((t - FALL) / (double) (LAND - FALL), 0, 1);
+        return new double[]{0, d + 0.8 * v, HIGH * ease(t, WHITE - 1, BURST - 1) * (1 - Math.pow(v, 1.5))};
     }
 
     /** How hard the blow of a tick is (0 = none). */
     private static float weight(int t) {
-        if (t == LAUNCH) return 8f;
+        if (t == BURST || t == LAST) return 3f;
+        if (t == LAND) return 5f;
         for (int b : HITS) if (b == t) return 1f;
         return 0f;
     }

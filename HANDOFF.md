@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.103.0 (branch `blades`)
+# HANDOFF – bgblades 0.104.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -26,9 +26,13 @@ Poi (0.102, **Seiran Z**): effetti rifatti copiando "Video Project 6.mp4" fotogr
 
 Poi (0.103, **Seiran Z e ultimate Z/X/C**): effetti rifatti da capo come nell'immagine dell'utente, pennellate di energia con i bordi strappati (`SrPunchFx`, shader `sr_punch`); le G non cambiano. Tolti `SrPaintFx`, `sr_paint`, `sr_p_*`, `srpaintgen.py`.
 
-**Stato**: 0.103.0 consegnata, codice tutto su GitHub.
+Poi (0.104, **C dell'ultimate di Seiran**): Supernova rifatta copiando "Video Project 19.mp4" inquadratura per inquadratura (11,5 secondi). La C normale non cambia.
+
+**Stato**: 0.104.0 consegnata, codice tutto su GitHub.
 
 ## 2. File modificati e perché
+
+**0.103.0 → 0.104.0**: `SrNovaSystem`, `SrNovaFx` (riscritto), nuovo shader `sr_nova`, `anims_seiran_nova.py` e clip `sr_u5`, `sr_u5_miss`, `sr_u5_victim`, `AutoTest` (`u3`, caso `film`).
 
 **0.102.0 → 0.103.0**: nuovi `SrPunchFx`, shader `sr_punch`; `SrComboFx.energy`; `SrPunchFx.brush` in `SrRuinFx`, `SrLegsFx`, `SrNovaFx`; liste dei pezzi visibili nel pacchetto in `SrComboFx`, `SrFlame`, `SrAirFx`; `AutoTest` (fotogrammi consecutivi in `srz`).
 
@@ -84,7 +88,7 @@ Poi (0.103, **Seiran Z e ultimate Z/X/C**): effetti rifatti da capo come nell'im
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
-1. **Provare la G tra due giocatori veri** (finora solo contro mob): server + 2 client con la 0.103.0, uno preme G e l'altro lo colpisce entro 0,5 s. Il lato di chi viene colpito è provato solo in un client (casi `struck`): con la latenza vera controllare che nel film si muova fluido durante il calcio e il volo, e che la telecamera torni alla sua visuale. Se qualcosa non va: `SeiranFx.onCounter` e `NullCounterFx`.
+1. **Provare la G tra due giocatori veri** (finora solo contro mob): server + 2 client con la 0.104.0, uno preme G e l'altro lo colpisce entro 0,5 s. Il lato di chi viene colpito è provato solo in un client (casi `struck`): con la latenza vera controllare che nel film si muova fluido durante il calcio e il volo, e che la telecamera torni alla sua visuale. Se qualcosa non va: `SeiranFx.onCounter` e `NullCounterFx`.
 2. Applicare le eventuali correzioni dell'utente alla C e alla G di Null, e alla Z di Seiran. Se la Z piace, chiedere se portare lo stesso stile sulle altre mosse di Seiran.
 3. Anche la C tra due giocatori veri è da provare (il lato di chi la subisce è provato solo in un client, caso `struck`).
 
