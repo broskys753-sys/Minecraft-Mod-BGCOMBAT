@@ -1,5 +1,7 @@
 #version 150
 
+#moj_import <bgblades:sr_light.glsl>
+
 // 0.104: the pictures of the Supernova (client/fx/SrNovaFx), after the user's "Video Project 19": what stands behind the bodies (kinds 0, 1, 3, 4, 5, 10: the
 // whole screen, uv = the place on it, y -1..1, x as wide as the screen is) and what hangs in the world (the others: uv -1..1 over the piece; the beam: x 0..1
 // along it; the column: blocks). No images: everything is worked out for the moment of the frame.
@@ -280,5 +282,5 @@ void main() {
     else c = beam(p.x, p.y, l, seed, t);
     c *= force;
     if (c.r + c.g + c.b + c.a < 0.004) discard;
-    fragColor = c;
+    fragColor = vec4(lighter(c.rgb), c.a);
 }

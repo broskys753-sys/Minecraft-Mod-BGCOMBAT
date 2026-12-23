@@ -1,5 +1,7 @@
 #version 150
 
+#moj_import <bgblades:sr_light.glsl>
+
 // 0.113: Seiran's snow crystal (client/fx/SrFlakeFx), its shape after the user's picture, its birth after their "Video Project 28", frame by frame
 // (Ult.y = the frame of the video, 30 a second): a violet flash with a flare across it (0-1), a white and red one (2-4), red smoke thrown open as a star (2-5)
 // that comes apart from the middle (5-15), the crimson lines left behind it (5-17), the hexagons lit, the inner ones, then the outer ones (12-14), their signs
@@ -208,5 +210,5 @@ void main() {
             : kind == 4 ? splinter(texCoord0, f) : prism(texCoord0, f);
     c *= vertexColor.a;
     if (max(max(c.r, c.g), max(c.b, c.a)) < 0.003) discard;
-    fragColor = c;
+    fragColor = vec4(lighter(c.rgb), c.a);
 }

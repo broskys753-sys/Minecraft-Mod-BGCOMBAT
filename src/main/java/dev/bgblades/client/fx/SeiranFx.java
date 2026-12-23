@@ -1242,7 +1242,17 @@ public final class SeiranFx {
         v(vc, m, n, p0, 0f, 0f, r, g, b, a);
     }
 
+    /** 0.122: Seiran's blue, a little lighter (the same numbers as in shaders/include/sr_light.glsl and tools/srlight.py). */
+    static final float LIGHTER_R = 0.18f, LIGHTER_G = 0.34f, LIGHTER_B = 0.20f;
+
+    /** One of Seiran's corners: its blue a little lighter. */
     static void v(VertexConsumer vc, Matrix4f m, Matrix3f n, Vec3 p, float u, float vv, float r, float g, float b, float a) {
+        float d = Math.max(b - Math.max(r, g), 0f);
+        raw(vc, m, n, p, u, vv, r + LIGHTER_R * d, g + LIGHTER_G * d, b + LIGHTER_B * d, a);
+    }
+
+    /** A corner in the very colour it is given (Null's effects come here). */
+    static void raw(VertexConsumer vc, Matrix4f m, Matrix3f n, Vec3 p, float u, float vv, float r, float g, float b, float a) {
         vc.vertex(m, (float) p.x, (float) p.y, (float) p.z).color(Mth.clamp(r, 0f, 1f), Mth.clamp(g, 0f, 1f), Mth.clamp(b, 0f, 1f), Mth.clamp(a, 0f, 1f))
                 .uv(u, vv).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(FULL_BRIGHT).normal(n, 0f, 1f, 0f).endVertex();
     }

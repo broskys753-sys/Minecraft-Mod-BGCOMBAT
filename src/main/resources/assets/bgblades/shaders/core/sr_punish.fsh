@@ -1,5 +1,7 @@
 #version 150
 
+#moj_import <bgblades:sr_light.glsl>
+
 // 0.74: the pictures of the first ability of Seiran's ultimate (client/fx/SrPunishFx). Colours go out premultiplied:
 // alpha 0 = pure light. Ult = (which picture, the tick, two knobs); the vertex colour is a tint, its alpha the strength.
 // Pictures over the whole screen: uv from the middle of what is going on, y one = half the screen.
@@ -372,5 +374,5 @@ void main() {
         // one colour, flat
         o = vec4(1.0);
     }
-    fragColor = vec4(o.rgb * tint, o.a) * k;
+    fragColor = vec4(lighter(o.rgb * tint), o.a) * k;
 }

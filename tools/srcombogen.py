@@ -6,6 +6,8 @@ Run: python tools/srcombogen.py   (needs numpy and pillow)
 import numpy as np
 from PIL import Image
 
+from srlight import lighter
+
 OUT = "src/main/resources/assets/bgblades/textures/entity/"
 SS = 2  # supersampling
 
@@ -64,6 +66,7 @@ def save(rgb, a, w, h, name):
     out = np.concatenate([col, al.mean((1, 3))], -1)
     # transparent pixels keep a blue tint
     out[out[..., 3] < 1, :3] = (36, 40, 200)
+    out[..., :3] = lighter(out[..., :3], name)
     Image.fromarray(out.astype(np.uint8), "RGBA").save(OUT + name)
 
 

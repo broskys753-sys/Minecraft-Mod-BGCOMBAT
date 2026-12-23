@@ -57,6 +57,17 @@ public final class PhotonFx {
 
     // ================================================================== building blocks
     /** A colour gradient over the life of a particle, evenly spaced, ARGB. */
+    /** Seiran's colours, their blue a little lighter (0.122, see SeiranFx.v). */
+    private static int[] cold(int... argb) {
+        int[] out = new int[argb.length];
+        for (int i = 0; i < out.length; i++) {
+            int c = argb[i], r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255, d = Math.max(b - Math.max(r, g), 0);
+            out[i] = c & 0xFF000000 | Math.min(255, Math.round(r + SeiranFx.LIGHTER_R * d)) << 16
+                    | Math.min(255, Math.round(g + SeiranFx.LIGHTER_G * d)) << 8 | Math.min(255, Math.round(b + SeiranFx.LIGHTER_B * d));
+        }
+        return out;
+    }
+
     private static Gradient gradient(int... argb) {
         Gradient g = new Gradient();
         var gc = g.getGradientColor();
@@ -558,7 +569,7 @@ public final class PhotonFx {
         flame.config.physics.setGravity(NumberFunction.constant(-0.35f));
         flame.config.physics.setFriction(NumberFunction.constant(0.86f));
         flame.config.colorOverLifetime.setEnable(true);
-        flame.config.colorOverLifetime.setColor(gradient(0xB080E0FF, 0x9040A8FF, 0x601C68E0, 0x300A30A0, 0x00061840));
+        flame.config.colorOverLifetime.setColor(gradient(cold(0xB080E0FF, 0x9040A8FF, 0x601C68E0, 0x300A30A0, 0x00061840)));
         flame.config.sizeOverLifetime.setEnable(true);
         flame.config.sizeOverLifetime.setSize(grow(1.0f, 0.25f, false));
         ParticleEmitter glow = burst(1, GLOW, true, true);
@@ -567,7 +578,7 @@ public final class PhotonFx {
         glow.config.setStartSize(size3(0.16f, 0.24f));
         glow.config.shape.setShape(new Dot());
         glow.config.colorOverLifetime.setEnable(true);
-        glow.config.colorOverLifetime.setColor(gradient(0x302E90F0, 0x181A50C0, 0x00103080));
+        glow.config.colorOverLifetime.setColor(gradient(cold(0x302E90F0, 0x181A50C0, 0x00103080)));
         return fx(flame, glow);
     });
 
@@ -588,7 +599,7 @@ public final class PhotonFx {
         flame.config.physics.setGravity(NumberFunction.constant(-0.55f));
         flame.config.physics.setFriction(NumberFunction.constant(0.86f));
         flame.config.colorOverLifetime.setEnable(true);
-        flame.config.colorOverLifetime.setColor(gradient(0xC0A0F0FF, 0xA040A8FF, 0x701C68E0, 0x380A30A0, 0x00061840));
+        flame.config.colorOverLifetime.setColor(gradient(cold(0xC0A0F0FF, 0xA040A8FF, 0x701C68E0, 0x380A30A0, 0x00061840)));
         flame.config.sizeOverLifetime.setEnable(true);
         flame.config.sizeOverLifetime.setSize(grow(1.0f, 0.2f, false));
         ParticleEmitter glow = burst(1, GLOW, true, true);
@@ -597,13 +608,13 @@ public final class PhotonFx {
         glow.config.setStartSize(size3(0.45f, 0.6f));
         glow.config.shape.setShape(new Dot());
         glow.config.colorOverLifetime.setEnable(true);
-        glow.config.colorOverLifetime.setColor(gradient(0x402E90F0, 0x201A50C0, 0x00103080));
+        glow.config.colorOverLifetime.setColor(gradient(cold(0x402E90F0, 0x201A50C0, 0x00103080)));
         return fx(flame, glow);
     });
 
     /** 0.60: a comet of the barrage landing: a white-cyan flash, a blue halo, a spray of blue and violet sparks. */
-    private static final Lazy BLUE_IMPACT = new Lazy(() -> flashImpact(new int[]{0xFFFFFFFF, 0xFF90E8FF, 0x002050FF},
-            new int[]{0x902E7CFF, 0x401A40C0, 0x00101860}, new int[]{0xFFFFFFFF, 0xFF70D8FF, 0xFF6A50FF, 0x002010A0}));
+    private static final Lazy BLUE_IMPACT = new Lazy(() -> flashImpact(cold(0xFFFFFFFF, 0xFF90E8FF, 0x002050FF),
+            cold(0x902E7CFF, 0x401A40C0, 0x00101860), cold(0xFFFFFFFF, 0xFF70D8FF, 0xFF6A50FF, 0x002010A0)));
 
     /** 0.65: a kama biting deep: the same burst in the red of Malakor's aura. */
     private static final Lazy RED_IMPACT = new Lazy(() -> flashImpact(new int[]{0xFFFFC8B8, 0xFFFF3A28, 0x00A00808},
@@ -660,7 +671,7 @@ public final class PhotonFx {
         e.config.physics.setGravity(NumberFunction.constant(-0.1f));
         e.config.physics.setFriction(NumberFunction.constant(0.9f));
         e.config.colorOverLifetime.setEnable(true);
-        e.config.colorOverLifetime.setColor(gradient(0xFFE8FAFF, 0xFF60C8FF, 0x802848E0, 0x00101870));
+        e.config.colorOverLifetime.setColor(gradient(cold(0xFFE8FAFF, 0xFF60C8FF, 0x802848E0, 0x00101870)));
         return fx(e);
     });
 
@@ -679,7 +690,7 @@ public final class PhotonFx {
         e.config.physics.setHasCollision(false);
         e.config.physics.setGravity(NumberFunction.constant(-0.12f));
         e.config.colorOverLifetime.setEnable(true);
-        e.config.colorOverLifetime.setColor(gradient(argb));
+        e.config.colorOverLifetime.setColor(gradient(cold(argb)));
         return e;
     }
 
@@ -702,7 +713,7 @@ public final class PhotonFx {
         e.config.physics.setGravity(NumberFunction.constant(-1.1f));
         e.config.physics.setFriction(NumberFunction.constant(0.93f));
         e.config.colorOverLifetime.setEnable(true);
-        e.config.colorOverLifetime.setColor(gradient(0x0040A0FF, 0x703890FF, 0x603C40FF, 0x405020E0, 0x00300890));
+        e.config.colorOverLifetime.setColor(gradient(cold(0x0040A0FF, 0x703890FF, 0x603C40FF, 0x405020E0, 0x00300890)));
         e.config.sizeOverLifetime.setEnable(true);
         e.config.sizeOverLifetime.setSize(grow(1.0f, 0.25f, false));
         return fx(e);
@@ -723,14 +734,14 @@ public final class PhotonFx {
         e.config.physics.setGravity(NumberFunction.constant(0.25f));
         e.config.physics.setFriction(NumberFunction.constant(0.88f));
         e.config.colorOverLifetime.setEnable(true);
-        e.config.colorOverLifetime.setColor(gradient(0xFFFFFFFF, 0xFF70D8FF, 0xE03C58FF, 0x905020E0, 0x00200860));
+        e.config.colorOverLifetime.setColor(gradient(cold(0xFFFFFFFF, 0xFF70D8FF, 0xE03C58FF, 0x905020E0, 0x00200860)));
         ParticleEmitter glow = burst(1, GLOW, true, true);
         glow.config.setStartLifetime(NumberFunction.constant(16));
         glow.config.setStartSpeed(NumberFunction.constant(0));
         glow.config.setStartSize(size3(5f));
         glow.config.shape.setShape(new Dot());
         glow.config.colorOverLifetime.setEnable(true);
-        glow.config.colorOverLifetime.setColor(gradient(0x9050A8FF, 0x603050FF, 0x00180860));
+        glow.config.colorOverLifetime.setColor(gradient(cold(0x9050A8FF, 0x603050FF, 0x00180860)));
         return fx(e, glow);
     });
 

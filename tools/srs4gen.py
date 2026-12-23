@@ -8,6 +8,8 @@ import random
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
+from srlight import lighter
+
 OUT = "src/main/resources/assets/bgblades/textures/entity/"
 W, H, K = 1024, 256, 3
 INK = (9, 8, 66)
@@ -191,6 +193,7 @@ def dragon(name, jaw, seed):
     im = np.concatenate([col * a[..., None], a[..., None] * 255], -1).reshape(H, K, W, K, 4).mean((1, 3))
     im[..., :3] /= np.maximum(im[..., 3:] / 255, 1e-3)
     im[im[..., 3] < 1, :3] = (30, 60, 220)
+    im[..., :3] = lighter(im[..., :3])
     Image.fromarray(np.clip(im, 0, 255).astype(np.uint8), "RGBA").save(OUT + name)
 
 
@@ -207,6 +210,7 @@ def veil(name, n=256):
     a = body * np.clip((reach - y) / 0.35, 0, 1) * (0.45 + 0.55 * ray) * np.clip(y / 0.04, 0, 1)
     c = np.clip(a * 1.5, 0, 1)[..., None]
     rgb = np.array((120, 190, 255)) * (1 - c) + np.array((250, 253, 255)) * c
+    rgb = lighter(rgb)
     Image.fromarray(np.concatenate([rgb, a[..., None] * 255], -1).astype(np.uint8), "RGBA").save(OUT + name)
 
 

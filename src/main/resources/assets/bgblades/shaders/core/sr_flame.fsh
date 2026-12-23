@@ -1,5 +1,7 @@
 #version 150
 
+#moj_import <bgblades:sr_light.glsl>
+
 // 0.75: Seiran's blue fire (client/fx/SrFlame). Everything is one batch, so each piece carries what it is in its vertices:
 // colour = (seed, how far burnt 0..1, (kind + half if its outline is red) / 16, strength); uv.y = v + 0.5 + 2 * (length / width * 8).
 // Ult.x = the time in ticks. Colours go out premultiplied: alpha 0 = pure light.
@@ -349,5 +351,5 @@ void main() {
     if (red > 0.5) o.rgb = vec3(o.b, max(o.r * 0.95, o.g * o.g / max(o.b, 0.001) * 0.30), max(o.r * 0.80, o.g * o.g / max(o.b, 0.001) * 0.10));
     o *= vertexColor.a;
     if (o.r + o.g + o.b + o.a < 0.004) discard;
-    fragColor = o;
+    fragColor = vec4(lighter(o.rgb), o.a);
 }

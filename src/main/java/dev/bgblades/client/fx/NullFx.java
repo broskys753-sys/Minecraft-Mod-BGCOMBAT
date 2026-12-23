@@ -609,15 +609,15 @@ public final class NullFx {
     }
 
     private static void quad(VertexConsumer vc, PoseStack.Pose ps, Vec3 a, Vec3 b, Vec3 c, Vec3 d, float u0, float v0, float u1, float v1, float r, float g, float bl, float al) {
-        SeiranFx.v(vc, ps.pose(), ps.normal(), a, u0, v1, r, g, bl, al);
-        SeiranFx.v(vc, ps.pose(), ps.normal(), b, u1, v1, r, g, bl, al);
-        SeiranFx.v(vc, ps.pose(), ps.normal(), c, u1, v0, r, g, bl, al);
-        SeiranFx.v(vc, ps.pose(), ps.normal(), d, u0, v0, r, g, bl, al);
+        SeiranFx.raw(vc, ps.pose(), ps.normal(), a, u0, v1, r, g, bl, al);
+        SeiranFx.raw(vc, ps.pose(), ps.normal(), b, u1, v1, r, g, bl, al);
+        SeiranFx.raw(vc, ps.pose(), ps.normal(), c, u1, v0, r, g, bl, al);
+        SeiranFx.raw(vc, ps.pose(), ps.normal(), d, u0, v0, r, g, bl, al);
         if (!both) return;
-        SeiranFx.v(vc, ps.pose(), ps.normal(), d, u0, v0, r, g, bl, al);
-        SeiranFx.v(vc, ps.pose(), ps.normal(), c, u1, v0, r, g, bl, al);
-        SeiranFx.v(vc, ps.pose(), ps.normal(), b, u1, v1, r, g, bl, al);
-        SeiranFx.v(vc, ps.pose(), ps.normal(), a, u0, v1, r, g, bl, al);
+        SeiranFx.raw(vc, ps.pose(), ps.normal(), d, u0, v0, r, g, bl, al);
+        SeiranFx.raw(vc, ps.pose(), ps.normal(), c, u1, v0, r, g, bl, al);
+        SeiranFx.raw(vc, ps.pose(), ps.normal(), b, u1, v1, r, g, bl, al);
+        SeiranFx.raw(vc, ps.pose(), ps.normal(), a, u0, v1, r, g, bl, al);
     }
 
     private static void draw(MultiBufferSource buffers, Set<RenderType> used, PoseStack.Pose ps, Vec3 cam, Piece p, float time) {
@@ -670,10 +670,10 @@ public final class NullFx {
             // (the head is the solid end of the stroke)
             float uu = 1f - u;
             if (pi != null) {
-                SeiranFx.v(vc, ps.pose(), ps.normal(), pi, pu, 0f, 1, 1, 1, a0);
-                SeiranFx.v(vc, ps.pose(), ps.normal(), po, pu, 1f, 1, 1, 1, a0);
-                SeiranFx.v(vc, ps.pose(), ps.normal(), out, uu, 1f, 1, 1, 1, a0);
-                SeiranFx.v(vc, ps.pose(), ps.normal(), in, uu, 0f, 1, 1, 1, a0);
+                SeiranFx.raw(vc, ps.pose(), ps.normal(), pi, pu, 0f, 1, 1, 1, a0);
+                SeiranFx.raw(vc, ps.pose(), ps.normal(), po, pu, 1f, 1, 1, 1, a0);
+                SeiranFx.raw(vc, ps.pose(), ps.normal(), out, uu, 1f, 1, 1, 1, a0);
+                SeiranFx.raw(vc, ps.pose(), ps.normal(), in, uu, 0f, 1, 1, 1, a0);
             }
             pi = in;
             po = out;

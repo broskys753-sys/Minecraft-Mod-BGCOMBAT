@@ -183,7 +183,7 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
 braccia, gilet rosa aperto, pantaloni bianchi larghi, cordone turchese con le nappe rosse e perle rosse alle caviglie. La vedono anche gli
 altri giocatori con la mod; con un altro personaggio torna la propria skin.
 
-Personaggio **a mani nude**, effetti **blu**. Quando lo selezioni: pugni ai fianchi, testa bassa, poi il petto si apre in
+Personaggio **a mani nude**, effetti **blu**, di una tinta un po' più chiara dalla 0.122. Quando lo selezioni: pugni ai fianchi, testa bassa, poi il petto si apre in
 un'esplosione blu con un anello a terra, e va in guardia.
 **M1 (0.67, dal secondo video dell'utente, stessi tempi e distanze)** – tenendo premuto la catena scorre senza pause:
 1. **Diretto in posizione a cavallo (0,7 s)**: si rannicchia contro il bersaglio e gli stende il destro nello stomaco,

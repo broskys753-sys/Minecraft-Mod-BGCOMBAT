@@ -1,5 +1,7 @@
 #version 150
 
+#moj_import <bgblades:sr_light.glsl>
+
 // 0.77: the pictures of the end of Seiran's ability "Ruin" (client/fx/SrRuinFx), after the user's "Video Project 17": the
 // violet room, the sphere between the hands, the threads of light, the eye, the ink, the two fists, the spiral, the star, the
 // dome, the column. His energy is blue with a red outline; what lies behind is violet and magenta as in the video.
@@ -542,5 +544,5 @@ void main() {
     o = clamp(o, 0.0, 1.0);
     o *= vec4(vertexColor.rgb, 1.0) * vertexColor.a;
     if (o.r + o.g + o.b + o.a < 0.003) discard;
-    fragColor = o;
+    fragColor = vec4(lighter(o.rgb), o.a);
 }
