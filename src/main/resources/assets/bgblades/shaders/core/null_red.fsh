@@ -3,7 +3,7 @@
 // 0.126: everything red of Null's third ability (client/fx/NullShotFx), after the user's picture. colour = (seed, l = how far it
 // has gone 0..1, kind / 16, strength); Ult = (time in ticks, the middle of the screen effect x, y, 0). Premultiplied.
 // 0 the sphere, 1 strokes of light, 2 red glass, 3 pale glass (the strands), 4 red light, 5 amber light, 6 smoke, 7 behind everybody,
-// 8 the burst, 9 the way it has flown. Ribbons: uv.x = along (0 tail, 1 head), uv.y = across.
+// 8 the burst, 9 the way it has flown, 10 the threads of flecks out of the sphere. Ribbons: uv.x = along (0 tail, 1 head), uv.y = across.
 in vec2 texCoord0;
 in vec4 vertexColor;
 
@@ -30,30 +30,36 @@ float fbm(vec2 p) {
 const vec3 RED = vec3(0.98, 0.07, 0.08), HOT = vec3(1.0, 0.80, 0.74), DEEP = vec3(0.20, 0.0, 0.015);
 
 vec4 sphere(vec2 s, float seed, float l, float t) {
-    float r = length(s), d = r / 0.56;
-    float halo = pow(clamp(1.0 - (r - 0.50) / 0.50, 0.0, 1.0), 2.6);
-    vec4 o = vec4(RED * halo * 0.75, halo * 0.45);
-    if (d >= 1.04) return o;
-    vec2 q = s / 0.56;
-    float z = sqrt(max(0.0, 1.0 - min(1.0, dot(q, q))));
-    // glass: what is inside turns slowly, bent by the round of it
-    vec2 w = q / (0.55 + 0.75 * z);
-    float a = t * 0.05, c = cos(a), n = sin(a);
-    w = mat2(c, -n, n, c) * w;
-    float veins = fbm(w * 2.6 + vec2(seed, -t * 0.03)), fine = 1.0 - abs(noise(w * 5.0 + veins * 3.0 + seed) * 2.0 - 1.0);
-    vec3 b = mix(vec3(0.30, 0.0, 0.015), vec3(0.72, 0.015, 0.03), smoothstep(0.30, 0.75, veins));
-    b += vec3(0.75, 0.10, 0.08) * pow(fine, 7.0) * 0.45;
-    // light let through at the lower right, the bright edge
-    b += vec3(1.0, 0.20, 0.10) * pow(clamp(dot(q, normalize(vec2(0.62, -0.78))), 0.0, 1.0), 3.0) * 0.75 * (0.6 + 0.4 * z);
-    b = mix(b, vec3(1.0, 0.22, 0.20), pow(1.0 - z, 3.0) * 0.85);
-    // the window of light on it, a small one opposite
-    vec2 g = q - vec2(-0.36, 0.42);
-    b = mix(b, vec3(1.0, 0.93, 0.92), smoothstep(0.42, 0.20, length(g * vec2(1.0, 1.5) + g.yx * 0.35)));
-    b = mix(b, vec3(1.0, 0.72, 0.68), smoothstep(0.13, 0.03, length(q - vec2(0.44, -0.46))) * 0.7);
+    // 0.128, after the user's second picture: a flat crimson disc, no glass and no window of light; round it a frayed ring of pale
+    // pink light, broken into flecks, and a soft white pink glow
+    float r = length(s), d = r / 0.42, an = atan(s.y, s.x);
+    vec2 on = vec2(cos(an), sin(an));
+    float glow = pow(clamp(1.0 - (r - 0.36) / 0.64, 0.0, 1.0), 2.2);
+    vec4 o = vec4(vec3(1.0, 0.50, 0.54) * glow * 0.80, glow * 0.42);
+    // the ring: its line wanders in and out, thick here and thin there
+    float way = 1.13 + 0.16 * (noise(on * 2.2 + vec2(seed, t * 0.05)) - 0.5) + 0.12 * (noise(on * 6.0 - vec2(t * 0.07, seed)) - 0.5);
+    float wide = 0.05 + 0.10 * noise(on * 3.0 + vec2(t * 0.06, seed + 8.0)), line = smoothstep(wide, wide * 0.35, abs(d - way));
+    float fleck = noise(s * 21.0 + on * t * 0.05 + seed), torn = smoothstep(0.30, 0.46, fleck);
+    float loose = smoothstep(0.66, 0.76, noise(s * 24.0 - on * t * 0.10 + seed + 5.0)) * smoothstep(1.02, 1.12, d) * smoothstep(1.62, 1.25, d);
+    float ring = clamp(line * torn + loose * 0.85, 0.0, 1.0);
+    // the disc itself: one colour, a breath darker at the rim, its edge not quite even
+    float edge = 1.0 + 0.035 * (noise(on * 5.0 + vec2(t * 0.09, seed)) - 0.5);
+    vec3 b = mix(vec3(0.80, 0.025, 0.09), vec3(0.62, 0.0, 0.06), smoothstep(0.35, 1.0, d)) * (0.95 + 0.10 * noise(s * 7.0 + t * 0.03));
     // while it fills it is all light
-    b = mix(mix(b, HOT, 0.75), b, l);
-    float body = smoothstep(1.03, 0.96, d);
-    return mix(o, vec4(b, 1.0), body);
+    b = mix(vec3(1.0, 0.80, 0.80), b, l);
+    o = mix(o, vec4(b, 1.0), smoothstep(edge + 0.03, edge - 0.04, d));
+    return mix(o, vec4(mix(vec3(1.0, 0.62, 0.64), vec3(1.0, 0.96, 0.94), smoothstep(0.40, 0.62, fleck)), 1.0), ring);
+}
+
+vec4 flecks(vec2 uv, float seed, float l, float t) {
+    // the crooked threads that run out of the ring: pale crumbs of light strung along a line, l = its length / its width / 64
+    float x = uv.x * l * 64.0, v = uv.y * 2.0 - 1.0, thin = mix(0.75, 0.30, uv.x);
+    float at = (noise(vec2(x * 0.45, seed)) - 0.5) * 0.7, crumb = noise(vec2(x * 1.7, v * 1.8 + seed * 3.0)), big = noise(vec2(x * 0.5 - t * 0.04, seed + 9.0));
+    float a = smoothstep(thin * (0.35 + 0.8 * big), thin * 0.12, abs(v - at)) * smoothstep(0.34, 0.50, crumb);
+    a = max(a, 0.9 * smoothstep(0.72, 0.82, noise(vec2(x * 1.9 + 40.0, v * 2.4 + seed))) * smoothstep(1.0, 0.7, abs(v)));
+    float haze = exp(-v * v * 3.0) * 0.22;
+    vec3 c = mix(vec3(1.0, 0.55, 0.57), vec3(1.0, 0.95, 0.92), smoothstep(0.42, 0.66, crumb));
+    return mix(vec4(vec3(1.0, 0.25, 0.30) * haze, haze * 0.4), vec4(c, 1.0), a);
 }
 
 vec4 stroke(vec2 uv, float seed, float t) {
@@ -145,6 +151,7 @@ void main() {
     }
     else if (kind == 7) o = behind(texCoord0, vertexColor.r, l, t);
     else if (kind == 8) o = burst(s, seed, l);
+    else if (kind == 10) o = flecks(texCoord0, seed, l, t);
     else {
         // the way it has flown: a white hot line, red torn off it to both sides
         float v = abs(s.y), torn = fbm(vec2(texCoord0.x * 26.0 - t * 0.9, s.y * 2.5 + seed)), w = mix(0.95, 0.35, l);

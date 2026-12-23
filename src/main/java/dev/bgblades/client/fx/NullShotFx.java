@@ -55,11 +55,13 @@ import static dev.bgblades.combat.NullShotSystem.READY;
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
 public final class NullShotFx {
-    private static final int ORB = 0, STROKE = 1, GLASS = 2, PALE = 3, LIGHT = 4, AMBER = 5, SMOKE = 6, BEHIND = 7, BURST = 8, WAY = 9;
+    private static final int ORB = 0, STROKE = 1, GLASS = 2, PALE = 3, LIGHT = 4, AMBER = 5, SMOKE = 6, BEHIND = 7, BURST = 8, WAY = 9, FLECKS = 10;
     private static final float[] RED = {1f, 0.10f, 0.08f}, GOLD = {1f, 0.62f, 0.18f};
     private static final Vec3 UP = new Vec3(0, 1, 0);
     /** From the elbow to the end of the hand; between the hand and the sphere; how big the sphere is across (seen from behind a little less than his palm, which is nearer). */
     private static final double FOREARM = 0.35, GAP = 0.05, BALL = 0.31;
+    /** How much of its card the sphere takes: the rest is its ring and its glow (the same 0.42 in null_red). */
+    private static final double DISC = 0.42;
     /** How long the red behind everybody lasts, the way it has flown, the burst. */
     private static final float RUSH = 20, TRACE = 9, BLAST = 11;
 
@@ -504,7 +506,45 @@ public final class NullShotFx {
         hooks(p, t, k, fade);
         // last and drawn before the fist: it is what has to be seen (as big as where it really is)
         double near = eyes ? 0.02 : Math.min(0.40, away * 0.3);
-        if (c.left < 0) card(p, BALL / 0.56 * (1 - near / away) * (0.12 + 0.88 * mix(1, READY, t)) * (1 + 0.025 * Math.sin(t * 0.8)) * (eyes ? 0.6 : 1), near, ORB, 0.3f, mix(READY - 5, READY + 1, t), 1f);
+        if (c.left < 0) threads(p, t, eyes ? 0.6 : 1, near);
+        if (c.left < 0) card(p, BALL / DISC * (1 - near / away) * (0.12 + 0.88 * mix(1, READY, t)) * (1 + 0.025 * Math.sin(t * 0.8)) * (eyes ? 0.6 : 1), near, ORB, 0.3f, mix(READY - 5, READY + 1, t), 1f);
+    }
+
+    /** 0.128: crooked threads of pale flecks that run out of the ring of the sphere, fork, and come off it again; flat to the camera like the sphere. */
+    private static void threads(Vec3 p, float t, double k, double near) {
+        Vec3 to = p.subtract(cam).normalize(), x = Math.abs(to.y) < 0.98 ? to.cross(UP).normalize() : new Vec3(1, 0, 0), y = x.cross(to);
+        for (int i = 0; i < 7; i++) {
+            float turn = 17 + 2.7f * (i % 4), at = t - READY + 3 - i * 1.9f;
+            if (at < 0) continue;
+            int n = (int) (at / turn);
+            float h = at / turn - n, head = mix(0f, 0.35f, h), tail = mix(0.62f, 1f, h);
+            Random r = chance(7, i, n);
+            double way = i * Math.PI * 2 / 7 + (r.nextDouble() - 0.5) * 0.8;
+            thread(p, x, y, to, near, way, BALL * 0.56 * k, (0.55 + 0.55 * r.nextDouble()) * k, head, tail, r, true, k);
+        }
+    }
+
+    private static void thread(Vec3 p, Vec3 x, Vec3 y, Vec3 to, double near, double way, double out0, double len, float head, float tail, Random r, boolean fork, double k) {
+        List<Vec3> q = new ArrayList<>();
+        int all = 12, last = Math.round(head * all), first = Math.round(tail * all), at = fork ? 4 + r.nextInt(4) : -1;
+        double u = Math.cos(way) * out0, v = Math.sin(way) * out0, bend = (r.nextDouble() - 0.5) * 0.5, step = len / all;
+        for (int s = 0; s <= all; s++) {
+            // (less and less before the fist the farther out it is)
+            Vec3 o = p.add(x.scale(u)).add(y.scale(v)).subtract(to.scale(near * (1 - 0.6 * s / all)));
+            if (s >= first && s <= last) q.add(o);
+            if (s == at && last > at) {
+                double side = r.nextBoolean() ? 0.9 : -0.9;
+                Random b = new Random(r.nextLong());
+                float grown = Math.min(1f, (last - at) / (float) (all - at));
+                thread(p.add(x.scale(u)).add(y.scale(v)), x, y, to, near * (1 - 0.6 * s / all), way + side, 0, len * 0.5, grown, tail, b, false, k);
+            }
+            way += bend * 0.35 + (r.nextDouble() - 0.5) * 1.3;
+            u += Math.cos(way) * step;
+            v += Math.sin(way) * step;
+            way -= (r.nextDouble() - 0.5) * 0.5;
+        }
+        double w = (fork ? 0.085 : 0.065) * k;
+        if (q.size() > 1) ribbon(q, z -> w, FLECKS, r.nextFloat(), (float) ((q.size() - 1) * step / w / 64), 1f);
     }
 
     /** Long exposures: each swings through on a flat ellipse that passes right by the sphere, its tail wiped off behind it. */
@@ -648,7 +688,7 @@ public final class NullShotFx {
         if (b.over < 0 || time < b.over) {
             Vec3 p = b.from.add(b.dir.scale(b.gone(time)));
             card(p, 2.6, 0, LIGHT, 0, 0, 0.9f);
-            card(p, BALL / 0.56, 0.05, ORB, b.seed, 1f, 1f);
+            card(p, BALL / DISC, 0.05, ORB, b.seed, 1f, 1f);
             return;
         }
         float l = (time - b.over) / BLAST;

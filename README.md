@@ -130,7 +130,8 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   3 s a vuoto (`nullS2MissCooldownTicks`: solo il primo gancio). Un muro alle sue spalle lo ferma prima.
 - **C – la sfera rossa (rifatta da capo nella 0.126)**, da terra. Si **tiene premuto C** e si **rilascia per lanciare**:
   1. **carica**: Null si mette di lato e stende il braccio destro; in poco più di mezzo secondo sul palmo si forma una sfera di
-     energia rossa, come vetro color rubino, grande poco meno del palmo;
+     energia rossa grande poco meno del palmo: un disco cremisi circondato da un anello sfrangiato di luce bianco-rosa, da cui
+     partono fili spezzati di scintille (0.128);
   2. **finché il tasto resta premuto** la sfera resta lì e tutti gli effetti si ripetono, ogni volta diversi: lunghe scie di luce
      che le passano attorno, uncini di vetro rosso che si chiudono su di lei, filamenti che colano dalla mano fino a terra e si
      ramificano, scintille ambra sulle dita, fumo ai piedi, luce rossa sui contorni dei vestiti e sfondo rosso scuro. Null non può

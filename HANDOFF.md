@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.127.0 (branch `blades`)
+# HANDOFF – bgblades 0.128.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -74,9 +74,13 @@ Poi (0.108, **Z dell'ultimate di Seiran**): posa del bersaglio sui due pugni fin
 
 0.127 (**Null, aspetto**): schiena liscia, niente cicatrici, spalle e braccia più piccole (richieste dell'utente).
 
-**Stato**: 0.127.0 consegnata, codice tutto su GitHub.
+0.128 (**Null C**): solo la sfera, rifatta come nella seconda immagine dell'utente (disco cremisi, anello sfrangiato bianco-rosa, fili di scintille). Il resto della mossa è approvato ("è tutto perfetto"): non toccarlo.
+
+**Stato**: 0.128.0 consegnata, codice tutto su GitHub.
 
 ## 2. File modificati e perché
+
+**0.127.0 → 0.128.0**: `NullShotFx` (`threads`, `DISC`), `null_red.fsh` (`sphere`, `flecks`).
 
 **0.126.0 → 0.127.0**: `tools/nullmodel.js`, `null_blockbench.bbmodel` e i file che ne escono (`skins/null.bbmodel`, `null_skin.png`, `null_parts.png`), `FighterSkin.shapeNull` e `tools/seiranpreview.py`.
 
