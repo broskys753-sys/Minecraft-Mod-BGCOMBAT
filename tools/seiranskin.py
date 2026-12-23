@@ -265,6 +265,7 @@ def pair(part, name, a, b, paint, turn=(0, 0, 0), pivot=None, skip=(), fine=1):
     f = lambda v: None if v is None else [-v[0], v[1], v[2]]
     rg, lg = (part + "_R", part + "_L") if part in ("arm", "leg") else (part, part)
     cube(rg, name + "_r", a, b, paint, turn, pivot, skip, fine)
+    if name.startswith("knee"): a, b = [t - 0.03 for t in a], [t + 0.03 for t in b]  # (the two knees touch: not on the same planes)
     cube(lg, name + "_l", f(a), f(b), paint, (turn[0], -turn[1], -turn[2]), f(pivot), [dict(east="west", west="east").get(s, s) for s in skip], fine)
 
 
@@ -381,7 +382,7 @@ def cloth(s, w, h, box):
         for y in range(h):
             r = 12.4 - (box[1][1] + (box[0][1] - box[1][1]) * (y + 0.5) / h)
             out[y, x] = f[min(max(int(r * 8), 0), f.shape[0] - 1), min(max(int(c_ * 8), 0), f.shape[1] - 1)]
-    if h > 5: out[0] = np.minimum(3, out[0] + 1)
+    if h > 5 and s in ("east", "west"): out[0] = np.minimum(3, out[0] + 1)
     if s in ("east", "west") and (s == "east") != right: out = np.maximum(0, out - 1)  # between the legs
     return np.array(WHITE)[out]
 
@@ -692,9 +693,12 @@ pair(R, "tassel_out", (1.95, 8.9, -3.35), (2.6, 10.7, -2.95), tassel, (0, 0, 7),
 pair(R, "tassel_in", (1.25, 8.9, -3.4), (1.95, 10.7, -3.0), tassel, (0, 0, -6), (1.7, 10.7, -3.1))
 # ----------------------------------------------------------------- trousers: narrow on the thigh, then one small step around the knee (wider was refused: "troppo gonfia")
 # (the "knee" boxes turn half as much as the knee does: thigh and shin would otherwise carry two boxes that cross each other)
-pair("leg", "hip", (-0.05, 6.4, -2.36), (4.4, 12.3, 2.36), cloth)
-pair("leg", "knee_wide", (0.0, 5.3, -2.75), (4.95, 8.2, 2.75), cloth)
-pair("leg", "knee_low", (0.04, 4.6, -2.55), (4.7, 5.6, 2.55), cloth)
+# The step goes all around, thin (about a third of a pixel), and hangs crooked, its outer corner lower.
+pair("leg", "hip", (-0.05, 6.4, -2.4), (4.3, 12.3, 2.4), cloth)
+pair("leg", "hip_slope", (2.6, 6.0, -2.36), (4.4, 12.2, 2.36), cloth, (0, 0, 4), (4.4, 12.2, 0))
+pair("leg", "knee_wide", (0.3, 5.2, -2.74), (4.9, 8.3, 2.74), cloth, (0, 0, -9), (2.4, 6.8, 0))
+pair("leg", "knee_low", (0.5, 4.6, -2.5), (4.55, 5.6, 2.5), cloth, (0, 0, -9), (2.4, 6.8, 0))
+pair("leg", "knee_inner", (-0.25, 5.4, -2.62), (0.9, 8.55, 2.62), cloth)
 pair("leg", "calf", (0.1, 4.3, -2.2), (4.2, 5.9, 2.2), cloth)
 pair("leg", "hem", (0.2, 3.95, -2.15), (4.15, 4.6, 2.2), cloth)
 # ----------------------------------------------------------------- ankles and feet
