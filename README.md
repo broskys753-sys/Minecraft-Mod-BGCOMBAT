@@ -48,7 +48,7 @@ spegnere con `photonFx = false` nella config (tornano le particelle di prima).
 Con Seiran e Null la barra degli oggetti non si vede e non si può usare; l'inventario si apre normalmente con E.
 
 ## Fiamme blu (0.75)
-Scie, impatti, getti e anelli di tutte le mosse di Seiran sono ora **vere fiamme blu animate**: mezzelune di fuoco con il cuore
+Scie, impatti, getti e anelli delle mosse di Seiran (tranne la Z, che dalla 0.102 ha i suoi effetti dipinti) sono **vere fiamme blu animate**: mezzelune di fuoco con il cuore
 ciano e i bordi blu-viola che si strappano e bruciano via, fiammelle che si staccano e salgono, colpi a stella con schegge di
 luce e raggi viola, corone di fuoco attorno ai colpi forti.
 
@@ -197,9 +197,12 @@ sinistro; 7. secondo calcio in aria; 8. gamba sinistra tesa in alto; 9. **caprio
   alla fine** (0.67: prima 2,7; nei punti più stretti il video scende a 0,5-0,8: lì si resta a 0,95 perché i corpi a cubi non si
   compenetrino). I due avanzano insieme di ~3,7 blocchi.
 - Il bersaglio ha un'unica animazione di reazione sincronizzata; alla fine scivola indietro **restando in piedi**, stordito.
-- **Effetti disegnati a pennello** (`SrComboFx`, texture originali da `tools/srcombogen.py`): mezzelune ciano con bordo
-  blu e testa sfilacciata che si sciolgono in fili viola, stelle e ventagli di schegge, raggi viola sottili, fasci di
-  strisce nella raffica, macchie nere, e nel colpo finale punte bianche strappate da terra e anelli di vento.
+- **Effetti dipinti, rifatti nella 0.102 copiando il video fotogramma per fotogramma**: pennellate ciano piatte con la testa
+  strappata, il bordo blu oltremare e le setole nere verso la coda, che si consumano in fumo viola; stelle bianche e ciano con
+  schegge e raggi viola e macchie d'inchiostro; fasci di strisce con la bolla di luce sul pugno nella raffica; ventagli di
+  schegge dietro il bersaglio nella spinta e nel colpo dal basso; due archi uno dentro l'altro nella capriola; nel destro
+  finale la stella più grande, la pennellata sopra le teste, le punte di terra e gli anelli di vento.
+- Posizione a cavallo più bassa e larga (colpo dal basso e posa finale) e salto del secondo calcio più basso, come nel video.
 - Telecamera di lato come nel video (terza persona). Danno totale 25 % della vita massima (`srS1DamagePercent`); solo
   l'ultimo colpo può uccidere.
 

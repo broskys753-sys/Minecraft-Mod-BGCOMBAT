@@ -80,7 +80,7 @@ public final class AutoTest {
             ticksInWorld++;
             if (ticksInWorld == 0) {
                 buildScript(mc);
-                if (ULT_ONLY || U1_ONLY || U2_ONLY || U3_ONLY || U4_ONLY || G4_ONLY || NULL_ONLY || NULLZ_ONLY || NULLAIR_ONLY || NULLX_ONLY || NULLC_ONLY || SWAP_ONLY || NULLG_ONLY) onlySeiran();
+                if (ULT_ONLY || SRZ_ONLY || SRBASE_ONLY || U1_ONLY || U2_ONLY || U3_ONLY || U4_ONLY || G4_ONLY || NULL_ONLY || NULLZ_ONLY || NULLAIR_ONLY || NULLX_ONLY || NULLC_ONLY || SWAP_ONLY || NULLG_ONLY) onlySeiran();
                 steps.sort(java.util.Comparator.comparingInt(Step::at)); // stable: same-tick steps keep their order
             }
             tickDummyMovement(mc);
@@ -108,6 +108,9 @@ public final class AutoTest {
     private static final boolean U3_ONLY = "u3".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")); // (=u3: the third)
     private static final boolean U2_ONLY = "u2".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")); // (=u2: the second)
     private static final boolean U1_ONLY = "u1".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
+    /** =srz: only his first move (Z), in a minute; =srbase: his M1s, his first three abilities, the dash, seen from the side (0.102). */
+    private static final boolean SRZ_ONLY = "srz".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
+    private static final boolean SRBASE_ONLY = "srbase".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
     /** =null: only Null (0.83). */
     private static final boolean NULL_ONLY = "null".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
 
@@ -126,6 +129,8 @@ public final class AutoTest {
         List<Step> kept = new ArrayList<>();
         for (Step s : steps) {
             if (s.at <= 60) kept.add(s);
+            else if (SRZ_ONLY && s.at > seiranFrom + 56 && s.at < seiranFrom + 160) continue; // (his M1s)
+            else if (SRZ_ONLY && s.at >= seiranFrom + 160 && s.at < seiranTo) kept.add(new Step(s.at - seiranFrom - 20, s.run));
             else if (s.at >= seiranFrom && s.at < seiranTo) kept.add(new Step(s.at - seiranFrom + 80, s.run));
             else if (s.at == end) kept.add(new Step(seiranTo - seiranFrom + 90, s.run));
         }
@@ -205,13 +210,15 @@ public final class AutoTest {
         t += 160;
         // ---------------------------------------------------------------- Seiran's ability 1: the barrage
         at(t, () -> {
+            mc.player.connection.sendCommand("tp @e[type=minecraft:husk] ~ -40 ~-60"); // (out of the picture, its smoke too)
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", sr.x, sr.y, sr.z));
         });
         at(t + 6, () -> {
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
                     + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:200f}", sr.x, sr.y, sr.z + 2.0));
-            camAt(mc, sr.add(-4.6, -0.1, 3.0), sr.add(0, 1.2, 3.0)); // from his right, as in the video
+            if ("back".equals(System.getenv("BGCOMBAT_AUTOTEST_VIEW"))) camAt(mc, sr.add(-0.6, 0.9, -4.0), sr.add(0, 1.2, 3.0)); // over his shoulder, as he who plays sees it
+            else camAt(mc, sr.add(-4.6, -0.1, 3.0), sr.add(0, 1.2, 3.0)); // from his right, as in the video
         });
         at(t + 14, () -> KeyMapping.click(KeybindManager.ABILITY_1.getKey()));
         for (int k : new int[]{4, 5, 6, 7, 8, 9, 10, 11, 13, 16, 17, 18, 19, 20, 21, 22, 23, 24, 26, 28, 29, 30, 32, 34, 35, 36, 37, 39, 40, 41, 42, 44, 45, 46, 48, 49, 50, 51, 53, 54, 57, 59, 60, 61, 62, 64, 66, 70, 76}) {
@@ -267,6 +274,23 @@ public final class AutoTest {
             at(t + 14 + k, () -> shot(mc, "sr_s3_t" + kk));
         }
         t += 160;
+        // ---------------------------------------------------------------- 0.102: the forward dash into a target, and its punch
+        at(t, () -> {
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", sr.x, sr.y, sr.z));
+        });
+        at(t + 6, () -> {
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
+                    + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:200f}", sr.x, sr.y, sr.z + 4.0));
+            camAt(mc, sr.add(-5.0, 0.2, 3.0), sr.add(0, 1.1, 3.0));
+        });
+        at(t + 14, () -> KeyMapping.click(KeybindManager.DASH.getKey()));
+        for (int kk = 2; kk < 26; kk += 2) {
+            final int k = kk;
+            at(t + 14 + k, () -> shot(mc, "sr_dash_t" + k));
+        }
+        t += 60;
+        final int srBaseTo = t;
         // ---------------------------------------------------------------- 0.71: Seiran's ability 4 (G): the blows, the dragons
         at(t, () -> dev.bgblades.config.CombatConfig.get().srDragonsOnG = true); // (0.76: put by, still tried here)
         at(t, () -> {
@@ -455,7 +479,7 @@ public final class AutoTest {
         if (NULL_ONLY) seiranFrom = nullFrom;
         if (NULLZ_ONLY) seiranFrom = nullTo;
         if (NULLAIR_ONLY) seiranFrom = airFrom;
-        seiranTo = ULT_ONLY ? ultTo : G4_ONLY ? g4To : U1_ONLY ? u1To : U2_ONLY ? u2To : U3_ONLY ? u3To : U4_ONLY ? u4To : NULL_ONLY ? nullTo : NULLZ_ONLY ? airFrom : NULLAIR_ONLY ? pullFrom : NULLX_ONLY ? shotFrom : NULLC_ONLY ? swapFrom : SWAP_ONLY ? counterFrom : t;
+        seiranTo = SRZ_ONLY ? seiranFrom + 300 : SRBASE_ONLY ? srBaseTo : ULT_ONLY ? ultTo : G4_ONLY ? g4To : U1_ONLY ? u1To : U2_ONLY ? u2To : U3_ONLY ? u3To : U4_ONLY ? u4To : NULL_ONLY ? nullTo : NULLZ_ONLY ? airFrom : NULLAIR_ONLY ? pullFrom : NULLX_ONLY ? shotFrom : NULLC_ONLY ? swapFrom : SWAP_ONLY ? counterFrom : t;
         at(t, () -> {
             BGBlades.LOGGER.info("[autotest] done, closing");
             mc.stop();

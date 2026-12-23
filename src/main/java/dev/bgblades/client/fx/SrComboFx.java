@@ -184,179 +184,156 @@ public final class SrComboFx {
             // skidding away on its heels
             ground(level, at(c, a, 0, 0, d - 0.3), c.fwd.scale(-1), t < FIN + 8 ? 7 : 4);
         }
+        // ---- the drawings, each at its moment of the video (0.102)
+        paint(c, a, d, t, miss);
+        // ---- what is heard and felt, and the earth
         switch (t) {
-            case H1 -> {
-                // low, round from behind him across the front to behind the target, rising
-                hit(level, at(c, a, 0.1, 0.95, d - 0.3), 1.5f, STAR, 1f);
-                slash(at(c, a, 0, 0.72, 0.45), dir(c, 0, 0.30, 1), dir(c, 1, -0.05, 0), 1.35f, 200, -215, 0.62f, 50, 0f, 3.6f);
-                wisp(at(c, a, 0, 1.3, d), dir(c, 0, 0.2, 1), dir(c, 0, 1, 0), 0.8f, 160, -150, 0.7f, 40, 1f, 6f);
-                darts(r, at(c, a, 0, 1.0, d), dir(c, 0, 0.5, 1), 6, 0.8);
-                blow(level, a, 0.45f, 1.25f, false);
-            }
+            case H1 -> blow(level, a, 0.45f, 1.25f, false);
             case H2 -> {
-                // up behind the target and over its head; a second stroke crosses it
-                Vec3 p = at(c, a, 0.1, 1.5, d - 0.25);
-                ink(at(c, a, -0.5, 1.4, d + 0.4), 1.5f, 3f);
-                hit(level, p, 1.7f, STAR_B, 1f);
-                slash(at(c, a, 0, 1.15, d - 0.15), dir(c, 0.25, 0, 1), dir(c, 0, 1, 0), 1.15f, -115, 235, 0.66f, 12, 0f, 3.8f);
-                slash(at(c, a, 0, 1.1, 0.5), dir(c, 0.5, 0.35, 1), dir(c, 1, -0.5, 0), 1.25f, 190, -190, 0.42f, 50, 0.5f, 3.2f);
-                darts(r, p, dir(c, 0, 1, 0.8), 6, 0.9);
                 ground(level, at(c, a, 0, 0, d), c.fwd, 8);
                 blow(level, a, 0.5f, 1.1f, false);
             }
-            case 13 -> threads(c, a, d, 1.2);
             case RAM -> {
                 if (miss) return;
-                // everything bursts out behind the target, and up off the ground
-                Vec3 p = at(c, a, 0.05, 1.0, d - 0.1);
-                ink(at(c, a, -0.6, 1.2, d + 0.8), 2.4f, 3.5f);
-                fan(p, dir(c, 0, 0.22, 1), 3.0f, 2.4f, 0f, 4.5f, SHARDS);
-                fan(at(c, a, 0.2, 0.7, d + 0.1), dir(c, 0.2, 0.9, 0.7), 2.2f, 1.7f, 0.4f, 4f, SHARDS_B);
-                fan(at(c, a, -0.2, 0.8, d), dir(c, -0.3, -0.12, 1), 2.3f, 1.4f, 0.8f, 4f, SHARDS_B);
-                hit(level, at(c, a, 0, 1.1, d + 0.75), 1.7f, NOVA, 1.3f);
-                for (int i = 0; i < 3; i++)
-                    BOLTS.add(new Bolt(at(c, a, -0.3 + 0.3 * i, 0.75 + 0.35 * i, d), at(c, a, -0.5 + 0.5 * i, 0.9 + 0.95 * i, d + 3.0), 0.9f, i == 1 ? RUSH : RUSH_B, now() + 0.4f, 4.2f));
-                darts(r, p, dir(c, 0, 0.35, 1), 16, 1.5);
                 ground(level, at(c, a, 0, 0, d), c.fwd, 16);
                 blow(level, a, 0.95f, 0.9f, true);
             }
-            case 25 -> {
-                if (!miss) threads(c, a, d, 1.0);
-            }
             case RISE -> {
-                // the great C: from above him, down round the ground, up on the far side
-                Vec3 p = at(c, a, 0.1, 1.35, d - 0.2);
-                hit(level, p, 1.9f, STAR, 1.2f);
-                slash(at(c, a, 0.1, 1.15, 0.55), dir(c, 0.1, 0, 1), dir(c, 0.15, 1, 0), 1.65f, 118, 268, 0.82f, 16, 0f, 4.2f);
-                fan(p, dir(c, 0, 1, 0.45), 2.5f, 1.9f, 0f, 4.2f, SHARDS_B);
-                fan(p, dir(c, 0.1, 0.3, 1), 1.9f, 1.5f, 0.5f, 3.6f, SHARDS);
-                darts(r, p, dir(c, 0, 1, 0.6), 10, 1.2);
                 ground(level, at(c, a, 0, 0, 0.6), dir(c, 0, 1, 0), 10);
                 blow(level, a, 0.8f, 0.95f, true);
             }
-            case 30 -> {
-                // its head carries on up behind the target
-                slash(at(c, a, -0.2, 1.2, d - 0.1), dir(c, 0.1, 0, 1), dir(c, 0, 1, 0), 1.0f, -70, 150, 0.45f, 20, 0f, 2.6f);
-                threads(c, a, d, 1.3);
-            }
-            case KICK1 -> {
-                hit(level, at(c, a, 0.05, 0.95, d - 0.3), 1.8f, STAR_B, 1.1f);
-                slash(at(c, a, 0, 0.7, 0.5), dir(c, 0, 0.32, 1), dir(c, 1, -0.1, 0), 1.7f, 215, -235, 0.75f, 52, 0f, 3.8f);
-                darts(r, at(c, a, 0, 1, d), dir(c, 0, 0.5, 1), 8, 1.0);
-                blow(level, a, 0.6f, 1.05f, false);
-            }
-            case 37 -> threads(c, a, d, 0.8);
-            case KICK2 -> {
-                Vec3 p = at(c, a, 0.1, 1.3, d - 0.25);
-                ink(at(c, a, -0.5, 1.4, d + 0.5), 1.7f, 3f);
-                hit(level, p, 2.0f, STAR, 1.5f);
-                slash(at(c, a, 0, 1.1, 0.6), dir(c, 0.2, 0.15, 1), dir(c, 0.8, 0.75, 0), 1.65f, 150, 250, 0.78f, 26, 0f, 4f);
-                darts(r, p, dir(c, 0, 0.7, 1), 9, 1.1);
-                blow(level, a, 0.65f, 1.0f, false);
-            }
-            case KICK2 + 1 -> {
-                if (!miss) halo(at(c, a, 0.1, 1.3, d - 0.2), 1.2f, 2.6f, 3.4f);
-            }
-            case KICK2 + 3 -> {
-                // the flame thrown on over the target's head
-                slash(at(c, a, 0, 1.4, d - 0.4), dir(c, 0.1, 0, 1), dir(c, 0, 1, 0), 0.85f, -20, 120, 0.5f, 15, 0f, 2.6f);
-                threads(c, a, d, 1.7);
-            }
-            case KICK3 -> {
-                Vec3 p = at(c, a, 0.1, 1.6, d - 0.35);
-                fan(p, dir(c, 0, 1, 0.12), 2.7f, 2.0f, 0f, 4.2f, SHARDS);
-                fan(p, dir(c, 0.1, 0.8, 0.9), 2.0f, 1.5f, 0.5f, 3.6f, SHARDS_B);
-                hit(level, p, 1.9f, STAR_B, 1.2f);
-                slash(at(c, a, 0, 0.55, 0.7), dir(c, 0, 0.12, 1), dir(c, 1, -0.1, 0), 1.75f, 220, -250, 0.62f, 55, 0f, 4f);
-                darts(r, p, dir(c, 0, 1, 0.3), 10, 1.2);
-                blow(level, a, 0.7f, 0.95f, false);
-            }
-            case KICK3 + 2 -> threads(c, a, d, 1.8);
+            case KICK1 -> blow(level, a, 0.6f, 1.05f, false);
+            case KICK2 -> blow(level, a, 0.65f, 1.0f, false);
+            case KICK3 -> blow(level, a, 0.7f, 0.95f, false);
             case FLIP -> {
-                // the biggest yet: a burst over the target and two strokes, one inside the other, over him as he goes round
-                Vec3 p = at(c, a, 0.05, 1.45, d - 0.35);
-                ink(at(c, a, -0.8, 1.9, d + 0.3), 2.6f, 3.6f);
-                ink(at(c, a, -0.7, 0.8, d - 0.9), 1.7f, 3f);
-                fan(p, dir(c, 0, 1, 0.25), 3.3f, 2.6f, 0f, 4.8f, SHARDS_B);
-                fan(p, dir(c, 0.1, 0.35, 1), 2.7f, 2.0f, 0.3f, 4.4f, SHARDS);
-                fan(p, dir(c, -0.1, 0.5, -1), 2.1f, 1.7f, 0.6f, 4f, SHARDS);
-                hit(level, p, 2.5f, NOVA_B, 1.6f);
-                slash(at(c, a, 0.1, 1.35, 0.55), dir(c, 0.1, 0, 1), dir(c, 0, 1, 0), 1.35f, -55, 255, 0.62f, 12, 0f, 4.4f);
-                slash(at(c, a, -0.1, 1.35, 0.5), dir(c, -0.1, 0, 1), dir(c, 0, 1, 0), 2.1f, -40, 235, 0.85f, 18, 0.5f, 4.6f);
-                darts(r, p, dir(c, 0, 1, 0.5), 16, 1.5);
                 ground(level, at(c, a, 0, 0, d - 0.2), dir(c, 0, 1, 0), 10);
                 blow(level, a, 0.95f, 0.85f, true);
             }
-            case FLIP + 2 -> {
-                halo(at(c, a, 0, 1.3, d - 0.4), 1.8f, 3.6f, 3.6f);
-                threads(c, a, d, 1.8);
-            }
-            case FLIP + 4 -> threads(c, a, 0.3, 2.0);
-            case FIN -> finish(level, c, a, d, r);
-            case FIN + 1 -> {
-                // the stroke over his head, from low on the far side round to high behind him
-                slash(at(c, a, 0, 1.7, 0.5), dir(c, 0, -0.30, 1), dir(c, 1, -0.05, 0), 1.8f, -55, 250, 0.55f, 28, 0f, 5f);
-                slash(at(c, a, 0, 0.8, 0.5), dir(c, 0, 0.15, 1), dir(c, -1, 0, 0), 2.0f, 205, -200, 0.6f, 55, 0.4f, 4.2f);
-                ink(at(c, a, -1.0, 2.0, 0.2), 2.4f, 4f);
-                ink(at(c, a, -0.8, 1.3, d + 1.2), 2.0f, 3.4f);
-            }
-            case FIN + 3 -> {
-                // 0.67: torn away: streaks of air after it
-                for (int i = 0; i < 4; i++)
-                    BOLTS.add(new Bolt(at(c, a, -0.35 + 0.25 * i, 0.5 + 0.35 * i, 0.7), at(c, a, -0.35 + 0.25 * i, 0.5 + 0.33 * i, 3.6), 0.4f, i % 2 == 0 ? RUSH : RUSH_B, now() + 0.2f * i, 4f));
-            }
-            case FIN + 5, FIN + 8, FIN + 11 -> {
-                // his last pose: threads unwinding round the arm stretched out behind him
-                for (int i = 0; i < 2; i++)
-                    wisp(at(c, a, 0, 1.2 + 0.4 * i, -0.3), dir(c, 0.3, 0.1, 1), dir(c, 1, 0.2, 0), 1.2f + 0.4f * i, r.nextFloat() * 360, 170, 0.6f, 45, i * 0.8f, 8f);
+            case FIN -> {
+                Vec3 g = at(c, a, 0, 0.02, 0.35);
+                ground(level, at(c, a, 0, 0, 0.6), dir(c, 0, 1, 0), 30);
+                BlockState under = SeiranFx.groundAt(level, a.position());
+                for (int i = 0; i < 5; i++) {
+                    double q = Math.PI * 2 * i / 5;
+                    Vec3 out = new Vec3(Math.cos(q), 0.25, Math.sin(q));
+                    DustFx.burst(level, g.add(out.scale(1.3)), out, under, 2);
+                }
+                blow(level, a, 1.5f, 0.7f, true);
+                SeiranFx.sound(level, g, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.35f, 1.5f);
             }
             default -> {
-                if (t >= RUSH0 && t <= RUSH1 && !miss) flurry(level, c, a, d, t - RUSH0, r);
+                if (t >= RUSH0 && t <= RUSH1 && !miss) {
+                    EffectsManager.shakeOnly(a.position(), 0.35f, 4);
+                    SeiranFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_STRONG, 0.7f, 1.1f + 0.1f * r.nextFloat());
+                    SeiranFx.sound(level, a.position(), SoundEvents.FIREWORK_ROCKET_BLAST, 0.35f, 1.5f);
+                }
             }
         }
     }
 
-    /** A fist of the flurry: a sheaf of dashes driven through the target, high, low, in the middle. */
-    private static void flurry(ClientLevel level, Combo c, LivingEntity a, double d, int i, RandomSource r) {
-        double y = new double[]{1.45, 0.95, 1.25, 1.6, 0.8, 1.15}[i % 6], x = i % 2 == 0 ? 0.22 : -0.22;
-        Vec3 p = at(c, a, x * 0.6, y, d - 0.2);
-        BOLTS.add(new Bolt(at(c, a, x, y * 0.96, -0.35), at(c, a, x * 0.5, y, d + 1.15), 0.95f, i % 2 == 0 ? RUSH : RUSH_B, now() + 0.3f, 2.6f));
-        BOLTS.add(new Bolt(at(c, a, -x, y * 0.85 + 0.35, 0.0), at(c, a, -x * 0.5, y * 0.85 + 0.35, d + 0.7), 0.55f, i % 2 == 0 ? RUSH_B : RUSH, now() + 0.6f, 2.2f));
-        card(p, 0.7f, 1.35f, i % 2 == 0 ? STAR : STAR_B, 0.4f, 2.4f, 1f, PLAIN, r.nextFloat() * 360, 0, false);
-        if (i % 2 == 1) halo(p, 0.7f, 1.6f, 2.6f);
-        fan(at(c, a, 0, y, d + 0.1), dir(c, x, 0.2, 1), 1.5f, 1.1f, 0.4f, 2.6f, i % 2 == 0 ? SHARDS : SHARDS_B);
-        darts(r, p, dir(c, 0, 0.25, 1), 4, 1.3);
-        EffectsManager.shakeOnly(a.position(), 0.35f, 4);
-        SeiranFx.sound(level, p, SoundEvents.PLAYER_ATTACK_STRONG, 0.7f, 1.1f + 0.1f * r.nextFloat());
-        SeiranFx.sound(level, p, SoundEvents.FIREWORK_ROCKET_BLAST, 0.35f, 1.5f);
+    /** Ticks from now to the drawing 'frame' of the video (30 a second; the clip runs a moment behind its keys), -1 if it is not of this tick. */
+    private static float due(int t, float frame) {
+        float at = frame / 1.5f + 1.67f + 0.25f;
+        return (int) at == t ? at - t : -1f;
     }
 
-    /** The last right: the biggest star, rays everywhere, the ground torn up in a crown behind and round him, the wind. */
-    private static void finish(ClientLevel level, Combo c, LivingEntity a, double d, RandomSource r) {
-        Vec3 p = at(c, a, 0.1, 0.95, d - 0.35);
-        ink(at(c, a, -0.6, 1.2, d + 0.2), 3.0f, 3.6f);
-        for (int i = 0; i < 6; i++) {
-            double g = Math.toRadians(-15 + 42 * i);
-            fan(p, dir(c, 0.1, Math.sin(g), Math.cos(g)), 2.6f + (i % 2) * 0.8f, 2.0f, 0.15f * i, 4.8f, i % 2 == 0 ? SHARDS : SHARDS_B);
+    /** Every effect of the video, where it is and when: x towards the eye (his right), y up, z ahead; measured in blocks on the two bodies. */
+    private static void paint(Combo c, LivingEntity a, double d, int t, boolean miss) {
+        float f;
+        SrPaintFx.floor = a.getY();
+        // ---- 4: the first blow: low round from behind him, before him, up behind the target
+        if ((f = due(t, 4)) >= 0) {
+            SrPaintFx.stroke(SrPaintFx.STROKE_A, at(c, a, 0, 0.62, 0.25), dir(c, -0.05, 0.16, 1), dir(c, 1, -0.30, 0), 1.95, 188, -212, 0.90, f);
+            SrPaintFx.light(at(c, a, 0.3, 0.8, d), 5.5, f, 4);
         }
-        hit(level, p, 2.9f, NOVA, 1.9f);
-        card(p, 1.0f, 2.4f, NOVA_B, 1.6f, 2.8f, 1f, PLAIN, 40, 0, false);
-        darts(r, p, dir(c, 0, 0.6, 1), 26, 1.7);
-        Vec3 g = at(c, a, 0, 0.02, 0.35);
-        CROWNS.add(new Crown(g, 0.8f, 1.8f, 0.95f, r.nextFloat() * 6f, now() + 0.5f, 8f));
-        CROWNS.add(new Crown(g, 1.3f, 2.6f, 0.6f, r.nextFloat() * 6f, now() + 1.5f, 9f));
-        for (int i = 0; i < 4; i++)
-            ARCS.add(new Arc(at(c, a, 0, 0.35 + 0.45 * i, 0.4), dir(c, 0, 0.06 * i, 1).normalize(), dir(c, 1, 0, 0), 2.0f + 0.5f * i, 3.4f + 0.6f * i, r.nextFloat() * 6.28f,
-                    4.2f, 0.34f, 0.5f, GUST, GREY, 0.75f, now() + 0.6f + 0.5f * i, 9f, false));
-        ground(level, at(c, a, 0, 0, 0.6), dir(c, 0, 1, 0), 40);
-        BlockState under = SeiranFx.groundAt(level, a.position());
-        for (int i = 0; i < 10; i++) {
-            double q = Math.PI * 2 * i / 10;
-            Vec3 out = new Vec3(Math.cos(q), 0.25, Math.sin(q));
-            DustFx.burst(level, g.add(out.scale(1.3)), out, under, 2);
+        if ((f = due(t, 5)) >= 0) SrPaintFx.burst(SrPaintFx.STAR, at(c, a, 0.25, 0.80, d - 0.35), 2.7, 0, f);
+        // the smoke it leaves behind the target
+        if ((f = due(t, 7)) >= 0) SrPaintFx.stroke(SrPaintFx.STROKE_B, at(c, a, -0.1, 1.0, d), dir(c, 0.1, 0, 1), dir(c, 0, 1, 0), 0.85, -60, 210, 0.8, f, 6, 1.0f, 1f);
+        // ---- 10: up behind the target and over it; a second stroke straight through
+        if ((f = due(t, 10)) >= 0) {
+            SrPaintFx.stroke(SrPaintFx.STROKE_C, at(c, a, 0, 1.12, d - 0.05), dir(c, 0.15, 0, 1), dir(c, 0, 1, 0), 1.05, -72, 205, 0.95, f, 0, 1.05f, 1f);
+            SrPaintFx.stroke(SrPaintFx.STROKE_B, at(c, a, 0.05, 0.98, d - 0.35), dir(c, 0.2, 0.32, 1), dir(c, 1, -0.10, 0), 1.25, -12, 200, 0.55, f, 0, 1.15f, 1f);
+            SrPaintFx.light(at(c, a, 0.3, 1.0, d), 5.5, f, 5);
         }
-        blow(level, a, 1.5f, 0.7f, true);
-        SeiranFx.sound(level, p, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.35f, 1.5f);
+        if ((f = due(t, 11)) >= 0) SrPaintFx.burst(SrPaintFx.STAR_B, at(c, a, 0.25, 0.85, d - 0.55), 2.9, 25, f);
+        if ((f = due(t, 14)) >= 0) SrPaintFx.stroke(SrPaintFx.STROKE_A, at(c, a, -0.1, 1.1, d), dir(c, 0.1, 0, 1), dir(c, 0, 1, 0), 0.95, -70, 190, 0.95, f, 6, 0.9f, 1f);
+        if (miss) return;
+        // ---- 21-29: the flurry: two fists at a time, high and low
+        for (int i = 0; i < 7; i++) if ((f = due(t, 21.5f + i)) >= 0) {
+            double y = new double[]{1.42, 0.62, 1.12, 1.50, 0.80, 1.30, 0.95}[i], y2 = new double[]{0.55, 1.30, 0.40, 0.70, 1.45, 0.45, 1.42}[i], back = i < 3 ? -0.55 : -1.35, on = i < 3 ? 0.55 : 1.0;
+            SrPaintFx.beam(i % 2 == 0 ? SrPaintFx.RUSH : SrPaintFx.RUSH_B, at(c, a, 0.25, y - 0.05, back), at(c, a, 0.2, y, d + on), 0.95, f);
+            SrPaintFx.beam(i % 2 == 0 ? SrPaintFx.RUSH_B : SrPaintFx.RUSH, at(c, a, 0.35, y2 - 0.08, back + 0.3), at(c, a, 0.3, y2, d + on - 0.25), 0.80, f + 0.3f);
+            if (i == 0 || i == 4) SrPaintFx.light(at(c, a, 0.4, 1.0, d), 6, f, 4);
+            if (i == 2 || i == 4) SrPaintFx.up(SrPaintFx.SPRAY, at(c, a, 0.1, 0.8, d + 0.1), dir(c, 0, i == 2 ? 0.75 : 0.25, 1), 1.9, 1.9, f);
+        }
+        // ---- 28-34: the ram: everything bursts out behind the target
+        if ((f = due(t, 27.5f)) >= 0) SrPaintFx.up(SrPaintFx.FAN, at(c, a, 0.1, 0.8, d + 0.15), dir(c, 0, 1.0, 0.75), 2.2, 2.0, f);
+        if ((f = due(t, 29)) >= 0) {
+            SrPaintFx.up(SrPaintFx.SPRAY, at(c, a, 0.05, 0.85, d), dir(c, 0, 0.42, 1), 3.7, 3.9, f);
+            SrPaintFx.beam(SrPaintFx.TONGUE, at(c, a, 0, 0.80, d + 0.15), at(c, a, 0, 1.10, d + 3.4), 1.5, f);
+            SrPaintFx.beam(SrPaintFx.TONGUE, at(c, a, 0.1, 0.65, d + 0.15), at(c, a, 0.2, 0.75, d + 2.6), 1.1, f + 0.6f);
+            SrPaintFx.light(at(c, a, 0.2, 1.0, d + 1), 7, f, 5);
+        }
+        // ---- 39: the great C: down from above him, under the two, up on the far side; feathers up at the target
+        if ((f = due(t, 38.8f)) >= 0) {
+            SrPaintFx.stroke(SrPaintFx.STROKE_A, at(c, a, 0.1, 1.05, 0.40), dir(c, 0.05, 0, 1), dir(c, -0.75, 0.52, 0), 1.95, 122, 258, 0.95, f, 0, 1.0f, 1f);
+            SrPaintFx.up(SrPaintFx.FAN, at(c, a, 0.15, 0.62, d - 0.05), dir(c, 0, 1, 0.50), 3.0, 2.9, f);
+            SrPaintFx.up(SrPaintFx.FAN, at(c, a, 0.2, 0.62, d + 0.05), dir(c, 0, 0.35, 1), 2.1, 2.0, f + 0.2f);
+            SrPaintFx.burst(SrPaintFx.STAR_B, at(c, a, 0.25, 0.72, d - 0.1), 1.9, 70, f);
+            SrPaintFx.light(at(c, a, 0.3, 0.9, d), 7, f, 6);
+        }
+        if ((f = due(t, 41.5f)) >= 0) {
+            SrPaintFx.up(SrPaintFx.SPRAY, at(c, a, 0, 0.8, d), dir(c, 0, 1, 0.6), 3.7, 3.7, f);
+            SrPaintFx.beam(SrPaintFx.TONGUE, at(c, a, 0, 0.75, d + 0.4), at(c, a, 0, 0.95, d + 3.0), 1.0, f);
+        }
+        // ---- 49: the spinning kick: low round again, its head licking up behind the target
+        if ((f = due(t, 48.8f)) >= 0) {
+            SrPaintFx.stroke(SrPaintFx.STROKE_B, at(c, a, 0, 0.52, 0.10), dir(c, 0, 0.20, 1), dir(c, 1, -0.28, 0), 1.70, 190, -215, 0.80, f);
+            SrPaintFx.burst(SrPaintFx.STAR, at(c, a, 0.25, 0.62, d - 0.35), 2.7, 50, f);
+            SrPaintFx.light(at(c, a, 0.3, 0.8, d), 5.5, f, 4);
+        }
+        if ((f = due(t, 50.8f)) >= 0) SrPaintFx.stroke(SrPaintFx.STROKE_C, at(c, a, 0.05, 0.85, d - 0.25), dir(c, 0.1, 0.1, 1), dir(c, 0.2, 1, 0), 0.72, -110, 190, 0.70, f, 1, 1.4f, 1f);
+        // ---- 58: the kick in the air
+        if ((f = due(t, 57.8f)) >= 0) {
+            SrPaintFx.stroke(SrPaintFx.STROKE_A, at(c, a, 0, 0.70, 0.25), dir(c, 0, 0.35, 1), dir(c, 0.85, -0.55, 0), 1.65, 192, -225, 0.75, f);
+            SrPaintFx.burst(SrPaintFx.NOVA, at(c, a, 0.25, 0.78, d - 0.1), 2.3, 15, f);
+            SrPaintFx.light(at(c, a, 0.3, 0.9, d), 5.5, f, 4);
+        }
+        if ((f = due(t, 59.6f)) >= 0) SrPaintFx.stroke(SrPaintFx.STROKE_C, at(c, a, 0.05, 0.90, d - 0.05), dir(c, 0.1, 0, 1), dir(c, 0.1, 1, 0), 0.76, -85, 205, 0.75, f, 1, 1.4f, 1f);
+        // ---- 64: the leg whipped up: the widest round, the star with its feathers up
+        if ((f = due(t, 63.8f)) >= 0) {
+            SrPaintFx.stroke(SrPaintFx.STROKE_B, at(c, a, 0, 0.60, 0.0), dir(c, 0, 0.12, 1), dir(c, 1, -0.32, 0), 2.0, 195, -215, 0.95, f, 0, 1.1f, 1f);
+            SrPaintFx.burst(SrPaintFx.STAR_B, at(c, a, 0.25, 0.80, d - 0.2), 3.0, 0, f);
+            SrPaintFx.up(SrPaintFx.FAN, at(c, a, 0.2, 0.80, d - 0.2), dir(c, 0, 1, 0.15), 1.7, 1.8, f);
+            SrPaintFx.light(at(c, a, 0.3, 0.9, d), 5.5, f, 4);
+        }
+        if ((f = due(t, 66)) >= 0) SrPaintFx.stroke(SrPaintFx.STROKE_C, at(c, a, 0.05, 0.85, d - 0.35), dir(c, 0.1, 0.1, 1), dir(c, 0.15, 1, 0), 0.80, -95, 185, 0.78, f, 1, 1.2f, 1f);
+        // ---- 70: over backwards: two strokes one inside the other, up on the far side and over him; the widest burst
+        if ((f = due(t, 70)) >= 0) SrPaintFx.stroke(SrPaintFx.STROKE_C, at(c, a, -0.05, 1.25, 0.75), dir(c, 0.05, 0, 1), dir(c, 0, 1, 0), 1.58, -62, 212, 0.95, f, 0, 0.95f, 1f);
+        if ((f = due(t, 71)) >= 0) {
+            SrPaintFx.burst(SrPaintFx.NOVA_B, at(c, a, 0.25, 0.72, d - 0.1), 3.7, 0, f);
+            SrPaintFx.stroke(SrPaintFx.STROKE_A, at(c, a, 0.05, 1.15, 0.90), dir(c, 0.05, 0, 1), dir(c, 0, 1, 0), 1.02, -58, 190, 0.68, f, 0, 1.05f, 1f);
+            SrPaintFx.light(at(c, a, 0.3, 1.0, d), 7.5, f, 5);
+        }
+        if ((f = due(t, 74.5f)) >= 0) SrPaintFx.stroke(SrPaintFx.STROKE_B, at(c, a, -0.1, 1.25, 0.8), dir(c, 0.05, 0, 1), dir(c, 0, 1, 0), 1.45, -50, 180, 1.1, f, 6, 0.8f, 1f);
+        // ---- 86: the last right
+        if ((f = due(t, 86)) >= 0) {
+            SrPaintFx.burst(SrPaintFx.NOVA, at(c, a, 0.25, 0.85, d - 0.2), 3.5, 0, f);
+            SrPaintFx.light(at(c, a, 0.3, 1.0, d), 9, f, 7);
+        }
+        if ((f = due(t, 87)) >= 0) {
+            // the stroke over their heads, from the ground on the far side to high behind him
+            SrPaintFx.stroke(SrPaintFx.STROKE_B, at(c, a, 0, 0.62, 0.85), dir(c, 0.10, -0.26, 1), dir(c, 0.55, 0.50, 0), 2.35, -34, 210, 0.70, f, 0, 0.9f, 1f);
+            SrPaintFx.up(SrPaintFx.FAN, at(c, a, -0.2, 0.85, d - 0.1), dir(c, 0, 1, 0.05), 2.1, 3.0, f);
+            SrPaintFx.up(SrPaintFx.DUST, at(c, a, 0.35, -0.03, -0.75), dir(c, 0, 1, 0), 1.2, 2.6, f);
+            for (int i = 0; i < 4; i++)
+                SrPaintFx.stroke(SrPaintFx.WIND, at(c, a, 0, 0.15 + 0.42 * i, 0.5), dir(c, 0, 0.05 * i, 1), dir(c, 1, 0.04, 0), 2.7 + 0.35 * i, 40 + 97 * i, 170, 0.32, f + 0.3f * i, 0, 0.85f, 1f);
+        }
+        // the smoke that goes on turning round him
+        for (int i = 0; i < 3; i++) if ((f = due(t, 90.5f + 3 * i)) >= 0) {
+            SrPaintFx.stroke(SrPaintFx.STROKE_A, at(c, a, 0, 1.05, 0.7), dir(c, 0.1, -0.12, 1), dir(c, -0.6, 0.38, 0), 2.05 + 0.1 * i, -45 + 25 * i, 200, 0.95, f, 6, 0.55f, 0.85f);
+            SrPaintFx.stroke(SrPaintFx.STROKE_B, at(c, a, 0, 0.35, 0.4), dir(c, 0, 0.05, 1), dir(c, 1, -0.15, 0), 2.0, 210 + 40 * i, -190, 0.8, f, 6, 0.6f, 0.8f);
+        }
     }
 
     /** What every blow has: the star (its picture changed half way, as if drawn by hand), rays, a glow, blue on the air. */
@@ -816,6 +793,7 @@ public final class SrComboFx {
     public static void clear() {
         ARCS.clear();
         CARDS.clear();
+        SrPaintFx.clear();
         BOLTS.clear();
         DARTS.clear();
         CROWNS.clear();

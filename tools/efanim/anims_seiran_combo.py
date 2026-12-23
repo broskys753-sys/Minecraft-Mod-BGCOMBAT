@@ -69,7 +69,7 @@ def _combo_keys():
     key(RAM, ram, "snap")
     key(26, P(_w(turn=-34, lean=52, crouch=0.95, fwd=0.18), _arm("L", 56, yaw=30, roll=-10, flex=92), _arm("R", -22, yaw=0, roll=-44, flex=104)).merged(_lunge(90, 100, -54, 6)))
     # ---- 28: up out of it, side on in a horse stance, the right arm shot out up at the chin, the left fist at the hip
-    rise = P(_w(crouch=0.85), _arm("L", -22, yaw=0, roll=-30, flex=112)).merged(_horse(52, 40, 82)).merged(Pose(
+    rise = P(_w(crouch=0.85), _arm("L", -22, yaw=0, roll=-30, flex=112)).merged(_horse(64, 58, 88)).merged(Pose(
         Root=J(yaw=76, pitch=-2, roll=4), Torso=J(roll=4), Chest=J(yaw=-6, roll=3), Head=J(yaw=-70, pitch=4),
         Shoulder_R=J(roll=-10), Arm_R=J(roll=-108, pitch=6), Hand_R=J(flex=2)))
     key(RISE, rise, "snap")
@@ -87,11 +87,11 @@ def _combo_keys():
     # carried through: off the ground, the leg trailing out behind, the chest down towards the target
     key(36.2, _air(400, 0.26, pitch=-46, Torso=J(pitch=-8), Head=J(pitch=34), Arm_R=J(pitch=40, roll=-50), Hand_R=J(flex=30), Arm_L=J(pitch=10, roll=60), Hand_L=J(flex=20),
                    Thigh_L=J(pitch=-46, roll=12), Leg_L=J(flex=12), Thigh_R=J(pitch=34), Leg_R=J(flex=40)))
-    key(37.2, _air(508, 0.56, pitch=-22, Thigh_L=J(pitch=40, roll=20), Leg_L=J(flex=96), Thigh_R=J(pitch=44, roll=-14), Leg_R=J(flex=90)))
-    key(38.3, _air(636, 0.78, pitch=2, Torso=J(roll=-4), Head=J(yaw=54), Arm_R=J(pitch=10, roll=-66), Hand_R=J(flex=34), Arm_L=J(pitch=70, yaw=-24, roll=14), Hand_L=J(flex=112),
+    key(37.2, _air(508, 0.46, pitch=-22, Thigh_L=J(pitch=40, roll=20), Leg_L=J(flex=96), Thigh_R=J(pitch=44, roll=-14), Leg_R=J(flex=90)))
+    key(38.3, _air(636, 0.62, pitch=2, Torso=J(roll=-4), Head=J(yaw=54), Arm_R=J(pitch=10, roll=-66), Hand_R=J(flex=34), Arm_L=J(pitch=70, yaw=-24, roll=14), Hand_L=J(flex=112),
                    Thigh_L=J(pitch=30, roll=52), Leg_L=J(flex=44), Thigh_R=J(pitch=12, roll=-60), Leg_R=J(flex=58)))
     # ---- 40: a full turn later, the right leg whipped round into the ribs, in the air
-    kick2 = _air(764, 0.68, pitch=12, Torso=J(pitch=6, yaw=10), Chest=J(pitch=4, yaw=12), Head=J(yaw=-40, pitch=-8), Arm_R=J(pitch=-14, roll=-56), Hand_R=J(flex=40),
+    kick2 = _air(764, 0.58, pitch=12, Torso=J(pitch=6, yaw=10), Chest=J(pitch=4, yaw=12), Head=J(yaw=-40, pitch=-8), Arm_R=J(pitch=-14, roll=-56), Hand_R=J(flex=40),
                  Arm_L=J(pitch=62, yaw=-30, roll=12), Hand_L=J(flex=112), Thigh_R=J(pitch=84, yaw=20, roll=-30), Leg_R=J(flex=0), Thigh_L=J(pitch=34, roll=8), Leg_L=J(flex=108))
     key(KICK2, kick2, "snap")
     key(41.5, _air(842, 0.56, pitch=6, Chest=J(yaw=10), Arm_R=J(pitch=34, roll=-50), Hand_R=J(flex=60), Thigh_R=J(pitch=62, yaw=14, roll=-12), Leg_R=J(flex=66), Thigh_L=J(pitch=40, roll=10), Leg_L=J(flex=104)))
@@ -124,7 +124,7 @@ def _combo_keys():
     key(61.4, _at(P(_w(turn=60, lean=22, crouch=0.8, fwd=0.28, shift=-0.7), _arm("R", 58, yaw=20, roll=-10, flex=52, sh=(8, 10)), _arm("L", -40, yaw=-4, roll=-62, flex=26)).merged(_horse(58, 26, 84)), 1080 + 16, pitch=360 - 10, lift=0.0))
     # ---- 64-70: the pose he is left in: side on, sunk in the horse stance, the left arm straight out behind, the
     # right forearm up in front, his eyes on the target sliding away
-    stay = P(_w(crouch=0.85), _arm("R", 62, yaw=36, roll=-34, flex=118)).merged(_horse(54, 40, 84)).merged(Pose(
+    stay = P(_w(crouch=0.85), _arm("R", 62, yaw=36, roll=-34, flex=118)).merged(_horse(64, 58, 88)).merged(Pose(
         Root=J(yaw=1080 + 66, pitch=360 - 3, roll=3, lift=0.0), Torso=J(yaw=4), Chest=J(yaw=6), Head=J(yaw=-68, pitch=2),
         Shoulder_L=J(roll=6), Arm_L=J(roll=94, pitch=-6), Hand_L=J(flex=6)))
     key(64, stay)
