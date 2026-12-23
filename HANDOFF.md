@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.125.0 (branch `blades`)
+# HANDOFF – bgblades 0.126.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -70,9 +70,13 @@ Poi (0.108, **Z dell'ultimate di Seiran**): posa del bersaglio sui due pugni fin
 
 0.125 (**Null**): aspetto suo, modello fatto in Blockbench dalle quattro immagini dell'utente; frangia sulla fronte, niente naso né bocca, contorno della parata che segue la sagoma del modello (sue richieste).
 
-**Stato**: 0.125.0 consegnata, codice tutto su GitHub.
+0.126 (**Null C**): rifatta da capo dall'immagine dell'utente: sfera rossa sul palmo tenuta finché il tasto resta premuto (tutti gli effetti dell'immagine a ripetizione, ci si gira per mirare), lanciata velocissima al rilascio con lo sfondo rosso. Pugni, scatto iniziale e telecamera di lato della C non ci sono più (sono nel commit a92e6242). Le regole di prima sulla C (sfera bianca, niente rosso) non valgono più.
+
+**Stato**: 0.126.0 consegnata, codice tutto su GitHub.
 
 ## 2. File modificati e perché
+
+**0.125.0 → 0.126.0**: `NullShotSystem`, `NullShotFx`, nuovo shader `null_red`, `SeiranFx`, `ClientCombatController`, `NetworkManager` (protocollo 23, `ShotMsg`), `ShoulderCam`, `GuardFx.redden`, `BGAnimations.aimSideOn`, `CombatAction`, `null_ik.py`/`null_poses.py`/`anims_null.py`, clip `null_s3_charge`/`null_s3_hold`/`null_s3` (tolte `_dash`/`_miss`/`_victim`/`_dead`), `NullFlame` senza la sfera, `AutoTest.nullCScene`.
 
 **0.124.0 → 0.125.0**: nuovi `tools/nullmodel.js`, `tools/null_blockbench.bbmodel`, `tools/nullexport.py`, `skins/null.bbmodel`, `null_skin.png`, `null_parts.png`; `SeiranSkin` è diventato `FighterSkin` (serve a tutti e due); `BladeRenderer` (occhio per la G), `GuardFx` e nuovo shader `null_guard` (contorno sulla sagoma), `AutoTest` (`nullskin`), `tools/seiranpreview.py` (`BGWHO=null`).
 
@@ -174,7 +178,7 @@ Poi (0.108, **Z dell'ultimate di Seiran**): posa del bersaglio sui due pugni fin
 ## 5. Prossimo passo
 1. **Provare la G tra due giocatori veri** (finora solo contro mob): server + 2 client con l'ultima versione, uno preme G e l'altro lo colpisce entro 0,5 s. Il lato di chi viene colpito è provato solo in un client (casi `struck`): con la latenza vera controllare che nel film si muova fluido durante il calcio e il volo, e che la telecamera torni alla sua visuale. Se qualcosa non va: `SeiranFx.onCounter` e `NullCounterFx`.
 2. Applicare le eventuali correzioni dell'utente alla C e alla G di Null, e alla Z di Seiran. (Lo stile della Z è già sulle altre mosse dalla 0.112, tranne le due G.) Il film di attivazione dell'ultimate tiene il fiocco vecchio: deciso dall'utente, non riproporlo.
-3. Anche la C di Null e la **Supernova di Seiran** tra due giocatori veri sono da provare (il lato di chi le subisce è provato solo in un client, caso `struck`).
+3. La C di Null (0.126) e la **Supernova di Seiran** tra due giocatori veri sono da provare (il lato di chi le subisce è provato solo in un client, caso `struck`).
 4. `SeiranFx.limb` 5 e 7 (piedi) cadono dalla parte sbagliata del ginocchio quando la gamba è piegata o alzata (`BladeRenderer`: -0,72 invece di circa +0,36). La Supernova usa `SrNovaFx.sole`; le altre mosse (C normale di Seiran, Null) non sono state toccate: correggere solo se l'utente vuole, poi riguardarle.
 
 **Verifiche fatte sulla 0.96.0**: `nullg` in tutti i casi, compresi `struck`/`struck1`.

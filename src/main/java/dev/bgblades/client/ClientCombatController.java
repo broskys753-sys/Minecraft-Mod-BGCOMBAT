@@ -133,7 +133,7 @@ public final class ClientCombatController {
             NetworkManager.sendToServer(new NetworkManager.AbilityMsg(4, seq));
         }
         while (KeybindManager.TRANSFORM.consumeClick()) {
-            if (dev.bgblades.client.fx.SrUltFx.playing(player) || dev.bgblades.client.fx.SrPunishFx.playing(player) || dev.bgblades.client.fx.SrRuinFx.playing(player) || dev.bgblades.client.fx.SrLegsFx.playing(player) || dev.bgblades.client.fx.SrNovaFx.playing(player) || dev.bgblades.client.fx.NullComboFx.playing(player) || dev.bgblades.client.fx.NullPullFx.playing(player) || dev.bgblades.client.fx.NullShotFx.playing(player) || dev.bgblades.client.fx.NullCounterFx.playing(player)) continue;
+            if (dev.bgblades.client.fx.SrUltFx.playing(player) || dev.bgblades.client.fx.SrPunishFx.playing(player) || dev.bgblades.client.fx.SrRuinFx.playing(player) || dev.bgblades.client.fx.SrLegsFx.playing(player) || dev.bgblades.client.fx.SrNovaFx.playing(player) || dev.bgblades.client.fx.NullComboFx.playing(player) || dev.bgblades.client.fx.NullPullFx.playing(player) || dev.bgblades.client.fx.NullCounterFx.playing(player)) continue;
             if (inGui) continue;
             // 0.85: there is no stance to go in and out of any more: the key is the wheel of the characters, up while it is held
             if (KeybindManager.TRANSFORM.isDown() && player.isAlive() && !player.isSpectator()) mc.setScreen(new dev.bgblades.client.hud.CharacterWheel());
@@ -195,6 +195,10 @@ public final class ClientCombatController {
 
         // block key F also swaps hands in vanilla: swallow the swap while in combat mode
         while (mc.options.keySwapOffhand.consumeClick()) { }
+
+        // 0.126: Null's third stays on his hand till the key comes up
+        if (dev.bgblades.client.fx.NullShotFx.letGo(player, !inGui && KeybindManager.ABILITY_3.isDown()))
+            NetworkManager.sendToServer(new NetworkManager.AbilityMsg(dev.bgblades.combat.NullShotSystem.RELEASE, ++seq));
 
         // in the middle of an ability: nothing else
         if (dev.bgblades.client.fx.SeiranFx.isBusy(player)) {

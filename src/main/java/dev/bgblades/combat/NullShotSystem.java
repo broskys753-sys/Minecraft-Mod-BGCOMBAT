@@ -6,145 +6,69 @@ import dev.bgblades.combat.state.CombatStateType;
 import dev.bgblades.combat.state.CombatStates;
 import dev.bgblades.config.CombatConfig;
 import dev.bgblades.network.NetworkManager;
+import dev.bgblades.registry.ModDamageTypes;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
-import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.entity.living.LivingAttackEvent;
-import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.event.entity.living.MobEffectEvent;
-import net.minecraftforge.eventbus.api.Event;
-import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * 0.98: Null's third ability (C). 0.100: first the dash (DASH): down on both knees, the hands ahead (WIND ticks), then up to DASH_FAR blocks
- * straight ahead, till he touches somebody (touched, read by the client too): only then what follows begins, with its film; nobody
- * there: only the first punch, nothing of the camera changes. A left at the head (P1), a right and a left (P2, P3), he and the target going forward with
- * each; a longer left (P4) that sends it about two blocks off; the right hand on the left shoulder (CROSS), the arm slowly opened
- * out ahead (OPEN to AIM) (up first, then ahead) while a small white sphere with a red rim fills off the hand; the shot (SHOOT), the red blast in its face (BOOM), nine
- * blocks through the air and into the ground (LAND). From RETURN to LEN the camera goes back to where it was. Where the two
- * stand is in plan and Way, read by the client too (client/fx/NullShotFx). The empty one has a short
- * cooldown. Damage: nullS3DamagePercent of the target's life bar; what would kill it waits for the fall.
+ * 0.126: Null's third ability (C), made anew after the user's picture. The key goes down: his right arm straight out, a red sphere a
+ * little smaller than the palm fills on it (whole at READY) and stays there as long as the key is held; he stands still and
+ * looks about freely. The key comes up (release; before READY: at READY): the shot. The sphere leaves the hand LEAVE ticks
+ * later for the point he is looking at, SPEED blocks a tick, up to REACH; whoever it meets is thrown away, a wall bursts it.
+ * While he holds it he can be struck out of it (short cooldown). The sphere is moved here, tick by tick; the clients draw it
+ * from where it left (client/fx/NullShotFx). Damage: nullS3DamagePercent of the target's life bar, half of it to those next to it.
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID)
 public final class NullShotSystem {
-    /** Phases on the SrBarrageMsg. */
-    public static final int START = 41, END = 42, MISS = 43, DASH = 44;
-    public static final int P1 = 5, P2 = 10, P3 = 14, P4 = 21, CROSS = 28, OPEN = 31, AIM = 48, SHOOT = 50, BOOM = 52, LAND = 70, RETURN = 74, LEN = 98, GETUP = 84, VLEN = 100, MISS_LEN = 20;
+    /** Phases on the SrBarrageMsg: the key down, over, let go. */
+    public static final int START = 41, END = 42, FIRE = 43;
+    /** AbilityMsg.ability: the key of the third ability has come up. */
+    public static final int RELEASE = 12;
+    public static final int READY = 12, LEAVE = 2, AFTER = 24;
+    /** Blocks a tick (140 a second), how far it goes. */
+    public static final double SPEED = 7, REACH = 77;
+    /** What the ShotMsg says besides "whoever it struck" (an entity id): it leaves, it bursts on a block, it dies out. */
+    public static final int LEAVES = -1, WALL = -2, OUT = -3;
     /** How many blows it all is. */
-    static final int ALL_BLOWS = 5;
-    /** The dash: it leaves at WIND; how fast (blocks a tick), how far; the longest it may take (the player's own client moves him). */
-    public static final int WIND = 7, DASH_MAX = 30;
-    public static final double DASH_SPEED = 1.0, DASH_FAR = 6.0;
-    private static final double NEAR = 1.30, PUSH = 2.0, THROW = 9.0, HIGH = 3.1;
+    static final int ALL_BLOWS = 1;
+    /** How near its way it catches you, how near the burst. */
+    private static final double R = 0.35, SPLASH = 2.4;
 
-    private static double ease(double t, double from, double to) {
-        double u = Mth.clamp((t - from) / (to - from), 0, 1);
-        return u * u * (3 - 2 * u);
+    private static final class Hold {
+        int ticks, fired = -1;
+        boolean let;
     }
 
-    /** How far into the dash he is meant to be at tick t. */
-    public static double dashed(float t) {
-        return Mth.clamp((t - WIND) * DASH_SPEED, 0, DASH_FAR);
+    private static final class Ball {
+        int id;
+        ServerLevel level;
+        LivingEntity owner;
+        Vec3 pos, dir;
+        double gone;
     }
 
-    /** The nearest one ahead of him within 'gap' blocks of its body: what the dash runs into. */
-    public static LivingEntity touched(LivingEntity a, Vec3 fwd, double gap) {
-        LivingEntity best = null;
-        double bestD = 1e9;
-        for (LivingEntity v : a.level().getEntitiesOfClass(LivingEntity.class, a.getBoundingBox().inflate(gap + 2), v -> v != a && v.isAlive() && !v.isSpectator() && v.isPickable())) {
-            Vec3 d = v.position().subtract(a.position());
-            double half = v.getBbWidth() * 0.5, on = d.x * fwd.x + d.z * fwd.z, side = Math.abs(d.x * fwd.z - d.z * fwd.x);
-            if (on < -0.2 || on > gap + half || side > half + 1.0 || d.y > 1.6 || d.y + v.getBbHeight() < 0.2 || on >= bestD) continue;
-            bestD = on;
-            best = v;
-        }
-        return best;
-    }
-
-    /** At tick t (d0 = how far it was when the move began): {how far he has come, how far in front of him the target is, how
-     *  high off the ground}. */
-    public static double[] plan(double d0, float t) {
-        double he = Math.max(0, d0 - NEAR) * ease(t, 0.8, P1) + 0.45 * ease(t, P1 - 0.5, P1 + 2.5) + 0.50 * ease(t, P2 - 1.5, P2 + 1.5) + 0.50 * ease(t, P3 - 1.5, P3 + 1.5) + 0.60 * ease(t, P4 - 2.5, P4 + 1);
-        double near = Math.min(d0, NEAR), d = t < P1 ? Mth.lerp(ease(t, 0.8, P1), d0, near) : Mth.lerp(ease(t, P1, P1 + 2), near, NEAR);
-        // (pushed off fast, slowing down)
-        double off = Mth.clamp((t - P4) / 7.0, 0, 1), fly = Mth.clamp((t - BOOM) / (LAND - BOOM), 0, 1);
-        d += PUSH * (1 - Math.pow(1 - off, 2.2)) + THROW * (1 - Math.pow(1 - fly, 1.35));
-        return new double[]{he, d, 4 * HIGH * fly * (1 - fly)};
-    }
-
-    /** The ground it is sent over: up steps, down slopes, stopped for good by a wall, under a ceiling. The server and each client keep their own. */
-    public static final class Way {
-        private final Vec3 origin, fwd;
-        private double baseY, wall = 1e9;
-
-        public Way(Vec3 origin, Vec3 fwd, double baseY) {
-            this.origin = origin;
-            this.fwd = fwd;
-            this.baseY = baseY;
-        }
-
-        /** Where it is now, meant to be 'to' along the way and 'high' above the ground. */
-        public Vec3 next(LivingEntity v, double to, double high) {
-            double was = v.position().subtract(origin).dot(fwd);
-            for (double x = was + 0.2; x < Math.min(to, wall) + 0.2; x += 0.2) {
-                double q = Math.min(x, to);
-                if (Double.isNaN(fits(v, q, high))) wall = q - 0.2;
-            }
-            to = Math.min(to, Math.max(wall, was));
-            double y = fits(v, to, high);
-            if (Double.isNaN(y)) return v.position();
-            if (y > baseY + high) baseY = y - high;
-            else for (int i = 0; i < 8 && free(v, to, baseY - 0.125); i++) baseY -= 0.125;
-            return at(to, Math.min(y, baseY + high));
-        }
-
-        private Vec3 at(double x, double y) {
-            return new Vec3(origin.x + fwd.x * x, y, origin.z + fwd.z * x);
-        }
-
-        private boolean free(LivingEntity v, double x, double y) {
-            Vec3 p = at(x, y);
-            return SrRushSystem.free(v, p.x, p.y, p.z);
-        }
-
-        /** The height it can be at there: as meant, lower (a ceiling), up to a block higher (a step); NaN = nowhere. */
-        private double fits(LivingEntity v, double x, double high) {
-            if (free(v, x, baseY + high)) return baseY + high;
-            for (double h = high - 0.25; h > 0; h -= 0.25) if (free(v, x, baseY + h)) return baseY + h;
-            for (double up = 0.125; up <= 1.01; up += 0.125) if (free(v, x, baseY + high + up)) return baseY + high + up;
-            return Double.NaN;
-        }
-    }
-
-    /** How hard the blow of a tick is (0 = none). */
-    private static float weight(int t) {
-        return t == P1 || t == P2 || t == P3 ? 1f : t == P4 ? 1.6f : t == BOOM ? 4.4f : 0f;
-    }
-
-    private static final class Beat {
-        LivingEntity target;
-        Vec3 fwd, origin;
-        Way way;
-        double d0;
-        float share, owed;
-        boolean miss, killed, dash;
-        /** The dash: how far he was a tick ago, for how many ticks he has not moved. */
-        double was;
-        int still, ticks;
-    }
-
-    private static final Map<LivingEntity, Beat> ACTIVE = new WeakHashMap<>();
+    private static final Map<LivingEntity, Hold> ACTIVE = new WeakHashMap<>();
     private static final Map<LivingEntity, Long> READY_AT = new WeakHashMap<>();
+    private static final List<Ball> BALLS = new ArrayList<>();
+    private static int nextId;
 
     private NullShotSystem() {}
 
@@ -152,21 +76,14 @@ public final class NullShotSystem {
         return ACTIVE.containsKey(e);
     }
 
-    /** In the film (not an empty swing): he, or the one he has. */
-    static boolean filmed(LivingEntity e) {
-        for (Map.Entry<LivingEntity, Beat> q : ACTIVE.entrySet())
-            if (!q.getValue().miss && !q.getValue().dash && (q.getKey() == e || q.getValue().target == e)) return true;
-        return false;
-    }
-
     public static int cooldownLeft(LivingEntity e) {
         Long at = READY_AT.get(e);
         return at == null ? 0 : (int) Math.max(0, at - e.level().getGameTime());
     }
 
+    // ================================================================== the key
     public static void request(ServerPlayer player, int seq) {
         CombatState s = CombatStates.get(player);
-        CombatConfig cfg = CombatConfig.get();
         if (!s.combatMode || !CombatSystem.canUseCombat(player, s) || ACTIVE.containsKey(player) || cooldownLeft(player) > 0 || SrUltimateSystem.isBusy(player)
                 || !player.onGround() || player.isPassenger() || CharacterSystem.of(player) != CharacterType.NULL
                 || !PlayerStateManager.canStartAbility(s.type(), PlayerStateManager.asked(s.type(), s.stateTicks, s.attack), s.attack)) {
@@ -177,169 +94,186 @@ public final class NullShotSystem {
         s.blockHeld = false;
         s.bufferedM1 = false;
         if (s.is(CombatStateType.ATTACKING)) s.setType(CombatStateType.IDLE, -1);
-        Beat c = new Beat();
-        c.fwd = Vec3.directionFromRotation(0, player.getYRot()).multiply(1, 0, 1).normalize();
-        c.origin = player.position();
-        READY_AT.put(player, player.level().getGameTime() + cfg.nullS3MissCooldownTicks); // (stopped half way: the short one)
-        dash(player, c);
+        hold(player);
     }
 
-    private static void dash(LivingEntity a, Beat c) {
-        c.dash = true;
-        ACTIVE.put(a, c);
-        NetworkManager.sendAction(a, CombatAction.NULL_S3_DASH, -1);
-        NetworkManager.sendSrBarrage(a, DASH, cooldownLeft(a), -1);
+    private static void hold(LivingEntity a) {
+        ACTIVE.put(a, new Hold());
+        NetworkManager.sendAction(a, CombatAction.NULL_S3_CHARGE, -1);
+        NetworkManager.sendSrBarrage(a, START, 0, -1);
     }
 
-    /** A tick of the dash: somebody touched, or it is over (all the way, against a wall, too long). */
-    private static void dashing(LivingEntity a, Beat c, int t) {
-        if (CombatStates.get(a).type().isIncapacitated()) {
-            end(a); // (struck out of it: nothing protects him yet)
-            return;
-        }
-        a.fallDistance = 0;
-        if (t < WIND) return;
-        LivingEntity v = touched(a, c.fwd, 1.25);
-        if (v != null && NullCounterSystem.caught(v, a)) {
-            end(a); // (another Null was waiting for just that)
-            return;
-        }
-        if (v != null && a.hasLineOfSight(v) && !SrUltimateSystem.isBusy(v) && !NullCounterSystem.filmed(v) && !filmed(v) && !NullComboSystem.filmed(v) && !NullPullSystem.filmed(v)) {
-            c.dash = false;
-            c.ticks = 0;
-            c.target = v;
-            c.origin = a.position();
-            if (a instanceof ServerPlayer) READY_AT.put(a, a.level().getGameTime() + CombatConfig.get().nullS3CooldownTicks);
-            begin(a, v, c);
-            return;
-        }
-        if (!(a instanceof ServerPlayer)) SrRushSystem.put(a, c.origin.add(c.fwd.scale(dashed(t))));
-        double far = a.position().subtract(c.origin).dot(c.fwd);
-        c.still = far - c.was < 0.05 ? c.still + 1 : 0;
-        c.was = far;
-        // (his steps come from his client, a little late: longer patience before the first of them)
-        if (far < DASH_FAR - 0.1 && t < DASH_MAX && c.still < (far > 0.3 ? 2 : 6)) return;
-        c.dash = false;
-        c.miss = true;
-        c.ticks = 0;
-        if (a instanceof ServerPlayer) READY_AT.put(a, a.level().getGameTime() + CombatConfig.get().nullS3MissCooldownTicks);
-        NetworkManager.sendAction(a, CombatAction.NULL_S3_MISS, -1);
-        NetworkManager.sendSrBarrage(a, MISS, cooldownLeft(a), -1);
+    /** The key has come up. */
+    public static void release(LivingEntity a) {
+        Hold c = ACTIVE.get(a);
+        if (c != null) c.let = true;
     }
 
-    /** For the test run: 'a' (a mob) does it towards 't'. */
+    /** For the test run: 'a' (a mob) takes aim at 't'; release() lets go. */
     public static void act(LivingEntity a, LivingEntity t) {
-        Beat c = new Beat();
-        c.fwd = Vec3.directionFromRotation(0, a.getYRot());
-        c.origin = a.position();
-        dash(a, c);
-    }
-
-    private static void begin(LivingEntity player, LivingEntity t, Beat c) {
-        ACTIVE.put(player, c);
-        Vec3 d = t.position().subtract(player.position()).multiply(1, 0, 1);
-        if (d.lengthSqr() > 1e-3) c.fwd = d.normalize();
-        float yaw = (float) (Math.atan2(-c.fwd.x, c.fwd.z) * 180 / Math.PI);
-        player.setYRot(yaw);
-        player.setYBodyRot(yaw);
-        player.setYHeadRot(yaw);
-        c.d0 = d.length();
-        c.way = new Way(c.origin, c.fwd, t.getY());
-        float total = 0;
-        for (int k = 0; k <= LEN; k++) total += weight(k);
-        c.share = t.getMaxHealth() * CombatConfig.get().nullS3DamagePercent / 100f / total;
-        SeiranM1.release(t);
-        SrRushSystem.face(t, player);
-        SrRushSystem.stun(t, LAND);
-        for (Mob m : player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(24), m -> m.getTarget() == player)) m.setTarget(null);
-        NetworkManager.sendAction(player, CombatAction.NULL_S3, -1);
-        CombatSystem.playAbilityReaction(t, CombatAction.NULL_S3_VICTIM);
-        NetworkManager.sendSrBarrage(player, START, cooldownLeft(player), t.getId());
+        Vec3 d = t.position().add(0, t.getBbHeight() * 0.6, 0).subtract(a.getEyePosition());
+        float yaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90f;
+        a.setYRot(yaw);
+        a.setYBodyRot(yaw);
+        a.setYHeadRot(yaw);
+        a.setXRot((float) -(Mth.atan2(d.y, d.horizontalDistance()) * Mth.RAD_TO_DEG));
+        hold(a);
     }
 
     @SubscribeEvent
     public static void onTick(LivingEvent.LivingTickEvent event) {
         LivingEntity a = event.getEntity();
         if (a.level().isClientSide) return;
-        Beat c = ACTIVE.get(a);
+        Hold c = ACTIVE.get(a);
         if (c == null) return;
         int t = ++c.ticks;
-        LivingEntity v = c.target;
-        boolean gone = !c.miss && !c.dash && t < LAND && (!v.isAlive() || v.isRemoved() || v.level() != a.level());
-        if (!a.isAlive() || a.isRemoved() || LimbSystem.isDowned(a) || gone) {
-            // stopped half way: the target falls from where it is
-            if (!c.miss && !c.dash && t < LAND && v.isAlive() && !v.isRemoved()) SrRushSystem.falling(v);
-            end(a);
+        // (once it is on its way the arm may be struck down: the sphere is gone from it)
+        if (!a.isAlive() || a.isRemoved() || a.isPassenger() || LimbSystem.cannotFight(a) || CombatStates.get(a).type().isIncapacitated()) {
+            end(a, c);
+            return;
+        }
+        if (a instanceof ServerPlayer p && CharacterSystem.of(p) != CharacterType.NULL) {
+            end(a, c);
             return;
         }
         a.setDeltaMovement(0, Math.min(0, a.getDeltaMovement().y), 0);
-        if (c.dash) {
-            dashing(a, c, t);
+        if (c.fired < 0) {
+            if (t == READY && !c.let) NetworkManager.sendAction(a, CombatAction.NULL_S3_HOLD, -1);
+            if (!c.let || t < READY) return;
+            c.fired = t;
+            READY_AT.put(a, a.level().getGameTime() + CombatConfig.get().nullS3CooldownTicks);
+            NetworkManager.sendAction(a, CombatAction.NULL_S3, -1);
+            NetworkManager.sendSrBarrage(a, FIRE, cooldownLeft(a), -1);
             return;
         }
-        if (t >= (c.miss ? MISS_LEN : LEN)) {
-            end(a);
-            return;
-        }
-        if (c.miss) return;
-        CombatState s = CombatStates.get(a);
-        s.invulnerableUntil = a.level().getGameTime() + 3;
-        if (s.type().isIncapacitated()) s.setType(CombatStateType.IDLE, -1);
-        a.fallDistance = 0;
-        a.clearFire();
-        if (c.killed && t == LAND + 1) CombatSystem.playAbilityReaction(v, CombatAction.NULL_S3_DEAD);
-        double[] pl = plan(c.d0, t);
-        if (!(a instanceof ServerPlayer)) SrRushSystem.put(a, c.origin.add(c.fwd.scale(pl[0]))); // (a player walks on his own client)
-        if (!v.isAlive() || v.isRemoved() || t > LAND) return;
-        SrRushSystem.face(v, a);
-        // from where he really is when something stopped him
-        double along = a.position().subtract(c.origin).dot(c.fwd);
-        SrRushSystem.put(v, c.way.next(v, (Math.abs(pl[0] - along) > 0.8 ? along : pl[0]) + pl[1], pl[2]));
-        v.clearFire();
-        if (t < LAND) SrRushSystem.stun(v, 6);
-        else SrCompassSystem.flatten(v, VLEN - LAND);
-        float w = weight(t);
-        if (w > 0) {
-            float dmg = w * c.share, can = Math.max(0f, v.getHealth() - 0.5f);
-            if (dmg > can) {
-                c.owed += dmg - can;
-                dmg = can;
-            }
-            if (dmg > 0) SrRushSystem.hit(a, v, dmg);
-        }
-        if (t == LAND && c.owed > 0) {
-            SrRushSystem.hit(a, v, c.owed + 1f);
-            c.killed = !v.isAlive();
-        }
+        if (t == c.fired + LEAVE) shoot(a);
+        if (t >= c.fired + AFTER) end(a, c);
     }
 
-    private static void end(LivingEntity a) {
+    private static void end(LivingEntity a, Hold c) {
         ACTIVE.remove(a);
+        if (c.fired < 0) READY_AT.put(a, a.level().getGameTime() + CombatConfig.get().nullS3MissCooldownTicks);
         NetworkManager.sendSrBarrage(a, END, cooldownLeft(a), -1);
     }
 
     @SubscribeEvent
     public static void onLogout(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
-        Beat c = ACTIVE.remove(event.getEntity());
-        if (c != null && !c.miss && !c.dash && c.target.isAlive() && c.ticks < LAND) SrRushSystem.falling(c.target);
-    }
-
-    // ================================================================== nothing reaches the two of them
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void onAttacked(LivingAttackEvent event) {
-        if (ACTIVE.isEmpty() || event.getEntity().level().isClientSide || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY) || !filmed(event.getEntity())) return;
-        Beat own = event.getSource().getEntity() instanceof LivingEntity by ? ACTIVE.get(by) : null;
-        if (own == null || own.target != event.getEntity()) event.setCanceled(true);
+        ACTIVE.remove(event.getEntity());
     }
 
     @SubscribeEvent
-    public static void onTargeted(LivingChangeTargetEvent event) {
-        if (!ACTIVE.isEmpty() && event.getNewTarget() != null && filmed(event.getNewTarget())) event.setCanceled(true);
+    public static void onStopped(ServerStoppedEvent event) {
+        ACTIVE.clear();
+        READY_AT.clear();
+        BALLS.clear();
+    }
+
+    // ================================================================== the sphere
+    /** Off the hand, for what is under the cross of his view. */
+    private static void shoot(LivingEntity a) {
+        if (!(a.level() instanceof ServerLevel level)) return;
+        Vec3 eye = a.getEyePosition(), look = a.getLookAngle(), side = Vec3.directionFromRotation(0, a.getYRot() + 90);
+        Vec3 from = eye.add(0, -0.22, 0).add(look.scale(0.95)).add(side.scale(0.12));
+        // a wall right in front of him: it starts on this side of it
+        if (clip(level, eye, from, a).getType() != HitResult.Type.MISS) from = eye;
+        BlockHitResult wall = clip(level, eye, eye.add(look.scale(REACH)), a);
+        double far = wall.getType() == HitResult.Type.MISS ? REACH : wall.getLocation().distanceTo(eye);
+        for (LivingEntity v : level.getEntitiesOfClass(LivingEntity.class, a.getBoundingBox().expandTowards(look.scale(far)).inflate(1), v -> SrAirSystem.prey(v, a))) {
+            var hit = v.getBoundingBox().inflate(0.2).clip(eye, eye.add(look.scale(far)));
+            if (hit.isPresent()) far = Math.min(far, hit.get().distanceTo(eye));
+        }
+        Ball b = new Ball();
+        b.id = ++nextId;
+        b.level = level;
+        b.owner = a;
+        b.pos = from;
+        b.dir = eye.add(look.scale(Math.max(far, 2.0))).subtract(from).normalize();
+        BALLS.add(b);
+        NetworkManager.sendShot(a, b.id, LEAVES, from, b.dir);
+    }
+
+    private static BlockHitResult clip(ServerLevel level, Vec3 a, Vec3 b, LivingEntity by) {
+        return level.clip(new ClipContext(a, b, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, by));
     }
 
     @SubscribeEvent
-    public static void onEffect(MobEffectEvent.Applicable event) {
-        MobEffect e = event.getEffectInstance().getEffect();
-        if (!ACTIVE.isEmpty() && !e.isBeneficial() && filmed(event.getEntity())) event.setResult(Event.Result.DENY);
+    public static void onLevelTick(TickEvent.LevelTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || BALLS.isEmpty() || !(event.level instanceof ServerLevel level)) return;
+        for (Ball b : new ArrayList<>(BALLS)) if (b.level == level && fly(level, b)) BALLS.remove(b);
+    }
+
+    /** One tick of its way, all of it looked through; true = it is gone. */
+    private static boolean fly(ServerLevel level, Ball b) {
+        double step = Math.min(SPEED, REACH - b.gone);
+        Vec3 next = b.pos.add(b.dir.scale(step));
+        BlockHitResult wall = clip(level, b.pos, next, b.owner);
+        boolean block = wall.getType() != HitResult.Type.MISS;
+        Vec3 end = block ? wall.getLocation() : next;
+        LivingEntity hit = null;
+        double first = 1e9;
+        for (LivingEntity v : level.getEntitiesOfClass(LivingEntity.class, new AABB(b.pos, end).inflate(R + 0.5), v -> SrAirSystem.prey(v, b.owner))) {
+            AABB box = v.getBoundingBox().inflate(R);
+            double d = box.contains(b.pos) ? 0 : box.clip(b.pos, end).map(p -> p.distanceTo(b.pos)).orElse(1e9);
+            if (d < first) {
+                first = d;
+                hit = v;
+            }
+        }
+        if (hit != null) {
+            Vec3 at = b.pos.add(b.dir.scale(first)).lerp(heart(hit), 0.4);
+            NetworkManager.sendShot(b.owner, b.id, hit.getId(), at, b.dir);
+            burst(level, b, at, hit);
+            return true;
+        }
+        if (block) {
+            NetworkManager.sendShot(b.owner, b.id, WALL, end, Vec3.atLowerCornerOf(wall.getDirection().getNormal()));
+            burst(level, b, end, null);
+            return true;
+        }
+        b.pos = next;
+        b.gone += step;
+        if (b.gone < REACH - 1e-3) return false;
+        NetworkManager.sendShot(b.owner, b.id, OUT, next, b.dir);
+        return true;
+    }
+
+    private static Vec3 heart(LivingEntity v) {
+        return v.position().add(0, v.getBbHeight() * 0.55, 0);
+    }
+
+    private static void burst(ServerLevel level, Ball b, Vec3 at, LivingEntity hit) {
+        if (hit != null) strike(b, hit, b.dir, 1f);
+        for (LivingEntity v : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(SPLASH + 1), v -> v != hit && SrAirSystem.prey(v, b.owner)))
+            if (v.getBoundingBox().distanceToSqr(at) < SPLASH * SPLASH) strike(b, v, heart(v).subtract(at), 0.5f);
+    }
+
+    /** Struck: hurt and off their feet, 'way' = the way they go; k = 1 the one it met, less = somebody by the burst. */
+    private static void strike(Ball b, LivingEntity v, Vec3 way, float k) {
+        LivingEntity a = b.owner;
+        CombatState vs = CombatStates.get(v);
+        long now = v.level().getGameTime();
+        if (now < vs.invulnerableUntil) return;
+        if (BlockSystem.blocks(v, vs, v.position().subtract(b.dir.scale(2)))) {
+            CharacterSystem.fought(a, v);
+            NetworkManager.sendHit(a, v, BlockSystem.absorb(v, vs, 2, now), heart(v));
+            return;
+        }
+        v.invulnerableTime = 0;
+        if (!v.hurt(ModDamageTypes.punch(a), v.getMaxHealth() * CombatConfig.get().nullS3DamagePercent / 100f * k)) return;
+        Vec3 flat = way.multiply(1, 0, 1);
+        flat = flat.lengthSqr() < 1e-4 ? Vec3.directionFromRotation(0, a.getYRot()) : flat.normalize();
+        double kb = 1.0 - Mth.clamp(v.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0.0, 1.0);
+        if (v.isAlive() && !vs.is(CombatStateType.KNOCKDOWN)) {
+            // (it faces what threw it)
+            if (!(v instanceof ServerPlayer)) {
+                float yaw = (float) (Mth.atan2(-flat.z, -flat.x) * Mth.RAD_TO_DEG) - 90f;
+                v.setYRot(yaw);
+                v.setYBodyRot(yaw);
+                v.setYHeadRot(yaw);
+            }
+            SrRushSystem.falling(v);
+            CombatSystem.playAbilityReaction(v, CombatAction.BLAST_FLYING);
+        }
+        CombatSystem.setVelocity(v, flat.scale(1.35 * k * kb).add(0, 0.55 * k * kb, 0));
     }
 }

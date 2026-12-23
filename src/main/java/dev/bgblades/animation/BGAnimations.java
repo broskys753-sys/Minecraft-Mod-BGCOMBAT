@@ -50,13 +50,14 @@ public final class BGAnimations {
                 BY_ACTION.put(action, byName.get(action.animation));
                 continue;
             }
-            boolean repeat = action == CombatAction.BLOCK_HOLD || action == CombatAction.NULL_BLOCK_HOLD || action == CombatAction.COMBAT_STANCE || action == CombatAction.DOWNED;
+            boolean repeat = action == CombatAction.BLOCK_HOLD || action == CombatAction.NULL_BLOCK_HOLD || action == CombatAction.NULL_S3_HOLD || action == CombatAction.COMBAT_STANCE || action == CombatAction.DOWNED;
             float transition = transitionFor(action);
             AnimationAccessor<StaticAnimation> accessor = builder.nextAccessor("combat/" + action.animation,
                     acc -> {
                         StaticAnimation a = new StaticAnimation(transition, repeat, acc, Armatures.BIPED);
                         // 0.76: he throws where he looks: the chest and the arms lean with his eyes, the head stays on the target
                         if (action == CombatAction.SR_S5 || action == CombatAction.SR_S5_AIR || action == CombatAction.SR_U4 || action == CombatAction.SR_U4_AIR) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, BGAnimations::aim);
+                        if (action == CombatAction.NULL_S3_CHARGE || action == CombatAction.NULL_S3_HOLD || action == CombatAction.NULL_S3) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, BGAnimations::aimSideOn);
                         return a;
                     });
             BY_ACTION.put(action, accessor);
@@ -76,6 +77,15 @@ public final class BGAnimations {
         pose.get("Chest").rotation().mul(turn);
     }
 
+    /** 0.126, Null's third: the same for one who stands side on. (The rotation read from the armature is the inverse of the chest's: near enough
+     *  for Seiran, who faces his way, but upside down for a chest turned by 80 degrees.) */
+    private static void aimSideOn(DynamicAnimation self, Pose pose, LivingEntityPatch<?> patch, float time, float partial) {
+        if (!(patch.getArmature() instanceof HumanoidArmature am) || !pose.hasTransform("Chest")) return;
+        float pitch = Mth.clamp(patch.getOriginal().getViewXRot(partial), -70f, 70f) * 0.85f;
+        Quaternionf w = OpenMatrix4f.exportToMojangMatrix(am.getBoundTransformFor(pose, am.chest)).getNormalizedRotation(new Quaternionf());
+        pose.get("Chest").rotation().mul(new Quaternionf(w).mul(new Quaternionf().rotationX(-pitch * Mth.DEG_TO_RAD)).mul(new Quaternionf(w).conjugate()));
+    }
+
     /** Cross-fade time (seconds) from whatever was playing into this animation. */
     private static float transitionFor(CombatAction action) {
         return switch (action) {
@@ -92,8 +102,8 @@ public final class BGAnimations {
             case NULL_TRANSFORM -> 0.1f;
             case NULL_M1_1, NULL_M1_2, NULL_M1_3, NULL_M1_4, NULL_M1_4_AIR -> 0.05f;
             case NULL_M1_V1, NULL_M1_V2, NULL_M1_V3, NULL_M1_V4, NULL_M1_V5 -> 0.03f;
-            case NULL_S1, NULL_S1_MISS, NULL_S1_VICTIM, NULL_S2, NULL_S2_MISS, NULL_S2_VICTIM, NULL_S3_DASH, NULL_S3, NULL_S3_MISS, NULL_S3_VICTIM, NULL_S4 -> 0.05f;
-            case NULL_S1_DEAD, NULL_S2_DEAD, NULL_S3_DEAD, NULL_S4_DEAD, NULL_S4_HIT, NULL_S4_VICTIM -> 0.0f; // (0.92: the film begins in the dark)
+            case NULL_S1, NULL_S1_MISS, NULL_S1_VICTIM, NULL_S2, NULL_S2_MISS, NULL_S2_VICTIM, NULL_S3_CHARGE, NULL_S3_HOLD, NULL_S3, NULL_S4 -> 0.05f;
+            case NULL_S1_DEAD, NULL_S2_DEAD, NULL_S4_DEAD, NULL_S4_HIT, NULL_S4_VICTIM -> 0.0f; // (0.92: the film begins in the dark)
             case NULL_BLOCK_START -> 0.08f;
             case NULL_BLOCK_HOLD -> 0.05f;
             case NULL_BLOCK_IMPACT -> 0.04f;

@@ -40,7 +40,7 @@ spegnere con `photonFx = false` nella config (tornano le particelle di prima).
 | Parata | F |
 | Abilità 1 – combo (nell'ultimate: Due Pugni); Null: la sua prima mossa | Z |
 | Abilità 2 – raffica (nell'ultimate: Raffica di calci) | X |
-| Abilità 3 – il cristallo; Null: i pugni e la sfera | C |
+| Abilità 3 – il cristallo; Null: la sfera rossa (tieni premuto, rilascia per lanciarla) | C |
 | Abilità 4 – le sfere (nell'ultimate: Sfere Rosse); Null: il contrattacco | G |
 | Abilità 4 dall'alto | salto + G |
 | Ultimate (quando la barra è piena) | B |
@@ -128,23 +128,20 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   Alla fine la telecamera torna alla visuale di prima come nella Z. Danno totale 35 % della vita massima
   (`nullS2DamagePercent`); se basta a ucciderlo, muore quando si inginocchia alla fine. Ricarica 18 s (`nullS2CooldownTicks`),
   3 s a vuoto (`nullS2MissCooldownTicks`: solo il primo gancio). Un muro alle sue spalle lo ferma prima.
-- **C – terza mossa (0.98, scatto iniziale nella 0.100)**, da terra, (poco più di 5 secondi in tutto):
-  0. **carica e scatto (0.100, pose rifatte nella 0.101)**: si abbassa sulle ginocchia con le braccia piegate e le mani in avanti,
-     poi si butta con le gambe in avanti e la schiena piegata, mentre il braccio sinistro si carica per il primo pugno. Si ferma appena tocca un avversario o
-     dopo 6 blocchi (o contro un muro). La telecamera non cambia; durante lo scatto può essere colpito e interrotto;
-  1. **pugno sinistro alla testa** con la schiena un po' piegata: danno e stordimento, Null avanza insieme all'avversario;
-  2. **pugno destro e pugno sinistro** alla testa, rapidi, sempre avanzando;
-  3. **pugno sinistro più lungo**, con la schiena più piegata e il braccio disteso: spinge via l'avversario di circa 2 blocchi;
-  4. la mano destra va di scatto sulla spalla sinistra, poi il braccio si muove piano in due tempi: prima la mano si
-     rivolge verso l'alto, poi in avanti. Intanto davanti alla mano si carica una **piccola sfera bianca dal contorno rosso** (0.99);
-  5. un decimo di secondo dopo Null **la spara come con una pistola**: un'esplosione di energia rossa in faccia all'avversario lo scaraventa in aria per
-     circa 9 blocchi, fino a schiantarsi a terra. Poi si rialza.
+- **C – la sfera rossa (rifatta da capo nella 0.126)**, da terra. Si **tiene premuto C** e si **rilascia per lanciare**:
+  1. **carica**: Null si mette di lato e stende il braccio destro; in poco più di mezzo secondo sul palmo si forma una sfera di
+     energia rossa, come vetro color rubino, grande poco meno del palmo;
+  2. **finché il tasto resta premuto** la sfera resta lì e tutti gli effetti si ripetono, ogni volta diversi: lunghe scie di luce
+     che le passano attorno, uncini di vetro rosso che si chiudono su di lei, filamenti che colano dalla mano fino a terra e si
+     ramificano, scintille ambra sulle dita, fumo ai piedi, luce rossa sui contorni dei vestiti e sfondo rosso scuro. Null non può
+     camminare, ma **si gira liberamente per mirare**, anche in alto e in basso (il braccio segue la mira). Se viene colpito, la perde;
+  3. **al rilascio** la sfera parte verso il punto mirato a 140 blocchi al secondo, fino a 77 blocchi, e dietro a Null
+     esplode uno sfondo di raggi rossi. Con un tocco breve parte appena è formata;
+  4. esplode sul primo avversario o blocco che incontra: chi è colpito in pieno viene scaraventato via, chi è vicino all'esplosione
+     (circa 2 blocchi) prende metà danno.
 
-  Se lo scatto non tocca nessuno, tira solo il primo pugno e la mossa finisce lì, senza alcun cambio di telecamera.
-  Se colpisce, la telecamera passa di colpo a quella della fase 1 della Z (di lato, a metà tra i due), tiene sempre i due al centro e si allontana quando si
-  separano; alla fine torna piano e in modo lineare alla visuale di prima. Danno totale 35 % della vita massima
-  (`nullS3DamagePercent`); se basta a ucciderlo, muore quando si schianta. Ricarica 18 s (`nullS3CooldownTicks`), 3 s a vuoto
-  (`nullS3MissCooldownTicks`). Un muro sulla traiettoria lo ferma prima.
+  Si può parare. Danno 35 % della vita massima (`nullS3DamagePercent`). Ricarica 18 s dal lancio (`nullS3CooldownTicks`), 3 s se viene
+  interrotto (`nullS3MissCooldownTicks`). Gli sfondi rossi li vede solo chi lancia e si spengono con `cinematicCamera`.
 - **G – contrattacco (rifatto nella 0.94, ritoccato nella 0.96)**, da terra. Null porta indietro la gamba destra e alza il braccio
   destro, tutti e due come nella parata, ma senza contorno bianco. Resta in guardia mezzo secondo:
   - **nessuno lo attacca**: torna in idle e per altri 0,2 secondi non può fare niente, scoperto;

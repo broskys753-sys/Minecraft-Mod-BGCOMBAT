@@ -222,45 +222,24 @@ public final class SeiranFx {
             NullPullFx.start(mc.level, owner, miss ? -1 : target);
             return;
         }
-        // 0.98: Null's third ability
-        if (phase >= NullShotSystem.START && phase <= NullShotSystem.DASH) {
+        // 0.126: Null's third ability: the sphere filling, held; let go; over (the sphere itself: NullShotFx.onShot)
+        if (phase >= NullShotSystem.START && phase <= NullShotSystem.FIRE) {
             boolean mine = mc.player != null && mc.player.getId() == owner;
-            if (mine) null3Until = now + cooldown;
-            if (phase == NullShotSystem.END) {
-                BUSY.remove(owner);
-                Integer held = BARRAGE_TARGET.remove(owner);
-                if (held != null) HELD.remove(held);
-                NullShotFx.end(owner);
-                return;
-            }
-            if (phase == NullShotSystem.DASH) { // 0.100: the dash before it: his view stays as it is
-                BUSY.put(owner, now + NullShotSystem.DASH_MAX + 10);
-                if (mine) {
-                    lockYaw = mc.player.getYRot();
-                    lockPitch = mc.player.getXRot();
-                    viewLocked = true;
+            if (mine && phase != NullShotSystem.START) null3Until = now + cooldown;
+            switch (phase) {
+                case NullShotSystem.START -> {
+                    BUSY.put(owner, Long.MAX_VALUE); // (till the server says it is over)
+                    NullShotFx.start(mc.level, owner);
                 }
-                NullShotFx.dash(mc.level, owner);
-                return;
-            }
-            boolean miss = phase == NullShotSystem.MISS;
-            BUSY.put(owner, now + (miss ? NullShotSystem.MISS_LEN : NullShotSystem.LEN));
-            if (!miss) {
-                BARRAGE_TARGET.put(owner, target);
-                HELD.put(target, now + NullShotSystem.LAND);
-                if (mine || mc.player != null && mc.player.getId() == target) {
-                    net.minecraft.world.entity.Entity other = mc.level.getEntity(mine ? target : owner);
-                    lockYaw = mc.player.getYRot();
-                    if (other != null) {
-                        Vec3 d = other.position().subtract(mc.player.position());
-                        lockYaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90f;
-                    }
-                    // (he looks up or down as before: the camera goes back there)
-                    lockPitch = mc.player.getXRot();
-                    viewLocked = true;
+                case NullShotSystem.FIRE -> {
+                    BUSY.put(owner, now + NullShotSystem.AFTER);
+                    NullShotFx.fire(owner);
+                }
+                default -> {
+                    BUSY.remove(owner);
+                    NullShotFx.end(mc.level, owner);
                 }
             }
-            NullShotFx.start(mc.level, owner, miss ? -1 : target);
             return;
         }
         // 0.77: the first ability of the ultimate: the series, the two fists

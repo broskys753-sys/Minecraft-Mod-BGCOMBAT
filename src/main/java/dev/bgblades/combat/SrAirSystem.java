@@ -243,7 +243,7 @@ public final class SrAirSystem {
         return !air && i == count - 1 ? 1.75f : 1f;
     }
 
-    private static boolean prey(LivingEntity v, LivingEntity owner) {
+    static boolean prey(LivingEntity v, LivingEntity owner) {
         return v != owner && v.isAlive() && !v.isSpectator() && v.isPickable() && !(v instanceof net.minecraft.world.entity.player.Player p && p.isCreative())
                 && !(v instanceof net.minecraft.world.entity.decoration.ArmorStand) && !v.isPassengerOfSameVehicle(owner) && !v.isAlliedTo(owner);
     }

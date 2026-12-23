@@ -1,6 +1,7 @@
 package dev.bgblades.client;
 
 import dev.bgblades.BGBlades;
+import dev.bgblades.client.fx.NullShotFx;
 import dev.bgblades.client.fx.SrAirFx;
 import dev.bgblades.config.CombatConfig;
 import net.minecraft.client.Camera;
@@ -28,11 +29,13 @@ import java.lang.reflect.Method;
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
 public final class ShoulderCam {
-    private static final double RIGHT = 1.65, UP = 0.50, REACH = 25;
+    private static final double RIGHT = 1.65, UP = 0.50, REACH = 25, LONG = 77;
     private static Method place;
     private static boolean broken;
     private static float on;
     private static double far = 10;
+    /** 0.126: for Null's third it also goes near, to see what he has on his hand. */
+    private static boolean near;
     private static long last;
 
     private ShoulderCam() {}
@@ -45,14 +48,15 @@ public final class ShoulderCam {
         float dt = Math.min(0.1f, (now - last) / 1e9f);
         last = now;
         if (p == null || broken) return;
-        boolean wanted = SrAirFx.aiming(p) && mc.options.getCameraType() == CameraType.THIRD_PERSON_BACK && mc.getCameraEntity() == p && CombatConfig.get().cinematicCamera;
+        boolean wanted = (SrAirFx.aiming(p) || NullShotFx.aiming(p)) && mc.options.getCameraType() == CameraType.THIRD_PERSON_BACK && mc.getCameraEntity() == p && CombatConfig.get().cinematicCamera;
+        if (wanted) near = NullShotFx.aiming(p);
         on = Mth.clamp(on + (wanted ? dt / 0.25f : -dt / 0.4f), 0f, 1f);
         if (on <= 0f || mc.options.getCameraType() != CameraType.THIRD_PERSON_BACK || mc.getCameraEntity() != p) return;
         float partial = (float) event.getPartialTick(), w = on * on * (3 - 2 * on);
         Vec3 eye = p.getEyePosition(partial), look = p.getViewVector(partial);
         // how far off the point he looks at is: followed softly, so that the view does not jump from one thing to the next
-        double d = REACH;
-        HitResult wall = p.level().clip(new ClipContext(eye, eye.add(look.scale(REACH)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+        double reach = NullShotFx.aiming(p) ? LONG : REACH, d = reach;
+        HitResult wall = p.level().clip(new ClipContext(eye, eye.add(look.scale(reach)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
         if (wall.getType() != HitResult.Type.MISS) d = wall.getLocation().distanceTo(eye);
         for (LivingEntity v : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().expandTowards(look.scale(d)).inflate(1), v -> v != p && v.isAlive())) {
             var hit = v.getBoundingBox().inflate(0.3).clip(eye, eye.add(look.scale(d)));
@@ -62,7 +66,7 @@ public final class ShoulderCam {
         Vec3 aim = eye.add(look.scale(far));
         Camera cam = event.getCamera();
         Vec3 from = cam.getPosition(), right = Vec3.directionFromRotation(0, p.getViewYRot(partial) + 90);
-        Vec3 to = from.add(right.scale(RIGHT * w)).add(0, UP * w, 0);
+        Vec3 to = near ? from.add(eye.subtract(from).scale(0.42 * w)).add(right.scale(1.85 * w)).add(0, 0.10 * w, 0) : from.add(right.scale(RIGHT * w)).add(0, UP * w, 0);
         // never through a wall
         HitResult side = p.level().clip(new ClipContext(from, to.add(right.scale(0.2)), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, p));
         if (side.getType() != HitResult.Type.MISS) to = from.lerp(to, Math.max(0, (side.getLocation().distanceTo(from) - 0.2) / Math.max(0.01, to.distanceTo(from))));

@@ -177,6 +177,11 @@ public final class NullFx {
         }
     }
 
+    /** Somebody is on their way through the air: dust behind them, the crash where they land. */
+    static void thrown(int id) {
+        THROWN.put(id, 0);
+    }
+
     /** The wave of a dash: a ring of air standing across his way, another along the ground, the air bent, dust blown back. */
     private static void wave(ClientLevel level, LivingEntity e, Vec3 d, float k) {
         RandomSource r = level.random;
@@ -542,7 +547,7 @@ public final class NullFx {
     @SubscribeEvent
     public static void onRender(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
-        if (PIECES.isEmpty() && SWEEPS.isEmpty() && AURAS.isEmpty() && NullFlame.idle() && !NullPullFx.lit() && !NullCounterFx.lit() && !NullShotFx.lit()) return;
+        if (PIECES.isEmpty() && SWEEPS.isEmpty() && AURAS.isEmpty() && NullFlame.idle() && !NullPullFx.lit() && !NullCounterFx.lit()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         SrComboFx.resync();
@@ -567,7 +572,6 @@ public final class NullFx {
         });
         for (RenderType rt : used) buffers.endBatch(rt);
         NullCounterFx.fire(cam, event.getPartialTick());
-        NullShotFx.draw(cam, event.getPartialTick());
         NullFlame.draw(ps, cam, time);
     }
 

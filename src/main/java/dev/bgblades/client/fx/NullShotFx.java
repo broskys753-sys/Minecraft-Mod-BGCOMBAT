@@ -1,234 +1,274 @@
 package dev.bgblades.client.fx;
 
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.bgblades.BGBlades;
-import dev.bgblades.client.CamLock;
+import dev.bgblades.client.animation.AnimationSystem;
+import dev.bgblades.combat.CombatAction;
 import dev.bgblades.combat.NullShotSystem;
 import dev.bgblades.config.CombatConfig;
-import net.minecraft.client.CameraType;
+import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RenderGuiEvent;
-import net.minecraftforge.client.event.RenderLivingEvent;
-import net.minecraftforge.client.event.ViewportEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
+import java.util.Random;
 
-import static dev.bgblades.combat.NullShotSystem.AIM;
-import static dev.bgblades.combat.NullShotSystem.BOOM;
-import static dev.bgblades.combat.NullShotSystem.CROSS;
-import static dev.bgblades.combat.NullShotSystem.LAND;
-import static dev.bgblades.combat.NullShotSystem.LEN;
-import static dev.bgblades.combat.NullShotSystem.MISS_LEN;
-import static dev.bgblades.combat.NullShotSystem.OPEN;
-import static dev.bgblades.combat.NullShotSystem.P1;
-import static dev.bgblades.combat.NullShotSystem.P2;
-import static dev.bgblades.combat.NullShotSystem.P3;
-import static dev.bgblades.combat.NullShotSystem.P4;
-import static dev.bgblades.combat.NullShotSystem.RETURN;
-import static dev.bgblades.combat.NullShotSystem.SHOOT;
+import static dev.bgblades.combat.NullShotSystem.READY;
 
 /**
- * 0.98: Null's third ability on the client (NullShotSystem). For the one who does it: the camera of phase one of his first
- * ability (square to the two of them, from his right), which keeps the middle between them in the middle of the picture all
- * through and draws off as they part; then slowly and evenly back to the view it was taken from. The rest see it all in the world.
- * 0.100: the dash before it leaves the camera alone; at the first punch the film is there at once, or, nobody touched, never.
- * Positions are in the pair's frame: x = his right, y = up, z = forward (from his feet).
+ * 0.126: Null's third ability on the client (NullShotSystem), all that is in the user's picture: the sphere of dark red glass off the
+ * fingers of his outstretched right hand; long strokes of light swinging past it; hooks of red glass closing round it; strands
+ * of paler glass running down from the hand to the ground, knotted and branching; amber sparks at the fingers; smoke at his
+ * feet; the red light along the edges of his clothes (GuardFx.redden); the dark red behind it all. Every one of them comes, goes
+ * and comes again, another each time, as long as the key is down. The shot: the red behind everybody rushes out of the point
+ * he aims at (only for him), the white hot line of its way, the burst.
+ * Nothing here is a stored picture: shapes from the clock of the frame, colours from the shader null_red.
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
 public final class NullShotFx {
-    private static final float[] WHITE = NullFx.WHITE, RED = {1f, 0.10f, 0.08f}, HOT = {1f, 0.45f, 0.35f};
+    private static final int ORB = 0, STROKE = 1, GLASS = 2, PALE = 3, LIGHT = 4, AMBER = 5, SMOKE = 6, BEHIND = 7, BURST = 8, WAY = 9;
+    private static final float[] RED = {1f, 0.10f, 0.08f}, GOLD = {1f, 0.62f, 0.18f};
     private static final Vec3 UP = new Vec3(0, 1, 0);
-    private static final double FOV = 54;
+    /** From the elbow to the end of the hand; between the hand and the sphere; how big the sphere is across (seen from behind a little less than his palm, which is nearer). */
+    private static final double FOREARM = 0.35, GAP = 0.05, BALL = 0.31;
+    /** How long the red behind everybody lasts, the way it has flown, the burst. */
+    private static final float RUSH = 20, TRACE = 9, BLAST = 11;
 
     private static final class Run {
-        final int owner, target;
-        final Vec3 origin, fwd;
-        final double d0;
-        final float yaw0;
-        final CameraType view;
-        final NullShotSystem.Way way;
-        /** Where the sphere left the hand; where it burst. */
-        Vec3 from, burst;
-        /** Still in the dash before it. */
-        boolean dash, halted;
-        double was;
-        int t;
+        final int owner;
+        final float born;
+        /** When he let go, when it left the hand (the clock; -1 = not yet). */
+        float let = -1, left = -1;
+        boolean asked;
 
-        Run(int owner, int target, Vec3 origin, Vec3 fwd, double d0, float yaw0, CameraType view, double baseY) {
+        Run(int owner, float born) {
             this.owner = owner;
-            this.target = target;
-            this.origin = origin;
-            this.fwd = fwd;
-            this.d0 = d0;
-            this.yaw0 = yaw0;
-            this.view = view;
-            this.way = new NullShotSystem.Way(origin, fwd, baseY);
+            this.born = born;
+        }
+    }
+
+    private static final class Ball {
+        final Vec3 from, dir;
+        final float born, seed;
+        /** Where and how it ends: known once the server says so; shown when it gets there. */
+        Vec3 end, normal;
+        int what = NullShotSystem.LEAVES;
+        double far = NullShotSystem.REACH, guess = NullShotSystem.REACH;
+        float over = -1;
+
+        Ball(Vec3 from, Vec3 dir, float born, float seed) {
+            this.from = from;
+            this.dir = dir;
+            this.born = born;
+            this.seed = seed;
         }
 
-        Vec3 dir(double x, double y, double z) {
-            return new Vec3(-fwd.z * x + fwd.x * z, y, fwd.x * x + fwd.z * z);
+        double gone(float time) {
+            return Mth.clamp((time - born) * NullShotSystem.SPEED, 0, end == null ? guess : far);
         }
     }
 
     private static final Map<Integer, Run> ALL = new HashMap<>();
+    private static final Map<Integer, Ball> BALLS = new HashMap<>();
+    private static ShaderInstance shader;
+    private static boolean broken;
+    private static int clock;
 
     private NullShotFx() {}
 
-    // ================================================================== who, where
+    // ================================================================== who, when
     static boolean busy(int id) {
         return ALL.containsKey(id);
     }
 
-    public static boolean playing(LivingEntity e) {
-        Run run = ALL.get(e.getId());
-        return run != null && run.target >= 0;
+    /** The view goes over his shoulder (ShoulderCam). */
+    public static boolean aiming(Entity e) {
+        Run c = ALL.get(e.getId());
+        return c != null && (c.left < 0 || clock - c.left < 14);
     }
 
-    /** His own run while the camera is in the film. */
-    private static Run filming() {
-        Minecraft mc = Minecraft.getInstance();
-        Run run = mc.player == null ? null : ALL.get(mc.player.getId());
-        return run != null && run.target >= 0 && CamLock.filming() ? run : null;
+    /** Once a tick: true = the key has come up while he holds it: to be told to the server (once). */
+    public static boolean letGo(LivingEntity e, boolean down) {
+        Run c = ALL.get(e.getId());
+        if (c == null || c.asked || down) return false;
+        c.asked = true;
+        return true;
     }
 
-    static void start(ClientLevel level, int owner, int target) {
+    static void start(ClientLevel level, int owner) {
         if (!(level.getEntity(owner) instanceof LivingEntity a)) return;
-        Minecraft mc = Minecraft.getInstance();
-        Entity v = target < 0 ? null : level.getEntity(target);
-        Vec3 fwd = SeiranFx.fwd(a);
-        double d0 = 1.3;
-        if (v != null) {
-            Vec3 d = v.position().subtract(a.position()).multiply(1, 0, 1);
-            d0 = d.length();
-            if (d0 > 0.03) fwd = d.normalize();
+        ALL.put(owner, new Run(owner, clock));
+        NullFx.sound(level, a.position(), SoundEvents.RESPAWN_ANCHOR_CHARGE, 0.6f, 1.3f);
+        NullFx.sound(level, a.position(), SoundEvents.WARDEN_SONIC_CHARGE, 0.4f, 1.6f);
+    }
+
+    static void fire(int owner) {
+        Run c = ALL.get(owner);
+        if (c != null) c.let = clock;
+    }
+
+    static void end(ClientLevel level, int owner) {
+        ALL.remove(owner);
+        if (!(level.getEntity(owner) instanceof LivingEntity a)) return;
+        // struck out of it (the clip of what struck him is already there, if there is one)
+        CombatAction now = AnimationSystem.current(a);
+        if (now == CombatAction.NULL_S3_CHARGE || now == CombatAction.NULL_S3_HOLD) AnimationSystem.stopAction(a);
+    }
+
+    /** Every frame: his body is turned where he looks. */
+    static void face(ClientLevel level) {
+        for (Run c : ALL.values()) if (level.getEntity(c.owner) instanceof LivingEntity a) {
+            if (a == Minecraft.getInstance().player) {
+                a.setYHeadRot(a.getYRot());
+                a.yHeadRotO = a.yRotO;
+            }
+            a.setYBodyRot(a.getYHeadRot());
+            a.yBodyRotO = a.yHeadRotO;
         }
-        Run run = new Run(owner, target, a.position(), fwd, d0, a.getYRot(), CamLock.typeBefore(mc), v != null ? v.getY() : a.getY());
-        ALL.put(owner, run);
-        if (target >= 0 && a == mc.player && CombatConfig.get().cinematicCamera) CamLock.film(mc, partial -> camera(mc, run, a, partial), LEN + 2);
     }
 
-    /** The leg drawn back, the dash. */
-    static void dash(ClientLevel level, int owner) {
-        if (!(level.getEntity(owner) instanceof LivingEntity a)) return;
-        Run run = new Run(owner, -1, a.position(), Vec3.directionFromRotation(0, a.getYRot()), 0, a.getYRot(), CameraType.THIRD_PERSON_BACK, a.getY());
-        run.dash = true;
-        ALL.put(owner, run);
-    }
-
-    static void end(int owner) {
-        Run run = ALL.remove(owner);
-        Minecraft mc = Minecraft.getInstance();
-        if (run == null || mc.player == null || mc.player.getId() != owner) return;
-        mc.player.setMaxUpStep(0.6f);
-        if (run.target >= 0) CamLock.stop(mc);
-    }
-
-    static void unred(ClientLevel level) {
-        for (Run c : ALL.values()) if (c.target >= 0 && level.getEntity(c.target) instanceof LivingEntity v && v.isAlive()) v.hurtTime = 0;
-    }
-
-    // ================================================================== the camera
     private static float mix(float from, float to, float t) {
         float u = Mth.clamp((t - from) / (to - from), 0f, 1f);
         return u * u * (3 - 2 * u);
     }
 
-    /** How much of it is his own view: none from the first moment (0.100: a cut), and evenly back to it at the end. */
-    private static float own(float t) {
-        return Mth.clamp((t - RETURN) / (LEN - 1 - RETURN), 0f, 1f);
-    }
-
-    private static Vec3 clear(Minecraft mc, Vec3 from, Vec3 at) {
-        if (mc.level == null || mc.player == null || at.distanceToSqr(from) < 0.01) return at;
-        HitResult hit = mc.level.clip(new ClipContext(from, at, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, mc.player));
-        if (hit.getType() == HitResult.Type.MISS) return at;
-        Vec3 d = at.subtract(from);
-        double l = d.length(), k = hit.getLocation().subtract(from).length() - 0.2;
-        return from.add(d.scale(Math.max(0.1, k / l)));
-    }
-
-    private static Vec3 jolt(float q, double k) {
-        double e = k * Math.exp(-0.55 * q);
-        return new Vec3(e * 0.4 * Math.sin(q * 7.7), e * Math.sin(q * 5.3 + 1), e * Math.sin(q * 6.1 + 2));
-    }
-
-    /** Where the camera stands and what it looks at, in the pair's frame: d = how far apart they are, high = how much higher the target is. */
-    private static Vec3[] shot(float t, double d, double high) {
-        Vec3 by = Vec3.ZERO;
-        for (int b : new int[]{P1, P2, P3, P4, BOOM}) if (t >= b && t < b + 9) by = jolt(t - b, b == BOOM ? 0.10 : b == P4 ? 0.08 : 0.05);
-        // phase one of the first ability: from his right, square to the two of them, whole; as far off as it takes to have both in the picture
-        double z = 0.5 * d, off = 3.5 + 0.55 * mix(P1, P1 + 20, t), room = (z + 1.1 + 1.3 * Mth.clamp((d - 3.4) / 5, 0, 1)) / 0.82, tall = (Math.abs(high) + 2.6) / 1.02;
-        off = Math.max(off, Math.max(room, tall));
-        return new Vec3[]{new Vec3(off, 1.25 + 0.5 * high, z).add(by), new Vec3(0, 1.0 + 0.5 * high, z).add(by)};
-    }
-
-    /** The film, every frame: the shot, and back to that view (an angle, how far it stands from his eyes along it, what is left
-     *  over: each goes from one to the other evenly, so the camera comes round him and never through him). */
-    private static Vec3[] camera(Minecraft mc, Run run, LivingEntity a, float partial) {
-        float t = run.t + partial;
-        Vec3 feet = a.getPosition(partial), eye = a.getEyePosition(partial);
-        // where the target really is (a wall may have stopped it)
-        double[] pl = NullShotSystem.plan(run.d0, Math.max(0, t - 1));
-        double d = pl[1], high = pl[2];
-        if (mc.level != null && mc.level.getEntity(run.target) instanceof LivingEntity v) {
-            Vec3 o = v.getPosition(partial).subtract(feet);
-            if (Math.abs(o.dot(run.fwd)) < 24) {
-                d = o.dot(run.fwd);
-                high = Mth.clamp(o.y, -8, 8);
-            }
-        }
-        Vec3[] s = shot(t, d, high);
-        Vec3 at = feet.add(run.dir(s[0].x, s[0].y, s[0].z)), look = feet.add(run.dir(s[1].x, s[1].y, s[1].z));
-        float own = own(t);
-        if (own <= 0f) return new Vec3[]{clear(mc, look, at), look};
-        Vec3 w = look.subtract(at).normalize();
-        float yaw = (float) (Mth.atan2(-w.x, w.z) * Mth.RAD_TO_DEG), pitch = (float) (-Mth.atan2(w.y, Math.sqrt(w.x * w.x + w.z * w.z)) * Mth.RAD_TO_DEG);
-        if (t >= RETURN) at = clear(mc, look, at);
-        double r = eye.subtract(at).dot(w);
-        Vec3 left = at.subtract(eye.subtract(w.scale(r)));
-        float[] home = CamLock.home(mc, run.view, partial);
-        float y = yaw + Mth.wrapDegrees(home[0] - yaw) * own, p = Mth.lerp(own, pitch, home[1]);
-        Vec3 dir = Vec3.directionFromRotation(p, y);
-        Vec3 pos = clear(mc, eye, eye.subtract(dir.scale(Mth.lerp(own, r, home[2]))).add(left.scale(1 - own)));
-        return new Vec3[]{pos, pos.add(dir.scale(4))};
-    }
-
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onFov(ViewportEvent.ComputeFov event) {
-        Run run = filming();
-        if (run == null || !event.usedConfiguredFov()) return;
-        event.setFOV(Mth.lerp(own((float) (run.t + event.getPartialTick())), FOV, event.getFOV()));
-    }
-
-    /** He is not in the picture when the camera is in his own eyes. */
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void onLiving(RenderLivingEvent.Pre<?, ?> event) {
-        Run run = filming();
+    private static boolean ownEyes(LivingEntity a) {
         Minecraft mc = Minecraft.getInstance();
-        if (run != null && event.getEntity() == mc.player && run.view.isFirstPerson()
-                && mc.gameRenderer.getMainCamera().getPosition().distanceTo(mc.player.getEyePosition(event.getPartialTick())) < 0.8) event.setCanceled(true);
+        return a == mc.player && mc.getCameraEntity() == a && mc.options.getCameraType().isFirstPerson();
     }
 
-    /** No HUD in the film. */
-    @SubscribeEvent
-    public static void onGui(RenderGuiEvent.Pre event) {
-        Run run = filming();
-        if (run != null && run.t + event.getPartialTick() < RETURN + 8) event.setCanceled(true);
+    /** The middle of the sphere: off the fingers of the right hand, or, in his own eyes, a little to the right of what he looks at. */
+    private static Vec3 palm(LivingEntity a, float partial) {
+        Vec3 look = a.getViewVector(partial);
+        if (ownEyes(a)) {
+            Vec3 side = Vec3.directionFromRotation(0, a.getViewYRot(partial) + 90);
+            return a.getEyePosition(partial).add(look.scale(0.85)).add(side.scale(0.34)).add(side.cross(look).normalize().scale(-0.24));
+        }
+        Vec3 e = SeiranFx.limb(a, 0, partial), h = SeiranFx.limb(a, 1, partial);
+        if (e == null || h == null || h.distanceToSqr(e) < 1e-4) return a.getEyePosition(partial).add(look.scale(0.95)).add(0, -0.2, 0);
+        // (a little beside the line of the arm: from behind the fist would hide it)
+        Vec3 on = h.subtract(e).normalize(), side = Vec3.directionFromRotation(0, a.getViewYRot(partial) + 90);
+        return e.add(on.scale(FOREARM + GAP + BALL * 0.5 - 0.03)).add(side.scale(0.19)).add(side.cross(on).normalize().scale(0.08));
+    }
+
+    // ================================================================== the sphere on its way
+    /** ShotMsg. */
+    public static void onShot(int owner, int id, int what, Vec3 pos, Vec3 dir) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        if (what == NullShotSystem.LEAVES) {
+            Vec3 from = pos;
+            if (mc.level.getEntity(owner) instanceof LivingEntity a) {
+                Vec3 p = palm(a, 1f);
+                if (p.distanceToSqr(pos) < 2.5) from = p;
+                leave(mc.level, a, from, dir);
+            }
+            // (from the very hand, to where the server's goes)
+            Vec3 to = pos.add(dir.scale(NullShotSystem.REACH)).subtract(from).normalize();
+            Ball b = new Ball(from, to, clock, mc.level.random.nextFloat());
+            b.guess = ahead(mc.level, mc.level.getEntity(owner), from, to);
+            BALLS.put(id, b);
+            Run c = ALL.get(owner);
+            if (c != null) c.left = clock;
+            return;
+        }
+        Ball b = BALLS.get(id);
+        if (b == null) return;
+        b.what = what;
+        b.end = pos;
+        b.normal = what == NullShotSystem.WALL ? dir : b.dir.scale(-1);
+        b.far = pos.distanceTo(b.from);
+    }
+
+    /** The first thing on its way: it is not drawn past that while the word of the server is still coming. */
+    private static double ahead(ClientLevel level, Entity owner, Vec3 from, Vec3 dir) {
+        Vec3 end = from.add(dir.scale(NullShotSystem.REACH));
+        double far = owner == null ? NullShotSystem.REACH : level.clip(new ClipContext(from, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner)).getLocation().distanceTo(from);
+        for (LivingEntity v : level.getEntitiesOfClass(LivingEntity.class, new AABB(from, end).inflate(1), v -> v != owner && v.isAlive() && !v.isSpectator() && v.isPickable())) {
+            var hit = v.getBoundingBox().inflate(0.35).clip(from, end);
+            if (hit.isPresent()) far = Math.min(far, hit.get().distanceTo(from) + 0.2);
+        }
+        return far;
+    }
+
+    private static void leave(ClientLevel level, LivingEntity a, Vec3 p, Vec3 dir) {
+        RandomSource r = level.random;
+        float k = ownEyes(a) ? 0.5f : 1f;
+        NullFx.ring(p, dir, 0.3f * k, 3.6f * k, 0, 8, 0.95f, RED);
+        NullFx.ring(p.add(dir.scale(0.9)), dir, 0.3f * k, 2.4f * k, 1, 8, 0.8f, NullFx.WHITE);
+        NullFx.ring(p.add(dir.scale(2.4)), dir, 0.3f, 1.7f, 1.5f, 8, 0.8f, RED);
+        NullFx.ring(a.position().add(0, 0.07, 0), UP, 0.6f, 4.8f, 0, 10, 0.8f, RED);
+        Distortion.add(p, dir, 0.4f, 4.2f * k, NullFx.real(), 9, 0.9f);
+        for (int i = 0; i < 14; i++) {
+            Vec3 o = dir.scale(-0.4).add(NullFx.sph(r, 1.6)).normalize();
+            NullFx.Piece q = NullFx.dart(p.add(o.scale(0.3)), o, NullFx.SHARD, 0.3f * k, (0.7f + 0.6f * r.nextFloat()) * k, 0.3f, 0, 5 + r.nextInt(4), 1f);
+            q.col = RED;
+            q.vel = o.scale(0.22);
+        }
+        NullFx.stones(level, a.position(), 22, 0.24);
+        EffectsManager.shakeOnly(p, 1.0f, 8);
+        NullFx.sound(level, p, SoundEvents.WARDEN_SONIC_BOOM, 0.7f, 1.55f);
+        NullFx.sound(level, p, SoundEvents.GENERIC_EXPLODE, 0.5f, 1.7f);
+        NullFx.sound(level, p, SoundEvents.TRIDENT_THROW, 1.0f, 0.7f);
+    }
+
+    private static void burst(ClientLevel level, Ball b) {
+        if (b.what == NullShotSystem.OUT) return;
+        RandomSource r = level.random;
+        Vec3 p = b.end;
+        NullFx.ring(p, b.dir, 0.5f, 6.0f, 0, 9, 0.95f, RED);
+        NullFx.ring(p, b.normal, 0.4f, 3.8f, 1.2f, 9, 0.8f, NullFx.WHITE);
+        Distortion.add(p, b.normal, 0.8f, 6.0f, NullFx.real(), 10, 1f);
+        for (int i = 0; i < 20; i++) {
+            Vec3 o = NullFx.sph(r, 2).add(b.normal.scale(0.35)).normalize();
+            float len = 0.6f + 0.9f * r.nextFloat();
+            NullFx.Piece q = NullFx.dart(p.add(o.scale(0.6)), o, NullFx.SHARD, len * 0.6f, len * 1.4f, 0.34f, 0.5f * r.nextFloat(), 6 + r.nextInt(4), 1f);
+            q.col = i % 4 == 0 ? NullFx.WHITE : RED;
+            q.vel = o.scale(0.26);
+        }
+        for (int i = 0; i < 14; i++) spark(r, p, NullFx.sph(r, 0.5), 14);
+        NullFx.crumbs(r, p, b.dir.add(0, 0.4, 0), 16, 0.22, 0.06f);
+        NullFx.stones(level, p, 24, 0.25);
+        EffectsManager.shakeOnly(p, 1.3f, 10);
+        NullFx.sound(level, p, SoundEvents.GENERIC_EXPLODE, 1.4f, 0.95f);
+        NullFx.sound(level, p, SoundEvents.GLASS_BREAK, 1.0f, 0.6f);
+        if (b.what >= 0) NullFx.thrown(b.what);
+    }
+
+    private static void spark(RandomSource r, Vec3 p, Vec3 vel, int life) {
+        NullFx.Piece s = NullFx.add(p, NullFx.BIT, 0.022f + 0.03f * r.nextFloat(), 0.008f, 0, life * (0.6f + 0.6f * r.nextFloat()), 1f, GOLD);
+        s.vel = vel;
+        s.fall = 0.002f;
+        s.hold = 0.6f;
     }
 
     // ================================================================== the ticks
@@ -238,206 +278,401 @@ public final class NullShotFx {
         if (event.phase != TickEvent.Phase.END || mc.isPaused()) return;
         if (mc.level == null) {
             ALL.clear();
+            BALLS.clear();
+            noClouds(mc);
             return;
         }
-        Iterator<Run> it = ALL.values().iterator();
-        while (it.hasNext()) {
-            Run run = it.next();
-            int t = ++run.t;
-            boolean miss = run.target < 0;
-            if (!(mc.level.getEntity(run.owner) instanceof LivingEntity a) || !a.isAlive() || t > (run.dash ? NullShotSystem.DASH_MAX + 6 : miss ? MISS_LEN : LEN) + 4) {
-                it.remove();
-                if (mc.player != null && mc.player.getId() == run.owner) {
-                    mc.player.setMaxUpStep(0.6f);
-                    if (!miss) CamLock.stop(mc);
-                }
-                continue;
+        clock++;
+        for (Iterator<Run> it = ALL.values().iterator(); it.hasNext(); ) {
+            Run c = it.next();
+            if (!(mc.level.getEntity(c.owner) instanceof LivingEntity a) || !a.isAlive()) it.remove();
+            else hold(mc, c, a, clock - (int) c.born);
+        }
+        for (Iterator<Ball> it = BALLS.values().iterator(); it.hasNext(); ) {
+            Ball b = it.next();
+            if (b.over < 0 && b.end != null && b.gone(clock) >= b.far - 1e-3) {
+                b.over = b.born + (float) (b.far / NullShotSystem.SPEED);
+                burst(mc.level, b);
             }
-            if (run.dash) {
-                dashing(mc, run, a, t);
-                continue;
-            }
-            LivingEntity v = !miss && mc.level.getEntity(run.target) instanceof LivingEntity le ? le : null;
-            if (!miss) place(mc, run, a, v, t);
-            play(mc.level, run, a, v, t, miss);
+            if (b.over >= 0 ? clock - b.over > BLAST + 1 : clock - b.born > 40) it.remove();
+        }
+        noClouds(mc);
+    }
+
+    /** The player's own choice of clouds while there are none. */
+    private static CloudStatus clouds;
+
+    /** They are drawn after everybody, over the red behind him: none as long as it is there. */
+    private static void noClouds(Minecraft mc) {
+        boolean none = mc.level != null && red(mc) != null;
+        if (none && clouds == null) {
+            clouds = mc.options.cloudStatus().get();
+            mc.options.cloudStatus().set(CloudStatus.OFF);
+        } else if (!none && clouds != null) {
+            mc.options.cloudStatus().set(clouds);
+            clouds = null;
         }
     }
 
-    /** The dash: his own steps, stopped by whoever is in the way; the wave of air behind him. */
-    private static void dashing(Minecraft mc, Run c, LivingEntity a, int t) {
-        if (a == mc.player) {
-            a.setMaxUpStep(1.05f);
-            double far = a.position().subtract(c.origin).dot(c.fwd);
-            // (a wall stops him: he does not slide along it)
-            if (t > NullShotSystem.WIND && far - c.was < 0.4 * NullShotSystem.DASH_SPEED) c.halted = true;
-            c.was = far;
-            double step = c.halted ? 0 : Mth.clamp(NullShotSystem.dashed(t + 1) - far, 0, 1.3);
-            LivingEntity v = step > 0 ? NullShotSystem.touched(a, c.fwd, 1.0 + step) : null;
-            if (v != null) step = Mth.clamp(v.position().subtract(a.position()).dot(c.fwd) - v.getBbWidth() * 0.5 - 1.0, 0, step);
-            a.setDeltaMovement(c.fwd.x * step, Math.min(0, a.getDeltaMovement().y), c.fwd.z * step);
-        }
-        if (t == NullShotSystem.WIND) {
-            NullFx.dash(mc.level, a, c.fwd);
-            NullFx.stones(mc.level, a.position(), 10, 0.14);
-            NullFx.sound(mc.level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.8f, 0.8f);
-        }
+    /** His own run while there is red behind everybody (only on his screen). */
+    private static Run red(Minecraft mc) {
+        Run c = mc.player == null || mc.getCameraEntity() != mc.player || !CombatConfig.get().cinematicCamera ? null : ALL.get(mc.player.getId());
+        return c == null || c.left >= 0 && clock - c.left >= RUSH ? null : c;
     }
 
-    private static void place(Minecraft mc, Run c, LivingEntity a, LivingEntity v, int t) {
-        double along = a.position().subtract(c.origin).dot(c.fwd);
-        if (a == mc.player) {
-            a.setMaxUpStep(1.05f);
-            double[] next = NullShotSystem.plan(c.d0, t + 1);
-            double step = Mth.clamp(next[0] - along, -0.5, 1.2);
-            // the target held back by a wall: he does not walk into it
-            if (v != null && step > 0) step = Mth.clamp(v.position().subtract(a.position()).dot(c.fwd) - Math.min(next[1], 1.3) + 0.45, 0, step);
-            Vec3 d = c.fwd.scale(step);
-            a.setDeltaMovement(d.x, Math.min(0, a.getDeltaMovement().y), d.z);
-            // the way he looked before it began, by the time the camera is back
-            if (t >= RETURN) {
-                float to = (float) (Mth.atan2(c.fwd.z, c.fwd.x) * Mth.RAD_TO_DEG) - 90f;
-                SeiranFx.lockYaw = to + Mth.wrapDegrees(c.yaw0 - to) * Mth.clamp((t - RETURN) / (float) (LEN - 2 - RETURN), 0f, 1f);
-            }
-            if (mc.getCameraEntity() != a) mc.player.connection.send(new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.PosRot(
-                    a.getX(), a.getY(), a.getZ(), a.getYRot(), a.getXRot(), a.onGround()));
-        }
-        if (v == null || v == mc.player || !v.isAlive() || t > LAND) return;
-        v.hurtTime = 0;
-        double[] now = NullShotSystem.plan(c.d0, t);
-        Vec3 to = c.way.next(v, along + now[1], now[2]);
-        if (to.distanceToSqr(v.position()) < 16) v.setPos(to.x, to.y, to.z);
-    }
-
-    private static Vec3 at(Run c, LivingEntity a, double x, double y, double z) {
-        return a.position().add(c.dir(x, y, z));
-    }
-
-    // ================================================================== what is seen
-    private static void play(ClientLevel level, Run c, LivingEntity a, LivingEntity v, int t, boolean miss) {
-        RandomSource r = level.random;
-        double d = miss ? 1.3 : v != null ? v.position().subtract(a.position()).dot(c.fwd) : NullShotSystem.plan(c.d0, t)[1];
-        for (int b : miss ? new int[]{P1} : new int[]{P1, P2, P3, P4}) {
-            boolean big = b == P4;
-            double s = b == P2 ? 1 : -1; // (his side: right, left)
-            if (t == b - 1) {
-                NullFx.sweep(at(c, a, 0.14 * s, 1.36, d * 0.42), c.dir(s, 0.1, 0), c.dir(0, 0, 1), UP, 0.45f, big ? 0.80f : 0.62f, 0.1f, 1.45f, big ? 0.30f : 0.20f, 0.2f, 0.9f, big ? 5f : 3.5f, 0.65f);
-                NullFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, big ? 0.9f : 0.6f, big ? 0.8f : 1.2f + 0.2f * r.nextFloat());
-            }
-            if (t != b) continue;
-            Vec3 p = at(c, a, 0, 1.50, d - 0.28), way = c.dir(-0.2 * s, 0.08, 1).normalize();
-            if (miss) {
-                NullFx.ring(at(c, a, 0, 1.45, 0.95), c.fwd, 0.2f, 1.2f, 0, 6, 0.6f, WHITE);
-                return;
-            }
-            NullFx.punch(level, a, p, way, big ? 1.35f : 0.8f);
-            NullFx.stones(level, a.position(), big ? 14 : 5, big ? 0.16 : 0.10);
-            if (big) {
-                NullFx.ring(at(c, a, 0, 1.45, d + 0.4), c.fwd, 0.4f, 3.0f, 0.5f, 8, 0.8f, WHITE);
-                for (int i = 0; i < 8; i++) {
-                    Vec3 o = c.dir(r.nextGaussian() * 0.3, r.nextGaussian() * 0.3, 1);
-                    NullFx.dart(p.add(o.scale(0.5)), o, NullFx.STREAK, 0.5f, 1.6f, 0.06f, 0.2f, 5, 0.8f).vel = o.scale(0.12);
-                }
-                EffectsManager.shakeOnly(p, 0.7f, 6);
-                NullFx.sound(level, p, SoundEvents.GENERIC_EXPLODE, 0.35f, 1.5f);
-            }
-        }
-        if (miss) return;
-        // it skids off on its heels
-        if (t > P4 && t < P4 + 7 && v != null) for (int i = 0; i < 2; i++) NullFx.puff(r, v.position().add(c.dir((i - 0.5) * 0.4, 0.08, 0)), c.dir(0, 0.015, -0.03), 0.45f, 9, 0.45f);
-        if (t == CROSS - 1) NullFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.4f, 1.4f);
-        if (t >= OPEN && t < SHOOT) charge(level, a, t);
-        if (t == SHOOT) fire(level, c, a);
-        if (t == BOOM) blast(level, c, a, d, r);
-        if (t == LAND && v != null) NullFx.crash(level, v);
-    }
-
-    /** The middle of the sphere: ahead of the right hand, a little off it (0.99). */
-    private static Vec3 palm(LivingEntity a, float partial) {
-        Vec3 e = SeiranFx.limb(a, 0, partial), h = SeiranFx.limb(a, 1, partial);
-        if (h == null) return a.getPosition(partial).add(SeiranFx.fwd(a).scale(1.0)).add(0, 1.35, 0);
-        Vec3 d = e == null ? Vec3.ZERO : h.subtract(e);
-        return d.lengthSqr() < 1e-4 ? h : e.add(d.normalize().scale(FOREARM + GAP + BALL * 0.5));
-    }
-
-    /** From the elbow to the end of the hand; between the hand and the sphere; how big the sphere is across (the hand: 0.23). */
-    private static final double FOREARM = 0.35, GAP = 0.07, BALL = 0.20;
-
-    /** The sphere fills: only its sound (0.99: nothing burns round it, the user wants the sphere and the blast and no more). */
-    private static void charge(ClientLevel level, LivingEntity a, int t) {
+    private static void hold(Minecraft mc, Run c, LivingEntity a, int t) {
+        if (a == mc.player) a.setDeltaMovement(0, Math.min(0, a.getDeltaMovement().y), 0);
+        boolean on = c.left < 0;
+        GuardFx.redden(a, on && t > 3, !on && clock - c.left <= 1);
+        if (!on) return;
+        RandomSource r = mc.level.random;
         Vec3 p = palm(a, 1f);
-        if (t == OPEN) {
-            NullFx.sound(level, p, SoundEvents.RESPAWN_ANCHOR_CHARGE, 0.5f, 1.5f);
-            NullFx.sound(level, p, SoundEvents.WARDEN_SONIC_CHARGE, 0.35f, 1.8f);
+        float k = ownEyes(a) ? 0.4f : 1f;
+        // the amber at his fingers and along the arm
+        if (t > 4) for (int i = 0; i < 2; i++) {
+            Vec3 at = p.subtract(a.getLookAngle().scale((0.12 + 0.35 * r.nextFloat()) * k)).add(NullFx.sph(r, 0.14 * k));
+            spark(r, at, NullFx.sph(r, 0.05 * k).add(0, 0.018 * k, 0), 11);
         }
-        if (t == AIM) NullFx.sound(level, p, SoundEvents.AMETHYST_BLOCK_RESONATE, 0.8f, 1.7f);
-    }
-
-    /** The shot: the sphere leaves the hand, the air shakes. */
-    private static void fire(ClientLevel level, Run c, LivingEntity a) {
-        Vec3 p = c.from = palm(a, 1f);
-        Distortion.add(p, c.fwd, 0.3f, 1.8f, NullFx.real(), 6, 0.6f);
-        EffectsManager.shakeOnly(p, 0.35f, 4);
-        NullFx.sound(level, p, SoundEvents.WARDEN_SONIC_BOOM, 0.45f, 1.9f);
-        NullFx.sound(level, p, SoundEvents.PLAYER_ATTACK_SWEEP, 0.8f, 1.5f);
-    }
-
-    /** The blast of red energy in its face (0.99: no flames, no smoke). */
-    private static void blast(ClientLevel level, Run c, LivingEntity a, double d, RandomSource r) {
-        Vec3 p = c.burst = at(c, a, 0, 1.55, d - 0.30);
-        NullFx.add(p, NullFx.GLOW, 4.5f, 6.5f, 0, 7, 0.75f, RED).light = true;
-        NullFx.add(p, NullFx.STAR, 1.8f, 4.0f, 0, 5, 1f, RED);
-        NullFx.add(p, NullFx.STAR, 0.8f, 1.6f, 0, 2.5f, 1f, WHITE);
-        NullFx.ring(p, c.fwd, 0.5f, 5.0f, 0, 9, 0.95f, HOT);
-        NullFx.ring(p, c.fwd, 0.4f, 3.4f, 1.2f, 9, 0.8f, RED);
-        NullFx.ring(at(c, a, 0, 0.07, d), UP, 0.8f, 5.6f, 0.4f, 10, 0.8f, HOT);
-        Distortion.add(p, c.fwd, 0.8f, 5.5f, NullFx.real(), 10, 1f);
-        for (int i = 0; i < 16; i++) {
-            double g = (i + 0.7 * r.nextDouble()) * Math.PI / 8;
-            Vec3 o = c.dir(0.35 * r.nextGaussian(), Math.sin(g), Math.cos(g)).normalize();
-            float len = 0.7f + 0.9f * r.nextFloat();
-            NullFx.Piece q = NullFx.dart(p.add(o.scale(0.7)), o, NullFx.SHARD, len * 0.7f, len * 1.4f, 0.36f, 0.6f * r.nextFloat(), 5 + r.nextInt(3), 1f);
-            q.col = i % 3 == 0 ? HOT : RED;
-            q.vel = o.scale(0.24);
+        if (t == READY) {
+            // whole
+            NullFx.ring(p, a.getLookAngle(), 0.15f * k, 1.5f * k, 0, 7, 0.9f, RED);
+            Distortion.add(p, a.getLookAngle(), 0.2f, 1.5f * k, NullFx.real(), 7, 0.4f);
+            NullFx.sound(mc.level, p, SoundEvents.AMETHYST_BLOCK_RESONATE, 0.9f, 0.8f);
         }
-        NullFx.crumbs(r, p, c.dir(0, 0.3, 1), 18, 0.2, 0.06f);
-        NullFx.stones(level, at(c, a, 0, 0, d), 16, 0.2);
-        EffectsManager.shakeOnly(p, 1.1f, 10);
-        NullFx.sound(level, p, SoundEvents.GENERIC_EXPLODE, 1.0f, 1.05f);
-        NullFx.sound(level, p, SoundEvents.PLAYER_ATTACK_CRIT, 0.9f, 0.55f);
+        if (t > READY && (t - READY) % 22 == 0) {
+            NullFx.sound(mc.level, p, SoundEvents.AMETHYST_BLOCK_CHIME, 0.5f, 0.6f + 0.2f * r.nextFloat());
+            NullFx.sound(mc.level, p, SoundEvents.BEACON_AMBIENT, 0.5f, 1.6f);
+        }
     }
 
-    /** The sphere on its way, from the hand to the face. */
-    private static Vec3 sphere(Run c, LivingEntity a, double d, float t) {
-        return c.from.lerp(at(c, a, 0, 1.55, d - 0.30), Mth.clamp((t - SHOOT) / (BOOM - SHOOT), 0f, 1f));
+    // ================================================================== drawing
+    private static boolean ready() {
+        if (shader != null) return true;
+        if (broken) return false;
+        try {
+            shader = new ShaderInstance(Minecraft.getInstance().getResourceManager(), new ResourceLocation(BGBlades.MOD_ID, "null_red"), DefaultVertexFormat.POSITION_TEX_COLOR);
+        } catch (Throwable ex) {
+            broken = true;
+            BGBlades.LOGGER.warn("[bgblades] Null's red shader not loaded: {}", ex.toString());
+        }
+        return shader != null;
     }
 
-    static boolean lit() {
-        for (Run c : ALL.values()) if (c.target >= 0 && c.t >= OPEN - 1 && c.t < BOOM + 6) return true;
-        return false;
+    /** The batch of this frame. */
+    private static BufferBuilder out;
+    private static PoseStack.Pose pose;
+    private static Vec3 cam;
+
+    private static void begin() {
+        out = Tesselator.getInstance().getBuilder();
+        out.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
     }
 
-    /** Every frame: the sphere before the hand, on its way, and the blast it ends in. */
-    static void draw(Vec3 cam, float partial) {
-        Minecraft mc = Minecraft.getInstance();
-        for (Run c : ALL.values()) {
-            float t = c.t + partial;
-            if (c.target < 0 || t < OPEN || t > BOOM + 6 || mc.level == null || !(mc.level.getEntity(c.owner) instanceof LivingEntity a)) continue;
-            Vec3 p;
-            float size, al = 1f;
-            if (c.burst != null) {
-                float k = (t - BOOM) / 6f;
-                p = c.burst;
-                size = 0.5f + 2.2f * (1 - (1 - k) * (1 - k));
-                al = Mth.clamp(1.25f * (1 - k), 0f, 1f);
-            } else if (c.from != null) {
-                p = sphere(c, a, NullShotSystem.plan(c.d0, BOOM)[1], t);
-                size = (float) BALL;
-            } else {
-                p = palm(a, partial);
-                size = (float) BALL * (0.15f + 0.85f * mix(OPEN, AIM - 2, t)) * (1 + 0.03f * Mth.sin(t * 1.3f));
+    private static void flush(float time, float x, float y, boolean depth) {
+        SrComboFx.resync();
+        RenderSystem.enableBlend();
+        if (depth) RenderSystem.enableDepthTest();
+        else RenderSystem.disableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.disableCull();
+        RenderSystem.setShader(() -> shader);
+        RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+        RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+        shader.safeGetUniform("Ult").set(time % 4096f, x, y, 0f);
+        BufferUploader.drawWithShader(out.end());
+        RenderSystem.enableCull();
+        RenderSystem.depthMask(true);
+        RenderSystem.enableDepthTest();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableBlend();
+        SrComboFx.resync();
+    }
+
+    /** q = from the camera. */
+    private static void vertex(Vec3 q, double u, double v, int kind, float seed, float l, float force) {
+        out.vertex(pose.pose(), (float) q.x, (float) q.y, (float) q.z).uv((float) u, (float) v).color(Mth.clamp(seed, 0f, 1f), Mth.clamp(l, 0f, 1f), kind / 16f, Mth.clamp(force, 0f, 1f)).endVertex();
+    }
+
+    /** Turned to the camera, 'near' blocks nearer to it than it is. */
+    private static void card(Vec3 at, double size, double near, int kind, float seed, float l, float force) {
+        Vec3 q = at.subtract(cam), to = q.normalize();
+        q = q.subtract(to.scale(Math.min(near, q.length() * 0.5)));
+        Vec3 x = (Math.abs(to.y) < 0.98 ? to.cross(UP).normalize() : new Vec3(1, 0, 0)), y = x.cross(to).normalize().scale(size * 0.5);
+        x = x.scale(size * 0.5);
+        vertex(q.subtract(x).subtract(y), 0, 0, kind, seed, l, force);
+        vertex(q.add(x).subtract(y), 1, 0, kind, seed, l, force);
+        vertex(q.add(x).add(y), 1, 1, kind, seed, l, force);
+        vertex(q.subtract(x).add(y), 0, 1, kind, seed, l, force);
+    }
+
+    @FunctionalInterface
+    private interface Width {
+        double at(double u);
+    }
+
+    /** A band through the points, its flat side to the camera. */
+    private static void ribbon(List<Vec3> p, Width wide, int kind, float seed, float l, float force) {
+        int n = p.size();
+        if (n < 2 || force <= 0.01f) return;
+        Vec3 a0 = null, b0 = null;
+        for (int i = 0; i < n; i++) {
+            Vec3 q = p.get(i).subtract(cam), along = p.get(Math.min(i + 1, n - 1)).subtract(p.get(Math.max(i - 1, 0))), side = along.cross(q);
+            double u = i / (n - 1.0);
+            side = side.lengthSqr() < 1e-10 ? Vec3.ZERO : side.normalize().scale(wide.at(u) * 0.5);
+            Vec3 a = q.subtract(side), b = q.add(side);
+            if (i > 0) {
+                double w = (i - 1) / (n - 1.0);
+                vertex(a0, w, 0, kind, seed, l, force);
+                vertex(b0, w, 1, kind, seed, l, force);
+                vertex(b, u, 1, kind, seed, l, force);
+                vertex(a, u, 0, kind, seed, l, force);
             }
-            Vec3 q = p.subtract(cam), to = q.normalize(), ax = Math.abs(to.y) < 0.98 ? to.cross(UP).normalize() : new Vec3(1, 0, 0);
-            NullFlame.orb(q.subtract(to.scale(c.burst != null ? 0.4 : 0.02)), ax, ax.cross(to).normalize(), size, al, c.burst != null);
+            a0 = a;
+            b0 = b;
         }
+    }
+
+    private static Vec3 unit(Random r) {
+        Vec3 v = new Vec3(r.nextGaussian(), r.nextGaussian(), r.nextGaussian());
+        return v.lengthSqr() < 1e-4 ? UP : v.normalize();
+    }
+
+    /** The n-th turn of the i-th of its kind: always the same one while it lasts. */
+    private static Random chance(int what, int i, int n) {
+        Random r = new Random(what * 7919L + i * 104729L + n * 1299709L);
+        r.nextInt();
+        return r;
+    }
+
+    @SubscribeEvent
+    public static void onRender(RenderLevelStageEvent event) {
+        boolean back = event.getStage() == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS;
+        if (!back && event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || ALL.isEmpty() && BALLS.isEmpty()) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || !ready()) return;
+        float partial = event.getPartialTick(), time = clock + partial;
+        cam = event.getCamera().getPosition();
+        pose = event.getPoseStack().last();
+        if (back) {
+            Run c = red(mc);
+            if (c != null) behind(event, c, mc.player, time, partial);
+            return;
+        }
+        begin();
+        for (Ball b : BALLS.values()) way(b, time);
+        for (Run c : ALL.values()) if (mc.level.getEntity(c.owner) instanceof LivingEntity a) picture(c, a, time, partial);
+        for (Ball b : BALLS.values()) flying(b, time);
+        flush(time, 0, 0, true);
+    }
+
+    /** Over the ground and the sky, under everybody: dark red while he holds it, the rush of the shot. */
+    private static void behind(RenderLevelStageEvent event, Run c, LivingEntity a, float time, float partial) {
+        float shot = c.left < 0 ? -1 : (time - c.left) / RUSH;
+        if (shot >= 1) return;
+        // (by the matrices, not by the camera's vectors: ShoulderCam turns the view after those are made)
+        Matrix4f proj = event.getProjectionMatrix(), view = pose.pose(), back = new Matrix4f(view).invert();
+        float far = 18, wide = proj.m11() / proj.m00();
+        // what he aims at, on the screen
+        Vector3f d = view.transformPosition(a.getEyePosition(partial).add(a.getViewVector(partial).scale(40)).subtract(cam).toVector3f());
+        float x = d.z > -0.1f ? 0 : d.x / -d.z * proj.m11(), y = d.z > -0.1f ? 0 : d.y / -d.z * proj.m11();
+        begin();
+        float force = shot < 0 ? 0.80f * mix(2, READY + 4, time - c.born) : 1f;
+        for (int[] e : new int[][]{{-1, -1}, {1, -1}, {1, 1}, {-1, 1}}) {
+            float px = e[0] * 1.3f * wide, py = e[1] * 1.3f;
+            vertex(new Vec3(back.transformPosition(new Vector3f(px, py, -proj.m11()).mul(far / proj.m11()))), px, py, BEHIND, shot < 0 ? 0 : 1, Math.max(0, shot), force);
+        }
+        flush(time, x, y, false);
+    }
+
+    /** All of it round his hand; after the shot what is left lets go and fades. */
+    private static void picture(Run c, LivingEntity a, float time, float partial) {
+        float t = time - c.born, fade = c.left < 0 ? 1f : 1f - (time - c.left) / 6f, on = mix(1, READY, t);
+        boolean eyes = ownEyes(a);
+        double k = eyes ? 0.42 : 1;
+        Vec3 p = palm(a, partial), feet = a.getPosition(partial), f = a.getViewVector(partial), side = Vec3.directionFromRotation(0, a.getViewYRot(partial) + 90);
+        if (c.left >= 0) {
+            around(c, a, feet, f, side, time);
+            if (fade <= 0) return;
+        }
+        double away = p.distanceTo(cam);
+        if (!eyes) smoke(feet, t, on * Math.max(0, fade));
+        card(p, 2.3 * k * on, 0, LIGHT, 0, 0, 0.60f * fade);
+        card(p.subtract(f.scale(0.20 * k)), 0.95 * k * on, 0.12, AMBER, 0, 0, (0.55f + 0.15f * Mth.sin(t * 0.9f)) * fade);
+        if (!eyes) card(p.subtract(f.scale(0.50)), 0.7 * on, 0.15, AMBER, 0, 0, 0.35f * fade);
+        strokes(p, f, t, k, on * fade);
+        if (!eyes) strands(p, feet, f, side, t, fade);
+        hooks(p, t, k, fade);
+        // last and drawn before the fist: it is what has to be seen (as big as where it really is)
+        double near = eyes ? 0.02 : Math.min(0.40, away * 0.3);
+        if (c.left < 0) card(p, BALL / 0.56 * (1 - near / away) * (0.12 + 0.88 * mix(1, READY, t)) * (1 + 0.025 * Math.sin(t * 0.8)) * (eyes ? 0.6 : 1), near, ORB, 0.3f, mix(READY - 5, READY + 1, t), 1f);
+    }
+
+    /** Long exposures: each swings through on a flat ellipse that passes right by the sphere, its tail wiped off behind it. */
+    private static void strokes(Vec3 p, Vec3 f, float t, double k, float force) {
+        for (int i = 0; i < 9; i++) {
+            float turn = 15 + 2.3f * (i % 4), at = t - 2 - i * 2.4f;
+            if (at < 0) continue;
+            int n = (int) (at / turn);
+            float h = at / turn - n, head = mix(0f, 0.50f, h), tail = mix(0.42f, 1f, h);
+            if (head - tail < 0.06f) continue;
+            Random r = chance(1, i, n);
+            // mostly across his way, as in the picture
+            Vec3 x = unit(r).add(f.cross(UP).scale(r.nextBoolean() ? 1.1 : -1.1)).normalize(), y = x.cross(unit(r)).normalize();
+            double rx = (1.0 + 1.6 * r.nextDouble()) * k, ry = (0.35 + 0.75 * r.nextDouble()) * k, a0 = r.nextDouble() * Math.PI * 2, by = a0 + 2.0 + 0.6 * r.nextDouble();
+            double sweep = r.nextBoolean() ? 4.3 : -4.3;
+            if (sweep < 0) by = a0 - 2.0 - 0.6 * r.nextDouble();
+            Vec3 mid = p.add(unit(r).scale(0.16 * k)).subtract(x.scale(Math.cos(by) * rx)).subtract(y.scale(Math.sin(by) * ry));
+            List<Vec3> q = new ArrayList<>();
+            for (int s = 0; s <= 40; s++) {
+                double g = a0 + sweep * (tail + (head - tail) * s / 40.0);
+                q.add(mid.add(x.scale(Math.cos(g) * rx)).add(y.scale(Math.sin(g) * ry)));
+            }
+            double w = (0.20 + 0.18 * r.nextDouble()) * k;
+            ribbon(q, u -> w * (0.35 + 0.65 * Math.sin(Math.PI * Math.min(1, 0.12 + 0.88 * u))), STROKE, r.nextFloat(), 0, force);
+        }
+    }
+
+    /** Hooks of red glass: they shoot out, close round the sphere like claws, draw off. */
+    private static void hooks(Vec3 p, float t, double k, float force) {
+        for (int i = 0; i < 4; i++) {
+            float turn = 20 + 3 * (i % 3), at = t - 5 - i * 3.6f;
+            if (at < 0) continue;
+            int n = (int) (at / turn);
+            float h = at / turn - n, head = mix(0f, 0.30f, h), tail = mix(0.66f, 1f, h);
+            if (head - tail < 0.03f) continue;
+            Random r = chance(2, i, n);
+            Vec3 x = unit(r), y = x.cross(unit(r)).normalize(), z = x.cross(y);
+            double r0 = (0.30 + 0.12 * r.nextDouble()) * k, open = (0.18 + 0.30 * r.nextDouble()) * k, a0 = r.nextDouble() * 6.28 + t * 0.03, sweep = 3.0 + 1.4 * r.nextDouble(), off = (r.nextDouble() - 0.5) * 0.24 * k;
+            List<Vec3> q = new ArrayList<>();
+            for (int s = 0; s <= 22; s++) {
+                double u = tail + (head - tail) * s / 22.0, g = a0 + sweep * u, rad = r0 + open * u * u;
+                q.add(p.add(x.scale(Math.cos(g) * rad)).add(y.scale(Math.sin(g) * rad)).add(z.scale(off * (1 - 2 * u))));
+            }
+            double w = (0.052 + 0.040 * r.nextDouble()) * k;
+            ribbon(q, u -> w * Math.pow(Math.sin(Math.PI * Mth.clamp(0.03 + 0.94 * u, 0, 1)), 0.8), GLASS, r.nextFloat(), 0, force);
+        }
+    }
+
+    /** Strands of pale glass running down from the hand to the ground by his feet, thick and thin, with a knot that throws out branches. */
+    private static void strands(Vec3 p, Vec3 feet, Vec3 f, Vec3 side, float t, float force) {
+        Vec3 flat = new Vec3(f.x, 0, f.z).normalize();
+        for (int i = 0; i < 4; i++) {
+            float turn = 46 + 5 * i, at = t - 6 - i * 9f;
+            if (at < 0) continue;
+            int n = (int) (at / turn);
+            float h = at / turn - n, head = mix(0f, 0.24f, h), tail = mix(0.72f, 1f, h);
+            if (head - tail < 0.02f) continue;
+            Random r = chance(3, i, n);
+            Vec3 from = p.subtract(f.scale(0.16 + 0.14 * r.nextDouble())).add(0, -0.07, 0);
+            Vec3 to = feet.add(flat.scale(0.15 + 0.75 * r.nextDouble())).add(side.scale((r.nextDouble() - 0.35) * 0.8)).add(0, 0.03, 0);
+            Vec3 pull = flat.scale(0.10 + 0.25 * r.nextDouble()).add(side.scale((r.nextDouble() - 0.5) * 0.5));
+            double s1 = r.nextDouble() * 6.28, s2 = 5 + 4 * r.nextDouble(), knot = 0.50 + 0.22 * r.nextDouble(), w = 0.034 + 0.026 * r.nextDouble();
+            float seed = r.nextFloat();
+            java.util.function.DoubleFunction<Vec3> line = u -> from.lerp(to, u).add(pull.scale(Math.sin(Math.PI * u)))
+                    .add(side.scale(0.045 * Math.sin(s1 + u * s2 + t * 0.05))).add(flat.scale(0.04 * Math.cos(s1 * 2 + u * s2 * 1.3 - t * 0.04)));
+            List<Vec3> q = new ArrayList<>();
+            for (int s = 0; s <= 28; s++) q.add(line.apply(tail + (head - tail) * s / 28.0));
+            float hd = head, tl = tail;
+            ribbon(q, u -> {
+                double g = tl + (hd - tl) * u, d = (g - knot) / 0.05;
+                return w * (0.55 + 0.45 * Math.sin(s1 + g * 21)) * Math.min(1, Math.min(u, 1 - u) * 9 + 0.12) + 0.075 * Math.exp(-d * d);
+            }, PALE, seed, 0, force);
+            // the branches of the knot
+            float grown = mix(0.18f, 0.36f, h) * (1 - mix(0.72f, 0.90f, h));
+            if (grown < 0.05f || head < knot) continue;
+            Vec3 at0 = line.apply(knot);
+            for (int b = 0; b < 4; b++) {
+                double g = r.nextDouble() * 6.28, len = (0.28 + 0.34 * r.nextDouble()) * grown, bend = (r.nextDouble() - 0.5) * 0.24;
+                Vec3 o = flat.scale(Math.cos(g)).add(side.scale(Math.sin(g))).add(0, (r.nextDouble() - 0.45) * 1.5, 0).normalize();
+                List<Vec3> s = new ArrayList<>();
+                for (int j = 0; j <= 10; j++) s.add(at0.add(o.scale(len * j / 10.0)).add(0, bend * j * j / 100.0 * grown, 0));
+                ribbon(s, u -> 0.062 * Math.pow(1 - u, 1.5) + 0.004, PALE, (seed + 0.2f * b) % 1f, 0, force);
+            }
+        }
+    }
+
+    private static void smoke(Vec3 feet, float t, float force) {
+        for (int i = 0; i < 12; i++) {
+            float turn = 44 + 3 * (i % 5), at = t + i * 11f;
+            int n = (int) (at / turn);
+            float h = at / turn - n;
+            Random r = chance(4, i, n);
+            double g = i * 0.52 + r.nextDouble(), rad = 0.5 + 1.3 * r.nextDouble() + 0.4 * h;
+            card(feet.add(Math.cos(g) * rad, 0.25 + 0.55 * h, Math.sin(g) * rad), 1.3 + 1.0 * h, 0, SMOKE, r.nextFloat(), 0, 0.75f * force * Mth.sin((float) Math.PI * h));
+        }
+    }
+
+    /** The shot, in the world (everybody sees it): great strokes of red thrown round him and back past him. */
+    private static void around(Run c, LivingEntity a, Vec3 feet, Vec3 f, Vec3 side, float time) {
+        float h = (time - c.left) / 13f;
+        if (h < 0 || h >= 1 || ownEyes(a)) return;
+        Vec3 up = side.cross(f).normalize(), mid = feet.add(0, 1.25, 0);
+        for (int i = 0; i < 9; i++) {
+            Random r = chance(5, i, c.owner);
+            float q = Mth.clamp(h * 1.25f - 0.03f * i, 0f, 1f), head = mix(0f, 0.45f, q), tail = mix(0.22f, 1f, q);
+            if (head - tail < 0.02f) continue;
+            double g = i * Math.PI * 2 / 9 + 0.5 * r.nextDouble(), rad = 0.9 + 1.5 * r.nextDouble(), len = 3.2 + 2.4 * r.nextDouble(), twist = 1.1 + 0.8 * r.nextDouble();
+            List<Vec3> s = new ArrayList<>();
+            for (int j = 0; j <= 30; j++) {
+                double u = tail + (head - tail) * j / 30.0, w = g + twist * u, out = rad * (0.25 + 1.0 * u);
+                s.add(mid.add(f.scale(1.5 - len * u)).add(side.scale(Math.cos(w) * out)).add(up.scale(Math.sin(w) * out)));
+            }
+            double w = i % 3 == 0 ? 0.13 : 0.30;
+            ribbon(s, u -> w * Math.sin(Math.PI * Mth.clamp(0.05 + 0.9 * u, 0, 1)), i % 3 == 0 ? GLASS : STROKE, r.nextFloat(), 0, 1f);
+        }
+    }
+
+    /** The line of its way, wiped off from behind, a thread of light wound round it. */
+    private static void way(Ball b, float time) {
+        double gone = b.gone(time);
+        float since = b.over >= 0 ? time - b.over : 0, l = Mth.clamp(since / TRACE, 0f, 1f);
+        if (gone < 0.05 || l >= 1) return;
+        int n = Math.max(2, (int) (gone / 1.5));
+        List<Vec3> q = new ArrayList<>();
+        for (int i = 0; i <= n; i++) q.add(b.from.add(b.dir.scale(gone * i / n)));
+        ribbon(q, u -> 0.16 + 0.42 * Math.min(1, gone * u / 6), WAY, b.seed, l, 1f);
+        Vec3 x = b.dir.cross(Math.abs(b.dir.y) < 0.9 ? UP : new Vec3(1, 0, 0)).normalize(), y = b.dir.cross(x);
+        double from = Math.max(0, gone - 26);
+        for (int i = 0; i < 2; i++) {
+            List<Vec3> s = new ArrayList<>();
+            int m = Math.max(8, (int) ((gone - from) * 5));
+            for (int j = 0; j <= m; j++) {
+                double d = from + (gone - from) * j / m, g = d * 1.15 + i * Math.PI + b.seed * 6, rad = (0.30 + 0.45 * l) * Math.min(1, d / 2.5);
+                s.add(b.from.add(b.dir.scale(d)).add(x.scale(Math.cos(g) * rad)).add(y.scale(Math.sin(g) * rad)));
+            }
+            ribbon(s, u -> 0.20, STROKE, (b.seed + 0.4f * i) % 1f, 0, 1f - l);
+        }
+    }
+
+    private static void flying(Ball b, float time) {
+        if (b.over < 0 || time < b.over) {
+            Vec3 p = b.from.add(b.dir.scale(b.gone(time)));
+            card(p, 2.6, 0, LIGHT, 0, 0, 0.9f);
+            card(p, BALL / 0.56, 0.05, ORB, b.seed, 1f, 1f);
+            return;
+        }
+        float l = (time - b.over) / BLAST;
+        if (l >= 1 || b.what == NullShotSystem.OUT) return;
+        card(b.end, 7.5, 0.6, LIGHT, 0, 0, 0.9f * (1 - l));
+        card(b.end, 5.2, 0.8, BURST, b.seed, l, 1f);
+        // glass thrown out of it, bent
+        for (int i = 0; i < 11; i++) {
+            Random r = chance(6, i, (int) (b.seed * 1000));
+            float q = Mth.clamp(l * 1.3f - 0.02f * i, 0f, 1f), head = mix(0f, 0.6f, q), tail = mix(0.25f, 1f, q);
+            if (head - tail < 0.02f) continue;
+            Vec3 o = unit(r).add(b.normal.scale(0.4)).normalize(), turn = o.cross(unit(r)).normalize().scale(0.9 * r.nextDouble());
+            double len = 1.9 + 1.5 * r.nextDouble(), w = 0.10 + 0.10 * r.nextDouble();
+            List<Vec3> s = new ArrayList<>();
+            for (int j = 0; j <= 14; j++) {
+                double u = tail + (head - tail) * j / 14.0;
+                s.add(b.end.add(o.scale(len * u)).add(turn.scale(u * u)));
+            }
+            ribbon(s, u -> w * Math.sin(Math.PI * Mth.clamp(0.04 + 0.92 * u, 0, 1)), GLASS, r.nextFloat(), 0, 1f);
+        }
+    }
+
+    /** For the test run's log. */
+    public static String debug() {
+        return "runs=" + ALL.size() + " balls=" + BALLS.size() + " shader=" + (shader != null) + " clock=" + clock;
     }
 }

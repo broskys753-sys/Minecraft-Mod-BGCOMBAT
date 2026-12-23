@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "22";
+    private static final String VERSION = "23";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGBlades.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -183,6 +183,10 @@ public final class NetworkManager {
                 else dev.bgblades.combat.NullCounterSystem.request(p, m.seq);
                 return;
             }
+            if (m.ability == dev.bgblades.combat.NullShotSystem.RELEASE) { // 0.126: the key of Null's third has come up
+                dev.bgblades.combat.NullShotSystem.release(p);
+                return;
+            }
             switch (m.ability) {
                 case 0 -> {
                     // 0.73: the same key while the ultimate runs: the ability that belongs to it
@@ -255,6 +259,26 @@ public final class NetworkManager {
 
     public static void sendSrOrb(LivingEntity owner, int id, int what, Vec3 pos, Vec3 dir) {
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> owner), new SrOrbMsg(owner.getId(), id, what, pos, dir));
+    }
+
+    /** 0.126: the red sphere of Null's third ability (NullShotSystem): it leaves (LEAVES), bursts on a block (WALL, dir = the face), dies out
+     *  (OUT), or the id of whoever it struck. */
+    public record ShotMsg(int owner, int id, int what, Vec3 pos, Vec3 dir) {
+        static void encode(ShotMsg m, FriendlyByteBuf b) {
+            b.writeVarInt(m.owner); b.writeVarInt(m.id); b.writeVarInt(m.what + 3);
+            b.writeDouble(m.pos.x); b.writeDouble(m.pos.y); b.writeDouble(m.pos.z);
+            b.writeFloat((float) m.dir.x); b.writeFloat((float) m.dir.y); b.writeFloat((float) m.dir.z);
+        }
+        static ShotMsg decode(FriendlyByteBuf b) {
+            return new ShotMsg(b.readVarInt(), b.readVarInt(), b.readVarInt() - 3, new Vec3(b.readDouble(), b.readDouble(), b.readDouble()), new Vec3(b.readFloat(), b.readFloat(), b.readFloat()));
+        }
+        static void handle(ShotMsg m, Supplier<NetworkEvent.Context> ctx) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.fx.NullShotFx.onShot(m.owner(), m.id(), m.what(), m.pos(), m.dir()));
+        }
+    }
+
+    public static void sendShot(LivingEntity owner, int id, int what, Vec3 pos, Vec3 dir) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> owner), new ShotMsg(owner.getId(), id, what, pos, dir));
     }
 
     /** 0.92: Null's counter: somebody has struck him; where the film of it is played (NullCounterSystem.Frame). */
@@ -351,6 +375,7 @@ public final class NetworkManager {
         CHANNEL.messageBuilder(SrOrbMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(SrOrbMsg::encode).decoder(SrOrbMsg::decode).consumerMainThread(SrOrbMsg::handle).add();
         CHANNEL.messageBuilder(SelectCharacterMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(SelectCharacterMsg::encode).decoder(SelectCharacterMsg::decode).consumerMainThread(SelectCharacterMsg::handle).add();
         CHANNEL.messageBuilder(CounterMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(CounterMsg::encode).decoder(CounterMsg::decode).consumerMainThread(CounterMsg::handle).add();
+        CHANNEL.messageBuilder(ShotMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(ShotMsg::encode).decoder(ShotMsg::decode).consumerMainThread(ShotMsg::handle).add();
     }
 
     // ================================================================== senders

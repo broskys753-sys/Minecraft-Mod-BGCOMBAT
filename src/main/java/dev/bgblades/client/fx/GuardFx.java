@@ -87,7 +87,9 @@ public final class GuardFx {
     private static final Map<LivingEntity, Shield> SHIELDS = new WeakHashMap<>();
     /** 0.88: the same contour in light blue: round whoever his second ability draws to him. */
     private static final Map<LivingEntity, Shield> PULLED = new WeakHashMap<>();
-    private static final float[] WHITE = {1f, 1f, 1f}, BLUE = {0.36f, 0.82f, 1f};
+    /** 0.126: in red, weaker: the light of the sphere of his third ability along the edges of his clothes. */
+    private static final Map<LivingEntity, Shield> LIT = new WeakHashMap<>();
+    private static final float[] WHITE = {1f, 1f, 1f}, BLUE = {0.36f, 0.82f, 1f}, RED = {0.95f, 0.05f, 0.07f};
     /** What is being drawn now. */
     private static float[] col = WHITE;
 
@@ -122,6 +124,20 @@ public final class GuardFx {
         if (s.on <= 0 && s.before <= 0) PULLED.remove(e);
     }
 
+    /** Every tick while the red light is on him. */
+    static void redden(LivingEntity e, boolean on, boolean flare) {
+        Shield s = LIT.get(e);
+        if (s == null) {
+            if (!on) return;
+            LIT.put(e, s = new Shield());
+        }
+        s.before = s.on;
+        s.flareBefore = s.flare;
+        s.on = Mth.clamp(s.on + (on ? 0.08f : -0.12f), 0f, 0.7f);
+        s.flare = flare ? 1f : s.flare * 0.8f;
+        if (s.on <= 0 && s.before <= 0) LIT.remove(e);
+    }
+
     static void letGo(LivingEntity e) {
         PULLED.remove(e);
     }
@@ -144,7 +160,7 @@ public final class GuardFx {
     public static boolean traces(LivingEntity e) {
         TRACE.clear();
         traced = null;
-        if (broken || !SHIELDS.containsKey(e) && !PULLED.containsKey(e)) return false;
+        if (broken || !SHIELDS.containsKey(e) && !PULLED.containsKey(e) && !LIT.containsKey(e)) return false;
         traced = e;
         return true;
     }
@@ -332,10 +348,12 @@ public final class GuardFx {
         @Override
         protected void renderLayer(LivingEntityPatch patch, LivingEntity e, RenderLayer vanilla, PoseStack poseStack, MultiBufferSource buffer,
                                    int light, OpenMatrix4f[] poses, float bob, float yRot, float xRot, float partial) {
-            Shield s = SHIELDS.get(e), p = PULLED.get(e);
+            Shield s = SHIELDS.get(e), p = PULLED.get(e), l = LIT.get(e);
+            boolean red = s == null && p == null;
+            if (red) s = l;
             if (s == null && p == null || e.isInvisible() || poses == null) return;
             try {
-                col = p != null ? BLUE : WHITE;
+                col = p != null ? BLUE : red ? RED : WHITE;
                 Matrix4f view = poseStack.last().pose();
                 if (traced == e && !TRACE.isEmpty() && outline(view, p != null ? p : s, partial, e.tickCount + partial)) return;
                 draw(patch.getArmature(), poses, e, p != null ? p : s, view, buffer, partial);

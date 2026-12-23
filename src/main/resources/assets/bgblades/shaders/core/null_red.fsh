@@ -1,0 +1,159 @@
+#version 150
+
+// 0.126: everything red of Null's third ability (client/fx/NullShotFx), after the user's picture. colour = (seed, l = how far it
+// has gone 0..1, kind / 16, strength); Ult = (time in ticks, the middle of the screen effect x, y, 0). Premultiplied.
+// 0 the sphere, 1 strokes of light, 2 red glass, 3 pale glass (the strands), 4 red light, 5 amber light, 6 smoke, 7 behind everybody,
+// 8 the burst, 9 the way it has flown. Ribbons: uv.x = along (0 tail, 1 head), uv.y = across.
+in vec2 texCoord0;
+in vec4 vertexColor;
+
+uniform vec4 Ult;
+
+out vec4 fragColor;
+
+float hash(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+}
+
+float noise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+
+float fbm(vec2 p) {
+    return noise(p) * 0.52 + noise(p * 2.1 + 17.0) * 0.28 + noise(p * 4.3 + 41.0) * 0.20;
+}
+
+const vec3 RED = vec3(0.98, 0.07, 0.08), HOT = vec3(1.0, 0.80, 0.74), DEEP = vec3(0.20, 0.0, 0.015);
+
+vec4 sphere(vec2 s, float seed, float l, float t) {
+    float r = length(s), d = r / 0.56;
+    float halo = pow(clamp(1.0 - (r - 0.50) / 0.50, 0.0, 1.0), 2.6);
+    vec4 o = vec4(RED * halo * 0.75, halo * 0.45);
+    if (d >= 1.04) return o;
+    vec2 q = s / 0.56;
+    float z = sqrt(max(0.0, 1.0 - min(1.0, dot(q, q))));
+    // glass: what is inside turns slowly, bent by the round of it
+    vec2 w = q / (0.55 + 0.75 * z);
+    float a = t * 0.05, c = cos(a), n = sin(a);
+    w = mat2(c, -n, n, c) * w;
+    float veins = fbm(w * 2.6 + vec2(seed, -t * 0.03)), fine = 1.0 - abs(noise(w * 5.0 + veins * 3.0 + seed) * 2.0 - 1.0);
+    vec3 b = mix(vec3(0.30, 0.0, 0.015), vec3(0.72, 0.015, 0.03), smoothstep(0.30, 0.75, veins));
+    b += vec3(0.75, 0.10, 0.08) * pow(fine, 7.0) * 0.45;
+    // light let through at the lower right, the bright edge
+    b += vec3(1.0, 0.20, 0.10) * pow(clamp(dot(q, normalize(vec2(0.62, -0.78))), 0.0, 1.0), 3.0) * 0.75 * (0.6 + 0.4 * z);
+    b = mix(b, vec3(1.0, 0.22, 0.20), pow(1.0 - z, 3.0) * 0.85);
+    // the window of light on it, a small one opposite
+    vec2 g = q - vec2(-0.36, 0.42);
+    b = mix(b, vec3(1.0, 0.93, 0.92), smoothstep(0.42, 0.20, length(g * vec2(1.0, 1.5) + g.yx * 0.35)));
+    b = mix(b, vec3(1.0, 0.72, 0.68), smoothstep(0.13, 0.03, length(q - vec2(0.44, -0.46))) * 0.7);
+    // while it fills it is all light
+    b = mix(mix(b, HOT, 0.75), b, l);
+    float body = smoothstep(1.03, 0.96, d);
+    return mix(o, vec4(b, 1.0), body);
+}
+
+vec4 stroke(vec2 uv, float seed, float t) {
+    // long exposures: a few fine threads side by side, drawn together at both ends
+    float v = uv.y * 2.0 - 1.0, end = smoothstep(0.0, 0.40, uv.x) * smoothstep(1.0, 0.95, uv.x), sum = 0.0, core = 0.0;
+    for (int i = 0; i < 6; i++) {
+        float f = float(i), at = (hash(vec2(f, seed)) * 2.0 - 1.0) * 0.72 * (0.45 + 0.55 * sin(uv.x * 3.1)) + (noise(vec2(uv.x * 2.2 + f * 7.0, seed)) - 0.5) * 0.25;
+        float w = 0.035 + 0.06 * hash(vec2(seed, f + 3.0)), d = (v - at) / w, on = 0.45 + 0.55 * noise(vec2(uv.x * 5.0 - t * 0.2, f + seed));
+        sum += exp(-d * d * 0.22) * on * 0.55;
+        core += exp(-d * d) * on;
+    }
+    float haze = exp(-v * v * 5.0) * 0.42, a = clamp(sum + haze, 0.0, 1.0) * end;
+    vec3 c = mix(RED, HOT, clamp(core * 0.9 * (0.4 + 0.6 * uv.x), 0.0, 1.0));
+    return vec4(c * a, a * 0.80);
+}
+
+vec4 glass(vec2 uv, float seed, float t, float pale) {
+    float n = uv.y * 2.0 - 1.0, h = sqrt(max(0.0, 1.0 - n * n)), run = noise(vec2(uv.x * 7.0 + seed, t * 0.03)), lump = noise(vec2(uv.x * 16.0 + seed * 2.0, 4.0));
+    vec3 body = mix(mix(DEEP, vec3(0.62, 0.02, 0.03), run), mix(vec3(0.46, 0.06, 0.06), vec3(0.86, 0.34, 0.31), run), pale);
+    vec3 c = body + mix(vec3(0.85, 0.06, 0.05), vec3(0.60, 0.26, 0.24), pale) * pow(1.0 - h, 1.4);
+    // the light runs along one side in a broken line, a thinner one along the other
+    float line = exp(-pow((n + 0.38 + (lump - 0.5) * 0.22) / 0.13, 2.0)) * smoothstep(0.25, 0.60, run + 0.25 * lump);
+    float other = exp(-pow((n - 0.52) / 0.09, 2.0)) * smoothstep(0.45, 0.70, lump);
+    c = mix(c, vec3(1.0, 0.88, 0.85), clamp(line + other * 0.6, 0.0, 1.0));
+    float a = smoothstep(1.0, 0.86, abs(n)) * mix(0.95, 0.62 + 0.35 * line + 0.25 * pow(1.0 - h, 1.5), pale);
+    return vec4(c * a, a);
+}
+
+vec4 behind(vec2 p, float mode, float l, float t) {
+    float wall = fbm(p * 1.7 + vec2(3.0, t * 0.010)), grain = fbm(p * vec2(5.0, 6.0) + 9.0), dark = length(p * vec2(0.55, 0.75));
+    if (mode < 0.5) { // the sphere is on his hand: the light of the day sinks into a dark red
+        vec3 c = mix(vec3(0.07, 0.004, 0.010), vec3(0.34, 0.025, 0.035), wall * 0.8 + grain * 0.35);
+        float a = 0.86 + 0.14 * smoothstep(0.1, 1.2, dark);
+        return vec4(c * a, a);
+    }
+    // the shot: everything rushes out of the point it flies to
+    vec2 d = p - Ult.yz;
+    float r = length(d) + 1e-4, an = atan(d.y, d.x), fade = 1.0 - smoothstep(0.30, 1.0, l);
+    float rays = 0.0, hot = 0.0;
+    for (int i = 0; i < 3; i++) {
+        float f = float(i), k = 26.0 + 22.0 * f, u = (an / 6.2831853 + 0.5) * k, cell = floor(u), x = fract(u) - 0.5, h = hash(vec2(cell, f * 3.0 + 1.0));
+        float from = fract(h * 7.0 + log(r) * 0.42 - t * (0.16 + 0.10 * h)), on = step(0.58, h);
+        float w = 0.10 + 0.32 * hash(vec2(cell, f + 9.0)), s = smoothstep(w, w * 0.2, abs(x)) * smoothstep(0.0, 0.5, from) * smoothstep(1.0, 0.85, from) * on;
+        rays += s;
+        hot += s * smoothstep(w * 0.5, 0.0, abs(x));
+    }
+    float away = smoothstep(0.03, 0.40, r);
+    // broad brushed curves of red turning round it
+    float curl = noise(vec2(an * 1.27323954 * 1.5 + log(r) * 3.2 - t * 0.10, log(r) * 1.6 - t * 0.12)), band = smoothstep(0.52, 0.74, curl) * (0.6 + 0.6 * grain);
+    vec3 c = mix(vec3(0.12, 0.0, 0.012), vec3(0.50, 0.012, 0.03), wall) + vec3(0.62, 0.02, 0.03) * band * away;
+    c = mix(c, RED, clamp(rays * 0.75, 0.0, 1.0) * away);
+    c = mix(c, HOT, clamp(hot * 0.8, 0.0, 1.0) * away * 0.60);
+    c += vec3(1.0, 0.45, 0.38) * exp(-r * 5.0) * (1.0 - l);
+    c = mix(c, vec3(1.0, 0.35, 0.30), 0.75 * smoothstep(0.10, 0.0, l));
+    float a = 0.94 * mix(fade, fade * clamp(0.35 + rays + band, 0.0, 1.0), smoothstep(0.25, 0.7, l));
+    return vec4(min(c, vec3(1.0)) * a, a);
+}
+
+vec4 burst(vec2 s, float seed, float l) {
+    float an = atan(s.y, s.x), r = length(s), out1 = 0.24 + 0.62 * (1.0 - pow(1.0 - l, 3.0));
+    float spikes = noise(vec2(an * 5.0 + 20.0, seed)) * 0.6 + noise(vec2(an * 13.0 + 60.0, seed + 5.0)) * 0.4;
+    float d = r / (out1 * (0.62 + 0.62 * pow(spikes, 1.6))), fill = fbm(s * 5.0 + seed - l * 2.0);
+    float hole = smoothstep(0.15, 1.0, l) * 1.05, a = smoothstep(1.0, 0.82, d) * smoothstep(hole - 0.25, hole + 0.10, d + (fill - 0.5) * 0.9 + 0.12);
+    vec3 c = mix(HOT, RED, smoothstep(0.15, 0.55, d + l * 0.8 + (fill - 0.5) * 0.4));
+    // torn along the way it flies apart: dark cracks, hot threads
+    float along = fbm(vec2(an * 6.0 + 30.0, r * 3.0 - l * 4.0 + seed));
+    c = mix(c, vec3(0.34, 0.0, 0.015), smoothstep(0.42, 0.62, along + 0.35 * d - 0.12) * 0.9);
+    c = mix(c, vec3(1.0, 0.62, 0.55), smoothstep(0.60, 0.72, 1.0 - along) * (1.0 - 0.6 * l));
+    float glow = pow(clamp(1.0 - r, 0.0, 1.0), 2.0) * (1.0 - l) * 0.7;
+    a *= 1.0 - smoothstep(0.75, 1.0, l);
+    return vec4(c * a + RED * glow * (1.0 - a), max(a, glow * 0.4));
+}
+
+void main() {
+    float seed = vertexColor.r * 37.0, l = vertexColor.g, t = Ult.x;
+    int kind = int(vertexColor.b * 16.0 + 0.5);
+    vec2 s = texCoord0 * 2.0 - 1.0;
+    vec4 o = vec4(0.0);
+    if (kind == 0) o = sphere(s, seed, l, t);
+    else if (kind == 1) o = stroke(texCoord0, seed, t);
+    else if (kind == 2) o = glass(texCoord0, seed, t, 0.0);
+    else if (kind == 3) o = glass(texCoord0, seed, t, 1.0);
+    else if (kind == 4) { float g = pow(max(0.0, 1.0 - length(s)), 2.2); o = vec4(RED * g, g * 0.35); }
+    else if (kind == 5) { float g = pow(max(0.0, 1.0 - length(s)), 2.4); o = vec4(mix(vec3(1.0, 0.42, 0.06), vec3(1.0, 0.86, 0.55), g) * g, g * 0.25); }
+    else if (kind == 6) {
+        float g = smoothstep(1.0, 0.15, length(s) + (fbm(s * 1.8 + seed + t * 0.012) - 0.5) * 0.9), f = fbm(s * 2.6 - seed + vec2(0.0, -t * 0.015));
+        float a = g * smoothstep(0.22, 0.72, f) * 0.62;
+        o = vec4(mix(vec3(0.13, 0.08, 0.085), vec3(0.50, 0.40, 0.40), f) * a, a);
+    }
+    else if (kind == 7) o = behind(texCoord0, vertexColor.r, l, t);
+    else if (kind == 8) o = burst(s, seed, l);
+    else {
+        // the way it has flown: a white hot line, red torn off it to both sides
+        float v = abs(s.y), torn = fbm(vec2(texCoord0.x * 26.0 - t * 0.9, s.y * 2.5 + seed)), w = mix(0.95, 0.35, l);
+        float a = smoothstep(w, w * 0.25, v + (torn - 0.5) * 0.9) * smoothstep(0.0, 0.06, texCoord0.x), core = smoothstep(0.24 * (1.0 - l), 0.0, v);
+        vec3 c = mix(mix(vec3(0.60, 0.0, 0.02), RED, smoothstep(0.35, 0.65, torn)), vec3(1.0, 0.92, 0.88), core);
+        a *= 1.0 - smoothstep(0.35, 1.0, l + (torn - 0.5) * 0.5);
+        o = vec4(c * a, a * 0.9);
+    }
+    o *= vertexColor.a;
+    if (o.r + o.g + o.b + o.a < 0.004) discard;
+    fragColor = o;
+}
