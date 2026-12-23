@@ -2,7 +2,7 @@
 
 // 0.104: the pictures of the Supernova (client/fx/SrNovaFx), after the user's "Video Project 19": what stands behind the bodies (kinds 0, 1, 3, 4, 5, 10: the
 // whole screen, uv = the place on it, y -1..1, x as wide as the screen is) and what hangs in the world (the others: uv -1..1 over the piece; the beam: x 0..1
-// along it; the curtain: blocks). No images: everything is worked out for the moment of the frame.
+// along it; the column: blocks). No images: everything is worked out for the moment of the frame.
 // colour = (seed, how far along 0..1, kind / 16, strength). Ult = (time in ticks, the middle of the lines x, y, 0). Colours go out premultiplied: alpha 0 = pure light.
 in vec2 texCoord0;
 in vec4 vertexColor;
@@ -75,18 +75,34 @@ vec3 pillars(vec2 p, float l, float t) {
     return mix(c, q, b);
 }
 
-// ---- 2: the curtain round the room: torn strips of red and black hanging from above, cyan ones between; l = how far drawn up. p in blocks
-vec4 curtain(vec2 p, float l, float seed, float t) {
-    float id = floor(p.x * 2.3), broad = noise(vec2(p.x * 0.55, 3.0)), strip = noise(vec2(p.x * 2.6, 7.0)), fine = noise(vec2(p.x * 13.0, p.y * 0.35 + t * 0.12));
-    float cut = -1.8 + 15.5 * pow(l, 1.5) * (0.55 + 0.9 * noise(vec2(p.x * 1.3, 17.0))) + 2.4 * (fine - 0.5) + 2.2 * (strip - 0.5);
-    float a = ss(cut, cut + 0.7, p.y) * ss(0.24, 0.30, strip + 0.25 * l * (0.5 - broad) + 0.10 * (fine - 0.5));
-    vec3 c = mix(vec3(0.03, 0.0, 0.02), vec3(0.42, 0.0, 0.015), ss(0.40, 0.48, strip + 0.2 * (fine - 0.5)));
-    c = mix(c, vec3(0.70, 0.015, 0.02), ss(0.58, 0.64, strip + 0.34 * (fine - 0.5)));
-    float cy = ss(0.70, 0.74, noise(vec2(p.x * 1.15 + 40.0, 29.0)) + 0.10 * (fine - 0.5) + 0.10 * ss(0.0, 0.35, l));
-    c = mix(c, mix(vec3(0.05, 0.25, 1.0), vec3(0.15, 0.90, 1.0), ss(0.45, 0.6, fine)), cy);
-    a = max(a, cy * ss(cut - 1.5, cut, p.y));
-    a *= 1.0 - ss(0.80, 1.0, l);
-    return vec4(c * a, a * (1.0 - 0.45 * cy));
+// ---- 2: a column of energy out of a hexagon of the crystal: torn strips of red and black streaming upwards, cyan ones between. It shoots up (l < 0.14),
+// stands, then is torn away from below (l > 0.5) and leaves the copy there. p in blocks: round it, and up
+vec4 column(vec2 p, float l, float seed, float t) {
+    float s = seed * 90.0, bend = 0.10 * (noise(vec2(p.x * 3.0 + s, p.y * 0.9 - t * 0.5)) - 0.5), x = p.x + bend;
+    float strip = noise(vec2(x * 6.0 + s, p.y * 0.06 + 7.0)), fine = noise(vec2(x * 26.0 + s, p.y * 0.7 - t * 0.6)), flow = noise(vec2(x * 10.0 + s, p.y * 0.42 - t * 0.45));
+    float top = 14.0 * ss(0.0, 0.14, l) + 1.8 * (fine - 0.5) + 1.6 * (strip - 0.5), k = clamp((l - 0.5) * 2.0, 0.0, 1.0);
+    float cut = k <= 0.0 ? -9.0 : -1.2 + 14.5 * pow(k, 1.3) * (0.6 + 0.8 * noise(vec2(p.x * 1.7 + s, 17.0))) + 2.6 * (fine - 0.5);
+    float a = ss(top, top - 0.6, p.y) * ss(cut, cut + 0.6, p.y) * ss(0.30, 0.35, 0.5 * strip + 0.4 * flow + 0.1 * fine);
+    vec3 c = mix(vec3(0.03, 0.0, 0.02), vec3(0.40, 0.0, 0.015), ss(0.40, 0.46, 0.5 * strip + 0.4 * flow + 0.1 * fine));
+    c = mix(c, vec3(0.86, 0.015, 0.02), ss(0.50, 0.55, 0.5 * strip + 0.5 * flow + 0.26 * (fine - 0.5)));
+    c = mix(c, vec3(1.0, 0.16, 0.10), ss(0.72, 0.77, 0.45 * strip + 0.55 * flow + 0.14 * (fine - 0.5)));
+    float cy = ss(0.86, 0.90, noise(vec2(x * 5.5 + 40.0 + s, 29.0)) + 0.10 * (fine - 0.5));
+    c = mix(c, mix(vec3(0.05, 0.22, 1.0), vec3(0.20, 0.92, 1.0), ss(0.40, 0.58, flow)), cy);
+    a = max(a, cy * ss(cut - 1.5, cut, p.y) * ss(top, top - 0.6, p.y));
+    a *= 1.0 - ss(0.86, 1.0, l);
+    // the light of the crystal at its foot
+    vec3 q = c * a + vec3(0.04, 0.30, 0.85) * exp(-p.y * 1.6) * ss(0.0, 0.1, l) * (1.0 - ss(0.45, 0.8, l));
+    return vec4(q, a * (1.0 - 0.45 * cy));
+}
+
+// ---- 12: a thin pillar of light, cyan with violet at its side: v = up it, -1..1
+vec4 pillar(vec2 p, float l, float seed, float t) {
+    float up = (p.y + 1.0) * 0.5, top = ss(0.0, 0.18, l) * (0.55 + 0.6 * seed), n = noise(vec2(up * 9.0 - t * 0.5, seed * 60.0));
+    float on = ss(top, top - 0.05, up) * ss(-0.02, 0.0, up - 1.2 * ss(0.6, 1.0, l)), x = abs(p.x);
+    float core = ss(0.34, 0.20, x + 0.10 * (n - 0.5));
+    vec3 c = mix(vec3(0.05, 0.75, 1.0), vec3(0.85, 1.0, 1.0), ss(0.16, 0.04, x));
+    c = mix(c, vec3(0.45, 0.12, 1.0), ss(0.10, 0.24, p.x) * 0.8);
+    return vec4(c * core * on + vec3(0.03, 0.22, 0.9) * exp(-x * 4.0) * ss(1.0, 0.6, x) * on * 0.8, core * on * 0.7);
 }
 
 // ---- 3: the seal: on black, a cyan sun in a red ring, blue hairs of light round it
@@ -251,7 +267,7 @@ void main() {
     vec4 c = vec4(0.0);
     if (kind == 0) c = vec4(red(p, t), 1.0);
     else if (kind == 1) c = vec4(pillars(p, l, t), 1.0);
-    else if (kind == 2) c = curtain(p, l, seed, t);
+    else if (kind == 2) c = column(p, l, seed, t);
     else if (kind == 3) c = vec4(seal(p, l, t), 1.0);
     else if (kind == 4) c = vec4(speed(p, l, seed, t), 1.0);
     else if (kind == 5) c = vec4(rush(p, l, t), 1.0);
@@ -260,6 +276,7 @@ void main() {
     else if (kind == 8) c = glare(p, l);
     else if (kind == 9) c = firework(p, l, seed, t);
     else if (kind == 10) c = vec4(night(p, t), 1.0);
+    else if (kind == 12) c = pillar(p, l, seed, t);
     else c = beam(p.x, p.y, l, seed, t);
     c *= force;
     if (c.r + c.g + c.b + c.a < 0.004) discard;

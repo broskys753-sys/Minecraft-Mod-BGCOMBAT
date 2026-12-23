@@ -2,9 +2,7 @@
 tick = 2 + frame / 1.5). Ticks = combat/SrNovaSystem.java:
   2 the right knee up, 5 the stamp; 6 (BUST) the left hand behind his head, the right arm across; 16.7 (ROOM) sunk wide, the right
   palm up before him, held while the copies come up; 36.7 (PALM) the open hand reached out, 44 closed, 48.7 the eye;
-  54-60 three blows at the camera, 62 the left out to his side, 66 the low kick, 70.7 the high one, 73 the right up behind him, 74.7 the
-  heel over his back, 78-88 (JABS) a blow every 2 ticks out of a deep lunge, 89-93 the arms swung wide, 94 the smile, 100 the straight,
-  104.7 the flip, 109.3 the axe kick, 114 the seal; 120.7 (BURST) the fist up at the target in the air, 146 (LAST) once more;
+  0.105: from 54 (FIRST) to 108 a blow every 2 ticks without a rest (PUNCHES), 110 the axe kick, 114 the seal; 120.7 (BURST) the fist up at the target in the air, 146 (LAST) once more;
   196.7 (SMILE) leaning into the camera, 213.7 (FALL) on one knee in the hole, up and on guard by 226.
 The target waits outside the crystal, is in the air from the white of 117 on, struck at every one of HITS, falls from FALL and lies on its back
 from LAND till GETUP."""
@@ -17,7 +15,7 @@ from anims_seiran_compass import _open
 import anims_seiran_dragon as D
 
 STAMP, BUST, ROOM, PALM, CLENCH, EYE, FIRST = 5, 6, 16.7, 36.7, 44, 48.7, 54
-JABS = (78, 80, 82, 84, 86, 88)
+PUNCHES = tuple(range(54, 109, 2))
 SEAL, BURST, LAST, SMILE, FALL, LAND, LEN = 114, 120.7, 146, 196.7, 213.7, 226, 230
 GETUP, VLEN, MISS_LEN = 248, 264, 30
 HITS = (150, 154, 157, 161, 163, 166, 169, 173, 175, 177, 179, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192)
@@ -73,12 +71,6 @@ def _back(side):
     return P(_w(turn=-38 * q, lean=8, crouch=0.66, shift=0.5 * q), _arm(side, 10, yaw=-10, roll=-40, flex=122), _arm(o, 70, yaw=24, roll=-14, flex=60)).merged(_horse(56, 30, 84))
 
 
-def _aside(over=0.0):
-    """The left arm straight out to his left, the right fist at the hip, the face after it."""
-    return P(_w(turn=-14 - 6 * over, lean=2, crouch=0.6, shift=-0.8), _arm("L", 6, yaw=0, roll=-92, flex=0), _arm("R", -24, yaw=0, roll=-30, flex=112)).merged(_horse(52, 38, 80)).merged(
-        Pose(Head=J(yaw=62, pitch=0)))
-
-
 def _side_kick(high, k=0.0):
     """On the right leg, the body thrown over to the right, the left leg straight out to his left; high = 0 level, 1 up above his head."""
     return G(Root=J(tilt=52 + 10 * high, yaw=-12), Torso=J(roll=10), Chest=J(roll=12), Head=J(yaw=40, roll=-24), Arm_R=J(pitch=10, roll=-34 - 30 * high), Hand_R=J(flex=16),
@@ -90,26 +82,11 @@ def _upper(over=0.0):
     return P(_w(turn=52, lean=-10 - 6 * over, crouch=0.4, fwd=0.08, shift=-0.6), _arm("R", 134 + 16 * over, yaw=6, roll=-10, flex=16, sh=(18, 18)), _arm("L", -26, yaw=-6, roll=-44, flex=80)).merged(D._step("R", 0.2))
 
 
-def _scorpion(k=0.0):
-    """Bent right over on the left leg, the right heel swung up over his back."""
-    return G(Root=J(pitch=-88 - 8 * k, pos=(0, -0.2, 0)), Torso=J(pitch=-14), Chest=J(pitch=-10), Head=J(pitch=26), Arm_R=J(pitch=64, roll=-50), Hand_R=J(flex=20), Arm_L=J(pitch=80, roll=40), Hand_L=J(flex=24),
-             Thigh_R=J(pitch=-70 - 14 * k, roll=-8), Leg_R=J(flex=14), Thigh_L=J(pitch=78, roll=8), Leg_L=J(flex=24))
-
-
 def _swing(side, k, up=0.0):
     """The arm swung wide, from across him out to its own side; up = over his head."""
     q = 1 if side == "R" else -1
     o = "L" if side == "R" else "R"
     return P(_w(turn=(54 - 116 * k) * q, lean=10, crouch=0.6, shift=(-0.6 + 1.2 * k) * q), _arm(side, 92 + 50 * up, yaw=(62 - 146 * k), roll=-10 - 40 * k, flex=8), _arm(o, 10, yaw=-10, roll=-66, flex=70)).merged(_horse(54, 36, 82))
-
-
-def _grin(k=0.0):
-    return P(_w(turn=16, lean=8, crouch=0.35), _arm("R", 40, yaw=0, roll=-60, flex=90), _arm("L", -20, yaw=0, roll=-30, flex=60)).merged(Pose(Head=J(pitch=-8 - 4 * k, yaw=-14)))
-
-
-def _knee_up():
-    return P(_w(turn=-20, lean=-6, crouch=0.35), _arm("R", 10, yaw=0, roll=-60, flex=60), _arm("L", 60, yaw=20, roll=-20, flex=100)).merged(
-        Pose(Thigh_R=J(pitch=112, yaw=-4, roll=-6), Leg_R=J(flex=104), Thigh_L=J(pitch=8, roll=6), Leg_L=J(flex=30)))
 
 
 def _axe(k):
@@ -128,6 +105,21 @@ def _leer(k=0.0):
     """Leaning into the camera: the left arm thrust down past it, the right fist cocked up behind his head."""
     return P(_w(turn=-26, lean=26 + 1.5 * k, crouch=0.7, shift=-0.4), _arm("L", 82, yaw=-16, roll=-16, flex=4, sh=(8, 14)), _arm("R", 26 + 2 * k, yaw=-30, roll=-104, flex=96)).merged(
         _lunge(70, 80, -40, 10)).merged(Pose(Head=J(pitch=16, yaw=14, roll=10)))
+
+
+def _punch(i):
+    """Blow i of the volley: right, left, right..., now straight, now a hook, now from below, always out of the same deep lunge."""
+    side = "R" if i % 2 == 0 else "L"
+    q = 1 if side == "R" else -1
+    kind = (0, 0, 1, 0, 2, 1, 0, 0, 2, 0, 1, 0)[i % 12]
+    if kind == 1:
+        p = _swing(side, 0.42, 0.1 * (i % 3))
+    elif kind == 2:
+        o = "L" if side == "R" else "R"
+        p = P(_w(turn=50 * q, lean=2, crouch=0.8, fwd=0.12, shift=-0.6 * q), _arm(side, 122, yaw=6, roll=-10, flex=18, sh=(16, 20)), _arm(o, 0, yaw=-14, roll=-44, flex=112))
+    else:
+        p = _straight(side, 0.3 * (i % 3), 1.0)
+    return p.merged(_lunge(82, 92, -48, 8))
 
 
 def _keys(miss=False):
@@ -161,78 +153,35 @@ def _keys(miss=False):
     key(CLENCH + 0.7, _clench(), "snap")
     key(EYE - 0.4, _clench(1.0))
     key(FIRST - 1.6, _clench(2.0).merged(Pose(Head=J(pitch=-2, yaw=4, roll=4))))
-    # ---- three at the camera, one out to his left
-    for t, side in ((FIRST, "R"), (56.7, "L"), (58.7, "R")):
-        if t > FIRST:
-            key(t - 1.0, _back(side))
-        key(t, _straight(side), "snap")
-    key(60.6, _back("L"))
-    key(61.6, _aside(), "snap")
-    key(63.6, _aside(1.0))
-    # ---- the low kick to his left, round once, the high one
-    key(65.6, _side_kick(0.0), "snap")
-    key(67.3, _side_kick(0.0, 1.0))
-    key(68.6, _at(_back("R"), 190))
-    key(70.4, _at(_side_kick(1.0), 360), "snap")
-    key(71.8, _at(_side_kick(1.0, 1.0), 360))
-    # ---- his back turned: the right up, then bent over with the heel above him
-    key(72.4, _at(_back("R"), 500))
-    key(73.2, _at(_upper(), 548), "snap")
-    key(74.0, _at(_upper(1.0), 560))
-    key(74.9, _at(_scorpion(), 650), "snap")
-    key(76.0, _at(_scorpion(1.0), 662))
-    # ---- seen from behind: a blow every 2 ticks out of a deep lunge
-    for i, t in enumerate(JABS):
-        side = "R" if i % 2 == 0 else "L"
-        key(t - 1.0, _at(_back(side).merged(_lunge(82, 92, -48, 8)), 720))
-        key(t, _at(_straight(side, deep=1.0), 720), "snap")
-    key(88.8, _at(_swing("R", 0.0), 720))
-    key(89.6, _at(_swing("R", 1.0), 720), "snap")
-    key(90.7, _at(_swing("L", 0.0), 720))
-    key(91.5, _at(_swing("L", 1.0, 1.0), 720), "snap")
-    key(92.4, _at(_swing("R", 0.0, 1.0), 720))
-    key(93.2, _at(_swing("R", 1.0), 720), "snap")
-    # ---- the smile, round once more, the straight
-    key(94.4, _at(_grin(), 720), "snap")
-    key(96.6, _at(_grin(1.0), 720))
-    key(98.2, _at(_back("L"), 930))
-    key(99.4, _at(_straight("L"), 1080), "snap")
-    key(101.0, _at(_straight("L", 1.0), 1080))
-    # ---- sunk, the knee, head over heels, the axe kick, low round
-    key(102.3, _at(_stamped(), 1080))
-    key(103.3, _at(_knee_up(), 1080), "snap")
-    key(104.2, _at(_knee_up(), 1080))
-
-    def ball(pitch, lift, leg):
-        return G(Root=J(yaw=1080, pitch=pitch, lift=lift), Torso=J(pitch=-24), Chest=J(pitch=-20), Head=J(pitch=-14), Arm_R=J(pitch=60, roll=-30), Hand_R=J(flex=50), Arm_L=J(pitch=54, roll=34), Hand_L=J(flex=56),
-                 Thigh_R=J(pitch=leg, roll=-8), Leg_R=J(flex=16), Thigh_L=J(pitch=96, roll=8), Leg_L=J(flex=100))
-
-    key(105.2, ball(-110, 0.5, 40))
-    key(106.4, ball(-230, 0.6, 70))
-    key(107.4, ball(-340, 0.25, 96))
-    key(108.7, _at(_axe(0.0), 1080, -360))
-    key(110.0, _at(_axe(1.0), 1080, -360), "snap")
-    key(111.0, _at(_axe(1.1), 1080, -360))
-    key(112.4, _at(_back("R"), 1080, -360))
-    key(SEAL - 0.2, _at(_side_kick(1.0), 1080, -360), "snap")
-    key(117.4, _at(_side_kick(1.0, 1.0), 1080, -360))
+    # ---- the volley: never a rest
+    for i, t in enumerate(PUNCHES):
+        if i:
+            key(t - 1.0, _back("R" if i % 2 == 0 else "L").merged(_lunge(82, 92, -48, 8)))
+        key(t, _punch(i), "snap")
+    # ---- the axe kick, low round
+    key(109.1, _axe(0.0))
+    key(110.2, _axe(1.0), "snap")
+    key(111.0, _at(_axe(1.1)))
+    key(112.4, _at(_back("R")))
+    key(SEAL - 0.2, _at(_side_kick(1.0)), "snap")
+    key(117.4, _at(_side_kick(1.0, 1.0)))
     # ---- (the white) the fist up at it, held; drawn back; once more
-    key(119, _at(_back("R"), 1080, -360))
-    key(BURST - 0.5, _at(_skyward(), 1080, -360), "snap")
+    key(119, _at(_back("R")))
+    key(BURST - 0.5, _at(_skyward()), "snap")
     for i, t in enumerate(range(124, 140, 3)):
-        key(t, _at(_skyward((-1) ** i), 1080, -360))
-    key(143.6, _at(_back("R").merged(Pose(Head=J(pitch=20, yaw=24))), 1080, -360), "slow")
-    key(LAST, _at(_skyward(), 1080, -360), "snap")
-    key(152, _at(_skyward(1.0), 1080, -360))
-    key(190, _at(_skyward(), 1080, -360))
+        key(t, _at(_skyward((-1) ** i)))
+    key(143.6, _at(_back("R").merged(Pose(Head=J(pitch=20, yaw=24)))), "slow")
+    key(LAST, _at(_skyward()), "snap")
+    key(152, _at(_skyward(1.0)))
+    key(190, _at(_skyward()))
     # ---- (the white) his face; then on one knee where he struck from, and up on guard
-    key(SMILE - 1.4, _at(_leer(), 1080, -360))
-    key(205, _at(_leer(1.0), 1080, -360))
-    key(FALL - 0.5, _at(_leer(2.0), 1080, -360))
-    key(FALL + 0.1, _at(D._kneel(), 1080, -360))
-    key(218, _at(D._kneel(1.0), 1080, -360), "slow")
-    key(223, _at(P(_w(turn=6, lean=6, crouch=0.5), _arm("R", 84, yaw=22, roll=-20, flex=112), _arm("L", 20, yaw=6, roll=-34, flex=90)), 1080, -360), "slow")
-    key(LEN, _at(STANCE(), 1080, -360), "slow")
+    key(SMILE - 1.4, _at(_leer()))
+    key(205, _at(_leer(1.0)))
+    key(FALL - 0.5, _at(_leer(2.0)))
+    key(FALL + 0.1, _at(D._kneel()))
+    key(218, _at(D._kneel(1.0)), "slow")
+    key(223, _at(P(_w(turn=6, lean=6, crouch=0.5), _arm("R", 84, yaw=22, roll=-20, flex=112), _arm("L", 20, yaw=6, roll=-34, flex=90))), "slow")
+    key(LEN, _at(STANCE()), "slow")
     return k
 
 

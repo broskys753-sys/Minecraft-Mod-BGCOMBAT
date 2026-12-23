@@ -55,9 +55,9 @@ import static dev.bgblades.combat.SrNovaSystem.*;
 
 /**
  * The third ability of Seiran's ultimate on the client (SrNovaSystem). 0.104: the user's "Video Project 19" copied shot by shot (tick = 2 + frame / 1.5):
- * the foot over a red floor; his face; his bust among pillars of light; the crystal seen from before him, torn red and cyan curtains drawn up off
- * the room of blue fog, the red copies of him in their smoke; the hand that opens and closes, the eye; the blows and kicks into the air with balls of
- * light, splinters, great rings and beams; the smile; the seal with their black shapes; the white; from behind and above him, the target
+ * the foot over a red floor; his face; his bust among pillars of light; the crystal seen from before him, columns of red and cyan energy standing
+ * on its hexagons (0.105) in the room of blue fog, out of which come the red copies of him; the hand that opens and closes, the eye; the blows into the air without a rest in a storm of balls of light,
+ * splinters, great rings and beams (0.105); the seal with their black shapes; the white; from behind and above him, the target
  * far off among the fireworks; struck once more; the shots of light on it, head on, from the side, then a rush of light that turns white; his face
  * in the night of blue flames; the target falling out of the air, he on one knee under a rain of blue glitter. What stands behind them and hangs in the
  * air is worked out by the shader sr_nova (Mark, screen). The one who does it sees it as a film (CamLock.film); the others see the room, the crystal,
@@ -69,9 +69,9 @@ public final class SrNovaFx {
             FOG = SeiranFx.tex("sr_nova_fog"), FLOOR = SeiranFx.tex("sr_nova_floor");
     private static final float[] BLUE = {0.10f, 0.35f, 1f}, CYAN = {0.30f, 0.85f, 1f}, BLOOD = {0.55f, 0.02f, 0.05f}, EMBER = {1f, 0.10f, 0.12f};
     private static final Vec3 X = new Vec3(1, 0, 0), Z = new Vec3(0, 0, 1), UP = new Vec3(0, 1, 0);
-    private static final float DIM = 0.38f, FLAKE_SIZE = (float) (CRYSTAL * 2), WALL_R = 18f, WALL_H = 15f;
+    private static final float DIM = 0.38f, FLAKE_SIZE = (float) (CRYSTAL * 2), WALL_R = 18f, WALL_H = 15f, COLUMN_LIFE = 17f;
     /** What the shader draws (its 'kind'). */
-    private static final int RED_ROOM = 0, PILLARS = 1, CURTAIN = 2, SEAL_SUN = 3, SPEED = 4, RUSH_OF_LIGHT = 5, BALL = 6, RING = 7, GLARE = 8, FIREWORK = 9, NIGHT = 10, BEAM = 11;
+    private static final int RED_ROOM = 0, PILLARS = 1, COLUMN = 2, SEAL_SUN = 3, SPEED = 4, RUSH_OF_LIGHT = 5, BALL = 6, RING = 7, GLARE = 8, FIREWORK = 9, NIGHT = 10, BEAM = 11, PILLAR = 12;
 
     /** The six hexagons of the crystal (pair frame), and the order the copies come up in: behind first, in front last. */
     private static final double[] HEX_X = new double[6], HEX_Z = new double[6];
@@ -222,20 +222,17 @@ public final class SrNovaFx {
         else if (t < 44.3f) s = v(1.22, 1.42, 0.62 + 0.02 * (t - 37), 0.2, 1.24, 0.60 + 0.02 * (t - 37));                  // the hand, from his right
         else if (t < EYE - 0.3f) s = v(0.22 - 0.02 * (t - 44), 1.28, 1.30, 0.14, 1.30, 0);                               // the fist, his face behind it
         else if (t < 52.7f) s = v(-0.16, 1.42, 0.92 - 0.02 * (t - 49), -0.16, 1.36, 0);                                     // the eye
-        else if (t < 60.7f) s = v(-0.22, 1.20, 1.75 + 0.02 * (t - 53), -0.20, 1.22, 0);                                        // three blows at the camera
-        else if (t < 64.7f) s = v(0.25, 1.35, 2.15, -0.42, 1.22, 0);                                                      // the left out to his side
-        else if (t < 68.5f) s = v(-0.1, 0.95, 2.9, -0.45, 0.95, 0);                                                       // the low kick
-        else if (t < 72.2f) s = v(0.35, 0.55, 2.75, -0.40, 1.25, 0);                                                      // the high one, from below
-        else if (t < 76.7f) s = v(-0.1, 1.05, 3.0, -0.35, 1.10, 0);                                                       // his back; bent over
-        else if (t < 82) s = between(v(3.55, 1.45, -4.7, 0.1, 1.0, 0.3), v(1.0, 1.35, -5.4, 0.2, 1.0, 0.3), (t - 76.7f) / 5.3f);  // past a copy, from far behind
-        else if (t < 88.4f) s = v(0.75 - 0.05 * (t - 82), 1.0, -2.15, 0.15, 1.10, 0.5);                                   // near behind him
-        else if (t < GRIN) s = v(-0.5, 0.95, -2.3, 0.0, 1.25, 0.3);                                                     // the arms swung wide
-        else if (t < 97) s = v(-0.72, 1.34, 0.88, -0.02, 1.42, 0.18);                                                       // the smile, from his left
-        else if (t < 99) s = v(-0.62, 1.15, 0.35, 0.0, 1.15, 0.1);
-        else if (t < 102.2f) s = v(3.1, 1.30, 0.75, 0.0, 1.15, 1.05);                                                     // the straight, from his right
-        else if (t < 104.3f) s = v(1.35, 0.95, 0.75, 0.0, 0.95, 0.35);                                                    // the knee
-        else if (t < 108) s = v(3.0, 1.0, 0.9, 0.0, 1.05, 0.2);                                                           // head over heels
-        else if (t < SEAL - 0.1f) s = v(0.95, 0.80, 2.9, -0.1, 1.25, 0.1);
+        else if (t < 60.7f) s = v(-0.1, 1.15, 2.45 + 0.02 * (t - 53), -0.05, 1.12, 0.3);                                // the volley at the camera
+        else if (t < 66) s = v(1.5, 1.05, 2.9, -0.1, 1.15, 0.5);                                                          // from his right, before him
+        else if (t < 71) s = v(-1.7, 0.45, 2.6, 0.05, 1.30, 0.4);                                                         // from below, on his left
+        else if (t < 76.7f) s = v(3.4, 1.35, 0.9, 0.0, 1.10, 0.75);                                                       // from the side
+        else if (t < 82) s = between(v(3.9, 1.75, -6.6, 0.1, 1.0, 0.3), v(1.0, 1.5, -6.2, 0.2, 1.0, 0.3), (t - 76.7f) / 5.3f);  // past a copy, from far behind
+        else if (t < 88.4f) s = v(0.75 - 0.05 * (t - 82), 1.0, -2.3, 0.15, 1.10, 0.5);                                    // near behind him
+        else if (t < 94) s = v(-0.8, 0.95, -2.5, 0.0, 1.20, 0.4);
+        else if (t < 97) s = v(-0.95, 1.45, 1.55, 0.02, 1.32, 0.3);                                                       // his face behind the fists
+        else if (t < 102.2f) s = v(-3.3, 1.25, 1.0, 0.0, 1.10, 0.8);                                                      // from his left
+        else if (t < 106) s = v(0.2, 2.9, 3.1, 0.0, 0.95, 0.4);                                                           // from above
+        else if (t < SEAL - 0.1f) s = v(1.05, 0.80, 3.1, -0.1, 1.20, 0.2);
         else if (t < SEAL + 3) s = v(1.2, 1.0, 6.4, -0.3, 1.45, 0.1);                                                   // the axe kick, from below
         else if (t < 144.6f) {                                                                                             // behind and above him, the target far ahead
             double k = 0.012 * (t - BURST);
@@ -259,8 +256,10 @@ public final class SrNovaFx {
     private static float roll(float t) {
         if (t >= 6 && t < 8.7f) return -10;
         if (t >= 44.3f && t < 52.7f) return 8;
-        if (t >= 64.7f && t < 72.2f) return -7;
-        if (t >= 76.7f && t < GRIN) return -8;
+        if (t >= 60.7f && t < 66) return 7;
+        if (t >= 66 && t < 71) return -9;
+        if (t >= 76.7f && t < 94) return -8;
+        if (t >= 94 && t < 97) return 8;
         if (t >= 102.2f && t < SEAL) return -8;
         if (t >= BURST - 1 && t < 144.6f) return 22;
         if (t >= 144.6f && t < PART3) return -10;
@@ -280,7 +279,7 @@ public final class SrNovaFx {
         Run run = film();
         if (run == null || !event.usedConfiguredFov()) return;
         float t = run.t + (float) event.getPartialTick();
-        double fov = t < 6 ? 40 : t < 16.7f ? 46 : t < PALM - 0.3f ? 56 : t < EYE - 0.3f ? 50 : t < 52.7f ? 40 : t < 76.7f ? 54 : t < 82 ? 40 : t < GRIN ? 54 : t < 97 ? 42
+        double fov = t < 6 ? 40 : t < 16.7f ? 46 : t < PALM - 0.3f ? 56 : t < EYE - 0.3f ? 50 : t < 52.7f ? 40 : t < 76.7f ? 54 : t < 82 ? 40 : t < 94 ? 54 : t < 97 ? 46
                 : t < SEAL + 3 ? 54 : t < 144.6f ? 62 : t < PART3 ? 58 : t < SMILE - 0.5f ? 54 : t < FALL - 0.5f ? 46 : 58;
         event.setFOV(fov);
     }
@@ -304,12 +303,11 @@ public final class SrNovaFx {
         // the bust drowned in the light of the pillars
         float pale = 0.20f * mix(12, 14.5f, t) * (1 - mix(16.4f, 16.8f, t));
         if (pale > 0.01f) g.fill(0, 0, w, h, (int) (pale * 255) << 24 | 0x9CC4FF);
-        // the fist, the cloth, sweeping past the camera
-        float sweep = Math.max(mix(52.4f, 53, t) * (1 - mix(53.6f, 54.6f, t)), 0.85f * mix(97, 97.6f, t) * (1 - mix(98.7f, 99.2f, t)));
+        // the fist sweeping past the camera
+        float sweep = mix(52.4f, 53, t) * (1 - mix(53.6f, 54.6f, t));
         if (sweep > 0.01f) {
-            boolean eye = t < 60;
-            float k = eye ? mix(52.4f, 54.4f, t) : mix(97, 99.2f, t);
-            g.fill(0, 0, w, h, (int) (sweep * 200) << 24 | (eye ? 0xDDF0FF : 0x2A55A8));
+            float k = mix(52.4f, 54.4f, t);
+            g.fill(0, 0, w, h, (int) (sweep * 200) << 24 | 0xDDF0FF);
             for (int i = 0; i < 9; i++) {
                 // bands of it rushing by
                 float q = (i * 0.37f) % 1f;
@@ -377,7 +375,7 @@ public final class SrNovaFx {
         MARKS.removeIf(q -> time >= q.born + q.life || q.born - time > 60);
         BufferBuilder out = Tesselator.getInstance().getBuilder();
         out.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-        if (film != null) curtain(out, pose, film, cam, film.t + partial);
+        for (Run c : ALL.values()) if (c.target >= 0) columns(out, pose, c, cam, c.t + partial);
         for (int layer = 0; layer < 2; layer++) for (Mark q : MARKS) if (time >= q.born && (q.kind == FIREWORK) == (layer == 0)) draw(out, pose, cam, q, (time - q.born) / q.life);
         flush(out, time, 0, 0, true);
         if (film != null && film.t + partial >= SEAL - 0.1f && film.t + partial < WHITE) shapes(mc, event, film, cam, film.t + partial, partial);
@@ -456,25 +454,36 @@ public final class SrNovaFx {
         flush(out, time, cx, cy, false);
     }
 
-    /** The torn curtain hanging round the room, drawn up. */
-    private static void curtain(BufferBuilder out, PoseStack.Pose ps, Run c, Vec3 cam, float t) {
-        if (t < ROOM - 0.3f || t > 31) return;
-        float l = Mth.clamp((t - ROOM) / 13.5f, 0f, 1f);
-        Vec3 o = c.origin.subtract(cam);
-        for (double[] ring : new double[][]{{10.5, 0}, {6.2, 31}}) {
-            // (the nearer one only behind him and at the sides: the camera stands before him)
-            int n = 48;
-            for (int i = 0; i < n; i++) {
-                double g0 = Math.PI * 2 * i / n, g1 = Math.PI * 2 * (i + 1) / n;
-                if (ring[1] > 0 && Math.sin((g0 + g1) / 2) > 0.15) continue;
-                Vec3 a = o.add(c.dir(Math.cos(g0) * ring[0], 0.02, Math.sin(g0) * ring[0])), b = o.add(c.dir(Math.cos(g1) * ring[0], 0.02, Math.sin(g1) * ring[0]));
-                double u0 = g0 * ring[0] + ring[1], u1 = g1 * ring[0] + ring[1];
-                float k = Math.min(1f, l * (ring[1] > 0 ? 1.25f : 1f));
-                vertex(out, ps, a, u0, 0, CURTAIN, 0, k, 1);
-                vertex(out, ps, b, u1, 0, CURTAIN, 0, k, 1);
-                vertex(out, ps, b.add(0, 11, 0), u1, 11, CURTAIN, 0, k, 1);
-                vertex(out, ps, a.add(0, 11, 0), u0, 11, CURTAIN, 0, k, 1);
+    /** When the column of hexagon i shoots up. */
+    private static float columnAt(int i) {
+        int k = 0;
+        for (int q = 0; q < ORDER.length; q++) if (ORDER[q] == i) k = q;
+        return ROOM - 0.9f + 0.45f * k;
+    }
+
+    /** The columns of energy on the six hexagons of the crystal, each a hexagon itself, one inside the other; the far sides first. */
+    private static void columns(BufferBuilder out, PoseStack.Pose ps, Run c, Vec3 cam, float t) {
+        if (t < ROOM - 1 || t > ROOM + COLUMN_LIFE + 4) return;
+        record Side(Vec3 a, Vec3 b, double u0, double u1, float l, float seed, double far) {}
+        List<Side> sides = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            float l = (t - columnAt(i)) / COLUMN_LIFE;
+            if (l <= 0 || l >= 1) continue;
+            for (int in = 0; in < 2; in++) {
+                double w = in == 0 ? 1.22 : 0.72;
+                for (int k = 0; k < 6; k++) {
+                    double g0 = Math.PI / 3 * k, g1 = Math.PI / 3 * (k + 1);
+                    Vec3 a = c.at(HEX_X[i] + Math.cos(g0) * w, 0.05, HEX_Z[i] + Math.sin(g0) * w).subtract(cam), b = c.at(HEX_X[i] + Math.cos(g1) * w, 0.05, HEX_Z[i] + Math.sin(g1) * w).subtract(cam);
+                    sides.add(new Side(a, b, k * w, (k + 1) * w, l, (i * 2 + in + 1) / 16f, a.add(b).horizontalDistanceSqr()));
+                }
             }
+        }
+        sides.sort((x, y) -> Double.compare(y.far, x.far));
+        for (Side q : sides) {
+            vertex(out, ps, q.a, q.u0, 0, COLUMN, q.seed, q.l, 1);
+            vertex(out, ps, q.b, q.u1, 0, COLUMN, q.seed, q.l, 1);
+            vertex(out, ps, q.b.add(0, 13, 0), q.u1, 13, COLUMN, q.seed, q.l, 1);
+            vertex(out, ps, q.a.add(0, 13, 0), q.u0, 13, COLUMN, q.seed, q.l, 1);
         }
     }
 
@@ -482,7 +491,10 @@ public final class SrNovaFx {
         if (q.kind == BEAM) {
             Vec3 a = q.p.subtract(cam), b = q.x.subtract(cam), side = b.subtract(a).cross(a.add(b));
             if (side.lengthSqr() < 1e-9) return;
-            side = side.normalize().scale(q.s1 * 0.5);
+            // (never a wall of white right before the camera)
+            Vec3 along = b.subtract(a);
+            double near = a.add(along.scale(Mth.clamp(-a.dot(along) / along.lengthSqr(), 0, 1))).length();
+            side = side.normalize().scale(Math.min(q.s1, 0.24 * near) * 0.5);
             vertex(out, ps, a.subtract(side), 0, -1, BEAM, q.seed, l, q.force);
             vertex(out, ps, b.subtract(side), 1, -1, BEAM, q.seed, l, q.force);
             vertex(out, ps, b.add(side), 1, 1, BEAM, q.seed, l, q.force);
@@ -491,6 +503,15 @@ public final class SrNovaFx {
         }
         Vec3 m = q.p.subtract(cam), x = q.x, y = q.y;
         double size = Mth.lerp(1 - Math.pow(1 - l, 3), q.s0, q.s1);
+        if (q.kind == PILLAR) {
+            // upright, its foot on the ground, turned to the eye round itself: s0 = half as wide, s1 = as high
+            Vec3 side = new Vec3(-m.z, 0, m.x).normalize().scale(q.s0);
+            vertex(out, ps, m.subtract(side), -1, -1, PILLAR, q.seed, l, q.force);
+            vertex(out, ps, m.add(side), 1, -1, PILLAR, q.seed, l, q.force);
+            vertex(out, ps, m.add(side).add(0, q.s1, 0), 1, 1, PILLAR, q.seed, l, q.force);
+            vertex(out, ps, m.subtract(side).add(0, q.s1, 0), -1, 1, PILLAR, q.seed, l, q.force);
+            return;
+        }
         if (x == null) {
             // turned to the eye, never more than most of the picture, and in front of the body it lands on
             Vec3 view = m.normalize();
@@ -724,11 +745,6 @@ public final class SrNovaFx {
         MARKS.add(new Mark(BEAM, from, to, null, 0, wide * 0.55f, clock, life, (float) Math.random(), 0.9f));
     }
 
-    /** What still hangs before the camera when the picture changes. */
-    private static void clear() {
-        MARKS.removeIf(q -> q.kind != FIREWORK);
-    }
-
     /** A blow into the air lands: the ball of light and its splinters, rings round it, a glare now and then. */
     private static void land(ClientLevel level, LivingEntity a, Vec3 p, double size, RandomSource r, boolean loud) {
         mark(BALL, p, size * 0.8, size, 0, 11, r.nextFloat(), 1f);
@@ -740,12 +756,17 @@ public final class SrNovaFx {
         SeiranFx.sound(level, p, r.nextBoolean() ? SoundEvents.FIREWORK_ROCKET_BLAST : SoundEvents.FIREWORK_ROCKET_TWINKLE, 0.7f, 0.8f + 0.4f * r.nextFloat());
     }
 
-    /** The great blows of the second part: {tick, x, y, z, how big} where they land (his frame). */
-    private static final double[][] LANDS = {{57, 1.5, 1.7, -1.6, 0.9}, {59, -1.7, 1.5, -1.8, 1.0}, {60, -2.6, 1.6, -2.2, 0.9}, {62, -1.55, 1.42, 0.1, 1.15}, {64, -2.4, 0.6, 0.4, 0.8}, {66, -2.0, 1.35, 0.3, 0.9},
-            {68, -2.3, 0.7, 0.2, 0.7}, {71, -1.75, 2.35, 0.2, 0.9}, {73, -0.9, 1.8, 0.3, 1.25}, {75, -1.0, 2.0, 0.2, 1.15}, {76, 1.6, 0.9, 0.2, 0.7}, {78, 1.8, 1.8, 1.8, 0.9}, {80, -1.6, 1.4, 1.6, 1.1},
-            {82, 1.5, 1.3, 1.4, 0.9}, {83, -1.5, 1.2, 1.4, 1.2}, {84, 1.7, 1.6, 1.8, 0.8}, {85, -1.7, 1.5, 1.6, 1.1}, {86, 1.4, 1.3, 1.5, 1.0}, {87, -1.8, 1.0, 1.4, 1.0}, {88, 1.6, 1.5, 1.7, 0.8},
-            {89, -2.4, 2.5, 1.2, 1.4}, {91, 1.9, 1.3, 1.2, 0.8}, {93, -1.4, 1.6, 1.5, 0.8}, {100, 0.0, 1.32, 1.75, 1.45}, {101, 0.2, 1.6, 2.3, 1.0}, {104, -0.8, 1.6, 2.2, 1.1}, {105, 0.3, 1.0, 1.4, 0.9},
-            {106, -0.6, 2.2, 1.0, 0.9}, {107, 0.2, 0.9, -1.2, 0.8}, {109, -1.0, 2.4, 0.2, 1.0}, {110, 2.0, 2.3, -1.6, 0.9}, {111, -2.4, 1.9, -1.4, 1.1}, {112, 1.7, 0.4, -0.2, 0.7}, {113, 2.2, 1.7, -1.6, 1.0}};
+    private static void pillar(Vec3 foot, double wide, double high, float delay, float life, RandomSource r) {
+        MARKS.add(new Mark(PILLAR, foot, null, null, (float) wide, (float) high, clock + delay, life, r.nextFloat(), 1f));
+    }
+
+    /** Would something this big at p hide him from the camera of the film? */
+    private static boolean hides(Run c, Vec3 p, double size) {
+        if (film() != c) return false;
+        Vec3 eye = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition(), way = c.at(0, 1.1, 0.4).subtract(eye);
+        double k = p.subtract(eye).dot(way) / way.lengthSqr();
+        return k > -0.2 && k < 1.05 && p.distanceTo(eye.add(way.scale(Math.max(k, 0)))) < 0.45 * size + 0.35 || p.distanceTo(eye) < size;
+    }
 
     // ================================================================== what is seen
     private static void play(ClientLevel level, Run c, LivingEntity a, LivingEntity v, int t) {
@@ -760,6 +781,24 @@ public final class SrNovaFx {
             SeiranFx.sound(level, a.position(), SoundEvents.BEACON_ACTIVATE, 1.0f, 1.1f);
             SeiranFx.sound(level, a.position(), SoundEvents.WARDEN_SONIC_CHARGE, 0.7f, 0.6f);
             card(c.at(0, 0.4, 0), 2.0f, 7.0f, GLOW, 0f, 8f, 0.8f, CYAN, 0, 0, true);
+        }
+        if (t >= ROOM - 1 && t < PALM - 4) {
+            if (t == ROOM - 1) for (int i = 0; i < 6; i++) {
+                // out of the little circles beyond the hexagons
+                double w = Math.PI / 3 * i, far = 0.81 * CRYSTAL;
+                pillar(c.at(Math.cos(w) * far, 0.05, Math.sin(w) * far), 0.16, 9, 0.35f * i, 16, r);
+            }
+            for (int i = 0; i < 2; i++) {
+                double w = r.nextDouble() * Math.PI * 2, far = 1.6 + 7 * r.nextDouble();
+                pillar(c.at(Math.cos(w) * far, 0.05, Math.sin(w) * far), 0.05 + 0.07 * r.nextDouble(), 1.5 + 5 * r.nextDouble(), 0, 7 + 5 * r.nextFloat(), r);
+            }
+        }
+        for (int i = 0; i < 6; i++) if (t == Math.round(columnAt(i))) {
+            // a column breaks out of its hexagon
+            Vec3 o = c.at(HEX_X[i], 0.1, HEX_Z[i]);
+            card(o.add(0, 0.4, 0), 1.0f, 2.6f, GLOW, 0f, 6f, 0.9f, CYAN, 0, 0, true);
+            MARKS.add(new Mark(RING, o, X, Z, 0.9f, 2.4f, clock, 9, 0.3f, 1f));
+            SeiranFx.sound(level, o, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 0.6f, 0.6f + 0.05f * i);
         }
         if (t >= ROOM && t < PALM + 8) for (int i = 0; i < 3; i++) {
             // a splinter of light falling, or rising off the lines of the crystal
@@ -870,57 +909,79 @@ public final class SrNovaFx {
         card(p, 0.17f, 0.07f, GLOW, 0f, life, 1f, r.nextInt(3) == 0 ? CYAN : BLUE, 0, 0, true);
     }
 
-    /** The second part: his blows and kicks, thrown into the air with the copies'. */
+    /** The second part: a blow every 2 ticks without a rest, his own and the copies', and round them a storm of light that grows till the seal. */
     private static void blows(ClientLevel level, Run c, LivingEntity a, int t, RandomSource r) {
-        if (t == 61 || t == 69 || t == 77 || t == GRIN || t == 99 || t == 102 || t == 108) clear();
-        for (double[] q : LANDS) if (t == (int) q[0]) land(level, a, c.at(q[1], q[2], q[3]), q[4] * 1.45, r, true);
+        // (what hung before the camera goes when the picture changes)
+        if (t == 61 || t == 66 || t == 71 || t == 77 || t == 82 || t == 94 || t == 97 || t == 102 || t == 106) MARKS.removeIf(q -> q.kind == BEAM || q.kind != FIREWORK && hides(c, q.p, 1.4));
         if (t == FIRST) {
             mark(FIREWORK, c.at(0, 1.35, -0.7), 1.6, 2.3, 0, 6, 0.6f, 1f);
             SrComboFx.blow(level, a, 1.0f, 0.8f, true);
             SeiranFx.sound(level, a.position(), SoundEvents.WARDEN_SONIC_BOOM, 0.5f, 1.6f);
         }
-        if (t >= FIRST && t < 61) for (int i = 0; i < 3; i++) {
-            // splinters flying past the camera
-            Vec3 p = c.at((r.nextBoolean() ? -1 : 1) * (0.7 + 0.8 * r.nextDouble()), 1.3 + 0.5 * r.nextGaussian(), -0.4);
-            shard(p, p.add(p.subtract(c.at(0, 1.3, -0.4)).add(c.dir(0, 0, 0.8)).normalize().scale(0.9)), 0.22f, 3f);
+        float storm = Mth.clamp((t - FIRST) / 30f, 0f, 1f);
+        if (t <= PUNCH_END + 1 && (t - FIRST) % 2 == 1 || t == FIRST) {
+            // (the fist is there a tick after its key)
+            int n = (t - FIRST + 1) / 2;
+            boolean right = (t == FIRST ? 0 : (t - FIRST - 1) / 2) % 2 == 0;
+            Vec3 f = fist(c, a, right, -1), out = c.dir((right ? 1 : -1) * (0.15 + 0.5 * r.nextDouble()), 0.35 * r.nextGaussian(), 1).normalize(), p = f.add(out.scale(1.0 + 0.5 * r.nextDouble()));
+            double size = 1.25 + 0.55 * r.nextDouble();
+            if (hides(c, p, size)) p = c.at((right ? 1 : -1) * (1.7 + 0.5 * r.nextDouble()), 1.2 + 0.8 * r.nextDouble(), 0.9);
+            land(level, a, p, size, r, true);
+            if (!hides(c, f.add(out.scale(1.4)), 1.0) && !hides(c, f.add(out.scale(3.2)), 1.2)) beam(f.subtract(out.scale(0.3)), f.add(out.scale(3.2)), 0.45 + 0.25 * r.nextDouble(), 0, 5, r);
+            if (n % 2 == 0) SeiranFx.sound(level, f, SoundEvents.PLAYER_ATTACK_SWEEP, 0.9f, 0.8f + 0.4f * r.nextFloat());
+            // the stroke of the arm itself
+            if (n % 3 == 0) SrPunchFx.swing(c.at(0, 1.25, 0), c.dir(0, 0, 1), c.dir(right ? 1 : -1, 0.35 * r.nextGaussian(), 0).normalize(), 1.5 + 0.5 * r.nextDouble(), -20, 120, 0.45, 0f, 3f);
+            // the copies strike with him
+            for (int k = 0; k < (storm < 0.4f ? 2 : 3); k++) {
+                int i = (n + k * 2) % 6;
+                Vec3 q = fist(c, a, right, i).add(out.scale(0.9));
+                double big = 1.0 + 0.6 * r.nextDouble();
+                if (!hides(c, q, big)) land(level, a, q, big, r, false);
+            }
         }
-        if (t == 66) {
-            beam(c.at(1.9, 0.35, 0.55), c.at(-2.3, 1.45, 0.35), 0.75, 0, 7, r);
-            beam(c.at(1.7, 0.75, 0.35), c.at(-2.0, 1.60, 0.25), 0.22, 0.5f, 7, r);
+        // ---- the storm: everywhere round him, every tick
+        for (int k = 0; k < 2; k++) {
+            Vec3 p = around(c, r, 2.4, 7);
+            double big = 0.9 + 1.1 * r.nextDouble();
+            if ((k == 0 || r.nextFloat() < storm) && !hides(c, p, big)) mark(BALL, p, big * 0.8, big, r.nextFloat(), 10, r.nextFloat(), 1f);
         }
-        if (t == 71) {
-            beam(c.at(-1.95, 2.9, 0.5), c.at(-1.35, -0.1, 0.7), 0.55, 0, 7, r);
-            beam(c.at(-2.35, 2.8, 0.3), c.at(-1.95, 0.0, 0.5), 0.30, 0.6f, 7, r);
+        if (t % 2 == 0) ring(around(c, r, 1.0, 4), 1.4 + 1.8 * r.nextDouble(), r, 0, 12);
+        if (r.nextFloat() < 0.45f + 0.4f * storm) {
+            // beams crossing the whole room
+            Vec3 p = around(c, r, 2.6, 5.5), w = new Vec3(r.nextGaussian(), 0.55 * r.nextGaussian(), r.nextGaussian()).normalize().scale(3.0 + 2.5 * r.nextDouble());
+            if (!hides(c, p, 1.6) && !hides(c, p.add(w), 1.2) && !hides(c, p.subtract(w), 1.2)) beam(p.subtract(w), p.add(w), 0.35 + 0.65 * r.nextDouble(), 0, 7, r);
         }
-        // the heel over his back: a great stroke falling away from it
-        if (t == 75) SrPunchFx.swing(c.at(-0.6, 0.2, 0.3), UP, c.dir(-1, 0, 0), 1.9, 8, 92, 0.9, 0f, 9f);
-        if (t == 89) beam(c.at(-3.8, 3.3, 1.0), c.at(3.0, 0.2, 0.0), 1.25, 0, 8, r);
-        if (t == 90) beam(c.at(-3.6, 2.9, 0.9), c.at(3.0, 0.5, 0.0), 0.30, 0, 6, r);
-        if (t == 90 || t == 91) {
-            boolean right = t == 90;
-            Vec3 x = c.dir(right ? 1 : -1, 0.1, 0);
-            SrPunchFx.swing(c.at(0, 1.35, 0.1), c.dir(right ? -0.3 : 0.3, 0, 1).normalize(), x.normalize(), 1.2, -40, 150, 0.55, 0f, 3f);
+        for (int k = 0; k < 5 + (int) (6 * storm); k++) {
+            // splinters driven outwards
+            Vec3 p = around(c, r, 1.3, 6), w = p.subtract(c.at(0, 1.2, 0)).normalize();
+            shard(p, p.add(w.scale(0.5 + 1.1 * r.nextDouble())), 0.10f + 0.14f * r.nextFloat(), 3 + 3 * r.nextFloat());
         }
-        if (t == 93) beam(c.at(-3.8, 2.3, 0.9), c.at(3.8, 0.9, 0.3), 1.15, 0, 5, r);
-        if (t == 104) beam(c.at(0.4, 1.0, -2.6), c.at(0.4, 1.25, 1.2), 0.65, 0, 7, r);
-        if (t == 105) SrPunchFx.swing(c.at(-0.1, 1.0, 0.2), UP, Z(c), 1.5, -20, 140, 0.7, 0f, 3f);
+        if (t % 3 == 0) mark(GLARE, around(c, r, 2, 5), 1.6, 3.0, 0, 6, r.nextFloat(), 0.9f);
+        if (t % 4 == 0) {
+            Vec3 p = around(c, r, 4, 7.5);
+            if (!hides(c, p, 2)) mark(FIREWORK, p, 1.0, 1.6 + 1.2 * r.nextDouble(), 0, 12, r.nextFloat(), 0.85f);
+        }
+        if (t % 3 == 1) {
+            // light driven up out of the crystal, and a wave over it
+            Vec3 p = around(c, r, 2.5, 7.5);
+            pillar(new Vec3(p.x, c.origin.y + 0.05, p.z), 0.08 + 0.12 * r.nextDouble(), 3 + 5 * r.nextDouble(), 0, 8, r);
+        }
+        if (t % 6 == 0) MARKS.add(new Mark(RING, c.at(0, 0.12, 0), X, Z, 1.2f, 7.5f, clock, 12, 0.5f * r.nextFloat(), 1f));
+        // the two great ones of the video, slanting across the picture
+        if (t == 89) beam(c.at(-3.8, 3.3, 1.0), c.at(3.0, 0.2, 0.6), 1.25, 0, 6, r);
+        if (t == 93) beam(c.at(-3.8, 2.3, 1.2), c.at(3.8, 0.9, 0.9), 1.15, 0, 4, r);
         if (t == 110) {
             SrPunchFx.swing(c.at(-0.55, 0.7, -0.1), UP, Z(c), 1.8, -12, 112, 0.6, 0f, 3.5f);
             beam(c.at(-0.5, 3.0, -0.4), c.at(-1.3, 0.0, 0.3), 0.75, 0, 5, r);
             beam(c.at(-0.9, 2.9, -0.5), c.at(-1.8, 0.0, 0.1), 0.35, 0.5f, 5, r);
             SeiranFx.sound(level, a.position(), SoundEvents.WARDEN_SONIC_BOOM, 0.5f, 1.5f);
         }
-        if (t == 66 || t == 71 || t == 75 || t == 89 || t == 93 || t == 105 || t == 110) SeiranFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.7f + 0.3f * r.nextFloat());
-        // further off, more and more of them: the copies' own
-        if (t > 60 && r.nextFloat() < 0.22f) {
-            int i = r.nextInt(6);
-            land(level, a, c.at(HEX_X[i] * 0.85 + r.nextGaussian(), 1.2 + 1.6 * r.nextDouble(), HEX_Z[i] * 0.85 + r.nextGaussian()), 1.1 + 0.7 * r.nextFloat(), r, false);
-        }
-        if (t > 60 && t % 5 == 0) {
-            double w = r.nextDouble() * Math.PI * 2;
-            ring(c.at(Math.cos(w) * 2.2, 1.6, Math.sin(w) * 2.2), 1.2 + 1.2 * r.nextFloat(), r, 0, 13);
-            shard(c.at(Math.cos(w) * 1.6, 0.5, Math.sin(w) * 1.6), c.at(Math.cos(w) * 2.3, 0.5 + 2 * r.nextDouble(), Math.sin(w) * 2.3), 0.15f, 4f);
-        }
+    }
+
+    /** Somewhere round him, from 'near' to 'far' blocks off. */
+    private static Vec3 around(Run c, RandomSource r, double near, double far) {
+        double w = r.nextDouble() * Math.PI * 2, d = near + (far - near) * r.nextDouble();
+        return c.at(Math.cos(w) * d, 0.4 + 3.0 * r.nextDouble(), Math.sin(w) * d);
     }
 
     private static Vec3 Z(Run c) {
@@ -991,9 +1052,6 @@ public final class SrNovaFx {
 
     /** A copy comes up out of its hexagon: red fire and smoke, the hexagon flashing. */
     private static void rise(ClientLevel level, Run c, Vec3 o, RandomSource r) {
-        SrFlame.red = true;
-        SrFlame.tufts(r, o.add(0, 0.2, 0), UP, 10, 0.7f);
-        SrFlame.red = false;
         card(o.add(0, 0.2, 0), 0.8f, 2.4f, GLOW, 0f, 5f, 0.8f, EMBER, 0, 0, true);
         SeiranFx.sound(level, o, SoundEvents.FIRECHARGE_USE, 0.5f, 0.6f);
         SeiranFx.sound(level, o, SoundEvents.SOUL_ESCAPE, 0.9f, 0.8f);

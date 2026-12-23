@@ -308,9 +308,9 @@ entro 4,5 blocchi:
 **C durante l'ultimate – Supernova (rifatta nella 0.104 dal "Video Project 19" dell'utente, inquadratura per inquadratura)**,
 circa 11,5 secondi, solo da terra, bersaglio entro 15 blocchi.
 - Il piede che pesta su fondo rosso, il viso, il busto tra le colonne di luce bianche e azzurre.
-- Il fiocco di neve si apre a terra, il sipario rosso e azzurro si strappa verso l'alto, spuntano le copie rosse nel fumo.
-- La mano che si apre e si chiude, il pugno, l'occhio; poi pugni e calci nell'aria sempre più veloci, con sfere di luce, schegge, grandi anelli e raggi.
-- Il sorriso, l'ultimo calcio, il sigillo con le sagome nere, tutto bianco.
+- Il fiocco di neve si apre a terra, dai suoi **sei esagoni si alzano colonne di energia** rosse, nere e azzurre (0.105), e da lì escono le copie rosse.
+- La mano che si apre e si chiude, il pugno, l'occhio; poi una **raffica di pugni continua**, uno ogni decimo di secondo senza pause (0.105), dentro una **tempesta** di sfere di luce, schegge, anelli e raggi che cresce fino alla fine; le copie colpiscono con lui.
+- Il calcio finale dall'alto, il sigillo con le sagome nere, tutto bianco.
 - Da dietro e dall'alto: raggi e fuochi d'artificio attorno al bersaglio sospeso; un altro pugno, poi la raffica di luce sempre più fitta fino al bianco.
 - Il suo viso tra le fiamme blu; infine il bersaglio cade a terra mentre lui si rialza sotto una pioggia di scintille blu.
 - Il bersaglio sta a terra e fuori dal fiocco fino al bianco, poi resta sospeso in aria come nel video. Può morire solo quando tocca terra.

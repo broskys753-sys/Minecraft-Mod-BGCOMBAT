@@ -28,7 +28,7 @@ import java.util.WeakHashMap;
 /**
  * The third ability of Seiran's ultimate (C while it runs). 0.104: after the user's "Video Project 19", copied to the letter (tick = 2 + frame / 1.5).
  * The stamp (STAMP); his bust among the pillars of light; the crystal on the floor, the red copies of him (ROOM); the hand that opens and
- * closes, the eye (PALM, EYE); the blows and kicks into the air, faster and faster (FIRST); the smile; the seal (SEAL) and the white; the target,
+ * closes, the eye (PALM, EYE); the blows into the air, one every 2 ticks without a rest (FIRST to PUNCH_END); the axe kick; the seal (SEAL) and the white; the target,
  * up in the air ahead of him, among the fireworks (BURST), struck once more (LAST) and then by shots of light from every side (HITS) till all is white;
  * his face (SMILE); the target falls slowly out of the air (FALL) on its back (LAND), where it lies till GETUP. The stamp shoves it out past the edge of
  * the crystal: the attack is from afar. Where the two stand is in plan, read by the client too (client/fx/SrNovaFx). Nobody in reach: the
@@ -38,7 +38,7 @@ import java.util.WeakHashMap;
 public final class SrNovaSystem {
     /** Phases on the SrBarrageMsg. */
     public static final int START = 30, END = 31, MISS = 32;
-    public static final int STAMP = 5, ROOM = 17, COPIES = 19, PALM = 37, EYE = 49, FIRST = 54, GRIN = 94, SEAL = 114, WHITE = 117, BURST = 121, LAST = 146,
+    public static final int STAMP = 5, ROOM = 17, COPIES = 21, PALM = 37, EYE = 49, FIRST = 54, PUNCH_END = 108, SEAL = 114, WHITE = 117, BURST = 121, LAST = 146,
             PART3 = 149, BLANK = 192, SMILE = 197, FALL = 214, LAND = 226, LEN = 230, GETUP = 248, VLEN = 264, MISS_LEN = 30;
     /** The shots of light on the target, as the video counts them (from 6 to 31). */
     public static final int[] HITS = {150, 154, 157, 161, 163, 166, 169, 173, 175, 177, 179, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192};
