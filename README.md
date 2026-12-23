@@ -48,7 +48,7 @@ spegnere con `photonFx = false` nella config (tornano le particelle di prima).
 Con Seiran e Null la barra degli oggetti non si vede e non si può usare; l'inventario si apre normalmente con E.
 
 ## Fiamme blu (0.75)
-Scie, impatti, getti e anelli delle mosse di Seiran (tranne la Z, che dalla 0.102 ha i suoi effetti dipinti) sono **vere fiamme blu animate**: mezzelune di fuoco con il cuore
+Scie, impatti, getti e anelli delle mosse di Seiran (tranne la Z e, durante l'ultimate, Z, X e C, che dalla 0.103 hanno le grandi pennellate di energia) sono **vere fiamme blu animate**: mezzelune di fuoco con il cuore
 ciano e i bordi blu-viola che si strappano e bruciano via, fiammelle che si staccano e salgono, colpi a stella con schegge di
 luce e raggi viola, corone di fuoco attorno ai colpi forti.
 
@@ -197,11 +197,9 @@ sinistro; 7. secondo calcio in aria; 8. gamba sinistra tesa in alto; 9. **caprio
   alla fine** (0.67: prima 2,7; nei punti più stretti il video scende a 0,5-0,8: lì si resta a 0,95 perché i corpi a cubi non si
   compenetrino). I due avanzano insieme di ~3,7 blocchi.
 - Il bersaglio ha un'unica animazione di reazione sincronizzata; alla fine scivola indietro **restando in piedi**, stordito.
-- **Effetti dipinti, rifatti nella 0.102 copiando il video fotogramma per fotogramma**: pennellate ciano piatte con la testa
-  strappata, il bordo blu oltremare e le setole nere verso la coda, che si consumano in fumo viola; stelle bianche e ciano con
-  schegge e raggi viola e macchie d'inchiostro; fasci di strisce con la bolla di luce sul pugno nella raffica; ventagli di
-  schegge dietro il bersaglio nella spinta e nel colpo dal basso; due archi uno dentro l'altro nella capriola; nel destro
-  finale la stella più grande, la pennellata sopra le teste, le punte di terra e gli anelli di vento.
+- **Effetti rifatti da capo nella 0.103 come nell'immagine dell'utente**: a ogni colpo una grande **pennellata di energia**, sottile
+  come un ago in coda e larga e bianca in testa, a tinte nette (indaco, blu, azzurro, ciano, bianco) con i **bordi strappati**; dove arriva,
+  un'**esplosione a punte** con raggi sottili blu e viola e schegge. Il movimento è continuo, senza più scatti.
 - Posizione a cavallo più bassa e larga (colpo dal basso e posa finale) e salto del secondo calcio più basso, come nel video.
 - Telecamera di lato come nel video (terza persona). Danno totale 25 % della vita massima (`srS1DamagePercent`); solo
   l'ultimo colpo può uccidere.
@@ -271,6 +269,7 @@ questa mossa. 7 secondi, solo da terra, bersaglio entro 4 blocchi:
 - **Poi** nella barra parte il conto alla rovescia di **75 secondi** e la barra si svuota con lui. Mentre è attiva non si ricarica.
   Mentre è attiva il tasto **Z** (quadrato viola nella HUD) fa la prima mossa dell'ultimate, qui sotto, e il tasto **X** (viola anche
   lui) la seconda; **C** (viola) fa la **Supernova**; **G** (viola) lancia le **Sfere Rosse**.
+- **Stesse pennellate anche nell'ultimate (0.103)**: Z, X e C dell'ultimate usano lo stile della Z, con il contorno rosso. La G non cambia.
 - **Contorno rosso (0.77)**: finché l'ultimate è attiva il fuoco blu di **tutte** le mosse di Seiran (M1, scatto, abilità) ha il
   bordo rosso. Lo vedono anche gli altri giocatori. È solo un segnale visivo: i danni di M1 e C non cambiano.
 

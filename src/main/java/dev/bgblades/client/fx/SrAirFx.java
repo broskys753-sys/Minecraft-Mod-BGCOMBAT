@@ -74,11 +74,11 @@ public final class SrAirFx {
     }
 
     /** A piece of SrFlame with a life of its own. dir: where it stands / points / (WAKE) ends; owner >= 0: it goes with him. */
-    private record Piece(int kind, Vec3 pos, Vec3 dir, float s0, float s1, float seed, float born, float life, float alpha, int owner, boolean hot, boolean red) {}
+    record Piece(int kind, Vec3 pos, Vec3 dir, float s0, float s1, float seed, float born, float life, float alpha, int owner, boolean hot, boolean red) {}
 
     private static final Map<Integer, Run> RUNS = new HashMap<>();
     private static final Map<Integer, Ball> BALLS = new HashMap<>();
-    private static final List<Piece> PIECES = new ArrayList<>();
+    static final List<Piece> PIECES = new ArrayList<>();
     /** The strokes of white. */
     private static final List<Arc> GALES = new ArrayList<>();
 

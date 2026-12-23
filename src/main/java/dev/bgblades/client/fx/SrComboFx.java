@@ -184,8 +184,8 @@ public final class SrComboFx {
             // skidding away on its heels
             ground(level, at(c, a, 0, 0, d - 0.3), c.fwd.scale(-1), t < FIN + 8 ? 7 : 4);
         }
-        // ---- the drawings, each at its moment of the video (0.102)
-        paint(c, a, d, t, miss);
+        // ---- the energy, each piece at its moment of the video (0.103)
+        energy(c, a, d, t, miss);
         // ---- what is heard and felt, and the earth
         switch (t) {
             case H1 -> blow(level, a, 0.45f, 1.25f, false);
@@ -237,103 +237,56 @@ public final class SrComboFx {
         return (int) at == t ? at - t : -1f;
     }
 
-    /** Every effect of the video, where it is and when: x towards the eye (his right), y up, z ahead; measured in blocks on the two bodies. */
-    private static void paint(Combo c, LivingEntity a, double d, int t, boolean miss) {
+    /** The energy of every blow, where it is and when (frames of the video, a little before the blow so that its head arrives with it): x towards the eye
+     *  (his right), y up, z ahead, in blocks on the two bodies. One wide stroke and one burst for each; it lasts until the next is on its way. */
+    private static void energy(Combo c, LivingEntity a, double d, int t, boolean miss) {
         float f;
-        SrPaintFx.floor = a.getY();
-        // ---- 4: the first blow: low round from behind him, before him, up behind the target
-        if ((f = due(t, 4)) >= 0) {
-            SrPaintFx.stroke(SrPaintFx.STROKE_A, at(c, a, 0, 0.62, 0.25), dir(c, -0.05, 0.16, 1), dir(c, 1, -0.30, 0), 1.95, 188, -212, 0.90, f);
-            SrPaintFx.light(at(c, a, 0.3, 0.8, d), 5.5, f, 4);
-        }
-        if ((f = due(t, 5)) >= 0) SrPaintFx.burst(SrPaintFx.STAR, at(c, a, 0.25, 0.80, d - 0.35), 2.7, 0, f);
-        // the smoke it leaves behind the target
-        if ((f = due(t, 7)) >= 0) SrPaintFx.stroke(SrPaintFx.STROKE_B, at(c, a, -0.1, 1.0, d), dir(c, 0.1, 0, 1), dir(c, 0, 1, 0), 0.85, -60, 210, 0.8, f, 6, 1.0f, 1f);
-        // ---- 10: up behind the target and over it; a second stroke straight through
-        if ((f = due(t, 10)) >= 0) {
-            SrPaintFx.stroke(SrPaintFx.STROKE_C, at(c, a, 0, 1.12, d - 0.05), dir(c, 0.15, 0, 1), dir(c, 0, 1, 0), 1.05, -72, 205, 0.95, f, 0, 1.05f, 1f);
-            SrPaintFx.stroke(SrPaintFx.STROKE_B, at(c, a, 0.05, 0.98, d - 0.35), dir(c, 0.2, 0.32, 1), dir(c, 1, -0.10, 0), 1.25, -12, 200, 0.55, f, 0, 1.15f, 1f);
-            SrPaintFx.light(at(c, a, 0.3, 1.0, d), 5.5, f, 5);
-        }
-        if ((f = due(t, 11)) >= 0) SrPaintFx.burst(SrPaintFx.STAR_B, at(c, a, 0.25, 0.85, d - 0.55), 2.9, 25, f);
-        if ((f = due(t, 14)) >= 0) SrPaintFx.stroke(SrPaintFx.STROKE_A, at(c, a, -0.1, 1.1, d), dir(c, 0.1, 0, 1), dir(c, 0, 1, 0), 0.95, -70, 190, 0.95, f, 6, 0.9f, 1f);
+        SrPunchFx.floor = a.getY();
+        // ---- 5: the left into the belly, swung low round the two and up behind the target
+        if ((f = due(t, 2.2f)) >= 0) SrPunchFx.swing(at(c, a, 0, 0.75, 0.30), dir(c, -0.05, 0.16, 1), dir(c, 1, -0.30, 0), 2.3, 188, -215, 1.9, f, 10);
+        if ((f = due(t, 5)) >= 0) SrPunchFx.impact(at(c, a, 0.1, 0.95, d + 0.1), 4.6, c.fwd, 14, f);
+        // ---- 10: the right over the top
+        if ((f = due(t, 8.4f)) >= 0) SrPunchFx.swing(at(c, a, 0, 1.15, d - 0.35), dir(c, 0.15, 0, 1), dir(c, 0, 1, 0), 1.6, 232, -250, 1.8, f, 10);
+        if ((f = due(t, 11)) >= 0) SrPunchFx.impact(at(c, a, 0.1, 1.15, d + 0.15), 4.8, dir(c, 0, 0.4, 1), 16, f);
         if (miss) return;
-        // ---- 21-29: the flurry: two fists at a time, high and low
-        for (int i = 0; i < 7; i++) if ((f = due(t, 21.5f + i)) >= 0) {
-            double y = new double[]{1.42, 0.62, 1.12, 1.50, 0.80, 1.30, 0.95}[i], y2 = new double[]{0.55, 1.30, 0.40, 0.70, 1.45, 0.45, 1.42}[i], back = i < 3 ? -0.55 : -1.35, on = i < 3 ? 0.55 : 1.0;
-            SrPaintFx.beam(i % 2 == 0 ? SrPaintFx.RUSH : SrPaintFx.RUSH_B, at(c, a, 0.25, y - 0.05, back), at(c, a, 0.2, y, d + on), 0.95, f);
-            SrPaintFx.beam(i % 2 == 0 ? SrPaintFx.RUSH_B : SrPaintFx.RUSH, at(c, a, 0.35, y2 - 0.08, back + 0.3), at(c, a, 0.3, y2, d + on - 0.25), 0.80, f + 0.3f);
-            if (i == 0 || i == 4) SrPaintFx.light(at(c, a, 0.4, 1.0, d), 6, f, 4);
-            if (i == 2 || i == 4) SrPaintFx.up(SrPaintFx.SPRAY, at(c, a, 0.1, 0.8, d + 0.1), dir(c, 0, i == 2 ? 0.75 : 0.25, 1), 1.9, 1.9, f);
+        // the energy drawn in before the flurry
+        if ((f = due(t, 16)) >= 0) SrPunchFx.smoke(at(c, a, 0, 1.0, 0.1), dir(c, 0.2, 0, 1), dir(c, 0, 1, 0), 1.1, 60, 300, 1.3, f, 8);
+        // ---- 21-29: the flurry: strokes straight through, high and low, a burst for every one
+        for (int i = 0; i < 9; i++) if ((f = due(t, 20.0f + i * 0.98f)) >= 0) {
+            double y = new double[]{1.55, 0.55, 1.10, 1.70, 0.40, 1.35, 0.80, 1.65, 1.00}[i], x = new double[]{0.35, -0.15, 0.45, 0.0, 0.40, -0.2, 0.35, 0.15, 0.3}[i];
+            SrPunchFx.thrust(at(c, a, x + 0.1, 0.5 * y + 0.5, -1.4), at(c, a, x, y, d + 1.3 + 0.35 * (i % 3)), i % 3 == 0 ? 1.35 : 1.05, f, 7);
+            SrPunchFx.impact(at(c, a, x - 0.2, y, d + 0.5), i % 3 == 0 ? 3.4 : 2.4, c.fwd, 5, f + 1.2f);
         }
-        // ---- 28-34: the ram: everything bursts out behind the target
-        if ((f = due(t, 27.5f)) >= 0) SrPaintFx.up(SrPaintFx.FAN, at(c, a, 0.1, 0.8, d + 0.15), dir(c, 0, 1.0, 0.75), 2.2, 2.0, f);
-        if ((f = due(t, 29)) >= 0) {
-            SrPaintFx.up(SrPaintFx.SPRAY, at(c, a, 0.05, 0.85, d), dir(c, 0, 0.42, 1), 3.7, 3.9, f);
-            SrPaintFx.beam(SrPaintFx.TONGUE, at(c, a, 0, 0.80, d + 0.15), at(c, a, 0, 1.10, d + 3.4), 1.5, f);
-            SrPaintFx.beam(SrPaintFx.TONGUE, at(c, a, 0.1, 0.65, d + 0.15), at(c, a, 0.2, 0.75, d + 2.6), 1.1, f + 0.6f);
-            SrPaintFx.light(at(c, a, 0.2, 1.0, d + 1), 7, f, 5);
+        // ---- 28-34: the ram: the whole of it driven through the target
+        if ((f = due(t, 27.6f)) >= 0) {
+            SrPunchFx.thrust(at(c, a, 0.1, 0.70, -2.4), at(c, a, 0, 1.15, d + 3.2), 2.3, f, 11);
+            SrPunchFx.impact(at(c, a, -0.1, 1.05, d + 0.9), 6.2, c.fwd, 26, f + 1.2f);
         }
-        // ---- 39: the great C: down from above him, under the two, up on the far side; feathers up at the target
-        if ((f = due(t, 38.8f)) >= 0) {
-            SrPaintFx.stroke(SrPaintFx.STROKE_A, at(c, a, 0.1, 1.05, 0.40), dir(c, 0.05, 0, 1), dir(c, -0.75, 0.52, 0), 1.95, 122, 258, 0.95, f, 0, 1.0f, 1f);
-            SrPaintFx.up(SrPaintFx.FAN, at(c, a, 0.15, 0.62, d - 0.05), dir(c, 0, 1, 0.50), 3.0, 2.9, f);
-            SrPaintFx.up(SrPaintFx.FAN, at(c, a, 0.2, 0.62, d + 0.05), dir(c, 0, 0.35, 1), 2.1, 2.0, f + 0.2f);
-            SrPaintFx.burst(SrPaintFx.STAR_B, at(c, a, 0.25, 0.72, d - 0.1), 1.9, 70, f);
-            SrPaintFx.light(at(c, a, 0.3, 0.9, d), 7, f, 6);
-        }
-        if ((f = due(t, 41.5f)) >= 0) {
-            SrPaintFx.up(SrPaintFx.SPRAY, at(c, a, 0, 0.8, d), dir(c, 0, 1, 0.6), 3.7, 3.7, f);
-            SrPaintFx.beam(SrPaintFx.TONGUE, at(c, a, 0, 0.75, d + 0.4), at(c, a, 0, 0.95, d + 3.0), 1.0, f);
-        }
-        // ---- 49: the spinning kick: low round again, its head licking up behind the target
-        if ((f = due(t, 48.8f)) >= 0) {
-            SrPaintFx.stroke(SrPaintFx.STROKE_B, at(c, a, 0, 0.52, 0.10), dir(c, 0, 0.20, 1), dir(c, 1, -0.28, 0), 1.70, 190, -215, 0.80, f);
-            SrPaintFx.burst(SrPaintFx.STAR, at(c, a, 0.25, 0.62, d - 0.35), 2.7, 50, f);
-            SrPaintFx.light(at(c, a, 0.3, 0.8, d), 5.5, f, 4);
-        }
-        if ((f = due(t, 50.8f)) >= 0) SrPaintFx.stroke(SrPaintFx.STROKE_C, at(c, a, 0.05, 0.85, d - 0.25), dir(c, 0.1, 0.1, 1), dir(c, 0.2, 1, 0), 0.72, -110, 190, 0.70, f, 1, 1.4f, 1f);
+        // ---- 39: the right shot up out of the ground: round under the two and up
+        if ((f = due(t, 36.8f)) >= 0) SrPunchFx.swing(at(c, a, 0.1, 1.45, 0.35), dir(c, 0.05, 0, 1), dir(c, 0.35, 1, 0), 2.0, 160, 225, 2.1, f, 12);
+        if ((f = due(t, 38.8f)) >= 0) SrPunchFx.impact(at(c, a, 0.1, 1.45, d + 0.4), 5.8, new Vec3(0, 1, 0), 24, f);
+        // ---- 49: the spinning kick
+        if ((f = due(t, 46.8f)) >= 0) SrPunchFx.swing(at(c, a, 0, 0.75, 0.15), dir(c, 0, 0.20, 1), dir(c, 1, -0.28, 0), 2.2, 200, -225, 1.9, f, 10);
+        if ((f = due(t, 49)) >= 0) SrPunchFx.impact(at(c, a, 0.1, 1.0, d + 0.1), 4.8, c.fwd, 16, f);
         // ---- 58: the kick in the air
-        if ((f = due(t, 57.8f)) >= 0) {
-            SrPaintFx.stroke(SrPaintFx.STROKE_A, at(c, a, 0, 0.70, 0.25), dir(c, 0, 0.35, 1), dir(c, 0.85, -0.55, 0), 1.65, 192, -225, 0.75, f);
-            SrPaintFx.burst(SrPaintFx.NOVA, at(c, a, 0.25, 0.78, d - 0.1), 2.3, 15, f);
-            SrPaintFx.light(at(c, a, 0.3, 0.9, d), 5.5, f, 4);
-        }
-        if ((f = due(t, 59.6f)) >= 0) SrPaintFx.stroke(SrPaintFx.STROKE_C, at(c, a, 0.05, 0.90, d - 0.05), dir(c, 0.1, 0, 1), dir(c, 0.1, 1, 0), 0.76, -85, 205, 0.75, f, 1, 1.4f, 1f);
-        // ---- 64: the leg whipped up: the widest round, the star with its feathers up
-        if ((f = due(t, 63.8f)) >= 0) {
-            SrPaintFx.stroke(SrPaintFx.STROKE_B, at(c, a, 0, 0.60, 0.0), dir(c, 0, 0.12, 1), dir(c, 1, -0.32, 0), 2.0, 195, -215, 0.95, f, 0, 1.1f, 1f);
-            SrPaintFx.burst(SrPaintFx.STAR_B, at(c, a, 0.25, 0.80, d - 0.2), 3.0, 0, f);
-            SrPaintFx.up(SrPaintFx.FAN, at(c, a, 0.2, 0.80, d - 0.2), dir(c, 0, 1, 0.15), 1.7, 1.8, f);
-            SrPaintFx.light(at(c, a, 0.3, 0.9, d), 5.5, f, 4);
-        }
-        if ((f = due(t, 66)) >= 0) SrPaintFx.stroke(SrPaintFx.STROKE_C, at(c, a, 0.05, 0.85, d - 0.35), dir(c, 0.1, 0.1, 1), dir(c, 0.15, 1, 0), 0.80, -95, 185, 0.78, f, 1, 1.2f, 1f);
-        // ---- 70: over backwards: two strokes one inside the other, up on the far side and over him; the widest burst
-        if ((f = due(t, 70)) >= 0) SrPaintFx.stroke(SrPaintFx.STROKE_C, at(c, a, -0.05, 1.25, 0.75), dir(c, 0.05, 0, 1), dir(c, 0, 1, 0), 1.58, -62, 212, 0.95, f, 0, 0.95f, 1f);
-        if ((f = due(t, 71)) >= 0) {
-            SrPaintFx.burst(SrPaintFx.NOVA_B, at(c, a, 0.25, 0.72, d - 0.1), 3.7, 0, f);
-            SrPaintFx.stroke(SrPaintFx.STROKE_A, at(c, a, 0.05, 1.15, 0.90), dir(c, 0.05, 0, 1), dir(c, 0, 1, 0), 1.02, -58, 190, 0.68, f, 0, 1.05f, 1f);
-            SrPaintFx.light(at(c, a, 0.3, 1.0, d), 7.5, f, 5);
-        }
-        if ((f = due(t, 74.5f)) >= 0) SrPaintFx.stroke(SrPaintFx.STROKE_B, at(c, a, -0.1, 1.25, 0.8), dir(c, 0.05, 0, 1), dir(c, 0, 1, 0), 1.45, -50, 180, 1.1, f, 6, 0.8f, 1f);
-        // ---- 86: the last right
-        if ((f = due(t, 86)) >= 0) {
-            SrPaintFx.burst(SrPaintFx.NOVA, at(c, a, 0.25, 0.85, d - 0.2), 3.5, 0, f);
-            SrPaintFx.light(at(c, a, 0.3, 1.0, d), 9, f, 7);
-        }
-        if ((f = due(t, 87)) >= 0) {
-            // the stroke over their heads, from the ground on the far side to high behind him
-            SrPaintFx.stroke(SrPaintFx.STROKE_B, at(c, a, 0, 0.62, 0.85), dir(c, 0.10, -0.26, 1), dir(c, 0.55, 0.50, 0), 2.35, -34, 210, 0.70, f, 0, 0.9f, 1f);
-            SrPaintFx.up(SrPaintFx.FAN, at(c, a, -0.2, 0.85, d - 0.1), dir(c, 0, 1, 0.05), 2.1, 3.0, f);
-            SrPaintFx.up(SrPaintFx.DUST, at(c, a, 0.35, -0.03, -0.75), dir(c, 0, 1, 0), 1.2, 2.6, f);
-            for (int i = 0; i < 4; i++)
-                SrPaintFx.stroke(SrPaintFx.WIND, at(c, a, 0, 0.15 + 0.42 * i, 0.5), dir(c, 0, 0.05 * i, 1), dir(c, 1, 0.04, 0), 2.7 + 0.35 * i, 40 + 97 * i, 170, 0.32, f + 0.3f * i, 0, 0.85f, 1f);
-        }
-        // the smoke that goes on turning round him
-        for (int i = 0; i < 3; i++) if ((f = due(t, 90.5f + 3 * i)) >= 0) {
-            SrPaintFx.stroke(SrPaintFx.STROKE_A, at(c, a, 0, 1.05, 0.7), dir(c, 0.1, -0.12, 1), dir(c, -0.6, 0.38, 0), 2.05 + 0.1 * i, -45 + 25 * i, 200, 0.95, f, 6, 0.55f, 0.85f);
-            SrPaintFx.stroke(SrPaintFx.STROKE_B, at(c, a, 0, 0.35, 0.4), dir(c, 0, 0.05, 1), dir(c, 1, -0.15, 0), 2.0, 210 + 40 * i, -190, 0.8, f, 6, 0.6f, 0.8f);
-        }
+        if ((f = due(t, 55.6f)) >= 0) SrPunchFx.swing(at(c, a, 0, 0.95, 0.25), dir(c, 0, 0.35, 1), dir(c, 0.85, -0.55, 0), 2.2, 205, -235, 1.9, f, 10);
+        if ((f = due(t, 57.8f)) >= 0) SrPunchFx.impact(at(c, a, 0.1, 1.2, d + 0.1), 5.0, c.fwd, 16, f);
+        // ---- 64: the leg whipped up under the chin
+        if ((f = due(t, 62)) >= 0) SrPunchFx.swing(at(c, a, 0.1, 1.25, d - 0.80), dir(c, 0.1, 0, 1), dir(c, 0.15, 1, 0), 1.6, 185, 230, 1.8, f, 10);
+        if ((f = due(t, 64)) >= 0) SrPunchFx.impact(at(c, a, 0.1, 1.5, d + 0.1), 4.8, new Vec3(0, 1, 0), 16, f);
+        // ---- 70: over backwards: up on the far side and over him
+        if ((f = due(t, 68.4f)) >= 0) SrPunchFx.swing(at(c, a, -0.05, 1.35, 0.75), dir(c, 0.05, 0, 1), dir(c, 0, 1, 0), 2.1, -68, 245, 2.0, f, 13);
+        if ((f = due(t, 71)) >= 0) SrPunchFx.impact(at(c, a, 0.1, 1.0, d + 0.2), 6.2, new Vec3(0, 1, 0), 28, f);
+        // the energy gathered for the last one
+        if ((f = due(t, 77)) >= 0) SrPunchFx.smoke(at(c, a, 0, 0.9, 0), dir(c, 0.2, 0, 1), dir(c, 0, 1, 0), 1.35, 40, 320, 1.6, f, 10);
+        if ((f = due(t, 81)) >= 0) SrPunchFx.smoke(at(c, a, 0, 0.6, 0), dir(c, 0, 0.1, 1), dir(c, 1, 0, 0), 1.5, 200, 330, 1.3, f, 9);
+        // ---- 86: the last right: the biggest of all, from behind him low round the two and through the target
+        if ((f = due(t, 83.6f)) >= 0) SrPunchFx.swing(at(c, a, 0, 0.95, 0.9), dir(c, -0.05, 0.18, 1), dir(c, 1, -0.32, 0), 2.9, 195, -222, 2.7, f, 15);
+        if ((f = due(t, 86)) >= 0) SrPunchFx.impact(at(c, a, 0, 1.25, d + 0.6), 9.0, c.fwd, 46, f);
+        if ((f = due(t, 88)) >= 0) SrPunchFx.swing(at(c, a, 0, 1.0, 0.85), dir(c, 0.10, -0.26, 1), dir(c, 0.55, 0.60, 0), 2.7, 215, -235, 1.8, f, 13);
+        // what goes on turning round him
+        for (int i = 0; i < 2; i++) if ((f = due(t, 92 + 5 * i)) >= 0)
+            SrPunchFx.smoke(at(c, a, 0, 1.05, 0.7), dir(c, 0.1, -0.12, 1), dir(c, -0.6, 0.38, 0), 2.2 + 0.1 * i, -45 + 25 * i, 230, 1.4, f, 13);
     }
 
     /** What every blow has: the star (its picture changed half way, as if drawn by hand), rays, a glow, blue on the air. */
@@ -426,7 +379,7 @@ public final class SrComboFx {
     }
 
     /** The ragged wall torn off the ground round a point. */
-    private record Crown(Vec3 c, float r0, float r1, float h, float a0, float born, float life, boolean hot) {
+    record Crown(Vec3 c, float r0, float r1, float h, float a0, float born, float life, boolean hot) {
         Crown(Vec3 c, float r0, float r1, float h, float a0, float born, float life) {
             this(c, r0, r1, h, a0, born, life, SrFlame.hot);
         }
@@ -436,8 +389,8 @@ public final class SrComboFx {
     static final List<Disc> DISCS = new ArrayList<>();
     static final List<Card> CARDS = new ArrayList<>();
     static final List<Bolt> BOLTS = new ArrayList<>();
-    private static final List<Dart> DARTS = new ArrayList<>();
-    private static final List<Crown> CROWNS = new ArrayList<>();
+    static final List<Dart> DARTS = new ArrayList<>();
+    static final List<Crown> CROWNS = new ArrayList<>();
 
     static float now() {
         return now(0f);
@@ -538,7 +491,7 @@ public final class SrComboFx {
     }
 
     /** The piece of fire drawn in place of a picture; -1: the picture stays, -2: not needed any more. */
-    private static int fire(ResourceLocation tex) {
+    static int fire(ResourceLocation tex) {
         if (tex == STAR || tex == STAR_B || tex == NOVA || tex == NOVA_B) return SrFlame.STAR;
         if (tex == HALO) return SrFlame.HOOP;
         if (tex == NEEDLES) return -2;
@@ -793,7 +746,7 @@ public final class SrComboFx {
     public static void clear() {
         ARCS.clear();
         CARDS.clear();
-        SrPaintFx.clear();
+        SrPunchFx.clear();
         BOLTS.clear();
         DARTS.clear();
         CROWNS.clear();

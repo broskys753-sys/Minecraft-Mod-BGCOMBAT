@@ -221,6 +221,10 @@ public final class AutoTest {
             else camAt(mc, sr.add(-4.6, -0.1, 3.0), sr.add(0, 1.2, 3.0)); // from his right, as in the video
         });
         at(t + 14, () -> KeyMapping.click(KeybindManager.ABILITY_1.getKey()));
+        if (SRZ_ONLY) { // 0.103: every frame as it is drawn, to see that nothing jumps
+            at(t + 14 + 30, () -> frames = 1);
+            at(t + 14 + 34, () -> frames = 0);
+        }
         for (int k : new int[]{4, 5, 6, 7, 8, 9, 10, 11, 13, 16, 17, 18, 19, 20, 21, 22, 23, 24, 26, 28, 29, 30, 32, 34, 35, 36, 37, 39, 40, 41, 42, 44, 45, 46, 48, 49, 50, 51, 53, 54, 57, 59, 60, 61, 62, 64, 66, 70, 76}) {
             final int kk = k;
             at(t + 14 + k, () -> shot(mc, "sr_s1_t" + kk));
@@ -1311,6 +1315,14 @@ public final class AutoTest {
         dummy.setYRot(0f);
         dummy.setYHeadRot(0f);
         dummy.yBodyRot = 0f;
+    }
+
+    private int frames;
+
+    @SubscribeEvent
+    public void onFrame(TickEvent.RenderTickEvent event) {
+        if (event.phase == TickEvent.Phase.END && frames > 0 && frames < 60)
+            shot(Minecraft.getInstance(), String.format(java.util.Locale.ROOT, "frame_%02d_%02d", frames++, (int) (event.renderTickTime * 100)));
     }
 
     private void shot(Minecraft mc, String name) {

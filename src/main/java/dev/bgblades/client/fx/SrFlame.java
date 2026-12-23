@@ -37,7 +37,7 @@ final class SrFlame {
     private static PoseStack.Pose pose;
 
     /** A flame come loose: it rises and drifts on, pointing where it goes. */
-    private record Tuft(Vec3 pos, Vec3 vel, float size, float seed, float born, float life, boolean hot, boolean red) {}
+    record Tuft(Vec3 pos, Vec3 vel, float size, float seed, float born, float life, boolean hot, boolean red) {}
 
     /** 0.77: while the ultimate of the one it belongs to runs his fire has a red outline. 'hot' = for the pieces made now (each
      *  keeps it), 'lit' = for the one drawn now. */
@@ -45,7 +45,7 @@ final class SrFlame {
     /** 0.79: the same two for fire that is red all through (the spheres of the ultimate). */
     static boolean red, redLit;
 
-    private static final List<Tuft> TUFTS = new ArrayList<>();
+    static final List<Tuft> TUFTS = new ArrayList<>();
 
     private SrFlame() {}
 

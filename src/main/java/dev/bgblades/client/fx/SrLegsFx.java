@@ -186,7 +186,7 @@ public final class SrLegsFx {
             SeiranFx.heat(run.owner);
             LivingEntity v = !miss && mc.level.getEntity(run.target) instanceof LivingEntity le ? le : null;
             if (!miss) place(mc, run, a, v, t);
-            play(mc.level, run, a, v, t, miss);
+            SrPunchFx.brush(() -> play(mc.level, run, a, v, t, miss));
             SrFlame.hot = false;
         }
     }

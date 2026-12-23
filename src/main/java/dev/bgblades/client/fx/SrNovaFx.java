@@ -396,10 +396,8 @@ public final class SrNovaFx {
         SHOTS.removeIf(s -> time - s.born() > s.life() + 1 || s.born() - time > 40);
         if (SHOTS.isEmpty()) return;
         resync();
-        SrFlame.begin(pose);
         for (Shot s : SHOTS) shotOf(cam, s, time);
-        SrFlame.lit = SrFlame.redLit = false;
-        SrFlame.end(time);
+        SrPunchFx.dashes(pose, cam, event.getPartialTick());
         resync();
     }
 
@@ -547,12 +545,10 @@ public final class SrNovaFx {
         float size = s.size() * Mth.clamp(0.4f + (time - s.born()) * 0.3f, 0f, 1f);
         float al = (float) Mth.clamp((p.distanceTo(cam) - 0.6 * size) / 1.2, 0, 1) * fade;
         if (al < 0.02f) return;
-        SrFlame.lit = s.hot();
-        SrFlame.redLit = false;
         Vec3 view = p.subtract(cam).normalize();
         float side = Mth.clamp((1f - (float) Math.abs(view.dot(f))) * 6f, 0f, 1f);
-        SrFlame.beam(cam, tail, p.add(f.scale(size * 0.12)), size * 0.9f, 0.1f, SrFlame.WAKE, s.seed(), al * side);
-        SrFlame.ball(cam, p, f, size, s.seed(), al);
+        // 0.103: a stroke of the brush, its head where the ball was
+        if (side > 0.02f) SrPunchFx.dash(tail.subtract(f.scale(size)), p.add(f.scale(size * 0.7)), size * 1.7f, s.seed(), al * side, s.hot());
     }
 
     // ================================================================== the ticks
@@ -578,8 +574,10 @@ public final class SrNovaFx {
             SeiranFx.heat(run.owner);
             LivingEntity v = !miss && mc.level.getEntity(run.target) instanceof LivingEntity le ? le : null;
             if (!miss) place(mc, run, v, t);
-            if (miss) missed(mc.level, run, a, t);
-            else play(mc.level, run, a, v, t);
+            SrPunchFx.brush(() -> {
+                if (miss) missed(mc.level, run, a, t);
+                else play(mc.level, run, a, v, t);
+            });
             SrFlame.hot = false;
             SrFlame.red = false;
         }

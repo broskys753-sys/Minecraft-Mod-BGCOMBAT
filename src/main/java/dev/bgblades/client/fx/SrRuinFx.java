@@ -311,8 +311,10 @@ public final class SrRuinFx {
             LivingEntity v = !miss && mc.level.getEntity(run.target) instanceof LivingEntity le ? le : null;
             if (!miss) place(mc, run, a, v, t);
             double d = miss ? 1.1 : SrRuinSystem.plan(run.d0, t)[1];
-            if (!miss || t < 18) SrDragonFx.series(mc.level, run.owner, run.origin, run.fwd, run.d0, run.ground, a, t, d);
-            if (!miss && t >= SPHERE) play(mc.level, run, a, v, t, d, run == filming());
+            SrPunchFx.brush(() -> {
+                if (!miss || t < 18) SrDragonFx.series(mc.level, run.owner, run.origin, run.fwd, run.d0, run.ground, a, t, d);
+                if (!miss && t >= SPHERE) play(mc.level, run, a, v, t, d, run == filming());
+            });
         }
     }
 
