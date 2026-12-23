@@ -18,6 +18,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -30,9 +31,14 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 import yesman.epicfight.api.animation.Joint;
+import yesman.epicfight.api.client.forgeevent.PrepareModelEvent;
+import yesman.epicfight.api.client.model.SkinnedMesh;
+import yesman.epicfight.api.client.model.VertexBuilder;
 import yesman.epicfight.api.model.Armature;
 import yesman.epicfight.api.utils.math.OpenMatrix4f;
 import yesman.epicfight.api.utils.math.Vec2i;
+import yesman.epicfight.client.mesh.HumanoidMesh;
+import yesman.epicfight.client.renderer.patched.entity.PatchedLivingEntityRenderer;
 import yesman.epicfight.client.renderer.patched.layer.PatchedLayer;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
@@ -40,6 +46,7 @@ import java.io.Reader;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -185,6 +192,7 @@ public final class SeiranSkin {
             case "leg_R", "leg_L" -> (right ? 6 : 8) + (mid.y < 6 ? 1 : 0);
             default -> -1;
         };
+        int build = joint < 0 ? TRUNK : joint == 0 ? HEAD : joint == 1 ? WAIST : joint < 6 ? ARM : LEG;
         String name = e.get("name").getAsString();
         if (group.startsWith("leg") && name.startsWith("knee")) joint = right ? KNEE_R : KNEE_L;
         boolean hair = name.startsWith("hair") || name.startsWith("fringe") || name.startsWith("lock");
@@ -207,14 +215,98 @@ public final class SeiranSkin {
             for (int k = 0; k < cuts; k++) {
                 float a = k / (float) cuts, b = (k + 1) / (float) cuts;
                 out.add(new Side(joint, face.get("texture").getAsInt() == 0,
-                        new Vec3[]{on(at[0], at[3], a), on(at[1], at[2], a), on(at[1], at[2], b), on(at[0], at[3], b)}, new Vec3(n),
+                        new Vec3[]{on(build, at[0], at[3], a), on(build, at[1], at[2], a), on(build, at[1], at[2], b), on(build, at[0], at[3], b)}, new Vec3(n),
                         new float[]{u0, u1, u1, u0}, new float[]{v0 + (v1 - v0) * a, v0 + (v1 - v0) * a, v0 + (v1 - v0) * b, v0 + (v1 - v0) * b}));
             }
         }
     }
 
-    private static Vec3 on(Vector3f a, Vector3f b, float k) {
-        return new Vec3(new Vector3f(a).lerp(b, k).mul(1 / 16f));
+    private static Vec3 on(int build, Vector3f a, Vector3f b, float k) {
+        return new Vec3(shape(build, new Vector3f(a).lerp(b, k)).mul(1 / 16f));
+    }
+
+    // ================================================================== his build
+    private static final int HEAD = 0, TRUNK = 1, WAIST = 2, ARM = 3, LEG = 4;
+
+    /**
+     * 0.121: slimmer than a common player - smaller head, narrow trunk with a narrower waist, thin arms close to it. Moves a
+     * point at rest (pixels); the painted body and the parts in relief go through here alike (and tools/seiranpreview.py: change both).
+     */
+    private static Vector3f shape(int build, Vector3f p) {
+        switch (build) {
+            case HEAD -> p.set(p.x * 0.82f, 24 + (p.y - 24) * 0.82f, p.z * 0.82f);
+            case TRUNK -> {
+                float k = Mth.clamp((19 - p.y) / 4, 0, 1);
+                p.mul(Mth.lerp(k, 0.86f, 0.7f), 1, Mth.lerp(k, 0.9f, 0.84f));
+            }
+            case WAIST -> p.mul(0.78f, 1, 0.88f);
+            case ARM -> p.set(Math.copySign(5.4f + (Math.abs(p.x) - 6) * 0.82f, p.x), p.y, p.z * 0.84f);
+            default -> {
+                float k = Mth.clamp((12.3f - p.y) / 4.1f, 0, 1);
+                p.mul(Mth.lerp(k, 0.82f, 1), 1, Mth.lerp(k, 0.9f, 1));
+            }
+        }
+        return p;
+    }
+
+    /** Epic Fight's own renderer of the players, the one our layer hangs on. */
+    static PatchedLivingEntityRenderer<?, ?, ?, ?, ?> host;
+    /** The parts of the body to draw in our own way this time (they are hidden from Epic Fight, which shows them again by itself at every drawing). */
+    private static final Map<SkinnedMesh.SkinnedMeshPart, Integer> BODY = new LinkedHashMap<>();
+    private static HumanoidMesh bodyMesh;
+
+    @SubscribeEvent
+    public static void onPrepareModel(PrepareModelEvent event) {
+        if (event.getRenderer() != host || !(event.getMesh() instanceof HumanoidMesh m)) return;
+        BODY.clear();
+        LivingEntity e = event.getEntityPatch() == null ? null : event.getEntityPatch().getOriginal();
+        if (e == null || e.isSpectator() || e.isInvisible() || ClientCharacters.of(e) != CharacterType.SEIRAN) return;
+        bodyMesh = m;
+        take(m.head, HEAD);
+        take(m.torso, TRUNK);
+        take(m.rightArm, ARM);
+        take(m.leftArm, ARM);
+        take(m.rightLeg, LEG);
+        take(m.leftLeg, LEG);
+        for (SkinnedMesh.SkinnedMeshPart p : new SkinnedMesh.SkinnedMeshPart[]{m.hat, m.jacket, m.rightSleeve, m.leftSleeve, m.rightPants, m.leftPants}) if (p != null) p.setHidden(true); // (empty in his skin)
+    }
+
+    private static void take(SkinnedMesh.SkinnedMeshPart part, int build) {
+        if (part == null || part.isHidden()) return;
+        part.setHidden(true);
+        BODY.put(part, build);
+    }
+
+    /** Epic Fight's body, each point reshaped before it follows its joints. */
+    private static void body(Armature a, OpenMatrix4f[] poses, VertexConsumer vc, Matrix4f m, Matrix3f nm, Vector4f tint, int overlay, int shine) {
+        OpenMatrix4f[] by = new OpenMatrix4f[poses.length];
+        for (int i = 0; i < poses.length; i++) {
+            Joint j = a.searchJointById(i);
+            if (j != null && poses[i] != null) by[i] = OpenMatrix4f.mul(poses[i], j.getToOrigin(), null);
+        }
+        float[] at = bodyMesh.positions(), uv = bodyMesh.uvs(), ns = bodyMesh.normals(), weights = bodyMesh.weights();
+        int[] count = bodyMesh.affectingJointCounts();
+        int[][] joints = bodyMesh.affectingJointIndices(), which = bodyMesh.affectingWeightIndices();
+        for (Map.Entry<SkinnedMesh.SkinnedMeshPart, Integer> part : BODY.entrySet()) {
+            List<VertexBuilder> corners = part.getKey().getVertices();
+            for (int c = 0; c < corners.size() / 3 * 4; c++) { // (triangles, for a drawing that wants four corners: the third twice)
+                VertexBuilder v = corners.get(c / 4 * 3 + Math.min(c % 4, 2));
+                int q = v.position * 3, w = v.normal * 3;
+                Vec3 p = new Vec3(shape(part.getValue(), new Vector3f(at[q], at[q + 1], at[q + 2]).mul(16)).mul(1 / 16f)), n = new Vec3(ns[w], ns[w + 1], ns[w + 2]);
+                Vec3 sum = Vec3.ZERO, turned = Vec3.ZERO;
+                for (int i = 0; i < count[v.position]; i++) {
+                    OpenMatrix4f t = by[joints[v.position][i]];
+                    if (t == null) continue;
+                    float k = weights[which[v.position][i]];
+                    sum = sum.add(OpenMatrix4f.transform(t, p).scale(k));
+                    turned = turned.add(OpenMatrix4f.transform(t, n).subtract(OpenMatrix4f.transform(t, Vec3.ZERO)).scale(k));
+                }
+                turned = turned.normalize();
+                vc.vertex(m, (float) sum.x, (float) sum.y, (float) sum.z).color(tint.x, tint.y, tint.z, tint.w).uv(uv[v.uv * 2], uv[v.uv * 2 + 1]).overlayCoords(overlay).uv2(shine)
+                        .normal(nm, (float) turned.x, (float) turned.y, (float) turned.z).endVertex();
+            }
+        }
+        BODY.clear();
     }
 
     /** How much of the trunk's bending comes from the chest at this height (as in Epic Fight's own body). */
@@ -285,6 +377,7 @@ public final class SeiranSkin {
         // one picture at a time: asking for a second kind of drawing closes the first
         for (int pass = 0; pass < 2; pass++) {
             VertexConsumer vc = buffer.getBuffer(RenderType.entityCutoutNoCull(pass == 0 ? SKIN : PARTS));
+            if (pass == 0 && !BODY.isEmpty()) body(a, poses, vc, m, nm, tint, overlay, shine);
             for (Side s : sides()) {
                 if (s.painted != (pass == 0)) continue;
                 if (s.joint >= KNEE_R) {

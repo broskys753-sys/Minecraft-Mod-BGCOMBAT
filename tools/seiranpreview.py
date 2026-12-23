@@ -25,6 +25,17 @@ CORN = dict(north=("110", "010", "000", "100"), south=("011", "111", "101", "001
 NOR = dict(north=(0, 0, -1), south=(0, 0, 1), east=(1, 0, 0), west=(-1, 0, 0), up=(0, 1, 0), down=(0, -1, 0))
 
 
+def shape(g, p):
+    """His build: the same as SeiranSkin.shape in the game (change both)."""
+    x, y, z = p; mix = lambda a, b, k: a + (b - a) * min(1, max(0, k))
+    if g == "head": return [x * .82, 24 + (y - 24) * .82, z * .82]
+    if g == "torso": k = (19 - y) / 4; return [x * mix(.86, .7, k), y, z * mix(.9, .84, k)]
+    if g == "root": return [x * .78, y, z * .88]
+    if g.startswith("arm"): return [math.copysign(5.4 + (abs(x) - 6) * .82, x), y, z * .84]
+    if g.startswith("leg"): k = (12.3 - y) / 4.1; return [x * mix(.82, 1, k), y, z * mix(.9, 1, k)]
+    return p
+
+
 def quads(pose):
     P = POSES[pose]
     grp = {u: g["name"] for g in M["outliner"] for u in g["children"]}
@@ -36,12 +47,16 @@ def quads(pose):
             mid = 18 if e["name"][5:8] == "arm" else 6
             parts = [(np.array([a[0], mid, a[2]]), b, 0, .5), (a, np.array([b[0], mid, b[2]]), .5, 1)]
             g = e["name"][5:8] + "_" + e["name"][-1].upper()
+        elif g == "base": g = "head" if e["name"] == "base_head" else "torso"
+        if g == "torso":  # (in slices: the waist is narrower)
+            parts = [(np.array([a[0], b[1] - (b[1] - a[1]) * (i + 1) / 6, a[2]]), np.array([b[0], b[1] - (b[1] - a[1]) * i / 6, b[2]]), i / 6, (i + 1) / 6) for i in range(6)]
         for a, b, v0, v1 in parts:
             for s, f in e["faces"].items():
                 if f.get("texture") is None: continue
                 p = np.array([[(a, b)[int(k[i])][i] for i in range(3)] for k in CORN[s]], float)
                 n = R @ np.array(NOR[s], float); p = (p - o) @ R.T + o
                 if e["name"].startswith(("hair", "fringe", "lock")): n = (lambda q: q / np.linalg.norm(q))(n * 1.2 + (lambda q: q / np.linalg.norm(q))((a + b) / 2 - np.array([0, 28.5, 0.2])) + np.array([0, 0.5, 0]))  # (as in the game)
+                p = np.array([shape(g, q) for q in p])
                 if g in HINGE and g in P:
                     up, low = P[g]
                     knee = e["name"].startswith("knee")  # (half of the bend, as in the game)

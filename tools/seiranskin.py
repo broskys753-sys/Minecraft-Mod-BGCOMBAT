@@ -615,8 +615,8 @@ for i, ((z0, y0), (z1, y1)) in enumerate(zip(OUTLINE, OUTLINE[1:])):
     long, lean = math.hypot(z1 - z0, y1 - y0), math.degrees(math.atan2(z1 - z0, y1 - y0))
     cube(H, "hair_ground_%d" % i, (-3.7, y0 - 0.05, z0 + 0.35), (3.7, y0 + long + 0.05, z0 + 0.8), one(1), skip=("up", "down", "south"), turn=(lean, 0, 0), pivot=(0, y0, z0))
     if i: pieces.append((row, y0, z0, long, lean)); row += long * 4
-cube(H, "hair_ground_back", (-4.4, 27.2, 3.7), (4.4, 30.2, 4.14), one(1), skip=("up", "east", "west"))
-pieces.append((row, 30.1, 4.27, 3.6, 180))
+cube(H, "hair_ground_back", (-4.4, 25.75, 3.7), (4.4, 30.2, 4.14), one(1), skip=("up", "east", "west"))
+pieces.append((row, 30.1, 4.27, 5.05, 180))
 for i, (at, y0, z0, long, lean) in enumerate(pieces):
     first, last = round(at), round(at + long * 4)
     d = (math.sin(math.radians(lean)), math.cos(math.radians(lean)))  # the way down along the head (z, y)
@@ -638,11 +638,11 @@ for right in (True, False):
     for yy in range(48):
         for xx in range(48):
             z, y = (xx + 0.5) / 4 - 6, 36 - (yy + 0.5) / 4
-            low = 30.5 if z < -4.4 else 29.9 if z < -3.9 else 29.3 if z < -3.4 else 28.85 if z < -2.6 else 28.1 if -2.5 < z < -1.75 else 28.6 if z < 0.9 else 27.5 if z < 1.7 else 27.0 if z < 2.9 else 26.5
+            low = 30.5 if z < -4.4 else 29.9 if z < -3.9 else 29.3 if z < -3.4 else 28.85 if z < -2.6 else 28.1 if -2.5 < z < -1.75 else 28.6 if z < 0.9 else 27.3 if z < 1.7 else 26.2 if z < 2.9 else 25.1
             if (xx // 2 + (0 if right else 1)) % 3 == 0 and z < 0.9: low += 0.25
             if z < -4.65 or z > 4.25 or y < low or y > over(z) - (0.3 if z < 3.5 else 0.15): a[yy, xx] = -1
     lo, hi = (3.95, 4.4) if right else (-4.4, -3.95)
-    for k, (z0, z1, y0) in enumerate(((-4.3, -3.2, 30.0), (-3.2, 0.95, 28.9), (0.95, 4.1, 27.7))):  # the ground
+    for k, (z0, z1, y0) in enumerate(((-4.3, -3.2, 30.0), (-3.2, 0.95, 28.9), (0.95, 4.1, 26.4))):  # the ground
         zz = z0
         while zz < z1 - 0.01:
             ze = min(z1, zz + 0.55); cube(H, "lock_ground_%d_%d%s" % (k, round(zz * 100), "r" if right else "l"), (lo, y0, zz), (hi, min(over(zz), over(ze)) - 0.75, ze), one(1), skip=("up", "west" if right else "east")); zz = ze
@@ -658,7 +658,7 @@ for n in range(30):
     z = rnd.uniform(-1.6, 3.4); x = rnd.uniform(-4.4, 3.8); l = rnd.uniform(0.6, 1.15)
     cube(H, "lock_tip_%d" % n, (x, over(z) - 0.1 - drop(x), z), (x + rnd.uniform(0.4, 0.85), over(z) - drop(x) + rnd.uniform(0.18, 0.36), z + l), tuft(rnd.choice((4, 4, 3))), (rnd.uniform(-12, 22), rnd.uniform(-22, 22), 0))
 for n in range(13):
-    sg = 1 if n % 2 else -1; y = 26.7 + n * 0.38 + rnd.uniform(-0.2, 0.2); z = rnd.uniform(2.8, 3.7) if y < 30.5 else rnd.uniform(1.6, 2.8); X = sorted((sg * 4.2, sg * rnd.uniform(4.75, 5.0)))
+    sg = 1 if n % 2 else -1; y = 25.4 + n * 0.43 + rnd.uniform(-0.2, 0.2); z = rnd.uniform(2.8, 3.7) if y < 30.5 else rnd.uniform(1.6, 2.8); X = sorted((sg * 4.2, sg * rnd.uniform(4.75, 5.0)))
     cube(H, "lock_edge_%d" % n, (X[0], y, z), (X[1], y + 0.28, z + rnd.uniform(0.45, 0.8)), tuft(rnd.choice((3, 3, 4, 2))), (0, 0, -sg * rnd.uniform(0, 22)), (sg * 4.5, y, z))
 # at the corners of the forehead: a thin strip hanging down, its end turned outwards
 pair(H, "fringe_strip", (4.15, 29.95, -4.68), (4.62, 31.2, -4.25), one(3), skip=("south",))
@@ -670,9 +670,9 @@ pair(H, "lid", (0.5, 27.3, -4.17), (3.6, 27.72, -3.95), strip([LASH[1], LASH[2],
 pair(H, "brow", (0.7, 28.75, -4.2), (3.4, 29.12, -3.95), strip([HAIR[1], HAIR[2], HAIR[3], HAIR[4], HAIR[4]]), (0, 0, 9), (0.7, 28.8, -4))
 # ----------------------------------------------------------------- the open jacket
 T = "torso"
-pair(T, "vest_front", (2.05, 15.0, -2.75), (4.6, 24.0, -2.05), vest, (2.5, 0, 0), (3, 24, -2))
+pair(T, "vest_front", (2.05, 16.6, -2.75), (4.6, 24.0, -2.05), vest, (2.5, 0, 0), (3, 24, -2))
 pair(T, "vest_shoulder", (1.75, 23.8, -2.7), (4.45, 24.5, 2.7), vest)
-pair(T, "vest_side", (3.95, 15.4, -2.6), (4.5, 23.9, 2.4), vest, (0, 0, 5), (4.2, 23.9, 0))
+pair(T, "vest_side", (3.95, 16.6, -2.6), (4.5, 23.9, 2.4), vest, (0, 0, 5), (4.2, 23.9, 0))
 cube(T, "vest_back", (-4.6, 16.6, 2.0), (4.6, 24.4, 2.7), vest)
 cube(T, "vest_neck", (-2.6, 23.6, 1.7), (2.6, 24.9, 2.9), vest)
 # ----------------------------------------------------------------- waist
@@ -758,9 +758,9 @@ for right in (True, False):
     shell(right, "shoulder", 20.5, 24, 0.16)
     shell(right, "forearm", 14.6, 17.6, 0.18)
     shell(right, "wrist", 13.7, 14.8, 0.12)
-pair("arm", "palm", (3.9, 11.95, -2.0), (8.1, 13.9, 2.12), lambda s, w, h, b: np.tile(SHADE if s != "north" else GREY, (h, w, 1)))
-pair("arm", "fingers", (3.95, 11.75, -2.4), (8.05, 13.5, 0.1), fingers)       # the four fingers, closed
-pair("arm", "thumb", (6.55, 13.35, -2.75), (7.95, 14.75, -1.4), thumb, (0, 0, 8))
+pair("arm", "palm", (3.9, 11.95, -2.0), (8.1, 13.9, 2.12), lambda s, w, h, b: np.tile(SHADE if s != "north" else GREY, (h, w, 1)), (0, 90, 0), (6, 12.8, 0))  # (the closed fingers face his side)
+pair("arm", "fingers", (3.95, 11.75, -2.4), (8.05, 13.5, 0.1), fingers, (0, 90, 0), (6, 12.8, 0))       # the four fingers, closed
+pair("arm", "thumb", (6.55, 13.35, -2.75), (7.95, 14.75, -1.4), thumb, (0, 90, 0), (6, 12.8, 0))
 
 
 # ----------------------------------------------------------------- the body itself, for Blockbench only

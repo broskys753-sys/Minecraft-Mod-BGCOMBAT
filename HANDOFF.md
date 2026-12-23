@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.120.0 (branch `blades`)
+# HANDOFF – bgblades 0.121.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -60,9 +60,13 @@ Poi (0.108, **Z dell'ultimate di Seiran**): posa del bersaglio sui due pugni fin
 
 0.120 (**Seiran**): capelli e giacca un po' più rossi.
 
-**Stato**: 0.120.0 consegnata, codice tutto su GitHub.
+0.121 (**Seiran**): fisico più snello (busto, vita, braccia, testa), capelli dietro più lunghi, pugni girati verso il busto, giacca corta uguale su tutti i lati.
+
+**Stato**: 0.121.0 consegnata, codice tutto su GitHub.
 
 ## 2. File modificati e perché
+
+**0.120.0 → 0.121.0**: `client/SeiranSkin.java` (`shape`, `body`), `client/BladeRenderer.java`, `tools/seiranpreview.py`, `tools/seiranskin.py` e i file che genera.
 
 **0.119.0 → 0.120.0**: `tools/seiranskin.py` e i file che genera.
 

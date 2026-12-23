@@ -41,7 +41,8 @@ public final class BladeRenderer {
             PatchedEntityRenderer r = event.get(EntityType.PLAYER);
             if (r instanceof PatchedLivingEntityRenderer living) {
                 living.addCustomLayer(new Layer());
-                living.addCustomLayer(new SeiranSkin.Layer()); // 0.114: the parts in relief of Seiran
+                living.addCustomLayer(new SeiranSkin.Layer()); // 0.114: the parts in relief of Seiran (0.121: and his body)
+                SeiranSkin.host = living;
                 BGBlades.LOGGER.info("Fighter: layer attached to Epic Fight's player renderer");
             } else {
                 BGBlades.LOGGER.warn("Fighter: no Epic Fight player renderer to attach to ({})", r);
