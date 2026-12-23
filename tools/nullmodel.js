@@ -7,7 +7,7 @@
 (() => {
 const SIZE = 1024, K = 4;
 const c = h => [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16), 255];
-const SKIN = [c('B98467'), c('D3A184'), c('EABF9F'), c('F5D2B5')], LINE = c('8E5F49'), SCAR = c('C68C70');
+const SKIN = [c('B98467'), c('D3A184'), c('EABF9F'), c('F5D2B5')], LINE = c('8E5F49');
 const HAIR = [c('8F89B4'), c('B9B3D4'), c('D6D1E8'), c('EBE8F5'), c('FBFAFF')], SHAVED = [c('B3ADCB'), c('C6C1DA'), c('D3CEE4')];
 const SHIRT = [c('0D0D12'), c('16171E'), c('20222B'), c('2D303C'), c('3D4150')];
 const PANTS = [c('777A8C'), c('9A9CAD'), c('B7B9C7'), c('CCCED9'), c('DFE0E9')];
@@ -30,10 +30,6 @@ function region(u, v, w, h) {
     return { W, H, put, fill: (a, b, d, f, col) => { for (let y = b; y <= f; y++) for (let x = a; x <= d; x++) put(x, y, col); } };
 }
 const limb = (u, v, w = 4, h = 12, d = 4) => ({ right: region(u, v + d, d, h), front: region(u + d, v + d, w, h), left: region(u + d + w, v + d, d, h), back: region(u + 2 * d + w, v + d, w, h), top: region(u + d, v, w, d), bottom: region(u + d + w, v, w, d) });
-function stroke(r, x0, y0, x1, y1, col, thick = 1) {
-    const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
-    for (let i = 0; i <= n; i++) for (let t = 0; t < thick; t++) r.put(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n) + t, col);
-}
 function paintSkin() {
     const h = limb(0, 0, 8, 8, 8);
     for (const n in h) h[n].fill(0, 0, 31, 31, SKIN[2]);
@@ -55,16 +51,12 @@ function paintSkin() {
     both(17, 9, lid); both(17, 10, lid); both(18, 3, lid); both(18, 11, lid); both(17, 12, lid);
     span(21, 21, 5, 9, LINE); span(22, 22, 5, 8, SKIN[1]);
     // (no nose and no mouth: the user's wish)
-    // the scars: a slash over each cheek, more of them on his right
-    stroke(f, 0, 22, 6, 26, SCAR); stroke(f, 2, 27, 5, 22, SCAR); stroke(f, 25, 25, 30, 23, SCAR); stroke(f, 8, 28, 9, 31, SCAR); stroke(f, 21, 7, 25, 12, SCAR);
+    // (no scars either: the user's wish, 0.127)
     for (const n of ['right', 'left']) { // (q: column 0 = the back edge)
         const a = h[n], q = (x, y, col) => a.put(n === 'right' ? x : 31 - x, y, col), box = (x0, y0, x1, y1, col) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) q(x, y, col); };
         box(0, 0, 31, 7, HAIR[1]); box(0, 0, 21, 12, HAIR[1]);
         for (let y = 12; y <= 25; y++) for (let x = 0; x <= 11 - Math.max(0, y - 20); x++) q(x, y, SHAVED[(x * 7 + y * 5) % 11 === 0 ? 0 : y > 21 ? 1 : 2]); // cropped short behind the ear
         box(0, 26, 10, 31, SKIN[1]); box(11, 26, 13, 31, SKIN[1]); box(10, 30, 31, 31, SKIN[1]);
-        const line = (x0, y0, x1, y1) => { const m = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let i = 0; i <= m; i++) q(Math.round(x0 + (x1 - x0) * i / m), Math.round(y0 + (y1 - y0) * i / m), SCAR); };
-        if (n === 'right') { line(24, 11, 29, 20); line(29, 12, 25, 21); line(23, 25, 28, 30); }
-        else { line(24, 24, 30, 21); line(26, 19, 28, 27); }
     }
     const b = h.back; b.fill(0, 0, 31, 31, HAIR[1]);
     for (let y = 14; y <= 26; y++) for (let x = 0; x < 32; x++) b.put(x, y, SHAVED[(x * 7 + y * 5) % 11 === 0 ? 0 : y > 21 ? 1 : 2]);
@@ -234,8 +226,7 @@ NB.body = () => {
     pair(T, 'pec_top', [0.6, 22.6, -2.42], [3.9, 23.3, -1.9], shirt(2));
     for (const [i, y] of [17.6, 16.0, 14.4].entries()) pair(T, 'ab_' + i, [0.12, y, -2.32 + i * 0.04], [1.62, y + 1.4, -1.9], shirt(2));
     pair(T, 'oblique', [1.85, 14.4, -2.2], [3.95, 18.9, -1.9], shirt(1, [[[1.9, 18.2], [3.9, 17.2]], [[1.9, 16.8], [3.9, 15.8]], [[1.9, 15.4], [3.9, 14.6]]]));
-    pair(T, 'back_wing', [0.35, 18.6, 1.9], [3.98, 23.3, 2.5], shirt(2, [[[0.5, 21.5], [2.0, 20.4], [3.8, 20.9]], [[1.6, 23.2], [2.2, 21.9]]]));
-    pair(T, 'back_low', [0.3, 14.2, 1.9], [2.6, 18.7, 2.3], shirt(1));
+    cube(T, 'back', [-3.98, 14.2, 1.9], [3.98, 23.5, 2.4], flat(SHIRT[2])); // (plain: the user's wish, 0.127)
     pair(T, 'flank', [3.85, 14.4, -1.7], [4.22, 22.4, 1.7], shirt(1));
     pair(T, 'trapezius', [1.3, 23.8, -1.5], [3.9, 24.45, 1.8], shirt(2), [0, 0, -7], [1.3, 24.4, 0]);
     cube(T, 'collar_back', [-1.9, 23.6, 1.3], [1.9, 24.5, 2.25], shirt(2));
@@ -251,7 +242,7 @@ NB.body = () => {
     pair(R, 'bow_tail_end', [0.25, 9.2, -3.5], [1.05, 10.7, -3.18], sash, [-4, 0, 22], [0.3, 12.6, -3.3]);
     // ------------------------------------------------------------- the arms: short sleeves full of muscle, bare below
     puff('arm', 'sleeve', [3.8, 18.9, -2.3], [8.3, 24.2, 2.3], 0.45, shirt(2));
-    pair('arm', 'deltoid', [6.6, 20.4, -1.75], [8.6, 23.7, 1.75], shirt(3));
+    pair('arm', 'deltoid', [6.6, 20.4, -1.75], [8.45, 23.6, 1.75], shirt(2));
     puff('arm', 'sleeve_hem', [3.72, 18.6, -2.4], [8.4, 19.15, 2.4], 0.45, shirt(1));
     pair('arm', 'biceps', [4.3, 18.02, -2.25], [7.7, 18.75, 2.2], flesh());
     puff('arm', 'upper_skin', [3.88, 17.2, -2.12], [8.12, 18.7, 2.12], 0.4, flesh());

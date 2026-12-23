@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.126.0 (branch `blades`)
+# HANDOFF – bgblades 0.127.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -72,9 +72,13 @@ Poi (0.108, **Z dell'ultimate di Seiran**): posa del bersaglio sui due pugni fin
 
 0.126 (**Null C**): rifatta da capo dall'immagine dell'utente: sfera rossa sul palmo tenuta finché il tasto resta premuto (tutti gli effetti dell'immagine a ripetizione, ci si gira per mirare), lanciata velocissima al rilascio con lo sfondo rosso. Pugni, scatto iniziale e telecamera di lato della C non ci sono più (sono nel commit a92e6242). Le regole di prima sulla C (sfera bianca, niente rosso) non valgono più.
 
-**Stato**: 0.126.0 consegnata, codice tutto su GitHub.
+0.127 (**Null, aspetto**): schiena liscia, niente cicatrici, spalle e braccia più piccole (richieste dell'utente).
+
+**Stato**: 0.127.0 consegnata, codice tutto su GitHub.
 
 ## 2. File modificati e perché
+
+**0.126.0 → 0.127.0**: `tools/nullmodel.js`, `null_blockbench.bbmodel` e i file che ne escono (`skins/null.bbmodel`, `null_skin.png`, `null_parts.png`), `FighterSkin.shapeNull` e `tools/seiranpreview.py`.
 
 **0.125.0 → 0.126.0**: `NullShotSystem`, `NullShotFx`, nuovo shader `null_red`, `SeiranFx`, `ClientCombatController`, `NetworkManager` (protocollo 23, `ShotMsg`), `ShoulderCam`, `GuardFx.redden`, `BGAnimations.aimSideOn`, `CombatAction`, `null_ik.py`/`null_poses.py`/`anims_null.py`, clip `null_s3_charge`/`null_s3_hold`/`null_s3` (tolte `_dash`/`_miss`/`_victim`/`_dead`), `NullFlame` senza la sfera, `AutoTest.nullCScene`.
 

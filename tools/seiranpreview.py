@@ -29,11 +29,11 @@ NOR = dict(north=(0, 0, -1), south=(0, 0, 1), east=(1, 0, 0), west=(-1, 0, 0), u
 def shape(g, p):
     """His build: the same as FighterSkin.shape in the game (change both)."""
     x, y, z = p; mix = lambda a, b, k: a + (b - a) * min(1, max(0, k))
-    if WHO == "null":  # broad shoulders, narrow waist
+    if WHO == "null":  # slim shoulders and arms, narrow waist
         if g == "head": return [x * .84, 24 + (y - 24) * .84, z * .84]
-        if g == "torso": k = (20 - y) / 5; return [x * mix(1, .8, k), y, z * mix(1, .88, k)]
+        if g == "torso": k = (20 - y) / 5; return [x * mix(.93, .8, k), y, z * mix(.95, .88, k)]
         if g == "root": return [x * .86, y, z * .92]
-        if g.startswith("arm"): return [math.copysign(5.85 + (abs(x) - 6) * .9, x), y, z * .9]
+        if g.startswith("arm"): return [math.copysign(5.3 + (abs(x) - 6) * .76, x), y, z * .78]
         if g.startswith("leg"): k = (12.3 - y) / 5; return [x * mix(.86, 1, k), y, z * mix(.92, 1, k)]
         return p
     if g == "head": return [x * .82, 24 + (y - 24) * .82, z * .82]

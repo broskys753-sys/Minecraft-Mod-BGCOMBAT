@@ -274,16 +274,16 @@ public final class FighterSkin {
         return p;
     }
 
-    /** 0.125: Null's build: broad shoulders and strong arms over a narrow waist (also in tools/seiranpreview.py: change both). */
+    /** 0.125: Null's build: slim shoulders and arms (0.127, the user's wish) over a narrow waist (also in tools/seiranpreview.py: change both). */
     private static Vector3f shapeNull(int build, Vector3f p) {
         switch (build) {
             case HEAD -> p.set(p.x * 0.84f, 24 + (p.y - 24) * 0.84f, p.z * 0.84f);
             case TRUNK -> {
                 float k = Mth.clamp((20 - p.y) / 5, 0, 1);
-                p.mul(Mth.lerp(k, 1, 0.8f), 1, Mth.lerp(k, 1, 0.88f));
+                p.mul(Mth.lerp(k, 0.93f, 0.8f), 1, Mth.lerp(k, 0.95f, 0.88f));
             }
             case WAIST -> p.mul(0.86f, 1, 0.92f);
-            case ARM -> p.set(Math.copySign(5.85f + (Math.abs(p.x) - 6) * 0.9f, p.x), p.y, p.z * 0.9f);
+            case ARM -> p.set(Math.copySign(5.3f + (Math.abs(p.x) - 6) * 0.76f, p.x), p.y, p.z * 0.78f);
             default -> {
                 float k = Mth.clamp((12.3f - p.y) / 5, 0, 1);
                 p.mul(Mth.lerp(k, 0.86f, 1), 1, Mth.lerp(k, 0.92f, 1));

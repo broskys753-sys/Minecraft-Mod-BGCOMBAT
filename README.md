@@ -89,10 +89,10 @@ luce e raggi viola, corone di fuoco attorno ai colpi forti.
 - **PvP**: i giocatori subiscono le mosse esattamente come i mob: stesse animazioni (stordito, colpito, lanciato via in volo), stessi effetti, e finché sono storditi o tenuti non possono
   muoversi né saltare.
 
-## Null (0.125)
+## Null (0.127)
 
-**Aspetto (0.125)**: chi sceglie Null ne prende l'aspetto, per tutti quelli che lo vedono: capelli bianchi appuntiti tirati all'indietro
-con una frangia fino alle sopracciglia, occhi azzurri, cicatrici sul viso, maglietta nera aderente, pantaloni grigi larghi stretti alla caviglia con un nastro nero in vita, scarpe
+**Aspetto (0.127)**: chi sceglie Null ne prende l'aspetto, per tutti quelli che lo vedono: capelli bianchi appuntiti tirati all'indietro
+con una frangia fino alle sopracciglia, occhi azzurri, viso pulito (niente cicatrici), spalle e braccia snelle, maglietta nera aderente e liscia sulla schiena, pantaloni grigi larghi stretti alla caviglia con un nastro nero in vita, scarpe
 nere. I dettagli sono in rilievo e seguono i movimenti. Con un altro personaggio torna la skin di prima.
 
 Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte e quattro le abilità: Z, X, C e G).
