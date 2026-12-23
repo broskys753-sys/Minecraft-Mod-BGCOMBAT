@@ -65,11 +65,13 @@ import static dev.bgblades.combat.SrNovaSystem.*;
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
 public final class SrNovaFx {
-    private static final ResourceLocation FLAKE = SeiranFx.tex("sr_compass"), FLAKE_HOT = SeiranFx.tex("sr_compass_hot"),
-            FOG = SeiranFx.tex("sr_nova_fog"), FLOOR = SeiranFx.tex("sr_nova_floor");
+    private static final ResourceLocation FOG = SeiranFx.tex("sr_nova_fog"), FLOOR = SeiranFx.tex("sr_nova_floor");
     private static final float[] BLUE = {0.10f, 0.35f, 1f}, CYAN = {0.30f, 0.85f, 1f}, BLOOD = {0.55f, 0.02f, 0.05f}, EMBER = {1f, 0.10f, 0.12f};
     private static final Vec3 X = new Vec3(1, 0, 0), Z = new Vec3(0, 0, 1), UP = new Vec3(0, 1, 0);
-    private static final float DIM = 0.38f, FLAKE_SIZE = (float) (CRYSTAL * 2), WALL_R = 18f, WALL_H = 15f, COLUMN_LIFE = 17f;
+    private static final float DIM = 0.38f, WALL_R = 18f, WALL_H = 15f, COLUMN_LIFE = 9f;
+    /** 0.113: the crystal (SrFlakeFx) begins to open just before the picture that shows it whole, a little faster than in the user's video: it must be blue, and the copies up, before the hand. */
+    private static final int BORN = 14;
+    private static final float PACE = 1.95f, WHITE_AT = BORN + SrFlakeFx.WHITE / PACE;
     /** What the shader draws (its 'kind'). */
     private static final int RED_ROOM = 0, PILLARS = 1, COLUMN = 2, SEAL_SUN = 3, SPEED = 4, RUSH_OF_LIGHT = 5, BALL = 6, RING = 7, GLARE = 8, FIREWORK = 9, NIGHT = 10, BEAM = 11, PILLAR = 12;
 
@@ -78,7 +80,7 @@ public final class SrNovaFx {
     private static final int[] ORDER = {1, 2, 0, 3, 4, 5};
 
     static {
-        double r = 0.565 * CRYSTAL;
+        double r = SrFlakeFx.INNER * CRYSTAL;
         for (int i = 0; i < 6; i++) {
             double th = Math.toRadians(60 * i);
             HEX_X[i] = r * Math.cos(th);
@@ -181,6 +183,7 @@ public final class SrNovaFx {
 
     static void end(int owner) {
         Run run = ALL.remove(owner);
+        if (run != null) SrFlakeFx.close(owner, 5);
         Minecraft mc = Minecraft.getInstance();
         if (run == null || mc.player == null || mc.player.getId() != owner && mc.player.getId() != run.target) return;
         if (run.target >= 0) CamLock.stop(mc);
@@ -197,6 +200,12 @@ public final class SrNovaFx {
         Vec3 d = at.subtract(from);
         double l = d.length(), k = hit.getLocation().subtract(from).length() - 0.25;
         return from.add(d.scale(Math.max(0.15, k / l)));
+    }
+
+    /** 0.106: the crystal is out of the film while the target is being struck. */
+    static boolean hidesFlake(int owner, float partial) {
+        Run run = film();
+        return run != null && run.owner == owner && run.t + partial >= PART3 - 0.4f && run.t + partial < SMILE - 0.5f;
     }
 
     static boolean filming() {
@@ -336,7 +345,7 @@ public final class SrNovaFx {
                 g.fillGradient(x, 0, x + wide, h, (int) (sweep * 230) << 24 | (i % 3 == 0 ? 0xF4FBFF : i % 3 == 1 ? 0x58A8F0 : 0x18285C), (int) (sweep * 150) << 24 | (i % 2 == 0 ? 0x9CD8FF : 0x203878));
             }
         }
-        float white = Math.max(Math.max(mix(16.2f, 16.6f, t) * (1 - mix(16.8f, 18, t)) * 0.6f, 0.45f * mix(FIRST - 0.4f, FIRST, t) * (1 - mix(FIRST, FIRST + 1.6f, t))),
+        float white = Math.max(Math.max(mix(16.2f, 16.6f, t) * (1 - mix(16.8f, 17.3f, t)) * 0.6f, 0.45f * mix(FIRST - 0.4f, FIRST, t) * (1 - mix(FIRST, FIRST + 1.6f, t))),
                 Math.max(mix(WHITE - 0.5f, WHITE - 0.2f, t) * (1 - mix(BURST - 0.6f, BURST + 3, t)), mix(183, BLANK, t) * (1 - mix(SMILE - 1, SMILE + 1, t))));
         white = Math.max(white, 0.8f * mix(FALL - 0.8f, FALL - 0.4f, t) * (1 - mix(FALL - 0.4f, FALL + 1.2f, t)));
         if (white > 0.01f) g.fill(0, 0, w, h, (int) (white * 255) << 24 | 0xF8FCFF);
@@ -348,8 +357,8 @@ public final class SrNovaFx {
     private static float risen(int i, float t) {
         int k = 0;
         for (int q = 0; q < ORDER.length; q++) if (ORDER[q] == i) k = q;
-        float from = COPIES + 1.2f * k;
-        return mix(from, from + 5, t) * (1 - mix(PART3 - 2, PART3, t));
+        float from = COPIES + 0.7f * k;
+        return mix(from, from + 4, t) * (1 - mix(PART3 - 2, PART3, t));
     }
 
     /** Nobody else is in the picture; the target is not either while he is alone in the room. */
@@ -381,14 +390,6 @@ public final class SrNovaFx {
                 boolean miss = c.target < 0;
                 if (!miss && mc.level.getEntity(c.owner) instanceof LivingEntity a) copies(mc, event.getPoseStack(), c, a, cam, t, partial);
                 if (!miss) room(buffers, pose, cam, c, mix(ROOM - 0.6f, ROOM - 0.3f, t) * (1 - mix(WHITE - 0.5f, WHITE, t)), t);
-                Vec3 o = c.origin.subtract(cam);
-                float al = miss ? mix(STAMP - 0.5f, STAMP + 1, t) * (1 - mix(18, 26, t)) : mix(ROOM - 0.6f, ROOM - 0.3f, t) * (1 - mix(LEN - 3, LEN, t)); // (0.106: it stays to the very end)
-                // (not in the shots of the target being struck: there it is out of the film)
-                if (film == c && t >= PART3 - 0.4f && t < SMILE - 0.5f) al = 0;
-                float size = FLAKE_SIZE;
-                flake(buffers, pose, o, c.fwd, FLAKE, al, 0.10f, 0.24f, 0.60f, size);
-                float lines = miss || al <= 0 ? 0 : Math.max((0.93f + 0.07f * (float) Math.sin(t * 0.4)) * al, mix(ROOM - 0.6f, ROOM, t) * (1 - mix(ROOM + 2, ROOM + 7, t)));
-                if (lines > 0.03f) flake(buffers, pose, o.add(0, 0.01, 0), c.fwd, FLAKE_HOT, lines, 0.80f, 0.98f, 1f, size);
             }
             return;
         }
@@ -528,19 +529,19 @@ public final class SrNovaFx {
     private static float columnAt(int i) {
         int k = 0;
         for (int q = 0; q < ORDER.length; q++) if (ORDER[q] == i) k = q;
-        return ROOM - 0.9f + 0.45f * k;
+        return WHITE_AT - 1.3f + 0.4f * k;
     }
 
     /** The columns of energy on the six hexagons of the crystal, each a hexagon itself, one inside the other; the far sides first. */
     private static void columns(BufferBuilder out, PoseStack.Pose ps, Run c, Vec3 cam, float t) {
-        if (t < ROOM - 1 || t > ROOM + COLUMN_LIFE + 4) return;
+        if (t < WHITE_AT - 2 || t > WHITE_AT + COLUMN_LIFE + 4) return;
         record Side(Vec3 a, Vec3 b, double u0, double u1, float l, float seed, double far) {}
         List<Side> sides = new ArrayList<>();
         for (int i = 0; i < 6; i++) {
             float l = (t - columnAt(i)) / COLUMN_LIFE;
             if (l <= 0 || l >= 1) continue;
             for (int in = 0; in < 2; in++) {
-                double w = in == 0 ? 1.22 : 0.72;
+                double w = in == 0 ? 0.98 : 0.58;
                 for (int k = 0; k < 6; k++) {
                     double g0 = Math.PI / 3 * k, g1 = Math.PI / 3 * (k + 1);
                     Vec3 a = c.at(HEX_X[i] + Math.cos(g0) * w, 0.05, HEX_Z[i] + Math.sin(g0) * w).subtract(cam), b = c.at(HEX_X[i] + Math.cos(g1) * w, 0.05, HEX_Z[i] + Math.sin(g1) * w).subtract(cam);
@@ -637,24 +638,12 @@ public final class SrNovaFx {
         }
     }
 
-    /** The crystal on the floor round him, tinted. */
-    private static void flake(MultiBufferSource.BufferSource buffers, PoseStack.Pose pose, Vec3 o, Vec3 fwd, ResourceLocation tex, float al, float r, float g, float b, float size) {
-        if (al < 0.03f) return;
-        RenderType type = RenderType.entityTranslucentEmissive(tex);
-        double h = size / 2;
-        Vec3 p = o.add(0, 0.06, 0), x = new Vec3(-fwd.z * h, 0, fwd.x * h), z = new Vec3(fwd.x * h, 0, fwd.z * h);
-        VertexConsumer vc = buffers.getBuffer(type);
-        SeiranFx.v(vc, pose.pose(), pose.normal(), p.subtract(x).subtract(z), 0f, 1f, r, g, b, al);
-        SeiranFx.v(vc, pose.pose(), pose.normal(), p.subtract(x).add(z), 0f, 0f, r, g, b, al);
-        SeiranFx.v(vc, pose.pose(), pose.normal(), p.add(x).add(z), 1f, 0f, r, g, b, al);
-        SeiranFx.v(vc, pose.pose(), pose.normal(), p.add(x).subtract(z), 1f, 1f, r, g, b, al);
-        buffers.endBatch(type);
-    }
-
     /** The room of blue fog round him and its dark floor. Seen only from inside, in the film. */
     private static void room(MultiBufferSource.BufferSource buffers, PoseStack.Pose pose, Vec3 cam, Run c, float al, float t) {
         if (al < 0.05f || !CombatConfig.get().cinematicCamera || cam.subtract(c.origin).horizontalDistance() > WALL_R - 1 || cam.y > c.origin.y + WALL_H - 1) return;
         Vec3 o = c.origin.subtract(cam);
+        // (0.113: dark while the crystal is red)
+        float dim = DIM * (0.10f + 0.90f * mix(WHITE_AT + 0.5f, WHITE_AT + 3, t));
         int n = 48;
         float drift = t * 0.0009f;
         RenderType wall = RenderType.entityTranslucent(FOG);
@@ -664,23 +653,23 @@ public final class SrNovaFx {
             double g0 = Math.PI * 2 * i / n, g1 = Math.PI * 2 * (i + 1) / n;
             Vec3 a = o.add(Math.cos(g0) * WALL_R, -0.6, Math.sin(g0) * WALL_R), b = o.add(Math.cos(g1) * WALL_R, -0.6, Math.sin(g1) * WALL_R);
             float u0 = 2f * i / n + drift, u1 = 2f * (i + 1) / n + drift;
-            SeiranFx.v(vc, pose.pose(), pose.normal(), a, u0, 0.995f, DIM, DIM, DIM * 1.25f, al);
-            SeiranFx.v(vc, pose.pose(), pose.normal(), b, u1, 0.995f, DIM, DIM, DIM * 1.25f, al);
-            SeiranFx.v(vc, pose.pose(), pose.normal(), b.add(up), u1, 0.005f, DIM, DIM, DIM * 1.25f, al);
-            SeiranFx.v(vc, pose.pose(), pose.normal(), a.add(up), u0, 0.005f, DIM, DIM, DIM * 1.25f, al);
-            SeiranFx.v(vc, pose.pose(), pose.normal(), a.add(up), 0.5f, 0.005f, DIM, DIM, DIM * 1.25f, al);
-            SeiranFx.v(vc, pose.pose(), pose.normal(), b.add(up), 0.5f, 0.005f, DIM, DIM, DIM * 1.25f, al);
-            SeiranFx.v(vc, pose.pose(), pose.normal(), top, 0.5f, 0.005f, DIM, DIM, DIM * 1.25f, al);
-            SeiranFx.v(vc, pose.pose(), pose.normal(), top, 0.5f, 0.005f, DIM, DIM, DIM * 1.25f, al);
+            SeiranFx.v(vc, pose.pose(), pose.normal(), a, u0, 0.995f, dim, dim, dim * 1.25f, al);
+            SeiranFx.v(vc, pose.pose(), pose.normal(), b, u1, 0.995f, dim, dim, dim * 1.25f, al);
+            SeiranFx.v(vc, pose.pose(), pose.normal(), b.add(up), u1, 0.005f, dim, dim, dim * 1.25f, al);
+            SeiranFx.v(vc, pose.pose(), pose.normal(), a.add(up), u0, 0.005f, dim, dim, dim * 1.25f, al);
+            SeiranFx.v(vc, pose.pose(), pose.normal(), a.add(up), 0.5f, 0.005f, dim, dim, dim * 1.25f, al);
+            SeiranFx.v(vc, pose.pose(), pose.normal(), b.add(up), 0.5f, 0.005f, dim, dim, dim * 1.25f, al);
+            SeiranFx.v(vc, pose.pose(), pose.normal(), top, 0.5f, 0.005f, dim, dim, dim * 1.25f, al);
+            SeiranFx.v(vc, pose.pose(), pose.normal(), top, 0.5f, 0.005f, dim, dim, dim * 1.25f, al);
         }
         buffers.endBatch(wall);
         RenderType floor = RenderType.entityTranslucentEmissive(FLOOR);
         vc = buffers.getBuffer(floor);
         Vec3 f = o.add(0, 0.03, 0), dx = c.dir(WALL_R, 0, 0), dz = c.dir(0, 0, WALL_R);
-        SeiranFx.v(vc, pose.pose(), pose.normal(), f.subtract(dx).subtract(dz), 0f, 1f, DIM, DIM, DIM * 1.25f, al);
-        SeiranFx.v(vc, pose.pose(), pose.normal(), f.subtract(dx).add(dz), 0f, 0f, DIM, DIM, DIM * 1.25f, al);
-        SeiranFx.v(vc, pose.pose(), pose.normal(), f.add(dx).add(dz), 1f, 0f, DIM, DIM, DIM * 1.25f, al);
-        SeiranFx.v(vc, pose.pose(), pose.normal(), f.add(dx).subtract(dz), 1f, 1f, DIM, DIM, DIM * 1.25f, al);
+        SeiranFx.v(vc, pose.pose(), pose.normal(), f.subtract(dx).subtract(dz), 0f, 1f, dim, dim, dim * 1.25f, al);
+        SeiranFx.v(vc, pose.pose(), pose.normal(), f.subtract(dx).add(dz), 0f, 0f, dim, dim, dim * 1.25f, al);
+        SeiranFx.v(vc, pose.pose(), pose.normal(), f.add(dx).add(dz), 1f, 0f, dim, dim, dim * 1.25f, al);
+        SeiranFx.v(vc, pose.pose(), pose.normal(), f.add(dx).subtract(dz), 1f, 1f, dim, dim, dim * 1.25f, al);
         buffers.endBatch(floor);
     }
 
@@ -745,6 +734,7 @@ public final class SrNovaFx {
             boolean miss = run.target < 0;
             if (!(mc.level.getEntity(run.owner) instanceof LivingEntity a) || !a.isAlive() || t > (miss ? MISS_LEN : LEN) + 4) {
                 it.remove();
+                SrFlakeFx.close(run.owner, 5);
                 if (!miss && mc.player != null && (mc.player.getId() == run.owner || mc.player.getId() == run.target)) CamLock.stop(mc);
                 continue;
             }
@@ -869,6 +859,8 @@ public final class SrNovaFx {
     // ================================================================== what is seen
     private static void play(ClientLevel level, Run c, LivingEntity a, LivingEntity v, int t) {
         RandomSource r = level.random;
+        if (t == BORN) SrFlakeFx.open(c.owner, c.origin, c.fwd, CRYSTAL, PACE);
+        if (t == LEN - 3) SrFlakeFx.close(c.owner, 3);
         double[] pl = SrNovaSystem.plan(c.d0, t);
         double d = pl[1];
         Vec3 chest = v != null ? v.position().add(0, v.getBbHeight() * 0.55, 0) : c.at(0, 1.1 + pl[2], d);
@@ -876,15 +868,14 @@ public final class SrNovaFx {
         if (t == 9 || t == 13) SeiranFx.sound(level, a.position(), SoundEvents.BEACON_POWER_SELECT, 0.9f, t == 9 ? 0.8f : 1.3f);
         // ---- the room: the curtains go up, light rains, the copies come up in their smoke
         if (t == ROOM) {
-            SeiranFx.sound(level, a.position(), SoundEvents.BEACON_ACTIVATE, 1.0f, 1.1f);
             SeiranFx.sound(level, a.position(), SoundEvents.WARDEN_SONIC_CHARGE, 0.7f, 0.6f);
-            card(c.at(0, 0.4, 0), 2.0f, 7.0f, GLOW, 0f, 8f, 0.8f, CYAN, 0, 0, true);
         }
-        if (t >= ROOM - 1 && t < PALM - 4) {
-            if (t == ROOM - 1) for (int i = 0; i < 6; i++) {
+        final int lit = Math.round(WHITE_AT);
+        if (t >= lit && t < PALM - 1) {
+            if (t == lit) for (int i = 0; i < 6; i++) {
                 // out of the little circles beyond the hexagons
-                double w = Math.PI / 3 * i, far = 0.81 * CRYSTAL;
-                pillar(c.at(Math.cos(w) * far, 0.05, Math.sin(w) * far), 0.16, 9, 0.35f * i, 16, r);
+                double w = Math.PI / 3 * i, far = SrFlakeFx.INNER_TIP * CRYSTAL;
+                pillar(c.at(Math.cos(w) * far, 0.05, Math.sin(w) * far), 0.16, 9, 0.2f * i, 12, r);
             }
             for (int i = 0; i < 2; i++) {
                 double w = r.nextDouble() * Math.PI * 2, far = 1.6 + 7 * r.nextDouble();
@@ -898,7 +889,7 @@ public final class SrNovaFx {
             MARKS.add(new Mark(RING, o, X, Z, 0.9f, 2.4f, clock, 9, 0.3f, 1f));
             SeiranFx.sound(level, o, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 0.6f, 0.6f + 0.05f * i);
         }
-        if (t >= ROOM && t < PALM + 8) for (int i = 0; i < 3; i++) {
+        if (t >= lit && t < PALM + 8) for (int i = 0; i < 3; i++) {
             // a splinter of light falling, or rising off the lines of the crystal
             double w = r.nextDouble() * Math.PI * 2, far = 1.5 + 6 * r.nextDouble();
             Vec3 p = c.at(Math.cos(w) * far, i == 0 ? 3 + 4 * r.nextDouble() : 0.05, Math.sin(w) * far);
@@ -906,7 +897,7 @@ public final class SrNovaFx {
             if (i == 0) card(c.at(Math.cos(w) * far, 0.2 + 0.8 * r.nextDouble(), Math.sin(w) * far), 0.10f, 0.05f, GLOW, 0f, 12f, 0.9f, r.nextFloat() < 0.4f ? EMBER : CYAN, 0, 0, true);
         }
         for (int q = 0; q < ORDER.length; q++) {
-            int i = ORDER[q], from = COPIES + Math.round(1.2f * q);
+            int i = ORDER[q], from = COPIES + Math.round(0.7f * q);
             Vec3 o = c.at(HEX_X[i], 0, HEX_Z[i]);
             if (t == from) rise(level, c, o, r);
             if (t > from && t < SEAL && (t < 60 || (t + q) % 2 == 0)) smoke(c, o, r, t < 60 ? 1.35f : 1.0f);
@@ -1147,6 +1138,8 @@ public final class SrNovaFx {
     /** Nobody in reach: the stamp and the crystal for a moment, two blows into the air. */
     private static void missed(ClientLevel level, Run c, LivingEntity a, int t) {
         RandomSource r = level.random;
+        if (t == 1) SrFlakeFx.open(c.owner, c.origin, c.fwd, CRYSTAL, SrFlakeFx.REAL);
+        if (t == MISS_LEN) SrFlakeFx.close(c.owner, 8);
         if (t == STAMP) stamp(level, c, a, foot(c, a, true), r);
         if (t == 14 || t == 19) land(level, a, fist(c, a, t == 14, -1).add(c.fwd.scale(1.1)), c.fwd, 0.9, r, true);
     }

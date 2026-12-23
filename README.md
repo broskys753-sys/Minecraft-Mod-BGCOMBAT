@@ -47,6 +47,14 @@ spegnere con `photonFx = false` nella config (tornano le particelle di prima).
 
 Con Seiran e Null la barra degli oggetti non si vede e non si può usare; l'inventario si apre normalmente con E.
 
+## Il fiocco di neve (0.113)
+
+Lo stesso in tutte le mosse di Seiran che lo aprono (**C** e **G**, normali e dell'ultimate), con la forma dell'immagine dell'utente: dodici
+bracci, sei lunghi e sei corti, ognuno con un esagono e un anellino in punta; negli esagoni i dodici segni, come le ore di un orologio.
+Nasce come nel "Video Project 28": lampo viola, fumo rosso che si apre a stella, linee cremisi che escono dal centro, esagoni che si
+accendono (prima quelli interni, poi quelli esterni), segni, luce rossa, linee bianche strappate; infine diventa blu, con schegge di
+luce sospese in aria. Dura circa un secondo e non cambia la telecamera delle mosse.
+
 ## Pennellate di energia (0.112)
 Tutte le mosse di Seiran, tranne le due G (normale e dell'ultimate), hanno lo **stesso stile della Z**: a ogni colpo una scia larga e bianca in testa, sottile come un ago in coda, dai bordi
 strappati, e dove arriva un'esplosione a punte con schegge: M1, pugno del dash, Z, X, C e le Z, X e C dell'ultimate.
@@ -218,9 +226,8 @@ sinistro; 7. secondo calcio in aria; 8. gamba sinistra tesa in alto; 9. **caprio
 
 **C – Calcio nel cristallo (abilità 3, dal quarto video dell'utente; cerchio e colpo rifatti nella 0.70)**, 3,7 secondi, solo da
 terra, portata 5:
-- **Il cerchio**: si alza su una gamba accendendo l'aura e pesta il suolo: schegge bianche tutt'intorno e un **cristallo di neve
-  di luce largo 16 blocchi** si apre a terra: sei bracci a lisca, sei esagoni con segni incisi, anellini in punta. Attorno
-  cala il buio, con cortine di luce blu (solo con `cinematicCamera`). Lo scoppio colpisce il bersaglio e lo tiene a 3 blocchi.
+- **Il cerchio**: si alza su una gamba accendendo l'aura e pesta il suolo mentre il **fiocco di neve largo 16 blocchi** nasce sotto di
+  lui (0.113, vedi sopra): bianco e poi blu proprio nel primo piano di fronte. Attorno cala il buio, con cortine di luce blu (solo con `cinematicCamera`). Lo scoppio colpisce il bersaglio e lo tiene a 3 blocchi.
 - **Primi piani**: lui di fronte in guardia bassa al centro del cerchio, lo scatto verso lo schermo, il viso, l'occhio da cui
   salgono fili dorati.
 - **Il calcio a terra**: salta sopra il bersaglio con la gamba tesa in alto e gli pianta il **tallone nella schiena**, restandogli
@@ -232,6 +239,7 @@ terra, portata 5:
 
 **G – Le sfere (abilità 4, dai due video dell'utente, 0.76)**, circa 3 secondi:
 
+- Sotto di lui si apre il **fiocco di neve**, largo 15 blocchi, che resta fino alla fine (0.113); con salto + G si apre sul terreno sotto.
 - Un vortice di fuoco blu attorno a Seiran, poi **cinque pugni e cinque grandi sfere di energia blu**, una per pugno, alternando
   le braccia. Ogni sfera parte **nella direzione in cui guarda il giocatore in quel momento**: i piedi sono fermi, la visuale è
   libera, quindi si può cambiare mira tra una sfera e l'altra.
@@ -310,7 +318,7 @@ entro 4,5 blocchi:
 **C durante l'ultimate – Supernova (rifatta nella 0.104 dal "Video Project 19" dell'utente, inquadratura per inquadratura)**,
 circa 11,5 secondi, solo da terra, bersaglio entro 15 blocchi.
 - Il piede che pesta su fondo rosso, il viso, il busto tra le colonne di luce bianche e azzurre.
-- Il fiocco di neve si apre a terra, dai suoi **sei esagoni si alzano colonne di energia** rosse, nere e azzurre (0.105), e da lì escono le copie rosse.
+- Il fiocco di neve nasce a terra come nel video (0.113, qui un po' più svelto) ed è un po' più grande; quando diventa bianco, dai suoi **sei esagoni si alzano colonne di energia** rosse, nere e azzurre (0.105), e da lì escono le copie rosse.
 - La mano che si apre e si chiude, il pugno, l'occhio; poi una **raffica di pugni continua**, uno ogni decimo di secondo senza pause (0.105), dentro una **tempesta** di sfere di luce, esplosioni e schegge che cresce fino alla fine; le copie colpiscono con lui.
 - Le scie **seguono i suoi pugni e i suoi piedi**, e quelli delle copie (0.106); **due calci** spezzano la raffica, uno di sinistro e uno di destro: corpo piegato di lato e gamba tesa in alto (0.107).
 - Il fiocco di neve resta a terra **fino alla fine della mossa** (0.106); non si vede solo nelle inquadrature del bersaglio colpito dai raggi di luce.
@@ -324,6 +332,7 @@ circa 11,5 secondi, solo da terra, bersaglio entro 15 blocchi.
 
 **G durante l'ultimate – Sfere Rosse (0.79)**: la stessa mossa delle sfere, anche nella versione salto + G, ma più forte:
 
+- Anche qui si apre il **fiocco di neve** (0.113).
 - Le sfere sono **rosse** e circa 1,65 volte più grandi, e colpiscono in un'area più larga. Rosse anche scie, esplosioni e colonne di
   fuoco a terra; attorno a Seiran il fuoco resta blu con il contorno rosso.
 - **Da terra**: 9 sfere invece di 5 (circa 4 secondi). **Salto + G**: 20 invece di 10, sempre da 6 blocchi d'altezza.

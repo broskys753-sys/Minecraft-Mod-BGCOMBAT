@@ -80,7 +80,7 @@ public final class AutoTest {
             ticksInWorld++;
             if (ticksInWorld == 0) {
                 buildScript(mc);
-                if (ULT_ONLY || SRZ_ONLY || SRBASE_ONLY || U1_ONLY || U2_ONLY || U3_ONLY || U4_ONLY || G4_ONLY || NULL_ONLY || NULLZ_ONLY || NULLAIR_ONLY || NULLX_ONLY || NULLC_ONLY || SWAP_ONLY || NULLG_ONLY) onlySeiran();
+                if (FLAKE_ONLY || ULT_ONLY || SRZ_ONLY || SRBASE_ONLY || U1_ONLY || U2_ONLY || U3_ONLY || U4_ONLY || G4_ONLY || NULL_ONLY || NULLZ_ONLY || NULLAIR_ONLY || NULLX_ONLY || NULLC_ONLY || SWAP_ONLY || NULLG_ONLY) onlySeiran();
                 steps.sort(java.util.Comparator.comparingInt(Step::at)); // stable: same-tick steps keep their order
             }
             tickDummyMovement(mc);
@@ -105,6 +105,8 @@ public final class AutoTest {
     private static final boolean G4_ONLY = "g4".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
     /** =u1: only the first ability of the ultimate. */
     private static final boolean U4_ONLY = "u4".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")); // (=u4: the red spheres)
+    /** =flake: the snow crystal in the four moves that open it (0.113); BGCOMBAT_AUTOTEST_CASES = only some of them. */
+    private static final boolean FLAKE_ONLY = "flake".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
     private static final boolean U3_ONLY = "u3".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")); // (=u3: the third)
     private static final boolean U2_ONLY = "u2".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")); // (=u2: the second)
     private static final boolean U1_ONLY = "u1".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
@@ -382,6 +384,12 @@ public final class AutoTest {
             dev.bgblades.config.CombatConfig.get().srU2CooldownTicks = 400;
         });
         final int u2To = t + 5;
+        // ---------------------------------------------------------------- 0.113: the snow crystal, wherever he opens it
+        if (FLAKE_ONLY) {
+            seiranFrom = t;
+            t = flakeScenes(mc, t, sr);
+        }
+        final int flakeTo = t;
         // ---------------------------------------------------------------- 0.80: the third: the dark room and the star
         if (U3_ONLY) seiranFrom = t;
         at(t, () -> dev.bgblades.config.CombatConfig.get().srU3CooldownTicks = 0);
@@ -491,7 +499,7 @@ public final class AutoTest {
         if (NULL_ONLY) seiranFrom = nullFrom;
         if (NULLZ_ONLY) seiranFrom = nullTo;
         if (NULLAIR_ONLY) seiranFrom = airFrom;
-        seiranTo = SRZ_ONLY ? seiranFrom + 300 : SRBASE_ONLY ? srBaseTo : ULT_ONLY ? ultTo : G4_ONLY ? g4To : U1_ONLY ? u1To : U2_ONLY ? u2To : U3_ONLY ? u3To : U4_ONLY ? u4To : NULL_ONLY ? nullTo : NULLZ_ONLY ? airFrom : NULLAIR_ONLY ? pullFrom : NULLX_ONLY ? shotFrom : NULLC_ONLY ? swapFrom : SWAP_ONLY ? counterFrom : t;
+        seiranTo = FLAKE_ONLY ? flakeTo : SRZ_ONLY ? seiranFrom + 300 : SRBASE_ONLY ? srBaseTo : ULT_ONLY ? ultTo : G4_ONLY ? g4To : U1_ONLY ? u1To : U2_ONLY ? u2To : U3_ONLY ? u3To : U4_ONLY ? u4To : NULL_ONLY ? nullTo : NULLZ_ONLY ? airFrom : NULLAIR_ONLY ? pullFrom : NULLX_ONLY ? shotFrom : NULLC_ONLY ? swapFrom : SWAP_ONLY ? counterFrom : t;
         at(t, () -> {
             BGBlades.LOGGER.info("[autotest] done, closing");
             mc.stop();
@@ -1210,6 +1218,51 @@ public final class AutoTest {
         at(go + len + 20, () -> logLocal(mc, "cine " + name + " END camera back=" + (mc.getCameraEntity() == mc.player)
                 + " type=" + mc.options.getCameraType() + " locked=" + CamLock.active() + " " + CineCam.debug()));
         return go + len + 30;
+    }
+
+    /** 0.113: the birth of the crystal, a picture a tick: C (the film; from above; into the air), G (from the ground, from above, from the air), the ultimate's G and C. */
+    private int flakeScenes(Minecraft mc, int t, Vec3 at) {
+        String cases = System.getenv("BGCOMBAT_AUTOTEST_CASES");
+        java.util.function.Predicate<String> on = n -> cases == null || java.util.Arrays.asList(cases.split(",")).contains(n);
+        java.util.function.IntFunction<int[]> all = n -> java.util.stream.IntStream.rangeClosed(1, n).toArray();
+        at(t, () -> {
+            var c = dev.bgblades.config.CombatConfig.get();
+            c.srDragonsOnG = false;
+            c.srS3CooldownTicks = c.srS3MissCooldownTicks = c.srS5CooldownTicks = c.srU3CooldownTicks = c.srU4CooldownTicks = 0;
+        });
+        Vec3 above = at.add(0, 12, -5), side = at.add(-7, 3.2, 4);
+        if (on.test("fc")) t = cineScene(mc, t, at, "seiran", "fc", KeybindManager.ABILITY_3, true, 60, all.apply(46));
+        if (on.test("fctop")) {
+            at(t + 112, () -> {
+                dev.bgblades.config.CombatConfig.get().cinematicCamera = false;
+                camAt(mc, above, at.add(0, 0, 0.5));
+            });
+            t = cineScene(mc, t, at, "seiran", "fctop", KeybindManager.ABILITY_3, true, 60, all.apply(44));
+            at(t, () -> dev.bgblades.config.CombatConfig.get().cinematicCamera = true);
+        }
+        if (on.test("fcmiss")) t = cineScene(mc, t, at, "seiran", "fcmiss", KeybindManager.ABILITY_3, false, 45, new int[]{4, 12, 20, 24, 26, 30, 34, 38});
+        int was = sphereLen;
+        sphereLen = 75;
+        int[] g = {1, 2, 3, 5, 7, 9, 12, 15, 17, 18, 20, 22, 26, 32, 40, 50, 57, 62, 70};
+        if (on.test("fg")) t = sphereScene(mc, t, at, "fg", false, 7, 0, 12, false, g);
+        if (on.test("fgside")) {
+            at(t + 113, () -> camAt(mc, side, at.add(0, 0.8, 0)));
+            t = sphereScene(mc, t, at, "fgside", false, 7, 0, 3, false, g);
+        }
+        if (on.test("fgair")) t = sphereScene(mc, t, at, "fgair", true, 8, 0, 36, false, g);
+        for (String n : new String[]{"fu4", "fu4air"}) if (on.test(n)) {
+            sphereLen = 100;
+            at(t + 112, () -> {
+                var server = mc.getSingleplayerServer();
+                var id = mc.player.getUUID();
+                server.execute(() -> dev.bgblades.combat.SrUltimateSystem.run(server.getPlayerList().getPlayer(id)));
+            });
+            t = sphereScene(mc, t, at, n, n.endsWith("air"), 7, 0, n.endsWith("air") ? 36 : 12, false, g);
+        }
+        sphereLen = was;
+        if (on.test("fu3")) t = u1Scene(mc, t, at, "fu3", KeybindManager.ABILITY_3, true, 0, 240, java.util.stream.IntStream.concat(java.util.stream.IntStream.rangeClosed(4, 46), java.util.stream.IntStream.of(60, 78, 90, 130, 160, 200, 218, 226)).toArray());
+        if (on.test("fu3miss")) t = u1Scene(mc, t, at, "fu3miss", KeybindManager.ABILITY_3, false, 0, 50, new int[]{4, 10, 16, 20, 24, 30, 36});
+        return t;
     }
 
     /** The spheres: a husk 'ahead' blocks off and 'aside'; air = he jumps first; side = seen from his right. */

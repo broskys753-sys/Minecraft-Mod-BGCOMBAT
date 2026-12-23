@@ -56,12 +56,14 @@ import static dev.bgblades.combat.SrCompassSystem.*;
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
 public final class SrCompassFx {
-    private static final ResourceLocation CIRCLE = SeiranFx.tex("sr_compass"), HOT = SeiranFx.tex("sr_compass_hot"), CRATER = SeiranFx.tex("sr_crater"),
+    private static final ResourceLocation CRATER = SeiranFx.tex("sr_crater"),
             BURST = SeiranFx.tex("sr_burst"), BURST_B = SeiranFx.tex("sr_burst_b"), RAYS = SeiranFx.tex("sr_screenrays"), STAR8 = SeiranFx.tex("sr_star8"),
             GOLD = SeiranFx.tex("sr_gold"), WHITEINK = SeiranFx.tex("sr_whiteink"), BLAZE = SeiranFx.tex("sr_blaze"), RAY = SeiranFx.tex("sr_ray");
     private static final ResourceLocation NIGHT = SeiranFx.tex("sr_night"), FLOOR = SeiranFx.tex("sr_nightfloor");
-    /** 0.70: the circle, rim to rim; the night round it. */
-    private static final float CIRCLE_SIZE = 16f, NIGHT_R = 14f, NIGHT_H = 13f;
+    /** 0.113: the crystal (SrFlakeFx), from its middle to its tips; the tick it begins to open at: white in the first picture of the film. The night round it. */
+    private static final float FLAKE = 8f, WHITE_AT = 2 + SrFlakeFx.WHITE / SrFlakeFx.REAL;
+    private static final int BORN = 2;
+    private static final float NIGHT_R = 14f, NIGHT_H = 13f;
     private static final float[] BLUE = {0.10f, 0.35f, 1f}, AMBER = {1f, 0.55f, 0.12f}, VIOLET = {0.35f, 0.12f, 1f}, DUSTY = {0.86f, 0.84f, 0.84f}, WHITE = {1f, 1f, 1f};
     /** The cuts: from far in front, (with the dash) his face, his eye, over the kick; then the camera is at their side. */
     private static final float CUT = 16.5f, FACE = 24.2f, EYE = 28.2f, FIST = 33.5f, SIDE = 41.4f;
@@ -134,7 +136,7 @@ public final class SrCompassFx {
     }
 
     static void end(int owner) {
-        RUNS.remove(owner);
+        if (RUNS.remove(owner) != null) SrFlakeFx.close(owner, 8);
     }
 
     // ================================================================== the cuts of the camera
@@ -237,6 +239,7 @@ public final class SrCompassFx {
             boolean miss = run.target < 0;
             if (!(mc.level.getEntity(run.owner) instanceof LivingEntity a) || !a.isAlive() || t > (miss ? MISS_LEN : LEN)) {
                 it.remove();
+                SrFlakeFx.close(run.owner, 8);
                 continue;
             }
             LivingEntity v = !miss && mc.level.getEntity(run.target) instanceof LivingEntity le ? le : null;
@@ -296,7 +299,7 @@ public final class SrCompassFx {
         if (t <= 5 || !miss && t >= 63) {
             flame(a, true, 1.5f);
             flame(a, false, 1.5f);
-            for (int i = 0; i < 2; i++) PhotonFx.blueFire(at(c, a, r.nextGaussian() * 0.22, 0.3 + r.nextDouble() * 1.3, r.nextGaussian() * 0.2), 0.8f);
+            if (t > 5) for (int i = 0; i < 2; i++) PhotonFx.blueFire(at(c, a, r.nextGaussian() * 0.22, 0.3 + r.nextDouble() * 1.3, r.nextGaussian() * 0.2), 0.8f);
             if (t % 2 == 0) SeiranFx.fleck(r, at(c, a, r.nextGaussian() * 0.5, 0.3 + r.nextDouble() * 1.5, r.nextGaussian() * 0.4));
         } else if (!miss && t >= HIT - 1 && t < HIT + 2) foot(a, 1.3f, t >= HIT);
 
@@ -304,12 +307,13 @@ public final class SrCompassFx {
             SeiranFx.sound(level, a.position(), SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0f, 0.7f);
             SeiranFx.sound(level, a.position(), SoundEvents.WARDEN_SONIC_CHARGE, 0.45f, 1.8f);
         }
+        // 0.113: the crystal is born as in the user's "Video Project 28"; it goes when the ground under it is broken
+        if (t == BORN) SrFlakeFx.open(c.owner, c.origin, c.fwd, FLAKE, SrFlakeFx.REAL);
+        if (!miss && t == HIT + 2) SrFlakeFx.close(c.owner, 3);
         if (t == STOMP) stomp(level, c, a, r);
         if (t == BLAST && v != null) blast(level, c, v, r);
-        // the column of light round him while the circle is open, pebbles hanging in it
-        if (t > STOMP && t < circle - 3) {
-            // (behind him once the camera is in front: he is to be seen)
-            if (t % 3 == 1) PhotonFx.lightColumn(at(c, a, 0, 0, t < 9 ? 0 : -1.8), t < 12);
+        // the light round him once the crystal is blue
+        if (!miss && t >= WHITE_AT + 1.5f && t < circle) {
             if (t % 2 == 0) PhotonFx.lightCurtain(at(c, a, 0, 0, 0), 6.2f, 1.5f);
             for (int i = 0; i < 4; i++) {
                 double g = r.nextDouble() * Math.PI * 2, q = 0.6 + r.nextDouble() * 6;
@@ -439,26 +443,13 @@ public final class SrCompassFx {
         card(p, 0.5f * k, 0.65f * k, GLOW, 0f, 1.6f, 0.8f, BLUE, 0, 0, true);
     }
 
-    /** The foot comes down: white spikes standing up round him, the circle opens - red for an instant, then blue - with a
-     *  white ring running out along its rim. */
+    /** The foot comes down in the red smoke. */
     private static void stomp(ClientLevel level, Run c, LivingEntity a, RandomSource r) {
         Vec3 p = at(c, a, 0, 0.035, 0);
-        // 0.70: thrown open by the flash, then it lies still at its full size; one arm of it along his line of sight
-        Vec3 x = dir(c, 1, 0, 0), z = dir(c, 0, 0, 1);
-        DISCS.add(new Disc(p.add(0, 0.04, 0), x, z, 1.5f, CIRCLE_SIZE * 1.04f, HOT, PLAIN, 1f, 0f, 0f, now(), 8f));
-        DISCS.add(new Disc(p.add(0, 0.045, 0), x, z, CIRCLE_SIZE * 0.96f, CIRCLE_SIZE * 1.03f, HOT, PLAIN, 0.55f, 0f, 0f, now() + 9f, 9f));
-        for (int ring = 0; ring < 2; ring++) for (int i = 0; i < 9; i++) {
-            double g = Math.PI * 2 * (i + 0.5 * ring) / 9 + r.nextDouble() * 0.2;
-            Vec3 o = new Vec3(Math.cos(g), 0, Math.sin(g));
-            fan(p.add(o.scale(0.7 + 0.8 * ring)), o.scale(0.75).add(0, 1 - 0.25 * ring, 0), 2.3f + 0.8f * r.nextFloat(), 1.2f, 0.35f * ring + 0.05f * i, 5.5f, WHITEINK);
-        }
-        card(p.add(0, 0.8, 0), 3.0f, 4.6f, GLOW, 0f, 5f, 0.75f, BLUE, 0, 0, true);
-        PhotonFx.lightColumn(p, true);
         lumps(c, p, 12, 0.07f, 0.17f, 0.05, 0.11, 0.0022, 18, r);
         ground(level, p, new Vec3(0, 1, 0), 30);
         blow(level, a, 1.1f, 0.65f, true);
-        SeiranFx.sound(level, p, SoundEvents.AMETHYST_BLOCK_CHIME, 1.2f, 0.5f);
-        SeiranFx.sound(level, p, SoundEvents.BEACON_ACTIVATE, 0.7f, 1.6f);
+        SeiranFx.sound(level, p, SoundEvents.PLAYER_BIG_FALL, 0.8f, 0.6f);
     }
 
     /** The blast reaches the target. */
@@ -517,7 +508,6 @@ public final class SrCompassFx {
         if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
             for (Run c : RUNS.values()) {
                 night(buffers, ps.last(), cam, c, c.t + partial);
-                circle(buffers, ps.last(), c.origin.subtract(cam), c, c.t + partial);
             }
             if (LUMPS.isEmpty()) return;
             float time = now() + partial;
@@ -577,12 +567,14 @@ public final class SrCompassFx {
     /** 0.70: the dark that closes round the circle while it is open, curtains of light standing in it (the user's picture).
      *  Only for who is inside it, and who has the cinematic camera on. */
     private static void night(MultiBufferSource.BufferSource buffers, PoseStack.Pose pose, Vec3 cam, Run c, float t) {
-        float al = mix(STOMP + 1.5f, STOMP + 5.5f, t) * (c.target < 0 ? 1 - mix(MISS_LEN - 7, MISS_LEN, t) : 1 - mix(HIT + 2.6f, HIT + 4.8f, t));
-        nightAt(buffers, pose, cam, c.origin, al, t);
+        float al = mix(BORN, BORN + 3, t) * (c.target < 0 ? 1 - mix(MISS_LEN - 7, MISS_LEN, t) : 1 - mix(HIT + 2.6f, HIT + 4.8f, t));
+        // (black while the crystal is red, its curtains light up blue with it)
+        float lit = 0.05f + 0.95f * mix(WHITE_AT + 0.5f, WHITE_AT + 3.5f, t);
+        nightAt(buffers, pose, cam, c.origin, al, t, lit);
     }
 
     /** 0.80: the same dark round any point (the third ability of the ultimate opens it too). */
-    static void nightAt(MultiBufferSource.BufferSource buffers, PoseStack.Pose pose, Vec3 cam, Vec3 origin, float al, float t) {
+    static void nightAt(MultiBufferSource.BufferSource buffers, PoseStack.Pose pose, Vec3 cam, Vec3 origin, float al, float t, float lit) {
         if (al < 0.11f || !CombatConfig.get().cinematicCamera || cam.subtract(origin).horizontalDistance() > NIGHT_R - 1 || cam.y > origin.y + NIGHT_H - 1) return;
         Vec3 o = origin.subtract(cam);
         RenderType wall = RenderType.entityTranslucent(NIGHT), floor = RenderType.entityTranslucentEmissive(FLOOR);
@@ -593,46 +585,26 @@ public final class SrCompassFx {
             double g0 = Math.PI * 2 * i / n, g1 = Math.PI * 2 * (i + 1) / n;
             Vec3 a = o.add(Math.cos(g0) * NIGHT_R, -0.6, Math.sin(g0) * NIGHT_R), b = o.add(Math.cos(g1) * NIGHT_R, -0.6, Math.sin(g1) * NIGHT_R), up = new Vec3(0, NIGHT_H, 0);
             float u0 = i / (float) n + drift, u1 = (i + 1) / (float) n + drift;
-            SeiranFx.v(vc, pose.pose(), pose.normal(), a, u0, 0.995f, 1f, 1f, 1f, al);
-            SeiranFx.v(vc, pose.pose(), pose.normal(), b, u1, 0.995f, 1f, 1f, 1f, al);
-            SeiranFx.v(vc, pose.pose(), pose.normal(), b.add(up), u1, 0.005f, 1f, 1f, 1f, al);
-            SeiranFx.v(vc, pose.pose(), pose.normal(), a.add(up), u0, 0.005f, 1f, 1f, 1f, al);
+            SeiranFx.v(vc, pose.pose(), pose.normal(), a, u0, 0.995f, lit, lit, lit, al);
+            SeiranFx.v(vc, pose.pose(), pose.normal(), b, u1, 0.995f, lit, lit, lit, al);
+            SeiranFx.v(vc, pose.pose(), pose.normal(), b.add(up), u1, 0.005f, lit, lit, lit, al);
+            SeiranFx.v(vc, pose.pose(), pose.normal(), a.add(up), u0, 0.005f, lit, lit, lit, al);
             // the lid
             Vec3 top = o.add(0, NIGHT_H + 3, 0);
-            SeiranFx.v(vc, pose.pose(), pose.normal(), a.add(up), 0.5f, 0.005f, 1f, 1f, 1f, al);
-            SeiranFx.v(vc, pose.pose(), pose.normal(), b.add(up), 0.5f, 0.005f, 1f, 1f, 1f, al);
-            SeiranFx.v(vc, pose.pose(), pose.normal(), top, 0.5f, 0.005f, 1f, 1f, 1f, al);
-            SeiranFx.v(vc, pose.pose(), pose.normal(), top, 0.5f, 0.005f, 1f, 1f, 1f, al);
+            SeiranFx.v(vc, pose.pose(), pose.normal(), a.add(up), 0.5f, 0.005f, lit, lit, lit, al);
+            SeiranFx.v(vc, pose.pose(), pose.normal(), b.add(up), 0.5f, 0.005f, lit, lit, lit, al);
+            SeiranFx.v(vc, pose.pose(), pose.normal(), top, 0.5f, 0.005f, lit, lit, lit, al);
+            SeiranFx.v(vc, pose.pose(), pose.normal(), top, 0.5f, 0.005f, lit, lit, lit, al);
         }
         buffers.endBatch(wall);
         Vec3 f = o.add(0, 0.02, 0), dx = new Vec3(NIGHT_R, 0, 0), dz = new Vec3(0, 0, NIGHT_R);
         vc = buffers.getBuffer(floor);
         float fa = al * 0.94f;
-        SeiranFx.v(vc, pose.pose(), pose.normal(), f.subtract(dx).subtract(dz), 0f, 0f, 1f, 1f, 1f, fa);
-        SeiranFx.v(vc, pose.pose(), pose.normal(), f.subtract(dx).add(dz), 0f, 1f, 1f, 1f, 1f, fa);
-        SeiranFx.v(vc, pose.pose(), pose.normal(), f.add(dx).add(dz), 1f, 1f, 1f, 1f, 1f, fa);
-        SeiranFx.v(vc, pose.pose(), pose.normal(), f.add(dx).subtract(dz), 1f, 0f, 1f, 1f, 1f, fa);
+        SeiranFx.v(vc, pose.pose(), pose.normal(), f.subtract(dx).subtract(dz), 0f, 0f, lit, lit, lit, fa);
+        SeiranFx.v(vc, pose.pose(), pose.normal(), f.subtract(dx).add(dz), 0f, 1f, lit, lit, lit, fa);
+        SeiranFx.v(vc, pose.pose(), pose.normal(), f.add(dx).add(dz), 1f, 1f, lit, lit, lit, fa);
+        SeiranFx.v(vc, pose.pose(), pose.normal(), f.add(dx).subtract(dz), 1f, 0f, lit, lit, lit, fa);
         buffers.endBatch(floor);
-    }
-
-    /** The circle itself: there when the flash has opened it, till the ground under it is broken. */
-    private static void circle(MultiBufferSource.BufferSource buffers, PoseStack.Pose pose, Vec3 o, Run c, float t) {
-        float al = mix(STOMP + 2.5f, STOMP + 4, t) * (c.target < 0 ? 1 - mix(MISS_LEN - 7, MISS_LEN, t) : 1 - mix(HIT + 2.6f, HIT + 4.8f, t));
-        circleAt(buffers, pose, o, c.fwd, al, CIRCLE_SIZE);
-    }
-
-    /** 0.80: the crystal on the ground round any point, 'size' across, its arm towards fwd. */
-    static void circleAt(MultiBufferSource.BufferSource buffers, PoseStack.Pose pose, Vec3 o, Vec3 fwd, float al, float size) {
-        if (al < 0.11f) return;
-        RenderType type = RenderType.entityTranslucentEmissive(CIRCLE);
-        double h = size / 2;
-        Vec3 p = o.add(0, 0.055, 0), x = new Vec3(-fwd.z * h, 0, fwd.x * h), z = new Vec3(fwd.x * h, 0, fwd.z * h);
-        VertexConsumer vc = buffers.getBuffer(type);
-        SeiranFx.v(vc, pose.pose(), pose.normal(), p.subtract(x).subtract(z), 0f, 1f, 1f, 1f, 1f, al);
-        SeiranFx.v(vc, pose.pose(), pose.normal(), p.subtract(x).add(z), 0f, 0f, 1f, 1f, 1f, al);
-        SeiranFx.v(vc, pose.pose(), pose.normal(), p.add(x).add(z), 1f, 0f, 1f, 1f, 1f, al);
-        SeiranFx.v(vc, pose.pose(), pose.normal(), p.add(x).subtract(z), 1f, 1f, 1f, 1f, 1f, al);
-        buffers.endBatch(type);
     }
 
     /** A bar from a to b, 'half' to each side of it. */

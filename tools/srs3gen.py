@@ -1,6 +1,5 @@
 """Textures of Seiran's ability 3 (client/fx/SrCompassFx.java, 0.69), drawn here from scratch after the look of the user's
-fourth reference video: the circle of light that opens on the ground (0.70: a snow crystal after the user's
-picture), its lines alone for the first instant, the night round it, the glowing hole the fist leaves, the rays
+fourth reference video: the night round the crystal (0.113: the crystal itself is the shader sr_flake, tools/srflakegen.py), the glowing hole the fist leaves, the rays
 that fill the screen, the violet feathers of the burst, a thread of gold.
 Run: python tools/srs3gen.py   (needs numpy and pillow)
 """
@@ -21,68 +20,6 @@ def cells(x, y, n, seed):
         b = np.where(d < a, a, np.minimum(b, d))
         a = np.minimum(a, d)
     return b - a
-
-
-def seg(u, v, a, b):
-    """Distance to the segment a-b."""
-    ax, ay, dx, dy = a[0], a[1], b[0] - a[0], b[1] - a[1]
-    k = np.clip(((u - ax) * dx + (v - ay) * dy) / (dx * dx + dy * dy), 0, 1)
-    return np.hypot(u - ax - k * dx, v - ay - k * dy)
-
-
-def circle(name, flash=False):
-    """0.70, after the user's picture: a snow crystal of light. Six arms like fishbones, between them six hexagons with
-    cracks inside, a stem to each from the middle and a small ring on its tip; white lines, cyan round them, a dark blue
-    rim, on water lit from the middle that dies away outwards. flash = the lines alone, thick, for the first instant."""
-    sz = 1024
-    x, y, r, th = disc(sz)
-    fold = lambda off: np.abs((th - off + np.pi / 6) % (np.pi / 3) - np.pi / 6)
-    a, h = fold(np.pi / 2), fold(np.pi / 2 + np.pi / 6)
-    u, v = r * np.cos(a), r * np.sin(a)          # along an arm
-    p, q = r * np.cos(h), r * np.sin(h)          # along the line between two arms
-    e = np.full_like(r, 9.0)                     # distance to the nearest line, less half its width
-    add = lambda d, w: np.minimum(e, d - w)
-    e = add(seg(u, v, (0.10, 0), (0.965, 0)), 0.0125)
-    s60 = (np.cos(np.radians(52)), np.sin(np.radians(52)))
-    for u0, ln, w in ((0.205, 0.070, 0.0065), (0.270, 0.105, 0.0070), (0.345, 0.130, 0.0070), (0.500, 0.085, 0.0065), (0.585, 0.140, 0.0075), (0.665, 0.215, 0.0080), (0.750, 0.200, 0.0075), (0.835, 0.130, 0.0070)):
-        e = add(seg(u, v, (u0, 0), (u0 + ln * s60[0], ln * s60[1])), w)
-    # short bars beside the tips
-    e = add(seg(u, v, (0.885, 0.045), (0.955, 0.045)), 0.0065)
-    e = add(seg(u, v, (0.43, 0.052), (0.49, 0.052)), 0.005)
-    # the hexagon, a corner towards the middle
-    c, size = 0.565, 0.135
-    du, dv = np.abs(p - c), np.abs(q)
-    hexd = np.maximum(dv, du * np.cos(np.pi / 6) + dv * 0.5) - size * np.cos(np.pi / 6)
-    e = add(np.abs(hexd), 0.0075)
-    e = add(seg(p, q, (0.115, 0), (c - size, 0)), 0.0075)
-    e = add(seg(p, q, (c + size, 0), (0.775, 0)), 0.0075)
-    e = add(np.abs(np.hypot(p - 0.812, q) - 0.034), 0.0075)
-    e = add(np.hypot(p - 0.812, q), 0.008)
-    e = add(np.abs(r - 0.100), 0.008)
-    wob = 0.0035 * noise2(x * 22 + 40, y * 22 + 40, 7, 2)
-    if flash:
-        g = np.exp(-np.clip(e + wob - 0.004, 0, 9) / 0.016) + 0.7 * np.exp(-(r / 0.2) ** 2)
-        g = np.clip(g, 0, 1)
-        save(ramp(g, [(0.0, (20, 90, 255)), (0.5, (110, 214, 255)), (1.0, (255, 255, 255))]), g * smooth(1.0, 0.8, r), sz, sz, name)
-        return
-    e = e + wob
-    # scratches in the hexagons, another sign in each (a broken net, thinned)
-    net = cells(x + 0.02 * noise2(x * 14, y * 14, 5, 2), y, 760, 31)
-    signs = smooth(0.011, 0.004, net) * smooth(-0.018, -0.032, hexd) * smooth(-0.30, -0.12, noise2(x * 11 + 60, y * 11 + 5, 14, 2))
-    line = smooth(0.003, -0.002, e)
-    worn = 0.5 + 0.5 * noise2(x * 30 + 9, y * 30 + 70, 19, 3)
-    halo = np.exp(-np.clip(e, 0, 9) / 0.010)
-    rim = smooth(0.004, 0.008, e) * smooth(0.026, 0.014, e)
-    # the water: cyan in the middle, blue, then deep
-    glow = np.exp(-(r / 0.42) ** 2)
-    mist = 0.5 + 0.5 * noise2(x * 4 + 11, y * 4 + 3, 21, 3)
-    base = np.clip(0.16 + 0.50 * glow + 0.22 * mist * (1 - 0.5 * r), 0, 0.74)
-    k = base * (1 - 0.72 * rim) + 0.30 * np.exp(-np.clip(e - 0.02, 0, 9) / 0.03) * (1 - rim)
-    k = np.maximum(k, 0.80 * signs)
-    k = np.maximum(k, line * (0.86 + 0.14 * worn))
-    rgb = ramp(np.clip(k, 0, 1), [(0.0, (2, 6, 60)), (0.22, (4, 30, 170)), (0.42, (0, 92, 246)), (0.62, (0, 186, 255)), (0.80, (96, 238, 255)), (0.92, (214, 252, 255)), (1.0, (255, 255, 255))])
-    alpha = np.maximum(smooth(1.0, 0.55, r) * (0.62 + 0.30 * glow), np.maximum(line, 0.85 * np.maximum(rim, signs)) * smooth(1.0, 0.93, r))
-    save(rgb, np.clip(alpha, 0, 1), sz, sz, name)
 
 
 def night():
@@ -179,8 +116,6 @@ def gold():
 
 
 if __name__ == "__main__":
-    circle("sr_compass.png")
-    circle("sr_compass_hot.png", True)
     night()
     crater()
     burst("sr_burst.png", 3)

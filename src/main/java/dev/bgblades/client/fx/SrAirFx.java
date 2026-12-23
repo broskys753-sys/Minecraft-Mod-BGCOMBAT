@@ -8,6 +8,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
@@ -36,6 +38,8 @@ public final class SrAirFx {
     private static final float[] LIGHT_RED = {1f, 0.06f, 0.05f};
     /** 0.79: how much bigger the red ones are. */
     private static final float ULT = 1.65f;
+    /** 0.113: the snow crystal under him, from its middle to its tips. */
+    private static final double FLAKE = 7.5;
     private static final Vec3 UP_ = new Vec3(0, 1, 0);
 
     private static final class Run {
@@ -109,11 +113,20 @@ public final class SrAirFx {
     }
 
     static void start(ClientLevel level, int owner, boolean air, boolean ult) {
-        if (level.getEntity(owner) instanceof LivingEntity a) RUNS.put(owner, new Run(owner, air, ult, a.position()));
+        if (level.getEntity(owner) instanceof LivingEntity a) {
+            RUNS.put(owner, new Run(owner, air, ult, a.position()));
+            SrFlakeFx.open(owner, air ? under(level, a) : a.position(), SeiranFx.fwd(a), FLAKE, SrFlakeFx.REAL);
+        }
+    }
+
+    /** 0.113: the crystal opens on the ground he jumped off (where he is, when there is none near). */
+    private static Vec3 under(ClientLevel level, LivingEntity a) {
+        var hit = level.clip(new ClipContext(a.position().add(0, 0.2, 0), a.position().add(0, -8, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, a));
+        return hit.getType() == HitResult.Type.MISS ? a.position() : hit.getLocation();
     }
 
     static void end(int owner) {
-        RUNS.remove(owner);
+        if (RUNS.remove(owner) != null) SrFlakeFx.close(owner, 12);
     }
 
     static void landed(int owner) {
@@ -326,6 +339,7 @@ public final class SrAirFx {
             SeiranFx.heat(c.owner);
             if (!(mc.level.getEntity(c.owner) instanceof LivingEntity a) || !a.isAlive() || t > AIR_MAX + LATER + 20) {
                 it.remove();
+                SrFlakeFx.close(c.owner, 12);
                 continue;
             }
             if (a == mc.player) hold(c, a, t);

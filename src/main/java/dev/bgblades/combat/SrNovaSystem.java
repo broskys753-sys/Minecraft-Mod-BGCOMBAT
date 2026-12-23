@@ -38,14 +38,14 @@ import java.util.WeakHashMap;
 public final class SrNovaSystem {
     /** Phases on the SrBarrageMsg. */
     public static final int START = 30, END = 31, MISS = 32;
-    public static final int STAMP = 5, ROOM = 17, COPIES = 21, PALM = 37, EYE = 49, FIRST = 54, PUNCH_END = 108, SEAL = 114, WHITE = 117, BURST = 121, LAST = 146,
+    public static final int STAMP = 5, ROOM = 17, COPIES = 29, PALM = 37, EYE = 49, FIRST = 54, PUNCH_END = 108, SEAL = 114, WHITE = 117, BURST = 121, LAST = 146,
             PART3 = 149, BLANK = 192, SMILE = 197, FALL = 214, LAND = 226, LEN = 230, GETUP = 248, VLEN = 264, MISS_LEN = 30;
     /** 0.106: the two kicks that break the volley: the left foot, then the right (the two punches round each are left out). */
     public static final int[] KICKS = {73, 99};
     /** The shots of light on the target, as the video counts them (from 6 to 31). */
     public static final int[] HITS = {150, 154, 157, 161, 163, 166, 169, 173, 175, 177, 179, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191, 192};
     /** How far the target is sent: at least OUT (past the crystal, CRYSTAL wide), at most FAR; how high it hangs; how near him it comes down. */
-    public static final double CRYSTAL = 8.5, OUT = 10.0, FAR = 13.0, HIGH = 4.6, NEAR = 7.0;
+    public static final double CRYSTAL = 9.6, OUT = 10.0, FAR = 13.0, HIGH = 4.6, NEAR = 7.0;
     /** 0.106: how far from him it is flung at the end, and how far it slides on its back from there. */
     public static final double FLUNG = 18.0, SLIDE = 1.5;
     private static final double REACH = 15.0;
