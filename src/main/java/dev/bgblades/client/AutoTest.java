@@ -113,7 +113,8 @@ public final class AutoTest {
     private static final boolean U4_ONLY = "u4".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")); // (=u4: the red spheres)
     /** =flake: the snow crystal in the four moves that open it (0.113); BGCOMBAT_AUTOTEST_CASES = only some of them. */
     /** =skin: Seiran's looks (0.114): from every side, fighting, in the inventory, in first person, and off again. */
-    private static final boolean SKIN_ONLY = "skin".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
+    /** =skin: how Seiran looks (0.114); =nullskin: how Null does (0.125). */
+    private static final boolean NULLSKIN = "nullskin".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")), SKIN_ONLY = NULLSKIN || "skin".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
     private static final boolean FLAKE_ONLY = "flake".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
     private static final boolean U3_ONLY = "u3".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")); // (=u3: the third)
     private static final boolean U2_ONLY = "u2".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")); // (=u2: the second)
@@ -1244,7 +1245,7 @@ public final class AutoTest {
         wear.accept(t + 10, "default");
         at(t + 30, () -> camAt(mc, at.add(0.5, -0.2, 2.6), at.add(0, 1.0, 0)));
         at(t + 34, () -> shot(mc, "skin_default"));
-        wear.accept(t + 36, "seiran");
+        wear.accept(t + 36, NULLSKIN ? "null" : "seiran");
         for (int k : new int[]{4, 10, 16, 24}) at(t + 36 + k, () -> shot(mc, "skin_intro" + k));
         Object[][] views = {{"front", 0.0, 1.5, 2.2}, {"right", -2.2, 1.5, 0.3}, {"back", 0.6, 1.7, -2.2}, {"left", 1.6, 1.4, 1.5}, {"top", 0.8, 3.0, 1.2}, {"face", 0.25, 1.7, 1.25}, {"feet", 0.7, 0.8, 1.3}};
         int s = t + 90;
@@ -1279,8 +1280,8 @@ public final class AutoTest {
             final int kk = k;
             at(s + 20 + k, () -> shot(mc, "skin_m1_" + kk));
         }
-        wear.accept(s + 90, "null");
-        at(s + 135, () -> shot(mc, "skin_null"));
+        wear.accept(s + 90, NULLSKIN ? "seiran" : "null"); // (from one to the other)
+        at(s + 135, () -> shot(mc, "skin_other"));
         wear.accept(s + 136, "default");
         at(s + 150, () -> {
             shot(mc, "skin_off");

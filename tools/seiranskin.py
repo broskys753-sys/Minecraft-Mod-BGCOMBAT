@@ -3,7 +3,7 @@
 Writes the painted body (seiran_skin.png, a common 64x64 player skin at four times the size), the picture of the parts
 in relief (seiran_parts.png) and the model with those parts (skins/seiran.bbmodel: it opens in Blockbench, and the mod
 reads this very file). Model space = Blockbench = Epic Fight's in pixels: +Y up, +X HIS RIGHT, -Z ahead.
-Groups are named after what they follow (SeiranSkin.java); the 'base_' cubes are the body Epic Fight draws, only there to
+Groups are named after what they follow (FighterSkin.java); the 'base_' cubes are the body Epic Fight draws, only there to
 be looked at in Blockbench.
 """
 import base64, io, json, math, os, random, uuid, zlib

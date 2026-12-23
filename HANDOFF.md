@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.124.0 (branch `blades`)
+# HANDOFF – bgblades 0.125.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -68,9 +68,13 @@ Poi (0.108, **Z dell'ultimate di Seiran**): posa del bersaglio sui due pugni fin
 
 0.124 (**Z dell'ultimate di Seiran**): audio dell'utente sulla parte finale con la cinematica (dalla sfera in poi).
 
-**Stato**: 0.124.0 consegnata, codice tutto su GitHub.
+0.125 (**Null**): aspetto suo, modello fatto in Blockbench dalle quattro immagini dell'utente; frangia sulla fronte, niente naso né bocca, contorno della parata che segue la sagoma del modello (sue richieste).
+
+**Stato**: 0.125.0 consegnata, codice tutto su GitHub.
 
 ## 2. File modificati e perché
+
+**0.124.0 → 0.125.0**: nuovi `tools/nullmodel.js`, `tools/null_blockbench.bbmodel`, `tools/nullexport.py`, `skins/null.bbmodel`, `null_skin.png`, `null_parts.png`; `SeiranSkin` è diventato `FighterSkin` (serve a tutti e due); `BladeRenderer` (occhio per la G), `GuardFx` e nuovo shader `null_guard` (contorno sulla sagoma), `AutoTest` (`nullskin`), `tools/seiranpreview.py` (`BGWHO=null`).
 
 **0.123.0 → 0.124.0**: nuovo `sounds/sr_ruin.ogg`; `SrNovaSound` è diventato `SrFilmSound` (serve a tutte e due le mosse); `SrRuinFx` (agganci), `SrNovaFx`, `ModSounds`, `sounds.json`, lingue, `AutoTest` (`u1`: suoni nel log).
 

@@ -1,25 +1,38 @@
 package dev.bgblades.client.fx;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import dev.bgblades.BGBlades;
 import dev.bgblades.client.ClientCharacters;
 import dev.bgblades.client.animation.AnimationSystem;
 import dev.bgblades.combat.CharacterType;
 import dev.bgblades.combat.CombatAction;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.joml.Vector4f;
+import org.lwjgl.opengl.GL30;
 import yesman.epicfight.api.animation.Joint;
 import yesman.epicfight.api.model.Armature;
 import yesman.epicfight.api.utils.math.OpenMatrix4f;
@@ -39,6 +52,10 @@ import java.util.WeakHashMap;
  * behind the whole body: the body hides all of it but the rim, and nothing of it ever cuts into him. Every size lies a hair
  * behind the one before and writes its depth, so that each point of the screen gets one of them only. Where the sheet would
  * go under the ground he stands on, the contour lies on the ground instead.
+ * <p>
+ * 0.125: whoever has a model of his own (FighterSkin: Null, Seiran) gets the contour of that very model, hair and clothes
+ * included: every side drawn is written down (trace), its silhouette painted aside (mask), and the shader null_guard measures
+ * the distance from it on the screen. The boxes are left for all the others, and for when the shader does not load.
  */
 public final class GuardFx {
     /** joint, x of the centre (the right side; model space, 1 = 16 px), y from, y to, half width, half depth. */
@@ -115,6 +132,201 @@ public final class GuardFx {
         return s == null ? 0 : s.on;
     }
 
+    // ================================================================== the silhouette of a model
+    /** The corners of all that was last drawn of 'traced' (before the camera), four to a side. */
+    private static final it.unimi.dsi.fastutil.floats.FloatArrayList TRACE = new it.unimi.dsi.fastutil.floats.FloatArrayList();
+    private static LivingEntity traced;
+    private static ShaderInstance shader;
+    private static boolean broken;
+    private static RenderTarget mask, rows;
+
+    /** FighterSkin is about to draw e: true = every corner is to be passed on (trace). */
+    public static boolean traces(LivingEntity e) {
+        TRACE.clear();
+        traced = null;
+        if (broken || !SHIELDS.containsKey(e) && !PULLED.containsKey(e)) return false;
+        traced = e;
+        return true;
+    }
+
+    /** Draws into 'to' and writes down where. */
+    public static VertexConsumer trace(VertexConsumer to) {
+        return new VertexConsumer() {
+            @Override
+            public VertexConsumer vertex(double x, double y, double z) {
+                TRACE.add((float) x);
+                TRACE.add((float) y);
+                TRACE.add((float) z);
+                to.vertex(x, y, z);
+                return this;
+            }
+
+            @Override
+            public VertexConsumer color(int r, int g, int b, int a) {
+                to.color(r, g, b, a);
+                return this;
+            }
+
+            @Override
+            public VertexConsumer uv(float u, float v) {
+                to.uv(u, v);
+                return this;
+            }
+
+            @Override
+            public VertexConsumer overlayCoords(int u, int v) {
+                to.overlayCoords(u, v);
+                return this;
+            }
+
+            @Override
+            public VertexConsumer uv2(int u, int v) {
+                to.uv2(u, v);
+                return this;
+            }
+
+            @Override
+            public VertexConsumer normal(float x, float y, float z) {
+                to.normal(x, y, z);
+                return this;
+            }
+
+            @Override
+            public void endVertex() {
+                to.endVertex();
+            }
+
+            @Override
+            public void defaultColor(int r, int g, int b, int a) {
+                to.defaultColor(r, g, b, a);
+            }
+
+            @Override
+            public void unsetDefaultColor() {
+                to.unsetDefaultColor();
+            }
+        };
+    }
+
+    private static RenderTarget fit(RenderTarget t, RenderTarget main) {
+        if (t != null && t.width == main.width && t.height == main.height) return t;
+        if (t != null) t.destroyBuffers();
+        t = new TextureTarget(main.width, main.height, false, Minecraft.ON_OSX);
+        t.setClearColor(0, 0, 0, 0);
+        return t;
+    }
+
+    /** The contour of the traced model; false = not possible, the boxes are to be used. */
+    private static boolean outline(Matrix4f view, Shield s, float partial, float time) {
+        if (broken) return false;
+        float on = Mth.lerp(partial, s.before, s.on), flare = Mth.lerp(partial, s.flareBefore, s.flare), breath = 0.5f + 0.5f * Mth.sin(time * 0.22f);
+        if (on <= 0.01f) return true;
+        // the sheet, as for the boxes: behind the farthest point of him
+        Vector3f up = view.transformDirection(0, 1, 0, new Vector3f()).normalize(), n = new Vector3f(0, 0, -1);
+        float slope = n.dot(up), upright = Mth.clamp((0.9f - Math.abs(slope)) / 0.25f, 0f, 1f);
+        n.add(new Vector3f(up).mul(-slope * upright)).normalize();
+        Matrix4f clip = new Matrix4f(RenderSystem.getProjectionMatrix()).mul(RenderSystem.getModelViewMatrix());
+        float[] p = TRACE.elements();
+        int size = TRACE.size();
+        float far = 0, deep = 0, x0 = 1, y0 = 1, x1 = -1, y1 = -1;
+        boolean close = false;
+        Vector4f q = new Vector4f();
+        for (int i = 0; i < size; i += 3) {
+            far = Math.max(far, n.x * p[i] + n.y * p[i + 1] + n.z * p[i + 2]);
+            deep -= p[i + 2];
+            clip.transform(q.set(p[i], p[i + 1], p[i + 2], 1));
+            if (q.w < 0.05f) {
+                close = true;
+                continue;
+            }
+            x0 = Math.min(x0, q.x / q.w);
+            x1 = Math.max(x1, q.x / q.w);
+            y0 = Math.min(y0, q.y / q.w);
+            y1 = Math.max(y1, q.y / q.w);
+        }
+        deep /= size / 3f;
+        if (far < 0.3f || deep < 0.2f) return true;
+        far += 0.03f;
+        RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
+        float pixels = RenderSystem.getProjectionMatrix().m11() * main.height / 2 / deep; // to a block
+        float line = Math.max(1, (float) (LINE * (0.4 + 0.6 * on) * (1 + 0.8 * flare)) * pixels), wide = Math.max(1, (float) (GLOW_WIDTH * on * (0.85 + 0.2 * breath + 0.7 * flare)) * pixels);
+        float mx = 2 * (line + wide + 2) / main.width, my = 2 * (line + wide + 2) / main.height;
+        x0 = close ? -1 : Math.max(-1, x0 - mx);
+        x1 = close ? 1 : Math.min(1, x1 + mx);
+        y0 = close ? -1 : Math.max(-1, y0 - my);
+        y1 = close ? 1 : Math.min(1, y1 + my);
+        if (x0 >= x1 || y0 >= y1) return true; // (out of the picture)
+        int bound = GlStateManager._getInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        int[] port = {GlStateManager.Viewport.x(), GlStateManager.Viewport.y(), GlStateManager.Viewport.width(), GlStateManager.Viewport.height()};
+        try {
+            if (shader == null) shader = new ShaderInstance(Minecraft.getInstance().getResourceManager(), new ResourceLocation(BGBlades.MOD_ID, "null_guard"), DefaultVertexFormat.POSITION_COLOR);
+            mask = fit(mask, main);
+            rows = fit(rows, main);
+            BufferBuilder b = Tesselator.getInstance().getBuilder();
+            RenderSystem.disableCull();
+            RenderSystem.disableBlend();
+            RenderSystem.disableDepthTest();
+            RenderSystem.depthMask(false);
+            RenderSystem.setShaderColor(1, 1, 1, 1);
+            // his silhouette
+            mask.clear(Minecraft.ON_OSX);
+            mask.bindWrite(true);
+            RenderSystem.setShader(GameRenderer::getPositionColorShader);
+            b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            for (int i = 0; i + 11 < size; i += 12) for (int k = 0; k < 12; k += 3) b.vertex(p[i + k], p[i + k + 1], p[i + k + 2]).color(255, 255, 255, 255).endVertex();
+            BufferUploader.drawWithShader(b.end());
+            // the lines of sight through the corners of the part of the screen it takes up
+            Matrix4f back = new Matrix4f(clip).invert();
+            Vector3f[] ray = new Vector3f[4];
+            boolean flat = false;
+            for (int i = 0; i < 4; i++) {
+                float x = i == 0 || i == 3 ? x0 : x1, y = i < 2 ? y0 : y1;
+                ray[i] = back.transformProject(new Vector3f(x, y, 0.9f)).sub(back.transformProject(new Vector3f(x, y, -1))).normalize();
+                flat |= n.dot(ray[i]) < 0.1f;
+            }
+            if (flat) { // (the upright sheet runs nearly along a line of sight: straight before the camera, then)
+                n.set(0, 0, -1);
+                far = 0;
+                for (int i = 2; i < size; i += 3) far = Math.max(far, -p[i]);
+                far += 0.03f;
+            }
+            // how far from it, along the rows
+            rows.clear(Minecraft.ON_OSX);
+            rows.bindWrite(true);
+            RenderSystem.setShader(() -> shader);
+            shader.safeGetUniform("Guard").set(line, wide, 0, 0);
+            RenderSystem.setShaderTexture(0, mask.getColorTextureId());
+            b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            for (Vector3f v : ray) b.vertex(v.x * 2, v.y * 2, v.z * 2).color(1f, 1f, 1f, 1f).endVertex();
+            BufferUploader.drawWithShader(b.end());
+            // and down the columns: the contour itself, in the world again
+            GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, bound);
+            GlStateManager._viewport(port[0], port[1], port[2], port[3]);
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.enableDepthTest();
+            RenderSystem.depthMask(true);
+            RenderSystem.setShader(() -> shader);
+            shader.safeGetUniform("Guard").set(line, wide, Math.min(1f, GLOW_ALPHA * (0.85f + 0.15f * breath + 0.4f * flare)), 1);
+            RenderSystem.setShaderTexture(0, rows.getColorTextureId());
+            b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            sheet(b, ray, n, far, up, view.transformPosition(0, 0, 0, new Vector3f()).dot(up) + 0.016f, on);
+            BufferUploader.drawWithShader(b.end());
+        } catch (Throwable t) {
+            broken = true;
+            BGBlades.LOGGER.warn("[bgblades] the contour of the model is off: {}", t.toString());
+            GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, bound);
+            GlStateManager._viewport(port[0], port[1], port[2], port[3]);
+        } finally {
+            RenderSystem.enableCull();
+            RenderSystem.enableDepthTest();
+            RenderSystem.depthMask(true);
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.disableBlend();
+        }
+        return !broken;
+    }
+
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static final class Layer extends PatchedLayer {
         @Override
@@ -124,7 +336,9 @@ public final class GuardFx {
             if (s == null && p == null || e.isInvisible() || poses == null) return;
             try {
                 col = p != null ? BLUE : WHITE;
-                draw(patch.getArmature(), poses, e, p != null ? p : s, poseStack.last().pose(), buffer, partial);
+                Matrix4f view = poseStack.last().pose();
+                if (traced == e && !TRACE.isEmpty() && outline(view, p != null ? p : s, partial, e.tickCount + partial)) return;
+                draw(patch.getArmature(), poses, e, p != null ? p : s, view, buffer, partial);
             } catch (Throwable t) {
                 // never break the player's rendering
             }
@@ -185,33 +399,38 @@ public final class GuardFx {
         for (int[] f : FACES) {
             q.set(c[f[0]]).add(c[f[2]]).mul(0.5f);
             if (q.dot(q) - mid.dot(q) <= 0) continue;
-            // the corners on the sheet, and how high each is over the ground there
-            Vector3f[] s = new Vector3f[4];
-            float[] h = new float[4];
-            boolean above = true;
-            for (int i = 0; i < 4; i++) {
-                s[i] = new Vector3f(c[f[i]]).mul(far / n.dot(c[f[i]]));
-                h[i] = ground < -0.05f ? up.dot(s[i]) - ground : 1;
-                above &= h[i] >= 0;
-            }
-            if (above) {
-                fan(vc, java.util.Arrays.asList(s), alpha);
-                continue;
-            }
-            List<Vector3f> high = new ArrayList<>(), low = new ArrayList<>();
-            for (int i = 0; i < 4; i++) {
-                int j = (i + 1) % 4;
-                (h[i] >= 0 ? high : low).add(s[i]);
-                if (h[i] >= 0 == h[j] >= 0) continue;
-                Vector3f cut = new Vector3f(s[i]).lerp(s[j], h[i] / (h[i] - h[j]));
-                high.add(cut);
-                low.add(cut);
-            }
-            // (every point of 'low' is under the ground, that is further down than the camera: its line of sight meets the ground)
-            low.replaceAll(p -> new Vector3f(p).mul(ground / up.dot(p)));
-            fan(vc, high, alpha);
-            fan(vc, low, alpha);
+            sheet(vc, new Vector3f[]{c[f[0]], c[f[1]], c[f[2]], c[f[3]]}, n, far, up, ground, alpha);
         }
+    }
+
+    /** Four points, laid along the lines of sight on the sheet n . x = far, or on the ground where that comes first. */
+    private static void sheet(VertexConsumer vc, Vector3f[] c, Vector3f n, float far, Vector3f up, float ground, float alpha) {
+        // the corners on the sheet, and how high each is over the ground there
+        Vector3f[] s = new Vector3f[4];
+        float[] h = new float[4];
+        boolean above = true;
+        for (int i = 0; i < 4; i++) {
+            s[i] = new Vector3f(c[i]).mul(far / n.dot(c[i]));
+            h[i] = ground < -0.05f ? up.dot(s[i]) - ground : 1;
+            above &= h[i] >= 0;
+        }
+        if (above) {
+            fan(vc, java.util.Arrays.asList(s), alpha);
+            return;
+        }
+        List<Vector3f> high = new ArrayList<>(), low = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            int j = (i + 1) % 4;
+            (h[i] >= 0 ? high : low).add(s[i]);
+            if (h[i] >= 0 == h[j] >= 0) continue;
+            Vector3f cut = new Vector3f(s[i]).lerp(s[j], h[i] / (h[i] - h[j]));
+            high.add(cut);
+            low.add(cut);
+        }
+        // (every point of 'low' is under the ground, that is further down than the camera: its line of sight meets the ground)
+        low.replaceAll(p -> new Vector3f(p).mul(ground / up.dot(p)));
+        fan(vc, high, alpha);
+        fan(vc, low, alpha);
     }
 
     /** A flat convex shape, in quads. */

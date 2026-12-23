@@ -89,7 +89,11 @@ luce e raggi viola, corone di fuoco attorno ai colpi forti.
 - **PvP**: i giocatori subiscono le mosse esattamente come i mob: stesse animazioni (stordito, colpito, lanciato via in volo), stessi effetti, e finché sono storditi o tenuti non possono
   muoversi né saltare.
 
-## Null (0.98)
+## Null (0.125)
+
+**Aspetto (0.125)**: chi sceglie Null ne prende l'aspetto, per tutti quelli che lo vedono: capelli bianchi appuntiti tirati all'indietro
+con una frangia fino alle sopracciglia, occhi azzurri, cicatrici sul viso, maglietta nera aderente, pantaloni grigi larghi stretti alla caviglia con un nastro nero in vita, scarpe
+nere. I dettagli sono in rilievo e seguono i movimenti. Con un altro personaggio torna la skin di prima.
 
 Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte e quattro le abilità: Z, X, C e G).
 
@@ -169,7 +173,7 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   dell'animazione, al 12), e un dash o una Z premuti un attimo prima non vanno persi. La quarta M1 parte quando partiva prima.
 - **Parata (F)**: il braccio destro al centro, **staccato dalla testa** (0.86), l'avambraccio dritto e la mano destra rivolta
   verso l'alto; il braccio sinistro lungo il fianco. Finché para ha tutto intorno un **contorno bianco** luminoso, che
-  s'accende di più quando prende un colpo: è solo un effetto, la parata protegge esattamente come prima (davanti, non dietro).
+  segue la sua sagoma vera, capelli e vestiti compresi (0.125), e s'accende di più quando prende un colpo: è solo un effetto, la parata protegge esattamente come prima (davanti, non dietro).
 - **Dash in avanti (Q)**: scatta in avanti con la schiena leggermente piegata in avanti, la gamba destra leggermente
   all'indietro, il braccio sinistro teso in avanti e un po' verso il basso e il braccio destro verso destra, un po' piegato in avanti. **Alla fine
   dello scatto, o appena raggiunge un bersaglio, tira un pugno dritto con il destro**, poi torna in idle (danno, stordimento

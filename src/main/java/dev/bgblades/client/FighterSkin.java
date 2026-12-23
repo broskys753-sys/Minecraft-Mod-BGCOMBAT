@@ -8,6 +8,7 @@ import com.mojang.authlib.minecraft.MinecraftProfileTexture;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.bgblades.BGBlades;
+import dev.bgblades.client.fx.GuardFx;
 import dev.bgblades.combat.CharacterType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -52,17 +53,41 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * 0.114: Seiran's looks. Whoever plays him wears a painted body - a common player skin, put in the place of his own for as
- * long as he plays Seiran, so that everything that draws him shows it: the body, the bare hands, a limb cut off - and over it
+ * The looks of the fighters: Seiran's (0.114), Null's (0.125). Whoever plays one wears a painted body - a common player skin,
+ * put in the place of his own for as long as he plays that character, so that everything that draws him shows it: the body, the bare hands, a limb cut off - and over it
  * the parts in relief (hair, jacket, trousers, cord, beads), boxes that follow the joints of Epic Fight's body.
- * Both come from tools/seiranskin.py; the boxes are read from the Blockbench file itself (skins/seiran.bbmodel).
+ * Seiran's come from tools/seiranskin.py, Null's from Blockbench (tools/nullmodel.js, then tools/nullexport.py); the boxes are
+ * read from the Blockbench files themselves (skins/seiran.bbmodel, skins/null.bbmodel).
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
-public final class SeiranSkin {
-    private static final ResourceLocation SKIN = tex("seiran_skin"), PARTS = tex("seiran_parts");
-    private static final ResourceLocation MODEL = new ResourceLocation(BGBlades.MOD_ID, "skins/seiran.bbmodel");
+public final class FighterSkin {
+    /** What one character looks like: the painted body, the picture and the model of the parts in relief. */
+    private static final class Look {
+        final String name;
+        final ResourceLocation skin, parts, model;
+        List<Side> sides;
 
-    private SeiranSkin() {}
+        Look(String name) {
+            this.name = name;
+            skin = tex(name + "_skin");
+            parts = tex(name + "_parts");
+            model = new ResourceLocation(BGBlades.MOD_ID, "skins/" + name + ".bbmodel");
+        }
+    }
+
+    private static final Look SEIRAN = new Look("seiran"), NULL = new Look("null");
+
+    /** null = he keeps his own looks. */
+    private static Look look(LivingEntity e) {
+        CharacterType c = ClientCharacters.of(e);
+        return c == CharacterType.SEIRAN ? SEIRAN : c == CharacterType.NULL ? NULL : null;
+    }
+
+    private static boolean ours(ResourceLocation skin) {
+        return SEIRAN.skin.equals(skin) || NULL.skin.equals(skin);
+    }
+
+    private FighterSkin() {}
 
     private static ResourceLocation tex(String name) {
         return new ResourceLocation(BGBlades.MOD_ID, "textures/entity/" + name + ".png");
@@ -84,18 +109,18 @@ public final class SeiranSkin {
         try {
             for (AbstractClientPlayer p : mc.level.players()) {
                 PlayerInfo info = mc.getConnection().getPlayerInfo(p.getUUID());
-                if (info != null) dress(info, ClientCharacters.of(p) == CharacterType.SEIRAN);
+                if (info != null) dress(info, look(p));
             }
         } catch (Throwable t) {
             failed = true;
-            BGBlades.LOGGER.error("Seiran's skin cannot be put on", t);
+            BGBlades.LOGGER.error("The fighter's skin cannot be put on", t);
         }
     }
 
     @SuppressWarnings("unchecked")
-    private static void dress(PlayerInfo info, boolean seiran) throws IllegalAccessException {
+    private static void dress(PlayerInfo info, Look look) throws IllegalAccessException {
         Own own = OWN.get(info);
-        if (!seiran && own == null) return;
+        if (look == null && own == null) return;
         if (pictures == null) {
             for (Field f : PlayerInfo.class.getDeclaredFields()) {
                 if (f.getType() == Map.class) pictures = f;
@@ -105,18 +130,18 @@ public final class SeiranSkin {
             arms.setAccessible(true);
         }
         Map<MinecraftProfileTexture.Type, ResourceLocation> m = (Map<MinecraftProfileTexture.Type, ResourceLocation>) pictures.get(info);
-        if (seiran) {
+        if (look != null) {
             info.getSkinLocation(); // (asks for his own, if nobody has yet: it comes later and is kept for afterwards)
-            boolean first = own == null, came = !SKIN.equals(m.get(MinecraftProfileTexture.Type.SKIN)), cape = m.containsKey(MinecraftProfileTexture.Type.CAPE);
-            if (!first && !came && !cape) return;
+            boolean first = own == null, came = !ours(m.get(MinecraftProfileTexture.Type.SKIN)), cape = m.containsKey(MinecraftProfileTexture.Type.CAPE);
+            if (!first && !came && !cape && look.skin.equals(m.get(MinecraftProfileTexture.Type.SKIN))) return;
             OWN.put(info, new Own(first || came ? m.get(MinecraftProfileTexture.Type.SKIN) : own.skin,
                     cape ? m.get(MinecraftProfileTexture.Type.CAPE) : first ? null : own.cape, first || came ? (String) arms.get(info) : own.arms));
-            m.put(MinecraftProfileTexture.Type.SKIN, SKIN);
+            m.put(MinecraftProfileTexture.Type.SKIN, look.skin);
             m.remove(MinecraftProfileTexture.Type.CAPE);
             arms.set(info, "default");
         } else {
             OWN.remove(info);
-            if (SKIN.equals(m.get(MinecraftProfileTexture.Type.SKIN))) {
+            if (ours(m.get(MinecraftProfileTexture.Type.SKIN))) {
                 put(m, MinecraftProfileTexture.Type.SKIN, own.skin);
                 arms.set(info, own.arms);
             }
@@ -135,7 +160,6 @@ public final class SeiranSkin {
 
     private static final String[] JOINTS = {"Head", "Root", "Arm_R", "Hand_R", "Arm_L", "Hand_L", "Thigh_R", "Leg_R", "Thigh_L", "Leg_L", "Torso", "Chest"};
     private static final int TORSO = 10, CHEST = 11, KNEE_R = 12, KNEE_L = 13;
-    private static List<Side> sides;
     /** The jacket is cut in slices this high (pixels), to bend with the trunk. */
     private static final float SLICE = 2;
 
@@ -146,10 +170,10 @@ public final class SeiranSkin {
     private static final Map<String, Vector3f> FACING = Map.of("north", new Vector3f(0, 0, -1), "south", new Vector3f(0, 0, 1), "east", new Vector3f(1, 0, 0),
             "west", new Vector3f(-1, 0, 0), "up", new Vector3f(0, 1, 0), "down", new Vector3f(0, -1, 0));
 
-    private static List<Side> sides() {
-        if (sides != null) return sides;
+    private static List<Side> sides(Look look) {
+        if (look.sides != null) return look.sides;
         List<Side> out = new ArrayList<>();
-        try (Reader r = Minecraft.getInstance().getResourceManager().openAsReader(MODEL)) {
+        try (Reader r = Minecraft.getInstance().getResourceManager().openAsReader(look.model)) {
             JsonObject model = JsonParser.parseReader(r).getAsJsonObject();
             float res = model.getAsJsonObject("resolution").get("width").getAsFloat();
             Map<String, String> group = new HashMap<>();
@@ -159,13 +183,13 @@ public final class SeiranSkin {
             for (JsonElement el : model.getAsJsonArray("elements")) {
                 JsonObject e = el.getAsJsonObject();
                 String g = group.getOrDefault(e.get("uuid").getAsString(), "base");
-                if (!g.equals("base")) box(out, e, g, res);
+                if (!g.equals("base")) box(look, out, e, g, res);
             }
         } catch (Throwable t) {
-            BGBlades.LOGGER.error("Seiran's model cannot be read", t);
+            BGBlades.LOGGER.error("The model of {} cannot be read", look.name, t);
         }
-        BGBlades.LOGGER.info("Seiran's skin: {} sides in relief", out.size());
-        return sides = out;
+        BGBlades.LOGGER.info("Skin of {}: {} sides in relief", look.name, out.size());
+        return look.sides = out;
     }
 
     private static void gather(JsonObject group, String name, Map<String, String> into) {
@@ -180,7 +204,7 @@ public final class SeiranSkin {
         return a == null ? new Vector3f() : new Vector3f(a.get(0).getAsFloat(), a.get(1).getAsFloat(), a.get(2).getAsFloat());
     }
 
-    private static void box(List<Side> out, JsonObject e, String group, float res) {
+    private static void box(Look look, List<Side> out, JsonObject e, String group, float res) {
         Vector3f from = vec(e, "from"), to = vec(e, "to"), pivot = vec(e, "origin"), turn = vec(e, "rotation").mul((float) Math.PI / 180);
         Quaternionf q = new Quaternionf().rotationZYX(turn.z, turn.y, turn.x);
         Vector3f mid = new Vector3f(from).add(to).mul(0.5f);
@@ -215,14 +239,14 @@ public final class SeiranSkin {
             for (int k = 0; k < cuts; k++) {
                 float a = k / (float) cuts, b = (k + 1) / (float) cuts;
                 out.add(new Side(joint, face.get("texture").getAsInt() == 0,
-                        new Vec3[]{on(build, at[0], at[3], a), on(build, at[1], at[2], a), on(build, at[1], at[2], b), on(build, at[0], at[3], b)}, new Vec3(n),
+                        new Vec3[]{on(look, build, at[0], at[3], a), on(look, build, at[1], at[2], a), on(look, build, at[1], at[2], b), on(look, build, at[0], at[3], b)}, new Vec3(n),
                         new float[]{u0, u1, u1, u0}, new float[]{v0 + (v1 - v0) * a, v0 + (v1 - v0) * a, v0 + (v1 - v0) * b, v0 + (v1 - v0) * b}));
             }
         }
     }
 
-    private static Vec3 on(int build, Vector3f a, Vector3f b, float k) {
-        return new Vec3(shape(build, new Vector3f(a).lerp(b, k)).mul(1 / 16f));
+    private static Vec3 on(Look look, int build, Vector3f a, Vector3f b, float k) {
+        return new Vec3(shape(look, build, new Vector3f(a).lerp(b, k)).mul(1 / 16f));
     }
 
     // ================================================================== his build
@@ -232,7 +256,8 @@ public final class SeiranSkin {
      * 0.121: slimmer than a common player - smaller head, narrow trunk with a narrower waist, thin arms close to it. Moves a
      * point at rest (pixels); the painted body and the parts in relief go through here alike (and tools/seiranpreview.py: change both).
      */
-    private static Vector3f shape(int build, Vector3f p) {
+    private static Vector3f shape(Look look, int build, Vector3f p) {
+        if (look == NULL) return shapeNull(build, p);
         switch (build) {
             case HEAD -> p.set(p.x * 0.82f, 24 + (p.y - 24) * 0.82f, p.z * 0.82f);
             case TRUNK -> {
@@ -249,6 +274,24 @@ public final class SeiranSkin {
         return p;
     }
 
+    /** 0.125: Null's build: broad shoulders and strong arms over a narrow waist (also in tools/seiranpreview.py: change both). */
+    private static Vector3f shapeNull(int build, Vector3f p) {
+        switch (build) {
+            case HEAD -> p.set(p.x * 0.84f, 24 + (p.y - 24) * 0.84f, p.z * 0.84f);
+            case TRUNK -> {
+                float k = Mth.clamp((20 - p.y) / 5, 0, 1);
+                p.mul(Mth.lerp(k, 1, 0.8f), 1, Mth.lerp(k, 1, 0.88f));
+            }
+            case WAIST -> p.mul(0.86f, 1, 0.92f);
+            case ARM -> p.set(Math.copySign(5.85f + (Math.abs(p.x) - 6) * 0.9f, p.x), p.y, p.z * 0.9f);
+            default -> {
+                float k = Mth.clamp((12.3f - p.y) / 5, 0, 1);
+                p.mul(Mth.lerp(k, 0.86f, 1), 1, Mth.lerp(k, 0.92f, 1));
+            }
+        }
+        return p;
+    }
+
     /** Epic Fight's own renderer of the players, the one our layer hangs on. */
     static PatchedLivingEntityRenderer<?, ?, ?, ?, ?> host;
     /** The parts of the body to draw in our own way this time (they are hidden from Epic Fight, which shows them again by itself at every drawing). */
@@ -260,7 +303,7 @@ public final class SeiranSkin {
         if (event.getRenderer() != host || !(event.getMesh() instanceof HumanoidMesh m)) return;
         BODY.clear();
         LivingEntity e = event.getEntityPatch() == null ? null : event.getEntityPatch().getOriginal();
-        if (e == null || e.isSpectator() || e.isInvisible() || ClientCharacters.of(e) != CharacterType.SEIRAN) return;
+        if (e == null || e.isSpectator() || e.isInvisible() || look(e) == null) return;
         bodyMesh = m;
         take(m.head, HEAD);
         take(m.torso, TRUNK);
@@ -268,7 +311,7 @@ public final class SeiranSkin {
         take(m.leftArm, ARM);
         take(m.rightLeg, LEG);
         take(m.leftLeg, LEG);
-        for (SkinnedMesh.SkinnedMeshPart p : new SkinnedMesh.SkinnedMeshPart[]{m.hat, m.jacket, m.rightSleeve, m.leftSleeve, m.rightPants, m.leftPants}) if (p != null) p.setHidden(true); // (empty in his skin)
+        for (SkinnedMesh.SkinnedMeshPart p : new SkinnedMesh.SkinnedMeshPart[]{m.hat, m.jacket, m.rightSleeve, m.leftSleeve, m.rightPants, m.leftPants}) if (p != null) p.setHidden(true); // (empty in their skins)
     }
 
     private static void take(SkinnedMesh.SkinnedMeshPart part, int build) {
@@ -278,7 +321,7 @@ public final class SeiranSkin {
     }
 
     /** Epic Fight's body, each point reshaped before it follows its joints. */
-    private static void body(Armature a, OpenMatrix4f[] poses, VertexConsumer vc, Matrix4f m, Matrix3f nm, Vector4f tint, int overlay, int shine) {
+    private static void body(Look look, Armature a, OpenMatrix4f[] poses, VertexConsumer vc, Matrix4f m, Matrix3f nm, Vector4f tint, int overlay, int shine) {
         OpenMatrix4f[] by = new OpenMatrix4f[poses.length];
         for (int i = 0; i < poses.length; i++) {
             Joint j = a.searchJointById(i);
@@ -292,7 +335,7 @@ public final class SeiranSkin {
             for (int c = 0; c < corners.size() / 3 * 4; c++) { // (triangles, for a drawing that wants four corners: the third twice)
                 VertexBuilder v = corners.get(c / 4 * 3 + Math.min(c % 4, 2));
                 int q = v.position * 3, w = v.normal * 3;
-                Vec3 p = new Vec3(shape(part.getValue(), new Vector3f(at[q], at[q + 1], at[q + 2]).mul(16)).mul(1 / 16f)), n = new Vec3(ns[w], ns[w + 1], ns[w + 2]);
+                Vec3 p = new Vec3(shape(look, part.getValue(), new Vector3f(at[q], at[q + 1], at[q + 2]).mul(16)).mul(1 / 16f)), n = new Vec3(ns[w], ns[w + 1], ns[w + 2]);
                 Vec3 sum = Vec3.ZERO, turned = Vec3.ZERO;
                 for (int i = 0; i < count[v.position]; i++) {
                     OpenMatrix4f t = by[joints[v.position][i]];
@@ -348,16 +391,16 @@ public final class SeiranSkin {
         @Override
         protected void renderLayer(LivingEntityPatch patch, LivingEntity e, RenderLayer vanilla, PoseStack poseStack, MultiBufferSource buffer,
                                    int light, OpenMatrix4f[] poses, float bob, float yRot, float xRot, float partial) {
-            if (poses == null || ClientCharacters.of(e) != CharacterType.SEIRAN || e.isInvisible()) return;
+            if (poses == null || look(e) == null || e.isInvisible()) return;
             try {
-                draw(patch, e, poses, poseStack.last(), buffer, light, partial);
+                draw(look(e), patch, e, poses, poseStack.last(), buffer, light, partial);
             } catch (Throwable t) {
                 // never break the player's rendering
             }
         }
     }
 
-    private static void draw(LivingEntityPatch<?> patch, LivingEntity e, OpenMatrix4f[] poses, PoseStack.Pose ps, MultiBufferSource buffer, int light, float partial) {
+    private static void draw(Look look, LivingEntityPatch<?> patch, LivingEntity e, OpenMatrix4f[] poses, PoseStack.Pose ps, MultiBufferSource buffer, int light, float partial) {
         Armature a = patch.getArmature();
         OpenMatrix4f[] d = new OpenMatrix4f[JOINTS.length + 2];
         for (int i = 0; i < JOINTS.length; i++) {
@@ -374,11 +417,13 @@ public final class SeiranSkin {
         int shine = LightTexture.pack(lit.x, lit.y), overlay = OverlayTexture.pack(over.x, over.y);
         Matrix4f m = ps.pose();
         Matrix3f nm = ps.normal();
+        boolean trace = GuardFx.traces(e); // (the contour of the parry follows all that is drawn here)
         // one picture at a time: asking for a second kind of drawing closes the first
         for (int pass = 0; pass < 2; pass++) {
-            VertexConsumer vc = buffer.getBuffer(RenderType.entityCutoutNoCull(pass == 0 ? SKIN : PARTS));
-            if (pass == 0 && !BODY.isEmpty()) body(a, poses, vc, m, nm, tint, overlay, shine);
-            for (Side s : sides()) {
+            VertexConsumer vc = buffer.getBuffer(RenderType.entityCutoutNoCull(pass == 0 ? look.skin : look.parts));
+            if (trace) vc = GuardFx.trace(vc);
+            if (pass == 0 && !BODY.isEmpty()) body(look, a, poses, vc, m, nm, tint, overlay, shine);
+            for (Side s : sides(look)) {
                 if (s.painted != (pass == 0)) continue;
                 if (s.joint >= KNEE_R) {
                     Bend b = knees[s.joint - KNEE_R];

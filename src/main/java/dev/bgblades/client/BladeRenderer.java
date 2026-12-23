@@ -41,8 +41,8 @@ public final class BladeRenderer {
             PatchedEntityRenderer r = event.get(EntityType.PLAYER);
             if (r instanceof PatchedLivingEntityRenderer living) {
                 living.addCustomLayer(new Layer());
-                living.addCustomLayer(new SeiranSkin.Layer()); // 0.114: the parts in relief of Seiran (0.121: and his body)
-                SeiranSkin.host = living;
+                living.addCustomLayer(new FighterSkin.Layer()); // 0.114: the bodies of Seiran and Null (0.125) and their parts in relief
+                FighterSkin.host = living;
                 BGBlades.LOGGER.info("Fighter: layer attached to Epic Fight's player renderer");
             } else {
                 BGBlades.LOGGER.warn("Fighter: no Epic Fight player renderer to attach to ({})", r);
@@ -119,12 +119,12 @@ public final class BladeRenderer {
             pts[i] = toWorld(model, base, OpenMatrix4f.transform(m, i == 5 || i == 7 ? new Vec3(0, -0.72, 0) : Vec3.ZERO));
         }
         dev.bgblades.client.fx.SeiranFx.recordJoints(e.getId(), pts);
-        // 0.96: his right eye, for the fire on it in Null's counter (model space: x = his right, -z = ahead; two pixels off the middle)
+        // 0.96: his right eye, for the fire on it in Null's counter (model space: x = his right, -z = ahead; on his own head: FighterSkin.shape)
         OpenMatrix4f head = dev.bgblades.client.fx.NullCounterFx.wantsFace(e.getId()) ? delta(am, poses, "Head") : null;
         if (head == null) return;
-        Vec3 eye = toWorld(model, base, OpenMatrix4f.transform(head, new Vec3(0.125, 1.72, -0.25)));
-        dev.bgblades.client.fx.NullCounterFx.face(e.getId(), eye, toWorld(model, base, OpenMatrix4f.transform(head, new Vec3(0.125, 1.72, -1.25))).subtract(eye).normalize(),
-                toWorld(model, base, OpenMatrix4f.transform(head, new Vec3(1.125, 1.72, -0.25))).subtract(eye).normalize());
+        Vec3 eye = toWorld(model, base, OpenMatrix4f.transform(head, new Vec3(0.085, 1.69, -0.21)));
+        dev.bgblades.client.fx.NullCounterFx.face(e.getId(), eye, toWorld(model, base, OpenMatrix4f.transform(head, new Vec3(0.085, 1.69, -1.21))).subtract(eye).normalize(),
+                toWorld(model, base, OpenMatrix4f.transform(head, new Vec3(1.085, 1.69, -0.21))).subtract(eye).normalize());
     }
 
     /** Model space -> world: Epic Fight's model matrix, then its 180-degree turn, at the entity's position. */

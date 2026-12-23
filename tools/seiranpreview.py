@@ -1,11 +1,12 @@
-"""A look at skins/seiran.bbmodel without the game: python tools/seiranpreview.py out.png [yaw,pitch,pose[,zoom,height] ...]   (pose: stand, guard, spread, cross)"""
+"""A look at skins/seiran.bbmodel (or null.bbmodel: BGWHO=null) without the game: python tools/seiranpreview.py out.png [yaw,pitch,pose[,zoom,height] ...]   (pose: stand, guard, spread, cross)"""
 import json, math, os, sys
 import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 A = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../src/main/resources/assets/bgblades/")
-M = json.load(open(A + "skins/seiran.bbmodel"))
-TEX = [np.array(Image.open(A + "textures/entity/%s.png" % n).convert("RGBA")).astype(float) for n in ("seiran_skin", "seiran_parts")]
+WHO = os.environ.get("BGWHO", "seiran")
+M = json.load(open(A + "skins/%s.bbmodel" % WHO))
+TEX = [np.array(Image.open(A + "textures/entity/%s.png" % n).convert("RGBA")).astype(float) for n in (WHO + "_skin", WHO + "_parts")]
 RES = M["resolution"]["width"]
 
 
@@ -26,8 +27,15 @@ NOR = dict(north=(0, 0, -1), south=(0, 0, 1), east=(1, 0, 0), west=(-1, 0, 0), u
 
 
 def shape(g, p):
-    """His build: the same as SeiranSkin.shape in the game (change both)."""
+    """His build: the same as FighterSkin.shape in the game (change both)."""
     x, y, z = p; mix = lambda a, b, k: a + (b - a) * min(1, max(0, k))
+    if WHO == "null":  # broad shoulders, narrow waist
+        if g == "head": return [x * .84, 24 + (y - 24) * .84, z * .84]
+        if g == "torso": k = (20 - y) / 5; return [x * mix(1, .8, k), y, z * mix(1, .88, k)]
+        if g == "root": return [x * .86, y, z * .92]
+        if g.startswith("arm"): return [math.copysign(5.85 + (abs(x) - 6) * .9, x), y, z * .9]
+        if g.startswith("leg"): k = (12.3 - y) / 5; return [x * mix(.86, 1, k), y, z * mix(.92, 1, k)]
+        return p
     if g == "head": return [x * .82, 24 + (y - 24) * .82, z * .82]
     if g == "torso": k = (19 - y) / 4; return [x * mix(.86, .7, k), y, z * mix(.9, .84, k)]
     if g == "root": return [x * .78, y, z * .88]
