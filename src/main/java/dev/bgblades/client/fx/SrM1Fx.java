@@ -38,6 +38,9 @@ public final class SrM1Fx {
             WHITEINK = SeiranFx.tex("sr_whiteink"), RAY = SeiranFx.tex("sr_ray");
     private static final float[] BLUE = {0.10f, 0.42f, 0.85f}, WHITE = {1f, 1f, 1f};
 
+    /** 0.110: how much of the effects of the M1s is left (the user's request: slightly fewer). */
+    private static final float LESS = 0.87f;
+
     private static final class Run {
         final int owner;
         final CombatAction action;
@@ -206,7 +209,7 @@ public final class SrM1Fx {
         if (v == null) d = Math.min(d, 1.6);
         // in the first person the bursts are right before his eyes
         Minecraft mc = Minecraft.getInstance();
-        float k = a == mc.player && mc.getCameraEntity() == a && mc.options.getCameraType().isFirstPerson() ? 0.6f : 1f;
+        float k = a == mc.player && mc.getCameraEntity() == a && mc.options.getCameraType().isFirstPerson() ? 0.6f * LESS : LESS;
         if (c.action.isNullM1()) {
             NullFx.m1(level, a, v, c.fwd, d, c.action, t);
             return;
@@ -253,7 +256,7 @@ public final class SrM1Fx {
         // a splash of ice off the ground between them
         if (t == 6) {
             fan(at(c, a, 0.1, 0.02, 0.75), dir(c, 0, 1, -0.3), 0.9f * k, 0.7f * k, 0f, 6f, SHARDS_B);
-            for (int i = 0; i < 10; i++) SeiranFx.fleck(r, at(c, a, r.nextGaussian() * 0.5, 0.4 + r.nextDouble() * 1.4, d + r.nextGaussian() * 0.6));
+            for (int i = 0; i < 8; i++) SeiranFx.fleck(r, at(c, a, r.nextGaussian() * 0.5, 0.4 + r.nextDouble() * 1.4, d + r.nextGaussian() * 0.6));
         }
         if (t >= 3 && t <= 7) dust(c, a, r, 1);
     }
@@ -361,7 +364,7 @@ public final class SrM1Fx {
             default -> {}
         }
         // blue and violet flecks rising round him while he holds the pose
-        if (t >= 17 && t <= 28) for (int i = 0; i < (t < 22 ? 9 : 4); i++)
+        if (t >= 17 && t <= 28) for (int i = 0; i < (t < 22 ? 7 : 3); i++)
             SeiranFx.fleck(r, at(c, a, r.nextGaussian() * 0.5, 0.5 + r.nextDouble() * 1.3, 0.2 + r.nextGaussian() * 0.6));
         // the target skidding away
         if (t >= 19 && t <= 25 && c.landed) ground(level, at(c, a, 0, 0, d - 0.3), c.fwd.scale(-1), 5);
@@ -412,14 +415,22 @@ public final class SrM1Fx {
         card(p, 0.75f * k, 0.35f * k, b ? BLAZE_B : BLAZE, 1.8f, 3.4f, 1f, new float[]{0.55f, 0.9f, 1f}, rot, 0, false);
     }
 
+    private static void darts(RandomSource r, Vec3 p, Vec3 dir, int n, double speed) {
+        SrComboFx.darts(r, p, dir, Math.round(n * LESS), speed);
+    }
+
+    private static void ground(ClientLevel level, Vec3 at, Vec3 dir, int n) {
+        SrComboFx.ground(level, at, dir, Math.round(n * LESS));
+    }
+
     private static void ray(Run c, LivingEntity a, double x, double y, double z0, double z1, float width, float life) {
-        BOLTS.add(new Bolt(at(c, a, x, y, z0), at(c, a, x * 1.1, y, z1), width, RAY, now() + 0.2f, life));
+        BOLTS.add(new Bolt(at(c, a, x, y, z0), at(c, a, x * 1.1, y, z1), width * LESS, RAY, now() + 0.2f, life));
     }
 
     /** Dust left hanging low behind him. */
     private static void dust(Run c, LivingEntity a, RandomSource r, int n) {
         for (int i = 0; i < n; i++)
             card(at(c, a, r.nextGaussian() * 0.45, 0.3 + r.nextDouble() * 0.35, -0.5 + r.nextGaussian() * 0.5), 0.7f, 1.7f + r.nextFloat() * 0.6f, CLOUD, r.nextFloat(), 11 + r.nextInt(6),
-                    0.5f, PLAIN, r.nextFloat() * 360, 0, false);
+                    0.42f, PLAIN, r.nextFloat() * 360, 0, false);
     }
 }

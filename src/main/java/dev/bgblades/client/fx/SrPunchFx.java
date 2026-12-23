@@ -38,6 +38,8 @@ final class SrPunchFx {
     private static final float BLUE = 0.1f, HOT = 0.5f, RED = 0.8f;
     /** How big Seiran's Z is drawn. */
     private static final double SIZE = 0.86;
+    /** 0.110: 1, or a little less while the normal Z is adding its own (the user's request: slightly fewer effects there). */
+    static double less = 1;
 
     private enum Shape {ARC, FACE, BEAM}
 
@@ -81,25 +83,26 @@ final class SrPunchFx {
 
     /** A blow swung from angle a over 'sweep' (degrees) round c, dark wisps curling on where it ends. */
     static void swing(Vec3 c, Vec3 x, Vec3 y, double r, double a, double sweep, double w, float delay, float life) {
-        r *= SIZE;
-        w *= SIZE;
+        r *= SIZE * (0.5 + 0.5 * less); // (the way of the fist or the foot hardly changes)
+        w *= SIZE * less;
         add(Shape.ARC, STROKE, c, x, y, r, Math.toRadians(a), Math.toRadians(sweep), w, delay, life, 1f);
         add(Shape.ARC, SMOKE, c, x, y, r * 1.04, Math.toRadians(a + sweep * 0.72), Math.toRadians(sweep * 0.40), w * 0.60, delay + life * 0.22f, life * 1.2f, 1f);
     }
 
     static void smoke(Vec3 c, Vec3 x, Vec3 y, double r, double a, double sweep, double w, float delay, float life) {
-        add(Shape.ARC, SMOKE, c, x, y, r * SIZE, Math.toRadians(a), Math.toRadians(sweep), w * SIZE, delay, life, 1f);
+        add(Shape.ARC, SMOKE, c, x, y, r * SIZE, Math.toRadians(a), Math.toRadians(sweep), w * SIZE * less, delay, life, 1f);
     }
 
     /** A blow straight through. */
     static void thrust(Vec3 from, Vec3 to, double w, float delay, float life) {
-        add(Shape.BEAM, STROKE, from, to, Vec3.ZERO, 0, 0, 0, w * SIZE, delay, life, 1f);
+        add(Shape.BEAM, STROKE, from, to, Vec3.ZERO, 0, 0, 0, w * SIZE * less, delay, life, 1f);
     }
 
     /** A blow landing: the burst, its light, splinters thrown along 'dir'. */
     static void impact(Vec3 p, double size, Vec3 dir, int sparks, float delay) {
         RandomSource r = Minecraft.getInstance().level.random;
-        size *= SIZE;
+        size *= SIZE * less;
+        sparks = (int) Math.round(sparks * less);
         add(Shape.FACE, LIGHT, p, Vec3.ZERO, Vec3.ZERO, 0, 0, 0, size * 1.5, delay, 8, 0.6f);
         add(Shape.FACE, BURST, p, Vec3.ZERO, Vec3.ZERO, 0, r.nextFloat() * 6.28, 0, size, delay, 8f + (float) size * 0.5f, 1f);
         Vec3 d = dir.normalize().scale(0.45);

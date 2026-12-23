@@ -185,7 +185,12 @@ public final class SrComboFx {
             ground(level, at(c, a, 0, 0, d - 0.3), c.fwd.scale(-1), t < FIN + 8 ? 7 : 4);
         }
         // ---- the energy, each piece at its moment of the video (0.103)
-        energy(c, a, d, t, miss);
+        SrPunchFx.less = 0.87;
+        try {
+            energy(c, a, d, t, miss);
+        } finally {
+            SrPunchFx.less = 1;
+        }
         // ---- what is heard and felt, and the earth
         switch (t) {
             case H1 -> blow(level, a, 0.45f, 1.25f, false);
@@ -195,7 +200,7 @@ public final class SrComboFx {
             }
             case RAM -> {
                 if (miss) return;
-                ground(level, at(c, a, 0, 0, d), c.fwd, 16);
+                ground(level, at(c, a, 0, 0, d), c.fwd, 13);
                 blow(level, a, 0.95f, 0.9f, true);
             }
             case RISE -> {
@@ -211,7 +216,7 @@ public final class SrComboFx {
             }
             case FIN -> {
                 Vec3 g = at(c, a, 0, 0.02, 0.35);
-                ground(level, at(c, a, 0, 0, 0.6), dir(c, 0, 1, 0), 30);
+                ground(level, at(c, a, 0, 0, 0.6), dir(c, 0, 1, 0), 25);
                 BlockState under = SeiranFx.groundAt(level, a.position());
                 for (int i = 0; i < 5; i++) {
                     double q = Math.PI * 2 * i / 5;

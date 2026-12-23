@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.109.0 (branch `blades`)
+# HANDOFF – bgblades 0.110.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -38,9 +38,13 @@ Poi (0.108, **Z dell'ultimate di Seiran**): posa del bersaglio sui due pugni fin
 
 0.109: bersaglio immobile nella posa e lanciato a 16 blocchi.
 
-**Stato**: 0.109.0 consegnata, codice tutto su GitHub.
+0.110: effetti delle M1 e della Z normale di Seiran ridotti di circa il 13 %.
+
+**Stato**: 0.110.0 consegnata, codice tutto su GitHub.
 
 ## 2. File modificati e perché
+
+**0.109.0 → 0.110.0**: `SrM1Fx` (`LESS`), `SrPunchFx` (`less`), `SrComboFx` (Z normale).
 
 **0.108.0 → 0.109.0**: `anims_seiran_ruin.py` (`fold` fisso), clip `sr_u2_victim`, `SrRuinSystem` (`FLUNG` 16, arco alto 3,2).
 
