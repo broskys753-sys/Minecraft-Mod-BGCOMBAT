@@ -29,13 +29,26 @@ float fbm(vec2 p) {
 
 const vec3 RED = vec3(0.98, 0.07, 0.08), HOT = vec3(1.0, 0.80, 0.74), DEEP = vec3(0.20, 0.0, 0.015);
 
+float solid(vec3 p) {
+    float i = floor(p.z), f = p.z - i;
+    return mix(noise(p.xy + i * vec2(17.3, 9.1)), noise(p.xy + (i + 1.0) * vec2(17.3, 9.1)), f * f * (3.0 - 2.0 * f));
+}
+
+// 0.130: the i-th place the sun of it breaks out: xyz = the point of the ball (z to the eye), w = how far it has gone (< 0 = quiet this time)
+vec4 outbreak(float i, float seed, float t) {
+    float turn = 34.0 + 9.0 * i, at = t / turn + i * 0.37, n = floor(at);
+    vec2 h = vec2(n + seed, i * 5.0 + 1.0);
+    float a = hash(h) * 6.2831853, z = 0.05 + 0.50 * hash(h + 11.0), flat1 = sqrt(1.0 - z * z);
+    return vec4(cos(a) * flat1, sin(a) * flat1, z, hash(h + 23.0) < 0.30 ? -1.0 : fract(at) * 1.5);
+}
+
 vec4 sphere(vec2 s, float seed, float l, float t) {
-    // 0.128, after the user's second picture: a flat crimson disc, no glass and no window of light; round it a frayed ring of pale
+    // 0.128, after the user's second picture: a crimson ball, no glass and no window of light; round it a frayed ring of pale
     // pink light, broken into flecks, and a soft white pink glow
     float r = length(s), d = r / 0.42, an = atan(s.y, s.x);
     vec2 on = vec2(cos(an), sin(an));
-    // 0.129: the disc stands still; only the light that wraps it breathes, from close about it to a little wider (once in 1.2 seconds)
-    float breath = 0.5 - 0.5 * cos(t * 6.2831853 / 24.0), out1 = mix(0.95, 1.20, breath), da = d / out1;
+    // 0.129: the ball keeps its size; only the light that wraps it breathes, from close about it to a little wider (once in 1.2 seconds)
+    float breath = 0.5 - 0.5 * cos(t * 6.2831853 / 24.094), out1 = mix(0.95, 1.20, breath), da = d / out1;
     float glow = pow(clamp(1.0 - (r / out1 - 0.36) / 0.64, 0.0, 1.0), 2.2) * smoothstep(1.0, 0.85, r) * mix(0.85, 1.15, breath);
     vec4 o = vec4(vec3(1.0, 0.50, 0.54) * glow * 0.80, glow * 0.42);
     // the ring: its line wanders in and out, thick here and thin there
@@ -44,12 +57,45 @@ vec4 sphere(vec2 s, float seed, float l, float t) {
     float fleck = noise(s * 21.0 + on * t * 0.05 + seed), torn = smoothstep(0.30, 0.46, fleck);
     float loose = smoothstep(0.66, 0.76, noise(s * 24.0 - on * t * 0.10 + seed + 5.0)) * smoothstep(1.02, 1.12, da) * smoothstep(1.62, 1.25, da);
     float ring = clamp(line * torn + loose * 0.85, 0.0, 1.0);
-    // the disc itself: one colour, a little darker at the rim; nothing in it moves
-    vec3 b = mix(vec3(0.80, 0.025, 0.09), vec3(0.62, 0.0, 0.06), smoothstep(0.35, 1.0, d));
+    // 0.130: the ball turns without rest (once in 1.1 seconds) about a leaning axis: what is on it goes round with it. Its size never changes
+    vec2 q = s / 0.42;
+    float z = sqrt(max(0.0, 1.0 - min(1.0, dot(q, q)))), g = t * 6.2831853 / 22.0215, cg = cos(g), sg = sin(g);
+    vec3 nrm = vec3(q, z), m = vec3(0.94 * nrm.x + 0.34 * nrm.y, 0.94 * nrm.y - 0.34 * nrm.x, nrm.z);
+    m = vec3(cg * m.x - sg * m.z, m.y, sg * m.x + cg * m.z);
+    float land = solid(m * vec3(2.3, 3.2, 2.3) + 7.0), vein = 1.0 - abs(solid(m * vec3(3.0, 4.6, 3.0) + land * 1.5 + 20.0) * 2.0 - 1.0);
+    vec3 b = mix(vec3(0.50, 0.0, 0.045), vec3(0.88, 0.035, 0.09), smoothstep(0.28, 0.68, land));
+    b = mix(b, vec3(1.0, 0.24, 0.20), pow(vein, 9.0) * 0.75) * mix(0.72, 1.0, smoothstep(0.0, 0.6, z));
+    // the little white ball in the middle of it, seen through the red
+    float c = length(q);
+    b = mix(b, vec3(1.0, 0.45, 0.42), pow(clamp(1.0 - c / 0.72, 0.0, 1.0), 1.5) * 0.85);
+    b = mix(b, vec3(1.0, 0.97, 0.95) - vec3(0.0, 0.14, 0.14) * smoothstep(0.15, 0.36, c), smoothstep(0.36, 0.29, c));
+    // the breaking out: a wave that runs over the ball from that point, and a loop of red fire that rises from it and is torn off
+    float loop1 = 0.0, hot1 = 0.0;
+    for (int k = 0; k < 3; k++) {
+        vec4 e = outbreak(float(k), seed, t);
+        if (e.w < 0.0 || e.w >= 1.0) continue;
+        float u = e.w, gone = 1.0 - smoothstep(0.55, 1.0, u), far = acos(clamp(dot(nrm, e.xyz), -1.0, 1.0));
+        float wave = exp(-pow((far - 1.7 * u) / 0.13, 2.0)) + 0.5 * exp(-pow((far - 1.7 * u + 0.38) / 0.10, 2.0));
+        b = mix(b, vec3(1.0, 0.36, 0.28), clamp(wave, 0.0, 1.0) * gone * 0.85 * smoothstep(0.30, 0.42, c));
+        vec2 up = normalize(e.xy), v = q - up * length(e.xy) * 0.96;
+        float x = v.x * up.y - v.y * up.x, y = dot(v, up), rise = 1.0 - pow(1.0 - u, 2.2);
+        float w = 0.24 + 0.30 * rise, h = 0.15 + 0.98 * rise, lean = (hash(vec2(e.x, 3.0)) - 0.5) * 0.9;
+        x -= lean * y * 0.6;
+        float ring1 = length(vec2(x / w, y / h)), tear = noise(vec2(x * 7.0 + seed, y * 6.0 - t * 0.16));
+        float foot = smoothstep(-0.04, 0.06, y), off1 = abs(ring1 - 0.80 + (tear - 0.5) * 0.26);
+        float band = smoothstep(0.24, 0.13, off1) * foot, core1 = smoothstep(0.10, 0.02, off1) * foot;
+        // thin tongues torn off outward
+        band = max(band, smoothstep(0.62, 0.74, noise(vec2(atan(x / w, y / h) * 5.0 + seed, ring1 * 3.0 - t * 0.22))) * smoothstep(1.45, 0.95, ring1) * smoothstep(0.70, 0.85, ring1) * foot);
+        float on1 = smoothstep(0.0, 0.10, u) * smoothstep(-0.25, 0.10, 1.0 - u * 1.25 + (tear - 0.5) * 0.9 + 0.12);
+        loop1 = max(loop1, band * on1);
+        hot1 = max(hot1, core1 * on1 * (1.0 - 0.7 * u));
+    }
     // while it fills it is all light
     b = mix(vec3(1.0, 0.80, 0.80), b, l);
+    o = mix(o, vec4(mix(vec3(1.0, 0.62, 0.64), vec3(1.0, 0.96, 0.94), smoothstep(0.40, 0.62, fleck)), 1.0), ring);
     o = mix(o, vec4(b, 1.0), smoothstep(1.03, 0.96, d));
-    return mix(o, vec4(mix(vec3(1.0, 0.62, 0.64), vec3(1.0, 0.96, 0.94), smoothstep(0.40, 0.62, fleck)), 1.0), ring);
+    loop1 *= l * smoothstep(1.0, 0.92, r);
+    return mix(o, vec4(mix(vec3(0.78, 0.0, 0.03), vec3(1.0, 0.40, 0.26), hot1), 1.0), clamp(loop1, 0.0, 1.0));
 }
 
 vec4 flecks(vec2 uv, float seed, float l, float t) {

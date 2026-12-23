@@ -669,7 +669,7 @@ public final class AutoTest {
         });
         String[] names = {"back", "first", "outside", "wall", "sky", "tap", "broken", "struck", "turn", "up", "down"};
         for (int i = 0; i < names.length; i++) {
-            final int n = i, up = n == 0 ? 60 : n == 5 ? 2 : 34;
+            final int n = i, up = n < 2 ? 120 : n == 5 ? 2 : 34;
             if (System.getenv("BGCOMBAT_AUTOTEST_CASES") != null && !java.util.Arrays.asList(System.getenv("BGCOMBAT_AUTOTEST_CASES").split(",")).contains(names[i])) continue;
             at(t + 2, () -> {
                 camReset(mc);
@@ -719,7 +719,7 @@ public final class AutoTest {
                 final int kk = k;
                 at(t + 34 + k, () -> {
                     boolean shot = kk >= from && kk < from + 20;
-                    if (n < 3 ? shot || kk % (n == 1 ? 2 : 4) == 0 : shot && kk % 2 == 0 || kk % 10 == 5) shot(mc, "nullc_" + names[n] + "_t" + kk);
+                    if (n < 3 ? shot || kk % (n == 1 ? 2 : 4) == 0 || n == 1 && kk > 60 && kk < 70 : shot && kk % 2 == 0 || kk % 10 == 5) shot(mc, "nullc_" + names[n] + "_t" + kk);
                     if (kk % 6 != 0 && !shot) return;
                     logLocal(mc, String.format(java.util.Locale.ROOT, "nullc %s k=%d action=%s busy=%s fx=%s hp=%.1f husk=%s", names[n], kk, AnimationSystem.current(mc.player), dev.bgblades.client.fx.SeiranFx.isBusy(mc.player),
                             dev.bgblades.client.fx.NullShotFx.debug(), mc.player.getHealth(),
