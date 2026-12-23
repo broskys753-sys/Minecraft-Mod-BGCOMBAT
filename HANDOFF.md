@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.128.0 (branch `blades`)
+# HANDOFF – bgblades 0.129.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -76,9 +76,13 @@ Poi (0.108, **Z dell'ultimate di Seiran**): posa del bersaglio sui due pugni fin
 
 0.128 (**Null C**): solo la sfera, rifatta come nella seconda immagine dell'utente (disco cremisi, anello sfrangiato bianco-rosa, fili di scintille). Il resto della mossa è approvato ("è tutto perfetto"): non toccarlo.
 
-**Stato**: 0.128.0 consegnata, codice tutto su GitHub.
+0.129 (**Null C**): la sfera è ferma, pulsa solo l'aura di luce attorno (richiesta dell'utente).
+
+**Stato**: 0.129.0 consegnata, codice tutto su GitHub.
 
 ## 2. File modificati e perché
+
+**0.128.0 → 0.129.0**: `NullShotFx.picture`, `null_red.fsh` (`breath` in `sphere`).
 
 **0.127.0 → 0.128.0**: `NullShotFx` (`threads`, `DISC`), `null_red.fsh` (`sphere`, `flecks`).
 

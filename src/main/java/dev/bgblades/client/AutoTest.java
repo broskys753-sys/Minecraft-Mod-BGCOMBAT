@@ -719,7 +719,7 @@ public final class AutoTest {
                 final int kk = k;
                 at(t + 34 + k, () -> {
                     boolean shot = kk >= from && kk < from + 20;
-                    if (n < 3 ? shot || kk % 4 == 0 : shot && kk % 2 == 0 || kk % 10 == 5) shot(mc, "nullc_" + names[n] + "_t" + kk);
+                    if (n < 3 ? shot || kk % (n == 1 ? 2 : 4) == 0 : shot && kk % 2 == 0 || kk % 10 == 5) shot(mc, "nullc_" + names[n] + "_t" + kk);
                     if (kk % 6 != 0 && !shot) return;
                     logLocal(mc, String.format(java.util.Locale.ROOT, "nullc %s k=%d action=%s busy=%s fx=%s hp=%.1f husk=%s", names[n], kk, AnimationSystem.current(mc.player), dev.bgblades.client.fx.SeiranFx.isBusy(mc.player),
                             dev.bgblades.client.fx.NullShotFx.debug(), mc.player.getHealth(),

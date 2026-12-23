@@ -34,20 +34,21 @@ vec4 sphere(vec2 s, float seed, float l, float t) {
     // pink light, broken into flecks, and a soft white pink glow
     float r = length(s), d = r / 0.42, an = atan(s.y, s.x);
     vec2 on = vec2(cos(an), sin(an));
-    float glow = pow(clamp(1.0 - (r - 0.36) / 0.64, 0.0, 1.0), 2.2);
+    // 0.129: the disc stands still; only the light that wraps it breathes, from close about it to a little wider (once in 1.2 seconds)
+    float breath = 0.5 - 0.5 * cos(t * 6.2831853 / 24.0), out1 = mix(0.95, 1.20, breath), da = d / out1;
+    float glow = pow(clamp(1.0 - (r / out1 - 0.36) / 0.64, 0.0, 1.0), 2.2) * smoothstep(1.0, 0.85, r) * mix(0.85, 1.15, breath);
     vec4 o = vec4(vec3(1.0, 0.50, 0.54) * glow * 0.80, glow * 0.42);
     // the ring: its line wanders in and out, thick here and thin there
     float way = 1.13 + 0.16 * (noise(on * 2.2 + vec2(seed, t * 0.05)) - 0.5) + 0.12 * (noise(on * 6.0 - vec2(t * 0.07, seed)) - 0.5);
-    float wide = 0.05 + 0.10 * noise(on * 3.0 + vec2(t * 0.06, seed + 8.0)), line = smoothstep(wide, wide * 0.35, abs(d - way));
+    float wide = 0.05 + 0.10 * noise(on * 3.0 + vec2(t * 0.06, seed + 8.0)), line = smoothstep(wide, wide * 0.35, abs(da - way));
     float fleck = noise(s * 21.0 + on * t * 0.05 + seed), torn = smoothstep(0.30, 0.46, fleck);
-    float loose = smoothstep(0.66, 0.76, noise(s * 24.0 - on * t * 0.10 + seed + 5.0)) * smoothstep(1.02, 1.12, d) * smoothstep(1.62, 1.25, d);
+    float loose = smoothstep(0.66, 0.76, noise(s * 24.0 - on * t * 0.10 + seed + 5.0)) * smoothstep(1.02, 1.12, da) * smoothstep(1.62, 1.25, da);
     float ring = clamp(line * torn + loose * 0.85, 0.0, 1.0);
-    // the disc itself: one colour, a breath darker at the rim, its edge not quite even
-    float edge = 1.0 + 0.035 * (noise(on * 5.0 + vec2(t * 0.09, seed)) - 0.5);
-    vec3 b = mix(vec3(0.80, 0.025, 0.09), vec3(0.62, 0.0, 0.06), smoothstep(0.35, 1.0, d)) * (0.95 + 0.10 * noise(s * 7.0 + t * 0.03));
+    // the disc itself: one colour, a little darker at the rim; nothing in it moves
+    vec3 b = mix(vec3(0.80, 0.025, 0.09), vec3(0.62, 0.0, 0.06), smoothstep(0.35, 1.0, d));
     // while it fills it is all light
     b = mix(vec3(1.0, 0.80, 0.80), b, l);
-    o = mix(o, vec4(b, 1.0), smoothstep(edge + 0.03, edge - 0.04, d));
+    o = mix(o, vec4(b, 1.0), smoothstep(1.03, 0.96, d));
     return mix(o, vec4(mix(vec3(1.0, 0.62, 0.64), vec3(1.0, 0.96, 0.94), smoothstep(0.40, 0.62, fleck)), 1.0), ring);
 }
 

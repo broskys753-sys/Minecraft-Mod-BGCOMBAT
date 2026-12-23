@@ -499,7 +499,7 @@ public final class NullShotFx {
         double away = p.distanceTo(cam);
         if (!eyes) smoke(feet, t, on * Math.max(0, fade));
         card(p, 2.3 * k * on, 0, LIGHT, 0, 0, 0.60f * fade);
-        card(p.subtract(f.scale(0.20 * k)), 0.95 * k * on, 0.12, AMBER, 0, 0, (0.55f + 0.15f * Mth.sin(t * 0.9f)) * fade);
+        card(p.subtract(f.scale(0.20 * k)), 0.95 * k * on, 0.12, AMBER, 0, 0, 0.55f * fade);
         if (!eyes) card(p.subtract(f.scale(0.50)), 0.7 * on, 0.15, AMBER, 0, 0, 0.35f * fade);
         strokes(p, f, t, k, on * fade);
         if (!eyes) strands(p, feet, f, side, t, fade);
@@ -507,7 +507,7 @@ public final class NullShotFx {
         // last and drawn before the fist: it is what has to be seen (as big as where it really is)
         double near = eyes ? 0.02 : Math.min(0.40, away * 0.3);
         if (c.left < 0) threads(p, t, eyes ? 0.6 : 1, near);
-        if (c.left < 0) card(p, BALL / DISC * (1 - near / away) * (0.12 + 0.88 * mix(1, READY, t)) * (1 + 0.025 * Math.sin(t * 0.8)) * (eyes ? 0.6 : 1), near, ORB, 0.3f, mix(READY - 5, READY + 1, t), 1f);
+        if (c.left < 0) card(p, BALL / DISC * (1 - near / away) * (0.12 + 0.88 * mix(1, READY, t)) * (eyes ? 0.6 : 1), near, ORB, 0.3f, mix(READY - 5, READY + 1, t), 1f);
     }
 
     /** 0.128: crooked threads of pale flecks that run out of the ring of the sphere, fork, and come off it again; flat to the camera like the sphere. */
