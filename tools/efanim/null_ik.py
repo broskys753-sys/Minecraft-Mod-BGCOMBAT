@@ -214,6 +214,17 @@ POSES = {
     "q_push": (B(yaw=62, lean=10, down=.14, fwd=.16, twist=22, look=-76), ((.02, .998, .02), (.0, .999, .02)), ((-.50, -.52, -.69), (-.24, .02, -.97)), ((.12, .52, -.85), (.05, -.10, -.99)), ((-.22, -.46, -.86), (-.12, -.62, -.77))),
     "q_shot": (B(yaw=48, lean=-14, down=.13, fwd=-.08, twist=12, head=4, look=-56), ((.06, .80, .60), (.0, .40, .92)), ((-.56, -.20, -.80), (-.24, .36, -.90)), ((.12, .46, -.88), (.05, -.02, -1.0)), ((-.24, -.40, -.88), (-.12, -.64, -.76))),
     "q_rest": (B(yaw=46, lean=-3, down=.08, twist=11, look=-54), ((.06, .92, .38), (.0, .70, .71)), ((-.40, -.18, -.90), (-.15, .24, -.96)), ((.12, .34, -.93), (.05, -.04, -1.0)), ((-.23, -.28, -.93), (-.12, -.44, -.89))),
+    # ---- 0.136: the red variant of the second ability, written upright (anims_null turns him upside down): the right hand before the lower
+    # half of the face, off it; the arm out at the target; the shove, the recoil
+    "r_hang": (B(yaw=2, lean=5, down=0, twist=16, head=-2, look=-17), ((-.12, .98, .10), (-.76, .20, .62)), ((-.30, -.22, -.93), (.06, .34, -.94)), ((.10, .56, -.82), (.04, -.52, -.85)), ((-.08, .10, -.99), (-.04, -.16, -.99))),
+    "r_hang2": (B(yaw=2, lean=7, down=0, twist=17, head=-3, look=-18), ((-.12, .98, .06), (-.76, .22, .61)), ((-.32, -.24, -.92), (.05, .32, -.95)), ((.11, .59, -.80), (.04, -.50, -.86)), ((-.08, .13, -.99), (-.04, -.19, -.98))),
+    # (the second part, as his face fills the picture: the hand of the video, drawing off to the side of its shoulder)
+    "r_face0": (B(yaw=2, lean=5, down=0, twist=16, head=-2, look=-17), ((-0.03, 0.98, -0.21), (-0.75, 0.09, 0.65)), ((-0.3, -0.22, -0.93), (0.06, 0.34, -0.94)), ((0.1, 0.56, -0.82), (0.04, -0.52, -0.85)), ((-0.08, 0.1, -0.99), (-0.04, -0.16, -0.99))),
+    "r_face1": (B(yaw=2, lean=5, down=0, twist=16, head=-2, look=-17), ((0.07, 0.95, -0.31), (-0.75, 0.11, 0.65)), ((-0.3, -0.22, -0.93), (0.06, 0.34, -0.94)), ((0.1, 0.56, -0.82), (0.04, -0.52, -0.85)), ((-0.08, 0.1, -0.99), (-0.04, -0.16, -0.99))),
+    "r_face2": (B(yaw=2, lean=5, down=0, twist=16, head=-2, look=-17), ((0.27, 0.82, -0.50), (-0.76, 0.20, 0.62)), ((-0.3, -0.22, -0.93), (0.06, 0.34, -0.94)), ((0.1, 0.56, -0.82), (0.04, -0.52, -0.85)), ((-0.08, 0.1, -0.99), (-0.04, -0.16, -0.99))),
+    "r_draw": (B(yaw=-14, lean=-4, down=0, twist=-14, head=0, look=24), ((.62, .02, -.78), (-.20, .92, .33)), ((-.40, .30, -.87), (-.10, .62, -.78)), ((.10, .66, -.74), (.04, -.44, -.90)), ((-.08, .04, -1.0), (-.04, -.24, -.97))),
+    "r_push": (B(yaw=22, lean=8, down=0, twist=22, head=0, look=-38), ((.10, .99, .02), (.0, .999, .03)), ((-.62, -.42, -.66), (-.40, .10, -.91)), ((.10, .36, -.93), (.04, -.40, -.92)), ((-.08, -.20, -.98), (-.04, -.44, -.90))),
+    "r_shot": (B(yaw=10, lean=-12, down=0, twist=8, head=4, look=-16), ((.16, .84, .52), (.06, .46, .89)), ((-.66, -.24, -.71), (-.42, .20, -.88)), ((.10, .62, -.78), (.04, -.20, -.98)), ((-.08, .16, -.98), (-.04, -.30, -.95))),
     # ---- 0.131: the ultimate, THE HONORED ONE: he looks up; laid back on the air, his arms hanging out and down, his legs a little bent
     # (the user's third picture); spread out, seen from above (the second); upright, one arm over his head ("HonoredOneAnimation")
     "w_look": (B(yaw=0, lean=-7, down=.02, head=46), ((.24, -.10, -.97), (.12, .10, -.99)), ((-.24, -.10, -.97), (-.12, .10, -.99)), ((.12, .04, -.99), (.06, -.06, -1)), ((-.12, .06, -.99), (-.06, -.06, -1))),
@@ -286,7 +297,7 @@ def main():
     for name, (body, ra, la, rl, ll) in POSES.items():
         if only and not name.startswith(only):
             continue
-        if name[0] in "zvxyw" or name in ("t_pose", "q_gather", "h1_load", "g_guard0", "g_loom", "g_run", "g_fall", "g_land"):
+        if name[0] in "zvxyw" or name in ("r_hang", "r_face0", "r_draw", "r_push") or name in ("t_pose", "q_gather", "h1_load", "g_guard0", "g_loom", "g_run", "g_fall", "g_land"):
             last = {k: (20, 0, 0, 30) for k in LIMBS}
         p = Pose(**body)
         for limb, (up, low) in dict(ra=ra, la=la, rl=rl, ll=ll).items():

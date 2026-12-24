@@ -232,6 +232,8 @@ public final class SrUltimateSystem {
         for (Mob m : player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(24), m -> m.getTarget() == player)) m.setTarget(null);
         NullHonoredSystem.start(player, u.at, u.top);
         push(player);
+        // 0.136 (the user's wish): healed whole as the key goes down, without a sound
+        player.setHealth(player.getMaxHealth());
     }
 
     /** Pushed away by push() and not yet down again: since when. */

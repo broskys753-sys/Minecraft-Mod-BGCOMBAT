@@ -139,6 +139,7 @@ public final class NullPullFx {
         }
         Run run = new Run(owner, target, a.position(), fwd, d0, a.getYRot(), CamLock.typeBefore(mc));
         ALL.put(owner, run);
+        if (target >= 0 && a == mc.player) NullRedFx.ready(); // (loaded now, not as the red variant begins)
         if (target >= 0 && a == mc.player && CombatConfig.get().cinematicCamera) CamLock.film(mc, partial -> camera(mc, run, a, partial), LEN + 2);
     }
 
@@ -146,6 +147,24 @@ public final class NullPullFx {
         Run run = ALL.remove(owner);
         Minecraft mc = Minecraft.getInstance();
         if (run != null) over(mc, run);
+    }
+
+    /** Where the last one handed over stood (the server has already put him elsewhere). */
+    static Vec3 stood;
+
+    /** 0.136: the red variant goes on from here (NullRedFx takes the camera). The view the film was taken from. */
+    static CameraType handOver(int owner) {
+        Run run = ALL.remove(owner);
+        stood = run == null ? null : run.origin.add(run.fwd.scale(NullPullSystem.plan(run.d0, run.t)[0]));
+        Minecraft mc = Minecraft.getInstance();
+        if (run != null && mc.level != null && mc.level.getEntity(run.target) instanceof LivingEntity v) GuardFx.letGo(v);
+        return run == null ? CamLock.typeBefore(mc) : run.view;
+    }
+
+    /** 0.136: is it the moment for the key of the third ability (between the fist and the blue blast)? */
+    public static boolean canTurnRed(LivingEntity e) {
+        Run run = ALL.get(e.getId());
+        return run != null && run.target >= 0 && run.t >= PUNCH && run.t <= BOOM;
     }
 
     private static void over(Minecraft mc, Run run) {
@@ -351,7 +370,7 @@ public final class NullPullFx {
     /** How fast time goes for the effects. */
     private static float pace() {
         Run run = filming();
-        if (run == null) return 1f;
+        if (run == null) return NullRedFx.pace();
         return run.t >= SLOW && run.t < PUNCH ? 0.28f : run.t > FIST && run.t < BOOM ? 0.22f : 1f;
     }
 
@@ -466,7 +485,7 @@ public final class NullPullFx {
             NullFx.sound(level, p, SoundEvents.GENERIC_EXPLODE, 0.5f, 1.35f);
             NullFx.sound(level, p, SoundEvents.PLAYER_ATTACK_CRIT, 0.9f, 0.6f);
         }
-        if (v != null && (t > ELBOW + 1 && t < STOP || t > BOOM + 1 && t < KNEEL - 3)) skid(level, c, v, t < STOP ? 1 - (t - ELBOW) / (float) (STOP - ELBOW) : 1 - (t - BOOM) / (float) (KNEEL - 2 - BOOM), t, r);
+        if (v != null && (t > ELBOW + 1 && t < STOP || t > BOOM + 1 && t < KNEEL - 3)) skid(level, c.fwd, v, t < STOP ? 1 - (t - ELBOW) / (float) (STOP - ELBOW) : 1 - (t - BOOM) / (float) (KNEEL - 2 - BOOM), t, r);
         if (v != null && (t == 42 || t == KNEEL)) {
             // the knee comes down
             for (int i = 0; i < 8; i++) {
@@ -616,16 +635,16 @@ public final class NullPullFx {
     }
 
     /** Skidding on its feet: the ground torn up on the outer side of each of them. */
-    private static void skid(ClientLevel level, Run c, LivingEntity v, float k, int t, RandomSource r) {
+    static void skid(ClientLevel level, Vec3 fwd, LivingEntity v, float k, int t, RandomSource r) {
         BlockState under = SeiranFx.groundAt(level, v.position());
         for (int s = -1; s <= 1; s += 2) {
             // (it faces him: its right foot is on his left)
-            Vec3 foot = SeiranFx.limb(v, s < 0 ? 5 : 7, 1f), out = c.dir(s, 0, 0);
+            Vec3 foot = SeiranFx.limb(v, s < 0 ? 5 : 7, 1f), out = new Vec3(-fwd.z * s, 0, fwd.x * s);
             if (foot == null || foot.distanceToSqr(v.position()) > 2) foot = v.position().add(out.scale(0.3));
             Vec3 p = new Vec3(foot.x, v.getY() + 0.08, foot.z).add(out.scale(0.16));
             if (!under.isAir()) for (int i = 0; i < 3 + 7 * k; i++)
                 level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, under), p.x + r.nextGaussian() * 0.05, p.y, p.z + r.nextGaussian() * 0.05,
-                        out.x * (0.10 + 0.16 * r.nextDouble()) * 2 + c.fwd.x * 0.15 * k, 0.12 + 0.28 * r.nextDouble() * (0.4 + k), out.z * (0.10 + 0.16 * r.nextDouble()) * 2 + c.fwd.z * 0.15 * k);
+                        out.x * (0.10 + 0.16 * r.nextDouble()) * 2 + fwd.x * 0.15 * k, 0.12 + 0.28 * r.nextDouble() * (0.4 + k), out.z * (0.10 + 0.16 * r.nextDouble()) * 2 + fwd.z * 0.15 * k);
             NullFx.puff(r, p, out.scale(0.05 + 0.03 * k).add(0, 0.015, 0), 0.35f + 0.35f * k, 9, 0.45f);
             if (t % 2 == 0) NullFx.crumbs(r, p, out.add(0, 0.9, 0).normalize(), 2, 0.12 + 0.08 * k, 0.05f);
         }

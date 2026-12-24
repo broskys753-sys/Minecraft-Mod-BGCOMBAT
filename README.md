@@ -89,7 +89,7 @@ luce e raggi viola, corone di fuoco attorno ai colpi forti.
 - **PvP**: i giocatori subiscono le mosse esattamente come i mob: stesse animazioni (stordito, colpito, lanciato via in volo), stessi effetti, e finché sono storditi o tenuti non possono
   muoversi né saltare.
 
-## Null (0.135)
+## Null (0.136)
 
 **Aspetto (0.127)**: chi sceglie Null ne prende l'aspetto, per tutti quelli che lo vedono: capelli bianchi appuntiti tirati all'indietro
 con una frangia fino alle sopracciglia, occhi azzurri, viso pulito (niente cicatrici), spalle e braccia snelle, maglietta nera aderente e liscia sulla schiena, pantaloni grigi larghi stretti alla caviglia con un nastro nero in vita, scarpe
@@ -128,6 +128,16 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   Alla fine la telecamera torna alla visuale di prima come nella Z. Danno totale 35 % della vita massima
   (`nullS2DamagePercent`); se basta a ucciderlo, muore quando si inginocchia alla fine. Ricarica 18 s (`nullS2CooldownTicks`),
   3 s a vuoto (`nullS2MissCooldownTicks`: solo il primo gancio). Un muro alle sue spalle lo ferma prima.
+- **X + C – variante rossa (0.136)**, solo con l'ultimate **non** attiva e la C pronta: durante la X premi **C** tra il pugno e
+  l'esplosione azzurra. Quando l'avversario esce dall'inquadratura:
+  1. di fianco: Null **si teletrasporta** nell'inquadratura, **a testa in giù a mezzo blocco da terra**, con la mano destra davanti alla parte bassa del viso, mentre l'avversario
+     gli arriva addosso di schiena; a 3 blocchi tutto rallenta, a 2 compare sulla mano una **sfera rossa piccolissima** e tutto si fa rosso;
+  2. **primo piano del viso** capovolto: cerchi rossi che si chiudono, raggi che girano, la sfera rossa che si riduce a un punto e
+     diventa bianca, mentre la mano destra si scosta;
+  3. di nuovo di fianco: Null **spara il rosso** e l'avversario scivola via lontano quanto alla fine della X, sempre in piedi, e finisce
+     in ginocchio. Null si rigira e scende piano un blocco più indietro, poi la telecamera torna alla visuale di prima.
+
+  Al danno della X si aggiunge quello della C (`nullS3DamagePercent`); alla fine **X e C vanno tutte e due in ricarica**.
 - **C – la sfera rossa (rifatta da capo nella 0.126)**, da terra. Si **tiene premuto C** e si **rilascia per lanciare**:
   1. **carica**: Null si mette di lato e stende il braccio destro; in poco più di mezzo secondo sul palmo si forma una sfera di
      energia rossa grande poco meno del palmo: un disco cremisi circondato da un anello sfrangiato di luce bianco-rosa, da cui
@@ -180,7 +190,7 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   e portata del pugno sono quelli del pugno del dash: `dashSlash*` nella config). **Una grande onda d'urto alla partenza e una
   piccola sulla punta del pugno** (0.90), senza scia di fumo. I dash **laterali e all'indietro** hanno solo quella grande iniziale.
 - **Ultimate – THE HONORED ONE (B)** (rifatta nella 0.131, colonna 0.132): la barra si carica con i colpi come quella di Seiran, con la scritta
-  **THE HONORED ONE**. Si attiva da terra. **Non cura più**: parte una cinematica di circa 21 secondi, durante la quale Null è
+  **THE HONORED ONE**. Si attiva da terra. Appena si preme il tasto Null **si cura del tutto** (0.136, senza suoni). Parte una cinematica di circa 21 secondi, durante la quale Null è
   intoccabile, poi l'ultimate resta attiva **75 secondi** (`ultDurationTicks`), contati nella barra.
   Appena si preme il tasto (0.135), **chi è entro 3 blocchi viene spinto via** di circa 8 blocchi, senza subire danni (nemmeno da caduta).
   1. Null alza la testa verso il cielo, illuminato dall'alto da raggi di **sole** (di giorno) o di **luna** (di notte);

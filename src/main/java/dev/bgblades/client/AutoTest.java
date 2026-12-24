@@ -742,11 +742,18 @@ public final class AutoTest {
     private int nullXScene(Minecraft mc, int t, Vec3 at) {
         at(t, () -> {
             dev.bgblades.config.CombatConfig.get().nullS2CooldownTicks = 20;
+            dev.bgblades.config.CombatConfig.get().nullS3CooldownTicks = 24;
             camReset(mc);
             character(mc, "null");
         });
-        String[] names = {"back", "first", "outside", "wall", "miss", "struck"};
+        String[] names = {"back", "first", "outside", "wall", "miss", "struck", "red", "redfirst", "redfront", "redoutside", "redwall", "redkill", "redstruck", "redno"};
+        final String some = System.getenv("BGCOMBAT_AUTOTEST_CASES");
         for (int i = 0; i < names.length; i++) {
+            if (some != null && !java.util.Arrays.asList(some.split(",")).contains(names[i])) continue;
+            if (i >= 6) { // 0.136: the red variant
+                t = redScene(mc, t, at, names[i]);
+                continue;
+            }
             final int n = i;
             final double[] was = new double[5];
             at(t + 2, () -> {
@@ -799,6 +806,63 @@ public final class AutoTest {
             t += 38 + len;
         }
         return t;
+    }
+
+    /** 0.136: the red variant of the X: from the three views (the camera must end behind him again), from outside, a wall behind the target, one that dies of it,
+     *  done to the player; "redno" = the key too early: nothing more must come of it. */
+    private int redScene(Minecraft mc, int t, Vec3 at, String name) {
+        final double[] was = new double[5];
+        final int cut = dev.bgblades.combat.NullRedSystem.CUT, len = cut + dev.bgblades.combat.NullRedSystem.LEN + 16;
+        final boolean outside = name.equals("redoutside"), struck = name.equals("redstruck"), wall = name.equals("redwall");
+        at(t + 2, () -> {
+            camReset(mc);
+            mc.options.hideGui = false;
+            mc.options.setCameraType(name.equals("redfirst") ? CameraType.FIRST_PERSON : name.equals("redfront") ? CameraType.THIRD_PERSON_FRONT : CameraType.THIRD_PERSON_BACK);
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 8", at.x, at.y, at.z));
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:%s", Mth.floor(at.x) - 2, Mth.floor(at.y), Mth.floor(at.z) + 5, Mth.floor(at.x) + 2,
+                    Mth.floor(at.y) + 3, Mth.floor(at.z) + 5, wall ? "stone" : "air"));
+        });
+        at(t + 24, () -> {
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
+                    + "Attributes:[{Name:\"generic.max_health\",Base:200},{Name:\"generic.movement_speed\",Base:0}],Health:%df}", at.x, at.y, at.z + 2.4, name.equals("redkill") ? 110 : 200));
+            if (outside) camAt(mc, at.add(-9.0, 1.4, 8.0), at.add(0, 1, 7));
+        });
+        at(t + 30, () -> mc.gui.getChat().clearMessages(false));
+        at(t + 33, () -> {
+            net.minecraft.client.Camera c = mc.gameRenderer.getMainCamera();
+            was[0] = c.getPosition().distanceTo(mc.player.getEyePosition());
+            was[1] = c.getXRot();
+            if (outside) dev.bgblades.config.CombatConfig.get().cinematicCamera = false;
+            if (struck) serverRun(mc, server -> {
+                var p = server.getPlayerList().getPlayer(mc.player.getUUID());
+                for (var h : p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(8))) dev.bgblades.combat.NullPullSystem.act(h, p);
+            });
+            else if (outside) dev.bgblades.network.NetworkManager.sendToServer(new dev.bgblades.network.NetworkManager.AbilityMsg(1, 9100));
+            else KeyMapping.click(KeybindManager.ABILITY_2.getKey());
+        });
+        at(t + 33 + (name.equals("redno") ? 120 : 160), () -> {
+            if (struck) serverRun(mc, server -> server.getAllLevels().forEach(l -> l.getEntities(net.minecraft.world.entity.EntityType.HUSK, h -> true).forEach(dev.bgblades.combat.NullRedSystem::act)));
+            else if (outside) dev.bgblades.network.NetworkManager.sendToServer(new dev.bgblades.network.NetworkManager.AbilityMsg(dev.bgblades.combat.NullRedSystem.ASK, 9101));
+            else KeyMapping.click(KeybindManager.ABILITY_3.getKey());
+        });
+        for (int k = 150; k < len; k++) {
+            final int kk = k, e = k - cut;
+            at(t + 34 + k, () -> {
+                boolean film = e >= 30 && e < 85, all = name.equals("red") ? e >= -4 && (film || e >= 0 && e < 15 || e % 2 == 0 || e > 82 && e < 100) : e % 9 == 0 || (outside || struck || wall) && e > 0 && e % 4 == 0;
+                if (all) shot(mc, String.format("%s_e%03d", name, e));
+                if (kk % 5 != 0) return;
+                net.minecraft.client.Camera c = mc.gameRenderer.getMainCamera();
+                logLocal(mc, String.format(java.util.Locale.ROOT, "%s e=%d action=%s film=%s cam=%.2f/%.2f pitch %.1f/%.1f yaw=%.1f him=%.2f,%.2f,%.2f cdX=%d cdC=%d [%s] husk=%s", name, e, AnimationSystem.current(mc.player), CamLock.filming(),
+                        c.getPosition().distanceTo(mc.player.getEyePosition()), was[0], c.getXRot(), was[1], Mth.wrapDegrees(mc.player.getYRot()), mc.player.getX() - at.x, mc.player.getY() - at.y, mc.player.getZ() - at.z,
+                        dev.bgblades.client.fx.SeiranFx.cooldown(1), dev.bgblades.client.fx.SeiranFx.cooldown(2), dev.bgblades.client.fx.NullRedFx.debug(),
+                        mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(24)).stream()
+                                .map(h -> String.format(java.util.Locale.ROOT, "%.1f %.2f,%.2f,%.2f", h.getHealth(), h.getX() - at.x, h.getY() - at.y, h.getZ() - at.z)).toList()));
+            });
+        }
+        at(t + 34 + len, () -> dev.bgblades.config.CombatConfig.get().cinematicCamera = true);
+        // (both have to be ready again before the next one: they are short here)
+        return t + 60 + len;
     }
 
     /** 0.126: Null's third ability: held and let go from behind, in first person, from outside (the target dying of it); against a wall; into

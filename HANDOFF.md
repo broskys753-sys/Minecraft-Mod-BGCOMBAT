@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.135.0 (branch `blades`)
+# HANDOFF – bgblades 0.136.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -90,9 +90,13 @@ Poi (0.108, **Z dell'ultimate di Seiran**): posa del bersaglio sui due pugni fin
 
 0.135 (**ultimate di Null**, richieste dell'utente): premendo il tasto chi è entro 3 blocchi viene spinto via senza danni; sottotitolo "Throughout Heaven and Earth...".
 
-**Stato**: 0.135.0 consegnata, codice tutto su GitHub.
+0.136 (**Null**, richieste dell'utente): premendo B si cura del tutto, senza suoni; variante rossa della X (tasto C tra il pugno e l'esplosione azzurra, ultimate non attiva) in tre fasi extra, la seconda copiata da "RedVariant.mp4". Correzioni arrivate durante il lavoro, tutte dentro: mano destra, occhi del modello invariati, niente dita disegnate, avversario sempre di schiena, teletrasporto di Null all'inizio della prima fase.
+
+**Stato**: 0.136.0 consegnata, codice tutto su GitHub.
 
 ## 2. File modificati e perché
+
+**0.135.0 → 0.136.0**: nuovi `NullRedSystem`, `NullRedFx`, shader `null_face`, clip `null_s2_red*` (pose `r_*`); `NullPullSystem`, `NullShotSystem` (`cool`), `SrUltimateSystem` (cura), `NetworkManager` (protocollo 25, `RedMsg`), `NullPullFx`, `NullShotFx`, `SeiranFx.onRed`, `FighterSkin`, `BladeRenderer` (viso), `ClientCombatController`, `AutoTest` (`red*`). Non provata tra due giocatori veri.
 
 **0.134.0 → 0.135.0**: `SrUltimateSystem` (`push`, `onFall`), `CombatConfig` (`nullUltPushRadius`, `nullUltPush`), lingue, `AutoTest` (`nullpush`).
 

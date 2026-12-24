@@ -96,16 +96,20 @@ public final class NullPullSystem {
         return t == HOOK1 || t == HOOK2 ? 1f : t == ELBOW ? 1.8f : t == FIST ? 4.2f : 0f;
     }
 
-    private static final class Beat {
+    static final class Beat {
         LivingEntity target;
         Vec3 fwd, origin;
         double d0, baseY, wall = 99;
         float share, owed;
         boolean miss, killed;
         int ticks;
+        /** 0.136: the red variant (NullRedSystem): asked for; where it is played, once it runs; the tick it began at. */
+        boolean red;
+        NullRedSystem.Frame frame;
+        int cut;
     }
 
-    private static final Map<LivingEntity, Beat> ACTIVE = new WeakHashMap<>();
+    static final Map<LivingEntity, Beat> ACTIVE = new WeakHashMap<>();
     private static final Map<LivingEntity, Long> READY_AT = new WeakHashMap<>();
 
     private NullPullSystem() {}
@@ -195,15 +199,16 @@ public final class NullPullSystem {
         if (c == null) return;
         int t = ++c.ticks;
         LivingEntity v = c.target;
-        boolean gone = !c.miss && t < KNEEL && (!v.isAlive() || v.isRemoved() || v.level() != a.level());
+        int kneel = c.frame != null ? c.cut + NullRedSystem.KNEEL : KNEEL;
+        boolean gone = !c.miss && t < kneel && (!v.isAlive() || v.isRemoved() || v.level() != a.level());
         if (!a.isAlive() || a.isRemoved() || LimbSystem.isDowned(a) || gone) {
             // stopped half way
-            if (!c.miss && t < KNEEL && v.isAlive() && !v.isRemoved()) SrRushSystem.stun(v, 10);
+            if (!c.miss && t < kneel && v.isAlive() && !v.isRemoved()) SrRushSystem.stun(v, 10);
             end(a, c);
             return;
         }
         a.setDeltaMovement(0, Math.min(0, a.getDeltaMovement().y), 0);
-        if (t >= (c.miss ? MISS_LEN : LEN)) {
+        if (c.frame == null && t >= (c.miss ? MISS_LEN : LEN)) {
             end(a, c);
             return;
         }
@@ -213,6 +218,19 @@ public final class NullPullSystem {
         if (s.type().isIncapacitated()) s.setType(CombatStateType.IDLE, -1);
         a.fallDistance = 0;
         a.clearFire();
+        if (c.red && t == NullRedSystem.CUT) {
+            NullRedSystem.begin(a, c);
+            return;
+        }
+        if (c.frame != null) {
+            if (NullRedSystem.tick(a, c)) {
+                // (0.136, the user's wish: both of them cool down from here on)
+                READY_AT.put(a, a.level().getGameTime() + CombatConfig.get().nullS2CooldownTicks);
+                end(a, c);
+                NullShotSystem.cool(a);
+            }
+            return;
+        }
         if (c.killed && t == KNEEL + 1) CombatSystem.playAbilityReaction(v, CombatAction.NULL_S2_DEAD);
         if (!v.isAlive() || v.isRemoved() || t > KNEEL) return;
         SrRushSystem.face(v, a);
@@ -253,14 +271,14 @@ public final class NullPullSystem {
     }
 
     /** Could it be there, a step up or down allowed? */
-    private static boolean passes(Beat c, LivingEntity v, double x) {
+    static boolean passes(Beat c, LivingEntity v, double x) {
         Vec3 p = c.origin.add(c.fwd.scale(x));
         for (double up = 0; up <= 1.01; up += 0.5) if (SrRushSystem.free(v, p.x, c.baseY + up, p.z)) return true;
         return false;
     }
 
     /** The ground it goes over: up a step, down with the slope. */
-    private static void follow(Beat c, LivingEntity v, Vec3 to, double most) {
+    static void follow(Beat c, LivingEntity v, Vec3 to, double most) {
         if (!SrRushSystem.free(v, to.x, c.baseY, to.z)) {
             for (double up = 0.125; up <= most + 0.01; up += 0.125) if (SrRushSystem.free(v, to.x, c.baseY + up, to.z)) {
                 c.baseY += up;
@@ -279,7 +297,7 @@ public final class NullPullSystem {
     @SubscribeEvent
     public static void onLogout(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
         Beat c = ACTIVE.remove(event.getEntity());
-        if (c != null && !c.miss && c.target.isAlive() && c.ticks < KNEEL) SrRushSystem.stun(c.target, 10);
+        if (c != null && !c.miss && c.target.isAlive() && c.ticks < (c.frame != null ? c.cut + NullRedSystem.KNEEL : KNEEL)) SrRushSystem.stun(c.target, 10);
     }
 
     // ================================================================== nothing reaches the two of them

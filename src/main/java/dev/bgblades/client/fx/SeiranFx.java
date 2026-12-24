@@ -130,6 +130,24 @@ public final class SeiranFx {
         NullCounterFx.start(mc.level, owner, target, frame);
     }
 
+    /** 0.136: the red variant of Null's second ability begins. */
+    public static void onRed(int owner, int target, dev.bgblades.combat.NullRedSystem.Frame frame) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null) return;
+        long now = mc.level.getGameTime();
+        BUSY.put(owner, now + dev.bgblades.combat.NullRedSystem.LEN + 4);
+        BARRAGE_TARGET.put(owner, target);
+        HELD.put(target, now + dev.bgblades.combat.NullRedSystem.KNEEL);
+        boolean mine = mc.player.getId() == owner;
+        if (mine || mc.player.getId() == target) {
+            lockYaw = Mth.wrapDegrees(frame.yaw() + 180);
+            if (!viewLocked) lockPitch = mc.player.getXRot(); // (the server has just put him elsewhere, looking level: his own is the one kept since the X began)
+            lockTurn = 0;
+            viewLocked = true;
+        }
+        NullRedFx.start(mc.level, owner, target, frame);
+    }
+
     /** 0.131: Null's ultimate begins. */
     public static void onHonored(int owner, Vec3 at, float yaw, float top) {
         Minecraft mc = Minecraft.getInstance();
@@ -214,6 +232,7 @@ public final class SeiranFx {
                 Integer held = BARRAGE_TARGET.remove(owner);
                 if (held != null) HELD.remove(held);
                 NullPullFx.end(owner);
+                NullRedFx.end(owner);
                 return;
             }
             boolean miss = phase == NullPullSystem.MISS;

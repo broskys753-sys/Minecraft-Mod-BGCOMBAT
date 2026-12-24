@@ -415,6 +415,40 @@ def null_s2_dead():
     return Clip("null_s2_dead", s(40), [(0.0, _p("y_both"), None), (s(3), _p("y_both2"), None), (s(10), flat, "snap"), (s(40), flat, None)], delays=QUICK)
 
 
+# ============================================================================ 0.136: the red variant of ability 2, ticks from its cut (combat/NullRedSystem.java)
+R_SLOW, R_BALL, R_FILM, R_SHOT, R_HIT, R_KNEEL, R_DOWN, R_UP, R_LEN, R_FREE = 8, 22, 32, 83, 88, 106, 108, 117, 138, 148
+R_VLEN = R_FREE + 10
+
+
+def _hung(name, turn=180.0, lift=None):
+    """A pose of his turned over about the way he faces, off the ground."""
+    p = _p(name)
+    return p.merged(Pose(Root=dict(A.turned(p["Root"], lambda m: A.ry(math.radians(turn)) @ m), lift=R_LIFT if lift is None else lift)))
+
+
+R_LIFT = 0.96  # (his head half a block off the ground)
+
+
+def null_s2_red():
+    """Head down half a block off the ground, the right hand before his face; the red; over on his feet as he sinks, down as at the end of ability 4."""
+    fall = lambda k: _p("g_fall").merged(Pose(Root=dict(_p("g_fall")["Root"], roll=180.0 * k, lift=R_LIFT * k)))
+    k = [(0, _hung("r_hang"), None), (16, _hung("r_hang2"), None), (R_FILM - 1.6, _hung("r_hang"), None), (R_FILM - 0.8, _hung("r_face0"), None),
+         (R_FILM + 21, _hung("r_face1"), None), (R_SHOT - 1, _hung("r_face2"), None), (R_SHOT + 0.6, _hung("r_hang"), None), (R_SHOT + 3.4, _hung("r_draw"), None),
+         (R_HIT - 0.3, _hung("r_push"), "snap"), (R_HIT + 1.2, _hung("r_push"), None), (R_HIT + 3.4, _hung("r_shot"), "snap"), (R_HIT + 6, _hung("r_shot"), None),
+         (R_HIT + 13, fall(0.42), None), (R_DOWN - 1.5, "g_fall", None), (R_DOWN + 0.4, "g_land", "snap"), (R_DOWN + 3.5, "g_land2", None), (R_UP, "g_land2", None), (R_UP + 13, IDLE(), None), (R_LEN, IDLE(), None)]
+    return _Sky(-1, R_DOWN - 1, "null_s2_red", s(R_LEN), [(s(t), _p(p) if isinstance(p, str) else p, e) for t, p, e in k], delays=QUICK)
+
+
+def null_s2_red_victim():
+    """Still sliding from the blast, slower and slower; its back to him all through; struck from behind it bends back, then the end of ability 2."""
+    p = lambda n: _p(n)
+    k = [(0, p("y_slide"), None), (R_SLOW, p("y_slide"), None), (R_BALL, p("y_both0"), None), (R_SHOT, p("y_both0"), None), (R_HIT - 0.5, p("y_both0"), None),
+         (R_HIT + 0.4, p("y_bow2"), "snap"), (R_HIT + 3, p("y_bow"), None), (R_HIT + 8, p("y_slide"), None), (R_HIT + 11, p("y_slide"), None),
+         (R_KNEEL - 3.6, p("y_both0"), None), (R_KNEEL, p("y_both"), None), (R_KNEEL + 10, p("y_both2"), None), (R_FREE - 3, p("y_both"), None), (R_FREE + 3.5, p("y_drop"), None),
+         (R_VLEN, reel(0, knees=0.3, arms=(40, 14, 84), step=12), "slow")]
+    return Clip("null_s2_red_victim", s(R_VLEN), [(s(t), q, e) for t, q, e in k], delays=QUICK)
+
+
 # ============================================================================ 0.94: ability 4, the counter, done again (ticks = combat/NullCounterSystem.java)
 S4_SET, S4_WINDOW, S4_IDLE, S4_LOCK = 4, 14, 20, 24
 S4_ZOOM, S4_TURN, S4_TURNED, S4_KICK, S4_HIT, S4_FLING, S4_LAND, S4_DROP, S4_DOWN, S4_UP, S4_LEN, S4_GETUP, S4_VLEN = 20, 44, 63, 68, 79, 86, 97, 101, 103, 114, 138, 126, 142
@@ -567,4 +601,4 @@ def null_ult_self():
     return _honored("null_ult_self", True)
 
 
-NULL = [null_block_start, null_block_hold, null_block_impact, null_dash, null_dash_punch, null_transform] + M1S + [null_s1, null_s1_miss, null_s1_victim, null_s1_dead, null_s2, null_s2_miss, null_s2_victim, null_s2_dead, null_s3_charge, null_s3_hold, null_s3, null_s4, null_s4_hit, null_s4_victim, null_s4_dead, null_ult, null_ult_self]
+NULL = [null_block_start, null_block_hold, null_block_impact, null_dash, null_dash_punch, null_transform] + M1S + [null_s1, null_s1_miss, null_s1_victim, null_s1_dead, null_s2, null_s2_miss, null_s2_victim, null_s2_dead, null_s2_red, null_s2_red_victim, null_s3_charge, null_s3_hold, null_s3, null_s4, null_s4_hit, null_s4_victim, null_s4_dead, null_ult, null_ult_self]

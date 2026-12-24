@@ -10,6 +10,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.bgblades.BGBlades;
 import dev.bgblades.client.fx.GuardFx;
 import dev.bgblades.client.fx.NullHonoredFx;
+import dev.bgblades.client.fx.NullRedFx;
 import dev.bgblades.combat.CharacterType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -439,14 +440,20 @@ public final class FighterSkin {
         float wind = look == NULL ? NullHonoredFx.wind(e, partial) : 0, time = (e.level().getGameTime() % 100000L) + partial;
         ResourceLocation eyes = look == NULL ? NullHonoredFx.eyes(e, partial) : null;
         if (look == NULL && NullHonoredFx.black(e)) tint.set(0, 0, 0, 1);
-        boolean trace = GuardFx.traces(e); // (the contour of the parry follows all that is drawn here)
+        // 0.136: his face fills the picture: only the head and the right hand, in full light (the eyes his own: the user's wish)
+        boolean face = look == NULL && NullRedFx.close(e);
+        if (face) {
+            shine = LightTexture.FULL_BRIGHT;
+            BODY.keySet().removeIf(part -> part != bodyMesh.head && part != bodyMesh.rightArm);
+        }
+        boolean trace = !face && GuardFx.traces(e); // (the contour of the parry follows all that is drawn here)
         // one picture at a time: asking for a second kind of drawing closes the first
         for (int pass = 0; pass < 2; pass++) {
             VertexConsumer vc = buffer.getBuffer(RenderType.entityCutoutNoCull(pass == 0 ? eyes != null ? eyes : look.skin : look.parts));
             if (trace) vc = GuardFx.trace(vc);
             if (pass == 0 && !BODY.isEmpty()) body(look, a, poses, vc, m, nm, tint, overlay, shine);
             for (Side s : sides(look)) {
-                if (s.painted != (pass == 0)) continue;
+                if (s.painted != (pass == 0) || face && s.joint != 0 && s.joint != 2 && s.joint != 3) continue;
                 if (s.joint >= KNEE_R) {
                     Bend b = knees[s.joint - KNEE_R];
                     if (b == null) continue;

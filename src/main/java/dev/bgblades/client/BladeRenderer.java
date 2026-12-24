@@ -119,6 +119,12 @@ public final class BladeRenderer {
             pts[i] = toWorld(model, base, OpenMatrix4f.transform(m, i == 5 || i == 7 ? new Vec3(0, -0.72, 0) : Vec3.ZERO));
         }
         dev.bgblades.client.fx.SeiranFx.recordJoints(e.getId(), pts);
+        // 0.136: the middle of his face, for the camera of the red variant of the second ability
+        OpenMatrix4f face = dev.bgblades.client.fx.NullRedFx.playing(e) ? delta(am, poses, "Head") : null;
+        if (face != null) {
+            Vec3 mid = toWorld(model, base, OpenMatrix4f.transform(face, new Vec3(0, 1.62, -0.21)));
+            dev.bgblades.client.fx.NullRedFx.face(e.getId(), mid, toWorld(model, base, OpenMatrix4f.transform(face, new Vec3(0, 1.62, -1.21))).subtract(mid).normalize());
+        }
         // 0.96: his right eye, for the fire on it in Null's counter (model space: x = his right, -z = ahead; on his own head: FighterSkin.shape)
         OpenMatrix4f head = dev.bgblades.client.fx.NullCounterFx.wantsFace(e.getId()) ? delta(am, poses, "Head") : null;
         if (head == null) return;

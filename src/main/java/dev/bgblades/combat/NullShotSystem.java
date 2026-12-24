@@ -81,6 +81,12 @@ public final class NullShotSystem {
         return at == null ? 0 : (int) Math.max(0, at - e.level().getGameTime());
     }
 
+    /** 0.136: its cooldown begins now (it was the end of the second ability: NullRedSystem). */
+    static void cool(LivingEntity a) {
+        READY_AT.put(a, a.level().getGameTime() + CombatConfig.get().nullS3CooldownTicks);
+        NetworkManager.sendSrBarrage(a, END, cooldownLeft(a), -1);
+    }
+
     // ================================================================== the key
     public static void request(ServerPlayer player, int seq) {
         CombatState s = CombatStates.get(player);

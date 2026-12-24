@@ -177,6 +177,7 @@ public final class SrM1Fx {
         SrNovaFx.unred(mc.level);
         NullComboFx.unred(mc.level);
         NullPullFx.unred(mc.level);
+        NullRedFx.unred(mc.level);
         NullShotFx.face(mc.level);
         NullCounterFx.unred(mc.level);
         for (Run x : RUNS.values()) if (x.target >= 0 && mc.level.getEntity(x.target) instanceof LivingEntity v) v.hurtTime = 0;

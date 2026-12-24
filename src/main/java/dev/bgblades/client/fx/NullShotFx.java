@@ -55,7 +55,7 @@ import static dev.bgblades.combat.NullShotSystem.READY;
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
 public final class NullShotFx {
-    private static final int ORB = 0, STROKE = 1, GLASS = 2, PALE = 3, LIGHT = 4, AMBER = 5, SMOKE = 6, BEHIND = 7, BURST = 8, WAY = 9, FLECKS = 10;
+    static final int ORB = 0, STROKE = 1, GLASS = 2, PALE = 3, LIGHT = 4, AMBER = 5, SMOKE = 6, BEHIND = 7, BURST = 8, WAY = 9, FLECKS = 10;
     private static final float[] RED = {1f, 0.10f, 0.08f}, GOLD = {1f, 0.62f, 0.18f};
     private static final Vec3 UP = new Vec3(0, 1, 0);
     /** From the elbow to the end of the hand; between the hand and the sphere; how big the sphere is across (seen from behind a little less than his palm, which is nearer). */
@@ -63,9 +63,9 @@ public final class NullShotFx {
     /** How much of its card the sphere takes: the rest is its ring and its glow (the same 0.42 in null_red). */
     private static final double DISC = 0.42;
     /** How long the red behind everybody lasts, the way it has flown, the burst. */
-    private static final float RUSH = 20, TRACE = 9, BLAST = 11;
+    static final float RUSH = 20, TRACE = 9, BLAST = 11;
 
-    private static final class Run {
+    static final class Run {
         final int owner;
         final float born;
         /** When he let go, when it left the hand (the clock; -1 = not yet). */
@@ -211,6 +211,18 @@ public final class NullShotFx {
         b.far = pos.distanceTo(b.from);
     }
 
+    /** 0.136: the shot of the red variant of the second ability: off the hand, into what is 'far' ahead; returns the clock. */
+    static float shoot(ClientLevel level, LivingEntity a, Vec3 from, Vec3 dir, double far) {
+        leave(level, a, from, dir);
+        Ball b = new Ball(from, dir, clock, level.random.nextFloat());
+        b.what = NullShotSystem.WALL;
+        b.end = from.add(dir.scale(far));
+        b.normal = dir.scale(-1);
+        b.far = far;
+        BALLS.put(-1 - a.getId(), b);
+        return clock;
+    }
+
     /** The first thing on its way: it is not drawn past that while the word of the server is still coming. */
     private static double ahead(ClientLevel level, Entity owner, Vec3 from, Vec3 dir) {
         Vec3 end = from.add(dir.scale(NullShotSystem.REACH));
@@ -306,7 +318,7 @@ public final class NullShotFx {
 
     /** They are drawn after everybody, over the red behind him: none as long as it is there. */
     private static void noClouds(Minecraft mc) {
-        boolean none = mc.level != null && red(mc) != null;
+        boolean none = mc.level != null && (red(mc) != null || NullRedFx.red());
         if (none && clouds == null) {
             clouds = mc.options.cloudStatus().get();
             mc.options.cloudStatus().set(CloudStatus.OFF);
@@ -396,7 +408,7 @@ public final class NullShotFx {
     }
 
     /** Turned to the camera, 'near' blocks nearer to it than it is. */
-    private static void card(Vec3 at, double size, double near, int kind, float seed, float l, float force) {
+    static void card(Vec3 at, double size, double near, int kind, float seed, float l, float force) {
         Vec3 q = at.subtract(cam), to = q.normalize();
         q = q.subtract(to.scale(Math.min(near, q.length() * 0.5)));
         Vec3 x = (Math.abs(to.y) < 0.98 ? to.cross(UP).normalize() : new Vec3(1, 0, 0)), y = x.cross(to).normalize().scale(size * 0.5);
@@ -449,7 +461,7 @@ public final class NullShotFx {
     @SubscribeEvent
     public static void onRender(RenderLevelStageEvent event) {
         boolean back = event.getStage() == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS;
-        if (!back && event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || ALL.isEmpty() && BALLS.isEmpty()) return;
+        if (!back && event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || ALL.isEmpty() && BALLS.isEmpty() && !NullRedFx.running()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || !ready()) return;
         float partial = event.getPartialTick(), time = clock + partial;
@@ -457,28 +469,30 @@ public final class NullShotFx {
         pose = event.getPoseStack().last();
         if (back) {
             Run c = red(mc);
-            if (c != null) behind(event, c, mc.player, time, partial);
+            // (what he aims at)
+            if (c != null) behind(event, time, c.left < 0 ? -1 : (time - c.left) / RUSH, 0.80f * mix(2, READY + 4, time - c.born), mc.player.getEyePosition(partial).add(mc.player.getViewVector(partial).scale(40)));
+            else NullRedFx.behind(event, time, partial);
             return;
         }
         begin();
         for (Ball b : BALLS.values()) way(b, time);
         for (Run c : ALL.values()) if (mc.level.getEntity(c.owner) instanceof LivingEntity a) picture(c, a, time, partial);
+        NullRedFx.sphere(time, partial);
         for (Ball b : BALLS.values()) flying(b, time);
         flush(time, 0, 0, true);
     }
 
     /** Over the ground and the sky, under everybody: dark red while he holds it, the rush of the shot. */
-    private static void behind(RenderLevelStageEvent event, Run c, LivingEntity a, float time, float partial) {
-        float shot = c.left < 0 ? -1 : (time - c.left) / RUSH;
+    static void behind(RenderLevelStageEvent event, float time, float shot, float held, Vec3 aim) {
         if (shot >= 1) return;
         // (by the matrices, not by the camera's vectors: ShoulderCam turns the view after those are made)
         Matrix4f proj = event.getProjectionMatrix(), view = pose.pose(), back = new Matrix4f(view).invert();
         float far = 18, wide = proj.m11() / proj.m00();
         // what he aims at, on the screen
-        Vector3f d = view.transformPosition(a.getEyePosition(partial).add(a.getViewVector(partial).scale(40)).subtract(cam).toVector3f());
+        Vector3f d = view.transformPosition(aim.subtract(cam).toVector3f());
         float x = d.z > -0.1f ? 0 : d.x / -d.z * proj.m11(), y = d.z > -0.1f ? 0 : d.y / -d.z * proj.m11();
         begin();
-        float force = shot < 0 ? 0.80f * mix(2, READY + 4, time - c.born) : 1f;
+        float force = shot < 0 ? held : 1f;
         for (int[] e : new int[][]{{-1, -1}, {1, -1}, {1, 1}, {-1, 1}}) {
             float px = e[0] * 1.3f * wide, py = e[1] * 1.3f;
             vertex(new Vec3(back.transformPosition(new Vector3f(px, py, -proj.m11()).mul(far / proj.m11()))), px, py, BEHIND, shot < 0 ? 0 : 1, Math.max(0, shot), force);
@@ -511,7 +525,7 @@ public final class NullShotFx {
     }
 
     /** 0.128: crooked threads of pale flecks that run out of the ring of the sphere, fork, and come off it again; flat to the camera like the sphere. */
-    private static void threads(Vec3 p, float t, double k, double near) {
+    static void threads(Vec3 p, float t, double k, double near) {
         Vec3 to = p.subtract(cam).normalize(), x = Math.abs(to.y) < 0.98 ? to.cross(UP).normalize() : new Vec3(1, 0, 0), y = x.cross(to);
         for (int i = 0; i < 7; i++) {
             float turn = 17 + 2.7f * (i % 4), at = t - READY + 3 - i * 1.9f;
@@ -573,7 +587,7 @@ public final class NullShotFx {
     }
 
     /** Hooks of red glass: they shoot out, close round the sphere like claws, draw off. */
-    private static void hooks(Vec3 p, float t, double k, float force) {
+    static void hooks(Vec3 p, float t, double k, float force) {
         for (int i = 0; i < 4; i++) {
             float turn = 20 + 3 * (i % 3), at = t - 5 - i * 3.6f;
             if (at < 0) continue;
@@ -644,11 +658,15 @@ public final class NullShotFx {
 
     /** The shot, in the world (everybody sees it): great strokes of red thrown round him and back past him. */
     private static void around(Run c, LivingEntity a, Vec3 feet, Vec3 f, Vec3 side, float time) {
-        float h = (time - c.left) / 13f;
-        if (h < 0 || h >= 1 || ownEyes(a)) return;
+        if (!ownEyes(a)) around(c.owner, c.left, feet, f, side, time);
+    }
+
+    static void around(int owner, float left, Vec3 feet, Vec3 f, Vec3 side, float time) {
+        float h = (time - left) / 13f;
+        if (h < 0 || h >= 1) return;
         Vec3 up = side.cross(f).normalize(), mid = feet.add(0, 1.25, 0);
         for (int i = 0; i < 9; i++) {
-            Random r = chance(5, i, c.owner);
+            Random r = chance(5, i, owner);
             float q = Mth.clamp(h * 1.25f - 0.03f * i, 0f, 1f), head = mix(0f, 0.45f, q), tail = mix(0.22f, 1f, q);
             if (head - tail < 0.02f) continue;
             double g = i * Math.PI * 2 / 9 + 0.5 * r.nextDouble(), rad = 0.9 + 1.5 * r.nextDouble(), len = 3.2 + 2.4 * r.nextDouble(), twist = 1.1 + 0.8 * r.nextDouble();
