@@ -58,6 +58,12 @@ public final class BGAnimations {
                         // 0.76: he throws where he looks: the chest and the arms lean with his eyes, the head stays on the target
                         if (action == CombatAction.SR_S5 || action == CombatAction.SR_S5_AIR || action == CombatAction.SR_U4 || action == CombatAction.SR_U4_AIR) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, BGAnimations::aim);
                         if (action == CombatAction.NULL_S3_CHARGE || action == CombatAction.NULL_S3_HOLD || action == CombatAction.NULL_S3) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, BGAnimations::aimSideOn);
+                        // 0.136: from the pull on Null's second goes faster for everybody but him
+                        if (action == CombatAction.NULL_S2 || action == CombatAction.NULL_S2_VICTIM || action == CombatAction.NULL_S2_RED || action == CombatAction.NULL_S2_RED_VICTIM) {
+                            boolean red = action == CombatAction.NULL_S2_RED || action == CombatAction.NULL_S2_RED_VICTIM;
+                            a.addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (self, patch, speed, before, now) ->
+                                    patch.isLogicalClient() ? speed * dev.bgblades.client.fx.NullPullFx.clipPace(patch.getOriginal(), red, now * 20f) : speed);
+                        }
                         return a;
                     });
             BY_ACTION.put(action, accessor);

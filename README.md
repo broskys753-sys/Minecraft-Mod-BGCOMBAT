@@ -136,6 +136,8 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
      diventa bianca, con il bordo sfrangiato, un anello rosso, schizzi e lame di luce, mentre la mano destra si scosta;
   3. di nuovo di fianco: sulla mano c'è la **stessa sfera, tridimensionale**; Null **spara il rosso** e l'avversario scivola via lontano quanto alla fine della X, sempre in piedi, e finisce
      in ginocchio. Null si rigira e scende piano un blocco più indietro, poi la telecamera torna alla visuale di prima.
+- **Tempi della X per gli altri (0.136)**: dall'attrazione in poi l'avversario colpito e chi guarda da fuori vedono la mossa, normale o rossa,
+  molto più veloce, quasi senza rallentatore. Per chi la esegue la cinematica resta com'era.
 
   Al danno della X si aggiunge quello della C (`nullS3DamagePercent`); alla fine **X e C vanno tutte e due in ricarica**.
 - **C – la sfera rossa (rifatta da capo nella 0.126)**, da terra. Si **tiene premuto C** e si **rilascia per lanciare**:

@@ -746,7 +746,7 @@ public final class AutoTest {
             camReset(mc);
             character(mc, "null");
         });
-        String[] names = {"back", "first", "outside", "wall", "miss", "struck", "red", "redfirst", "redfront", "redoutside", "redwall", "redkill", "redstruck", "redno"};
+        String[] names = {"back", "first", "outside", "wall", "miss", "struck", "red", "redfirst", "redfront", "redoutside", "redwall", "redkill", "redstruck", "redno", "watch", "redwatch"};
         final String some = System.getenv("BGCOMBAT_AUTOTEST_CASES");
         for (int i = 0; i < names.length; i++) {
             if (some != null && !java.util.Arrays.asList(some.split(",")).contains(names[i])) continue;
@@ -813,7 +813,7 @@ public final class AutoTest {
     private int redScene(Minecraft mc, int t, Vec3 at, String name) {
         final double[] was = new double[5];
         final int cut = dev.bgblades.combat.NullRedSystem.CUT, len = cut + dev.bgblades.combat.NullRedSystem.LEN + 16;
-        final boolean outside = name.equals("redoutside"), struck = name.equals("redstruck"), wall = name.equals("redwall");
+        final boolean outside = name.equals("redoutside"), struck = name.equals("redstruck"), wall = name.equals("redwall"), watch = name.endsWith("watch"); // (watch: a husk does it to another one, he looks on)
         at(t + 2, () -> {
             camReset(mc);
             mc.options.hideGui = false;
@@ -827,6 +827,11 @@ public final class AutoTest {
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
                     + "Attributes:[{Name:\"generic.max_health\",Base:200},{Name:\"generic.movement_speed\",Base:0}],Health:%df}", at.x, at.y, at.z + 2.4, name.equals("redkill") ? 110 : 200));
             if (outside) camAt(mc, at.add(-9.0, 1.4, 8.0), at.add(0, 1, 7));
+            if (watch) {
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[0f,0f]}", at.x, at.y, at.z));
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f -90 5", at.x - 9, at.y, at.z + 6));
+                camAt(mc, at.add(-9.0, 1.4, 6.0), at.add(0, 1, 6));
+            }
         });
         at(t + 30, () -> mc.gui.getChat().clearMessages(false));
         at(t + 33, () -> {
@@ -834,7 +839,13 @@ public final class AutoTest {
             was[0] = c.getPosition().distanceTo(mc.player.getEyePosition());
             was[1] = c.getXRot();
             if (outside) dev.bgblades.config.CombatConfig.get().cinematicCamera = false;
-            if (struck) serverRun(mc, server -> {
+            if (watch) serverRun(mc, server -> {
+                var p = server.getPlayerList().getPlayer(mc.player.getUUID());
+                var two = p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(16));
+                two.sort(java.util.Comparator.comparingDouble(net.minecraft.world.entity.Entity::getZ));
+                if (two.size() == 2) dev.bgblades.combat.NullPullSystem.act(two.get(0), two.get(1));
+            });
+            else if (struck) serverRun(mc, server -> {
                 var p = server.getPlayerList().getPlayer(mc.player.getUUID());
                 for (var h : p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(8))) dev.bgblades.combat.NullPullSystem.act(h, p);
             });
@@ -842,14 +853,15 @@ public final class AutoTest {
             else KeyMapping.click(KeybindManager.ABILITY_2.getKey());
         });
         at(t + 33 + (name.equals("redno") ? 120 : 160), () -> {
-            if (struck) serverRun(mc, server -> server.getAllLevels().forEach(l -> l.getEntities(net.minecraft.world.entity.EntityType.HUSK, h -> true).forEach(dev.bgblades.combat.NullRedSystem::act)));
+            if (name.equals("watch")) return;
+            if (struck || watch) serverRun(mc, server -> server.getAllLevels().forEach(l -> l.getEntities(net.minecraft.world.entity.EntityType.HUSK, h -> true).forEach(dev.bgblades.combat.NullRedSystem::act)));
             else if (outside) dev.bgblades.network.NetworkManager.sendToServer(new dev.bgblades.network.NetworkManager.AbilityMsg(dev.bgblades.combat.NullRedSystem.ASK, 9101));
             else KeyMapping.click(KeybindManager.ABILITY_3.getKey());
         });
-        for (int k = 150; k < len; k++) {
+        for (int k = watch || struck ? 70 : 150; k < len; k++) {
             final int kk = k, e = k - cut;
             at(t + 34 + k, () -> {
-                boolean film = e >= 30 && e < 85, all = name.equals("red") ? e >= -4 && (film || e >= 0 && e < 15 || e % 2 == 0 || e > 82 && e < 100) : e % 9 == 0 || (outside || struck || wall) && e > 0 && e % 4 == 0;
+                boolean film = e >= 30 && e < 85, all = name.equals("red") ? e >= -4 && (film || e >= 0 && e < 15 || e % 2 == 0 || e > 82 && e < 100) : e % 9 == 0 || (outside || wall) && e > 0 && e % 4 == 0 || (watch || struck) && e % 3 == 0;
                 if (all) shot(mc, String.format("%s_e%03d", name, e));
                 if (kk % 5 != 0) return;
                 net.minecraft.client.Camera c = mc.gameRenderer.getMainCamera();

@@ -83,7 +83,14 @@ public final class NullPullFx {
         final CameraType view;
         /** Where something on its way stopped it. */
         double far = 99;
-        int t;
+        /** t = the tick of the move this client is at: by the clock of the film for him who does it (own), by that of the world for all others (NullPullSystem.world). real = ticks since it began. */
+        int t, real;
+        final boolean own;
+        /** Where the film last had the target: how far from him, how high (the server has it elsewhere by then). */
+        double last, y;
+        float time(float partial) {
+            return own ? t + partial : Mth.lerp(partial, NullPullSystem.world(real), NullPullSystem.world(real + 1));
+        }
 
         Run(int owner, int target, Vec3 origin, Vec3 fwd, double d0, float yaw0, CameraType view) {
             this.owner = owner;
@@ -93,6 +100,7 @@ public final class NullPullFx {
             this.d0 = d0;
             this.yaw0 = yaw0;
             this.view = view;
+            own = Minecraft.getInstance().player != null && Minecraft.getInstance().player.getId() == owner;
         }
 
         Vec3 dir(double x, double y, double z) {
@@ -126,6 +134,45 @@ public final class NullPullFx {
         return run != null && run.target >= 0 && CamLock.filming() ? run : null;
     }
 
+    /** How fast the clip of one of the two goes on this client (w = the tick it is at): as it is for him who does it, by the clock of the world for all others. */
+    public static float clipPace(Entity e, boolean red, float w) {
+        if (red) return NullRedFx.clipPace(e, w);
+        for (Run c : ALL.values()) if (c.target >= 0 && (c.owner == e.getId() || c.target == e.getId())) return c.own ? 1f : NullPullSystem.pace(w);
+        return 1f;
+    }
+
+    // The cry of the target comes when the world has it struck, long before the film does: kept back for him, heard when the blow is seen.
+    private static final java.util.List<net.minecraft.client.resources.sounds.SoundInstance> KEPT = new java.util.ArrayList<>();
+    private static boolean telling;
+
+    /** Is this from the server too soon for the film? */
+    private static int early() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return -1;
+        Run c = ALL.get(mc.player.getId());
+        return c != null && c.target >= 0 && c.t >= PULL && c.t < FIST - 1 ? c.target : NullRedFx.early(mc.player.getId());
+    }
+
+    @SubscribeEvent
+    public static void onSound(net.minecraftforge.client.event.sound.PlaySoundEvent event) {
+        net.minecraft.client.resources.sounds.SoundInstance s = event.getSound();
+        if (s == null || telling || ALL.isEmpty() && !NullRedFx.running()) return;
+        int id = early();
+        Minecraft mc = Minecraft.getInstance();
+        if (id < 0 || mc.level == null || !(mc.level.getEntity(id) instanceof LivingEntity v)) return;
+        // (its own voice: from the very place it is at)
+        if (v.position().distanceToSqr(s.getX(), s.getY(), s.getZ()) > 0.04 || s instanceof net.minecraft.client.resources.sounds.TickableSoundInstance) return;
+        KEPT.add(s);
+        event.setSound(null);
+    }
+
+    static void tell() {
+        telling = true;
+        for (var s : KEPT) Minecraft.getInstance().getSoundManager().play(s);
+        telling = false;
+        KEPT.clear();
+    }
+
     static void start(ClientLevel level, int owner, int target) {
         if (!(level.getEntity(owner) instanceof LivingEntity a)) return;
         Minecraft mc = Minecraft.getInstance();
@@ -144,6 +191,7 @@ public final class NullPullFx {
     }
 
     static void end(int owner) {
+        if (Minecraft.getInstance().player != null && Minecraft.getInstance().player.getId() == owner) tell();
         Run run = ALL.remove(owner);
         Minecraft mc = Minecraft.getInstance();
         if (run != null) over(mc, run);
@@ -361,7 +409,7 @@ public final class NullPullFx {
     static void fists(float partial, BiConsumer<LivingEntity, Float> each) {
         Minecraft mc = Minecraft.getInstance();
         for (Run c : ALL.values()) {
-            float g = c.target < 0 ? 0 : fire(c.t + partial);
+            float g = c.target < 0 ? 0 : fire(c.time(partial));
             if (g > 0 && mc.level != null && mc.level.getEntity(c.owner) instanceof LivingEntity a) each.accept(a, g);
         }
     }
@@ -386,23 +434,32 @@ public final class NullPullFx {
         Iterator<Run> it = ALL.values().iterator();
         while (it.hasNext()) {
             Run run = it.next();
-            int t = ++run.t;
             boolean miss = run.target < 0;
-            if (!(mc.level.getEntity(run.owner) instanceof LivingEntity a) || !a.isAlive() || t > (miss ? MISS_LEN : LEN) + 4) {
+            float was = run.time(0);
+            int from = run.t, t = ++run.real;
+            if (!(mc.level.getEntity(run.owner) instanceof LivingEntity a) || !a.isAlive() || run.real > (miss ? MISS_LEN : LEN) + 4) {
                 it.remove();
                 over(mc, run);
                 continue;
             }
             LivingEntity v = !miss && mc.level.getEntity(run.target) instanceof LivingEntity le ? le : null;
-            if (!miss) place(mc, run, a, v, t);
+            if (!run.own && !miss) t = (int) (NullPullSystem.world(t) + 0.05f);
+            run.t = t;
+            if (!miss) place(mc, run, a, v, t, was);
             if (v != null) GuardFx.pull(v, t >= PART5 + 1 && t < BOOM, t == PART5 + 2);
-            play(mc.level, run, a, v, t, miss);
+            // (in the world's clock several ticks of it may go by at once)
+            for (int k = from + 1; k <= t; k++) {
+                run.t = k;
+                play(mc.level, run, a, v, k, miss);
+            }
+            run.t = t;
+            if (run.own && t == FIST) tell();
         }
         clouds(mc);
         NullFx.pace(pace());
     }
 
-    private static void place(Minecraft mc, Run c, LivingEntity a, LivingEntity v, int t) {
+    private static void place(Minecraft mc, Run c, LivingEntity a, LivingEntity v, int t, float before) {
         double along = a.position().subtract(c.origin).dot(c.fwd);
         if (a == mc.player) {
             a.setMaxUpStep(1.05f);
@@ -419,10 +476,17 @@ public final class NullPullFx {
         }
         if (v == null || v == mc.player || !v.isAlive() || t > KNEEL) return;
         v.hurtTime = 0;
-        if (t == ELBOW || t == BOOM) c.far = 99;
-        double was = v.position().subtract(a.position()).dot(c.fwd), now = c.away(t);
+        float w = c.time(0);
+        if (NullPullSystem.passed(before, w, ELBOW) || NullPullSystem.passed(before, w, BOOM)) c.far = 99;
+        if (c.own && t >= PULL) {
+            film(mc, c, a, v, t);
+            return;
+        }
+        double was = v.position().subtract(a.position()).dot(c.fwd), now = c.away(w);
+        c.last = now;
+        c.y = v.getY();
         // sent off, something in its way: it stays before it
-        if (t > ELBOW && t < PULL || t > BOOM)
+        if (w > ELBOW && w < PULL || w > BOOM)
             for (double x = was + 0.25; x < now; x += 0.25) if (!passes(mc, c, a, v, x)) {
                 c.far = now = Math.max(was, x - 0.25);
                 break;
@@ -430,6 +494,40 @@ public final class NullPullFx {
         Vec3 to = a.position().add(c.dir(0, 0, now));
         Vec3 by = new Vec3(to.x - v.getX(), 0, to.z - v.getZ());
         if (by.horizontalDistanceSqr() < 9 && mc.level.noCollision(v, v.getBoundingBox().move(by).deflate(1e-3))) v.setPos(to.x, v.getY(), to.z);
+    }
+
+    /** The target where the film has it, whatever the server says. */
+    private static void film(Minecraft mc, Run c, LivingEntity a, LivingEntity v, int t) {
+        double now = c.away(t);
+        if (t > BOOM) for (double x = c.last + 0.25; x < now; x += 0.25) {
+            Vec3 p = a.position().add(c.dir(0, 0, x));
+            if (Double.isNaN(ground(mc, v, p, c.y))) {
+                c.far = now = Math.max(c.last, x - 0.25);
+                break;
+            }
+        }
+        Vec3 to = a.position().add(c.dir(0, 0, now));
+        double y = ground(mc, v, to, c.y);
+        if (!Double.isNaN(y)) c.y = y;
+        c.last = now;
+        hold(v, new Vec3(to.x, c.y + NullPullSystem.plan(c.d0, t)[2], to.z));
+    }
+
+    /** Put there, and what the server has said of its place forgotten. */
+    static void hold(LivingEntity v, Vec3 at) {
+        v.setPos(at.x, at.y, at.z);
+        v.lerpTo(at.x, at.y, at.z, v.getYRot(), v.getXRot(), 1, false);
+    }
+
+    /** The ground at p, looked for from the height y: a step up, or down with the slope; NaN = no room there. */
+    static double ground(Minecraft mc, LivingEntity v, Vec3 p, double y) {
+        net.minecraft.world.phys.AABB box = v.getBoundingBox().move(p.x - v.getX(), -v.getY(), p.z - v.getZ()).deflate(1e-3);
+        for (double up = 0; up <= 1.01; up += 0.125) if (mc.level.noCollision(v, box.move(0, y + up, 0))) {
+            double at = y + up;
+            if (up == 0) for (int i = 0; i < 6 && mc.level.noCollision(v, box.move(0, at - 0.125, 0)); i++) at -= 0.125;
+            return at;
+        }
+        return Double.NaN;
     }
 
     private static boolean passes(Minecraft mc, Run c, LivingEntity a, LivingEntity v, double x) {

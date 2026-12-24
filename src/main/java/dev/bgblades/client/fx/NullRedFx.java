@@ -79,7 +79,16 @@ public final class NullRedFx {
         double far = 99;
         float left = -1;
         Vec3 face, ahead;
-        int t;
+        /** As in NullPullFx.Run: the film's own clock for him, the world's for all others. */
+        int t, real;
+        final boolean own;
+        double last, y;
+        /** Where the world has the target when it begins (NullRedSystem.its). */
+        double rest = 99;
+
+        float time(float partial) {
+            return own ? t + partial : Mth.lerp(partial, NullRedSystem.world(real), NullRedSystem.world(real + 1));
+        }
 
         Run(int owner, int target, NullRedSystem.Frame f, CameraType view) {
             this.owner = owner;
@@ -87,6 +96,9 @@ public final class NullRedFx {
             this.f = f;
             this.view = view;
             fwd = f.fwd();
+            own = Minecraft.getInstance().player != null && Minecraft.getInstance().player.getId() == owner;
+            last = f.gap();
+            y = f.itsY();
         }
 
         Vec3 at(double x, double y, double z) {
@@ -94,7 +106,7 @@ public final class NullRedFx {
         }
 
         double its(float t) {
-            return Math.min(f.its(t), t >= HIT ? far : 99);
+            return Math.min(own ? f.its(t) : NullRedSystem.its(f, t, rest), t >= HIT ? far : 99);
         }
     }
 
@@ -108,6 +120,17 @@ public final class NullRedFx {
     // ================================================================== who, when
     static boolean busy(int id) {
         return ALL.containsKey(id);
+    }
+
+    static float clipPace(Entity e, float w) {
+        for (Run c : ALL.values()) if (c.owner == e.getId() || c.target == e.getId()) return c.own ? 1f : NullRedSystem.pace(w);
+        return 1f;
+    }
+
+    /** The target, as long as the film has not yet come to the shot. */
+    static int early(int player) {
+        Run c = ALL.get(player);
+        return c != null && c.t < HIT - 1 ? c.target : -1;
     }
 
     static boolean running() {
@@ -149,8 +172,9 @@ public final class NullRedFx {
         if (!(level.getEntity(owner) instanceof LivingEntity a)) return;
         Run run = new Run(owner, target, f, view);
         ALL.put(owner, run);
+        if (level.getEntity(target) instanceof LivingEntity lies) run.rest = run.at(0, 0, 0).subtract(lies.position()).dot(run.fwd);
         if (NullPullFx.stood != null) gone(level, NullPullFx.stood);
-        place(mc, run, a, level.getEntity(target) instanceof LivingEntity v ? v : null, 0);
+        place(mc, run, a, level.getEntity(target) instanceof LivingEntity v ? v : null, 0, 0);
         if (a == mc.player && CombatConfig.get().cinematicCamera) {
             ready();
             CamLock.film(mc, partial -> camera(mc, run, a, partial), LEN + 2);
@@ -275,17 +299,25 @@ public final class NullRedFx {
         }
         for (Iterator<Run> it = ALL.values().iterator(); it.hasNext(); ) {
             Run c = it.next();
-            int t = ++c.t;
+            float was = c.time(0);
+            int from = c.t, t = ++c.real;
             if (!(mc.level.getEntity(c.owner) instanceof LivingEntity a) || !a.isAlive() || t > LEN + 6) {
                 it.remove();
                 over(mc, c);
                 continue;
             }
             LivingEntity v = mc.level.getEntity(c.target) instanceof LivingEntity le ? le : null;
-            place(mc, c, a, v, t);
-            blink(mc.level, c, a, t);
+            if (!c.own) t = (int) (NullRedSystem.world(t) + 0.05f);
+            c.t = t;
+            place(mc, c, a, v, t, was);
             GuardFx.redden(a, t >= BALL && t < HIT, t == HIT);
-            play(mc.level, c, a, v, t);
+            for (int k = from + 1; k <= t; k++) {
+                c.t = k;
+                blink(mc.level, c, a, k);
+                play(mc.level, c, a, v, k);
+            }
+            c.t = t;
+            if (c.own && t == HIT) NullPullFx.tell();
         }
     }
 
@@ -306,11 +338,13 @@ public final class NullRedFx {
         e.yHeadRotO = yaw;
     }
 
-    private static void place(Minecraft mc, Run c, LivingEntity a, LivingEntity v, int t) {
+    private static void place(Minecraft mc, Run c, LivingEntity a, LivingEntity v, int t, float before) {
         boolean cut = t <= 1;
+        float w = c.time(0);
         float yaw = c.f.yaw();
-        if (t <= DOWN + 2) {
-            set(a, c.f.his(t), cut);
+        // (the server has him where the film has him: for all others he is ahead of that, to the end)
+        if (t <= DOWN + 2 || !c.own) {
+            set(a, c.f.his(w), cut);
             face(a, yaw + 180);
             a.fallDistance = 0;
         }
@@ -327,14 +361,33 @@ public final class NullRedFx {
         }
         face(v, yaw + 180); // (its back to him all through)
         Vec3 way = c.fwd.scale(-1);
-        double was = v.position().subtract(c.at(0, 0, 0)).dot(way), now = c.its(t);
+        if (c.own) {
+            film(mc, c, v, t, cut);
+            return;
+        }
+        double was = v.position().subtract(c.at(0, 0, 0)).dot(way), now = c.its(w);
         if (t > HIT) for (double x = was + 0.25; x < now; x += 0.25) if (!passes(mc, c, v, x)) {
             c.far = now = Math.max(was, x - 0.25);
             break;
         }
         Vec3 to = c.at(0, 0, -now);
-        if (cut) set(v, new Vec3(to.x, c.f.itsY(), to.z), true);
+        if (cut) set(v, new Vec3(to.x, v.getY(), to.z), true);
         else set(v, new Vec3(to.x, v.getY(), to.z), false);
+    }
+
+    /** The target where the film has it, whatever the server says. */
+    private static void film(Minecraft mc, Run c, LivingEntity v, int t, boolean cut) {
+        double now = c.its(t);
+        if (t > HIT) for (double x = c.last + 0.25; x < now; x += 0.25) if (Double.isNaN(NullPullFx.ground(mc, v, c.at(0, 0, -x), c.y))) {
+            c.far = now = Math.max(c.last, x - 0.25);
+            break;
+        }
+        Vec3 to = c.at(0, 0, -now);
+        double y = NullPullFx.ground(mc, v, to, c.y);
+        if (!Double.isNaN(y)) c.y = y;
+        c.last = now;
+        if (cut) set(v, new Vec3(to.x, c.y, to.z), true);
+        NullPullFx.hold(v, new Vec3(to.x, c.y, to.z));
     }
 
     private static boolean passes(Minecraft mc, Run c, LivingEntity v, double x) {
@@ -502,7 +555,7 @@ public final class NullRedFx {
     static void sphere(float time, float partial) {
         Minecraft mc = Minecraft.getInstance();
         for (Run c : ALL.values()) {
-            float t = c.t + partial;
+            float t = c.time(partial);
             if (two(filming()) || t < BALL || !(mc.level.getEntity(c.owner) instanceof LivingEntity a)) continue;
             if (c.left >= 0) {
                 Vec3 side = new Vec3(c.fwd.z, 0, -c.fwd.x);

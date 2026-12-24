@@ -51,6 +51,43 @@ public final class NullPullSystem {
     private static final double CREEP = 0.04, BRAKED = 0.5;
     private static final int BRAKE = 2;
 
+    // ------------------------------------------------------------------ 0.136 (the user's wish): two clocks
+    // From the pull on only he who does it sees the film at its own pace. For the one it is done to and for all who look on (so for the
+    // server too) it goes faster: hardly any of the slow motion. The key of the third ability can still come till BOOM of the film, so the
+    // target stays on its knees till the film has it there as well, and only then may it die; it is let go sooner than before too.
+
+    /** How fast the clock of the world goes at tick w of the move (the clips as well: BGAnimations). */
+    public static float pace(float w) {
+        return pace(w, PACE_TILL, PACE);
+    }
+
+    private static final int[] PACE_TILL = {PULL, SLOW, PUNCH, FIST, BOOM, KNEEL};
+    private static final float[] PACE = {1f, 1.4f, 4.4f, 1f, 2f, 1f, 0.45f};
+
+    /** (never past the next part in one step: none of its beginnings is left out) */
+    static float pace(float w, int[] till, float[] pace) {
+        for (int i = 0; i < till.length; i++) if (w < till[i] - 0.05f) return Math.min(pace[i], till[i] - w);
+        return pace[till.length];
+    }
+
+    /** Where the clock of the world is when that of the film shows 't'. */
+    public static float world(int t) {
+        return t <= PULL ? t : WORLD[Math.min(t, WORLD.length - 1)];
+    }
+
+    private static final float[] WORLD = clock(LEN + 40, PACE_TILL, PACE);
+
+    static float[] clock(int len, int[] till, float[] pace) {
+        float[] w = new float[len];
+        for (int t = 1; t < len; t++) w[t] = w[t - 1] + pace(w[t - 1], till, pace);
+        return w;
+    }
+
+    /** Did the clock pass tick k in this step? */
+    public static boolean passed(float was, float w, int k) {
+        return was < k - 0.05f && w >= k - 0.05f;
+    }
+
     private static double ease(double t, double from, double to) {
         double u = Mth.clamp((t - from) / (to - from), 0, 1);
         return u * u * (3 - 2 * u);
@@ -106,6 +143,7 @@ public final class NullPullSystem {
         /** 0.136: the red variant (NullRedSystem): asked for; where it is played, once it runs; the tick it began at. */
         boolean red;
         NullRedSystem.Frame frame;
+        double rest;
         int cut;
     }
 
@@ -234,14 +272,16 @@ public final class NullPullSystem {
         if (c.killed && t == KNEEL + 1) CombatSystem.playAbilityReaction(v, CombatAction.NULL_S2_DEAD);
         if (!v.isAlive() || v.isRemoved() || t > KNEEL) return;
         SrRushSystem.face(v, a);
-        double[] pl = plan(c.d0, t);
-        if (!(a instanceof ServerPlayer)) SrRushSystem.put(a, c.origin.add(c.fwd.scale(pl[0]))); // (a player walks on his own client)
+        if (!(a instanceof ServerPlayer)) SrRushSystem.put(a, c.origin.add(c.fwd.scale(plan(c.d0, t)[0]))); // (a player walks on his own client)
+        // (from here on by the clock of the world)
+        float before = world(t - 1), w = Math.min(world(t), KNEEL);
+        double[] pl = plan(c.d0, w);
         // from where he really is when something stopped him
         double along = a.position().subtract(c.origin).dot(c.fwd), he = Math.abs(pl[0] - along) > 0.8 ? along : pl[0];
-        double was = v.position().subtract(c.origin).dot(c.fwd), to = he + (t < BOOM ? within(pl[1], c.wall - he, t) : pl[1]);
-        boolean pulled = t >= PULL && t < BOOM;
-        if (t == ELBOW || t == BOOM) c.wall = 99;
-        if (!pulled && to > was + 0.3 && t > ELBOW) {
+        double was = v.position().subtract(c.origin).dot(c.fwd), to = he + (w < BOOM ? within(pl[1], c.wall - he, w) : pl[1]);
+        boolean pulled = w >= PULL && w < BOOM;
+        if (passed(before, w, ELBOW) || passed(before, w, BOOM)) c.wall = 99;
+        if (!pulled && to > was + 0.3 && w > ELBOW) {
             // sent off fast: a wall on the way stops it for good, it does not come out on the other side
             for (double x = was + 0.25; x < Math.min(to, c.wall); x += 0.25) if (!passes(c, v, x)) c.wall = x - 0.25;
         }
@@ -253,11 +293,12 @@ public final class NullPullSystem {
         if (SrRushSystem.free(v, at.x, y, at.z)) SrRushSystem.put(v, new Vec3(at.x, y, at.z));
         else SrRushSystem.put(v, v.position());
         v.clearFire();
-        // (down on its knees: a second from there)
-        SrRushSystem.stun(v, t < KNEEL ? 6 : FREE - KNEEL);
-        float w = weight(t);
-        if (w > 0) {
-            float dmg = w * c.share, can = Math.max(0f, v.getHealth() - 0.5f);
+        // (on its knees till the film has it there too)
+        SrRushSystem.stun(v, t < KNEEL ? 6 : 1);
+        float hard = 0;
+        for (int k : new int[]{HOOK1, HOOK2, ELBOW, FIST}) if (passed(before, w, k)) hard += weight(k);
+        if (hard > 0) {
+            float dmg = hard * c.share, can = Math.max(0f, v.getHealth() - 0.5f);
             if (dmg > can) {
                 c.owed += dmg - can;
                 dmg = can;

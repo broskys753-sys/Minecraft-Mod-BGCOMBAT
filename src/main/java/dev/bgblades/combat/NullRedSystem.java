@@ -47,6 +47,24 @@ public final class NullRedSystem {
         }
     }
 
+    /** The clock of the world (NullPullSystem.pace), from the cut on: the long look at his face is nothing to anybody else. */
+    private static final int[] PACE_TILL = {SLOW, FILM, SHOT, KNEEL};
+    private static final float[] PACE = {1f, 3f, 8.5f, 1f, 0.63f};
+    private static final float[] WORLD = NullPullSystem.clock(LEN + 40, PACE_TILL, PACE);
+
+    public static float pace(float w) {
+        return NullPullSystem.pace(w, PACE_TILL, PACE);
+    }
+
+    public static float world(int e) {
+        return WORLD[Mth.clamp(e, 0, WORLD.length - 1)];
+    }
+
+    /** In the world the target already lies where the X left it, 'rest' before him: it does not go back for the film, but waits there till the film passes that place. */
+    public static double its(Frame f, float w, double rest) {
+        return w < HIT ? Math.min(f.its(w), Mth.clamp(rest, NEAR, Math.max(NEAR, f.gap()))) : f.its(w);
+    }
+
     private NullRedSystem() {}
 
     private static double skid(double t, double from, double to) {
@@ -81,7 +99,10 @@ public final class NullRedSystem {
     /** At CUT: finds the room, puts the two of them there. */
     static void begin(LivingEntity a, NullPullSystem.Beat c) {
         LivingEntity v = c.target;
-        double at = v.position().subtract(c.origin).dot(c.fwd), most = FROM + BACK, hi = at, lo = at;
+        // where the film has it now (in the world it has long come to rest)
+        double[] pl = NullPullSystem.plan(c.d0, CUT - 1);
+        double along = a.position().subtract(c.origin).dot(c.fwd), he = Math.abs(pl[0] - along) > 0.8 ? along : pl[0];
+        double at = Math.min(he + pl[1], v.position().subtract(c.origin).dot(c.fwd)), most = FROM + BACK, hi = at, lo = at;
         // the way it goes on; with something on it all of it is played nearer (nobody sees it: the picture is another one)
         while (hi < at + most && NullPullSystem.passes(c, v, hi + 0.25)) hi += 0.25;
         while (lo > hi - most && NullPullSystem.passes(c, v, lo - 0.25)) lo -= 0.25;
@@ -91,9 +112,11 @@ public final class NullRedSystem {
         double hy = floor(v, h, c.baseY), iy = floor(v, i, c.baseY);
         c.frame = new Frame(h.x, hy, h.z, yaw, (float) (his - its), iy, (float) back, floor(v, b, hy));
         c.cut = c.ticks;
-        c.baseY = iy;
         c.wall = 99;
-        SrRushSystem.put(v, new Vec3(i.x, iy, i.z));
+        c.rest = his - v.position().subtract(c.origin).dot(c.fwd);
+        Vec3 lies = c.origin.add(c.fwd.scale(his - its(c.frame, 0, c.rest)));
+        c.baseY = floor(v, lies, c.baseY);
+        SrRushSystem.put(v, new Vec3(lies.x, c.baseY, lies.z));
         turn(a, yaw + 180);
         turn(v, yaw + 180);
         SrRushSystem.put(a, c.frame.his(0));
@@ -134,12 +157,14 @@ public final class NullRedSystem {
         }
         if (c.killed && e == KNEEL + 1) CombatSystem.playAbilityReaction(v, CombatAction.NULL_S2_DEAD);
         if (e >= LEN) return true;
-        if (!v.isAlive() || v.isRemoved() || e > KNEEL) return false;
+        if (!v.isAlive() || v.isRemoved() || e > RETURN) return false;
+        float before = world(e - 1), w = Math.min(world(e), KNEEL);
         turn(v, yaw + 180); // (its back to him all through: the user's wish)
         Vec3 base = new Vec3(c.frame.x(), 0, c.frame.z()), way = c.frame.fwd().scale(-1);
-        double was = v.position().subtract(base).multiply(1, 0, 1).dot(way), to = c.frame.its(e);
-        if (e == HIT) c.wall = 99;
-        if (e >= HIT && to > was) {
+        double was = v.position().subtract(base).multiply(1, 0, 1).dot(way), to = its(c.frame, w, c.rest);
+        boolean hit = NullPullSystem.passed(before, w, HIT);
+        if (hit) c.wall = 99;
+        if (w >= HIT && to > was) {
             for (double x = was + 0.25; x < Math.min(to, c.wall); x += 0.25) if (!passes(c, v, base.add(way.scale(x)))) c.wall = x - 0.25;
             to = Math.min(to, Math.max(c.wall, was));
         }
@@ -148,8 +173,8 @@ public final class NullRedSystem {
         if (SrRushSystem.free(v, at.x, c.baseY, at.z)) SrRushSystem.put(v, new Vec3(at.x, c.baseY, at.z));
         else SrRushSystem.put(v, v.position());
         v.clearFire();
-        SrRushSystem.stun(v, e < KNEEL ? 6 : FREE - KNEEL);
-        if (e == HIT) {
+        SrRushSystem.stun(v, e < RETURN ? 6 : 1);
+        if (hit) {
             float dmg = v.getMaxHealth() * CombatConfig.get().nullS3DamagePercent / 100f, can = Math.max(0f, v.getHealth() - 0.5f);
             c.owed += Math.max(0, dmg - can);
             if (Math.min(dmg, can) > 0) SrRushSystem.hit(a, v, Math.min(dmg, can));
