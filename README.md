@@ -89,7 +89,7 @@ luce e raggi viola, corone di fuoco attorno ai colpi forti.
 - **PvP**: i giocatori subiscono le mosse esattamente come i mob: stesse animazioni (stordito, colpito, lanciato via in volo), stessi effetti, e finché sono storditi o tenuti non possono
   muoversi né saltare.
 
-## Null (0.133)
+## Null (0.134)
 
 **Aspetto (0.127)**: chi sceglie Null ne prende l'aspetto, per tutti quelli che lo vedono: capelli bianchi appuntiti tirati all'indietro
 con una frangia fino alle sopracciglia, occhi azzurri, viso pulito (niente cicatrici), spalle e braccia snelle, maglietta nera aderente e liscia sulla schiena, pantaloni grigi larghi stretti alla caviglia con un nastro nero in vita, scarpe
@@ -187,7 +187,8 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   4. sale fermo nella posa, con un vento leggero nei capelli; 5. ripreso dall'alto a braccia aperte, fino a 15 blocchi
      (meno sotto un soffitto): questa posa la vede solo lui; 6. primo piano degli occhi, che si spalancano con una scintilla azzurra;
   7. gli cade addosso una **colonna di energia** di 8 blocchi di raggio, uguale al raggio del video di riferimento (0.132): nucleo bianco
-     netto dentro una guaina ciano, fulmini bianchi lungo i due bordi, crepe ciano in diagonale, un'esplosione a punte dove colpisce il
+     netto dentro una guaina ciano, fulmini bianchi lungo i due bordi, crepe ciano in diagonale; dalla 0.134 è **tridimensionale** (parete davanti e dietro, nucleo
+     tondo, fulmini che le si avvolgono attorno, anelli di luce che scendono), un'esplosione a punte dove colpisce il
      terreno, i cui pezzi le girano attorno lentamente come in un tornado. Null è una sagoma nera, tutto il resto si scurisce come in una tempesta (non di notte), lo schermo trema sempre di più e diventa bianco;
   8. "Through Heaven and Earth, I alone am The Honored One", con la voce; alla fine gli si accende l'occhio destro;
   9. la telecamera torna alla visuale di prima e Null scatta giù a terra.

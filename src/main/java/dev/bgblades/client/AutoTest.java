@@ -532,16 +532,16 @@ public final class AutoTest {
             camReset(mc);
             character(mc, "null");
         });
-        String[] names = {"back", "first", "front", "night", "outside", "far", "low", "end"};
+        String[] names = {"back", "first", "front", "night", "outside", "far", "low", "end", "watch"}; // (watch: as another player sees it, for a film)
         final String some = System.getenv("BGCOMBAT_AUTOTEST_CASES");
         for (int i = 0; i < names.length; i++) {
             final int n = i;
-            if (some == null ? i == 7 : !java.util.Arrays.asList(some.split(",")).contains(names[i])) continue;
+            if (some == null ? i >= 7 : !java.util.Arrays.asList(some.split(",")).contains(names[i])) continue;
             final double[] was = new double[5];
             final int bx = Mth.floor(at.x), by = Mth.floor(at.y), bz = Mth.floor(at.z);
             at(t + 2, () -> {
                 camReset(mc);
-                mc.options.hideGui = false;
+                mc.options.hideGui = n == 8;
                 mc.options.setCameraType(n == 1 ? CameraType.FIRST_PERSON : n == 2 ? CameraType.THIRD_PERSON_FRONT : CameraType.THIRD_PERSON_BACK);
                 mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
                 mc.player.connection.sendCommand("gamemode survival");
@@ -558,6 +558,7 @@ public final class AutoTest {
                 mc.gui.getChat().clearMessages(false);
                 if (n == 4) camAt(mc, at.add(-12.0, 1.0, 7.0), at.add(0, 13, 0));
                 if (n == 5) camAt(mc, at.add(-52.0, 3.0, 14.0), at.add(0, 21, 0));
+                if (n == 8) camAt(mc, at.add(-0.58 * 8, 0, 0.814 * 8), at.add(0, 1.2, 0));
             });
             at(t + 33, () -> {
                 net.minecraft.client.Camera c = mc.gameRenderer.getMainCamera();
@@ -566,18 +567,20 @@ public final class AutoTest {
                 was[2] = c.getPosition().z - mc.player.getZ();
                 was[3] = c.getYRot();
                 was[4] = c.getXRot();
-                if (n == 4 || n == 5) dev.bgblades.config.CombatConfig.get().cinematicCamera = false;
+                if (n == 4 || n == 5 || n == 8) dev.bgblades.config.CombatConfig.get().cinematicCamera = false;
                 // (with a free camera the key is not heard: asked for straight away)
-                if (n == 4 || n == 5) dev.bgblades.network.NetworkManager.sendToServer(new dev.bgblades.network.NetworkManager.AbilityMsg(4, 9000 + n));
+                if (n == 4 || n == 5 || n == 8) dev.bgblades.network.NetworkManager.sendToServer(new dev.bgblades.network.NetworkManager.AbilityMsg(4, 9000 + n));
                 else KeyMapping.click(KeybindManager.ULTIMATE.getKey());
             });
             int len = n == 7 ? 2000 : 440; // (end: till the 75 seconds are over)
             for (int k = 0; k < len; k++) {
                 final int kk = k;
                 at(t + 34 + k, () -> {
+                    if (n == 8) watch(mc, at, kk);
                     boolean cut = kk % 6 == 0;
                     for (int x : new int[]{28, 58, 104, 126, 158, 178, 180, 184, 228, 234, 244, 281, 353, 389, 394}) cut |= kk >= x - 1 && kk <= x + 3;
                     boolean all = n == 0 && (cut || kk > 104 && kk < 230 && kk % 2 == 0) || n == 1 && kk > 360 && kk < 420 && kk % 3 == 0 || n == 2 && kk > 360 && kk < 420 && kk % 4 == 0 || n == 3 && kk % 14 == 5 && kk < 280 || n > 3 && n < 7 && kk % 14 == 0 || n > 3 && n < 6 && (kk > 154 && kk < 176 && kk % 3 == 0 || kk >= 176 && kk < 190 || kk >= 190 && kk < 300 && kk % 4 == 0);
+                    if (n == 8) all = kk % 2 == 0 || kk > 150 && kk < 290;
                     if (all) shot(mc, String.format("honored_%s_%03d", names[n], kk));
                     if (kk % 12 != 0 || n == 7 && kk % 60 != 0) return;
                     net.minecraft.client.Camera c = mc.gameRenderer.getMainCamera();
@@ -594,6 +597,27 @@ public final class AutoTest {
             t += 38 + len;
         }
         return t;
+    }
+
+    /** Another player's head during it: up after him, to the ball in the sky, down the column, after him again. {tick, height he looks at (99 = Null)}. */
+    private static final double[][] LOOKS = {{0, 99}, {154, 99}, {166, 27}, {180, 27}, {192, 15}, {226, 13}, {250, 11}, {264, 99}, {440, 99}};
+
+    private static void watch(Minecraft mc, Vec3 at, int k) {
+        if (!(mc.getCameraEntity() instanceof net.minecraft.world.entity.decoration.ArmorStand cam)) return;
+        int i = 0;
+        while (i < LOOKS.length - 2 && k >= LOOKS[i + 1][0]) i++;
+        double him = mc.player.getY() - at.y + 1.2, a = LOOKS[i][1] == 99 ? him : LOOKS[i][1], b = LOOKS[i + 1][1] == 99 ? him : LOOKS[i + 1][1], u = Mth.clamp((k - LOOKS[i][0]) / (LOOKS[i + 1][0] - LOOKS[i][0]), 0, 1);
+        double y = Mth.lerp(u * u * (3 - 2 * u), a, b);
+        // (he walks back while Null rises, and comes nearer again at the end)
+        double go = Mth.clamp((k - 85) / 65.0, 0, 1) - Mth.clamp((k - 285) / 85.0, 0, 1), far = Mth.lerp(go * go * (3 - 2 * go), 8, 26);
+        cam.xo = cam.xOld = cam.getX();
+        cam.yo = cam.yOld = cam.getY();
+        cam.zo = cam.zOld = cam.getZ();
+        cam.setPos(at.x - 0.58 * far, at.y, at.z + 0.814 * far);
+        Vec3 d = at.add(0, y, 0).subtract(cam.getEyePosition());
+        float pitch = (float) -(Mth.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)) * Mth.RAD_TO_DEG);
+        cam.xRotO = cam.getXRot();
+        cam.setXRot(cam.getXRot() + 0.45f * (pitch - cam.getXRot()));
     }
 
     /** 0.92: Null's counter: nobody strikes; struck, from behind, in first person, from the front; seen from outside, the one who struck dying of it; a low

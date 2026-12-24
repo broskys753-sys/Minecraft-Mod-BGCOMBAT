@@ -587,6 +587,9 @@ public final class NullHonoredFx {
         out.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
     }
 
+    /** From where the column is seen: round it (radians), over its ground, how far away (blocks). */
+    private static float round, high, away;
+
     private static void flush(float time) {
         SrComboFx.resync();
         RenderSystem.enableBlend();
@@ -596,7 +599,7 @@ public final class NullHonoredFx {
         RenderSystem.setShader(() -> shader);
         RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
         RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-        shader.safeGetUniform("Ult").set(time % 4096f, 0f, 0f, 0f);
+        shader.safeGetUniform("Ult").set(time % 4096f, round, high, away);
         BufferUploader.drawWithShader(out.end());
         RenderSystem.enableCull();
         RenderSystem.depthMask(true);
@@ -656,7 +659,12 @@ public final class NullHonoredFx {
         double low = SKY * (1 - line(COLUMN - 0.4f, COLUMN + 1.6f, t)), from = low <= 0 ? -1 : low, away = cam.subtract(c.at).horizontalDistance(), wide = RADIUS * w * swell(away, RADIUS * w);
         float foot = line(COLUMN + 1.2f, COLUMN + 2.2f, t) * (1 - shut);
         if (low <= 0) disc(cam, c.p(0, 0.09, 0), 24, 4, 0.4f, 0, line(COLUMN + 1.5f, COLUMN + 4, t) * (1 - shut));
+        NullHonoredFx.round = (float) Mth.atan2(cam.z - c.at.z, cam.x - c.at.x);
+        NullHonoredFx.high = (float) (cam.y - c.at.y);
+        NullHonoredFx.away = (float) away;
+        if (low <= 0) hoops(c, t, cam, wide, 1 - shut, false);
         pillar(cam, c.p(0, from, 0), SKY - from, wide * 3, 3, from, SKY, 7, 0.35f, shut, 1f);
+        if (low <= 0) hoops(c, t, cam, wide, 1 - shut, true);
         // small bolts that leave its edge and come back to it
         RandomSource r = RandomSource.create((long) (t / 1.5f) * 7919L + 5);
         if (low <= 0) for (int i = 0; i < 7; i++) {
@@ -687,6 +695,19 @@ public final class NullHonoredFx {
         if (u > 0 && u < 1) {
             card(cam, sky, 20 + 26 * Math.sqrt(u), 10, 0.1f, u, 1f);
             if (foot > 0) card(cam, c.p(0, 2, 0), 16 + 20 * Math.sqrt(u), 10, 0.55f, u, 1f);
+        }
+    }
+
+    /** Open rings of light that run down round it, wider and wider: their far halves behind it (near = false), their near ones before it. */
+    private static void hoops(Run c, float t, Vec3 cam, double wide, float force, boolean near) {
+        Vec3 eye = cam.subtract(c.at).multiply(1, 0, 1);
+        for (int i = 0; i < 3; i++) {
+            double u = (t - COLUMN) / 21 + i / 3.0, on = u - Math.floor(u), y = 1.5 + (SKY - 6) * (1 - on), size = wide * (1.10 + 0.30 * on), g0 = Math.floor(u) * 2.1 + i * 2.4 + t * 0.10;
+            float k = force * (float) (Math.min(1, on * 7) * Math.min(1, (1 - on) * 5));
+            if (k <= 0.02f) continue;
+            Vec3[] way = new Vec3[73];
+            for (int n = 0; n < way.length; n++) way[n] = c.at.add(round(g0 + n * Math.PI * 1.75 / 72).scale(size)).add(0, y, 0);
+            ribbon(way, cam, eye, c.at, 0.42, k * (near ? 1f : 0.7f), near);
         }
     }
 

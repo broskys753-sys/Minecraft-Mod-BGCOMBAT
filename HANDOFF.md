@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.133.0 (branch `blades`)
+# HANDOFF – bgblades 0.134.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -86,9 +86,13 @@ Poi (0.108, **Z dell'ultimate di Seiran**): posa del bersaglio sui due pugni fin
 
 0.133 (**ultimate di Null**, richieste dell'utente): detriti attorno alla colonna più lenti; per chi guarda da fuori l'esplosione finale li scaglia via fino a terra, dove si sgretolano.
 
-**Stato**: 0.133.0 consegnata, codice tutto su GitHub.
+0.134 (**ultimate di Null**, richiesta dell'utente): colonna tridimensionale; quella di prima e' salvata nel tag git `colonna-0.133`. Mandato anche un filmato di come la vede un altro giocatore.
+
+**Stato**: 0.134.0 consegnata, codice tutto su GitHub.
 
 ## 2. File modificati e perché
+
+**0.133.0 → 0.134.0**: `null_honored.fsh` (tipo 7, `wound`), `NullHonoredFx` (`hoops`, `round/high/away`), `AutoTest` (caso `watch`).
 
 **0.132.0 → 0.133.0**: `NullHonoredFx` (`Bit`, `whirl`, `throwOff`, `crumble`, `debris`), `AutoTest` (più scatti da fuori dopo la colonna).
 

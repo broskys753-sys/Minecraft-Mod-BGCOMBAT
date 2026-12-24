@@ -4,7 +4,7 @@
 // Premultiplied. 0 the rays that fall on him (uv.x across -1..1, uv.y 0 the ground .. 1; l = 1 by night), 1 the light they make on the
 // ground, 4 the light at the foot of the column, 5 lightning (uv.x along, uv.y across), 6 the glint of an eye.
 // 0.132, the ray of the user's video: 7 the column (uv.x = across, 1 = its edge; uv.y = blocks over the ground; l = how far it has closed): white,
-// flat cyan round it, white lightning along both edges, cyan cracks aslant; 8 the burst where it begins and where it strikes; 9 the
+// cyan round it (0.134: a round one, not flat; the flat one: git tag colonna-0.133), white lightning along both edges, cyan cracks aslant; 8 the burst where it begins and where it strikes; 9 the
 // ball it is loaded in (l > 0.5 = the picture with the splashes, or the one with the needles); 10 the thin arcs round it as it goes off (l = 0..1).
 in vec2 texCoord0;
 in vec4 vertexColor;
@@ -38,6 +38,13 @@ float spikes(float an, float n, float k, float sharp) {
     return pow(up, sharp) * (0.25 + 0.75 * h * h);
 }
 
+// lightning wound round a wall 8 blocks from its middle: u = round it, y = up it; {the bolt, the light at its sides}
+vec2 wound(float u, float y, float st) {
+    float q = (y - u * 8.0 * 0.85 + (zig(u * 3.0, st + 0.3) - 0.5) * 3.4 + (zig(u * 9.0, st + 1.3) - 0.5) * 1.2) / 13.0, id = floor(q), d = abs(q - id - 0.5) * 13.0 / 1.31;
+    float w = 0.10 + 0.42 * zig(u * 2.0 + id * 3.0, st + 2.3);
+    return vec2(smoothstep(w, w * 0.55, d), exp(-max(0.0, d - w) * 2.2));
+}
+
 const vec3 SUN = vec3(1.0, 0.82, 0.46), MOON = vec3(0.62, 0.78, 1.0);
 const vec3 CYAN = vec3(0.16, 0.74, 1.0), PALE = vec3(0.70, 0.96, 1.0);
 const vec3 RAY = vec3(0.13, 0.97, 1.0), RIM = vec3(0.16, 0.80, 1.0), HALO = vec3(0.12, 0.50, 1.0); // (measured in the video)
@@ -64,17 +71,38 @@ void main() {
         float x = s.x, ax = abs(x), y = s.y, side = x < 0.0 ? 3.0 : 11.0, st = mod(floor(t / 1.5), 97.0), flow = y + mod(t, 240.0) * 2.5;
         float edge = 1.0 + (zig(flow * 0.22, side) - 0.5) * 0.12 + (zig(flow * 0.9, side + 1.0) - 0.5) * 0.05;
         float core = 0.47 + 0.012 * sin(t * 2.1);
-        float in1 = smoothstep(edge + 0.02, edge - 0.02, ax), wh = smoothstep(core + 0.012, core - 0.012, ax);
-        vec3 c = mix(RAY, RIM, smoothstep(0.62, 1.0, ax));
-        // streaks running down the cyan
-        c = mix(c, PALE, 0.35 * smoothstep(0.72, 0.95, noise(vec2(x * 22.0, flow * 0.12))));
-        // cracks aslant over it, one after the other, some missing
-        float q = (y - x * R * 0.95 + (zig(x * 5.0, st) - 0.5) * 2.2 + mod(t, 240.0) * 1.3) / 8.0, id = floor(q), off = abs(q - id - 0.2 - 0.6 * hash(vec2(id, 5.0))) * 8.0 / 1.4;
-        float on1 = step(0.42, hash(vec2(id, st + 0.5))), thick = on1 * (0.05 + 0.42 * zig(x * 2.5 + id, st + 2.0)) * smoothstep(1.12, 0.7, ax);
+        float in1 = smoothstep(edge + 0.02, edge - 0.02, ax);
+        // 0.134: a real cylinder. ca = how far this spot of its wall stands out towards the eye; Ult.y = where round it the eye is, Ult.z = how
+        // high the eye is, Ult.w = how far away: from them the place on its near wall (uf, yf), on its far one (ub, yb) and on the white one in it (uc, yc)
+        float cx = clamp(x, -1.0, 1.0), ca = sqrt(1.0 - cx * cx), th = asin(cx), lift = clamp((Ult.z - y) / max(Ult.w, 10.0), -1.5, 1.5) * R, turn = Ult.y + mod(t, 240.0) * 0.11;
+        float uf = turn - th, yf = y + lift * ca, ub = turn + th + 3.1416, yb = y - lift * ca, run = mod(t, 240.0) * 2.5;
+        float xc = clamp(x / core, -1.0, 1.0), cc = sqrt(1.0 - xc * xc), uc = turn - asin(xc), yc = y + lift * core * cc;
+        float open = smoothstep(9.0, 16.0, Ult.w); // (no near wall for an eye that is in it)
+        float wh = smoothstep(core + 0.012, core - 0.012, ax);
+        // the far wall, blue, through the cyan: deep between the white one and its edge, bright again where the wall is seen along itself
+        vec3 c = mix(vec3(0.02, 0.50, 0.92), RAY, smoothstep(0.55, 0.05, ca) * 0.9);
+        c = mix(c, RAY, exp(-max(0.0, ax - core) * 7.0));
+        c = mix(c, vec3(0.03, 0.36, 0.85), 0.50 * smoothstep(0.45, 0.80, noise(vec2(ub * 4.0, (yb + run) * 0.10))));
+        vec2 back = wound(ub, yb, st + 40.0);
+        c = mix(c, vec3(0.62, 0.95, 1.0), clamp(back.x * 0.75 + back.y * 0.25, 0.0, 1.0));
+        // the white one in the middle, round too: cyan towards its sides, faint streaks that go round with it
+        vec3 w0 = mix(vec3(0.42, 0.93, 1.0), vec3(1.0), smoothstep(0.0, 0.50, cc));
+        w0 = mix(w0, vec3(0.70, 0.97, 1.0), 0.35 * smoothstep(0.55, 0.85, noise(vec2(uc * 5.0, (yc + run * 1.3) * 0.07))));
+        vec3 body = mix(c, vec3(1.0), 0.55 * exp(-max(0.0, ax - core) * 22.0));
+        body = mix(body, w0, wh);
+        // the near wall over it all: thin in the middle, thicker towards the edge, streaks and cracks running round it
+        float veil = smoothstep(0.50, 0.85, noise(vec2(uf * 4.0 + 7.0, (yf + run) * 0.09)));
+        body = mix(body, RAY, open * mix(1.0, 0.45, wh) * (0.10 + 0.30 * veil + 0.30 * smoothstep(0.7, 0.2, ca)));
+        body = mix(body, PALE, open * 0.45 * smoothstep(0.74, 0.95, noise(vec2(uf * 15.0, (yf + run) * 0.12))));
+        float q = (yf + uf * R * 0.70 + (zig(uf * 4.0, st) - 0.5) * 2.2) / 9.0, id = floor(q), off = abs(q - id - 0.2 - 0.6 * hash(vec2(id, 5.0))) * 9.0 / 1.22;
+        float thick = step(0.45, hash(vec2(id, floor(st / 5.0) + 0.5))) * (0.05 + 0.40 * zig(uf * 2.5 + id, st + 2.0));
         float crack = smoothstep(thick, thick * 0.55, off) * step(0.01, thick);
-        vec3 body = mix(c, vec3(1.0), clamp(wh + 0.55 * exp(-max(0.0, ax - core) * 22.0), 0.0, 1.0));
-        body = mix(body, mix(RAY * 0.93, RIM * 0.80, smoothstep(core, core + 0.05, ax)), crack);
-        float k = in1 * mix(1.0, 0.90, smoothstep(0.7, 1.0, ax));
+        body = mix(body, mix(RIM, vec3(0.03, 0.52, 0.88), smoothstep(core - 0.1, core + 0.1, ax)), crack);
+        // lightning wound round it: white, with a cyan edge that shows on the white too
+        vec2 front = wound(uf, yf, st) * mix(0.0, 1.0, open);
+        body = mix(body, RIM, clamp(front.y * 0.85, 0.0, 1.0));
+        body = mix(body, vec3(1.0), front.x);
+        float k = in1 * mix(1.0, 0.93, smoothstep(0.7, 1.0, ax));
         // the light round it
         float halo = exp(-max(0.0, ax - 0.95) * 3.4) * smoothstep(2.9, 1.8, ax) * (0.75 + 0.25 * noise(vec2(flow * 0.10, side)));
         o = vec4(HALO * halo * 0.85, halo * 0.42);
