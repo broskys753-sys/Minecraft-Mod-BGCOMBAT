@@ -86,7 +86,7 @@ Poi (0.108, **Z dell'ultimate di Seiran**): posa del bersaglio sui due pugni fin
 
 0.133 (**ultimate di Null**, richieste dell'utente): detriti attorno alla colonna più lenti; per chi guarda da fuori l'esplosione finale li scaglia via fino a terra, dove si sgretolano.
 
-0.134 (**ultimate di Null**, richiesta dell'utente): colonna tridimensionale; quella di prima e' salvata nel tag git `colonna-0.133`. Mandato anche un filmato di come la vede un altro giocatore.
+0.134 (**ultimate di Null**, richiesta dell'utente): colonna tridimensionale (**approvata** dopo averla provata: non cambiarla); quella di prima e' salvata nel tag git `colonna-0.133`. Mandato anche un filmato di come la vede un altro giocatore.
 
 **Stato**: 0.134.0 consegnata, codice tutto su GitHub.
 
