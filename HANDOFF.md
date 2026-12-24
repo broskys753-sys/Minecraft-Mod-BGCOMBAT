@@ -92,6 +92,8 @@ Poi (0.108, **Z dell'ultimate di Seiran**): posa del bersaglio sui due pugni fin
 
 0.136 (**Null**, richieste dell'utente): premendo B si cura del tutto, senza suoni; variante rossa della X (tasto C tra il pugno e l'esplosione azzurra, ultimate non attiva) in tre fasi extra, la seconda copiata da "RedVariant.mp4". Correzioni arrivate durante il lavoro, tutte dentro: mano destra, occhi del modello invariati, niente dita disegnate, avversario sempre di schiena, teletrasporto di Null all'inizio della prima fase.
 
+Sempre 0.136: gli effetti della sfera nella seconda fase extra sono stati rifatti uguali a "RedVariant.mp4" (solo `null_face.fsh`). La versione di prima è nel tag git `sfera-fase2-prima`: per rimetterla basta riprendere da lì quel file.
+
 **Stato**: 0.136.0 consegnata, codice tutto su GitHub.
 
 ## 2. File modificati e perché
