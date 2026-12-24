@@ -3,7 +3,7 @@
 // 0.126: everything red of Null's third ability (client/fx/NullShotFx), after the user's picture. colour = (seed, l = how far it
 // has gone 0..1, kind / 16, strength); Ult = (time in ticks, the middle of the screen effect x, y, 0). Premultiplied.
 // 0 the sphere, 1 strokes of light, 2 red glass, 3 pale glass (the strands), 4 red light, 5 amber light, 6 smoke, 7 behind everybody,
-// 8 the burst, 9 the way it has flown, 10 the threads of flecks out of the sphere. Ribbons: uv.x = along (0 tail, 1 head), uv.y = across.
+// 8 the burst, 9 the way it has flown, 10 the threads of flecks out of the sphere, 11 the sphere of the red variant's third part, 12 its blots, 13 its blades of light. Ribbons: uv.x = along (0 tail, 1 head), uv.y = across.
 in vec2 texCoord0;
 in vec4 vertexColor;
 
@@ -180,6 +180,65 @@ vec4 burst(vec2 s, float seed, float l) {
     return vec4(c * a + RED * glow * (1.0 - a), max(a, glow * 0.4));
 }
 
+// 0.136: the sphere of his bare face (null_face), as a thing one could walk round: a white heart whose fur stands out of it on all
+// sides, in a shell of red one sees through in the middle and not at its edge. Marched through; it turns about a leaning axis.
+vec4 twin(vec2 s, float seed, float t) {
+    float g = t * 0.21, cg = cos(g), sg = sin(g), drawing = floor(t * 0.75) * 3.1;
+    vec2 q = s / 0.34;
+    float r = length(q), an = atan(q.y, q.x);
+    // (its outline is not quite round)
+    float edge = 1.0 + 0.05 * (noise(vec2(cos(an), sin(an)) * 1.6 + vec2(3.0, g)) - 0.5) * 2.0;
+    r /= edge;
+    float glow = exp(-max(0.0, r - 1.0) / 0.42) * smoothstep(1.0, 0.62, length(s)) * 0.80;
+    vec4 o = vec4(vec3(0.95, 0.13, 0.15) * glow, glow * 0.80);
+    if (r > 1.04) return o;
+    float z0 = sqrt(max(0.0, 1.0 - min(1.0, r * r))), thick = 0.0;
+    vec3 c = vec3(0.0), sun = normalize(vec3(-0.45, 0.65, 0.62));
+    float hit = 0.0;
+    for (int i = 0; i < 40; i++) {
+        vec3 p = vec3(q / edge, z0 - 2.0 * z0 * (float(i) + 0.5) / 40.0);
+        float d = length(p);
+        vec3 n = p / max(d, 0.001), m = vec3(0.94 * n.x + 0.34 * n.y, 0.94 * n.y - 0.34 * n.x, n.z);
+        m = vec3(cg * m.x - sg * m.z, m.y, sg * m.x + cg * m.z);
+        float hair = solid(m * 9.0 + 30.0 + drawing) * 0.6 + solid(m * 19.0 + 60.0 - drawing) * 0.4;
+        hair = smoothstep(0.34, 0.80, hair);
+        float out1 = 0.60 + 0.27 * hair;
+        if (d < out1) {
+            // white, rosy where it turns from the light and deep between the hairs
+            float lit = 0.5 + 0.5 * dot(n, sun), deep = smoothstep(0.58, 0.80, d);
+            c = mix(vec3(0.95, 0.72, 0.72), vec3(1.0, 0.99, 0.975), smoothstep(0.05, 0.50, lit + 0.25 * n.z));
+            c = mix(c, vec3(1.0, 0.82, 0.82), deep * 0.30);
+            hit = 1.0;
+            break;
+        }
+        thick += (2.0 * z0 / 40.0) * smoothstep(0.55, 1.0, d);
+    }
+    vec3 n = vec3(q / edge, z0);
+    float shade = 0.5 + 0.5 * dot(n, sun);
+    vec3 red = mix(vec3(0.50, 0.0, 0.05), vec3(0.90, 0.17, 0.22), smoothstep(0.15, 0.95, shade));
+    float veil = hit > 0.5 ? clamp(1.0 - exp(-max(0.0, thick - 0.20) * 2.8), 0.0, 1.0) : 1.0;
+    c = mix(c, red, veil);
+    // the dark line of its edge, the light sliding over the shell
+    c = mix(c, vec3(0.62, 0.02, 0.09), smoothstep(0.90, 0.985, r) * 0.75);
+    c += vec3(1.0, 0.86, 0.84) * pow(max(0.0, dot(n, normalize(sun + vec3(0.0, 0.0, 1.0)))), 60.0) * 0.35;
+    return mix(o, vec4(min(c, vec3(1.0)), 1.0), smoothstep(1.03, 0.98, r));
+}
+
+// a blot of red torn off it, pointed at the near end, with a red blur round it
+vec4 blot(vec2 uv, float seed) {
+    float e = (uv.x * 2.0 - 1.0) * 1.35, y = (uv.y * 2.0 - 1.0) * 2.0 / (0.72 + 0.34 * clamp(e, -1.0, 1.0));
+    float m = length(vec2(e, y)) - 1.0 + (noise(vec2(e * 2.6 + seed, y * 1.6)) - 0.5) * 0.30;
+    float a = smoothstep(0.05, -0.05, m), h = exp(-max(0.0, m) / 0.24) * 0.6 * smoothstep(1.0, 0.72, max(abs(uv.x * 2.0 - 1.0), abs(uv.y * 2.0 - 1.0)));
+    vec3 c = mix(vec3(0.84, 0.03, 0.12), vec3(0.66, 0.0, 0.06), noise(uv * vec2(7.0, 3.0) + seed)) + vec3(0.22, 0.10, 0.10) * smoothstep(0.35, 0.0, length(vec2(e - 0.35, y + 0.35)));
+    return mix(vec4(vec3(0.90, 0.10, 0.12) * h, h * 0.8), vec4(c, 1.0), a);
+}
+
+// a blade of white light: narrow where it comes out, opening and fading
+vec4 blade(vec2 uv) {
+    float y = abs(uv.y * 2.0 - 1.0) / (0.10 + 0.90 * uv.x), a = smoothstep(1.0, 0.08, y) * smoothstep(0.0, 0.05, uv.x) * (1.0 - uv.x * uv.x) * 0.9;
+    return vec4(vec3(1.0, 0.97, 0.94) * a, a * 0.85);
+}
+
 void main() {
     float seed = vertexColor.r * 37.0, l = vertexColor.g, t = Ult.x;
     int kind = int(vertexColor.b * 16.0 + 0.5);
@@ -199,6 +258,9 @@ void main() {
     else if (kind == 7) o = behind(texCoord0, vertexColor.r, l, t);
     else if (kind == 8) o = burst(s, seed, l);
     else if (kind == 10) o = flecks(texCoord0, seed, l, t);
+    else if (kind == 11) o = twin(s, seed, t);
+    else if (kind == 12) o = blot(texCoord0, seed);
+    else if (kind == 13) o = blade(texCoord0);
     else {
         // the way it has flown: a white hot line, red torn off it to both sides
         float v = abs(s.y), torn = fbm(vec2(texCoord0.x * 26.0 - t * 0.9, s.y * 2.5 + seed)), w = mix(0.95, 0.35, l);

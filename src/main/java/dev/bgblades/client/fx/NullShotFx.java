@@ -55,7 +55,7 @@ import static dev.bgblades.combat.NullShotSystem.READY;
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
 public final class NullShotFx {
-    static final int ORB = 0, STROKE = 1, GLASS = 2, PALE = 3, LIGHT = 4, AMBER = 5, SMOKE = 6, BEHIND = 7, BURST = 8, WAY = 9, FLECKS = 10;
+    static final int ORB = 0, STROKE = 1, GLASS = 2, PALE = 3, LIGHT = 4, AMBER = 5, SMOKE = 6, BEHIND = 7, BURST = 8, WAY = 9, FLECKS = 10, TWIN = 11, BLOT = 12, BLADE = 13;
     private static final float[] RED = {1f, 0.10f, 0.08f}, GOLD = {1f, 0.62f, 0.18f};
     private static final Vec3 UP = new Vec3(0, 1, 0);
     /** From the elbow to the end of the hand; between the hand and the sphere; how big the sphere is across (seen from behind a little less than his palm, which is nearer). */
@@ -86,6 +86,8 @@ public final class NullShotFx {
         int what = NullShotSystem.LEAVES;
         double far = NullShotSystem.REACH, guess = NullShotSystem.REACH;
         float over = -1;
+        /** The sphere of the red variant. */
+        boolean twin;
 
         Ball(Vec3 from, Vec3 dir, float born, float seed) {
             this.from = from;
@@ -219,6 +221,7 @@ public final class NullShotFx {
         b.end = from.add(dir.scale(far));
         b.normal = dir.scale(-1);
         b.far = far;
+        b.twin = true;
         BALLS.put(-1 - a.getId(), b);
         return clock;
     }
@@ -561,6 +564,45 @@ public final class NullShotFx {
         if (q.size() > 1) ribbon(q, z -> w, FLECKS, r.nextFloat(), (float) ((q.size() - 1) * step / w / 64), 1f);
     }
 
+    /** 0.136: the sphere that grew before his face, all round: blots of red and blades of white light leave it to every side, those behind it are drawn first. */
+    static void twin(Vec3 p, float t, double rad, double near) {
+        Vec3 to = p.subtract(cam).normalize();
+        card(p, rad * 9, 0, LIGHT, 0, 0, 0.55f);
+        shed(p, to, t, rad, true);
+        card(p, 2 * rad / 0.34, near, TWIN, 0.3f, 1f, 1f);
+        shed(p, to, t, rad, false);
+    }
+
+    private static void shed(Vec3 p, Vec3 to, float t, double rad, boolean behind) {
+        for (int i = 0; i < 17; i++) {
+            boolean red = i < 9;
+            float turn = red ? 3.6f : 3.1f, at = t / turn + i * 0.37f + 5;
+            int n = (int) at;
+            float h = at - n;
+            Random r = chance(red ? 8 : 9, i, n);
+            Vec3 o = unit(r);
+            // (seldom right at the eye: from there it would only be a dot)
+            o = o.subtract(to.scale(o.dot(to) * 0.45)).normalize();
+            if (o.dot(to) > 0 != behind) continue;
+            double from, len, wide;
+            if (red) {
+                float grow = mix(0f, 0.18f, h);
+                from = rad * (1.15 + 1.2 * h + 3.4 * h * h);
+                len = rad * (1.0 + 1.5 * r.nextDouble()) * (0.7 + 0.8 * h) * grow;
+                wide = rad * (0.30 + 0.42 * Math.pow(r.nextDouble(), 2)) * (0.8 + 0.6 * h) * grow;
+            } else {
+                from = rad * (0.80 + 1.9 * h * h);
+                len = rad * (0.9 + 5.0 * h * (0.45 + 0.75 * r.nextDouble()));
+                wide = len * (0.10 + 0.08 * r.nextDouble());
+            }
+            if (len < 0.01) continue;
+            List<Vec3> q = new ArrayList<>();
+            for (int s = 0; s <= 6; s++) q.add(p.add(o.scale(from + len * s / 6)));
+            double w = wide;
+            ribbon(q, u -> w, red ? BLOT : BLADE, r.nextFloat(), 0, red ? 1f - mix(0.80f, 1f, h) : 1f - 0.8f * h * h);
+        }
+    }
+
     /** Long exposures: each swings through on a flat ellipse that passes right by the sphere, its tail wiped off behind it. */
     private static void strokes(Vec3 p, Vec3 f, float t, double k, float force) {
         for (int i = 0; i < 9; i++) {
@@ -705,6 +747,10 @@ public final class NullShotFx {
     private static void flying(Ball b, float time) {
         if (b.over < 0 || time < b.over) {
             Vec3 p = b.from.add(b.dir.scale(b.gone(time)));
+            if (b.twin) {
+                twin(p, time - b.born + 5, 0.19, 0.05);
+                return;
+            }
             card(p, 2.6, 0, LIGHT, 0, 0, 0.9f);
             card(p, BALL / DISC, 0.05, ORB, b.seed, 1f, 1f);
             return;

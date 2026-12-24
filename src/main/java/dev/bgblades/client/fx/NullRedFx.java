@@ -510,8 +510,12 @@ public final class NullRedFx {
                 continue;
             }
             Vec3 p = hand(c, a, t, partial);
-            // (tiny; in the third part it swells as the arm goes out)
-            double k = t < SHOT ? 0.30 * mix(BALL, BALL + 4, t) : Mth.lerp(mix(SHOT, HIT - 1, t), 0.30, 1.0);
+            if (t >= SHOT) {
+                // (the one that grew before his face; it swells as the arm goes out)
+                NullShotFx.twin(p, t - SHOT, 0.19 * Mth.lerp(mix(SHOT, HIT - 1, t), 0.40, 1.0), 0.08);
+                continue;
+            }
+            double k = 0.30 * mix(BALL, BALL + 4, t);
             NullShotFx.card(p, 2.3 * k, 0, NullShotFx.LIGHT, 0, 0, 0.75f);
             float on = t - BALL + READY;
             NullShotFx.hooks(p, on, 0.75 * k, (float) Math.min(1, k * 1.6));

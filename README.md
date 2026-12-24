@@ -133,8 +133,8 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   1. di fianco: Null **si teletrasporta** nell'inquadratura, **a testa in giù a mezzo blocco da terra**, con la mano destra davanti alla parte bassa del viso, mentre l'avversario
      gli arriva addosso di schiena; a 3 blocchi tutto rallenta, a 2 compare sulla mano una **sfera rossa piccolissima** e tutto si fa rosso;
   2. **primo piano del viso** capovolto: cerchi rossi che si chiudono, raggi che girano, la sfera rossa che si riduce a un punto e
-     diventa bianca, mentre la mano destra si scosta;
-  3. di nuovo di fianco: Null **spara il rosso** e l'avversario scivola via lontano quanto alla fine della X, sempre in piedi, e finisce
+     diventa bianca, con il bordo sfrangiato, un anello rosso, schizzi e lame di luce, mentre la mano destra si scosta;
+  3. di nuovo di fianco: sulla mano c'è la **stessa sfera, tridimensionale**; Null **spara il rosso** e l'avversario scivola via lontano quanto alla fine della X, sempre in piedi, e finisce
      in ginocchio. Null si rigira e scende piano un blocco più indietro, poi la telecamera torna alla visuale di prima.
 
   Al danno della X si aggiunge quello della C (`nullS3DamagePercent`); alla fine **X e C vanno tutte e due in ricarica**.
