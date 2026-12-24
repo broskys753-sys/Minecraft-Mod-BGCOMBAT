@@ -60,9 +60,9 @@ public final class NullShotFx {
     private static final Vec3 UP = new Vec3(0, 1, 0);
     /** From the elbow to the end of the hand; between the hand and the sphere; how big the sphere is across (seen from behind a little less than his palm, which is nearer). */
     private static final double FOREARM = 0.35, GAP = 0.05, BALL = 0.31;
-    /** How much of its card the sphere takes, the rest is its glow (the same 0.34 in null_red; 0.138: the sphere of the red variant, as big as the old one was); how big the white in it is (1 = as there): it reaches out to 80 % of the sphere. */
+    /** How much of its card the sphere takes, the rest is its glow (the same 0.34 in null_red; 0.138: the sphere of the red variant, as big as the old one was); how big the white in it is (1 = as there): it reaches out to 60 % of the sphere. */
     private static final double SHELL = 0.34;
-    private static final float HEART = 0.90f;
+    private static final float HEART = 0.68f;
     /** How long the red behind everybody lasts, the way it has flown, the burst. */
     static final float RUSH = 20, TRACE = 9, BLAST = 11;
 

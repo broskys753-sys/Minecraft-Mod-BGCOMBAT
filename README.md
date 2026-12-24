@@ -89,7 +89,7 @@ luce e raggi viola, corone di fuoco attorno ai colpi forti.
 - **PvP**: i giocatori subiscono le mosse esattamente come i mob: stesse animazioni (stordito, colpito, lanciato via in volo), stessi effetti, e finché sono storditi o tenuti non possono
   muoversi né saltare.
 
-## Null (0.138)
+## Null (0.139)
 
 **Aspetto (0.127)**: chi sceglie Null ne prende l'aspetto, per tutti quelli che lo vedono: capelli bianchi appuntiti tirati all'indietro
 con una frangia fino alle sopracciglia, occhi azzurri, viso pulito (niente cicatrici), spalle e braccia snelle, maglietta nera aderente e liscia sulla schiena, pantaloni grigi larghi stretti alla caviglia con un nastro nero in vita, scarpe
@@ -145,7 +145,7 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
 - **C – la sfera rossa (rifatta da capo nella 0.126)**, da terra. Si **tiene premuto C** e si **rilascia per lanciare**:
   1. **carica**: Null si mette di lato e stende il braccio destro; in poco più di mezzo secondo sul palmo si forma una sfera di
      energia grande poco meno del palmo: la **stessa sfera tridimensionale della X + C** (0.138), con il cuore bianco sfrangiato che
-     arriva all'80 % della sfera e attorno un guscio di un rosso più chiaro; gira su sé stessa, la sua grandezza non cambia, e ne
+     arriva a circa il 60 % della sfera (0.139) e attorno un guscio di un rosso più chiaro; gira su sé stessa, la sua grandezza non cambia, e ne
      partono fili spezzati di scintille;
   2. **finché il tasto resta premuto** la sfera resta lì e tutti gli effetti si ripetono, ogni volta diversi: lunghe scie di luce
      che le passano attorno, filamenti che colano dalla mano fino a terra e si
