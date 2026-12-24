@@ -10,6 +10,7 @@ Dipendenze obbligatorie: Epic Fight, Photon (+ LDLib), GeckoLib (vedi `gradle.pr
 - **A ogni modifica** consegna la mod compilata: `bgblades-mod-X.Y.Z.zip` contenente `bgblades-X.Y.Z.jar` (copia rinominata di `build/libs/bgblades-0.1.0-test.jar`), `README.md` e `preview.png`. Incrementa la versione (ultima consegnata: 0.139.0). Dopo ogni versione consegnata fai commit e push su GitHub (`origin`, branch `blades`; zip e log esclusi da `.gitignore`).
 - **Tutti gli zip della mod vanno nella cartella `releases/`** del progetto (`releases/bgblades-mod-X.Y.Z.zip`), mai nella cartella principale: crea lì ogni nuovo zip e lascia quelli vecchi. Se la cartella non c'è, creala; è in `.gitignore`, quindi gli zip non vanno su GitHub.
 - Aggiorna `README.md` quando cambia un'abilità.
+- **Aggiorna `HANDOFF.md` ogni volta che finisci un lavoro** (richiesta dell'utente; vale per ogni sessione, anche senza una versione nuova), prima del messaggio finale e del commit: cosa è stato fatto e perché, file modificati, stato attuale, tentativi rifiutati o falliti, cosa resta da provare e prossimo passo. Togli o correggi quello che non vale più.
 - Se cambi il **default** di un campo già esistente in `config/CombatConfig.java`, alza `CURRENT_VERSION` e aggiungi una migrazione `if (configVersion < N)`. I campi nuovi non ne hanno bisogno.
 
 ## Build
