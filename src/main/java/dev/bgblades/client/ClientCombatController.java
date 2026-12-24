@@ -125,15 +125,13 @@ public final class ClientCombatController {
 
         // 0.72: the ultimate (the server has the last word: bar full, on his feet, nothing under way)
         while (KeybindManager.ULTIMATE.consumeClick()) {
-            // (0.83: Null's - THE HONORED ONE - also in the air: it only heals him)
-            boolean nul = ClientCharacters.of(player) == dev.bgblades.combat.CharacterType.NULL;
-            if (inGui || !active || !dev.bgblades.client.hud.UltimateHud.ready() || !nul && !player.onGround()
+            if (inGui || !active || !dev.bgblades.client.hud.UltimateHud.ready() || !player.onGround()
                     || type != CombatStateType.IDLE && type != CombatStateType.ENDLAG || dev.bgblades.client.fx.SeiranFx.isBusy(player)) continue;
             seq++;
             NetworkManager.sendToServer(new NetworkManager.AbilityMsg(4, seq));
         }
         while (KeybindManager.TRANSFORM.consumeClick()) {
-            if (dev.bgblades.client.fx.SrUltFx.playing(player) || dev.bgblades.client.fx.SrPunishFx.playing(player) || dev.bgblades.client.fx.SrRuinFx.playing(player) || dev.bgblades.client.fx.SrLegsFx.playing(player) || dev.bgblades.client.fx.SrNovaFx.playing(player) || dev.bgblades.client.fx.NullComboFx.playing(player) || dev.bgblades.client.fx.NullPullFx.playing(player) || dev.bgblades.client.fx.NullCounterFx.playing(player)) continue;
+            if (dev.bgblades.client.fx.SrUltFx.playing(player) || dev.bgblades.client.fx.NullHonoredFx.playing(player) || dev.bgblades.client.fx.SrPunishFx.playing(player) || dev.bgblades.client.fx.SrRuinFx.playing(player) || dev.bgblades.client.fx.SrLegsFx.playing(player) || dev.bgblades.client.fx.SrNovaFx.playing(player) || dev.bgblades.client.fx.NullComboFx.playing(player) || dev.bgblades.client.fx.NullPullFx.playing(player) || dev.bgblades.client.fx.NullCounterFx.playing(player)) continue;
             if (inGui) continue;
             // 0.85: there is no stance to go in and out of any more: the key is the wheel of the characters, up while it is held
             if (KeybindManager.TRANSFORM.isDown() && player.isAlive() && !player.isSpectator()) mc.setScreen(new dev.bgblades.client.hud.CharacterWheel());

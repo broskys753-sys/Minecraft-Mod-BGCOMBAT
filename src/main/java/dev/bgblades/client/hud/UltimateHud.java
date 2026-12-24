@@ -61,7 +61,7 @@ public final class UltimateHud {
         float dt = Math.min(0.1f, (now - lastFrame) / 1000f);
         lastFrame = now;
         float left = until == 0 ? 0 : Math.max(0, until - mc.level.getGameTime() - partialTick);
-        boolean on = left > 0, film = SrUltFx.playing(mc.player);
+        boolean on = left > 0, film = SrUltFx.playing(mc.player) || dev.bgblades.client.fx.NullHonoredFx.playing(mc.player);
         float want = on ? left / total : film ? 1f : charge / 100f;
         // (eases up to what was gained; the rest at once)
         if (want >= shown || on || film) draining = false;

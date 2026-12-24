@@ -547,7 +547,7 @@ public final class NullFx {
     @SubscribeEvent
     public static void onRender(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
-        if (PIECES.isEmpty() && SWEEPS.isEmpty() && AURAS.isEmpty() && NullFlame.idle() && !NullPullFx.lit() && !NullCounterFx.lit()) return;
+        if (PIECES.isEmpty() && SWEEPS.isEmpty() && AURAS.isEmpty() && NullFlame.idle() && !NullPullFx.lit() && !NullCounterFx.lit() && !NullHonoredFx.lit()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         SrComboFx.resync();
@@ -572,6 +572,7 @@ public final class NullFx {
         });
         for (RenderType rt : used) buffers.endBatch(rt);
         NullCounterFx.fire(cam, event.getPartialTick());
+        NullHonoredFx.fire(cam, event.getPartialTick());
         NullFlame.draw(ps, cam, time);
     }
 

@@ -539,4 +539,32 @@ def null_s3():
 
 
 M1S = [null_m1_1, null_m1_2, null_m1_3, null_m1_4, null_m1_4_air, null_m1_v5, null_m1_v1, null_m1_v2, null_m1_v3, null_m1_v4]
-NULL = [null_block_start, null_block_hold, null_block_impact, null_dash, null_dash_punch, null_transform] + M1S + [null_s1, null_s1_miss, null_s1_victim, null_s1_dead, null_s2, null_s2_miss, null_s2_victim, null_s2_dead, null_s3_charge, null_s3_hold, null_s3, null_s4, null_s4_hit, null_s4_victim, null_s4_dead]
+# ============================================================================ 0.131: the ultimate, ticks = combat/NullHonoredSystem.java
+U_LIGHT, U_RISE, U_FLOAT, U_SPREAD, U_EYES, U_COLUMN, U_FADE, U_VIDEO, U_BACK, U_DROP, U_DOWN, U_UP, U_LEN = 28, 58, 104, 126, 158, 180, 228, 244, 369, 389, 394, 404, 418
+
+
+def _honored(name, own):
+    """own = as he sees himself (spread out from above while the others still see him lying there); the clip runs a tick behind the film."""
+    v = lambda frame: U_VIDEO + frame / 1.5  # (frames of "HonoredOneAnimation", 30 a second)
+    k = [(0, IDLE(), None), (3, IDLE(), None), (18, "w_look", None), (U_RISE, "w_look2", None), (U_RISE + 13, "w_go", None), (U_RISE + 29, "w_half", None), (U_RISE + 44, "w_lie", None)]
+    lie = lambda a, b: [(t, "w_lie", None) for t in range(a, b, 14)]  # (arms and legs still: the user's wish)
+    if own:
+        k += [(U_FLOAT + 10, "w_lie", None), (U_SPREAD - 1.6, "w_lie", None), (U_SPREAD - 1.2, "w_wide", None), (U_SPREAD + 15, "w_wide2", None), (U_EYES, "w_wide", None), (U_COLUMN - 1.6, "w_wide", None), (U_COLUMN - 1.2, "w_lie", None)]
+        k += lie(U_COLUMN + 13, U_FADE)
+    else:
+        k += lie(U_FLOAT + 10, U_FADE)
+    k += [(U_VIDEO - 4.4, "w_lie", None), (U_VIDEO - 4, "w_h0", None), (v(3), "w_h0", None), (v(26), "w_h1", None), (v(54), "w_h1", None), (v(66), "w_h2", None), (v(84), "w_h2", None), (v(110), "w_h3", None), (v(164), "w_h2", None),
+          (U_BACK + 8, "w_h3", None), (U_DROP, "w_h3", None), (U_DROP + 2, "g_fall", None), (U_DOWN - 0.6, "g_fall", None), (U_DOWN + 0.6, "g_land", "snap"), (U_DOWN + 4, "g_land2", None), (U_LEN - 1, IDLE(), None), (U_LEN, IDLE(), None)]
+    keys = [(s(t), _p(p) if isinstance(p, str) else p, e) for t, p, e in k]
+    return _Sky(U_RISE - 1, U_DOWN - 1, name, s(U_LEN), keys, delays=QUICK)
+
+
+def null_ult():
+    return _honored("null_ult", False)
+
+
+def null_ult_self():
+    return _honored("null_ult_self", True)
+
+
+NULL = [null_block_start, null_block_hold, null_block_impact, null_dash, null_dash_punch, null_transform] + M1S + [null_s1, null_s1_miss, null_s1_victim, null_s1_dead, null_s2, null_s2_miss, null_s2_victim, null_s2_dead, null_s3_charge, null_s3_hold, null_s3, null_s4, null_s4_hit, null_s4_victim, null_s4_dead, null_ult, null_ult_self]

@@ -63,7 +63,7 @@ public final class AutoTest {
     /** =u3, =u1: every sound that is really heard (0.123). */
     @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
     public void onSound(net.minecraftforge.client.event.sound.PlaySoundEvent event) {
-        if ((U3_ONLY || U1_ONLY) && event.getSound() != null) BGBlades.LOGGER.info("film heard: {} {}", event.getSound().getLocation(), event.getSound().getSource());
+        if ((U3_ONLY || U1_ONLY || NULLULT_ONLY) && event.getSound() != null) BGBlades.LOGGER.info("film heard: {} {}", event.getSound().getLocation(), event.getSound().getSource());
     }
 
     @SubscribeEvent
@@ -86,7 +86,7 @@ public final class AutoTest {
             ticksInWorld++;
             if (ticksInWorld == 0) {
                 buildScript(mc);
-                if (SKIN_ONLY || FLAKE_ONLY || ULT_ONLY || SRZ_ONLY || SRBASE_ONLY || U1_ONLY || U2_ONLY || U3_ONLY || U4_ONLY || G4_ONLY || NULL_ONLY || NULLZ_ONLY || NULLAIR_ONLY || NULLX_ONLY || NULLC_ONLY || SWAP_ONLY || NULLG_ONLY) onlySeiran();
+                if (SKIN_ONLY || FLAKE_ONLY || ULT_ONLY || SRZ_ONLY || SRBASE_ONLY || U1_ONLY || U2_ONLY || U3_ONLY || U4_ONLY || G4_ONLY || NULL_ONLY || NULLZ_ONLY || NULLAIR_ONLY || NULLX_ONLY || NULLC_ONLY || SWAP_ONLY || NULLG_ONLY || NULLULT_ONLY) onlySeiran();
                 steps.sort(java.util.Comparator.comparingInt(Step::at)); // stable: same-tick steps keep their order
             }
             tickDummyMovement(mc);
@@ -125,6 +125,8 @@ public final class AutoTest {
     /** =null: only Null (0.83). */
     private static final boolean NULL_ONLY = "null".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
 
+    /** =nullult: only his ultimate (0.131). */
+    private static final boolean NULLULT_ONLY = "nullult".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
     /** =nullg: only his counter (0.92). */
     private static final boolean NULLG_ONLY = "nullg".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
     /** =nullc: only his third ability (0.98). */
@@ -506,6 +508,9 @@ public final class AutoTest {
         t = swapScene(mc, t, sr);
         final int counterFrom = t;
         t = nullGScene(mc, t, sr);
+        final int honoredFrom = t;
+        t = nullUltScene(mc, t, sr);
+        if (NULLULT_ONLY) seiranFrom = honoredFrom;
         if (NULLG_ONLY) seiranFrom = counterFrom;
         if (NULLX_ONLY) seiranFrom = pullFrom;
         if (NULLC_ONLY) seiranFrom = shotFrom;
@@ -513,11 +518,82 @@ public final class AutoTest {
         if (NULL_ONLY) seiranFrom = nullFrom;
         if (NULLZ_ONLY) seiranFrom = nullTo;
         if (NULLAIR_ONLY) seiranFrom = airFrom;
-        seiranTo = SKIN_ONLY || FLAKE_ONLY ? flakeTo : SRZ_ONLY ? seiranFrom + 300 : SRBASE_ONLY ? srBaseTo : ULT_ONLY ? ultTo : G4_ONLY ? g4To : U1_ONLY ? u1To : U2_ONLY ? u2To : U3_ONLY ? u3To : U4_ONLY ? u4To : NULL_ONLY ? nullTo : NULLZ_ONLY ? airFrom : NULLAIR_ONLY ? pullFrom : NULLX_ONLY ? shotFrom : NULLC_ONLY ? swapFrom : SWAP_ONLY ? counterFrom : t;
+        seiranTo = SKIN_ONLY || FLAKE_ONLY ? flakeTo : SRZ_ONLY ? seiranFrom + 300 : SRBASE_ONLY ? srBaseTo : ULT_ONLY ? ultTo : G4_ONLY ? g4To : U1_ONLY ? u1To : U2_ONLY ? u2To : U3_ONLY ? u3To : U4_ONLY ? u4To : NULL_ONLY ? nullTo : NULLZ_ONLY ? airFrom : NULLAIR_ONLY ? pullFrom : NULLX_ONLY ? shotFrom : NULLC_ONLY ? swapFrom : SWAP_ONLY ? counterFrom : NULLG_ONLY ? honoredFrom : t;
         at(t, () -> {
             BGBlades.LOGGER.info("[autotest] done, closing");
             mc.stop();
         });
+    }
+
+    /** 0.131: Null's ultimate: the film from each of the three views (the camera must end where it was), by night, as the others see it from near and
+     *  from afar, under a ceiling; the seconds must run and nothing heal him. */
+    private int nullUltScene(Minecraft mc, int t, Vec3 at) {
+        at(t, () -> {
+            camReset(mc);
+            character(mc, "null");
+        });
+        String[] names = {"back", "first", "front", "night", "outside", "far", "low", "end"};
+        final String some = System.getenv("BGCOMBAT_AUTOTEST_CASES");
+        for (int i = 0; i < names.length; i++) {
+            final int n = i;
+            if (some == null ? i == 7 : !java.util.Arrays.asList(some.split(",")).contains(names[i])) continue;
+            final double[] was = new double[5];
+            final int bx = Mth.floor(at.x), by = Mth.floor(at.y), bz = Mth.floor(at.z);
+            at(t + 2, () -> {
+                camReset(mc);
+                mc.options.hideGui = false;
+                mc.options.setCameraType(n == 1 ? CameraType.FIRST_PERSON : n == 2 ? CameraType.THIRD_PERSON_FRONT : CameraType.THIRD_PERSON_BACK);
+                mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+                mc.player.connection.sendCommand("gamemode survival");
+                mc.player.connection.sendCommand("time set " + (n == 3 ? "18000" : "4000"));
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 12 8", at.x, at.y, at.z));
+                if (n == 6) mc.player.connection.sendCommand(String.format("fill %d %d %d %d %d %d minecraft:glass", bx - 4, by + 6, bz - 4, bx + 4, by + 6, bz + 4));
+                serverRun(mc, server -> {
+                    dev.bgblades.combat.SrUltimateSystem.stop(server.getPlayerList().getPlayer(mc.player.getUUID()));
+                    server.getPlayerList().getPlayer(mc.player.getUUID()).setHealth(11f);
+                });
+            });
+            at(t + 10, () -> mc.player.connection.sendCommand("bgblades ultimate 100"));
+            at(t + 24, () -> {
+                mc.gui.getChat().clearMessages(false);
+                if (n == 4) camAt(mc, at.add(-9.0, 1.0, 5.0), at.add(0, 5.5, 0));
+                if (n == 5) camAt(mc, at.add(-22.0, 6.0, 6.0), at.add(0, 10, 0));
+            });
+            at(t + 33, () -> {
+                net.minecraft.client.Camera c = mc.gameRenderer.getMainCamera();
+                was[0] = c.getPosition().x - mc.player.getX();
+                was[1] = c.getPosition().y - mc.player.getY();
+                was[2] = c.getPosition().z - mc.player.getZ();
+                was[3] = c.getYRot();
+                was[4] = c.getXRot();
+                if (n == 4 || n == 5) dev.bgblades.config.CombatConfig.get().cinematicCamera = false;
+                // (with a free camera the key is not heard: asked for straight away)
+                if (n == 4 || n == 5) dev.bgblades.network.NetworkManager.sendToServer(new dev.bgblades.network.NetworkManager.AbilityMsg(4, 9000 + n));
+                else KeyMapping.click(KeybindManager.ULTIMATE.getKey());
+            });
+            int len = n == 7 ? 2000 : 440; // (end: till the 75 seconds are over)
+            for (int k = 0; k < len; k++) {
+                final int kk = k;
+                at(t + 34 + k, () -> {
+                    boolean cut = kk % 6 == 0;
+                    for (int x : new int[]{28, 58, 104, 126, 158, 178, 180, 184, 228, 234, 244, 281, 353, 389, 394}) cut |= kk >= x - 1 && kk <= x + 3;
+                    boolean all = n == 0 && (cut || kk > 104 && kk < 230 && kk % 2 == 0) || n == 1 && kk > 360 && kk < 420 && kk % 3 == 0 || n == 2 && kk > 360 && kk < 420 && kk % 4 == 0 || n == 3 && kk % 14 == 5 && kk < 280 || n > 3 && n < 7 && kk % 14 == 0 || n > 3 && n < 6 && kk > 178 && kk < 246 && kk % 4 == 0;
+                    if (all) shot(mc, String.format("honored_%s_%03d", names[n], kk));
+                    if (kk % 12 != 0 || n == 7 && kk % 60 != 0) return;
+                    net.minecraft.client.Camera c = mc.gameRenderer.getMainCamera();
+                    logLocal(mc, String.format(java.util.Locale.ROOT, "honored %s k=%d action=%s film=%s busy=%s hud=%s hp=%.1f off=(%.2f,%.2f,%.2f yaw %.1f pitch %.1f) him=%.2f,%.2f,%.2f sound=%s [%s]", names[n], kk, AnimationSystem.current(mc.player), CamLock.filming(),
+                            dev.bgblades.client.fx.SeiranFx.isBusy(mc.player), dev.bgblades.client.hud.UltimateHud.running(), mc.player.getHealth(),
+                            c.getPosition().x - mc.player.getX() - was[0], c.getPosition().y - mc.player.getY() - was[1], c.getPosition().z - mc.player.getZ() - was[2], Mth.wrapDegrees(c.getYRot() - was[3]), c.getXRot() - was[4],
+                            mc.player.getX() - at.x, mc.player.getY() - at.y, mc.player.getZ() - at.z, dev.bgblades.client.fx.SrFilmSound.state(), dev.bgblades.client.fx.NullHonoredFx.debug()));
+                });
+            }
+            at(t + 34 + len, () -> {
+                dev.bgblades.config.CombatConfig.get().cinematicCamera = true;
+                if (n == 6) mc.player.connection.sendCommand(String.format("fill %d %d %d %d %d %d minecraft:air", bx - 4, by + 6, bz - 4, bx + 4, by + 6, bz + 4));
+            });
+            t += 38 + len;
+        }
+        return t;
     }
 
     /** 0.92: Null's counter: nobody strikes; struck, from behind, in first person, from the front; seen from outside, the one who struck dying of it; a low
@@ -533,7 +609,7 @@ public final class AutoTest {
         final String some = System.getenv("BGCOMBAT_AUTOTEST_CASES"); // (e.g. "none,back": only those)
         for (int i = 0; i < names.length; i++) {
             final int n = i;
-            if (some != null && !java.util.Arrays.asList(some.split(",")).contains(names[i])) continue;
+            if (some == null ? i == 7 : !java.util.Arrays.asList(some.split(",")).contains(names[i])) continue;
             final double[] was = new double[5];
             final int bx = Mth.floor(at.x), by = Mth.floor(at.y), bz = Mth.floor(at.z);
             at(t + 2, () -> {
@@ -872,11 +948,8 @@ public final class AutoTest {
         at(t + 326, () -> {
             shot(mc, "null_bar_full");
             logLocal(mc, "null ult before hp=" + mc.player.getHealth() + "/" + mc.player.getMaxHealth() + " ready=" + dev.bgblades.client.hud.UltimateHud.ready());
-            KeyMapping.click(KeybindManager.ULTIMATE.getKey());
+            mc.player.connection.sendCommand("bgblades ultimate 0"); // (0.131: called up in =nullult)
         });
-        for (int k : new int[]{1, 3, 6, 12}) at(t + 326 + k, () -> logLocal(mc, "null ult t" + k + " hp=" + mc.player.getHealth() + "/" + mc.player.getMaxHealth()
-                + " action=" + AnimationSystem.current(mc.player) + " ready=" + dev.bgblades.client.hud.UltimateHud.ready() + " film=" + CamLock.filming()));
-        at(t + 332, () -> shot(mc, "null_bar_after"));
         at(t + 345, () -> {
             mc.player.connection.sendCommand("gamemode creative");
             mc.options.hideGui = true;

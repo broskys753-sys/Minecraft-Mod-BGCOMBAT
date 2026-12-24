@@ -159,7 +159,7 @@ public final class NullCounterFx {
         return u * u * (3 - 2 * u);
     }
 
-    private static Vec3 clear(Minecraft mc, Vec3 from, Vec3 at) {
+    static Vec3 clear(Minecraft mc, Vec3 from, Vec3 at) {
         if (mc.level == null || mc.player == null || at.distanceToSqr(from) < 0.01) return at;
         HitResult hit = mc.level.clip(new ClipContext(from, at, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, mc.player));
         if (hit.getType() == HitResult.Type.MISS) return at;
@@ -442,12 +442,12 @@ public final class NullCounterFx {
     }
 
     /** 0.96: his right eye as he was drawn last: on the skin, straight out of his face, to his right. */
-    private static final Map<Integer, Vec3[]> FACES = new HashMap<>();
+    static final Map<Integer, Vec3[]> FACES = new HashMap<>();
 
     /** Does his face have to be known now (BladeRenderer)? */
     public static boolean wantsFace(int id) {
         Run c = ALL.get(id);
-        return c != null && c.t < KICK;
+        return c != null && c.t < KICK || NullHonoredFx.wantsFace(id);
     }
 
     public static void face(int id, Vec3 eye, Vec3 out, Vec3 right) {
@@ -461,7 +461,7 @@ public final class NullCounterFx {
     }
 
     /** As he hangs there the fire clings to him: over the skin to his temple, round it a little, and off beside his head, waving. */
-    private static Vec3 cling(Vec3[] f, double x, float t) {
+    static Vec3 cling(Vec3[] f, double x, float t) {
         double edge = 0.12, on = Math.max(0, x - edge);
         Vec3 up = f[2].cross(f[1]);
         return f[0].add(f[2].scale(Math.min(x, edge) + 0.86 * on)).add(f[1].scale(0.035 - 0.20 * (1 - Math.exp(-5 * on))))
@@ -525,7 +525,7 @@ public final class NullCounterFx {
     }
 
     /** Phase two (0.96): the ball lies on the skin, over the eye, and turns with his face; the fire starts out of it and clings to him. */
-    private static void near(Vec3[] f, Vec3 cam, float t, float on) {
+    static void near(Vec3[] f, Vec3 cam, float t, float on) {
         int n = 13;
         double len = 0.78 * on;
         for (int i = n; i >= 1; i--) {

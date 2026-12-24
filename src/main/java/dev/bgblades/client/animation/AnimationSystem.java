@@ -81,6 +81,8 @@ public final class AnimationSystem {
 
     /** 0.83: the clip of this action for whoever plays it (Null has his own parry and dash). */
     private static AssetAccessor<? extends StaticAnimation> resolve(LivingEntity entity, CombatAction action) {
+        // 0.131: in the film of his ultimate he sees himself otherwise than the others do
+        if (action == CombatAction.NULL_ULT && entity == Minecraft.getInstance().player && CombatConfig.get().cinematicCamera) return resolve(CombatAction.NULL_ULT_SELF);
         return resolve(action.shownBy(dev.bgblades.client.ClientCharacters.of(entity)));
     }
 

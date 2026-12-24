@@ -9,6 +9,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.bgblades.BGBlades;
 import dev.bgblades.client.fx.GuardFx;
+import dev.bgblades.client.fx.NullHonoredFx;
 import dev.bgblades.combat.CharacterType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -155,8 +156,9 @@ public final class FighterSkin {
     }
 
     // ================================================================== the parts in relief
-    /** One side of a box at rest (model space, 1 = 16 px): four corners, the way it faces, its picture; joint = what it follows (-1 = the trunk: chest and waist share it by height; KNEE_R/L = halfway between thigh and shin). */
-    private record Side(int joint, boolean painted, Vec3[] at, Vec3 normal, float[] u, float[] v) {}
+    /** One side of a box at rest (model space, 1 = 16 px): four corners, the way it faces, its picture; joint = what it follows (-1 = the trunk: chest and waist share it by height; KNEE_R/L = halfway between thigh and shin);
+     *  sway = how much the wind moves each corner (0.131: the locks of the hair, more towards the tip; null = not at all). */
+    private record Side(int joint, boolean painted, Vec3[] at, Vec3 normal, float[] u, float[] v, float[] sway, float seed) {}
 
     private static final String[] JOINTS = {"Head", "Root", "Arm_R", "Hand_R", "Arm_L", "Hand_L", "Thigh_R", "Leg_R", "Thigh_L", "Leg_L", "Torso", "Chest"};
     private static final int TORSO = 10, CHEST = 11, KNEE_R = 12, KNEE_L = 13;
@@ -208,6 +210,11 @@ public final class FighterSkin {
         Vector3f from = vec(e, "from"), to = vec(e, "to"), pivot = vec(e, "origin"), turn = vec(e, "rotation").mul((float) Math.PI / 180);
         Quaternionf q = new Quaternionf().rotationZYX(turn.z, turn.y, turn.x);
         Vector3f mid = new Vector3f(from).add(to).mul(0.5f);
+        // (lock_<name>_<n>, fringe_<x>_<n>: the pieces of one lock from the root to the tip, each with its tip end at +z)
+        String[] piece = e.get("name").getAsString().split("_");
+        boolean loose = look == NULL && (piece[0].equals("lock") || piece[0].equals("fringe")) && piece[piece.length - 1].matches("\\d+");
+        int nth = loose ? Integer.parseInt(piece[piece.length - 1]) : 0;
+        float seed = loose ? (e.get("name").getAsString().replaceAll("_\\d+$", "").hashCode() & 1023) / 1023f * 6.28f : 0;
         boolean right = group.endsWith("_R");
         int joint = switch (group) {
             case "head" -> 0;
@@ -229,10 +236,12 @@ public final class FighterSkin {
             Vector3f n = q.transform(new Vector3f(FACING.get(f.getKey())));
             if (hair) n.mul(1.2f).add(new Vector3f(mid).sub(0, 28.5f, 0.2f).normalize()).add(0, 0.5f, 0).normalize();
             Vector3f[] at = new Vector3f[4];
+            float[] sway = loose ? new float[4] : null;
             for (int i = 0; i < 4; i++) {
                 String c = CORNERS.get(f.getKey())[i];
                 at[i] = new Vector3f(c.charAt(0) == '1' ? to.x : from.x, c.charAt(1) == '1' ? to.y : from.y, c.charAt(2) == '1' ? to.z : from.z);
                 q.transform(at[i].sub(pivot)).add(pivot);
+                if (loose) sway[i] = Math.min(1f, (float) Math.pow((nth + (c.charAt(2) == '1' ? 1 : 0)) / 4.5f, 1.25));
             }
             boolean upright = !f.getKey().equals("up") && !f.getKey().equals("down");
             int cuts = joint < 0 && upright ? Math.max(1, Math.round((to.y - from.y) / SLICE)) : 1;
@@ -240,7 +249,7 @@ public final class FighterSkin {
                 float a = k / (float) cuts, b = (k + 1) / (float) cuts;
                 out.add(new Side(joint, face.get("texture").getAsInt() == 0,
                         new Vec3[]{on(look, build, at[0], at[3], a), on(look, build, at[1], at[2], a), on(look, build, at[1], at[2], b), on(look, build, at[0], at[3], b)}, new Vec3(n),
-                        new float[]{u0, u1, u1, u0}, new float[]{v0 + (v1 - v0) * a, v0 + (v1 - v0) * a, v0 + (v1 - v0) * b, v0 + (v1 - v0) * b}));
+                        new float[]{u0, u1, u1, u0}, new float[]{v0 + (v1 - v0) * a, v0 + (v1 - v0) * a, v0 + (v1 - v0) * b, v0 + (v1 - v0) * b}, sway, seed));
             }
         }
     }
@@ -400,6 +409,15 @@ public final class FighterSkin {
         }
     }
 
+    /** A corner of a lock in the wind from his left: carried to his right, fluttering, each lock in its own time. */
+    private static Vec3 blown(Side s, int i, float wind, float time) {
+        Vec3 p = s.at[i];
+        double w = wind * s.sway[i], a = time * 0.42 + s.seed - s.sway[i] * 1.3, b = time * 0.73 + s.seed * 2.1 - s.sway[i] * 1.8;
+        // (on his left they are pressed to the head: up and back along it instead)
+        double free = p.x < -0.10 ? 0.45 : 1;
+        return p.add(w * free * (0.085 + 0.035 * Math.sin(a) + 0.018 * Math.sin(b)), w * (0.022 * Math.sin(b + 1) + (free < 1 ? 0.03 : 0)), w * 0.030 * Math.sin(a + 2));
+    }
+
     private static void draw(Look look, LivingEntityPatch<?> patch, LivingEntity e, OpenMatrix4f[] poses, PoseStack.Pose ps, MultiBufferSource buffer, int light, float partial) {
         Armature a = patch.getArmature();
         OpenMatrix4f[] d = new OpenMatrix4f[JOINTS.length + 2];
@@ -417,10 +435,14 @@ public final class FighterSkin {
         int shine = LightTexture.pack(lit.x, lit.y), overlay = OverlayTexture.pack(over.x, over.y);
         Matrix4f m = ps.pose();
         Matrix3f nm = ps.normal();
+        // 0.131: the film of Null's ultimate: a black shape before the light, other eyes, the wind in his hair
+        float wind = look == NULL ? NullHonoredFx.wind(e, partial) : 0, time = (e.level().getGameTime() % 100000L) + partial;
+        ResourceLocation eyes = look == NULL ? NullHonoredFx.eyes(e, partial) : null;
+        if (look == NULL && NullHonoredFx.black(e)) tint.set(0, 0, 0, 1);
         boolean trace = GuardFx.traces(e); // (the contour of the parry follows all that is drawn here)
         // one picture at a time: asking for a second kind of drawing closes the first
         for (int pass = 0; pass < 2; pass++) {
-            VertexConsumer vc = buffer.getBuffer(RenderType.entityCutoutNoCull(pass == 0 ? look.skin : look.parts));
+            VertexConsumer vc = buffer.getBuffer(RenderType.entityCutoutNoCull(pass == 0 ? eyes != null ? eyes : look.skin : look.parts));
             if (trace) vc = GuardFx.trace(vc);
             if (pass == 0 && !BODY.isEmpty()) body(look, a, poses, vc, m, nm, tint, overlay, shine);
             for (Side s : sides(look)) {
@@ -442,7 +464,7 @@ public final class FighterSkin {
                 if (n.lengthSqr() < 1e-4) continue; // (a limb that has been cut off)
                 n = n.normalize();
                 for (int i = 0; i < 4; i++) {
-                    Vec3 p = OpenMatrix4f.transform(by, s.at[i]);
+                    Vec3 p = OpenMatrix4f.transform(by, wind > 0 && s.sway != null ? blown(s, i, wind, time) : s.at[i]);
                     if (s.joint < 0) p = OpenMatrix4f.transform(d[TORSO], s.at[i]).lerp(p, chest(s.at[i].y));
                     vc.vertex(m, (float) p.x, (float) p.y, (float) p.z).color(tint.x, tint.y, tint.z, tint.w).uv(s.u[i], s.v[i]).overlayCoords(overlay).uv2(shine)
                             .normal(nm, (float) n.x, (float) n.y, (float) n.z).endVertex();

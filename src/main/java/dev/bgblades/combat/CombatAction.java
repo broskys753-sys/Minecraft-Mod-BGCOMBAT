@@ -153,7 +153,10 @@ public enum CombatAction {
     /** 0.126: Null's third ability (NullShotSystem): the arm goes out and the sphere fills; as long as the key is held; the shot. */
     NULL_S3_CHARGE("null_s3_charge"),
     NULL_S3_HOLD("null_s3_hold"),
-    NULL_S3("null_s3");
+    NULL_S3("null_s3"),
+    /** 0.131: Null's ultimate (NullHonoredSystem): as the others see it; as he sees himself (put in its place by his own client). */
+    NULL_ULT("null_ult"),
+    NULL_ULT_SELF("null_ult_self");
 
     private static final CombatAction[] VALUES = values();
 

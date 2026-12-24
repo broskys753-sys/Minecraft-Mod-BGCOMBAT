@@ -89,7 +89,7 @@ luce e raggi viola, corone di fuoco attorno ai colpi forti.
 - **PvP**: i giocatori subiscono le mosse esattamente come i mob: stesse animazioni (stordito, colpito, lanciato via in volo), stessi effetti, e finché sono storditi o tenuti non possono
   muoversi né saltare.
 
-## Null (0.127)
+## Null (0.131)
 
 **Aspetto (0.127)**: chi sceglie Null ne prende l'aspetto, per tutti quelli che lo vedono: capelli bianchi appuntiti tirati all'indietro
 con una frangia fino alle sopracciglia, occhi azzurri, viso pulito (niente cicatrici), spalle e braccia snelle, maglietta nera aderente e liscia sulla schiena, pantaloni grigi larghi stretti alla caviglia con un nastro nero in vita, scarpe
@@ -179,8 +179,20 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   dello scatto, o appena raggiunge un bersaglio, tira un pugno dritto con il destro**, poi torna in idle (danno, stordimento
   e portata del pugno sono quelli del pugno del dash: `dashSlash*` nella config). **Una grande onda d'urto alla partenza e una
   piccola sulla punta del pugno** (0.90), senza scia di fumo. I dash **laterali e all'indietro** hanno solo quella grande iniziale.
-- **Ultimate – THE HONORED ONE (B)**: la barra c'è e si carica con i colpi come quella di Seiran, con la scritta
-  **THE HONORED ONE**. Attivata, **cura subito il 100 % della vita**, senza animazioni; la barra si svuota.
+- **Ultimate – THE HONORED ONE (B)** (rifatta nella 0.131): la barra si carica con i colpi come quella di Seiran, con la scritta
+  **THE HONORED ONE**. Si attiva da terra. **Non cura più**: parte una cinematica di circa 21 secondi, durante la quale Null è
+  intoccabile, poi l'ultimate resta attiva **75 secondi** (`ultDurationTicks`), contati nella barra.
+  1. Null alza la testa verso il cielo, illuminato dall'alto da raggi di **sole** (di giorno) o di **luna** (di notte);
+  2. ripresa intera da sinistra; 3. si stacca da terra e si sdraia nell'aria (inquadrate solo le gambe);
+  4. sale fermo nella posa, con un vento leggero nei capelli; 5. ripreso dall'alto a braccia aperte, fino a 15 blocchi
+     (meno sotto un soffitto): questa posa la vede solo lui; 6. primo piano degli occhi, che si spalancano con una scintilla azzurra;
+  7. gli cade addosso una **colonna di energia** di 8 blocchi di raggio: un cilindro bianco dentro uno azzurro scuro, che ruotano in senso
+     antiorario, con un fulmine gigantesco che le gira attorno su e giù e pezzi di terreno trascinati come in un tornado. Null è una
+     sagoma nera, tutto il resto si scurisce come in una tempesta (non di notte), lo schermo trema sempre di più e diventa bianco;
+  8. "Through Heaven and Earth, I alone am The Honored One", con la voce; alla fine gli si accende l'occhio destro;
+  9. la telecamera torna alla visuale di prima e Null scatta giù a terra.
+  Gli **altri giocatori** lo vedono salire e poi sparire nella colonna; anche a loro trema lo schermo, più forte quanto più sono
+  vicini. Con `cinematicCamera = false` la telecamera resta quella normale.
 
 ## Seiran
 **Aspetto (0.114, capelli e fisico 0.121, pantaloni 0.119)**: chi sceglie Seiran ne indossa la skin, con i dettagli in rilievo: capelli rosa-rossi corti a ciocche di blocchi irregolari, tatuaggi blu su viso, busto, schiena e

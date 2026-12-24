@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.130.0 (branch `blades`)
+# HANDOFF – bgblades 0.131.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -80,9 +80,13 @@ Poi (0.108, **Z dell'ultimate di Seiran**): posa del bersaglio sui due pugni fin
 
 0.130 (**Null C**): nella sfera una piccola sfera bianca, rotazione continua e veloce, piccole onde solari rosse da punti casuali (richieste dell'utente).
 
-**Stato**: 0.130.0 consegnata, codice tutto su GitHub.
+0.131 (**ultimate di Null**): non cura più; cinematica in 9 fasi descritta dall'utente e poi 75 secondi di ultimate attiva. Richieste arrivate durante il lavoro, tutte dentro: raggi di sole/luna nelle fasi 1-4 (niente particelle nella 4), colonna = cilindro bianco pieno + cilindro azzurro scuro che ruotano insieme, fulmine gigante, detriti da tornado, buio da tempesta (non di notte), telecamera da sinistra a davanti, bianco di mezzo secondo, scossa anche per chi guarda. Le mosse speciali durante l'ultimate di Null non esistono ancora: aspettare che l'utente le chieda.
+
+**Stato**: 0.131.0 consegnata, codice tutto su GitHub.
 
 ## 2. File modificati e perché
+
+**0.130.0 → 0.131.0**: nuovi `NullHonoredSystem`, `NullHonoredFx`, shader `null_honored`, `sounds/null_honored.ogg`, `tools/nulleyes.py` con `null_skin_half/open/wide.png`, clip `null_ult`/`null_ult_self`; `SrUltimateSystem.honored`, `NetworkManager` (protocollo 24, `HonoredMsg`), `FighterSkin` (occhi, sagoma nera, vento nei capelli), `AnimationSystem`, `NullCounterFx` (viso condiviso), `null_ik.py` (`straight`), `AutoTest.nullUltScene`.
 
 **0.129.0 → 0.130.0**: `null_red.fsh` (`sphere`, `outbreak`, `solid`), `AutoTest.nullCScene` (tasto tenuto 6 s in `back` e `first`).
 

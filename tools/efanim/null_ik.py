@@ -214,6 +214,20 @@ POSES = {
     "q_push": (B(yaw=62, lean=10, down=.14, fwd=.16, twist=22, look=-76), ((.02, .998, .02), (.0, .999, .02)), ((-.50, -.52, -.69), (-.24, .02, -.97)), ((.12, .52, -.85), (.05, -.10, -.99)), ((-.22, -.46, -.86), (-.12, -.62, -.77))),
     "q_shot": (B(yaw=48, lean=-14, down=.13, fwd=-.08, twist=12, head=4, look=-56), ((.06, .80, .60), (.0, .40, .92)), ((-.56, -.20, -.80), (-.24, .36, -.90)), ((.12, .46, -.88), (.05, -.02, -1.0)), ((-.24, -.40, -.88), (-.12, -.64, -.76))),
     "q_rest": (B(yaw=46, lean=-3, down=.08, twist=11, look=-54), ((.06, .92, .38), (.0, .70, .71)), ((-.40, -.18, -.90), (-.15, .24, -.96)), ((.12, .34, -.93), (.05, -.04, -1.0)), ((-.23, -.28, -.93), (-.12, -.44, -.89))),
+    # ---- 0.131: the ultimate, THE HONORED ONE: he looks up; laid back on the air, his arms hanging out and down, his legs a little bent
+    # (the user's third picture); spread out, seen from above (the second); upright, one arm over his head ("HonoredOneAnimation")
+    "w_look": (B(yaw=0, lean=-7, down=.02, head=46), ((.24, -.10, -.97), (.12, .10, -.99)), ((-.24, -.10, -.97), (-.12, .10, -.99)), ((.12, .04, -.99), (.06, -.06, -1)), ((-.12, .06, -.99), (-.06, -.06, -1))),
+    "w_look2": (B(yaw=0, lean=-10, down=.01, head=50), ((.30, -.14, -.94), (.16, .06, -.98)), ((-.30, -.14, -.94), (-.16, .06, -.98)), ((.12, .04, -.99), (.06, -.05, -1)), ((-.12, .06, -.99), (-.06, -.05, -1))),
+    "w_go": (O(26, lean=-6, down=0, head=30), ((.46, -.10, -.88), (.42, -.06, -.90)), ((-.46, -.10, -.88), (-.42, -.06, -.90)), ((.12, .30, -.95), (.08, .16, -.98)), ((-.12, .38, -.92), (-.08, .22, -.97))),
+    "w_half": (O(54, lean=-6, down=0, head=16), ((.56, -.08, -.82), (.54, -.06, -.84)), ((-.56, -.08, -.82), (-.54, -.06, -.84)), ((.12, .74, -.66), (.08, .52, -.85)), ((-.12, .80, -.58), (-.08, .58, -.81))),
+    "w_lie": (O(84, lean=-8, down=0, head=10), ((.60, -.06, -.80), (.58, -.04, -.81)), ((-.60, -.06, -.80), (-.58, -.04, -.81)), ((.10, .95, -.30), (.07, .74, -.67)), ((-.10, .98, -.18), (-.07, .80, -.60))),
+    "w_lie2": (O(86, lean=-10, down=.02, head=13), ((.62, -.08, -.78), (.60, -.08, -.80)), ((-.62, -.08, -.78), (-.60, -.08, -.80)), ((.10, .94, -.34), (.07, .70, -.71)), ((-.10, .97, -.23), (-.07, .76, -.65))),
+    "w_wide": (O(88, lean=-4, down=0, head=0), ((.93, .34, -.12), (.90, .42, -.06)), ((-.93, .34, -.12), (-.90, .42, -.06)), ((.36, .93, -.10), (.30, .93, -.22)), ((-.34, .93, -.08), (-.32, .92, -.20))),
+    "w_wide2": (O(89, lean=-6, down=.02, head=2), ((.94, .31, -.17), (.91, .39, -.12)), ((-.94, .31, -.17), (-.91, .39, -.12)), ((.37, .92, -.13), (.31, .92, -.26)), ((-.35, .92, -.11), (-.33, .91, -.24))),
+    "w_h0": (dict(B(yaw=-14, lean=-4, tilt=3, down=0, twist=-6, head=-8, look=12), Shoulder_R=J(roll=-48)), ((.20, .04, .98), (.02, .06, 1)), ((-.10, .42, -.90), (.40, .34, -.85)), ((.42, .60, -.68), (-.40, -.52, -.75)), ((-.03, .06, -1), (-.02, -.10, -.99))),
+    "w_h1": (dict(B(yaw=-16, lean=-4, tilt=4, down=.02, twist=-8, head=-8, look=14), Shoulder_R=J(roll=-48)), ((.24, -.04, .97), (-.62, .10, .78)), ((-.04, .52, -.85), (.80, .46, -.38)), ((.44, .60, -.67), (-.44, -.52, -.73)), ((-.03, .06, -1), (-.02, -.12, -.99))),
+    "w_h2": (dict(B(yaw=-10, lean=-4, tilt=4, down=.03, twist=-6, head=-4, look=12), Shoulder_R=J(roll=-48)), ((.22, -.04, .97), (-.80, .06, .60)), ((-.10, .74, -.66), (.28, .95, -.14)), ((.44, .58, -.69), (-.44, -.52, -.73)), ((-.03, .06, -1), (-.02, -.12, -.99))),
+    "w_h3": (dict(B(yaw=-10, lean=-6, tilt=5, down=.02, twist=-6, head=-2, look=12), Shoulder_R=J(roll=-48)), ((.20, -.05, .98), (-.82, .05, .57)), ((-.24, .56, -.79), (.20, .92, -.34)), ((.44, .56, -.70), (-.44, -.50, -.75)), ((-.03, .06, -1), (-.02, -.12, -.99))),
 }
 
 
@@ -253,6 +267,14 @@ def solve(rig, pose, limb, up, low, start):
     return best
 
 
+def straight(p):
+    """Lying on the air just past 90 degrees comes out as (180 - pitch, yaw 180, roll 180): the same pose, but on the way to it from its
+    neighbour the whole body would spin round. Written the way that goes straight on."""
+    r = p["Root"]
+    if abs(abs(r.get("yaw", 0)) - 180) < 1 and abs(abs(r.get("roll", 0)) - 180) < 1:
+        r.update(pitch=180 - r["pitch"], yaw=0.0, roll=0.0)
+
+
 def main():
     rig = R.Rig(sys.argv[1])
     g = rig.fk(rig.rest)
@@ -264,7 +286,7 @@ def main():
     for name, (body, ra, la, rl, ll) in POSES.items():
         if only and not name.startswith(only):
             continue
-        if name[0] in "zvxy" or name in ("t_pose", "q_gather", "h1_load", "g_guard0", "g_loom", "g_run", "g_fall", "g_land"):
+        if name[0] in "zvxyw" or name in ("t_pose", "q_gather", "h1_load", "g_guard0", "g_loom", "g_run", "g_fall", "g_land"):
             last = {k: (20, 0, 0, 30) for k in LIMBS}
         p = Pose(**body)
         for limb, (up, low) in dict(ra=ra, la=la, rl=rl, ll=ll).items():
@@ -274,6 +296,7 @@ def main():
             p[j0], p[j1] = dict(pitch=round(x[0], 1), yaw=round(x[1], 1), roll=round(x[2], 1)), dict(flex=round(x[3], 1))
             if e > 0.06:
                 print("  far from what was asked:", name, limb, round(e, 3))
+        straight(p)
         out[name] = p
     with open(os.path.join(HERE, "null_poses.py"), "w", newline="\n") as f:
         f.write('"""Written by null_ik.py: do not edit (change the directions there)."""\nPOSES = {\n')

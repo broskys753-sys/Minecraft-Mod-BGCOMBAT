@@ -56,6 +56,9 @@ public final class SrUltimateSystem {
         /** The film: its tick, -1 = not running; where he stands in it. */
         int film = -1;
         Vec3 at;
+        /** 0.131: it is Null's (NullHonoredSystem): how high he can rise; he was given leave to hang in the air for it. */
+        boolean honored, flew;
+        double top;
         /** The move under way that counts (an AttackDefinition, or the number of the ability), what it has given so far out
          *  of what it can give, when its last blow counted; what is still to run into the bar. */
         Object move;
@@ -104,6 +107,13 @@ public final class SrUltimateSystem {
         Ult u = of(p);
         u.charge = u.flow = 0;
         u.left = CombatConfig.get().ultDurationTicks;
+        u.dirty = true;
+    }
+
+    /** Not running any more (the automatic test). */
+    public static void stop(Player p) {
+        Ult u = of(p);
+        u.left = 0;
         u.dirty = true;
     }
 
@@ -199,20 +209,28 @@ public final class SrUltimateSystem {
         NetworkManager.sendSrBarrage(player, START, 0, -1);
     }
 
-    /** 0.83: Null's ultimate, THE HONORED ONE: for now his health full again at once, no clip, no film; the bar is spent. */
+    /** 0.131: Null's ultimate, THE HONORED ONE: his own film (NullHonoredSystem), then it runs like Seiran's. */
     private static void honored(ServerPlayer player, CombatState s, Ult u, int seq) {
-        if (!s.combatMode || !player.isAlive() || u.charge < 100f || u.drain || u.film >= 0 || u.left > 0 || NullComboSystem.isBusy(player) || NullPullSystem.isBusy(player) || NullShotSystem.isBusy(player) || NullCounterSystem.isBusy(player)) {
+        if (!s.combatMode || !CombatSystem.canUseCombat(player, s) || u.charge < 100f || u.drain || u.film >= 0 || u.left > 0 || ability(player) >= 0 || !player.onGround() || player.isPassenger()
+                || !(s.is(CombatStateType.IDLE) || s.is(CombatStateType.ENDLAG))) {
             NetworkManager.sendReject(player, seq);
+            s.selfDirty = true;
             u.dirty = true;
             return;
         }
         u.charge = u.flow = 0;
         u.move = null;
+        s.blockHeld = false;
+        s.bufferedM1 = false;
+        u.film = 0;
+        u.honored = true;
+        u.at = player.position();
+        u.top = NullHonoredSystem.room(player, u.at);
+        u.flew = NullCounterSystem.aloft(player, true);
         u.dirty = true;
-        CharacterSystem.inUltimate(player); // (over at once: from here he waits to change character)
-        player.setHealth(player.getMaxHealth());
-        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP,
-                net.minecraft.sounds.SoundSource.PLAYERS, 0.8f, 1.4f);
+        player.setYBodyRot(player.getYRot());
+        for (Mob m : player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(24), m -> m.getTarget() == player)) m.setTarget(null);
+        NullHonoredSystem.start(player, u.at, u.top);
     }
 
     @SubscribeEvent
@@ -262,6 +280,10 @@ public final class SrUltimateSystem {
 
     private static void film(ServerPlayer p, Ult u) {
         int t = ++u.film;
+        if (u.honored) {
+            honored(p, u, t);
+            return;
+        }
         if (!p.isAlive() || t >= LEN) {
             u.film = -1;
             u.left = p.isAlive() ? CombatConfig.get().ultDurationTicks : 0;
@@ -278,6 +300,33 @@ public final class SrUltimateSystem {
         p.clearFire();
         if (p.position().subtract(u.at).horizontalDistanceSqr() > 0.04) p.connection.teleport(u.at.x, p.getY(), u.at.z, p.getYRot(), p.getXRot());
         if (t >= STOMP) repel(p, t == STOMP);
+    }
+
+    /** 0.131: the same for Null's; the seconds begin to run a little before he can move again. */
+    private static void honored(ServerPlayer p, Ult u, int t) {
+        if (!p.isAlive() || t >= NullHonoredSystem.LEN) {
+            grounded(p, u);
+            u.film = -1;
+            if (!p.isAlive()) u.left = 0;
+            u.dirty = true;
+            NetworkManager.sendSrBarrage(p, END, 0, -1);
+            return;
+        }
+        CombatState s = CombatStates.get(p);
+        s.invulnerableUntil = p.level().getGameTime() + 3;
+        if (s.type().isIncapacitated()) s.setType(CombatStateType.IDLE, -1);
+        p.clearFire();
+        NullHonoredSystem.tick(p, u.at, u.top, t);
+        if (t == NullHonoredSystem.RUN) {
+            u.left = CombatConfig.get().ultDurationTicks;
+            u.dirty = true;
+        } else if (t > NullHonoredSystem.RUN) u.left--;
+    }
+
+    private static void grounded(Player p, Ult u) {
+        if (u.flew) NullCounterSystem.aloft(p, false);
+        u.flew = u.honored = false;
+        p.fallDistance = 0;
     }
 
     /** The stamp throws everybody far away; after it nobody comes back near while the film lasts. */
@@ -330,6 +379,7 @@ public final class SrUltimateSystem {
         if (!(event.getEntity() instanceof ServerPlayer p)) return;
         Ult u = of(p);
         if (u.film >= 0) NetworkManager.sendSrBarrage(p, END, 0, -1);
+        if (u.honored) grounded(p, u);
         u.film = -1;
         u.left = 0;
         u.dirty = true;
@@ -344,6 +394,11 @@ public final class SrUltimateSystem {
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         Ult u = of(event.getEntity());
         if (u.film >= 0) u.left = CombatConfig.get().ultDurationTicks;
+        if (u.honored) {
+            // (saved on the ground, not up there)
+            if (u.film < NullHonoredSystem.DOWN) event.getEntity().setPos(u.at);
+            grounded(event.getEntity(), u);
+        }
         u.film = -1;
     }
 
@@ -355,6 +410,13 @@ public final class SrUltimateSystem {
     @SubscribeEvent
     public static void onDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         Ult u = of(event.getEntity());
+        if (u.film >= 0 && u.honored) {
+            // (its film belongs to the place it began in: over)
+            grounded(event.getEntity(), u);
+            u.film = -1;
+            u.left = CombatConfig.get().ultDurationTicks;
+            if (event.getEntity() instanceof ServerPlayer p) NetworkManager.sendSrBarrage(p, END, 0, -1);
+        }
         if (u.film >= 0) u.at = event.getEntity().position();
         u.dirty = true;
     }

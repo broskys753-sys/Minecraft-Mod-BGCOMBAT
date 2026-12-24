@@ -122,6 +122,15 @@
       }
     ]
   },
+  "null_honored": {
+    "subtitle": "subtitles.bgblades.null_honored",
+    "sounds": [
+      {
+        "name": "bgblades:null_honored",
+        "preload": true
+      }
+    ]
+  },
   "land_heavy": {
     "subtitle": "subtitles.bgblades.land",
     "sounds": [

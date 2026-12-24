@@ -130,6 +130,20 @@ public final class SeiranFx {
         NullCounterFx.start(mc.level, owner, target, frame);
     }
 
+    /** 0.131: Null's ultimate begins. */
+    public static void onHonored(int owner, Vec3 at, float yaw, float top) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null) return;
+        BUSY.put(owner, mc.level.getGameTime() + dev.bgblades.combat.NullHonoredSystem.LEN);
+        if (mc.player.getId() == owner) {
+            lockYaw = Mth.wrapDegrees(yaw);
+            lockPitch = mc.player.getXRot();
+            lockTurn = 0;
+            viewLocked = true;
+        }
+        NullHonoredFx.start(mc.level, owner, at, yaw, top);
+    }
+
     /** The one whose view is locked is turned (0.94: taken round on the leg), 'by' of it in this tick. */
     static void turnLocked(float yaw, float by) {
         if (!viewLocked) return;
@@ -345,6 +359,7 @@ public final class SeiranFx {
         }
         if (phase == dev.bgblades.combat.SrUltimateSystem.END) {
             BUSY.remove(owner);
+            NullHonoredFx.end(owner);
             SrUltFx.end(owner);
             return;
         }

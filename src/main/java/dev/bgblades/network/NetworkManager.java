@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "23";
+    private static final String VERSION = "24";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGBlades.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -301,6 +301,23 @@ public final class NetworkManager {
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> owner), new CounterMsg(owner.getId(), target.getId(), cooldown, frame));
     }
 
+    /** 0.131: Null's ultimate begins (NullHonoredSystem): where he stands, which way he faces, how high he can rise there. */
+    public record HonoredMsg(int owner, Vec3 at, float yaw, float top) {
+        static void encode(HonoredMsg m, FriendlyByteBuf b) {
+            b.writeVarInt(m.owner); b.writeDouble(m.at.x); b.writeDouble(m.at.y); b.writeDouble(m.at.z); b.writeFloat(m.yaw); b.writeFloat(m.top);
+        }
+        static HonoredMsg decode(FriendlyByteBuf b) {
+            return new HonoredMsg(b.readVarInt(), new Vec3(b.readDouble(), b.readDouble(), b.readDouble()), b.readFloat(), b.readFloat());
+        }
+        static void handle(HonoredMsg m, Supplier<NetworkEvent.Context> ctx) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.fx.SeiranFx.onHonored(m.owner(), m.at(), m.yaw(), m.top()));
+        }
+    }
+
+    public static void sendHonored(LivingEntity owner, Vec3 at, float yaw, float top) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> owner), new HonoredMsg(owner.getId(), at, yaw, top));
+    }
+
     /** The ultimate of the receiving player: how full the bar is (0-100), ticks left of it when it runs, out of how many. */
     public record UltimateMsg(float charge, int left, int total) {
         static void encode(UltimateMsg m, FriendlyByteBuf b) { b.writeFloat(m.charge); b.writeVarInt(m.left); b.writeVarInt(m.total); }
@@ -374,6 +391,7 @@ public final class NetworkManager {
         CHANNEL.messageBuilder(UltimateMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(UltimateMsg::encode).decoder(UltimateMsg::decode).consumerMainThread(UltimateMsg::handle).add();
         CHANNEL.messageBuilder(SrOrbMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(SrOrbMsg::encode).decoder(SrOrbMsg::decode).consumerMainThread(SrOrbMsg::handle).add();
         CHANNEL.messageBuilder(SelectCharacterMsg.class, id++, NetworkDirection.PLAY_TO_SERVER).encoder(SelectCharacterMsg::encode).decoder(SelectCharacterMsg::decode).consumerMainThread(SelectCharacterMsg::handle).add();
+        CHANNEL.messageBuilder(HonoredMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(HonoredMsg::encode).decoder(HonoredMsg::decode).consumerMainThread(HonoredMsg::handle).add();
         CHANNEL.messageBuilder(CounterMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(CounterMsg::encode).decoder(CounterMsg::decode).consumerMainThread(CounterMsg::handle).add();
         CHANNEL.messageBuilder(ShotMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(ShotMsg::encode).decoder(ShotMsg::decode).consumerMainThread(ShotMsg::handle).add();
     }

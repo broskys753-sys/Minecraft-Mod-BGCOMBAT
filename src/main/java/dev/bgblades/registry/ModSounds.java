@@ -25,6 +25,8 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> SR_NOVA = register("sr_nova");
     /** 0.124: the same for the film of the two fists. */
     public static final RegistryObject<SoundEvent> SR_RUIN = register("sr_ruin");
+    /** 0.131: the voice of the user's video, in Null's ultimate. */
+    public static final RegistryObject<SoundEvent> NULL_HONORED = register("null_honored");
 
     private ModSounds() {}
 
