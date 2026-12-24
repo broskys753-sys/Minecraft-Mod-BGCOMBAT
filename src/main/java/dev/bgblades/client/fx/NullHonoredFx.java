@@ -68,6 +68,10 @@ public final class NullHonoredFx {
     /** How high in the sky the column begins, and where the others see it being loaded; from when; how big the ball gets (blocks, half across). */
     private static final double SKY = 42, BALL = 9.5;
     private static final int LOAD = EYES - 2;
+    /** The blue burst the column ends in; how long what it throws away may fly; how long the crumbs of a piece last. */
+    private static final int BLOW = FADE + 3, FLIGHT = 90, CRUMBS = 14;
+    /** What pulls the pieces down (blocks a tick, every tick); how fast they go round the column (1.25 up to 0.132: too fast for the user). */
+    private static final double FALL = 0.045, ORBIT = 0.42;
 
     private static ResourceLocation eyesOf(String name) {
         return new ResourceLocation(BGBlades.MOD_ID, "textures/entity/null_skin_" + name + ".png");
@@ -81,7 +85,7 @@ public final class NullHonoredFx {
         final boolean night;
         int t;
         /** The blocks torn from the ground by the column. */
-        BlockState[] ground;
+        Bit[] bits;
 
         Run(int owner, Vec3 at, float yaw, float top, CameraType view, boolean night) {
             this.owner = owner;
@@ -422,6 +426,7 @@ public final class NullHonoredFx {
         }
         if (!mine && (t == LOAD + 1 || t == LOAD + 12)) sound(mc, c, c.p(0, SKY * 0.6, 0), SoundEvents.RESPAWN_ANCHOR_CHARGE, 2.0f, t < LOAD + 9 ? 0.5f : 0.7f);
         if (t >= COLUMN && t < FADE + 10) column(mc, level, c, t, r, mine);
+        if (t > BLOW && t <= BLOW + FLIGHT + 1 && filming() == null) crumble(level, c, t, r);
         if (t == VIDEO) SrFilmSound.start(ModSounds.NULL_HONORED.get(), c.owner, c.owner);
         if (t == FIRE) SrFilmSound.end(c.owner);
         if (t >= FIRE && t < DROP) burn(mc, level, c, t, r);
@@ -433,7 +438,7 @@ public final class NullHonoredFx {
     private static void column(Minecraft mc, ClientLevel level, Run c, int t, RandomSource r, boolean mine) {
         Vec3 foot = c.p(0, 0.08, 0);
         if (t == COLUMN) {
-            c.ground = groundOf(level, c);
+            c.bits = bitsOf(level, c);
             sound(mc, c, foot, SoundEvents.LIGHTNING_BOLT_THUNDER, 2.2f, 1.3f);
             sound(mc, c, foot, SoundEvents.WARDEN_SONIC_BOOM, 2.0f, 0.6f);
             sound(mc, c, foot, SoundEvents.BEACON_POWER_SELECT, 2.0f, 0.5f);
@@ -455,7 +460,8 @@ public final class NullHonoredFx {
                 s.vel = on.scale(0.30).add(0, 0.35, 0);
             }
         }
-        if (t == FADE + 3) {
+        if (t == BLOW) throwOff(level, c, r);
+        if (t == BLOW) {
             // it closes: small blue bursts all along where it was
             sound(mc, c, foot, SoundEvents.GENERIC_EXPLODE, 2.0f, 1.2f);
             sound(mc, c, foot, SoundEvents.BEACON_DEACTIVATE, 1.5f, 1.3f);
@@ -762,41 +768,154 @@ public final class NullHonoredFx {
         }
     }
 
-    /** What the column tears from the ground: carried round it and up, as by a whirlwind; thrown off when it closes. */
-    private static void debris(Minecraft mc, Run c, float t, Vec3 cam, PoseStack ps) {
-        if (c.ground == null || t < COLUMN + 1 || t >= FADE + 12) return;
+    /** A piece torn from the ground: its place in the whirl, then its flight. */
+    private static final class Bit {
+        BlockState state;
+        double far, g0, y0, up, size;
+        float spin, late;
+        org.joml.Vector3f axis;
+        /** The flight: from where, how fast (blocks a tick), how big it was, after how many ticks it strikes the ground (less than 0: it does not), where. */
+        Vec3 from, speed, hit;
+        double was;
+        float lands = -1;
+
+        Vec3 fly(double a) {
+            return from.add(speed.scale(a)).add(0, -FALL * a * a / 2, 0);
+        }
+    }
+
+    private static Bit[] bitsOf(ClientLevel level, Run c) {
+        BlockState[] ground = groundOf(level, c);
+        if (ground == null) return null;
         RandomSource r = RandomSource.create(c.owner * 31L + 7);
-        var buffers = mc.renderBuffers().bufferSource();
-        float off = Math.max(0, t - FADE - 2), age = t - COLUMN - 1;
-        double roof = c.top + 3;
-        for (int i = 0; i < 150; i++) {
-            BlockState state = c.ground[r.nextInt(c.ground.length)];
-            double far = RADIUS + 1.3 + 6.5 * r.nextDouble() * r.nextDouble(), g0 = r.nextDouble() * Math.PI * 2, y0 = r.nextDouble(), up = 0.10 + 0.22 * r.nextDouble(), size = i % 9 == 0 ? 1.0 + 0.6 * r.nextDouble() : 0.22 + 0.48 * r.nextDouble();
-            float spin = 9 + 22 * r.nextFloat(), late = 9 * r.nextFloat();
-            org.joml.Vector3f axis = new org.joml.Vector3f(r.nextFloat() - 0.5f, r.nextFloat() - 0.5f, r.nextFloat() + 0.1f).normalize();
-            if (age < late) continue;
-            // (up from the ground in a spiral, wider the higher; at the top it starts again)
-            double run = (age - late) * up / roof + y0 * 0.75 * Mth.clamp((age - late) / 12, 0, 1), y = (run % 1) * roof, g = g0 + age * 1.25 / Math.sqrt(far);
-            double wide = far + 1.6 * (run % 1) + off * 0.45, grow = Math.min(1, 6 * (run % 1)) * Math.min(1, 8 * (1 - run % 1)) * Mth.clamp(1 - off / 10, 0, 1);
-            y = Math.max(0.2, y - 0.05 * off * off);
-            Vec3 p = c.at.add(round(g).scale(wide)).add(0, y, 0).subtract(cam);
-            // (nothing between him and the camera)
-            if (filming() == c && p.length() < 6.5) continue;
-            if (filming() == c) { // (nor before him in the picture)
-                Vec3 him = c.p(0, c.high(t) + 0.9, 0).subtract(cam);
-                if (p.length() < him.length()) grow *= Mth.clamp((p.normalize().distanceTo(him.normalize()) * him.length() - 0.9) / 0.8, 0, 1);
+        Bit[] all = new Bit[150];
+        for (int i = 0; i < all.length; i++) {
+            Bit b = all[i] = new Bit();
+            b.state = ground[r.nextInt(ground.length)];
+            b.far = RADIUS + 1.3 + 6.5 * r.nextDouble() * r.nextDouble();
+            b.g0 = r.nextDouble() * Math.PI * 2;
+            b.y0 = r.nextDouble();
+            b.up = 0.07 + 0.15 * r.nextDouble();
+            b.size = i % 9 == 0 ? 1.0 + 0.6 * r.nextDouble() : 0.22 + 0.48 * r.nextDouble();
+            b.spin = 4 + 10 * r.nextFloat();
+            b.late = 9 * r.nextFloat();
+            b.axis = new org.joml.Vector3f(r.nextFloat() - 0.5f, r.nextFloat() - 0.5f, r.nextFloat() + 0.1f).normalize();
+        }
+        return all;
+    }
+
+    /** {where a piece is in the whirl, (how much of its size it has, 0, 0)}, or null: up from the ground in a spiral, wider the higher; at the top it starts again. */
+    private static Vec3[] whirl(Run c, Bit b, float t) {
+        float age = t - COLUMN - 1;
+        if (age < b.late) return null;
+        double roof = c.top + 3, run = (age - b.late) * b.up / roof + b.y0 * 0.75 * Mth.clamp((age - b.late) / 12, 0, 1), y = Math.max(0.2, (run % 1) * roof);
+        double grow = Math.min(1, 6 * (run % 1)) * Math.min(1, 8 * (1 - run % 1));
+        return new Vec3[]{c.at.add(round(b.g0 + age * ORBIT / Math.sqrt(b.far)).scale(b.far + 1.6 * (run % 1))).add(0, y, 0), new Vec3(grow, 0, 0)};
+    }
+
+    /** The burst drives them all away from the column; where each will strike the ground is found at once. */
+    private static void throwOff(ClientLevel level, Run c, RandomSource r) {
+        if (c.bits == null || !(level.getEntity(c.owner) instanceof LivingEntity a)) return;
+        for (Bit b : c.bits) {
+            Vec3[] w = whirl(c, b, BLOW);
+            if (w == null) continue;
+            Vec3 out = w[0].subtract(c.at).multiply(1, 0, 1).normalize(), on = new Vec3(out.z, 0, -out.x);
+            // (the small ones farther than the big ones)
+            double push = (0.55 + 0.65 * r.nextDouble()) * (b.size > 0.9 ? 0.75 : 1);
+            b.from = w[0];
+            b.was = b.size * w[1].x;
+            b.speed = out.scale(push).add(on.scale(0.12 * r.nextGaussian())).add(0, 0.12 + 0.40 * r.nextDouble(), 0);
+            for (int k = 0; k < FLIGHT; k++) {
+                Vec3 p = b.fly(k), q = b.fly(k + 1);
+                var hit = level.clip(new net.minecraft.world.level.ClipContext(p, q, net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, a));
+                if (hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS) continue;
+                b.hit = hit.getLocation();
+                b.lands = k + (float) (b.hit.distanceTo(p) / Math.max(1e-3, q.distanceTo(p)));
+                break;
             }
-            float s = (float) (size * grow);
-            if (s < 0.02f) continue;
-            ps.pushPose();
-            ps.translate(p.x, p.y, p.z);
-            ps.mulPose(new org.joml.Quaternionf().rotationAxis((float) Math.toRadians(spin * age), axis.x, axis.y, axis.z));
-            ps.scale(s, s * 0.7f, s * 0.85f);
-            ps.translate(-0.5, -0.5, -0.5);
-            mc.getBlockRenderer().renderSingleBlock(state, ps, buffers, net.minecraft.client.renderer.LightTexture.pack(8, 5), net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
-            ps.popPose();
+        }
+    }
+
+    /** Those that have struck the ground in this tick break up on it. */
+    private static void crumble(ClientLevel level, Run c, int t, RandomSource r) {
+        if (c.bits == null) return;
+        int heard = 0;
+        for (Bit b : c.bits) {
+            if (b.lands < 0 || (int) Math.ceil(b.lands) != t - BLOW) continue;
+            var dust = new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, b.state);
+            Vec3 on = b.speed.multiply(1, 0, 1).scale(0.12);
+            for (int i = 0; i < 7 + (int) (b.size * 14); i++)
+                level.addParticle(dust, true, b.hit.x + b.size * 0.35 * r.nextGaussian(), b.hit.y + 0.08 + b.size * 0.3 * r.nextDouble(), b.hit.z + b.size * 0.35 * r.nextGaussian(),
+                        on.x + 0.10 * r.nextGaussian(), 0.12 + 0.15 * r.nextDouble(), on.z + 0.10 * r.nextGaussian());
+            if (heard++ < 2) NullFx.sound(level, b.hit, b.state.getSoundType().getBreakSound(), b.size > 0.9 ? 1.2f : 0.7f, 0.65f + 0.3f * r.nextFloat());
+        }
+    }
+
+    /** What the column tears from the ground: carried round it and up, as by a whirlwind; thrown away by the burst it ends in, down to the ground, where it crumbles. */
+    private static void debris(Minecraft mc, Run c, float t, Vec3 cam, PoseStack ps) {
+        boolean mine = filming() == c;
+        // (in his own film all is white by then)
+        if (c.bits == null || t < COLUMN + 1 || t >= (mine ? VIDEO : BLOW + FLIGHT + CRUMBS)) return;
+        var buffers = mc.renderBuffers().bufferSource();
+        float age = t - COLUMN - 1, off = t - BLOW;
+        int n = 0;
+        for (Bit b : c.bits) {
+            n++;
+            if (off < 0 || b.from == null) {
+                Vec3[] w = off < 0 ? whirl(c, b, t) : null;
+                if (w == null) continue;
+                Vec3 p = w[0].subtract(cam);
+                double grow = w[1].x;
+                // (nothing between him and the camera)
+                if (mine && p.length() < 6.5) continue;
+                if (mine) { // (nor before him in the picture)
+                    Vec3 him = c.p(0, c.high(t) + 0.9, 0).subtract(cam);
+                    if (p.length() < him.length()) grow *= Mth.clamp((p.normalize().distanceTo(him.normalize()) * him.length() - 0.9) / 0.8, 0, 1);
+                }
+                block(mc, ps, buffers, b.state, p, b.size * grow, b.axis, b.spin * age, net.minecraft.client.renderer.LightTexture.pack(8, 5));
+                continue;
+            }
+            if (mine && b.fly(off).distanceTo(cam) < 6.5) continue;
+            if (b.lands < 0 || off < b.lands) {
+                // (whole again if it was just growing; it tumbles faster)
+                double size = Mth.lerp(Math.min(1, off / 3), b.was, b.size) * (b.lands < 0 ? Mth.clamp((FLIGHT - off) / 10, 0, 1) : 1);
+                Vec3 p = b.fly(off);
+                block(mc, ps, buffers, b.state, p.subtract(cam), size, b.axis, b.spin * (BLOW - COLUMN - 1) + b.spin * 2.2f * off, lightAt(mc, p, off));
+                continue;
+            }
+            float a = off - b.lands;
+            if (a >= CRUMBS) continue;
+            // its crumbs hop on a little and are gone
+            RandomSource r = RandomSource.create(c.owner * 31L + n * 977L);
+            int light = lightAt(mc, b.hit.add(0, 0.3, 0), off), crumbs = b.size > 0.9 ? 9 : 5;
+            for (int i = 0; i < crumbs; i++) {
+                Vec3 v = b.speed.multiply(1, 0, 1).scale(0.10 + 0.22 * r.nextDouble()).add(0.09 * r.nextGaussian(), 0.10 + 0.16 * r.nextDouble(), 0.09 * r.nextGaussian());
+                double part = b.size * (0.22 + 0.22 * r.nextDouble()), x = r.nextGaussian() * b.size * 0.25, z = r.nextGaussian() * b.size * 0.25;
+                float turn = 10 + 25 * r.nextFloat();
+                Vec3 p = b.hit.add(x + v.x * a, Math.max(part * 0.3, part * 0.3 + v.y * a - 0.022 * a * a), z + v.z * a);
+                block(mc, ps, buffers, b.state, p.subtract(cam), part * (1 - Math.pow(a / CRUMBS, 3)), b.axis, turn * Math.min(a, 9) + i * 70, light);
+            }
         }
         buffers.endBatch();
+    }
+
+    /** Out of the storm's dark into the light of where it is. */
+    private static int lightAt(Minecraft mc, Vec3 p, float off) {
+        int real = net.minecraft.client.renderer.LevelRenderer.getLightColor(mc.level, BlockPos.containing(p));
+        float u = Mth.clamp(off / 12, 0, 1);
+        return net.minecraft.client.renderer.LightTexture.pack((int) Mth.lerp(u, 8, net.minecraft.client.renderer.LightTexture.block(real)), (int) Mth.lerp(u, 5, net.minecraft.client.renderer.LightTexture.sky(real)));
+    }
+
+    private static void block(Minecraft mc, PoseStack ps, net.minecraft.client.renderer.MultiBufferSource buffers, BlockState state, Vec3 p, double size, org.joml.Vector3f axis, float turn, int light) {
+        float s = (float) size;
+        if (s < 0.02f) return;
+        ps.pushPose();
+        ps.translate(p.x, p.y, p.z);
+        ps.mulPose(new org.joml.Quaternionf().rotationAxis((float) Math.toRadians(turn), axis.x, axis.y, axis.z));
+        ps.scale(s, s * 0.7f, s * 0.85f);
+        ps.translate(-0.5, -0.5, -0.5);
+        mc.getBlockRenderer().renderSingleBlock(state, ps, buffers, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+        ps.popPose();
     }
 
     /** What lies on the ground round him: the pieces the column takes with it. */
@@ -1079,6 +1198,16 @@ public final class NullHonoredFx {
         StringBuilder s = new StringBuilder();
         ALL.forEach((id, c) -> s.append(id).append(" t=").append(c.t).append(" top=").append(c.top).append(" shader=").append(shader != null)
                 .append(c.t >= COLUMN && c.t < VIDEO + 3 ? String.format(java.util.Locale.ROOT, " felt=%.2f", felt(c, c.t, Minecraft.getInstance().gameRenderer.getMainCamera().getPosition())) : ""));
+        for (Run c : ALL.values()) if (c.bits != null && c.t >= BLOW && c.t <= BLOW + FLIGHT) {
+            int thrown = 0, down = 0, never = 0;
+            for (Bit b : c.bits) {
+                if (b.from == null) continue;
+                thrown++;
+                if (b.lands < 0) never++;
+                else if (b.lands <= c.t - BLOW) down++;
+            }
+            s.append(" thrown=").append(thrown).append(" down=").append(down).append(" never=").append(never);
+        }
         return s.toString();
     }
 }

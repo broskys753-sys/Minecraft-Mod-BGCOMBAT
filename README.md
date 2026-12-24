@@ -89,7 +89,7 @@ luce e raggi viola, corone di fuoco attorno ai colpi forti.
 - **PvP**: i giocatori subiscono le mosse esattamente come i mob: stesse animazioni (stordito, colpito, lanciato via in volo), stessi effetti, e finché sono storditi o tenuti non possono
   muoversi né saltare.
 
-## Null (0.132)
+## Null (0.133)
 
 **Aspetto (0.127)**: chi sceglie Null ne prende l'aspetto, per tutti quelli che lo vedono: capelli bianchi appuntiti tirati all'indietro
 con una frangia fino alle sopracciglia, occhi azzurri, viso pulito (niente cicatrici), spalle e braccia snelle, maglietta nera aderente e liscia sulla schiena, pantaloni grigi larghi stretti alla caviglia con un nastro nero in vita, scarpe
@@ -188,12 +188,13 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
      (meno sotto un soffitto): questa posa la vede solo lui; 6. primo piano degli occhi, che si spalancano con una scintilla azzurra;
   7. gli cade addosso una **colonna di energia** di 8 blocchi di raggio, uguale al raggio del video di riferimento (0.132): nucleo bianco
      netto dentro una guaina ciano, fulmini bianchi lungo i due bordi, crepe ciano in diagonale, un'esplosione a punte dove colpisce il
-     terreno, i cui pezzi vengono trascinati come in un tornado. Null è una sagoma nera, tutto il resto si scurisce come in una tempesta (non di notte), lo schermo trema sempre di più e diventa bianco;
+     terreno, i cui pezzi le girano attorno lentamente come in un tornado. Null è una sagoma nera, tutto il resto si scurisce come in una tempesta (non di notte), lo schermo trema sempre di più e diventa bianco;
   8. "Through Heaven and Earth, I alone am The Honored One", con la voce; alla fine gli si accende l'occhio destro;
   9. la telecamera torna alla visuale di prima e Null scatta giù a terra.
   Gli **altri giocatori** lo vedono salire (0.132): mentre lui apre gli occhi, in cielo si carica una **sfera azzurra** con fulmini e aculei
   che cresce fino a diventare la colonna; quando li spalanca, chi lo guarda vede su di lui un'**enorme scintilla** per un istante. Poi Null
-  sparisce nella colonna e anche per loro tutto si scurisce come in una tempesta (non di notte, e sempre meno oltre i 70 blocchi); lo
+  sparisce nella colonna; quando questa finisce, l'esplosione azzurra **scaglia via tutti i detriti** (0.133), che volano fino a terra e si
+  sgretolano all'impatto. Anche per loro tutto si scurisce come in una tempesta (non di notte, e sempre meno oltre i 70 blocchi); lo
   schermo trema, più forte quanto più sono vicini. Con `cinematicCamera = false` la telecamera resta quella normale.
 
 ## Seiran

@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.132.0 (branch `blades`)
+# HANDOFF – bgblades 0.133.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -84,9 +84,13 @@ Poi (0.108, **Z dell'ultimate di Seiran**): posa del bersaglio sui due pugni fin
 
 0.132 (**ultimate di Null**, richieste dell'utente): colonna e fulmini come il raggio del suo video; per chi guarda da fuori sfera che si carica in cielo, enorme scintilla quando Null spalanca gli occhi e buio da tempesta; tolte le particelle bianche all'inizio della fase 8.
 
-**Stato**: 0.132.0 consegnata, codice tutto su GitHub.
+0.133 (**ultimate di Null**, richieste dell'utente): detriti attorno alla colonna più lenti; per chi guarda da fuori l'esplosione finale li scaglia via fino a terra, dove si sgretolano.
+
+**Stato**: 0.133.0 consegnata, codice tutto su GitHub.
 
 ## 2. File modificati e perché
+
+**0.132.0 → 0.133.0**: `NullHonoredFx` (`Bit`, `whirl`, `throwOff`, `crumble`, `debris`), `AutoTest` (più scatti da fuori dopo la colonna).
 
 **0.131.0 → 0.132.0**: `NullHonoredFx` (`beam`, `loading`, `glint`, `storm`; tolti `wall` a cilindro, `bolt`, `sparkle`), `null_honored.fsh` (tipi 7-10), `AutoTest` (viste `outside` e `far`). Provato in un solo client (camera libera al posto dell'altro giocatore), non con due giocatori veri.
 
