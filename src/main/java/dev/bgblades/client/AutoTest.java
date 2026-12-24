@@ -556,8 +556,8 @@ public final class AutoTest {
             at(t + 10, () -> mc.player.connection.sendCommand("bgblades ultimate 100"));
             at(t + 24, () -> {
                 mc.gui.getChat().clearMessages(false);
-                if (n == 4) camAt(mc, at.add(-9.0, 1.0, 5.0), at.add(0, 5.5, 0));
-                if (n == 5) camAt(mc, at.add(-22.0, 6.0, 6.0), at.add(0, 10, 0));
+                if (n == 4) camAt(mc, at.add(-12.0, 1.0, 7.0), at.add(0, 13, 0));
+                if (n == 5) camAt(mc, at.add(-52.0, 3.0, 14.0), at.add(0, 21, 0));
             });
             at(t + 33, () -> {
                 net.minecraft.client.Camera c = mc.gameRenderer.getMainCamera();
@@ -577,7 +577,7 @@ public final class AutoTest {
                 at(t + 34 + k, () -> {
                     boolean cut = kk % 6 == 0;
                     for (int x : new int[]{28, 58, 104, 126, 158, 178, 180, 184, 228, 234, 244, 281, 353, 389, 394}) cut |= kk >= x - 1 && kk <= x + 3;
-                    boolean all = n == 0 && (cut || kk > 104 && kk < 230 && kk % 2 == 0) || n == 1 && kk > 360 && kk < 420 && kk % 3 == 0 || n == 2 && kk > 360 && kk < 420 && kk % 4 == 0 || n == 3 && kk % 14 == 5 && kk < 280 || n > 3 && n < 7 && kk % 14 == 0 || n > 3 && n < 6 && kk > 178 && kk < 246 && kk % 4 == 0;
+                    boolean all = n == 0 && (cut || kk > 104 && kk < 230 && kk % 2 == 0) || n == 1 && kk > 360 && kk < 420 && kk % 3 == 0 || n == 2 && kk > 360 && kk < 420 && kk % 4 == 0 || n == 3 && kk % 14 == 5 && kk < 280 || n > 3 && n < 7 && kk % 14 == 0 || n > 3 && n < 6 && (kk > 154 && kk < 176 && kk % 3 == 0 || kk >= 176 && kk < 190 || kk >= 190 && kk < 250 && kk % 4 == 0);
                     if (all) shot(mc, String.format("honored_%s_%03d", names[n], kk));
                     if (kk % 12 != 0 || n == 7 && kk % 60 != 0) return;
                     net.minecraft.client.Camera c = mc.gameRenderer.getMainCamera();

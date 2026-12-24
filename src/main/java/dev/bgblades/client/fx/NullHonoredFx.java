@@ -53,7 +53,8 @@ import static dev.bgblades.combat.NullHonoredSystem.*;
  * 0.131: the film of Null's ultimate (NullHonoredSystem has the ticks). Only he sees the film; the others see him rise from where they stand,
  * lying on the air till the column hides him. One line for each shot in shot(). What only he sees: the ground gone (backdrop), himself spread
  * out from above (the clip null_ult_self), himself black in the column, the white, the video. FighterSkin asks here for his eyes, the wind in his
- * hair and the black. Light: the shader null_honored.
+ * hair and the black. Light: the shader null_honored. 0.132 (the user's wishes): the column is the ray of his video "Raggioenergetico"; the others see it
+ * being loaded in the sky (loading), a huge glint on him as he opens his eyes (glint) and the world as dark as in a storm (storm).
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
 public final class NullHonoredFx {
@@ -64,8 +65,9 @@ public final class NullHonoredFx {
     /** From when the rays fall on him; how much darker the world is round them (only to him). */
     private static final int SHINE = 3;
     private static final float DIM = 0.60f;
-    /** How wide the white cylinder is in the blue one. */
-    private static final double CORE = 0.52;
+    /** How high in the sky the column begins, and where the others see it being loaded; from when; how big the ball gets (blocks, half across). */
+    private static final double SKY = 42, BALL = 9.5;
+    private static final int LOAD = EYES - 2;
 
     private static ResourceLocation eyesOf(String name) {
         return new ResourceLocation(BGBlades.MOD_ID, "textures/entity/null_skin_" + name + ".png");
@@ -418,9 +420,9 @@ public final class NullHonoredFx {
             sound(mc, c, body, SoundEvents.AMETHYST_CLUSTER_BREAK, 1.0f, 1.9f);
             sound(mc, c, body, SoundEvents.TRIDENT_RETURN, 0.8f, 1.9f);
         }
+        if (!mine && (t == LOAD + 1 || t == LOAD + 12)) sound(mc, c, c.p(0, SKY * 0.6, 0), SoundEvents.RESPAWN_ANCHOR_CHARGE, 2.0f, t < LOAD + 9 ? 0.5f : 0.7f);
         if (t >= COLUMN && t < FADE + 10) column(mc, level, c, t, r, mine);
         if (t == VIDEO) SrFilmSound.start(ModSounds.NULL_HONORED.get(), c.owner, c.owner);
-        if (t >= VIDEO && t < VIDEO + 36) sparkle(c, t, r);
         if (t == FIRE) SrFilmSound.end(c.owner);
         if (t >= FIRE && t < DROP) burn(mc, level, c, t, r);
         if (t == DROP || t == DOWN) drop(level, c, t, r);
@@ -471,17 +473,6 @@ public final class NullHonoredFx {
                     b.light = true;
                 }
             }
-        }
-    }
-
-    /** The specks of light of the video: they drift past him, from the right of the picture to the left. */
-    private static void sparkle(Run c, int t, RandomSource r) {
-        double u = (t - VIDEO) / 36.0, h = height(t, c.top);
-        for (int i = 0; i < 3; i++) {
-            NullFx.Piece s = NullFx.add(c.p(-1.35 + 2.8 * u + 0.45 * r.nextGaussian(), h + 1.75 - 0.45 * u + 0.40 * r.nextGaussian(), 0.2 + 0.5 * r.nextGaussian()), NullFx.GLOW, 0.09f + 0.10f * r.nextFloat(), 0.05f, 0, 9 + r.nextInt(8), 1f, NullFx.WHITE);
-            s.vel = c.right.scale(0.045).add(0, -0.004, 0);
-            s.light = true;
-            s.hold = 0.5f;
         }
     }
 
@@ -625,10 +616,14 @@ public final class NullHonoredFx {
     }
 
     private static void card(Vec3 cam, Vec3 at, double size, int kind, float force) {
+        card(cam, at, size, kind, 0.3f, 0, force);
+    }
+
+    private static void card(Vec3 cam, Vec3 at, double size, int kind, float seed, float l, float force) {
         Vec3 q = at.subtract(cam);
         var c = Minecraft.getInstance().gameRenderer.getMainCamera();
         Vec3 x = new Vec3(c.getLeftVector()).scale(size), y = new Vec3(c.getUpVector()).scale(size);
-        for (int[] k : new int[][]{{-1, -1}, {1, -1}, {1, 1}, {-1, 1}}) vertex(q.add(x.scale(k[0])).add(y.scale(k[1])), k[0], k[1], kind, 0.3f, 0f, force);
+        for (int[] k : new int[][]{{-1, -1}, {1, -1}, {1, 1}, {-1, 1}}) vertex(q.add(x.scale(k[0])).add(y.scale(k[1])), k[0], k[1], kind, seed, l, force);
     }
 
     /** How wide the column is now (1 = whole). */
@@ -642,80 +637,98 @@ public final class NullHonoredFx {
         return new Vec3(Math.cos(g), 0, -Math.sin(g));
     }
 
-    /** The column: a cylinder that turns, the light in it, its clouds, its foot, the great lightning round it (front = false: only what is behind). */
-    private static void beam(Run c, float t, Vec3 cam, boolean front) {
+    /** How much wider than its radius a cylinder looks from so far away (from close by no more than this). */
+    private static double swell(double away, double wide) {
+        return 1 / Math.sqrt(1 - Math.min(0.6, wide * wide / Math.max(1e-3, away * away)));
+    }
+
+    /** The column, as the ray in the user's video: its burst in the sky, itself, the one on the ground, small lightning that springs from it. */
+    private static void beam(Run c, float t, Vec3 cam) {
         float w = open(t), shut = line(FADE, FADE + 7, t);
-        // (it comes down from the sky in two ticks)
-        double low = Math.max(0, 60 * (1 - line(COLUMN - 0.4f, COLUMN + 1.6f, t)));
         if (w <= 0.01f) return;
-        float over = line(COLUMN + 1, COLUMN + 7, t) * (1 - shut);
-        double roof = c.top + 4.2, wide = RADIUS * w, from = low == 0 ? -1 : low;
-        disc(cam, c.p(0, roof + 2.4, 0), 34, 3, 0.7f, 0, over * 0.75f);
-        disc(cam, c.p(0, roof, 0), 26, 3, 0.2f, 0, over);
-        if (low < 1) disc(cam, c.p(0, 0.09, 0), 24, 4, 0.4f, 0, line(COLUMN + 1.5f, COLUMN + 4, t) * (1 - shut));
-        bolt(c, t, cam, wide, roof, over, false);
-        // the blue cylinder, then the white one in the middle over it: all of it white, never through the blue (the user's wish)
-        double in = wide * CORE;
-        wall(c, cam, wide, from, 7, shut, false);
-        wall(c, cam, wide, from, 7, shut, true);
-        pillar(cam, c.p(0, from, 0), 70 - from, wide * 3, 3, from, 70, 2, 0.35f, 0, 1f);
-        // (to himself it goes down to the near foot of the blue one: nothing of it is cut off by the ground)
-        double away = cam.subtract(c.at).horizontalDistance(), foot = from;
-        if (!front && low == 0 && away > wide + 1) foot = Math.min(from, (cam.y - c.at.y) * (1 - away / (away - wide)));
-        wall(c, cam, in, foot, 8, shut, false);
-        wall(c, cam, in, foot, 8, shut, true);
-        if (front) bolt(c, t, cam, wide, roof, over, true);
-    }
-
-    /** One side of a cylinder round him: the one turned to the camera (near) or the other. */
-    private static void wall(Run c, Vec3 cam, double wide, double from, int kind, float shut, boolean near) {
-        Vec3 eye = cam.subtract(c.at).multiply(1, 0, 1);
-        float force = near ? Mth.clamp((float) (eye.length() - wide - 0.4) / 2.2f, 0f, 1f) : 1f;
-        if (force <= 0) return;
-        // (the white one of his own film: the same picture, but nearer, so that the ground does not hide it)
-        double pull = kind == 8 && filming() == c ? 0.4 : 1;
-        int n = 80;
-        for (int i = 0; i < n; i++) {
-            double g0 = i * Math.PI * 2 / n, g1 = (i + 1) * Math.PI * 2 / n;
-            if (eye.dot(round((g0 + g1) / 2)) > wide != near) continue;
-            Vec3 o0 = round(g0), o1 = round(g1), q0 = c.at.add(o0.scale(wide)).add(0, from, 0).subtract(cam), q1 = c.at.add(o1.scale(wide)).add(0, from, 0).subtract(cam);
-            float f0 = turned(eye, o0, wide), f1 = turned(eye, o1, wide);
-            vertex(q0.scale(pull), i / (double) n, from, kind, shut, f0, force);
-            vertex(q1.scale(pull), (i + 1) / (double) n, from, kind, shut, f1, force);
-            vertex(q1.add(0, 70 - from, 0).scale(pull), (i + 1) / (double) n, 70, kind, shut, f1, force);
-            vertex(q0.add(0, 70 - from, 0).scale(pull), i / (double) n, 70, kind, shut, f0, force);
-        }
-    }
-
-    /** How much the wall at 'o' is turned to the eye: 1 = straight, 0 = its edge. */
-    private static float turned(Vec3 eye, Vec3 o, double wide) {
-        return (float) Math.abs(eye.subtract(o.scale(wide)).normalize().dot(o));
-    }
-
-    /** One huge lightning wound round the column: it turns the same way, three times as fast, and runs up and down it. */
-    private static void bolt(Run c, float t, Vec3 cam, double wide, double roof, float over, boolean front) {
-        if (over <= 0.02f) return;
-        int parts = 80;
-        double turns = 1.6, tall = Math.min(11, roof * 0.6), mid = roof / 2 - (roof - tall) / 2 * Math.cos((t - COLUMN) * Math.PI * 2 / 26), head = (t - COLUMN) * Math.PI * 2 / 5.5;
+        // (it comes down from the sky in two ticks)
+        double low = SKY * (1 - line(COLUMN - 0.4f, COLUMN + 1.6f, t)), from = low <= 0 ? -1 : low, away = cam.subtract(c.at).horizontalDistance(), wide = RADIUS * w * swell(away, RADIUS * w);
+        float foot = line(COLUMN + 1.2f, COLUMN + 2.2f, t) * (1 - shut);
+        if (low <= 0) disc(cam, c.p(0, 0.09, 0), 24, 4, 0.4f, 0, line(COLUMN + 1.5f, COLUMN + 4, t) * (1 - shut));
+        pillar(cam, c.p(0, from, 0), SKY - from, wide * 3, 3, from, SKY, 7, 0.35f, shut, 1f);
+        // small bolts that leave its edge and come back to it
         RandomSource r = RandomSource.create((long) (t / 1.5f) * 7919L + 5);
-        Vec3 eye = cam.subtract(c.at).multiply(1, 0, 1);
-        // the bolt itself, then thin ones that spring from it
-        Vec3[] way = new Vec3[parts + 1];
-        for (int k = 0; k <= parts; k++) {
-            double u = k / (double) parts, g = head - u * turns * Math.PI * 2, rr = wide * 1.10 + 0.35 + 0.34 * r.nextGaussian();
-            way[k] = c.at.add(round(g).scale(rr)).add(0, Math.max(0.2, mid + tall * (u - 0.5) + 0.42 * r.nextGaussian()), 0);
+        if (low <= 0) for (int i = 0; i < 7; i++) {
+            Vec3 to = cam.subtract(c.at).multiply(1, 0, 1).normalize(), side = to.cross(UP3).scale(r.nextBoolean() ? 1 : -1);
+            double y = 2 + (SKY - 6) * r.nextDouble(), tall = 2.5 + 4 * r.nextDouble(), out = 0.8 + 2.2 * r.nextDouble();
+            Vec3[] way = new Vec3[9];
+            for (int k = 0; k < 9; k++) way[k] = c.at.add(side.scale(wide * 0.98 + out * Math.sin(Math.PI * k / 8) + 0.30 * r.nextGaussian())).add(0, y + tall * k / 8 + 0.25 * r.nextGaussian(), 0);
+            spark(way, cam, 0.55, 1 - shut);
         }
-        ribbon(way, cam, eye, c.at, 1.9, over, front);
-        for (int i = 0; i < 12; i++) {
-            Vec3[] arm = new Vec3[7];
-            int at = 3 + r.nextInt(parts - 6);
-            Vec3 p = way[at], out1 = p.subtract(c.at).multiply(1, 0, 1).normalize(), v = out1.scale(0.15 + 0.5 * r.nextDouble()).add(0, 0.8 * r.nextGaussian(), 0).add(way[at].subtract(way[at + 2]).normalize().scale(0.7));
-            for (int k = 0; k < 7; k++) {
-                arm[k] = p;
-                p = p.add(v).add(NullFx.sph(r, 0.32));
+        // the long needles that shoot along it
+        RandomSource n = RandomSource.create((long) (t / 3f) * 7919L + 3);
+        double run = t / 3f - Math.floor(t / 3f);
+        if (low <= 0) for (int i = 0; i < 9; i++) {
+            Vec3 o = round(n.nextDouble() * Math.PI * 2).scale(RADIUS * (1.5 + 1.1 * n.nextDouble()));
+            double y = 6 + (SKY - 8) * n.nextDouble() - 7 * run, tall = 5 + 5 * n.nextDouble();
+            Vec3[] way = new Vec3[7];
+            for (int k = 0; k < 7; k++) way[k] = c.at.add(o.scale(1 + 0.006 * k)).add(0, y - tall * k / 6, 0);
+            if (way[3].distanceTo(cam) > 9 && y - tall > 0) spark(way, cam, 0.26, (float) (1 - run * run) * (1 - shut));
+        }
+        Vec3 sky = c.p(0, SKY, 0);
+        double burst = (17 + 2.5 * Math.sin(t * 2.7)) * w;
+        card(cam, sky, burst, 8, 0.6f, 0, 1f);
+        if (low > 0) card(cam, c.p(0, low, 0), 15 * w, 8, 0.4f, 0, 1f); // (its head as it comes down)
+        if (foot > 0) disc(cam, c.p(0, 0.13, 0), 17 * foot, 8, 0.3f, 0, 1f);
+        // (before its foot, so that this one is not seen cut off)
+        if (foot > 0) card(cam, c.at.add(cam.subtract(c.at).multiply(1, 0, 1).normalize().scale(Math.min(RADIUS * 0.85, away * 0.5))).add(0, 1.0, 0), 13.5 * foot * (0.92 + 0.10 * Math.sin(t * 3.1)), 8, 0.2f, 0, 1f);
+        float u = line(COLUMN + 0.5f, COLUMN + 9, t);
+        if (u > 0 && u < 1) {
+            card(cam, sky, 20 + 26 * Math.sqrt(u), 10, 0.1f, u, 1f);
+            if (foot > 0) card(cam, c.p(0, 2, 0), 16 + 20 * Math.sqrt(u), 10, 0.55f, u, 1f);
+        }
+    }
+
+    /** The ball the others see in the sky while he opens his eyes: it grows and grows, till the column shoots out of it. */
+    private static void loading(Run c, float t, Vec3 cam) {
+        float u = line(LOAD, COLUMN, t), go = line(COLUMN - 0.5f, COLUMN + 2, t);
+        if (u <= 0 || go >= 1) return;
+        Vec3 at = c.p(0, SKY, 0);
+        // (it trembles, and swells for an instant as it goes off)
+        double size = (0.5 + (BALL - 0.5) * Math.pow(u, 1.25)) * (1 + 0.05 * Math.sin(t * 4.1)) * (1 + 0.45 * Math.sin(Math.PI * go));
+        boolean splash = (int) t % 2 == 1;
+        card(cam, at, size * (splash ? 0.90 : 1) / 0.42, 9, 0.5f, splash ? 1 : 0, 1 - go * go);
+        RandomSource r = RandomSource.create((long) (t / 1.5f) * 7919L + 11);
+        var view = Minecraft.getInstance().gameRenderer.getMainCamera();
+        Vec3 x = new Vec3(view.getLeftVector()), y = new Vec3(view.getUpVector()), near = cam.subtract(at).normalize().scale(0.6);
+        for (int i = 0; i < 5; i++) { // lightning out of it
+            double g = r.nextDouble() * Math.PI * 2, bend = 0.5 * r.nextGaussian();
+            Vec3[] way = new Vec3[10];
+            for (int k = 0; k < 10; k++) {
+                double d = size * (0.95 + 1.5 * k / 9), a = g + bend * k / 9 + 0.10 * r.nextGaussian();
+                way[k] = at.add(near).add(x.scale(Math.cos(a) * d)).add(y.scale(Math.sin(a) * d));
             }
-            ribbon(arm, cam, eye, c.at, 0.50, over * 0.9f, front);
+            spark(way, cam, 0.12 * size, (1 - go) * Math.min(1, u * 6));
         }
+    }
+
+    /** All of a strip of lightning, whichever side it is on. */
+    private static void spark(Vec3[] way, Vec3 cam, double thick, float force) {
+        ribbon(way, cam, UP3, new Vec3(0, -1e6, 0), thick, force, true);
+    }
+
+    /** One huge glint on him for whoever looks at him as he opens his eyes: always turned to the one who looks, there and gone as the two small ones. */
+    private static void glint(Run c, float t, Vec3 cam) {
+        float k = 1 - Math.abs(t - WIDE - 0.8f) / 1.2f;
+        if (k <= 0) return;
+        Vec3 him = c.p(0, c.high(t) + 0.9, 0), d = him.subtract(cam);
+        double far = d.length(), look = new Vec3(Minecraft.getInstance().gameRenderer.getMainCamera().getLookVector()).dot(d.scale(1 / far));
+        float seen = mix(0.55f, 0.82f, (float) look); // (from 57 degrees off to 35)
+        if (seen <= 0) return;
+        Vec3 at = cam.add(d.scale(Math.max(0.5, far - 1.5) / far));
+        double size = Math.max(7, far * 0.95) * (0.6 + 0.4 * k);
+        for (double part : new double[]{1, 0.6, 0.3}) card(cam, at, size * part, 6, 0.3f, 0, k * seen);
+    }
+
+    /** How dark the column makes the world for somebody who stands by (by night it is dark enough). */
+    private static float storm(Run c, float t, Vec3 cam) {
+        double away = cam.subtract(c.at).horizontalDistance();
+        return c.night ? 0 : 0.78f * line(COLUMN - 1, COLUMN + 1, t) * (1 - line(FADE, VIDEO, t)) * (1 - mix(70, 130, (float) away));
     }
 
     /** A strip of lightning; front = only its pieces on the near side of the column (or only the others). */
@@ -801,8 +814,8 @@ public final class NullHonoredFx {
     public static void onRender(RenderLevelStageEvent event) {
         if (ALL.isEmpty()) return;
         boolean before = event.getStage() == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS, after = event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES;
-        boolean solid = event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES;
-        if (!before && !after && !solid || !ready()) return;
+        boolean solid = event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES, last = event.getStage() == RenderLevelStageEvent.Stage.AFTER_WEATHER;
+        if (!before && !after && !solid && !last || !ready()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         Run film = filming();
@@ -812,7 +825,34 @@ public final class NullHonoredFx {
             return;
         }
         float partial = event.getPartialTick(), time = NullFx.real() + partial;
-        pose = event.getPoseStack().last();
+        PoseStack own = event.getPoseStack();
+        if (last) { // (there the game has already put the camera's turn into its own matrix)
+            own = new PoseStack();
+            own.last().pose().set(new Matrix4f(RenderSystem.getModelViewMatrix()).invert().mul(event.getPoseStack().last().pose()));
+        }
+        pose = own.last();
+        if (last) { // what only the others see, over everything (the clouds too)
+            if (film != null) return;
+            float dark = 0;
+            boolean some = false;
+            for (Run c : ALL.values()) {
+                float t = c.t + partial;
+                dark = Math.max(dark, storm(c, t, cam));
+                some |= t >= LOAD && t < FADE + 7;
+            }
+            sheet(event.getProjectionMatrix(), new float[]{0.010f, 0.016f, 0.035f, dark * 0.92f}, new float[]{0.008f, 0.012f, 0.030f, dark}, 0);
+            if (!some) return;
+            begin();
+            for (Run c : ALL.values()) {
+                float t = c.t + partial;
+                if (t < LOAD || t >= FADE + 7) continue;
+                beam(c, t, cam);
+                loading(c, t, cam);
+                glint(c, t, cam);
+            }
+            flush(time);
+            return;
+        }
         if (before) {
             if (film == null) return;
             float t = film.t + partial;
@@ -836,7 +876,7 @@ public final class NullHonoredFx {
                 float k = film.night ? 0 : 0.80f * line(COLUMN - 1, COLUMN + 1, t); // (by night it is dark enough: the user's wish)
                 sheet(event.getProjectionMatrix(), new float[]{0.010f, 0.016f, 0.035f, k * 0.92f}, new float[]{0.008f, 0.012f, 0.030f, k}, 0);
                 begin();
-                beam(film, t, cam, false);
+                beam(film, t, cam);
                 flush(time);
                 wall(film, cam, open(t));
             }
@@ -861,14 +901,6 @@ public final class NullHonoredFx {
                     // (three veils, so that it has a depth)
                     for (int i = -1; i <= 1; i++) pillar(cam, c.at.add(to.scale(0.62 * i)).add(0, 24 - reach, 0), reach, i == 0 ? 1.15 : 0.92, 1, 1 - reach / 24, 1, 0, 0.2f + 0.3f * i, l, k * (i == 0 ? 0.9f : 0.6f));
                 }
-                any = true;
-            }
-            if (c == film && t >= COLUMN && t < VIDEO && open(t) > 0.01f) { // (what passes before him)
-                bolt(c, t, cam, RADIUS * open(t), c.top + 4.2, line(COLUMN + 1, COLUMN + 7, t) * (1 - line(FADE, FADE + 7, t)), true);
-                any = true;
-            }
-            if (c != film && t >= COLUMN - 1 && open(t) > 0.01f) {
-                beam(c, t, cam, true);
                 any = true;
             }
             if (t >= WIDE && t < WIDE + 2.0f && c == film) {

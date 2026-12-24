@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.131.0 (branch `blades`)
+# HANDOFF – bgblades 0.132.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -82,9 +82,13 @@ Poi (0.108, **Z dell'ultimate di Seiran**): posa del bersaglio sui due pugni fin
 
 0.131 (**ultimate di Null**): non cura più; cinematica in 9 fasi descritta dall'utente e poi 75 secondi di ultimate attiva. Richieste arrivate durante il lavoro, tutte dentro: raggi di sole/luna nelle fasi 1-4 (niente particelle nella 4), colonna = cilindro bianco pieno + cilindro azzurro scuro che ruotano insieme, fulmine gigante, detriti da tornado, buio da tempesta (non di notte), telecamera da sinistra a davanti, bianco di mezzo secondo, scossa anche per chi guarda. Le mosse speciali durante l'ultimate di Null non esistono ancora: aspettare che l'utente le chieda.
 
-**Stato**: 0.131.0 consegnata, codice tutto su GitHub.
+0.132 (**ultimate di Null**, richieste dell'utente): colonna e fulmini come il raggio del suo video; per chi guarda da fuori sfera che si carica in cielo, enorme scintilla quando Null spalanca gli occhi e buio da tempesta; tolte le particelle bianche all'inizio della fase 8.
+
+**Stato**: 0.132.0 consegnata, codice tutto su GitHub.
 
 ## 2. File modificati e perché
+
+**0.131.0 → 0.132.0**: `NullHonoredFx` (`beam`, `loading`, `glint`, `storm`; tolti `wall` a cilindro, `bolt`, `sparkle`), `null_honored.fsh` (tipi 7-10), `AutoTest` (viste `outside` e `far`). Provato in un solo client (camera libera al posto dell'altro giocatore), non con due giocatori veri.
 
 **0.130.0 → 0.131.0**: nuovi `NullHonoredSystem`, `NullHonoredFx`, shader `null_honored`, `sounds/null_honored.ogg`, `tools/nulleyes.py` con `null_skin_half/open/wide.png`, clip `null_ult`/`null_ult_self`; `SrUltimateSystem.honored`, `NetworkManager` (protocollo 24, `HonoredMsg`), `FighterSkin` (occhi, sagoma nera, vento nei capelli), `AnimationSystem`, `NullCounterFx` (viso condiviso), `null_ik.py` (`straight`), `AutoTest.nullUltScene`.
 

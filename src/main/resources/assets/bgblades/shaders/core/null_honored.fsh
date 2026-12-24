@@ -2,8 +2,10 @@
 
 // 0.131: the light in the film of Null's ultimate (client/fx/NullHonoredFx). colour = (seed, l, kind / 16, strength); Ult.x = time in ticks.
 // Premultiplied. 0 the rays that fall on him (uv.x across -1..1, uv.y 0 the ground .. 1; l = 1 by night), 1 the light they make on the
-// ground, 2 the light round the column (uv.x = across, 1 = its edge; uv.y = blocks over the ground), 7 its blue cylinder, 8 the white one in it, 3 the clouds that turn over
-// it, 4 its foot, 5 lightning (uv.x along, uv.y across), 6 the glint of an eye.
+// ground, 4 the light at the foot of the column, 5 lightning (uv.x along, uv.y across), 6 the glint of an eye.
+// 0.132, the ray of the user's video: 7 the column (uv.x = across, 1 = its edge; uv.y = blocks over the ground; l = how far it has closed): white,
+// flat cyan round it, white lightning along both edges, cyan cracks aslant; 8 the burst where it begins and where it strikes; 9 the
+// ball it is loaded in (l > 0.5 = the picture with the splashes, or the one with the needles); 10 the thin arcs round it as it goes off (l = 0..1).
 in vec2 texCoord0;
 in vec4 vertexColor;
 
@@ -23,23 +25,25 @@ float noise(vec2 p) {
     return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
 }
 
-float fbm(vec2 p) {
-    return noise(p) * 0.52 + noise(p * 2.1 + 17.0) * 0.28 + noise(p * 4.3 + 41.0) * 0.20;
+// between numbers at whole steps, in straight lines: the zigzag of lightning
+float zig(float x, float k) {
+    float i = floor(x);
+    return mix(hash(vec2(i, k)), hash(vec2(i + 1.0, k)), x - i);
 }
 
-// goes round without a seam: x and x + n are the same
-float ring(vec2 p, float n) {
-    vec2 i = floor(p), f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    float x0 = mod(i.x, n), x1 = mod(i.x + 1.0, n);
-    return mix(mix(hash(vec2(x0, i.y)), hash(vec2(x1, i.y)), f.x), mix(hash(vec2(x0, i.y + 1.0)), hash(vec2(x1, i.y + 1.0)), f.x), f.y);
+// how far out a ring of sharp points reaches at the angle 'an': n of them, each with its own length and lean
+float spikes(float an, float n, float k, float sharp) {
+    float a = (an / 6.2831853 + 0.5) * n, i = floor(a), f = a - i, h = hash(vec2(i, k)), top = 0.30 + 0.40 * hash(vec2(i, k + 3.0));
+    float up = f < top ? f / top : (1.0 - f) / (1.0 - top);
+    return pow(up, sharp) * (0.25 + 0.75 * h * h);
 }
 
 const vec3 SUN = vec3(1.0, 0.82, 0.46), MOON = vec3(0.62, 0.78, 1.0);
-const vec3 DEEP = vec3(0.02, 0.30, 0.86), CYAN = vec3(0.16, 0.74, 1.0), PALE = vec3(0.70, 0.96, 1.0);
+const vec3 CYAN = vec3(0.16, 0.74, 1.0), PALE = vec3(0.70, 0.96, 1.0);
+const vec3 RAY = vec3(0.13, 0.97, 1.0), RIM = vec3(0.16, 0.80, 1.0), HALO = vec3(0.12, 0.50, 1.0); // (measured in the video)
 
 void main() {
-    float seed = vertexColor.r * 37.0, l = vertexColor.g, a = vertexColor.a, t = Ult.x;
+    float seed = floor(vertexColor.r * 255.0 + 0.5) / 255.0 * 37.0, l = vertexColor.g, a = vertexColor.a, t = Ult.x;
     int kind = int(vertexColor.b * 16.0 + 0.5);
     vec2 s = texCoord0;
     vec4 o = vec4(0.0);
@@ -55,37 +59,77 @@ void main() {
     } else if (kind == 1) {
         float r = length(s), k = smoothstep(0.72, 0.50, r) * (0.85 + 0.25 * noise(s * 3.0 + t * 0.02)) + 0.35 * exp(-r * r * 5.0) + 0.16 * smoothstep(1.0, 0.5, r);
         o = vec4(warm * k * 0.58, k * 0.12);
-    } else if (kind == 2) {
-        // the light round it, and what the white one gives through the blue
-        float d = abs(s.x), core = exp(-pow(d / 0.42, 4.0)) * 0.30, halo = exp(-max(0.0, d - 0.95) * 2.6) * smoothstep(0.93, 1.0, d) * smoothstep(2.9, 1.6, d);
-        o = vec4(vec3(0.92, 0.99, 1.0) * core + CYAN * halo * 0.62, clamp(core * 0.5 + halo * 0.24, 0.0, 1.0)) * smoothstep(68.0, 40.0, s.y);
-    } else if (kind == 7 || kind == 8) {
-        // two real cylinders, one in the other, turning together: 7 the blue one, shading into a darker blue; 8 the white one in the middle.
-        // s.x = once round, l = how far this side is turned to the eye, seed = how far it has closed
-        float y = s.y, a1 = s.x - t / 18.0 + y * 0.004;
-        float soft = ring(vec2(a1 * 7.0, y * 0.035 + t * 0.02), 7.0) * 0.6 + ring(vec2(a1 * 19.0, y * 0.05 + t * 0.03), 19.0) * 0.4;
-        float fine = ring(vec2(a1 * 64.0, y * 0.06 + t * 0.05), 64.0);
-        if (kind == 7) {
-            vec3 c = mix(vec3(0.0, 0.10, 0.44), vec3(0.04, 0.42, 0.90), smoothstep(0.32, 0.64, soft));
-            c = mix(c, vec3(0.30, 0.72, 1.0), smoothstep(0.66, 0.95, fine) * 0.40);
-            c = mix(vec3(0.0, 0.11, 0.46), c, smoothstep(0.05, 0.70, l)); // darker towards its sides
-            c += CYAN * smoothstep(0.16, 0.02, l) * 0.45;
-            c = mix(c, vec3(1.0), vertexColor.r * 0.7);
-            o = vec4(c, 1.0) * 0.985;
-        } else {
-            vec3 c = mix(vec3(0.93, 0.98, 1.0), vec3(1.0), smoothstep(0.25, 0.60, soft * 0.7 + fine * 0.3));
-            c = mix(vec3(0.80, 0.94, 1.0), c, smoothstep(0.0, 0.40, l));
-            o = vec4(c, 1.0);
+    } else if (kind == 7) {
+        const float R = 8.0; // (blocks from its middle to its edge)
+        float x = s.x, ax = abs(x), y = s.y, side = x < 0.0 ? 3.0 : 11.0, st = mod(floor(t / 1.5), 97.0), flow = y + mod(t, 240.0) * 2.5;
+        float edge = 1.0 + (zig(flow * 0.22, side) - 0.5) * 0.12 + (zig(flow * 0.9, side + 1.0) - 0.5) * 0.05;
+        float core = 0.47 + 0.012 * sin(t * 2.1);
+        float in1 = smoothstep(edge + 0.02, edge - 0.02, ax), wh = smoothstep(core + 0.012, core - 0.012, ax);
+        vec3 c = mix(RAY, RIM, smoothstep(0.62, 1.0, ax));
+        // streaks running down the cyan
+        c = mix(c, PALE, 0.35 * smoothstep(0.72, 0.95, noise(vec2(x * 22.0, flow * 0.12))));
+        // cracks aslant over it, one after the other, some missing
+        float q = (y - x * R * 0.95 + (zig(x * 5.0, st) - 0.5) * 2.2 + mod(t, 240.0) * 1.3) / 8.0, id = floor(q), off = abs(q - id - 0.2 - 0.6 * hash(vec2(id, 5.0))) * 8.0 / 1.4;
+        float on1 = step(0.42, hash(vec2(id, st + 0.5))), thick = on1 * (0.05 + 0.42 * zig(x * 2.5 + id, st + 2.0)) * smoothstep(1.12, 0.7, ax);
+        float crack = smoothstep(thick, thick * 0.55, off) * step(0.01, thick);
+        vec3 body = mix(c, vec3(1.0), clamp(wh + 0.55 * exp(-max(0.0, ax - core) * 22.0), 0.0, 1.0));
+        body = mix(body, mix(RAY * 0.93, RIM * 0.80, smoothstep(core, core + 0.05, ax)), crack);
+        float k = in1 * mix(1.0, 0.90, smoothstep(0.7, 1.0, ax));
+        // the light round it
+        float halo = exp(-max(0.0, ax - 0.95) * 3.4) * smoothstep(2.9, 1.8, ax) * (0.75 + 0.25 * noise(vec2(flow * 0.10, side)));
+        o = vec4(HALO * halo * 0.85, halo * 0.42);
+        o = vec4(body * k, k) + o * (1.0 - k);
+        // the lightning along the edge: long, thick and thin by turns, new every tick and a half
+        for (int i = 0; i < 5; i++) {
+            float n = side + float(i) * 7.0 + st * 0.37, out1 = i == 4 ? 0.34 : 0.10;
+            float yy = flow * (i == 4 ? 1.4 : 1.0) + float(i) * 13.0, e = 0.25;
+            float p0 = (zig(yy * 0.13, n) - 0.5) * 0.36 + (zig(yy * 0.60, n + 1.0) - 0.5) * 0.09, p1 = (zig((yy + e) * 0.13, n) - 0.5) * 0.36 + (zig((yy + e) * 0.60, n + 1.0) - 0.5) * 0.09;
+            float slope = (p1 - p0) * R / e, d = abs(ax - 0.96 - out1 * zig(yy * 0.05, n + 2.0) - p0) * R / sqrt(1.0 + slope * slope);
+            float big = smoothstep(i == 4 ? 0.55 : 0.30, 0.95, zig(yy * 0.17, n + 3.0)), w = big * (i < 2 ? 0.62 : 0.34);
+            float bolt = smoothstep(w, w * 0.6, d) * step(0.01, big), g = exp(-max(0.0, d - w) * 1.7) * smoothstep(0.0, 0.25, big) * 0.75;
+            o = vec4(RAY * g, g * 0.6) + o * (1.0 - g * 0.6);
+            o = vec4(vec3(1.0) * bolt, bolt) + o * (1.0 - bolt);
         }
-        o *= smoothstep(68.0, 40.0, y);
-    } else if (kind == 3) {
-        float r = length(s), an = atan(s.y, s.x), turn = an + 2.6 * log(r + 0.12) + t * 0.13;
-        vec2 on = vec2(cos(turn), sin(turn));
-        float arms = fbm(on * 2.1 + vec2(r * 3.0, seed)), thin = fbm(on * 5.5 + r * 6.0 + seed);
-        float k = smoothstep(0.34, 0.72, arms * 0.72 + thin * 0.42) * smoothstep(1.0, 0.45, r);
-        float hot = exp(-r * r * 9.0);
-        vec3 c = mix(mix(DEEP * 0.8, CYAN, arms), vec3(0.93, 0.99, 1.0), clamp(thin * 0.9 + hot, 0.0, 1.0));
-        o = vec4(c * k, k * 0.80) + vec4(PALE * hot * 0.9, hot * 0.5);
+        o = clamp(o, 0.0, 1.0);
+        o.rgb = mix(o.rgb, vec3(o.a), l * 0.7);
+    } else if (kind == 8) {
+        // new points every tick; the white star in the torn cyan one
+        float r = length(s), an = atan(s.y, s.x), st = mod(floor(t), 89.0) + seed, big = 0.85 + 0.3 * hash(vec2(st, 8.0));
+        float far = 0.36 + 0.60 * spikes(an, 15.0, st, 1.7) + 0.05 * zig(an * 9.0, st), near = (0.30 + 0.38 * spikes(an + 0.3, 13.0, st + 20.0, 1.5)) * big;
+        float holes = smoothstep(0.30, 0.36, noise(s * 9.0 + st * 3.0) + 0.5 * smoothstep(0.62, 0.40, r));
+        float cy = smoothstep(far, far - 0.015, r) * holes, wh = smoothstep(near, near - 0.02, r);
+        float g = exp(-max(0.0, r - 0.28) * 5.0) * smoothstep(1.0, 0.7, r);
+        o = vec4(mix(HALO, RAY, 0.5) * g * 0.8, g * 0.4);
+        o = vec4(RAY * cy, cy) * 0.95 + o * (1.0 - cy * 0.95);
+        float soft = clamp(wh + 0.8 * exp(-max(0.0, r - near) * 20.0) * step(r, 0.95), 0.0, 1.0);
+        o = vec4(vec3(1.0) * soft, soft) + o * (1.0 - soft);
+    } else if (kind == 9) {
+        // a flat white ball with a cyan rim (white = 0.42 of the square)
+        float r = length(s), an = atan(s.y, s.x), st = mod(floor(t), 89.0) + seed;
+        float g = exp(-max(0.0, r - 0.42) * 6.5) * smoothstep(1.0, 0.75, r);
+        o = vec4(mix(HALO, RAY, 0.6) * g * 0.85, g * 0.35);
+        if (l > 0.5) {
+            float far = 0.50 + 0.46 * spikes(an, 17.0, st, 2.0) + 0.05 * zig(an * 8.0, st);
+            float holes = smoothstep(0.29, 0.33, noise(s * 8.0 + st * 3.0) + smoothstep(0.50, 0.44, r) + 0.6 * smoothstep(0.62, 0.75, r));
+            float cy = smoothstep(far, far - 0.012, r) * holes;
+            o = vec4(RAY * cy, cy) + o * (1.0 - cy);
+        } else {
+            float far = 0.44 + 0.34 * spikes(an, 23.0, st, 2.6), nd = smoothstep(far, far - 0.010, r) * smoothstep(0.45, 0.47, r);
+            o = vec4(vec3(0.02, 0.50, 0.62) * nd, nd) + o * (1.0 - nd);
+        }
+        float rim = smoothstep(0.500, 0.465, r), wh = smoothstep(0.428, 0.412, r);
+        o = vec4(mix(RIM, RAY, smoothstep(0.50, 0.43, r)) * rim, rim) + o * (1.0 - rim);
+        wh = clamp(wh + 0.7 * exp(-max(0.0, r - 0.42) * 60.0), 0.0, 1.0);
+        o = vec4(vec3(1.0) * wh, wh) + o * (1.0 - wh);
+    } else if (kind == 10) {
+        // two crescents that open and fade; round them the faint skin of a bubble
+        float r = length(s), an = atan(s.y, s.x);
+        float a1 = pow(max(0.0, sin(an * 0.5 + seed + l * 0.8)), 3.0), a2 = pow(max(0.0, cos(an * 0.5 + seed * 1.7 - l)), 4.0);
+        float w1 = 0.035 * a1 * (1.0 - l), w2 = 0.022 * a2 * (1.0 - l);
+        float k = smoothstep(w1, w1 * 0.5, abs(r - 0.62)) * step(0.002, w1) + smoothstep(w2, w2 * 0.5, abs(r - 0.47)) * step(0.002, w2);
+        float skin = smoothstep(0.80, 0.97, r) * smoothstep(0.985, 0.97, r) * 0.30 * (1.0 - l);
+        k = clamp(k, 0.0, 1.0);
+        o = vec4(vec3(0.94, 1.0, 1.0) * k, k) + vec4(PALE, 0.6) * skin * (1.0 - k);
     } else if (kind == 4) {
         float r = length(s), an = atan(s.y, s.x);
         vec2 on = vec2(cos(an), sin(an));
@@ -96,10 +140,10 @@ void main() {
             wave += smoothstep(0.05, 0.0, abs(r - 0.25 - 0.72 * w - 0.05 * (noise(on * 4.0 + float(i)) - 0.5))) * (1.0 - w);
         }
         float k = glow + (spokes * 1.6 * exp(-r * 2.4) + wave * 0.8) * smoothstep(1.0, 0.8, r);
-        o = vec4(mix(CYAN, vec3(1.0), clamp(glow * 0.9 + wave * 0.4, 0.0, 1.0)) * k, clamp(k, 0.0, 1.0) * 0.45);
+        o = vec4(mix(RAY, vec3(1.0), clamp(glow * 0.9 + wave * 0.4, 0.0, 1.0)) * k, clamp(k, 0.0, 1.0) * 0.45);
     } else if (kind == 5) {
         float d = abs(s.y), k = smoothstep(0.30, 0.10, d), g = exp(-d * d * 6.0) * smoothstep(1.0, 0.7, d);
-        o = vec4(vec3(1.0) * k + CYAN * g * 0.8, clamp(k + g * 0.35, 0.0, 1.0));
+        o = vec4(vec3(1.0) * k + mix(HALO, RAY, 0.6) * g * 0.8, clamp(k + g * 0.35, 0.0, 1.0));
     } else {
         // a star with four points
         vec2 p = abs(s);
