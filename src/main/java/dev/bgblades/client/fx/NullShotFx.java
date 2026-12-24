@@ -46,7 +46,7 @@ import static dev.bgblades.combat.NullShotSystem.READY;
 
 /**
  * 0.126: Null's third ability on the client (NullShotSystem), all that is in the user's picture: the sphere of dark red glass off the
- * fingers of his outstretched right hand; long strokes of light swinging past it; hooks of red glass closing round it; strands
+ * fingers of his outstretched right hand; long strokes of light swinging past it; strands
  * of paler glass running down from the hand to the ground, knotted and branching; amber sparks at the fingers; smoke at his
  * feet; the red light along the edges of his clothes (GuardFx.redden); the dark red behind it all. Every one of them comes, goes
  * and comes again, another each time, as long as the key is down. The shot: the red behind everybody rushes out of the point
@@ -60,8 +60,9 @@ public final class NullShotFx {
     private static final Vec3 UP = new Vec3(0, 1, 0);
     /** From the elbow to the end of the hand; between the hand and the sphere; how big the sphere is across (seen from behind a little less than his palm, which is nearer). */
     private static final double FOREARM = 0.35, GAP = 0.05, BALL = 0.31;
-    /** How much of its card the sphere takes: the rest is its ring and its glow (the same 0.42 in null_red). */
-    private static final double DISC = 0.42;
+    /** How much of its card the sphere takes, the rest is its glow (the same 0.34 in null_red; 0.138: the sphere of the red variant, as big as the old one was); how big the white in it is (1 = as there): it reaches out to 80 % of the sphere. */
+    private static final double SHELL = 0.34;
+    private static final float HEART = 0.90f;
     /** How long the red behind everybody lasts, the way it has flown, the burst. */
     static final float RUSH = 20, TRACE = 9, BLAST = 11;
 
@@ -520,11 +521,10 @@ public final class NullShotFx {
         if (!eyes) card(p.subtract(f.scale(0.50)), 0.7 * on, 0.15, AMBER, 0, 0, 0.35f * fade);
         strokes(p, f, t, k, on * fade);
         if (!eyes) strands(p, feet, f, side, t, fade);
-        hooks(p, t, k, fade);
         // last and drawn before the fist: it is what has to be seen (as big as where it really is)
         double near = eyes ? 0.02 : Math.min(0.40, away * 0.3);
         if (c.left < 0) threads(p, t, eyes ? 0.6 : 1, near);
-        if (c.left < 0) card(p, BALL / DISC * (1 - near / away) * (0.12 + 0.88 * mix(1, READY, t)) * (eyes ? 0.6 : 1), near, ORB, 0.3f, mix(READY - 5, READY + 1, t), 1f);
+        if (c.left < 0) card(p, BALL / SHELL * (1 - near / away) * (0.12 + 0.88 * mix(1, READY, t)) * (eyes ? 0.6 : 1), near, TWIN, 0.3f, HEART, 1f);
     }
 
     /** 0.128: crooked threads of pale flecks that run out of the ring of the sphere, fork, and come off it again; flat to the camera like the sphere. */
@@ -752,7 +752,7 @@ public final class NullShotFx {
                 return;
             }
             card(p, 2.6, 0, LIGHT, 0, 0, 0.9f);
-            card(p, BALL / DISC, 0.05, ORB, b.seed, 1f, 1f);
+            card(p, BALL / SHELL, 0.05, TWIN, 0.3f, HEART, 1f);
             return;
         }
         float l = (time - b.over) / BLAST;

@@ -89,7 +89,7 @@ luce e raggi viola, corone di fuoco attorno ai colpi forti.
 - **PvP**: i giocatori subiscono le mosse esattamente come i mob: stesse animazioni (stordito, colpito, lanciato via in volo), stessi effetti, e finché sono storditi o tenuti non possono
   muoversi né saltare.
 
-## Null (0.137)
+## Null (0.138)
 
 **Aspetto (0.127)**: chi sceglie Null ne prende l'aspetto, per tutti quelli che lo vedono: capelli bianchi appuntiti tirati all'indietro
 con una frangia fino alle sopracciglia, occhi azzurri, viso pulito (niente cicatrici), spalle e braccia snelle, maglietta nera aderente e liscia sulla schiena, pantaloni grigi larghi stretti alla caviglia con un nastro nero in vita, scarpe
@@ -144,12 +144,11 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   Al danno della X si aggiunge quello della C (`nullS3DamagePercent`); alla fine **X e C vanno tutte e due in ricarica**.
 - **C – la sfera rossa (rifatta da capo nella 0.126)**, da terra. Si **tiene premuto C** e si **rilascia per lanciare**:
   1. **carica**: Null si mette di lato e stende il braccio destro; in poco più di mezzo secondo sul palmo si forma una sfera di
-     energia rossa grande poco meno del palmo: un disco cremisi circondato da un anello sfrangiato di luce bianco-rosa, da cui
-     partono fili spezzati di scintille (0.128). Dentro ha una piccola sfera bianca, gira veloce su sé stessa
-     e ogni tanto da un punto a caso si alza una piccola onda rossa, come quelle del sole (0.130). La sua grandezza non cambia: a pulsare
-     piano è solo l'aura di luce che la avvolge (0.129);
+     energia grande poco meno del palmo: la **stessa sfera tridimensionale della X + C** (0.138), con il cuore bianco sfrangiato che
+     arriva all'80 % della sfera e attorno un guscio di un rosso più chiaro; gira su sé stessa, la sua grandezza non cambia, e ne
+     partono fili spezzati di scintille;
   2. **finché il tasto resta premuto** la sfera resta lì e tutti gli effetti si ripetono, ogni volta diversi: lunghe scie di luce
-     che le passano attorno, uncini di vetro rosso che si chiudono su di lei, filamenti che colano dalla mano fino a terra e si
+     che le passano attorno, filamenti che colano dalla mano fino a terra e si
      ramificano, scintille ambra sulle dita, fumo ai piedi, luce rossa sui contorni dei vestiti e sfondo rosso scuro. Null non può
      camminare, ma **si gira liberamente per mirare**, anche in alto e in basso (il braccio segue la mira). Se viene colpito, la perde;
   3. **al rilascio** la sfera parte verso il punto mirato a 140 blocchi al secondo, fino a 77 blocchi, e dietro a Null

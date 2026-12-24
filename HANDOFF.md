@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.137.0 (branch `blades`)
+# HANDOFF – bgblades 0.138.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -100,7 +100,9 @@ Sempre 0.136: dall'attrazione in poi la X (normale e rossa) va più veloce per l
 
 Nella terza fase extra la sfera è ora la copia tridimensionale di quella della seconda (`NullShotFx.twin`, tipi 11-13 di `null_red`). Fase 1 e C normale: sfera di sempre.
 
-**Stato**: 0.137.0 consegnata, codice tutto su GitHub.
+0.138 (**Null C**, richieste dell'utente): sfera della fase extra 3 anche nella C normale, grande come prima, bianco all'80 %, rosso più chiaro; tolti uncini di vetro e onde solari (`NullShotFx`, `null_red.fsh`).
+
+**Stato**: 0.138.0 consegnata, codice tutto su GitHub.
 
 ## 2. File modificati e perché
 

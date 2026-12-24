@@ -182,7 +182,8 @@ vec4 burst(vec2 s, float seed, float l) {
 
 // 0.136: the sphere of his bare face (null_face), as a thing one could walk round: a white heart whose fur stands out of it on all
 // sides, in a shell of red one sees through in the middle and not at its edge. Marched through; it turns about a leaning axis.
-vec4 twin(vec2 s, float seed, float t) {
+// 0.138: also the sphere of the third ability; heart = how big the white in it is (1 = as in the red variant)
+vec4 twin(vec2 s, float seed, float t, float heart) {
     float g = t * 0.21, cg = cos(g), sg = sin(g), drawing = floor(t * 0.75) * 3.1;
     vec2 q = s / 0.34;
     float r = length(q), an = atan(q.y, q.x);
@@ -202,10 +203,10 @@ vec4 twin(vec2 s, float seed, float t) {
         m = vec3(cg * m.x - sg * m.z, m.y, sg * m.x + cg * m.z);
         float hair = solid(m * 9.0 + 30.0 + drawing) * 0.6 + solid(m * 19.0 + 60.0 - drawing) * 0.4;
         hair = smoothstep(0.34, 0.80, hair);
-        float out1 = 0.60 + 0.27 * hair;
+        float out1 = (0.60 + 0.27 * hair) * heart;
         if (d < out1) {
             // white, rosy where it turns from the light and deep between the hairs
-            float lit = 0.5 + 0.5 * dot(n, sun), deep = smoothstep(0.58, 0.80, d);
+            float lit = 0.5 + 0.5 * dot(n, sun), deep = smoothstep(0.58, 0.80, d / heart);
             c = mix(vec3(0.95, 0.72, 0.72), vec3(1.0, 0.99, 0.975), smoothstep(0.05, 0.50, lit + 0.25 * n.z));
             c = mix(c, vec3(1.0, 0.82, 0.82), deep * 0.30);
             hit = 1.0;
@@ -215,11 +216,12 @@ vec4 twin(vec2 s, float seed, float t) {
     }
     vec3 n = vec3(q / edge, z0);
     float shade = 0.5 + 0.5 * dot(n, sun);
-    vec3 red = mix(vec3(0.50, 0.0, 0.05), vec3(0.90, 0.17, 0.22), smoothstep(0.15, 0.95, shade));
-    float veil = hit > 0.5 ? clamp(1.0 - exp(-max(0.0, thick - 0.20) * 2.8), 0.0, 1.0) : 1.0;
+    float light = heart < 0.99 ? 1.0 : 0.0; // (0.138: the third ability's is of a lighter red)
+    vec3 red = mix(mix(vec3(0.50, 0.0, 0.05), vec3(0.88, 0.09, 0.12), light), mix(vec3(0.90, 0.17, 0.22), vec3(1.0, 0.36, 0.36), light), smoothstep(0.15, 0.95, shade));
+    float veil = hit > 0.5 ? clamp(1.0 - exp(-max(0.0, thick - 0.20 - 1.1 * (1.0 - heart)) * 2.8), 0.0, 1.0) : 1.0;
     c = mix(c, red, veil);
     // the dark line of its edge, the light sliding over the shell
-    c = mix(c, vec3(0.62, 0.02, 0.09), smoothstep(0.90, 0.985, r) * 0.75);
+    c = mix(c, mix(vec3(0.62, 0.02, 0.09), vec3(0.94, 0.13, 0.16), light), smoothstep(0.90, 0.985, r) * 0.75);
     c += vec3(1.0, 0.86, 0.84) * pow(max(0.0, dot(n, normalize(sun + vec3(0.0, 0.0, 1.0)))), 60.0) * 0.35;
     return mix(o, vec4(min(c, vec3(1.0)), 1.0), smoothstep(1.03, 0.98, r));
 }
@@ -258,7 +260,7 @@ void main() {
     else if (kind == 7) o = behind(texCoord0, vertexColor.r, l, t);
     else if (kind == 8) o = burst(s, seed, l);
     else if (kind == 10) o = flecks(texCoord0, seed, l, t);
-    else if (kind == 11) o = twin(s, seed, t);
+    else if (kind == 11) o = twin(s, seed, t, l);
     else if (kind == 12) o = blot(texCoord0, seed);
     else if (kind == 13) o = blade(texCoord0);
     else {
