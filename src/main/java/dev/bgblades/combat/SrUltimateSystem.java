@@ -231,6 +231,35 @@ public final class SrUltimateSystem {
         player.setYBodyRot(player.getYRot());
         for (Mob m : player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(24), m -> m.getTarget() == player)) m.setTarget(null);
         NullHonoredSystem.start(player, u.at, u.top);
+        push(player);
+    }
+
+    /** Pushed away by push() and not yet down again: since when. */
+    private static final Map<LivingEntity, Long> PUSHED = new java.util.WeakHashMap<>();
+
+    /** 0.135 (the user's wish): as Null calls up his ultimate, everybody within three blocks is pushed away: no harm done, not even by the fall. */
+    public static void push(LivingEntity p) {
+        CombatConfig cfg = CombatConfig.get();
+        double r = cfg.nullUltPushRadius;
+        for (LivingEntity v : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(r),
+                v -> v != p && v.isAlive() && !v.isSpectator() && !(v instanceof Player q && q.isCreative() && q.getAbilities().flying) && !isBusy(v))) {
+            Vec3 d = v.position().subtract(p.position()).multiply(1, 0, 1);
+            double dist = d.length();
+            if (dist > r) continue;
+            Vec3 out = dist < 0.05 ? Vec3.directionFromRotation(0, p.getYRot()) : d.scale(1 / dist);
+            if (v.isPassenger()) v.stopRiding();
+            v.fallDistance = 0;
+            PUSHED.put(v, p.level().getGameTime());
+            CombatSystem.setVelocity(v, new Vec3(out.x * cfg.nullUltPush, 0.42, out.z * cfg.nullUltPush));
+        }
+    }
+
+    @SubscribeEvent
+    public static void onFall(net.minecraftforge.event.entity.living.LivingFallEvent event) {
+        LivingEntity v = event.getEntity();
+        if (v.level().isClientSide) return;
+        Long since = PUSHED.remove(v);
+        if (since != null && v.level().getGameTime() - since < 200) event.setCanceled(true);
     }
 
     @SubscribeEvent
@@ -424,5 +453,6 @@ public final class SrUltimateSystem {
     @SubscribeEvent
     public static void onStop(net.minecraftforge.event.server.ServerStoppedEvent event) {
         ULTS.clear();
+        PUSHED.clear();
     }
 }

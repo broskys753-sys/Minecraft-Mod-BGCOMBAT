@@ -126,7 +126,7 @@ public final class AutoTest {
     private static final boolean NULL_ONLY = "null".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
 
     /** =nullult: only his ultimate (0.131). */
-    private static final boolean NULLULT_ONLY = "nullult".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
+    private static final boolean NULLPUSH = "nullpush".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")), NULLULT_ONLY = NULLPUSH || "nullult".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
     /** =nullg: only his counter (0.92). */
     private static final boolean NULLG_ONLY = "nullg".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
     /** =nullc: only his third ability (0.98). */
@@ -509,7 +509,7 @@ public final class AutoTest {
         final int counterFrom = t;
         t = nullGScene(mc, t, sr);
         final int honoredFrom = t;
-        t = nullUltScene(mc, t, sr);
+        t = NULLPUSH ? nullPushScene(mc, t, sr) : nullUltScene(mc, t, sr);
         if (NULLULT_ONLY) seiranFrom = honoredFrom;
         if (NULLG_ONLY) seiranFrom = counterFrom;
         if (NULLX_ONLY) seiranFrom = pullFrom;
@@ -597,6 +597,49 @@ public final class AutoTest {
             t += 38 + len;
         }
         return t;
+    }
+
+    /** 0.135 (=nullpush): the key pushes away whoever is within three blocks, without harm: on the flat (one stands farther off: he stays), off a
+     *  platform twelve blocks high, and the player himself pushed off it (by a husk, as another player would). */
+    private int nullPushScene(Minecraft mc, int t, Vec3 at) {
+        at(t, () -> {
+            camReset(mc);
+            character(mc, "null");
+        });
+        final int bx = Mth.floor(at.x), by = Mth.floor(at.y), bz = Mth.floor(at.z);
+        for (int i = 0; i < 3; i++) {
+            final int n = i;
+            final double up = n == 0 ? 0 : 12;
+            at(t + 4, () -> {
+                mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+                mc.player.connection.sendCommand("gamemode survival");
+                mc.player.connection.sendCommand("time set 18000");
+                if (n == 1) mc.player.connection.sendCommand(String.format("fill %d %d %d %d %d %d minecraft:stone", bx - 3, by + 11, bz - 3, bx + 3, by + 11, bz + 3));
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 12 8", at.x + (n == 2 ? 2 : 0), at.y + up, at.z));
+                serverRun(mc, server -> dev.bgblades.combat.SrUltimateSystem.stop(server.getPlayerList().getPlayer(mc.player.getUUID())));
+            });
+            at(t + 14, () -> {
+                double[][] who = n == 0 ? new double[][]{{1.0, 0}, {0, 2.0}, {-2.8, 0}, {0, -3.8}} : n == 1 ? new double[][]{{2.0, 0}, {0, -2.5}} : new double[][]{{0, 0}};
+                for (double[] w : who) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b}", at.x + w[0], at.y + up, at.z + w[1]));
+                if (n < 2) mc.player.connection.sendCommand("bgblades ultimate 100");
+            });
+            for (int k = 0; k <= 60; k += 6) {
+                final int kk = k;
+                at(t + 28 + k, () -> logLocal(mc, String.format(java.util.Locale.ROOT, "push %s k=%d player hp=%.1f at %.2f,%.2f,%.2f husks=%s", new String[]{"flat", "cliff", "player"}[n], kk, mc.player.getHealth(), mc.player.getX() - at.x, mc.player.getY() - at.y, mc.player.getZ() - at.z,
+                        mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(30)).stream().map(h -> String.format(java.util.Locale.ROOT, "%.1f %.2f,%.2f,%.2f", h.getHealth(), h.getX() - at.x, h.getY() - at.y, h.getZ() - at.z)).toList())));
+            }
+            at(t + 29, () -> {
+                if (n < 2) KeyMapping.click(KeybindManager.ULTIMATE.getKey());
+                else serverRun(mc, server -> {
+                    var p = server.getPlayerList().getPlayer(mc.player.getUUID());
+                    for (var h : p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(4))) dev.bgblades.combat.SrUltimateSystem.push(h);
+                });
+            });
+            // (the film runs to its end before the next one)
+            t += n < 2 ? 470 : 100;
+        }
+        at(t, () -> mc.player.connection.sendCommand(String.format("fill %d %d %d %d %d %d minecraft:air", bx - 3, by + 11, bz - 3, bx + 3, by + 11, bz + 3)));
+        return t + 4;
     }
 
     /** Another player's head during it: up after him, to the ball in the sky, down the column, after him again. {tick, height he looks at (99 = Null)}. */

@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.134.0 (branch `blades`)
+# HANDOFF – bgblades 0.135.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -88,9 +88,13 @@ Poi (0.108, **Z dell'ultimate di Seiran**): posa del bersaglio sui due pugni fin
 
 0.134 (**ultimate di Null**, richiesta dell'utente): colonna tridimensionale (**approvata** dopo averla provata: non cambiarla); quella di prima e' salvata nel tag git `colonna-0.133`. Mandato anche un filmato di come la vede un altro giocatore.
 
-**Stato**: 0.134.0 consegnata, codice tutto su GitHub.
+0.135 (**ultimate di Null**, richieste dell'utente): premendo il tasto chi è entro 3 blocchi viene spinto via senza danni; sottotitolo "Throughout Heaven and Earth...".
+
+**Stato**: 0.135.0 consegnata, codice tutto su GitHub.
 
 ## 2. File modificati e perché
+
+**0.134.0 → 0.135.0**: `SrUltimateSystem` (`push`, `onFall`), `CombatConfig` (`nullUltPushRadius`, `nullUltPush`), lingue, `AutoTest` (`nullpush`).
 
 **0.133.0 → 0.134.0**: `null_honored.fsh` (tipo 7, `wound`), `NullHonoredFx` (`hoops`, `round/high/away`), `AutoTest` (caso `watch`).
 

@@ -89,7 +89,7 @@ luce e raggi viola, corone di fuoco attorno ai colpi forti.
 - **PvP**: i giocatori subiscono le mosse esattamente come i mob: stesse animazioni (stordito, colpito, lanciato via in volo), stessi effetti, e finché sono storditi o tenuti non possono
   muoversi né saltare.
 
-## Null (0.134)
+## Null (0.135)
 
 **Aspetto (0.127)**: chi sceglie Null ne prende l'aspetto, per tutti quelli che lo vedono: capelli bianchi appuntiti tirati all'indietro
 con una frangia fino alle sopracciglia, occhi azzurri, viso pulito (niente cicatrici), spalle e braccia snelle, maglietta nera aderente e liscia sulla schiena, pantaloni grigi larghi stretti alla caviglia con un nastro nero in vita, scarpe
@@ -182,6 +182,7 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
 - **Ultimate – THE HONORED ONE (B)** (rifatta nella 0.131, colonna 0.132): la barra si carica con i colpi come quella di Seiran, con la scritta
   **THE HONORED ONE**. Si attiva da terra. **Non cura più**: parte una cinematica di circa 21 secondi, durante la quale Null è
   intoccabile, poi l'ultimate resta attiva **75 secondi** (`ultDurationTicks`), contati nella barra.
+  Appena si preme il tasto (0.135), **chi è entro 3 blocchi viene spinto via** di circa 8 blocchi, senza subire danni (nemmeno da caduta).
   1. Null alza la testa verso il cielo, illuminato dall'alto da raggi di **sole** (di giorno) o di **luna** (di notte);
   2. ripresa intera da sinistra; 3. si stacca da terra e si sdraia nell'aria (inquadrate solo le gambe);
   4. sale fermo nella posa, con un vento leggero nei capelli; 5. ripreso dall'alto a braccia aperte, fino a 15 blocchi
@@ -190,7 +191,7 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
      netto dentro una guaina ciano, fulmini bianchi lungo i due bordi, crepe ciano in diagonale; dalla 0.134 è **tridimensionale** (parete davanti e dietro, nucleo
      tondo, fulmini che le si avvolgono attorno, anelli di luce che scendono), un'esplosione a punte dove colpisce il
      terreno, i cui pezzi le girano attorno lentamente come in un tornado. Null è una sagoma nera, tutto il resto si scurisce come in una tempesta (non di notte), lo schermo trema sempre di più e diventa bianco;
-  8. "Through Heaven and Earth, I alone am The Honored One", con la voce; alla fine gli si accende l'occhio destro;
+  8. "Throughout Heaven and Earth, I alone am The Honored One", con la voce; alla fine gli si accende l'occhio destro;
   9. la telecamera torna alla visuale di prima e Null scatta giù a terra.
   Gli **altri giocatori** lo vedono salire (0.132): mentre lui apre gli occhi, in cielo si carica una **sfera azzurra** con fulmini e aculei
   che cresce fino a diventare la colonna; quando li spalanca, chi lo guarda vede su di lui un'**enorme scintilla** per un istante. Poi Null

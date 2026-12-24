@@ -162,6 +162,8 @@ public final class CombatConfig {
     /** 0.91: how long after a blow given or taken, or after the ultimate, the character cannot be changed. */
     public int characterLockTicks = 200;
     public double ultRepelRadius = 14, ultRepelPush = 2.1;
+    /** 0.135: Null's: whom the key itself pushes away (blocks round him), how hard; it hurts nobody. */
+    public double nullUltPushRadius = 3, nullUltPush = 1.1;
     /** 0.73: the first ability of the ultimate (Z while it runs): the whole film. */
     public float srU1DamagePercent = 75f;
     public int srU1CooldownTicks = 600;
