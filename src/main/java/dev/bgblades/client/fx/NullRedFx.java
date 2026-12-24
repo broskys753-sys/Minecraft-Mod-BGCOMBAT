@@ -85,6 +85,7 @@ public final class NullRedFx {
         double last, y;
         /** Where the world has the target when it begins (NullRedSystem.its). */
         double rest = 99;
+        int early;
 
         float time(float partial) {
             return own ? t + partial : Mth.lerp(partial, NullRedSystem.world(real), NullRedSystem.world(real + 1));
@@ -123,8 +124,15 @@ public final class NullRedFx {
     }
 
     static float clipPace(Entity e, float w) {
-        for (Run c : ALL.values()) if (c.owner == e.getId() || c.target == e.getId()) return c.own ? 1f : NullRedSystem.pace(w);
+        for (Run c : ALL.values()) if (c.owner == e.getId() || c.target == e.getId())
+            return c.own ? 1f : c.target == e.getId() && w >= KNEEL - 0.05f ? NullRedSystem.kneels(c.early) : NullRedSystem.pace(w);
         return 1f;
+    }
+
+    /** Played to the end: the target is still on its knees for a while (FREE). */
+    static boolean done(int owner) {
+        Run c = ALL.get(owner);
+        return c != null && c.real >= LEN - 6;
     }
 
     /** The target, as long as the film has not yet come to the shot. */
@@ -171,6 +179,7 @@ public final class NullRedFx {
         CameraType view = NullPullFx.handOver(owner);
         if (!(level.getEntity(owner) instanceof LivingEntity a)) return;
         Run run = new Run(owner, target, f, view);
+        run.early = NullPullFx.early;
         ALL.put(owner, run);
         if (level.getEntity(target) instanceof LivingEntity lies) run.rest = run.at(0, 0, 0).subtract(lies.position()).dot(run.fwd);
         if (NullPullFx.stood != null) gone(level, NullPullFx.stood);
@@ -301,7 +310,7 @@ public final class NullRedFx {
             Run c = it.next();
             float was = c.time(0);
             int from = c.t, t = ++c.real;
-            if (!(mc.level.getEntity(c.owner) instanceof LivingEntity a) || !a.isAlive() || t > LEN + 6) {
+            if (!(mc.level.getEntity(c.owner) instanceof LivingEntity a) || !a.isAlive() || t > LEN + 6 + c.early) {
                 it.remove();
                 over(mc, c);
                 continue;

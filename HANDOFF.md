@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.136.0 (branch `blades`)
+# HANDOFF – bgblades 0.137.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -96,9 +96,11 @@ Sempre 0.136: gli effetti della sfera nella seconda fase extra sono stati rifatt
 
 Sempre 0.136: dall'attrazione in poi la X (normale e rossa) va più veloce per l'avversario e per chi guarda, non per chi la esegue: due orologi, `NullPullSystem.world` / `NullRedSystem.world` (dettagli in `CLAUDE.md`). Da provare tra due giocatori veri.
 
+0.137 (**Null X + C**, richieste dell'utente): avversario immobilizzato in ginocchio fino a un secondo dopo la fine; per avversario ed esterni la variante comincia appena si preme C (`Beat.began`), per chi la esegue niente cambia. Da provare tra due giocatori veri.
+
 Nella terza fase extra la sfera è ora la copia tridimensionale di quella della seconda (`NullShotFx.twin`, tipi 11-13 di `null_red`). Fase 1 e C normale: sfera di sempre.
 
-**Stato**: 0.136.0 consegnata, codice tutto su GitHub.
+**Stato**: 0.137.0 consegnata, codice tutto su GitHub.
 
 ## 2. File modificati e perché
 

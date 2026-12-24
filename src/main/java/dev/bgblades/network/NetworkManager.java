@@ -302,8 +302,8 @@ public final class NetworkManager {
         }
     }
 
-    public static void sendRed(LivingEntity owner, LivingEntity target, dev.bgblades.combat.NullRedSystem.Frame frame) {
-        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> owner), new RedMsg(owner.getId(), target.getId(), frame));
+    public static void sendRedTo(ServerPlayer to, LivingEntity owner, LivingEntity target, dev.bgblades.combat.NullRedSystem.Frame frame) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> to), new RedMsg(owner.getId(), target.getId(), frame));
     }
 
     /** 0.92: Null's counter: somebody has struck him; where the film of it is played (NullCounterSystem.Frame). */
@@ -430,6 +430,11 @@ public final class NetworkManager {
 
     public static void sendAction(LivingEntity entity, CombatAction action, int seq) {
         CHANNEL.send(audience(entity), new ActionMsg(entity.getId(), action.ordinal(), seq));
+    }
+
+    /** The same to one player only. */
+    public static void sendActionTo(ServerPlayer to, LivingEntity entity, CombatAction action) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> to), new ActionMsg(entity.getId(), action.ordinal(), -1));
     }
 
     public static void sendReject(ServerPlayer player, int seq) {

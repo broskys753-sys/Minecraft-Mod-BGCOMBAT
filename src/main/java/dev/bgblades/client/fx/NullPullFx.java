@@ -201,8 +201,12 @@ public final class NullPullFx {
     static Vec3 stood;
 
     /** 0.136: the red variant goes on from here (NullRedFx takes the camera). The view the film was taken from. */
+    /** How many ticks before the cut of his film the red variant began for this client. */
+    static int early;
+
     static CameraType handOver(int owner) {
         Run run = ALL.remove(owner);
+        early = run == null || run.own ? 0 : Mth.clamp(dev.bgblades.combat.NullRedSystem.CUT - run.real, 0, 24);
         stood = run == null ? null : run.origin.add(run.fwd.scale(NullPullSystem.plan(run.d0, run.t)[0]));
         Minecraft mc = Minecraft.getInstance();
         if (run != null && mc.level != null && mc.level.getEntity(run.target) instanceof LivingEntity v) GuardFx.letGo(v);

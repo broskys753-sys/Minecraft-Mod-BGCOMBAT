@@ -235,6 +235,11 @@ public final class SeiranM1 {
     /** Where the last M1 left whoever it hit: it stays there while stunned (its clip's own motion would carry it off). */
     private static final Map<LivingEntity, Vec3> PINNED = new WeakHashMap<>();
 
+    /** It stays where it is as long as it is stunned. */
+    static void pin(LivingEntity target) {
+        PINNED.put(target, target.position());
+    }
+
     /** Something else moves it from now on. */
     static void release(LivingEntity target) {
         PINNED.remove(target);

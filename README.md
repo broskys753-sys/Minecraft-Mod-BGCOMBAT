@@ -89,7 +89,7 @@ luce e raggi viola, corone di fuoco attorno ai colpi forti.
 - **PvP**: i giocatori subiscono le mosse esattamente come i mob: stesse animazioni (stordito, colpito, lanciato via in volo), stessi effetti, e finché sono storditi o tenuti non possono
   muoversi né saltare.
 
-## Null (0.136)
+## Null (0.137)
 
 **Aspetto (0.127)**: chi sceglie Null ne prende l'aspetto, per tutti quelli che lo vedono: capelli bianchi appuntiti tirati all'indietro
 con una frangia fino alle sopracciglia, occhi azzurri, viso pulito (niente cicatrici), spalle e braccia snelle, maglietta nera aderente e liscia sulla schiena, pantaloni grigi larghi stretti alla caviglia con un nastro nero in vita, scarpe
@@ -138,6 +138,8 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
      in ginocchio. Null si rigira e scende piano un blocco più indietro, poi la telecamera torna alla visuale di prima.
 - **Tempi della X per gli altri (0.136)**: dall'attrazione in poi l'avversario colpito e chi guarda da fuori vedono la mossa, normale o rossa,
   molto più veloce, quasi senza rallentatore. Per chi la esegue la cinematica resta com'era.
+- **X + C, 0.137**: alla fine l'avversario resta immobilizzato in ginocchio un secondo oltre la fine della cinematica. Per lui e per chi guarda, Null
+  si teletrasporta appena si preme C, senza la lunga attesa dopo l'esplosione azzurra.
 
   Al danno della X si aggiunge quello della C (`nullS3DamagePercent`); alla fine **X e C vanno tutte e due in ricarica**.
 - **C – la sfera rossa (rifatta da capo nella 0.126)**, da terra. Si **tiene premuto C** e si **rilascia per lanciare**:

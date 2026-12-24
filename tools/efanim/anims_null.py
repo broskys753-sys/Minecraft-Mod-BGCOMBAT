@@ -416,7 +416,7 @@ def null_s2_dead():
 
 
 # ============================================================================ 0.136: the red variant of ability 2, ticks from its cut (combat/NullRedSystem.java)
-R_SLOW, R_BALL, R_FILM, R_SHOT, R_HIT, R_KNEEL, R_DOWN, R_UP, R_LEN, R_FREE = 8, 22, 32, 83, 88, 106, 108, 117, 138, 148
+R_SLOW, R_BALL, R_FILM, R_SHOT, R_HIT, R_KNEEL, R_DOWN, R_UP, R_LEN, R_FREE = 8, 22, 32, 83, 88, 106, 108, 117, 138, 158
 R_VLEN = R_FREE + 10
 
 

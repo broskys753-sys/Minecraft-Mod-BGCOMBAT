@@ -812,7 +812,7 @@ public final class AutoTest {
      *  done to the player; "redno" = the key too early: nothing more must come of it. */
     private int redScene(Minecraft mc, int t, Vec3 at, String name) {
         final double[] was = new double[5];
-        final int cut = dev.bgblades.combat.NullRedSystem.CUT, len = cut + dev.bgblades.combat.NullRedSystem.LEN + 16;
+        final int cut = dev.bgblades.combat.NullRedSystem.CUT, len = cut + dev.bgblades.combat.NullRedSystem.FREE + 20;
         final boolean outside = name.equals("redoutside"), struck = name.equals("redstruck"), wall = name.equals("redwall"), watch = name.endsWith("watch"); // (watch: a husk does it to another one, he looks on)
         at(t + 2, () -> {
             camReset(mc);
@@ -858,6 +858,9 @@ public final class AutoTest {
             else if (outside) dev.bgblades.network.NetworkManager.sendToServer(new dev.bgblades.network.NetworkManager.AbilityMsg(dev.bgblades.combat.NullRedSystem.ASK, 9101));
             else KeyMapping.click(KeybindManager.ABILITY_3.getKey());
         });
+        // (he tries to walk off: he must not get anywhere before FREE)
+        if (struck) at(t + 34 + cut + 60, () -> mc.options.keyUp.setDown(true));
+        if (struck) at(t + 34 + len, () -> mc.options.keyUp.setDown(false));
         for (int k = watch || struck ? 70 : 150; k < len; k++) {
             final int kk = k, e = k - cut;
             at(t + 34 + k, () -> {

@@ -62,7 +62,7 @@ public final class NullPullSystem {
     }
 
     private static final int[] PACE_TILL = {PULL, SLOW, PUNCH, FIST, BOOM, KNEEL};
-    private static final float[] PACE = {1f, 1.4f, 4.4f, 1f, 2f, 1f, 0.45f};
+    private static final float[] PACE = {1f, 1.4f, 4.4f, 1f, 2f, 0.6f, 0.6f}; // (after the blast it slides on till about when the red variant can begin: no waiting in between)
 
     /** (never past the next part in one step: none of its beginnings is left out) */
     static float pace(float w, int[] till, float[] pace) {
@@ -144,6 +144,8 @@ public final class NullPullSystem {
         boolean red;
         NullRedSystem.Frame frame;
         double rest;
+        /** The tick the red variant began at for all but him (as soon as he asked for it; for him at the cut of his film). */
+        int began;
         int cut;
     }
 
@@ -256,7 +258,7 @@ public final class NullPullSystem {
         if (s.type().isIncapacitated()) s.setType(CombatStateType.IDLE, -1);
         a.fallDistance = 0;
         a.clearFire();
-        if (c.red && t == NullRedSystem.CUT) {
+        if (c.red && c.frame == null && (t == NullRedSystem.CUT || t >= PUNCH - 3 && world(t) >= KNEEL - 0.05f)) {
             NullRedSystem.begin(a, c);
             return;
         }

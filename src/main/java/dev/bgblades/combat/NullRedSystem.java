@@ -24,7 +24,7 @@ public final class NullRedSystem {
     public static final int ASK = 13;
     /** The tick of NullPullSystem it begins at. */
     public static final int CUT = NullPullSystem.BOOM + 4;
-    public static final int SLOW = 8, BALL = 22, FILM = 32, SHOT = 83, HIT = 88, KNEEL = HIT + 18, DOWN = HIT + 20, RETURN = DOWN + 4, UP = DOWN + 9, LEN = RETURN + 26, FREE = LEN + 10;
+    public static final int SLOW = 8, BALL = 22, FILM = 32, SHOT = 83, HIT = 88, KNEEL = HIT + 18, DOWN = HIT + 20, RETURN = DOWN + 4, UP = DOWN + 9, LEN = RETURN + 26, FREE = LEN + 20;
     /** How far from him it is at the cut, how near it is struck, how far the red sends it (as far as the blast), how far back he comes down. */
     public static final double FROM = 6.5, NEAR = 1.7, GONE = NullPullSystem.GONE - 1.45, BACK = 1.0;
 
@@ -54,6 +54,17 @@ public final class NullRedSystem {
 
     public static float pace(float w) {
         return NullPullSystem.pace(w, PACE_TILL, PACE);
+    }
+
+    /** How fast the clip of the target goes once it is down, for all but him: with the world's clock so far ahead it would be up again long before FREE. */
+    public static float kneels(int early) {
+        return (LEN - KNEEL) / (float) (LEN + early - down());
+    }
+
+    private static int down() {
+        int e = 0;
+        while (WORLD[e] < KNEEL - 0.05f) e++;
+        return e;
     }
 
     public static float world(int e) {
@@ -96,7 +107,7 @@ public final class NullRedSystem {
         if (c != null && !c.miss) c.red = true;
     }
 
-    /** At CUT: finds the room, puts the two of them there. */
+    /** As soon as he has asked for it (at the latest at CUT): finds the room; it begins for all but him. */
     static void begin(LivingEntity a, NullPullSystem.Beat c) {
         LivingEntity v = c.target;
         // where the film has it now (in the world it has long come to rest)
@@ -111,19 +122,34 @@ public final class NullRedSystem {
         float yaw = (float) (Math.atan2(-c.fwd.x, c.fwd.z) * 180 / Math.PI);
         double hy = floor(v, h, c.baseY), iy = floor(v, i, c.baseY);
         c.frame = new Frame(h.x, hy, h.z, yaw, (float) (his - its), iy, (float) back, floor(v, b, hy));
-        c.cut = c.ticks;
+        c.cut = CUT;
+        c.began = c.ticks;
         c.wall = 99;
         c.rest = his - v.position().subtract(c.origin).dot(c.fwd);
         Vec3 lies = c.origin.add(c.fwd.scale(his - its(c.frame, 0, c.rest)));
         c.baseY = floor(v, lies, c.baseY);
         SrRushSystem.put(v, new Vec3(lies.x, c.baseY, lies.z));
-        turn(a, yaw + 180);
         turn(v, yaw + 180);
-        SrRushSystem.put(a, c.frame.his(0));
         SrRushSystem.stun(v, 6);
-        NetworkManager.sendAction(a, CombatAction.NULL_S2_RED, -1);
-        CombatSystem.playAbilityReaction(v, CombatAction.NULL_S2_RED_VICTIM);
-        NetworkManager.sendRed(a, v, c.frame);
+        for (ServerPlayer p : ((net.minecraft.server.level.ServerLevel) a.level()).players()) if (p != a && p.distanceToSqr(a) < 160 * 160) show(p, a, c);
+        if (!(a instanceof ServerPlayer)) {
+            turn(a, yaw + 180);
+            SrRushSystem.put(a, c.frame.his(0));
+        } else if (c.ticks == CUT) film(a, c);
+    }
+
+    /** His film has come to the cut: now he is there for himself as well. */
+    private static void film(LivingEntity a, NullPullSystem.Beat c) {
+        if (!(a instanceof ServerPlayer p)) return;
+        turn(a, c.frame.yaw() + 180);
+        SrRushSystem.put(a, c.frame.his(0));
+        show(p, a, c);
+    }
+
+    private static void show(ServerPlayer to, LivingEntity a, NullPullSystem.Beat c) {
+        NetworkManager.sendActionTo(to, a, CombatAction.NULL_S2_RED);
+        NetworkManager.sendActionTo(to, c.target, CombatAction.NULL_S2_RED_VICTIM);
+        NetworkManager.sendRedTo(to, a, c.target, c.frame);
     }
 
     static void turn(LivingEntity e, float yaw) {
@@ -146,19 +172,23 @@ public final class NullRedSystem {
 
     /** One tick of it, from NullPullSystem; true = it is over. */
     static boolean tick(LivingEntity a, NullPullSystem.Beat c) {
-        int e = c.ticks - c.cut;
+        // (e: by his film, which may not have come to it yet; i: since it began for the rest)
+        int e = c.ticks - c.cut, i = c.ticks - c.began;
+        if (e == 0) film(a, c);
         LivingEntity v = c.target;
-        Vec3 his = c.frame.his(e);
+        Vec3 his = c.frame.his(Math.max(0, e));
         float yaw = c.frame.yaw();
         // (a player moves on his own client)
-        if (!(a instanceof ServerPlayer) || a.position().distanceToSqr(his) > 9 || e == DOWN && a.position().distanceToSqr(his) > 0.25) {
+        if (!(a instanceof ServerPlayer) || e >= 0 && a.position().distanceToSqr(his) > 9 || e == DOWN && a.position().distanceToSqr(his) > 0.25) {
             turn(a, yaw + 180);
             SrRushSystem.put(a, his);
         }
         if (c.killed && e == KNEEL + 1) CombatSystem.playAbilityReaction(v, CombatAction.NULL_S2_DEAD);
         if (e >= LEN) return true;
+        // (his client keeps to the short stun it has till that is over: told again until it takes the long one)
+        if (e > RETURN && e <= RETURN + 10) CombatStates.get(v).selfDirty = true;
         if (!v.isAlive() || v.isRemoved() || e > RETURN) return false;
-        float before = world(e - 1), w = Math.min(world(e), KNEEL);
+        float before = world(i - 1), w = Math.min(world(i), KNEEL);
         turn(v, yaw + 180); // (its back to him all through: the user's wish)
         Vec3 base = new Vec3(c.frame.x(), 0, c.frame.z()), way = c.frame.fwd().scale(-1);
         double was = v.position().subtract(base).multiply(1, 0, 1).dot(way), to = its(c.frame, w, c.rest);
@@ -173,7 +203,9 @@ public final class NullRedSystem {
         if (SrRushSystem.free(v, at.x, c.baseY, at.z)) SrRushSystem.put(v, new Vec3(at.x, c.baseY, at.z));
         else SrRushSystem.put(v, v.position());
         v.clearFire();
-        SrRushSystem.stun(v, e < RETURN ? 6 : 1);
+        // (0.137, the user's wish: it stays there on its knees a second longer than the film lasts, and cannot move)
+        SrRushSystem.stun(v, e < RETURN ? 6 : FREE - RETURN);
+        if (e == RETURN) SeiranM1.pin(v);
         if (hit) {
             float dmg = v.getMaxHealth() * CombatConfig.get().nullS3DamagePercent / 100f, can = Math.max(0f, v.getHealth() - 0.5f);
             c.owed += Math.max(0, dmg - can);

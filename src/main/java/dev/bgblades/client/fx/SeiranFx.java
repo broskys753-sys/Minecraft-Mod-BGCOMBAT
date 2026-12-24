@@ -135,9 +135,7 @@ public final class SeiranFx {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
         long now = mc.level.getGameTime();
-        BUSY.put(owner, now + dev.bgblades.combat.NullRedSystem.LEN + 4);
         BARRAGE_TARGET.put(owner, target);
-        HELD.put(target, now + dev.bgblades.combat.NullRedSystem.KNEEL);
         boolean mine = mc.player.getId() == owner;
         if (mine || mc.player.getId() == target) {
             lockYaw = Mth.wrapDegrees(frame.yaw() + 180);
@@ -146,6 +144,8 @@ public final class SeiranFx {
             viewLocked = true;
         }
         NullRedFx.start(mc.level, owner, target, frame);
+        BUSY.put(owner, now + dev.bgblades.combat.NullRedSystem.LEN + 4 + NullPullFx.early);
+        HELD.put(target, now + dev.bgblades.combat.NullRedSystem.FREE + NullPullFx.early);
     }
 
     /** 0.131: Null's ultimate begins. */
@@ -230,7 +230,7 @@ public final class SeiranFx {
             if (phase == NullPullSystem.END) {
                 BUSY.remove(owner);
                 Integer held = BARRAGE_TARGET.remove(owner);
-                if (held != null) HELD.remove(held);
+                if (held != null && !NullRedFx.done(owner)) HELD.remove(held);
                 NullPullFx.end(owner);
                 NullRedFx.end(owner);
                 return;
