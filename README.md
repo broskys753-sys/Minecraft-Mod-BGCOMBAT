@@ -378,8 +378,9 @@ circa 11,5 secondi, solo da terra, bersaglio entro 15 blocchi.
 - Le sfere sono **rosse** e circa 1,65 volte più grandi, e colpiscono in un'area più larga. Rosse anche scie, esplosioni e colonne di
   fuoco a terra; attorno a Seiran il fuoco resta blu con il contorno rosso.
 - **Da terra**: 9 sfere invece di 5 (circa 4 secondi). **Salto + G**: 20 invece di 10, sempre da 6 blocchi d'altezza.
-- Danno (0.140): **5 % della vita massima per ogni sfera** (`srU4OrbPercent`): 45 % con tutte e nove da terra, 100 % con tutte e
-  venti dall'aria. L'ultima sfera lancia il bersaglio più lontano.
+- Danno (0.140): **5 % della vita massima per ogni sfera** (`srU4OrbPercent`): 45 % con tutte e nove da terra. Un
+  solo uso non può togliere più del **60 %** allo stesso avversario (0.141, `srU4MaxPercent`): dall'aria ci si arriva con 12 sfere su 20,
+  le altre colpiscono e spingono senza fare danno. L'ultima sfera lancia il bersaglio più lontano.
 - Portata (25 blocchi), mira e leggero inseguimento sono gli stessi. Ricarica 20 s (`srU4CooldownTicks`), separata dalla G normale.
 
 Nella HUD i quadrati **X**, **C** e **G** sono accanto alla **Z**. Durante le mosse né Seiran né il bersaglio possono muovere la visuale.

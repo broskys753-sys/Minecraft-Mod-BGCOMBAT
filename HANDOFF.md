@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.140.0 (branch `blades`)
+# HANDOFF – bgblades 0.141.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -104,9 +104,13 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 
 0.140 (**Seiran**, richieste dell'utente, "ultime modifiche a Seiran", ne possono arrivare altre): danni nuovi (Z 17 %, X 10 %, C 12 %, G 2 % a sfera; con l'ultimate Z 35 %, X 25 %, C 60 %, G 5 % a sfera) e quarta M1 che lancia via e butta a terra come quella di Null.
 
-**Stato**: 0.140.0 consegnata, codice tutto su GitHub. Provata in gioco contro un husk (`srdmg`): danni esatti in tutte le mosse; la quarta M1 lancia a circa 5 blocchi, l'avversario resta giù e si rialza. Non provato: quarta M1 contro un giocatore vero. Da sapere: la G dell'ultimate con il salto ha 20 sfere, quindi se arrivano tutte fa il 100 % (detto all'utente); chi è vicino a una sfera che scoppia su muri o terra prende metà danno, come prima; l'armatura riduce questi danni, come prima.
+0.141 (**Seiran, G dell'ultimate**, richiesta dell'utente "metti un limite"): al massimo 60 % allo stesso avversario per ogni uso (prima 100 % con le 20 sfere in salto). Il valore 60 l'ha scelto Claude (come la C, la mossa più forte): l'utente può volerlo diverso, basta `srU4MaxPercent`.
+
+**Stato**: 0.141.0 consegnata, codice tutto su GitHub. 0.140 provata in gioco contro un husk (`srdmg`): danni esatti in tutte le mosse; la quarta M1 lancia a circa 5 blocchi, l'avversario resta giù e si rialza. Non provato: quarta M1 contro un giocatore vero. Da sapere: chi è vicino a una sfera che scoppia su muri o terra prende metà danno, come prima; l'armatura riduce questi danni, come prima.
 
 ## 2. File modificati e perché
+
+**0.140.0 → 0.141.0**: `SrAirSystem` (`taken`), `CombatConfig` (`srU4MaxPercent`).
 
 **0.139.0 → 0.140.0**: `CombatConfig` (danni, `srS5OrbPercent`, `srU4OrbPercent`, versione 23 con migrazione), `SrAirSystem` (ogni sfera uguale), `SeiranM1` (`SR_FLING`, `fling` comune), `M1System`, `CombatSystem`, `CombatAction`/`BGAnimations` (`SR_M1_V5`), `SrM1Fx`, `NetworkManager` (protocollo 26), `anims_seiran_m1.py` e clip `sr_m1_v5`, `AutoTest` (`srdmg`).
 

@@ -180,6 +180,8 @@ public final class CombatConfig {
     /** 0.79: the fourth ability of the ultimate (G): the spheres, red, bigger and more of them: % of the target's life bar
      *  for EACH (0.140), nine from the ground and twenty from the air. */
     public float srU4OrbPercent = 5f;
+    /** 0.141: the most one use of it may take from the same target (% of its life bar). */
+    public float srU4MaxPercent = 60f;
     public int srU4CooldownTicks = 400;
     public int dashInvulnerableTicks = 0;
     public int dashAttackCancelTick = 3;

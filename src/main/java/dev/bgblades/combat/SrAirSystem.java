@@ -86,6 +86,8 @@ public final class SrAirSystem {
     private static final class Move {
         int ticks, landed = -1;
         boolean air, ult;
+        /** 0.141: what its spheres have taken from each target so far (share of the life bar). */
+        final Map<LivingEntity, Float> taken = new WeakHashMap<>();
     }
 
     private static final class Orb {
@@ -96,6 +98,8 @@ public final class SrAirSystem {
         Vec3 pos, dir;
         double speed, gone;
         float share;
+        /** Of the move it belongs to, shared by all its spheres. */
+        Map<LivingEntity, Float> taken;
     }
 
     private static final Map<LivingEntity, Move> ACTIVE = new WeakHashMap<>();
@@ -232,6 +236,7 @@ public final class SrAirSystem {
         o.owner = a;
         o.pos = from;
         o.share = (m.ult ? cfg.srU4OrbPercent : cfg.srS5OrbPercent) / 100f; // (0.140: each sphere the same)
+        o.taken = m.taken;
         ORBS.add(o);
         NetworkManager.sendSrOrb(a, o.id, (o.ult ? 64 : 0) + (o.big ? i : 32 + i), o.pos, o.dir.scale(o.speed));
     }
@@ -347,8 +352,12 @@ public final class SrAirSystem {
             return;
         }
         v.invulnerableTime = 0;
-        boolean hurt = v.hurt(ModDamageTypes.punch(a), v.getMaxHealth() * o.share * k);
-        if (!hurt) return;
+        float share = o.share * k;
+        if (o.ult) share = Math.min(share, CombatConfig.get().srU4MaxPercent / 100f - o.taken.getOrDefault(v, 0f));
+        if (share > 1e-4f) {
+            if (!v.hurt(ModDamageTypes.punch(a), v.getMaxHealth() * share)) return;
+            o.taken.merge(v, share, Float::sum);
+        } // (0.141: past the limit it still bends and throws, it takes nothing more)
         Vec3 flat = o.dir.multiply(1, 0, 1);
         flat = flat.lengthSqr() < 1e-4 ? Vec3.directionFromRotation(0, a.getYRot()) : flat.normalize();
         if (!v.isAlive() || vs.is(CombatStateType.KNOCKDOWN)) {
