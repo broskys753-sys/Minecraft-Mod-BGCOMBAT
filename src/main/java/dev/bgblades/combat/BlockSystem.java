@@ -15,7 +15,7 @@ public final class BlockSystem {
 
     public static void setHeld(ServerPlayer player, boolean held) {
         CombatState s = CombatStates.get(player);
-        s.blockHeld = held && CombatSystem.canUseCombat(player, s);
+        s.blockHeld = held && CharacterSystem.of(player).moves() && CombatSystem.canUseCombat(player, s);
     }
 
     static void tick(LivingEntity entity, CombatState s, long now) {

@@ -7,7 +7,9 @@ public enum CharacterType {
     /** 0.83: the second character: for now his own parry, his forward dash ending in a punch, his ultimate (THE HONORED ONE: full health at once). */
     NULL("Null"),
     /** 0.85: nobody: the player as Minecraft has him - hotbar, items, vanilla blows. Whoever has not chosen yet is this. */
-    DEFAULT("Default");
+    DEFAULT("Default"),
+    /** 0.144: the red knight: for now only his looks (armour, cape, plume): he walks, jumps and dashes, he has no blows yet. */
+    IGRIS("Igris");
 
     public final String displayName;
 
@@ -18,6 +20,11 @@ public enum CharacterType {
     /** Fights with the moves of the mod (everybody but Default): there is no other way in or out of it since 0.85. */
     public boolean fights() {
         return this != DEFAULT;
+    }
+
+    /** Has blows, a parry and abilities of his own. */
+    public boolean moves() {
+        return this == SEIRAN || this == NULL;
     }
 
     public static CharacterType byId(int id) {

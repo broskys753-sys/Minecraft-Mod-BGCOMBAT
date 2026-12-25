@@ -114,7 +114,7 @@ public final class AutoTest {
     /** =flake: the snow crystal in the four moves that open it (0.113); BGCOMBAT_AUTOTEST_CASES = only some of them. */
     /** =skin: Seiran's looks (0.114): from every side, fighting, in the inventory, in first person, and off again. */
     /** =skin: how Seiran looks (0.114); =nullskin: how Null does (0.125). */
-    private static final boolean NULLSKIN = "nullskin".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")), SKIN_ONLY = NULLSKIN || "skin".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
+    private static final boolean NULLSKIN = "nullskin".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")), IGRIS = "igris".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")), SKIN_ONLY = IGRIS || NULLSKIN || "skin".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
     private static final boolean FLAKE_ONLY = "flake".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
     private static final boolean U3_ONLY = "u3".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")); // (=u3: the third)
     private static final boolean U2_ONLY = "u2".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")); // (=u2: the second)
@@ -402,7 +402,7 @@ public final class AutoTest {
         // ---------------------------------------------------------------- 0.113: the snow crystal, wherever he opens it
         if (SKIN_ONLY || FLAKE_ONLY) {
             seiranFrom = t;
-            t = SKIN_ONLY ? skinScenes(mc, t, sr) : flakeScenes(mc, t, sr);
+            t = IGRIS ? igrisScenes(mc, t, sr) : SKIN_ONLY ? skinScenes(mc, t, sr) : flakeScenes(mc, t, sr);
         }
         final int flakeTo = t;
         // ---------------------------------------------------------------- 0.80: the third: the dark room and the star
@@ -1130,7 +1130,7 @@ public final class AutoTest {
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             mc.player.connection.sendCommand("clear @s");
         });
-        int[][] slices = {{0, 65}, {60, -35}, {-60, -35}, {60, -35}};
+        int[][] slices = {{-45, 45}, {60, -35}, {-60, -35}, {60, -35}};
         for (int side = 0; side < slices.length; side++) {
             final int s = side, t0 = t + 5 + side * 70;
             at(t0, () -> {
@@ -1581,6 +1581,158 @@ public final class AutoTest {
     private void husks(Minecraft mc, String what) {
         mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(40)).forEach(h -> BGBlades.LOGGER.info(String.format(java.util.Locale.ROOT,
                 "[autotest] srdmg %s: taken=%.2f%% ahead=%.2f up=%.2f age=%s", what, 100 - h.getHealth() * 100 / h.getMaxHealth(), h.getZ() - mc.player.getZ(), h.getY() - mc.player.getY(), AnimationSystem.current(mc.player))));
+    }
+
+    /** =igris (0.144): the red knight standing, from every side; then his cape and plume while he walks, runs, stops, turns, jumps, dashes, crouches, leans on a wall, swims; BGCOMBAT_AUTOTEST_CASES = still,move,world,rest. */
+    private int igrisScenes(Minecraft mc, int t, Vec3 at) {
+        String cases = System.getenv("BGCOMBAT_AUTOTEST_CASES");
+        java.util.function.Predicate<String> on = n -> cases == null || java.util.Arrays.asList(cases.split(",")).contains(n);
+        java.util.function.BiConsumer<KeyMapping, Boolean> key = (k, down) -> KeyMapping.set(k.getKey(), down);
+        Runnable home = () -> {
+            for (KeyMapping k : new KeyMapping[]{mc.options.keyUp, mc.options.keyDown, mc.options.keySprint, mc.options.keyJump, mc.options.keyShift, mc.options.keyLeft}) key.accept(k, false);
+            mc.player.getAbilities().flying = false;
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", at.x, at.y, at.z));
+        };
+        java.util.function.Consumer<String> say = n -> BGBlades.LOGGER.info("[autotest] igris {}: {} fps={}", n, IgrisCloth.report(mc.player), mc.getFps());
+        at(t, () -> {
+            camReset(mc);
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            home.run();
+        });
+        at(t + 5, () -> character(mc, "igris"));
+        t += 30;
+        if (on.test("still")) {
+            Object[][] views = {{"front", 0.0, 1.3, 2.7}, {"front2", -1.6, 1.5, 2.1}, {"right", -2.6, 1.4, 0.2}, {"back", 0.4, 1.6, -2.8}, {"back2", 1.9, 1.7, -2.0}, {"face", 0.45, 1.75, 1.25}, {"plume", 1.5, 2.2, -0.9}, {"feet", 0.8, 0.8, 1.4}};
+            for (Object[] v : views) {
+                double y = v[0].equals("face") || v[0].equals("plume") ? 1.65 : v[0].equals("feet") ? 0.4 : 1.05;
+                at(t, () -> camAt(mc, at.add((double) v[1], (double) v[2] - 1.78, (double) v[3]), at.add(0, y, 0)));
+                at(t + 4, () -> shot(mc, "igris_" + v[0]));
+                t += 6;
+            }
+            at(t, () -> say.accept("still"));
+        }
+        at(t + 1, () -> {
+            camReset(mc);
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        });
+        t += 6;
+        if (on.test("move")) for (String view : new String[]{"back", "side"}) {
+            boolean side = view.equals("side");
+            // walk, run, stop, turn round, jump on the run, dash (from the side: moved by hand, the camera going along)
+            at(t, () -> {
+                home.run();
+                if (side) camFollow(mc, new Vec3(-3.3, -0.3, -0.9));
+            });
+            int s = t + 6;
+            if (!side) {
+                at(s, () -> key.accept(mc.options.keyUp, true));
+                at(s + 20, () -> key.accept(mc.options.keySprint, true));
+                at(s + 45, () -> {
+                    key.accept(mc.options.keyUp, false);
+                    key.accept(mc.options.keySprint, false);
+                });
+                for (int k = 60; k < 70; k++) at(s + k, () -> mc.player.setYRot(mc.player.getYRot() + 27));
+                at(s + 80, () -> key.accept(mc.options.keyJump, true));
+                at(s + 82, () -> key.accept(mc.options.keyJump, false));
+                at(s + 100, () -> KeyMapping.click(KeybindManager.DASH.getKey()));
+                at(s + 118, () -> key.accept(mc.options.keyDown, true));
+                at(s + 135, () -> key.accept(mc.options.keyDown, false));
+            } else for (int k = 0; k < 60; k++) {
+                double v = k < 20 ? 0.216 : k < 42 ? 0.281 : 0;
+                at(s + k, () -> mc.player.setDeltaMovement(0, mc.player.getDeltaMovement().y, v));
+                if (k == 30) at(s + k, () -> mc.player.setDeltaMovement(0, 0.42, v));
+            }
+            for (int k = 0; k < (side ? 80 : 140); k += side ? 3 : 4) {
+                final int kk = k;
+                at(s + k, () -> shot(mc, String.format("igris_%s_%03d", view, kk)));
+                if (k % 12 == 0) at(s + k, () -> say.accept(view + " " + kk));
+            }
+            t = s + (side ? 85 : 145);
+            at(t, () -> {
+                camReset(mc);
+                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            });
+        }
+        if (on.test("world")) {
+            // his back against a wall, crouching, in water, a storm, carried far away at once
+            at(t, () -> {
+                home.run();
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:stone", Mth.floor(at.x) - 2, Mth.floor(at.y), Mth.floor(at.z) - 2, Mth.floor(at.x) + 2, Mth.floor(at.y) + 2, Mth.floor(at.z) - 2));
+            });
+            at(t + 4, () -> key.accept(mc.options.keyDown, true));
+            at(t + 16, () -> key.accept(mc.options.keyDown, false));
+            at(t + 20, () -> camAt(mc, at.add(-2.6, -0.3, 0.6), at.add(0, 1, -0.4)));
+            at(t + 24, () -> {
+                shot(mc, "igris_wall");
+                say.accept("wall");
+                camReset(mc);
+                key.accept(mc.options.keyShift, true);
+                camAt(mc, at.add(-2.2, 0.3, -0.2), at.add(0, 0.8, 0));
+            });
+            at(t + 25, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air", Mth.floor(at.x) - 2, Mth.floor(at.y), Mth.floor(at.z) - 2, Mth.floor(at.x) + 2, Mth.floor(at.y) + 2, Mth.floor(at.z) - 2)));
+            at(t + 40, () -> {
+                shot(mc, "igris_crouch");
+                say.accept("crouch");
+                camReset(mc);
+                home.run();
+                mc.player.connection.sendCommand("weather thunder");
+            });
+            at(t + 46, () -> camAt(mc, at.add(-2.4, 0.2, -2.2), at.add(0, 1, 0)));
+            for (int k : new int[]{90, 100, 110}) at(t + k, () -> {
+                shot(mc, "igris_storm" + k);
+                say.accept("storm");
+            });
+            at(t + 112, () -> {
+                camReset(mc);
+                mc.player.connection.sendCommand("weather clear");
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 180 0", at.x + 30, at.y, at.z));
+            });
+            at(t + 116, () -> {
+                shot(mc, "igris_carried");
+                say.accept("carried");
+                home.run();
+            });
+            t += 125;
+        }
+        if (on.test("rest")) {
+            at(t, () -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+            at(t + 6, () -> shot(mc, "igris_first"));
+            at(t + 7, () -> {
+                mc.options.hideGui = false;
+                KeyMapping.click(KeybindManager.TRANSFORM.getKey());
+                KeyMapping.set(KeybindManager.TRANSFORM.getKey(), true);
+            });
+            at(t + 12, () -> {
+                KeyMapping.set(KeybindManager.TRANSFORM.getKey(), false);
+                if (mc.screen instanceof dev.bgblades.client.hud.CharacterWheel w) w.point(45, 45);
+            });
+            at(t + 18, () -> shot(mc, "igris_wheel"));
+            at(t + 13, () -> mc.player.connection.sendCommand("gamemode survival"));
+            at(t + 19, () -> mc.setScreen(null));
+            at(t + 23, () -> mc.player.connection.sendCommand("gamemode creative"));
+            at(t + 20, () -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
+            at(t + 21, () -> shot(mc, "igris_inventory"));
+            at(t + 22, () -> {
+                mc.setScreen(null);
+                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                mc.options.hideGui = false;
+                ClientCombatController.INSTANCE.interceptAttack();
+                KeyMapping.click(KeybindManager.ABILITY_1.getKey());
+                KeyMapping.click(KeybindManager.ULTIMATE.getKey());
+            });
+            at(t + 24, () -> logLocal(mc, "igris has no moves: character=" + ClientCharacters.of(mc.player) + " action=" + AnimationSystem.current(mc.player)));
+            at(t + 26, () -> shot(mc, "igris_hud"));
+            at(t + 27, () -> character(mc, "null"));
+            at(t + 70, () -> shot(mc, "igris_to_null"));
+            at(t + 71, () -> character(mc, "igris"));
+            at(t + 80, () -> {
+                shot(mc, "igris_again");
+                say.accept("again");
+            });
+            t += 85;
+        }
+        return t;
     }
 
     private int skinScenes(Minecraft mc, int t, Vec3 at) {

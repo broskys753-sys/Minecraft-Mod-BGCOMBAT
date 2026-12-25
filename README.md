@@ -8,7 +8,7 @@ Requisiti: Minecraft 1.20.1, Forge 47.x, Epic Fight 20.14.x, GeckoLib 4.4.x, Pho
 **Dalla 0.73 Malakor e il demone delle lame non ci sono più**: Seiran è l'unico personaggio (il tasto K non serve più).
 
 **Ruota dei personaggi (0.85)**: tieni premuto **V**, porta il mouse sullo spicchio e rilascia (al centro, o con Esc, non cambia
-niente). Si sceglie tra **Seiran**, **Null** e **Default**. Vale anche il comando `/bgblades character seiran|null|default`.
+niente). Si sceglie tra **Seiran**, **Null**, **Igris** e **Default**. Vale anche il comando `/bgblades character seiran|null|igris|default`.
 Mentre l'ultimate o una mossa è in corso non si può cambiare.
 
 - **Non c'è più la trasformazione**: chi scegli dalla ruota lo sei subito, e la sua vecchia animazione di trasformazione è ora
@@ -46,6 +46,17 @@ spegnere con `photonFx = false` nella config (tornano le particelle di prima).
 | Ultimate (quando la barra è piena) | B |
 
 Con Seiran e Null la barra degli oggetti non si vede e non si può usare; l'inventario si apre normalmente con E.
+
+## Igris (0.144, per ora solo l'aspetto)
+Il cavaliere cremisi: armatura a piastre rosse con riflessi netti e pieghe nere, elmo a punta con la fessura a Y, occhi bianchi accesi, un
+corno alto a destra e uno spezzato a sinistra, spalla destra tonda e sinistra squadrata con la punta, stelle scure sul petto, stoffa
+strappata alla cintura. Si sceglie dalla ruota (**V**, spicchio in basso a destra) o con `/bgblades character igris`.
+
+- **Mantello** rosso con la fodera blu scura e l'orlo bruciato e strappato: è una stoffa vera simulata, con peso, pieghe, vento (più forte con
+  pioggia e temporale), aria che lo gonfia quando corri, acqua. Scivola sul corpo e sulle gambe, si schiaccia contro muri e terreno.
+- **Cimiero**: quaranta ciocche che si muovono ognuna per conto suo ma restano un fascio; si inarca dietro l'elmo, cade fino alla vita e si
+  appoggia sul mantello. Frusta quando ti giri di colpo, si alza quando cadi.
+- Può camminare, correre, saltare e fare lo scatto. **Non ha ancora colpi, parata, abilità, ultimate né spada.**
 
 ## Il fiocco di neve (0.113)
 

@@ -140,7 +140,7 @@ public final class EffectsManager {
                 NullFx.dash(level, entity, d);
                 return;
             }
-            if (dir == DashDirection.LEFT || dir == DashDirection.RIGHT) {
+            if (dir == DashDirection.LEFT || dir == DashDirection.RIGHT || !dev.bgblades.client.ClientCharacters.of(entity).moves()) { // (0.144: Igris: dust alone)
                 // side dodge: a physical, low dash on the ground - dust and debris, nothing glowing
                 DustFx.start(level, entity, d);
                 TRAILS.add(new Trail(entity, new int[]{dir.duration(CombatConfig.get()) + 2}, true, d));

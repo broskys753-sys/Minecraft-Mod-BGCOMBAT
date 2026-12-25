@@ -58,7 +58,7 @@ public final class DashSystem {
         long now = player.level().getGameTime();
         boolean dashing = s.dashDirection == DashDirection.FORWARD
                 && (s.is(CombatStateType.DASHING) || (s.is(CombatStateType.IDLE) && now - s.dashStartedAt <= cfg.dashForwardDurationTicks + 6));
-        if (!cfg.dashSlashEnabled || !CombatSystem.canUseCombat(player, s) || !dashing) {
+        if (!cfg.dashSlashEnabled || !CharacterSystem.of(player).moves() || !CombatSystem.canUseCombat(player, s) || !dashing) {
             NetworkManager.sendReject(player, seq);
             s.selfDirty = true;
             return;

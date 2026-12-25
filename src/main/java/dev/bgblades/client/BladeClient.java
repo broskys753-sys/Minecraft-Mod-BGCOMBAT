@@ -60,10 +60,12 @@ public final class BladeClient {
             return;
         }
         STATES.put(e.getId(), new State(true, intro ? ticks : ticks - 1000, intro));
-        if (intro) AnimationSystem.playAction(e, intro(c));
+        if (intro && intro(c) != null) AnimationSystem.playAction(e, intro(c));
     }
 
+    /** null = none yet (Igris). */
     static CombatAction intro(CharacterType c) {
+        if (!c.moves()) return null;
         return c == CharacterType.NULL ? CombatAction.NULL_TRANSFORM : CombatAction.SR_TRANSFORM;
     }
 

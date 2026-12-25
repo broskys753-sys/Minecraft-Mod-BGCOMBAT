@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.143.0 (branch `blades`)
+# HANDOFF – bgblades 0.144.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -110,11 +110,13 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 
 0.143 (**Seiran Z, seguito**, richieste dell'utente con due immagini): effetti rifatti da capo copiando il video: pugno che si carica di energia blu, linea di luce dritta solo dietro la schiena del bersaglio con raggi, veli azzurri, cortina di luce e scintille (`SrSurgeFx`, shader `sr_surge`); pugno che si vede toccare il busto (prima lo mancava di mezzo blocco: pose del colpo ricalcolate, avversario meno piegato, telecamera più di lato). Rifiutati: le pennellate di prima in questa mossa, la linea curva e quella che passava anche davanti al bersaglio. Tempi e danni non sono cambiati; il lampo bianco dura un po' meno, così la linea si vede.
 
-**Stato**: 0.143.0 consegnata, codice tutto su GitHub. Provata in gioco (`srmore`, tutti gli otto casi) contro un husk e con il giocatore che la subisce da un husk: danni 17 % + 8 %, muro, morte a terra, tasto premuto dopo la fine, prima persona, vista da fuori, tasto non premuto. Non provato: due giocatori veri (vale anche per la quarta M1 della 0.140), terreno in salita o in discesa. Errore corretto durante il lavoro: il bersaglio lanciato attraversava i muri spessi un blocco (`wall`); le mosse più vecchie che lanciano con lo stesso metodo (`SrLegsSystem`, `SrRushSystem`) possono avere lo stesso difetto, non controllate.
+0.144 (**Igris**, terzo personaggio, richiesta dell'utente): **solo l'aspetto**, con mantello e cimiero simulati (`IgrisCloth`). Niente spada né mosse finché non le chiede. L'utente ha precisato a metà lavoro che il foglio con la scritta "Igris" valeva **solo per il retro**; il design viene dalle altre sette immagini. Scelte di Claude: il nome (scritto nell'immagine), lo spicchio della ruota, dash con sola polvere.
 
-**25/12/2026**: nessuna modifica al codice. 0.143.0 ricompilata (`build` riuscita) e avviata con `runClient` fino al menu, perché l'utente la provi da sé: in attesa delle sue osservazioni.
+**Stato**: 0.144.0 consegnata, codice su GitHub. Provata in gioco (`igris`, tutte le scene: fermo da ogni lato, camminata, corsa, giro, salto, dash, muro, acquattato, temporale, teletrasporto, inventario, prima persona, ruota) e `swap`, `nullskin`. Fisica: mai dentro i blocchi, allungamento massimo 10 %, ~0,25 ms a fotogramma, 60 fps. Non provati: due giocatori veri, molti Igris insieme, mantello in acqua e con le mosse altrui che lo buttano a terra. In attesa delle osservazioni dell'utente sull'aspetto.
 
 ## 2. File modificati e perché
+
+**0.143.0 → 0.144.0**: nuovi `client/IgrisCloth`, `tools/igrisskin.py`, `skins/igris.bbmodel`, `igris_*.png`, `character_igris.png`; `FighterSkin` (mesh, `glow`, spalle, `shapeIgris`), `CharacterType` (`IGRIS`, `moves`), blocchi delle mosse in `M1System`, `BlockSystem`, `DashSystem`, `ClientCombatController`, `BladeClient`; `CharacterWheel` (4 spicchi: Default ora in basso a sinistra), `EffectsManager`, lingue, `NetworkManager` (protocollo 28), `tools/seiranpreview.py`, `AutoTest` (`igris`).
 
 **0.142.0 → 0.143.0**: nuovi `SrSurgeFx`, shader `sr_surge`; `SrAfterFx` (tolti `energy` e `fire`, nuovo `surge`, inquadratura `SIDE`), `SrAfterSystem` (`NEAR` 1,36, `AWAY`), `anims_seiran_after.py` e clip `sr_s6`, `sr_s6_victim`, `AutoTest` (chat pulita nelle immagini di `srmore`).
 
@@ -239,11 +241,13 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 - Fiamme "realistiche" (fumo morbido).
 
 **Errori tecnici**
+- Stoffa di Igris: coesione delle ciocche anche per il lungo = coda a zig-zag; uscita "verso l'alto" dai blocchi = il mantello sale sui muri; urti delle gambe a piena forza = mantello sopra la testa in corsa.
 - `tilt` nel Root si applica dopo lo yaw: girando una posa si spostano anche le gambe. Usare `O()` e `author.turned`.
 - `build_anims.py` riscrive tutte le clip in CRLF: rigenerare solo quelle toccate e togliere i `\r`.
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
+0. **Igris**: correzioni dell'utente su aspetto e fisica; poi, quando le chiede, spada, ingresso, M1, parata, abilità e ultimate.
 1. **Provare la G tra due giocatori veri** (finora solo contro mob): server + 2 client con l'ultima versione, uno preme G e l'altro lo colpisce entro 0,5 s. Il lato di chi viene colpito è provato solo in un client (casi `struck`): con la latenza vera controllare che nel film si muova fluido durante il calcio e il volo, e che la telecamera torni alla sua visuale. Se qualcosa non va: `SeiranFx.onCounter` e `NullCounterFx`.
 2. Applicare le eventuali correzioni dell'utente alla C e alla G di Null, e alla Z di Seiran. (Lo stile della Z è già sulle altre mosse dalla 0.112, tranne le due G.) Il film di attivazione dell'ultimate tiene il fiocco vecchio: deciso dall'utente, non riproporlo.
 3. La C di Null (0.126) e la **Supernova di Seiran** tra due giocatori veri sono da provare (il lato di chi le subisce è provato solo in un client, caso `struck`). Nella stessa prova guardare anche la X di Null più veloce per avversario ed esterni (0.136) e la X + C (0.137).

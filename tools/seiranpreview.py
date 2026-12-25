@@ -1,4 +1,4 @@
-"""A look at skins/seiran.bbmodel (or null.bbmodel: BGWHO=null) without the game: python tools/seiranpreview.py out.png [yaw,pitch,pose[,zoom,height] ...]   (pose: stand, guard, spread, cross)"""
+"""A look at skins/seiran.bbmodel (or null.bbmodel: BGWHO=null, igris.bbmodel: BGWHO=igris) without the game: python tools/seiranpreview.py out.png [yaw,pitch,pose[,zoom,height] ...]   (pose: stand, guard, spread, cross)"""
 import json, math, os, sys
 import numpy as np
 from PIL import Image
@@ -29,6 +29,13 @@ NOR = dict(north=(0, 0, -1), south=(0, 0, 1), east=(1, 0, 0), west=(-1, 0, 0), u
 def shape(g, p):
     """His build: the same as FighterSkin.shape in the game (change both)."""
     x, y, z = p; mix = lambda a, b, k: a + (b - a) * min(1, max(0, k))
+    if WHO == "igris":  # 0.144: broad plates over a narrow waist
+        if g == "head": return [x * .73, 25 + (y - 24) * .82, z * .80]
+        if g == "torso": k = (20 - y) / 6; return [x * mix(.95, .74, k), y, z * mix(.94, .84, k)]
+        if g == "root": return [x * .80, y, z * .88]
+        if g.startswith("arm"): return [math.copysign(5.5 + (abs(x) - 6) * .80, x), y, z * .80]
+        if g.startswith("leg"): return [math.copysign(2.0 + (abs(x) - 2) * .84, x), y, z * .86]
+        return p
     if WHO == "null":  # slim shoulders and arms, narrow waist
         if g == "head": return [x * .84, 24 + (y - 24) * .84, z * .84]
         if g == "torso": k = (20 - y) / 5; return [x * mix(.93, .8, k), y, z * mix(.95, .88, k)]
@@ -49,6 +56,18 @@ def quads(pose):
     grp = {u: g["name"] for g in M["outliner"] for u in g["children"]}
     for e in M["elements"]:
         g = grp[e["uuid"]]
+        if e.get("type") == "mesh":  # (Igris: pieces with slanted sides)
+            nm = e["name"]
+            for f in e["faces"].values():
+                ids = f["vertices"]; ids = ids + ids[-1:] * (4 - len(ids)); p = np.array([e["vertices"][i] for i in ids], float)
+                p = np.array([shape(g, q) for q in p]); n = np.cross(p[2] - p[0], p[3] - p[1]); n = n / max(1e-9, np.linalg.norm(n))
+                if g in HINGE and g in P:
+                    up, low = P[g]; half = nm.startswith(("knee", "pauldron")); y = np.mean([v[1] for v in e["vertices"].values()])
+                    down = nm.startswith("low_") or g.startswith("leg") and (y < 6 or nm.startswith("knee"))
+                    if down: L = rot([t / 2 for t in low] if nm.startswith("knee") else low); p = (p - HINGE[g][1]) @ L.T + HINGE[g][1]; n = L @ n
+                    U = rot([t / 2 for t in up] if nm.startswith("pauldron") else up); p = (p - HINGE[g][0]) @ U.T + HINGE[g][0]; n = U @ n
+                yield p, n, [f["uv"][i] for i in ids], int(f["texture"])
+            continue
         a, b, o, R = np.array(e["from"]), np.array(e["to"]), np.array(e["origin"]), rot(e["rotation"])
         parts = [(a, b, 0, 1)]
         if g == "base" and e["name"][5:8] in ("arm", "leg"):
@@ -64,6 +83,8 @@ def quads(pose):
                 p = np.array([[(a, b)[int(k[i])][i] for i in range(3)] for k in CORN[s]], float)
                 n = R @ np.array(NOR[s], float); p = (p - o) @ R.T + o
                 if e["name"].startswith(("hair", "fringe", "lock")): n = (lambda q: q / np.linalg.norm(q))(n * 1.2 + (lambda q: q / np.linalg.norm(q))((a + b) / 2 - np.array([0, 28.5, 0.2])) + np.array([0, 0.5, 0]))  # (as in the game)
+                if WHO == "igris":  # (the body under the armour: thinner than it; FighterSkin.under)
+                    p = np.array([[x * .84, 28 + (y - 28) * .84, z * .84] if g == "head" else [x * .88, y, z * .84] if g in ("torso", "root") else [math.copysign(6 if "arm" in g else 2, x) * .16 + x * .84 if True else x, y, z * .84] for x, y, z in p])
                 p = np.array([shape(g, q) for q in p])
                 if g in HINGE and g in P:
                     up, low = P[g]

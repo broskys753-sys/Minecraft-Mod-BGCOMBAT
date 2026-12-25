@@ -55,7 +55,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * The looks of the fighters: Seiran's (0.114), Null's (0.125). Whoever plays one wears a painted body - a common player skin,
+ * The looks of the fighters: Seiran's (0.114), Null's (0.125), Igris' (0.144; tools/igrisskin.py: his pieces are meshes, his cape and plume are in IgrisCloth). Whoever plays one wears a painted body - a common player skin,
  * put in the place of his own for as long as he plays that character, so that everything that draws him shows it: the body, the bare hands, a limb cut off - and over it
  * the parts in relief (hair, jacket, trousers, cord, beads), boxes that follow the joints of Epic Fight's body.
  * Seiran's come from tools/seiranskin.py, Null's from Blockbench (tools/nullmodel.js, then tools/nullexport.py); the boxes are
@@ -77,16 +77,16 @@ public final class FighterSkin {
         }
     }
 
-    private static final Look SEIRAN = new Look("seiran"), NULL = new Look("null");
+    private static final Look SEIRAN = new Look("seiran"), NULL = new Look("null"), IGRIS = new Look("igris");
 
     /** null = he keeps his own looks. */
     private static Look look(LivingEntity e) {
         CharacterType c = ClientCharacters.of(e);
-        return c == CharacterType.SEIRAN ? SEIRAN : c == CharacterType.NULL ? NULL : null;
+        return c == CharacterType.SEIRAN ? SEIRAN : c == CharacterType.NULL ? NULL : c == CharacterType.IGRIS ? IGRIS : null;
     }
 
     private static boolean ours(ResourceLocation skin) {
-        return SEIRAN.skin.equals(skin) || NULL.skin.equals(skin);
+        return SEIRAN.skin.equals(skin) || NULL.skin.equals(skin) || IGRIS.skin.equals(skin);
     }
 
     private FighterSkin() {}
@@ -157,12 +157,12 @@ public final class FighterSkin {
     }
 
     // ================================================================== the parts in relief
-    /** One side of a box at rest (model space, 1 = 16 px): four corners, the way it faces, its picture; joint = what it follows (-1 = the trunk: chest and waist share it by height; KNEE_R/L = halfway between thigh and shin);
+    /** One side of a box at rest (model space, 1 = 16 px): four corners, the way it faces, its picture; joint = what it follows (-1 = the trunk: chest and waist share it by height; KNEE_R/L = halfway between thigh and shin, SHOULDER_R/L = halfway between chest and arm); glow = always in full light;
      *  sway = how much the wind moves each corner (0.131: the locks of the hair, more towards the tip; null = not at all). */
-    private record Side(int joint, boolean painted, Vec3[] at, Vec3 normal, float[] u, float[] v, float[] sway, float seed) {}
+    private record Side(int joint, boolean painted, Vec3[] at, Vec3 normal, float[] u, float[] v, float[] sway, float seed, boolean glow) {}
 
     private static final String[] JOINTS = {"Head", "Root", "Arm_R", "Hand_R", "Arm_L", "Hand_L", "Thigh_R", "Leg_R", "Thigh_L", "Leg_L", "Torso", "Chest"};
-    private static final int TORSO = 10, CHEST = 11, KNEE_R = 12, KNEE_L = 13;
+    private static final int TORSO = 10, CHEST = 11, KNEE_R = 12, KNEE_L = 13, SHOULDER_R = 14, SHOULDER_L = 15;
     /** The jacket is cut in slices this high (pixels), to bend with the trunk. */
     private static final float SLICE = 2;
 
@@ -186,7 +186,9 @@ public final class FighterSkin {
             for (JsonElement el : model.getAsJsonArray("elements")) {
                 JsonObject e = el.getAsJsonObject();
                 String g = group.getOrDefault(e.get("uuid").getAsString(), "base");
-                if (!g.equals("base")) box(look, out, e, g, res);
+                if (g.equals("base")) continue;
+                if (e.has("vertices")) mesh(look, out, e, g, res);
+                else box(look, out, e, g, res);
             }
         } catch (Throwable t) {
             BGBlades.LOGGER.error("The model of {} cannot be read", look.name, t);
@@ -205,6 +207,42 @@ public final class FighterSkin {
     private static Vector3f vec(JsonObject e, String key) {
         JsonArray a = e.getAsJsonArray(key);
         return a == null ? new Vector3f() : new Vector3f(a.get(0).getAsFloat(), a.get(1).getAsFloat(), a.get(2).getAsFloat());
+    }
+
+    /** 0.144: a piece with slanted sides (a mesh of Blockbench): three or four corners each, in their order round the side. */
+    private static void mesh(Look look, List<Side> out, JsonObject e, String group, float res) {
+        String name = e.get("name").getAsString();
+        Vector3f origin = vec(e, "origin"), turn = vec(e, "rotation").mul((float) Math.PI / 180);
+        Quaternionf q = new Quaternionf().rotationZYX(turn.z, turn.y, turn.x);
+        Map<String, Vector3f> at = new HashMap<>();
+        float mid = 0;
+        for (Map.Entry<String, JsonElement> v : e.getAsJsonObject("vertices").entrySet()) {
+            JsonArray a = v.getValue().getAsJsonArray();
+            Vector3f p = q.transform(new Vector3f(a.get(0).getAsFloat(), a.get(1).getAsFloat(), a.get(2).getAsFloat())).add(origin);
+            at.put(v.getKey(), p);
+            mid += p.y;
+        }
+        mid /= Math.max(1, at.size());
+        boolean right = group.endsWith("_R"), arm = group.startsWith("arm"), leg = group.startsWith("leg");
+        int joint = group.equals("head") ? 0 : group.equals("root") ? 1 : arm ? (right ? 2 : 4) : leg ? (right ? 6 : 8) : -1;
+        int build = joint < 0 ? TRUNK : joint == 0 ? HEAD : joint == 1 ? WAIST : arm ? ARM : LEG;
+        if (arm) joint = name.startsWith("pauldron") ? right ? SHOULDER_R : SHOULDER_L : name.startsWith("low_") ? joint + 1 : joint;
+        if (leg) joint = name.startsWith("knee") ? right ? KNEE_R : KNEE_L : mid < 6 ? joint + 1 : joint;
+        for (Map.Entry<String, JsonElement> f : e.getAsJsonObject("faces").entrySet()) {
+            JsonObject face = f.getValue().getAsJsonObject();
+            JsonArray ids = face.getAsJsonArray("vertices");
+            if (ids.size() < 3 || !face.has("texture") || face.get("texture").isJsonNull()) continue;
+            Vec3[] p = new Vec3[4];
+            float[] u = new float[4], v = new float[4];
+            for (int i = 0; i < 4; i++) {
+                String id = ids.get(Math.min(i, ids.size() - 1)).getAsString();
+                JsonArray uv = face.getAsJsonObject("uv").getAsJsonArray(id);
+                p[i] = new Vec3(shape(look, build, new Vector3f(at.get(id))).mul(1 / 16f));
+                u[i] = uv.get(0).getAsFloat() / res;
+                v[i] = uv.get(1).getAsFloat() / res;
+            }
+            out.add(new Side(joint, face.get("texture").getAsInt() == 0, p, p[2].subtract(p[0]).cross(p[3].subtract(p[1])).normalize(), u, v, null, 0, name.startsWith("glow")));
+        }
     }
 
     private static void box(Look look, List<Side> out, JsonObject e, String group, float res) {
@@ -250,7 +288,7 @@ public final class FighterSkin {
                 float a = k / (float) cuts, b = (k + 1) / (float) cuts;
                 out.add(new Side(joint, face.get("texture").getAsInt() == 0,
                         new Vec3[]{on(look, build, at[0], at[3], a), on(look, build, at[1], at[2], a), on(look, build, at[1], at[2], b), on(look, build, at[0], at[3], b)}, new Vec3(n),
-                        new float[]{u0, u1, u1, u0}, new float[]{v0 + (v1 - v0) * a, v0 + (v1 - v0) * a, v0 + (v1 - v0) * b, v0 + (v1 - v0) * b}, sway, seed));
+                        new float[]{u0, u1, u1, u0}, new float[]{v0 + (v1 - v0) * a, v0 + (v1 - v0) * a, v0 + (v1 - v0) * b, v0 + (v1 - v0) * b}, sway, seed, false));
             }
         }
     }
@@ -268,6 +306,7 @@ public final class FighterSkin {
      */
     private static Vector3f shape(Look look, int build, Vector3f p) {
         if (look == NULL) return shapeNull(build, p);
+        if (look == IGRIS) return shapeIgris(build, p);
         switch (build) {
             case HEAD -> p.set(p.x * 0.82f, 24 + (p.y - 24) * 0.82f, p.z * 0.82f);
             case TRUNK -> {
@@ -282,6 +321,34 @@ public final class FighterSkin {
             }
         }
         return p;
+    }
+
+    /** 0.144: Igris: a narrow helmet, broad plates over a narrow waist (also in tools/seiranpreview.py: change both). */
+    private static Vector3f shapeIgris(int build, Vector3f p) {
+        switch (build) {
+            case HEAD -> p.set(p.x * 0.73f, 25 + (p.y - 24) * 0.82f, p.z * 0.80f);
+            case TRUNK -> {
+                float k = Mth.clamp((20 - p.y) / 6, 0, 1);
+                p.mul(Mth.lerp(k, 0.95f, 0.74f), 1, Mth.lerp(k, 0.94f, 0.84f));
+            }
+            case WAIST -> p.mul(0.80f, 1, 0.88f);
+            case ARM -> p.set(Math.copySign(5.5f + (Math.abs(p.x) - 6) * 0.80f, p.x), p.y, p.z * 0.80f);
+            default -> p.set(Math.copySign(2 + (Math.abs(p.x) - 2) * 0.84f, p.x), p.y, p.z * 0.86f);
+        }
+        return p;
+    }
+
+    /** The painted body: under Igris' armour it is thinner than the armour. */
+    private static Vector3f under(Look look, int build, Vector3f p) {
+        if (look != IGRIS) return p;
+        return switch (build) {
+            case HEAD -> p.set(p.x * 0.84f, 28 + (p.y - 28) * 0.84f, p.z * 0.84f);
+            case TRUNK, WAIST -> p.mul(0.88f, 1, 0.84f);
+            default -> {
+                float c = Math.copySign(build == ARM ? 6 : 2, p.x);
+                yield p.set(c + (p.x - c) * 0.84f, p.y, p.z * 0.84f);
+            }
+        };
     }
 
     /** 0.125: Null's build: slim shoulders and arms (0.127, the user's wish) over a narrow waist (also in tools/seiranpreview.py: change both). */
@@ -345,7 +412,7 @@ public final class FighterSkin {
             for (int c = 0; c < corners.size() / 3 * 4; c++) { // (triangles, for a drawing that wants four corners: the third twice)
                 VertexBuilder v = corners.get(c / 4 * 3 + Math.min(c % 4, 2));
                 int q = v.position * 3, w = v.normal * 3;
-                Vec3 p = new Vec3(shape(look, part.getValue(), new Vector3f(at[q], at[q + 1], at[q + 2]).mul(16)).mul(1 / 16f)), n = new Vec3(ns[w], ns[w + 1], ns[w + 2]);
+                Vec3 p = new Vec3(shape(look, part.getValue(), under(look, part.getValue(), new Vector3f(at[q], at[q + 1], at[q + 2]).mul(16))).mul(1 / 16f)), n = new Vec3(ns[w], ns[w + 1], ns[w + 2]);
                 Vec3 sum = Vec3.ZERO, turned = Vec3.ZERO;
                 for (int i = 0; i < count[v.position]; i++) {
                     OpenMatrix4f t = by[joints[v.position][i]];
@@ -375,9 +442,9 @@ public final class FighterSkin {
 
     /** The balloon of the trousers: it sits on the knee and turns halfway between the thigh and the shin. */
     private record Bend(Quaternionf turn, Vector3f from, Vector3f to, float size) {
-        static Bend of(OpenMatrix4f thigh, OpenMatrix4f shin, float x) {
+        static Bend of(OpenMatrix4f thigh, OpenMatrix4f shin, float x, float y) {
             if (thigh == null || shin == null) return null;
-            Vec3 knee = new Vec3(x / 16, 6 / 16.0, 0);
+            Vec3 knee = new Vec3(x / 16, y / 16, 0);
             float size = (float) axis(thigh, 1, 0, 0).length();
             if (size < 0.01 || axis(shin, 1, 0, 0).length() < 0.01) return null; // (a leg that has been cut off)
             return new Bend(turn(thigh).slerp(turn(shin), 0.5f), knee.toVector3f(), OpenMatrix4f.transform(thigh, knee).toVector3f(), size);
@@ -426,7 +493,7 @@ public final class FighterSkin {
             Joint j = a.searchJointByName(JOINTS[i]);
             if (j != null && j.getId() >= 0 && j.getId() < poses.length && poses[j.getId()] != null) d[i] = OpenMatrix4f.mul(poses[j.getId()], j.getToOrigin(), null);
         }
-        Bend[] knees = {Bend.of(d[6], d[7], 2), Bend.of(d[8], d[9], -2)};
+        Bend[] knees = {Bend.of(d[6], d[7], 2, 6), Bend.of(d[8], d[9], -2, 6), look == IGRIS ? Bend.of(d[CHEST], d[2], 5, 22) : null, look == IGRIS ? Bend.of(d[CHEST], d[4], -5, 22) : null};
         // tint, light and the red of a blow: the same as the body's
         Vector4f tint = new Vector4f(1, 1, 1, 1);
         Vec2i lit = new Vec2i((light & 240) >> 4, (light & 15728640) >> 20), over = new Vec2i(0, OverlayTexture.v(e.hurtTime > 0 || e.deathTime > 0));
@@ -469,14 +536,16 @@ public final class FighterSkin {
                 if (by == null || s.joint < 0 && d[TORSO] == null) continue;
                 Vec3 n = OpenMatrix4f.transform(by, s.normal).subtract(OpenMatrix4f.transform(by, Vec3.ZERO));
                 if (n.lengthSqr() < 1e-4) continue; // (a limb that has been cut off)
-                n = n.normalize();
+                n = s.glow ? new Vec3(0, 1, 0) : n.normalize();
+                int bright = s.glow ? LightTexture.FULL_BRIGHT : shine;
                 for (int i = 0; i < 4; i++) {
                     Vec3 p = OpenMatrix4f.transform(by, wind > 0 && s.sway != null ? blown(s, i, wind, time) : s.at[i]);
                     if (s.joint < 0) p = OpenMatrix4f.transform(d[TORSO], s.at[i]).lerp(p, chest(s.at[i].y));
-                    vc.vertex(m, (float) p.x, (float) p.y, (float) p.z).color(tint.x, tint.y, tint.z, tint.w).uv(s.u[i], s.v[i]).overlayCoords(overlay).uv2(shine)
+                    vc.vertex(m, (float) p.x, (float) p.y, (float) p.z).color(tint.x, tint.y, tint.z, tint.w).uv(s.u[i], s.v[i]).overlayCoords(overlay).uv2(bright)
                             .normal(nm, (float) n.x, (float) n.y, (float) n.z).endVertex();
                 }
             }
         }
+        if (look == IGRIS) IgrisCloth.draw(e, patch, d, ps, c -> trace ? GuardFx.trace(c) : c, buffer, tint, overlay, shine, partial);
     }
 }

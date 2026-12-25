@@ -112,7 +112,8 @@ public final class ClientCombatController {
 
     /** The vanilla attack key was pressed while combat mode is active. */
     public void interceptAttack() {
-        if (active) m1BufferAge = 0;
+        Minecraft mc = Minecraft.getInstance();
+        if (active && mc.player != null && ClientCharacters.of(mc.player).moves()) m1BufferAge = 0;
     }
 
     // ================================================================== tick (START of client tick)
@@ -121,11 +122,11 @@ public final class ClientCombatController {
         if (player == null || mc.level == null || mc.isPaused()) return;
         clientTicks++;
         CombatConfig cfg = CombatConfig.get();
-        boolean inGui = mc.screen != null;
+        boolean inGui = mc.screen != null, moves = ClientCharacters.of(player).moves(); // (0.144: Igris has none yet)
 
         // 0.72: the ultimate (the server has the last word: bar full, on his feet, nothing under way)
         while (KeybindManager.ULTIMATE.consumeClick()) {
-            if (inGui || !active || !dev.bgblades.client.hud.UltimateHud.ready() || !player.onGround()
+            if (inGui || !active || !moves || !dev.bgblades.client.hud.UltimateHud.ready() || !player.onGround()
                     || type != CombatStateType.IDLE && type != CombatStateType.ENDLAG || dev.bgblades.client.fx.SeiranFx.isBusy(player)) continue;
             seq++;
             NetworkManager.sendToServer(new NetworkManager.AbilityMsg(4, seq));
@@ -239,7 +240,7 @@ public final class ClientCombatController {
             }
         }
 
-        boolean blockDown = !inGui && KeybindManager.BLOCK.isDown();
+        boolean blockDown = !inGui && moves && KeybindManager.BLOCK.isDown();
         sendBlock(blockDown);
         if (blockDown && clientTicks >= blockAllowedAt
                 && (type == CombatStateType.IDLE || type == CombatStateType.ATTACKING)
@@ -253,7 +254,7 @@ public final class ClientCombatController {
             if (!inGui) tryDash(player, cfg);
         }
         // forward dash into a target: the dash ends in a straight right (validated by the server)
-        if (type == CombatStateType.DASHING && dashDir == DashDirection.FORWARD && cfg.dashSlashEnabled && stateTicks >= 1
+        if (type == CombatStateType.DASHING && dashDir == DashDirection.FORWARD && cfg.dashSlashEnabled && moves && stateTicks >= 1
                 && dashSlashTarget(mc, player, cfg) != null) {
             startDashSlash(player);
         }
@@ -263,7 +264,7 @@ public final class ClientCombatController {
         }
 
         // M1: press is buffered (InteractionKeyMappingTriggered), holding the key keeps the combo going
-        if (!inGui && mc.options.keyAttack.isDown() && m1BufferAge < 0
+        if (!inGui && moves && mc.options.keyAttack.isDown() && m1BufferAge < 0
                 && PlayerStateManager.canStartM1(type, stateTicks, attack)) {
             m1BufferAge = 0;
         }
@@ -362,8 +363,8 @@ public final class ClientCombatController {
             if (free >= 0) player.getInventory().selected = free;
             else if (CombatConfig.get().requireEmptyHand) player.displayClientMessage(Component.translatable("message.bgblades.no_free_hand"), false);
         }
-        if (!intro) return;
         CombatAction into = BladeClient.intro(c);
+        if (!intro || into == null) return;
         AttackDefinition def = AttackDefinition.of(into);
         setType(CombatStateType.ATTACKING, def.totalTicks());
         attack = def;
