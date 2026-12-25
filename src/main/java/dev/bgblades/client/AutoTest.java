@@ -86,7 +86,7 @@ public final class AutoTest {
             ticksInWorld++;
             if (ticksInWorld == 0) {
                 buildScript(mc);
-                if (SKIN_ONLY || FLAKE_ONLY || ULT_ONLY || SRZ_ONLY || SRDMG_ONLY || SRBASE_ONLY || U1_ONLY || U2_ONLY || U3_ONLY || U4_ONLY || G4_ONLY || NULL_ONLY || NULLZ_ONLY || NULLAIR_ONLY || NULLX_ONLY || NULLC_ONLY || SWAP_ONLY || NULLG_ONLY || NULLULT_ONLY) onlySeiran();
+                if (SKIN_ONLY || FLAKE_ONLY || ULT_ONLY || SRZ_ONLY || SRMORE_ONLY || SRDMG_ONLY || SRBASE_ONLY || U1_ONLY || U2_ONLY || U3_ONLY || U4_ONLY || G4_ONLY || NULL_ONLY || NULLZ_ONLY || NULLAIR_ONLY || NULLX_ONLY || NULLC_ONLY || SWAP_ONLY || NULLG_ONLY || NULLULT_ONLY) onlySeiran();
                 steps.sort(java.util.Comparator.comparingInt(Step::at)); // stable: same-tick steps keep their order
             }
             tickDummyMovement(mc);
@@ -123,6 +123,8 @@ public final class AutoTest {
     private static final boolean SRZ_ONLY = "srz".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
     /** =srdmg: what each of his moves takes from a full life bar, and where his fourth M1 leaves the target (0.140). */
     private static final boolean SRDMG_ONLY = "srdmg".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
+    /** =srmore: the key of his first move again at its end (0.142): BGCOMBAT_AUTOTEST_CASES = film,side,first,late,once,struck,wall,kill. */
+    private static final boolean SRMORE_ONLY = "srmore".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
     private static final boolean SRBASE_ONLY = "srbase".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
     /** =null: only Null (0.83). */
     private static final boolean NULL_ONLY = "null".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
@@ -520,6 +522,10 @@ public final class AutoTest {
         if (NULL_ONLY) seiranFrom = nullFrom;
         if (NULLZ_ONLY) seiranFrom = nullTo;
         if (NULLAIR_ONLY) seiranFrom = airFrom;
+        if (SRMORE_ONLY) {
+            seiranFrom = t;
+            t = moreScenes(mc, t, sr);
+        }
         if (SRDMG_ONLY) {
             seiranFrom = t;
             t = damageScenes(mc, t, sr);
@@ -1513,6 +1519,59 @@ public final class AutoTest {
             }
             else at(go + len / 2, () -> husks(mc, name + " half way"));
             at(go + len, () -> husks(mc, name + " END"));
+            t = go + len + 5;
+        }
+        return t;
+    }
+
+    /** Z, and Z again: seen by him, from the side, in the first person; pressed after the end; not pressed; a wall behind; a target with little life left. */
+    private int moreScenes(Minecraft mc, int t, Vec3 at) {
+        var cfg = dev.bgblades.config.CombatConfig.get();
+        at(t, () -> {
+            cfg.srS1CooldownTicks = 0;
+            character(mc, "default");
+            mc.player.connection.sendCommand("gamerule limbLossPercentage 0");
+        });
+        at(t + 10, () -> character(mc, "seiran"));
+        t += 60;
+        String only = System.getenv("BGCOMBAT_AUTOTEST_CASES");
+        for (String name : new String[]{"film", "side", "first", "once", "struck", "wall", "kill", "late"}) {
+            if (only != null && !java.util.List.of(only.split(",")).contains(name)) continue;
+            int go = t + 20, ask = name.equals("late") ? 81 : 62, len = 72 + 90;
+            at(t, () -> {
+                camReset(mc);
+                mc.options.setCameraType(name.equals("first") ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK);
+                mc.options.hideGui = name.equals("side");
+                cfg.srS1CooldownTicks = name.equals("late") ? 240 : 0;
+                mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 8", at.x, at.y, at.z));
+                String wall = String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d ", Mth.floor(at.x) - 4, Mth.floor(at.y), Mth.floor(at.z) + 14, Mth.floor(at.x) + 4, Mth.floor(at.y) + 5, Mth.floor(at.z) + 14);
+                if (name.equals("wall")) mc.player.connection.sendCommand(wall + "minecraft:stone");
+                if (name.equals("kill")) mc.player.connection.sendCommand(wall + "minecraft:air");
+            });
+            at(t + 8, () -> {
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
+                        + "Attributes:[{Name:\"generic.max_health\",Base:1000},{Name:\"generic.armor\",Base:0}],Health:%df}", at.x, at.y, at.z + 2.0, name.equals("kill") ? 200 : 1000));
+                if (name.equals("side")) camAt(mc, at.add(-9, 1.2, 8.0), at.add(0, 1.2, 8.0));
+            });
+            if (name.equals("struck")) at(go + 72, () -> {
+                // the husk does it to him
+                var server = mc.getSingleplayerServer();
+                var id = mc.player.getUUID();
+                server.execute(() -> {
+                    var me = server.getPlayerList().getPlayer(id);
+                    me.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, me.getBoundingBox().inflate(8)).forEach(h -> dev.bgblades.combat.SrAfterSystem.act(h, me));
+                });
+            });
+            else at(go, () -> KeyMapping.click(KeybindManager.ABILITY_1.getKey()));
+            if (!name.equals("once") && !name.equals("struck")) at(go + ask, () -> KeyMapping.click(KeybindManager.ABILITY_1.getKey()));
+            for (int k = 60; k < len; k++) {
+                final int kk = k;
+                boolean shots = name.equals("film") || name.equals("side");
+                if (shots && k >= 72 && k < 140 || !shots && k % 8 == 0) at(go + k, () -> shot(mc, "more_" + name + "_t" + kk));
+                if (k % 3 == 0) at(go + k, () -> husks(mc, "more " + name + " k=" + kk + String.format(java.util.Locale.ROOT, " me=(%.2f,%.2f) health=%.1f", mc.player.getZ() - at.z, mc.player.getY() - at.y, mc.player.getHealth())));
+            }
+            at(go + len, () -> logLocal(mc, "more " + name + " END camera back=" + (mc.getCameraEntity() == mc.player) + " type=" + mc.options.getCameraType() + " locked=" + CamLock.active()));
             t = go + len + 5;
         }
         return t;

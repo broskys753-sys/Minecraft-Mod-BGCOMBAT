@@ -81,6 +81,10 @@ public final class CineCam {
                 o(22, 0.98, -1, 1, -78, -3, 0.88), o(28, 1.0, 0, 1, -76, -4, 0.95), o(40, 1.02, 1, 1, -70, -4, 1.02),
                 o(49, 1.05, 0, 1, -76, -5, 1.08), o(55, 0.98, 0, 1, -74, -2, 0.98), o(59, 0.92, -1.5, 1, -72, -2, 0.9),
                 o(64, 1.04, 0, 1, -66, 0, 1.1), o(70, 1.02, 0, 0.8, -56, 2, 1.1), o(78, 1, 0, 0, 0, 0, 1));
+        // 0.142: its key again: closer and closer on him, lines of speed; tilted at their side on the fist, level again as the
+        // target flies (where the camera stands: SrAfterFx.shot)
+        shot(CombatAction.SR_S6, k(0, 0.94, 0, 1, 0), k(5, 0.92, 0, 1, 0.25), k(10, 0.84, -3, 1, 0.8), k(11.6, 0.82, -5, 1, 0.8), k(12, 1.0, -9, 1, 0.4), k(14, 1.06, -10, 1, 0.5), k(17, 0.98, -10, 1, 0), k(25, 0.94, -9, 1, 0),
+                k(27, 1.06, -8, 1, 0.3), k(33, 1.0, -4, 1, 0), k(39, 1.0, 0, 1, 0), k(48, 1, 0, 0.8, 0), k(60, 1, 0, 0, 0));
         // 0.68: under the close ups (CamLock.film) the camera is already at their side; tilted in the barrage, round
         // behind him on the last blow to look down the tunnel after the target, then wide
         shot(CombatAction.SR_S2, x(0, 0.95, 0, 1, 0, -58, -2, 0.95), x(4, 0.88, 0, 1, 0.1, -58, -2, 0.95), x(9.5, 0.80, 0, 1, 0.55, -58, -2, 0.95),

@@ -206,7 +206,8 @@ public final class ClientCombatController {
                     NetworkManager.sendToServer(new NetworkManager.AbilityMsg(dev.bgblades.combat.NullRedSystem.ASK, ++seq));
             }
             while (KeybindManager.DASH.consumeClick()) { }
-            while (KeybindManager.ABILITY_1.consumeClick()) { }
+            // 0.142: and the key of Seiran's first again at its end: there is more of it
+            while (KeybindManager.ABILITY_1.consumeClick()) if (!inGui) askMore(player);
             while (KeybindManager.ABILITY_2.consumeClick()) { }
             while (KeybindManager.ABILITY_3.consumeClick()) { }
             while (KeybindManager.ABILITY_4.consumeClick()) { }
@@ -216,7 +217,7 @@ public final class ClientCombatController {
             return;
         }
         while (KeybindManager.ABILITY_1.consumeClick()) {
-            if (!inGui) tryAbility(player, 0);
+            if (!inGui && !askMore(player)) tryAbility(player, 0);
         }
         while (KeybindManager.ABILITY_2.consumeClick()) {
             if (!inGui) tryAbility(player, 1);
@@ -444,6 +445,12 @@ public final class ClientCombatController {
         stepTicks = 0;
         AnimationSystem.playAction(player, action);
         EffectsManager.onAction(player, action);
+    }
+
+    private boolean askMore(LocalPlayer player) {
+        if (!dev.bgblades.client.fx.SrComboFx.more(player.getId())) return false;
+        NetworkManager.sendToServer(new NetworkManager.AbilityMsg(dev.bgblades.combat.SrBarrageSystem.MORE, ++seq));
+        return true;
     }
 
     /** Abilities 1-4 (Z, X, C, G): asked to the server, which finds the target and runs the whole move. */

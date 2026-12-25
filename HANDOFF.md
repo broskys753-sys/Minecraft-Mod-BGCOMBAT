@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.141.0 (branch `blades`)
+# HANDOFF – bgblades 0.142.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -106,9 +106,13 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 
 0.141 (**Seiran, G dell'ultimate**, richiesta dell'utente "metti un limite"): al massimo 60 % allo stesso avversario per ogni uso (prima 100 % con le 20 sfere in salto). Il valore 60 l'ha scelto Claude (come la C, la mossa più forte): l'utente può volerlo diverso, basta `srU4MaxPercent`.
 
-**Stato**: 0.141.0 consegnata, codice tutto su GitHub. 0.140 provata in gioco contro un husk (`srdmg`): danni esatti in tutte le mosse; la quarta M1 lancia a circa 5 blocchi, l'avversario resta giù e si rialza. Non provato: quarta M1 contro un giocatore vero. Da sapere: chi è vicino a una sfera che scoppia su muri o terra prende metà danno, come prima; l'armatura riduce questi danni, come prima.
+0.142 (**Seiran Z**, richiesta dell'utente): premendo di nuovo Z alla fine della prima mossa, Seiran aggiunge la mossa del "Video Project 29" (pugno infuocato, lancio lontano, capriola all'indietro): `SrAfterSystem`, `SrAfterFx`, clip `sr_s6*`. Scelte di Claude, l'utente può volerle diverse: danno in più 8 % (`srS1MorePercent`), momento in cui si può premere (dall'ultimo pugno fino a 0,3 s dopo la fine), cooldown della Z invariato.
+
+**Stato**: 0.142.0 consegnata, codice tutto su GitHub. Provata in gioco (`srmore`, tutti gli otto casi) contro un husk e con il giocatore che la subisce da un husk: danni 17 % + 8 %, muro, morte a terra, tasto premuto dopo la fine, prima persona, vista da fuori, tasto non premuto. Non provato: due giocatori veri (vale anche per la quarta M1 della 0.140), terreno in salita o in discesa. Errore corretto durante il lavoro: il bersaglio lanciato attraversava i muri spessi un blocco (`wall`); le mosse più vecchie che lanciano con lo stesso metodo (`SrLegsSystem`, `SrRushSystem`) possono avere lo stesso difetto, non controllate.
 
 ## 2. File modificati e perché
+
+**0.141.0 → 0.142.0**: nuovi `SrAfterSystem`, `SrAfterFx`, `anims_seiran_after.py`, clip `sr_s6`/`sr_s6_victim`/`sr_s6_dead`; `SrBarrageSystem` (`more`), `SrComboFx` (`more`), `ClientCombatController` (`askMore`), `SeiranFx`, `CineCam`, `CombatAction`, `BGAnimations`, `SrM1Fx`, `CombatConfig` (`srS1MorePercent`), `NetworkManager` (protocollo 27), `AutoTest` (`srmore`).
 
 **0.140.0 → 0.141.0**: `SrAirSystem` (`taken`), `CombatConfig` (`srU4MaxPercent`).
 

@@ -169,6 +169,7 @@ public final class SrM1Fx {
         // none of the red of the hurt, as in the video
         SrComboFx.unred(mc.level);
         SrRushFx.unred(mc.level);
+        SrAfterFx.unred(mc.level);
         SrCompassFx.unred(mc.level);
         SrDragonFx.unred(mc.level);
         SrAirFx.face(mc.level);

@@ -6,6 +6,7 @@ import dev.bgblades.BGBlades;
 import dev.bgblades.client.ClientFxJoints;
 import dev.bgblades.client.animation.AnimationSystem;
 import dev.bgblades.combat.CombatAction;
+import dev.bgblades.combat.SrAfterSystem;
 import dev.bgblades.combat.SrPunishSystem;
 import dev.bgblades.combat.NullComboSystem;
 import dev.bgblades.combat.NullPullSystem;
@@ -176,6 +177,34 @@ public final class SeiranFx {
         long now = mc.level.getGameTime();
         if (phase == dev.bgblades.combat.SrUltimateSystem.HOT) {
             HOT.put(owner, now + cooldown);
+            return;
+        }
+        // 0.142: more of the first ability
+        if (phase == SrAfterSystem.START || phase == SrAfterSystem.END) {
+            boolean mine = mc.player != null && mc.player.getId() == owner;
+            if (mine) cooldownUntil = now + cooldown;
+            if (phase == SrAfterSystem.END) {
+                BUSY.remove(owner);
+                Integer held = BARRAGE_TARGET.remove(owner);
+                if (held != null) HELD.remove(held);
+                SrAfterFx.end(owner);
+                return;
+            }
+            SrComboFx.end(owner);
+            BUSY.put(owner, now + SrAfterSystem.LEN);
+            BARRAGE_TARGET.put(owner, target);
+            HELD.put(target, now + SrAfterSystem.LAND);
+            if (mine || mc.player != null && mc.player.getId() == target) {
+                net.minecraft.world.entity.Entity other = mc.level.getEntity(mine ? target : owner);
+                lockYaw = mc.player.getYRot();
+                if (other != null) {
+                    Vec3 d = other.position().subtract(mc.player.position());
+                    lockYaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90f;
+                }
+                lockPitch = mc.player.getXRot();
+                viewLocked = true;
+            }
+            SrAfterFx.start(mc.level, owner, target);
             return;
         }
         // 0.85: Null's first ability

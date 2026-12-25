@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "26";
+    private static final String VERSION = "27";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGBlades.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -185,6 +185,10 @@ public final class NetworkManager {
             }
             if (m.ability == dev.bgblades.combat.NullRedSystem.ASK) { // 0.136: the same key during his second
                 dev.bgblades.combat.NullRedSystem.request(p);
+                return;
+            }
+            if (m.ability == dev.bgblades.combat.SrBarrageSystem.MORE) { // 0.142: the key of Seiran's first again, at its end
+                dev.bgblades.combat.SrBarrageSystem.more(p);
                 return;
             }
             if (m.ability == dev.bgblades.combat.NullShotSystem.RELEASE) { // 0.126: the key of Null's third has come up

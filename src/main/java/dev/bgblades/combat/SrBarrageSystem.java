@@ -36,6 +36,9 @@ public final class SrBarrageSystem {
      * in the air, the leg whipped up, the backflip kick, the last right. */
     public static final int H1 = 5, H2 = 9, RUSH0 = 16, RUSH1 = 21, RAM = 22, RISE = 28, KICK1 = 35, KICK2 = 40, KICK3 = 45, FLIP = 49, FIN = 59,
             LEN = 78, MISS_LEN = 24;
+    /** 0.142: the AbilityMsg of the same key pressed again: from ASK_FROM on, till GRACE ticks after the end; NEXT = the target
+     *  has stopped sliding: he goes on (SrAfterSystem). */
+    public static final int MORE = 14, ASK_FROM = 50, NEXT = 72, GRACE = 6;
     private static final double REACH = 3.6;
     /** The step in, from wherever he stood to arm's length. */
     private static final float STEP_IN = 3.6f;
@@ -71,7 +74,7 @@ public final class SrBarrageSystem {
         Vec3 fwd, origin;
         double d0;
         float share = 1f, owed;
-        boolean miss;
+        boolean miss, more;
     }
 
     private static final Map<LivingEntity, Barrage> ACTIVE = new WeakHashMap<>();
@@ -80,7 +83,7 @@ public final class SrBarrageSystem {
     private SrBarrageSystem() {}
 
     public static boolean isBusy(LivingEntity e) {
-        return ACTIVE.containsKey(e);
+        return ACTIVE.containsKey(e) || SrAfterSystem.isBusy(e);
     }
 
     public static int cooldownLeft(LivingEntity e) {
@@ -91,7 +94,7 @@ public final class SrBarrageSystem {
     public static void request(ServerPlayer player, int seq) {
         CombatState s = CombatStates.get(player);
         CombatConfig cfg = CombatConfig.get();
-        if (!s.combatMode || !CombatSystem.canUseCombat(player, s) || ACTIVE.containsKey(player) || cooldownLeft(player) > 0 || SrRushSystem.isBusy(player) || SrCompassSystem.isBusy(player) || SrDragonSystem.isBusy(player) || SrAirSystem.isBusy(player)
+        if (!s.combatMode || !CombatSystem.canUseCombat(player, s) || isBusy(player) || cooldownLeft(player) > 0 || SrRushSystem.isBusy(player) || SrCompassSystem.isBusy(player) || SrDragonSystem.isBusy(player) || SrAirSystem.isBusy(player)
                 || CharacterSystem.of(player) != CharacterType.SEIRAN || !(s.is(CombatStateType.IDLE) || s.is(CombatStateType.ENDLAG))) {
             NetworkManager.sendReject(player, seq);
             s.selfDirty = true;
@@ -130,6 +133,30 @@ public final class SrBarrageSystem {
         NetworkManager.sendAction(player, CombatAction.SR_S1, -1);
         CombatSystem.playAbilityReaction(t, CombatAction.SR_S1_VICTIM); // one clip for the whole move, in step with his
         NetworkManager.sendSrBarrage(player, START, cooldownLeft(player), t.getId());
+    }
+
+    /** Whoever has just had the whole combo, and till when he can still go on with it. */
+    private record Last(java.lang.ref.WeakReference<LivingEntity> target, long until) {}
+
+    private static final Map<LivingEntity, Last> LAST = new WeakHashMap<>();
+
+    /** 0.142: the key again, at the end of the move: more of it comes as soon as it is over. */
+    public static void more(ServerPlayer player) {
+        Barrage b = ACTIVE.get(player);
+        if (b != null) {
+            // (the client may be a tick or two ahead)
+            if (!b.miss && b.ticks >= ASK_FROM - 3) b.more = true;
+            return;
+        }
+        Last q = LAST.remove(player);
+        CombatState s = CombatStates.get(player);
+        if (q == null || player.level().getGameTime() > q.until || isBusy(player) || !s.combatMode || !CombatSystem.canUseCombat(player, s) || SrUltimateSystem.busyWithMove(player)
+                || CharacterSystem.of(player) != CharacterType.SEIRAN || !(s.is(CombatStateType.IDLE) || s.is(CombatStateType.ENDLAG))) return;
+        LivingEntity v = q.target.get();
+        if (!SrAfterSystem.can(player, v)) return;
+        s.blockHeld = false;
+        s.bufferedM1 = false;
+        SrAfterSystem.begin(player, v);
     }
 
     /** How hard the blow of a tick is (0 = none). */
@@ -214,7 +241,13 @@ public final class SrBarrageSystem {
             return;
         }
         LivingEntity v = b.target;
+        if (b.more && t >= NEXT && SrAfterSystem.can(a, v)) {
+            ACTIVE.remove(a);
+            SrAfterSystem.begin(a, v);
+            return;
+        }
         if (t >= LEN) {
+            LAST.put(a, new Last(new java.lang.ref.WeakReference<>(v), a.level().getGameTime() + GRACE + 3));
             end(a, b);
             return;
         }

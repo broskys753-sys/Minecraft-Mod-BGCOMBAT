@@ -67,6 +67,10 @@ public enum CombatAction {
     SR_S1_MISS("sr_s1_miss"),
     /** Its target, from the first blow to the last. */
     SR_S1_VICTIM("sr_s1_victim"),
+    /** 0.142: its key again at the end: the burning fist, the throw, the leap back (SrAfterSystem); its target, till it is up again / dead. */
+    SR_S6("sr_s6"),
+    SR_S6_VICTIM("sr_s6_victim"),
+    SR_S6_DEAD("sr_s6_dead"),
     /** Seiran's ability 2 - the close up, the barrage, the last left (SrRushSystem). */
     SR_S2("sr_s2"),
     SR_S2_MISS("sr_s2_miss"),

@@ -71,6 +71,17 @@ public final class SrComboFx {
 
     private static final Map<Integer, Combo> COMBOS = new HashMap<>();
 
+    private static long moreTill;
+
+    /** 0.142: whether his key pressed now asks for more of the move: near its end, or just after it. */
+    public static boolean more(int id) {
+        Combo c = COMBOS.get(id);
+        if (c != null) return c.target >= 0 && c.t >= ASK_FROM;
+        Minecraft mc = Minecraft.getInstance();
+        long left = mc.level == null ? -1 : moreTill - mc.level.getGameTime();
+        return left >= 0 && left <= GRACE && !SrAfterFx.busy(id);
+    }
+
     /** The move starts (target -1: nothing in reach, into the air). */
     static void start(ClientLevel level, int owner, int target) {
         if (!(level.getEntity(owner) instanceof LivingEntity a)) return;
@@ -86,7 +97,9 @@ public final class SrComboFx {
     }
 
     static void end(int owner) {
-        COMBOS.remove(owner);
+        Combo c = COMBOS.remove(owner);
+        Minecraft mc = Minecraft.getInstance();
+        if (c != null && c.target >= 0 && c.t >= NEXT && mc.level != null && mc.player != null && mc.player.getId() == owner) moreTill = mc.level.getGameTime() + GRACE;
     }
 
     @SubscribeEvent
@@ -99,7 +112,7 @@ public final class SrComboFx {
             return;
         }
         plainTarget(mc.player != null && (COMBOS.containsKey(mc.player.getId()) || SrM1Fx.busy(mc.player.getId()) || SrRushFx.busy(mc.player.getId())
-                || SrCompassFx.busy(mc.player.getId()) || SrDragonFx.busy(mc.player.getId()) || SrAirFx.busy(mc.player.getId()) || SrPunishFx.busy(mc.player.getId()) || SrRuinFx.busy(mc.player.getId()) || SrLegsFx.busy(mc.player.getId()) || SrNovaFx.busy(mc.player.getId()) || NullComboFx.busy(mc.player.getId()) || NullPullFx.busy(mc.player.getId()) || NullRedFx.busy(mc.player.getId()) || NullShotFx.busy(mc.player.getId()) || NullCounterFx.busy(mc.player.getId())));
+                || SrAfterFx.busy(mc.player.getId()) || SrCompassFx.busy(mc.player.getId()) || SrDragonFx.busy(mc.player.getId()) || SrAirFx.busy(mc.player.getId()) || SrPunishFx.busy(mc.player.getId()) || SrRuinFx.busy(mc.player.getId()) || SrLegsFx.busy(mc.player.getId()) || SrNovaFx.busy(mc.player.getId()) || NullComboFx.busy(mc.player.getId()) || NullPullFx.busy(mc.player.getId()) || NullRedFx.busy(mc.player.getId()) || NullShotFx.busy(mc.player.getId()) || NullCounterFx.busy(mc.player.getId())));
         Iterator<Combo> it = COMBOS.values().iterator();
         while (it.hasNext()) {
             Combo c = it.next();

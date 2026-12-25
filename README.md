@@ -252,6 +252,12 @@ sinistro; 7. secondo calcio in aria; 8. gamba sinistra tesa in alto; 9. **caprio
 - Posizione a cavallo più bassa e larga (colpo dal basso e posa finale) e salto del secondo calcio più basso, come nel video.
 - Telecamera di lato come nel video (terza persona). Danno totale 17 % della vita massima (0.140, `srS1DamagePercent`); solo
   l'ultimo colpo può uccidere.
+- **Z di nuovo alla fine della mossa (0.142, dal video dell'utente)**: premendo ancora **Z** verso la fine della combo (dall'ultimo
+  destro in poi, fino a un attimo dopo) Seiran continua: primo piano mentre il **fuoco blu cresce sul pugno destro**, scatto, **pugno
+  allo stomaco** con lampo bianco e una fiammata alta dietro la schiena dell'avversario, che resta piegato sul pugno per mezzo secondo;
+  poi lo **lancia a circa 10 blocchi**, con una cupola chiara dove cade, e salta indietro con una **capriola**. L'avversario resta a terra
+  circa un secondo e si rialza. Dura 3 secondi. Se non si preme niente la Z finisce come sempre. Danno in più: 8 % della vita massima
+  (`srS1MorePercent`), quindi 25 % in tutto; il cooldown della Z non cambia. Con `cinematicCamera = false` niente cambi di visuale né lampo.
 
 **X – Raffica (abilità 2, rifatta nella 0.68 dal terzo video dell'utente)**, 3,6 secondi:
 - **Primo piano**: la telecamera gli si mette davanti al viso mentre si abbassa e carica il pugno destro dietro la testa,

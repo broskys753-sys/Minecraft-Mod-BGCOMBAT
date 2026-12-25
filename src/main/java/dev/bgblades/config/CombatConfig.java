@@ -134,6 +134,8 @@ public final class CombatConfig {
     public int nullS4MissCooldownTicks = 100;
     /** Seiran's ability 1 - the barrage: % of the target's life bar for all of it, cooldowns (ticks), the kick's throw. */
     public float srS1DamagePercent = 17f;
+    /** 0.142: on top of it when the key is pressed again at the end (SrAfterSystem). */
+    public float srS1MorePercent = 8f;
     public int srS1CooldownTicks = 240;
     public int srS1MissCooldownTicks = 60;
     /** 0.63: ability 2 (X), the 0.59 barrage. */
