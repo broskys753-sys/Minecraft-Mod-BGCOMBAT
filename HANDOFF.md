@@ -112,7 +112,7 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 
 0.144 (**Igris**, terzo personaggio, richiesta dell'utente): **solo l'aspetto**, con mantello e cimiero simulati (`IgrisCloth`). Niente spada né mosse finché non le chiede. L'utente ha precisato a metà lavoro che il foglio con la scritta "Igris" valeva **solo per il retro**; il design viene dalle altre sette immagini. Scelte di Claude: il nome (scritto nell'immagine), lo spicchio della ruota, dash con sola polvere.
 
-**Stato**: 0.144.0 consegnata, codice su GitHub. Provata in gioco (`igris`, tutte le scene: fermo da ogni lato, camminata, corsa, giro, salto, dash, muro, acquattato, temporale, teletrasporto, inventario, prima persona, ruota) e `swap`, `nullskin`. Fisica: mai dentro i blocchi, allungamento massimo 10 %, ~0,25 ms a fotogramma, 60 fps. Non provati: due giocatori veri, molti Igris insieme, mantello in acqua e con le mosse altrui che lo buttano a terra. In attesa delle osservazioni dell'utente sull'aspetto.
+**Stato**: 0.144.0 consegnata, codice su GitHub. Provata in gioco (`igris`, tutte le scene: fermo da ogni lato, camminata, corsa, giro, salto, dash, muro, acquattato, temporale, teletrasporto, inventario, prima persona, ruota) e `swap`, `nullskin`. Fisica: mai dentro i blocchi, allungamento massimo 10 %, ~0,25 ms a fotogramma, 60 fps. Non provati: due giocatori veri, molti Igris insieme, mantello in acqua e con le mosse altrui che lo buttano a terra. Il 25/12/2026 ricompilata senza modifiche e avviata con `runClient` per la prova dell'utente (nessuna versione nuova). In attesa delle osservazioni dell'utente sull'aspetto.
 
 ## 2. File modificati e perché
 
