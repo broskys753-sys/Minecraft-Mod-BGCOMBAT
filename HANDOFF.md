@@ -104,7 +104,7 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 
 **Stato**: 0.139.0 consegnata, codice tutto su GitHub.
 
-24/12/2026, nessuna modifica alla mod: 0.139.0 ricompilata senza errori e client di sviluppo avviato per far provare la mod all'utente (chiuso normalmente, nessun commento finora). Nuova regola in `CLAUDE.md`: aggiornare questo file alla fine di ogni lavoro.
+24 e 25/12/2026, nessuna modifica alla mod: 0.139.0 ricompilata senza errori e client di sviluppo avviato per far provare la mod all'utente (nessun commento finora). Nuova regola in `CLAUDE.md`: aggiornare questo file alla fine di ogni lavoro.
 
 ## 2. File modificati e perché
 
