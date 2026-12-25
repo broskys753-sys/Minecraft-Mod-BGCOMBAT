@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.139.0 (branch `blades`)
+# HANDOFF – bgblades 0.140.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -102,11 +102,13 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 
 0.138 (**Null C**, richieste dell'utente): sfera della fase extra 3 anche nella C normale, grande come prima, bianco all'80 % (0.139: circa 60 %), rosso più chiaro; tolti uncini di vetro e onde solari (`NullShotFx`, `null_red.fsh`).
 
-**Stato**: 0.139.0 consegnata, codice tutto su GitHub.
+0.140 (**Seiran**, richieste dell'utente, "ultime modifiche a Seiran", ne possono arrivare altre): danni nuovi (Z 17 %, X 10 %, C 12 %, G 2 % a sfera; con l'ultimate Z 35 %, X 25 %, C 60 %, G 5 % a sfera) e quarta M1 che lancia via e butta a terra come quella di Null.
 
-24 e 25/12/2026, nessuna modifica alla mod: 0.139.0 ricompilata senza errori e client di sviluppo avviato per far provare la mod all'utente (nessun commento finora). Nuova regola in `CLAUDE.md`: aggiornare questo file alla fine di ogni lavoro.
+**Stato**: 0.140.0 consegnata, codice tutto su GitHub. Provata in gioco contro un husk (`srdmg`): danni esatti in tutte le mosse; la quarta M1 lancia a circa 5 blocchi, l'avversario resta giù e si rialza. Non provato: quarta M1 contro un giocatore vero. Da sapere: la G dell'ultimate con il salto ha 20 sfere, quindi se arrivano tutte fa il 100 % (detto all'utente); chi è vicino a una sfera che scoppia su muri o terra prende metà danno, come prima; l'armatura riduce questi danni, come prima.
 
 ## 2. File modificati e perché
+
+**0.139.0 → 0.140.0**: `CombatConfig` (danni, `srS5OrbPercent`, `srU4OrbPercent`, versione 23 con migrazione), `SrAirSystem` (ogni sfera uguale), `SeiranM1` (`SR_FLING`, `fling` comune), `M1System`, `CombatSystem`, `CombatAction`/`BGAnimations` (`SR_M1_V5`), `SrM1Fx`, `NetworkManager` (protocollo 26), `anims_seiran_m1.py` e clip `sr_m1_v5`, `AutoTest` (`srdmg`).
 
 **0.135.0 → 0.136.0**: nuovi `NullRedSystem`, `NullRedFx`, shader `null_face`, clip `null_s2_red*` (pose `r_*`); `NullPullSystem`, `NullShotSystem` (`cool`), `SrUltimateSystem` (cura), `NetworkManager` (protocollo 25, `RedMsg`), `NullPullFx`, `NullShotFx`, `SeiranFx.onRed`, `FighterSkin`, `BladeRenderer` (viso), `ClientCombatController`, `AutoTest` (`red*`). Non provata tra due giocatori veri.
 

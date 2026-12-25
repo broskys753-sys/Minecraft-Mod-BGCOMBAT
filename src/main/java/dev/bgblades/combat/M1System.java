@@ -79,6 +79,7 @@ public final class M1System {
         boolean seiran = SeiranM1.is(def.action());
         if (seiran) SeiranM1.hold(attacker, def.action(), t);
         if (def.action() == CombatAction.NULL_M1_4 && t == SeiranM1.FLING) SeiranM1.fling(attacker);
+        if (def.action() == CombatAction.SR_M1_4 && t >= SeiranM1.SR_FLING) SeiranM1.fling(attacker);
         AttackDefinition.HitWindow[] hits = def.hits();
         for (int w = 0; w < hits.length; w++) {
             AttackDefinition.HitWindow hit = hits[w];

@@ -231,16 +231,9 @@ public final class SrAirSystem {
         o.level = level;
         o.owner = a;
         o.pos = from;
-        float whole = 0;
-        for (int k = 0; k < count; k++) whole += weight(m.air, k, count);
-        o.share = (m.ult ? m.air ? cfg.srU4AirDamagePercent : cfg.srU4DamagePercent : m.air ? cfg.srS5AirDamagePercent : cfg.srS5DamagePercent) / 100f * weight(m.air, i, count) / whole;
+        o.share = (m.ult ? cfg.srU4OrbPercent : cfg.srS5OrbPercent) / 100f; // (0.140: each sphere the same)
         ORBS.add(o);
         NetworkManager.sendSrOrb(a, o.id, (o.ult ? 64 : 0) + (o.big ? i : 32 + i), o.pos, o.dir.scale(o.speed));
-    }
-
-    /** The last of those from the ground is worth more. */
-    private static float weight(boolean air, int i, int count) {
-        return !air && i == count - 1 ? 1.75f : 1f;
     }
 
     static boolean prey(LivingEntity v, LivingEntity owner) {

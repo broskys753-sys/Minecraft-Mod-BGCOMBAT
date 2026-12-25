@@ -133,25 +133,23 @@ public final class CombatConfig {
     public int nullS4CooldownTicks = 400;
     public int nullS4MissCooldownTicks = 100;
     /** Seiran's ability 1 - the barrage: % of the target's life bar for all of it, cooldowns (ticks), the kick's throw. */
-    public float srS1DamagePercent = 25f;
+    public float srS1DamagePercent = 17f;
     public int srS1CooldownTicks = 240;
     public int srS1MissCooldownTicks = 60;
     /** 0.63: ability 2 (X), the 0.59 barrage. */
-    public float srS2DamagePercent = 25f;
+    public float srS2DamagePercent = 10f;
     public int srS2CooldownTicks = 300;
     public int srS2MissCooldownTicks = 60;
     /** 0.69: ability 3 (C), the circle and the fist into the ground. */
-    public float srS3DamagePercent = 30f;
+    public float srS3DamagePercent = 12f;
     public int srS3CooldownTicks = 360;
     public int srS3MissCooldownTicks = 80;
     /** 0.71: ability 4 (G), the twelve blows, the dragons and the uppercut. */
     public float srS4DamagePercent = 45f;
     public int srS4CooldownTicks = 600;
     public int srS4MissCooldownTicks = 80;
-    /** 0.76: ability 4 (G), the spheres: % of the target's life bar if all of them hit, from the ground (5) and from the air
-     *  (10). srDragonsOnG: the key does the move it did before (0.71, the dragons) instead. */
-    public float srS5DamagePercent = 40f;
-    public float srS5AirDamagePercent = 35f;
+    /** 0.76: ability 4 (G), the spheres, five from the ground and ten from the air: % of the target's life bar for EACH (0.140). srDragonsOnG: the key does the move it did before (0.71, the dragons) instead. */
+    public float srS5OrbPercent = 2f;
     public int srS5CooldownTicks = 400;
     public boolean srDragonsOnG = false;
     /** 0.72: the ultimate. What fills its bar (percent): M1 1-3, the 4th, the four abilities (Z, X, C, G); how long it
@@ -165,13 +163,13 @@ public final class CombatConfig {
     /** 0.135: Null's: whom the key itself pushes away (blocks round him), how hard; it hurts nobody. */
     public double nullUltPushRadius = 3, nullUltPush = 1.1;
     /** 0.73: the first ability of the ultimate (Z while it runs): the whole film. */
-    public float srU1DamagePercent = 75f;
+    public float srU1DamagePercent = 35f;
     public int srU1CooldownTicks = 600;
     public int srU1MissCooldownTicks = 40;
     /** 0.77: the key does the claws (0.74) instead of the series and the two fists. Both use the three numbers above. */
     public boolean srClawsInUlt = false;
     /** 0.78: the second ability of the ultimate (X): percent of the target's life bar, cooldown, the one after an empty swing. */
-    public float srU2DamagePercent = 50f;
+    public float srU2DamagePercent = 25f;
     public int srU2CooldownTicks = 400;
     public int srU2MissCooldownTicks = 40;
     /** 0.80: the third ability of the ultimate (C): the dark room and the star: % of the target's life bar, cooldown, after
@@ -179,10 +177,9 @@ public final class CombatConfig {
     public float srU3DamagePercent = 60f;
     public int srU3CooldownTicks = 400;
     public int srU3MissCooldownTicks = 40;
-    /** 0.79: the fourth ability of the ultimate (G): the spheres, red, bigger and more of them: % of the target's life bar if all
-     *  of them hit, from the ground (9) and from the air (20). */
-    public float srU4DamagePercent = 65f;
-    public float srU4AirDamagePercent = 60f;
+    /** 0.79: the fourth ability of the ultimate (G): the spheres, red, bigger and more of them: % of the target's life bar
+     *  for EACH (0.140), nine from the ground and twenty from the air. */
+    public float srU4OrbPercent = 5f;
     public int srU4CooldownTicks = 400;
     public int dashInvulnerableTicks = 0;
     public int dashAttackCancelTick = 3;
@@ -238,7 +235,7 @@ public final class CombatConfig {
         active = cfg;
     }
 
-    private static final int CURRENT_VERSION = 22;
+    private static final int CURRENT_VERSION = 23;
 
     private void sanitize() {
         CombatConfig d = new CombatConfig();
@@ -247,6 +244,15 @@ public final class CombatConfig {
             m1Damage = d.m1Damage;
             dashSlashDamage = d.dashSlashDamage;
             healthRegenPercent = d.healthRegenPercent;
+        }
+        if (configVersion < 23) {
+            // 0.140: Seiran's moves hurt less (the user's numbers)
+            srS1DamagePercent = d.srS1DamagePercent;
+            srS2DamagePercent = d.srS2DamagePercent;
+            srS3DamagePercent = d.srS3DamagePercent;
+            srU1DamagePercent = d.srU1DamagePercent;
+            srU2DamagePercent = d.srU2DamagePercent;
+            srU3DamagePercent = d.srU3DamagePercent;
         }
         configVersion = CURRENT_VERSION;
         if (m1Damage == null || m1Damage.length != 4) m1Damage = d.m1Damage;

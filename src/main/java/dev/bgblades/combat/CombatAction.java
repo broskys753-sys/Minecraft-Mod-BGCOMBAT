@@ -59,6 +59,8 @@ public enum CombatAction {
     SR_M1_V2("sr_m1_v2"),
     SR_M1_V3("sr_m1_v3"),
     SR_M1_V4("sr_m1_v4"),
+    /** 0.140: thrown away by the last straight of the fourth. */
+    SR_M1_V5("sr_m1_v5"),
     /** Seiran's ability 1 - the combo of eleven blows (SrBarrageSystem). */
     SR_S1("sr_s1"),
     /** The combo with nothing in reach: its first two blows into the air. */

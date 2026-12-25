@@ -86,7 +86,7 @@ public final class AutoTest {
             ticksInWorld++;
             if (ticksInWorld == 0) {
                 buildScript(mc);
-                if (SKIN_ONLY || FLAKE_ONLY || ULT_ONLY || SRZ_ONLY || SRBASE_ONLY || U1_ONLY || U2_ONLY || U3_ONLY || U4_ONLY || G4_ONLY || NULL_ONLY || NULLZ_ONLY || NULLAIR_ONLY || NULLX_ONLY || NULLC_ONLY || SWAP_ONLY || NULLG_ONLY || NULLULT_ONLY) onlySeiran();
+                if (SKIN_ONLY || FLAKE_ONLY || ULT_ONLY || SRZ_ONLY || SRDMG_ONLY || SRBASE_ONLY || U1_ONLY || U2_ONLY || U3_ONLY || U4_ONLY || G4_ONLY || NULL_ONLY || NULLZ_ONLY || NULLAIR_ONLY || NULLX_ONLY || NULLC_ONLY || SWAP_ONLY || NULLG_ONLY || NULLULT_ONLY) onlySeiran();
                 steps.sort(java.util.Comparator.comparingInt(Step::at)); // stable: same-tick steps keep their order
             }
             tickDummyMovement(mc);
@@ -121,6 +121,8 @@ public final class AutoTest {
     private static final boolean U1_ONLY = "u1".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
     /** =srz: only his first move (Z), in a minute; =srbase: his M1s, his first three abilities, the dash, seen from the side (0.102). */
     private static final boolean SRZ_ONLY = "srz".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
+    /** =srdmg: what each of his moves takes from a full life bar, and where his fourth M1 leaves the target (0.140). */
+    private static final boolean SRDMG_ONLY = "srdmg".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
     private static final boolean SRBASE_ONLY = "srbase".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
     /** =null: only Null (0.83). */
     private static final boolean NULL_ONLY = "null".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
@@ -518,6 +520,10 @@ public final class AutoTest {
         if (NULL_ONLY) seiranFrom = nullFrom;
         if (NULLZ_ONLY) seiranFrom = nullTo;
         if (NULLAIR_ONLY) seiranFrom = airFrom;
+        if (SRDMG_ONLY) {
+            seiranFrom = t;
+            t = damageScenes(mc, t, sr);
+        }
         seiranTo = SKIN_ONLY || FLAKE_ONLY ? flakeTo : SRZ_ONLY ? seiranFrom + 300 : SRBASE_ONLY ? srBaseTo : ULT_ONLY ? ultTo : G4_ONLY ? g4To : U1_ONLY ? u1To : U2_ONLY ? u2To : U3_ONLY ? u3To : U4_ONLY ? u4To : NULL_ONLY ? nullTo : NULLZ_ONLY ? airFrom : NULLAIR_ONLY ? pullFrom : NULLX_ONLY ? shotFrom : NULLC_ONLY ? swapFrom : SWAP_ONLY ? counterFrom : NULLG_ONLY ? honoredFrom : t;
         at(t, () -> {
             BGBlades.LOGGER.info("[autotest] done, closing");
@@ -1455,6 +1461,66 @@ public final class AutoTest {
         at(go + len + 20, () -> logLocal(mc, "cine " + name + " END camera back=" + (mc.getCameraEntity() == mc.player)
                 + " type=" + mc.options.getCameraType() + " locked=" + CamLock.active() + " " + CineCam.debug()));
         return go + len + 30;
+    }
+
+    private int damageScenes(Minecraft mc, int t, Vec3 at) {
+        var cfg = dev.bgblades.config.CombatConfig.get();
+        at(t, () -> {
+            cfg.srS1CooldownTicks = cfg.srS2CooldownTicks = cfg.srS3CooldownTicks = cfg.srS5CooldownTicks = 0;
+            cfg.srU1CooldownTicks = cfg.srU2CooldownTicks = cfg.srU3CooldownTicks = cfg.srU4CooldownTicks = 0;
+            cfg.srDragonsOnG = false;
+            character(mc, "default");
+        });
+        at(t + 10, () -> character(mc, "seiran"));
+        t += 60;
+        // {name, key (null: the four M1s), ultimate, off the ground, how far the target is, length}
+        Object[][] all = {{"m1", null, false, false, 2.0, 130}, {"z", KeybindManager.ABILITY_1, false, false, 2.0, 95}, {"x", KeybindManager.ABILITY_2, false, false, 2.0, 95},
+                {"c", KeybindManager.ABILITY_3, false, false, 2.4, 90}, {"g", KeybindManager.ABILITY_4, false, false, 7.0, 75}, {"gair", KeybindManager.ABILITY_4, false, true, 8.0, 80},
+                {"uz", KeybindManager.ABILITY_1, true, false, 2.0, 215}, {"ux", KeybindManager.ABILITY_2, true, false, 2.0, 110}, {"uc", KeybindManager.ABILITY_3, true, false, 2.0, 250},
+                {"ug", KeybindManager.ABILITY_4, true, false, 7.0, 100}, {"ugair", KeybindManager.ABILITY_4, true, true, 8.0, 100}};
+        String only = System.getenv("BGCOMBAT_AUTOTEST_CASES");
+        boolean ran = false;
+        at(t - 40, () -> mc.player.connection.sendCommand("gamerule limbLossPercentage 0"));
+        for (Object[] q : all) {
+            if (only != null && !java.util.List.of(only.split(",")).contains((String) q[0])) continue;
+            String name = (String) q[0];
+            KeyMapping key = (KeyMapping) q[1];
+            boolean air = (boolean) q[3], first = (boolean) q[2] && !ran;
+            ran |= first;
+            int len = (int) q[5], go = t + 20;
+            at(t, () -> {
+                camReset(mc);
+                mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 %d", at.x, at.y, at.z, air ? 36 : key == KeybindManager.ABILITY_4 ? 8 : 0));
+                if (first) {
+                    var server = mc.getSingleplayerServer();
+                    var id = mc.player.getUUID();
+                    server.execute(() -> dev.bgblades.combat.SrUltimateSystem.run(server.getPlayerList().getPlayer(id)));
+                }
+            });
+            at(t + 8, () -> {
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
+                        + "Attributes:[{Name:\"generic.max_health\",Base:1000},{Name:\"generic.armor\",Base:0}],Health:1000f}", at.x, at.y, at.z + (double) q[4]));
+                if (key == null) camAt(mc, at.add(-6.5, 0.2, 3.6), at.add(0, 1.0, 3.6));
+            });
+            if (air) at(go - 4, () -> mc.player.jumpFromGround());
+            if (key == null) for (int k : new int[]{0, 9, 18, 30}) at(go + k, () -> ClientCombatController.INSTANCE.interceptAttack());
+            else at(go, () -> KeyMapping.click(key.getKey()));
+            if (key == null) for (int k = 28; k < len; k++) {
+                final int kk = k;
+                if (k >= 44 && k < 66 || k % 10 == 0) at(go + k, () -> shot(mc, "srdmg_m1_t" + kk));
+                at(go + k, () -> husks(mc, "m1 k=" + kk));
+            }
+            else at(go + len / 2, () -> husks(mc, name + " half way"));
+            at(go + len, () -> husks(mc, name + " END"));
+            t = go + len + 5;
+        }
+        return t;
+    }
+
+    private void husks(Minecraft mc, String what) {
+        mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(40)).forEach(h -> BGBlades.LOGGER.info(String.format(java.util.Locale.ROOT,
+                "[autotest] srdmg %s: taken=%.2f%% ahead=%.2f up=%.2f age=%s", what, 100 - h.getHealth() * 100 / h.getMaxHealth(), h.getZ() - mc.player.getZ(), h.getY() - mc.player.getY(), AnimationSystem.current(mc.player))));
     }
 
     private int skinScenes(Minecraft mc, int t, Vec3 at) {

@@ -145,7 +145,8 @@ public final class SrM1Fx {
             if (run.left != null && v != mc.player && v.position().subtract(run.left).horizontalDistanceSqr() < 4) v.setPos(run.left.x, v.getY(), run.left.z);
             return;
         }
-        // (0.84: Null's kick has let it go: it flies where the server says)
+        // (0.84: Null's kick has let it go: it flies where the server says; 0.140: Seiran's last straight too)
+        if (run.action == CombatAction.SR_M1_4 && t > SeiranM1.SR_FLING) return;
         if (run.action == CombatAction.NULL_M1_4 && t > SeiranM1.FLING || run.action == CombatAction.NULL_M1_4_AIR) return;
         if (v != mc.player) {
             Vec3 to = a.position().add(run.fwd.scale(SeiranM1.distance(run.action, t, v)));
@@ -327,8 +328,6 @@ public final class SrM1Fx {
             }
             default -> {}
         }
-        // the target skidding away
-        if (t >= 19 && t <= 25 && c.landed) ground(level, at(c, a, 0, 0, d - 0.3), c.fwd.scale(-1), 4);
         if (t >= 10 && t <= 20) dust(c, a, r, 1);
     }
 

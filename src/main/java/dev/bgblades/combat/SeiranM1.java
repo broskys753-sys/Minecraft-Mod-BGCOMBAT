@@ -74,6 +74,8 @@ public final class SeiranM1 {
     static final int HEEL_DOWN = 47;
     /** The tick of the kick at which the target leaves the shin; how fast (0.85: shot away flat, about 4 blocks, down 5 ticks later). */
     public static final int FLING = 8;
+    /** 0.140 (the user's request): the same for Seiran's fourth, a tick after its last straight (17). */
+    public static final int SR_FLING = 18;
     private static final double FLING_OUT = 0.86, FLING_UP = 0.16;
 
     /** How far in front of him a target is looked for. */
@@ -281,7 +283,7 @@ public final class SeiranM1 {
         CombatSystem.setVelocity(target, new Vec3(0, -1.2, 0));
     }
 
-    /** Null's kick: whoever it caught, till they leave the shin. */
+    /** Null's kick, Seiran's last straight: whoever it caught, till they are thrown. */
     private static final Map<LivingEntity, List<LivingEntity>> CAUGHT = new WeakHashMap<>();
 
     static void caught(LivingEntity attacker, LivingEntity target) {
@@ -291,8 +293,8 @@ public final class SeiranM1 {
     /** The leg goes through: they are thrown away from him, a little off the ground, and crash down where they land. */
     static void fling(LivingEntity attacker) {
         List<LivingEntity> all = CAUGHT.remove(attacker);
-        Held h = HELD.remove(attacker);
         if (all == null) return;
+        Held h = HELD.remove(attacker);
         for (LivingEntity v : all) {
             if (!v.isAlive() || v.isRemoved() || v.level() != attacker.level() || !CombatStates.get(v).is(CombatStateType.HITSTUN)
                     || v.distanceToSqr(attacker) > 36 || LimbSystem.isDowned(v)) continue;
@@ -301,7 +303,7 @@ public final class SeiranM1 {
             double k = 1.0 - Mth.clamp(v.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0.0, 1.0);
             if (k < 0.1) continue;
             SrRushSystem.falling(v);
-            CombatStates.get(v).quietLanding = true; // (NullFx shows the crash)
+            CombatStates.get(v).quietLanding = h == null || h.action.isNullM1(); // (NullFx shows the crash)
             // (a player loses nearly half of it to the ground he stands on at the first step, a mob under MobControl does not)
             double speed = FLING_OUT * (v instanceof ServerPlayer && v.onGround() ? 1.55 : 1.0) * k;
             CombatSystem.setVelocity(v, new Vec3(out.x * speed, FLING_UP * k, out.z * speed));

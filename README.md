@@ -227,11 +227,12 @@ un'esplosione blu con un anello a terra, e va in guardia.
 3. **Salto con calcio ad ascia (0,75 s)**: ginocchio su, capriola in aria, la gamba passa sopra la testa con una grande
    pennellata azzurra e cala sul bersaglio, che si piega in due.
 4. **Finisher (1,55 s)**: destro allo stomaco che lo solleva da terra, braccia incrociate, **tre colpi lunghi** che passano
-   da parte a parte, poi il diretto finale: due grandi pennellate incrociate e l'esplosione più forte.
-- **Distanze del video**: ~1 blocco nei colpi a contatto, 1,5-2 nei colpi lunghi, 3,2 alla fine (mai sotto 0,95, perché i
+   da parte a parte, poi il diretto finale: due grandi pennellate incrociate, l'esplosione più forte e l'avversario **vola via**.
+- **Distanze del video**: ~1 blocco nei colpi a contatto, 1,5-2 nei colpi lunghi (mai sotto 0,95, perché i
   corpi a cubi non si compenetrino). Seiran raggiunge da solo chi ha davanti entro ~3,2 blocchi e la visuale si gira
   piano verso il bersaglio; questo resta alla distanza giusta, con una reazione fatta apposta per ogni M1.
-- Il finisher **non butta più a terra**: il bersaglio scivola indietro in piedi, stordito ~1,2 s.
+- Il finisher **butta a terra** (0.140): come con la quarta M1 di Null, l'avversario vola all'indietro, si schianta, resta giù circa
+  2 secondi e si rialza.
 - Effetti rifatti nella 0.112 con le **pennellate della Z**; in prima persona sono più piccoli. Danno totale di ogni M1 invariato.
 **Dash in avanti contro un bersaglio (0.57)**: finisce con un diretto destro, una pennellata che passa da parte a parte (0.112) e l'aria che si piega (stordisce come il taglio
 del dash degli altri personaggi).
@@ -249,7 +250,7 @@ sinistro; 7. secondo calcio in aria; 8. gamba sinistra tesa in alto; 9. **caprio
   come un ago in coda e larga e bianca in testa, a tinte nette (indaco, blu, azzurro, ciano, bianco) con i **bordi strappati**; dove arriva,
   un'**esplosione a punte** con raggi sottili blu e viola e schegge. Il movimento è continuo, senza più scatti.
 - Posizione a cavallo più bassa e larga (colpo dal basso e posa finale) e salto del secondo calcio più basso, come nel video.
-- Telecamera di lato come nel video (terza persona). Danno totale 25 % della vita massima (`srS1DamagePercent`); solo
+- Telecamera di lato come nel video (terza persona). Danno totale 17 % della vita massima (0.140, `srS1DamagePercent`); solo
   l'ultimo colpo può uccidere.
 
 **X – Raffica (abilità 2, rifatta nella 0.68 dal terzo video dell'utente)**, 3,6 secondi:
@@ -259,7 +260,7 @@ sinistro; 7. secondo calcio in aria; 8. gamba sinistra tesa in alto; 9. **caprio
   a 1,25 → 1,6 blocchi di distanza come nel video.
 - **Colpo finale**: si gira tutto indietro, affonda fino a 1,1 blocchi e colpisce di sinistro: una **grande pennellata**
   passa attraverso il bersaglio e lo fa volare via, atterrando a **8 blocchi** e restando a terra. Poi Seiran lascia andare l'aura.
-- Danno totale 25 % della vita massima (`srS2DamagePercent`); chi ne muore cade solo quando tocca terra. Ricarica 15 s
+- Danno totale 10 % della vita massima (0.140, `srS2DamagePercent`); chi ne muore cade solo quando tocca terra. Ricarica 15 s
   (`srS2CooldownTicks`), 3 s a vuoto (`srS2MissCooldownTicks`). I primi piani si spengono con `cinematicCamera`.
 
 **C – Calcio nel cristallo (abilità 3, dal quarto video dell'utente; cerchio e colpo rifatti nella 0.70)**, 3,7 secondi, solo da
@@ -272,7 +273,7 @@ terra, portata 5:
   in piedi sopra: scia a mezzaluna, pilastro di luce, stella, piume blu e viola, raggi a tutto schermo, terreno spaccato con
   lastre che volano. Il bersaglio **resta schiacciato a terra nel punto del calcio** e si rialza dopo circa 3 secondi. Seiran
   torna indietro con una capriola e si rimette in guardia.
-- Danno totale 30 % della vita massima (`srS3DamagePercent`), un quarto con lo scoppio e il resto con il calcio, l'unico che può
+- Danno totale 12 % della vita massima (0.140, `srS3DamagePercent`), un quarto con lo scoppio e il resto con il calcio, l'unico che può
   uccidere. Ricarica 18 s (`srS3CooldownTicks`), 4 s a vuoto (`srS3MissCooldownTicks`: si vede solo il cerchio).
 
 **G – Le sfere (abilità 4, dai due video dell'utente, 0.76)**, circa 3 secondi:
@@ -287,7 +288,7 @@ terra, portata 5:
 - **Salto + G**: Seiran si **teletrasporta a 6 blocchi di altezza** (meno se c'è un soffitto) e da lì tira una raffica di **dieci
   sfere** dove guarda, avvolto dalle fiamme; poi scende senza danno da caduta. Dove le sfere toccano terra restano le fiamme.
 - In terza persona la visuale va sopra la spalla destra, così Seiran non copre il bersaglio (spenta con `cinematicCamera = false`).
-- Danno se arrivano tutte: 40 % della vita massima da terra (`srS5DamagePercent`), 35 % dall'alto (`srS5AirDamagePercent`).
+- Danno (0.140): **2 % della vita massima per ogni sfera** (`srS5OrbPercent`), da terra e dall'alto: 10 % con tutte e cinque, 20 % con tutte e dieci.
   Si possono parare. Ricarica 20 s (`srS5CooldownTicks`).
 
 **I draghi (la vecchia G, 0.71): messa da parte, non cancellata.** Con `srDragonsOnG = true` nella config il tasto G torna a fare
@@ -334,7 +335,7 @@ terra, bersaglio entro 4 blocchi:
   **sospeso sui pugni con la schiena ad arco**, testa e braccia in avanti sopra quelle di Seiran e gambe distese in avanti (0.108), **immobile** fino all'esplosione (0.109). Dietro di loro la tempesta viola e il bianco che avanza.
 - **L'esplosione**: la spirale, la stella, il nero, la cupola e la colonna di luce con i massi. Il bersaglio viene lanciato a circa **16
   blocchi** (0.109), resta a terra circa 2 secondi e si rialza. Seiran finisce in piedi sul terreno spezzato, con la mano alzata.
-- Durante la mossa i due sono intoccabili e (0.82) **nessun altro si può avvicinare**: come nell'attivazione dell'ultimate, il pestone scaglia via tutti tranne il bersaglio (`ultRepelRadius`) e chi torna vicino viene respinto fino alla fine. Danno totale 75 % della vita massima (`srU1DamagePercent`); se basta a uccidere, il
+- Durante la mossa i due sono intoccabili e (0.82) **nessun altro si può avvicinare**: come nell'attivazione dell'ultimate, il pestone scaglia via tutti tranne il bersaglio (`ultRepelRadius`) e chi torna vicino viene respinto fino alla fine. Danno totale 35 % della vita massima (0.140, `srU1DamagePercent`); se basta a uccidere, il
   bersaglio muore solo alla fine. Ricarica 30 s (`srU1CooldownTicks`), 2 s a vuoto (`srU1MissCooldownTicks`).
 - La parte finale, quella con la cinematica, ha un **audio tutto suo** (0.124, scelto dall'utente), dalla sfera fino al ritorno della camera; la serie di colpi prima tiene i suoi suoni. Come per la Supernova, lo sentono anche gli altri, più piano da lontano.
 - La mossa avanza di circa 10 blocchi: serve spazio davanti.
@@ -349,7 +350,7 @@ entro 4,5 blocchi:
 - **Il calcio esplosivo**: gira le spalle, si raccoglie a terra e con le mani al suolo spinge il tallone all'indietro e verso l'alto.
   Il bersaglio si piega sulla gamba, c'è un secondo scoppio alle sue spalle, poi vola in alto e ricade di schiena a circa 3,5 blocchi.
 - Effetti blu con il contorno rosso: fiammate, fascio di luce, inchiostro, anelli, vortice attorno alla gamba, terreno spezzato.
-- Durante la mossa i due sono intoccabili. Danno totale 50 % della vita massima (`srU2DamagePercent`), metà dei quali col calcio finale;
+- Durante la mossa i due sono intoccabili. Danno totale 25 % della vita massima (0.140, `srU2DamagePercent`), metà dei quali col calcio finale;
   se basta a uccidere, il bersaglio muore solo quando ricade. Ricarica 20 s (`srU2CooldownTicks`), 2 s a vuoto
   (`srU2MissCooldownTicks`), separata da quella della X normale.
 - La telecamera guarda i due di fianco come nel video; con `cinematicCamera = false` resta quella normale.
@@ -368,6 +369,7 @@ circa 11,5 secondi, solo da terra, bersaglio entro 15 blocchi.
 - Il bersaglio sta a terra e fuori dal fiocco fino al bianco, poi resta sospeso in aria come nel video. Può morire solo quando tocca terra.
 - Ha un **audio tutto suo** (0.123, scelto dall'utente), dal primo fotogramma alla fine: durante la mossa si sente solo quello. Lo sentono anche gli altri giocatori, sempre più piano fino a 48 blocchi; se la mossa si interrompe si spegne. Volume: cursore "Giocatori" di Minecraft. A vuoto restano i suoni normali.
 - A vuoto: pestata e due pugni, ricarica breve. Con `cinematicCamera = false` la camera resta quella normale.
+- Danno totale 60 % della vita massima.
 - Config: `srU3DamagePercent`, `srU3CooldownTicks`, `srU3MissCooldownTicks`.
 
 **G durante l'ultimate – Sfere Rosse (0.79)**: la stessa mossa delle sfere, anche nella versione salto + G, ma più forte:
@@ -376,8 +378,8 @@ circa 11,5 secondi, solo da terra, bersaglio entro 15 blocchi.
 - Le sfere sono **rosse** e circa 1,65 volte più grandi, e colpiscono in un'area più larga. Rosse anche scie, esplosioni e colonne di
   fuoco a terra; attorno a Seiran il fuoco resta blu con il contorno rosso.
 - **Da terra**: 9 sfere invece di 5 (circa 4 secondi). **Salto + G**: 20 invece di 10, sempre da 6 blocchi d'altezza.
-- Danno se vanno tutte a segno: 65 % della vita massima da terra (`srU4DamagePercent`, la mossa normale fa 40 %), 60 % dall'aria
-  (`srU4AirDamagePercent`, la normale 35 %). L'ultima sfera lancia il bersaglio più lontano.
+- Danno (0.140): **5 % della vita massima per ogni sfera** (`srU4OrbPercent`): 45 % con tutte e nove da terra, 100 % con tutte e
+  venti dall'aria. L'ultima sfera lancia il bersaglio più lontano.
 - Portata (25 blocchi), mira e leggero inseguimento sono gli stessi. Ricarica 20 s (`srU4CooldownTicks`), separata dalla G normale.
 
 Nella HUD i quadrati **X**, **C** e **G** sono accanto alla **Z**. Durante le mosse né Seiran né il bersaglio possono muovere la visuale.

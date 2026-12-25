@@ -349,7 +349,7 @@ public final class CombatSystem {
                 // others caught by the blow are stunned and pushed
                 boolean last = SeiranM1.isLast(action, window), had = SeiranM1.holds(attacker, target, action);
                 boolean held = SeiranM1.take(attacker, target, action);
-                if (action == CombatAction.NULL_M1_4) SeiranM1.caught(attacker, target);
+                if (action == CombatAction.NULL_M1_4 || action == CombatAction.SR_M1_4 && last) SeiranM1.caught(attacker, target);
                 kind = last ? HitKind.FINISHER : HitKind.HIT;
                 ts.setType(CombatStateType.HITSTUN, last ? SeiranM1.LAST_STUN : cfg.m1Hitstun);
                 ts.blockHeld = false;
@@ -358,6 +358,8 @@ public final class CombatSystem {
                     reaction = SeiranM1.reaction(action);
                     if (kbScale > 0.1) SeiranM1.smash(target);
                 }
+                // 0.140: Seiran's last straight throws all it hits, a moment later (SeiranM1.fling)
+                else if (action == CombatAction.SR_M1_4 && last) reaction = CombatAction.SR_M1_V5;
                 else if (held) reaction = window == 0 ? SeiranM1.reaction(action) : had ? null : action.stunReaction(window);
                 else {
                     reaction = action == CombatAction.NULL_M1_4 ? SeiranM1.reaction(action) : action.stunReaction(window);

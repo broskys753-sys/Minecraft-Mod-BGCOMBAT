@@ -5,7 +5,7 @@ client/fx/SrM1Fx.java.
   2 (3, 6)   dives in almost flat to the ground: the left low into the legs, the right after it, coming forward
   3 (8)      up off one leg, a flip in the air with the right leg thrown over the top, the heel down on the target
   4 (3, 10, 12, 14, 17)  from a low stance the right into the belly, gathered behind crossed arms, three long blows
-             from afar, the last straight right, held, while the target slides away
+             from afar, the last straight right, held, while the target is thrown away (0.140: sr_m1_v5)
 Every clip opens where the one before is left (they chain), and ends in his stance."""
 from author import Pose, J, Clip
 from anims_pose import _arm, _w, P
@@ -157,4 +157,17 @@ def sr_m1_v4():
         (25, reel(40, head=44, knees=0.35, arms=(14, 30, 60), step=-16), None), (29, reel(8, head=6, knees=0.4, arms=(40, 22, 84), step=18), None)])
 
 
-M1S = [sr_m1_1, sr_m1_2, sr_m1_3, sr_m1_4, sr_m1_v1, sr_m1_v2, sr_m1_v3, sr_m1_v4]
+def sr_m1_v5():
+    """0.140: the last straight right of the fourth: doubled up on the fist, then off backwards through the air, flat on
+    its back, arms and legs trailing; the fall is Epic Fight's / KNOCKDOWN_FALL where it lands."""
+    fold = reel(-96, head=-18, knees=0.55, arms=(92, 26, 8), step=14, lift=0.06)
+    out = reel(-58, turn=6, head=-26, knees=0.3, arms=(96, 18, 6), step=4).merged(Pose(
+        Thigh_R=J(pitch=70, roll=-8), Leg_R=J(flex=14), Thigh_L=J(pitch=58, roll=8), Leg_L=J(flex=26)))
+    air = out.merged(Pose(Root=dict(out["Root"], pitch=30, lift=0.14)))
+    back = reel(14, head=16, knees=0.2, arms=(104, 48, 16), step=4).merged(Pose(
+        Root=J(pitch=74, lift=0.10), Thigh_R=J(pitch=26, roll=-10), Leg_R=J(flex=44), Thigh_L=J(pitch=38, roll=10), Leg_L=J(flex=30)))
+    return _clip("sr_m1_v5", 24, [(0, reel(-40, head=0, knees=0.45, arms=(60, 30, 20), step=14), None), (0.6, fold, "snap"), (1.2, fold, None),
+                                  (2.4, out, "snap"), (3.8, air, None), (6.2, back, None), (24, back, None)])
+
+
+M1S = [sr_m1_1, sr_m1_2, sr_m1_3, sr_m1_4, sr_m1_v1, sr_m1_v2, sr_m1_v3, sr_m1_v4, sr_m1_v5]
