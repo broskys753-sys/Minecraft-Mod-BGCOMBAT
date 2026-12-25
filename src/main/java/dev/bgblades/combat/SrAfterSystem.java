@@ -27,12 +27,12 @@ public final class SrAfterSystem {
     public static final int START = 44, END = 45;
     public static final int DASH = 8, HIT = 13, THROW = 26, LAND = 40, DOWN = 41, LEN = 60, GETUP = 66, VLEN = 82;
     /** From his centre to the target's when the fist is in it. */
-    public static final double NEAR = 1.25;
+    public static final double NEAR = 1.36;
     /** Farther than this from him the target is not his any more. */
     static final double REACH = 7.5;
 
     /** {tick, blocks}: how far the target goes from where the fist met it; how high it is. */
-    private static final double[][] AWAY = {{HIT, 0}, {14.5, 0.12}, {25, 0.12}, {THROW, 0.2}, {28, 1.2}, {31, 3.2}, {35, 6.2}, {38, 8.4}, {LAND, 9.6}},
+    private static final double[][] AWAY = {{HIT, 0}, {14.5, 0.04}, {20, 0.12}, {THROW, 0.14}, {28, 1.2}, {31, 3.2}, {35, 6.2}, {38, 8.4}, {LAND, 9.6}},
             HIGH = {{HIT, 0}, {14, 0.10}, {22, 0.22}, {25, 0.16}, {THROW, 0.4}, {28, 1.7}, {30.5, 2.6}, {32.5, 2.8}, {35, 2.3}, {38, 0.9}, {LAND, 0}};
 
     private static double at(double[][] table, float t) {

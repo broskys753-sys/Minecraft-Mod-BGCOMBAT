@@ -1569,6 +1569,7 @@ public final class AutoTest {
                 final int kk = k;
                 boolean shots = name.equals("film") || name.equals("side");
                 if (shots && k >= 72 && k < 140 || !shots && k % 8 == 0) at(go + k, () -> shot(mc, "more_" + name + "_t" + kk));
+                if (k == 70) at(go + k, () -> mc.gui.getChat().clearMessages(false));
                 if (k % 3 == 0) at(go + k, () -> husks(mc, "more " + name + " k=" + kk + String.format(java.util.Locale.ROOT, " me=(%.2f,%.2f) health=%.1f", mc.player.getZ() - at.z, mc.player.getY() - at.y, mc.player.getHealth())));
             }
             at(go + len, () -> logLocal(mc, "more " + name + " END camera back=" + (mc.getCameraEntity() == mc.player) + " type=" + mc.options.getCameraType() + " locked=" + CamLock.active()));

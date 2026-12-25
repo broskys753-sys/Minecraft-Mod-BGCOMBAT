@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.142.0 (branch `blades`)
+# HANDOFF – bgblades 0.143.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -108,9 +108,13 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 
 0.142 (**Seiran Z**, richiesta dell'utente): premendo di nuovo Z alla fine della prima mossa, Seiran aggiunge la mossa del "Video Project 29" (pugno infuocato, lancio lontano, capriola all'indietro): `SrAfterSystem`, `SrAfterFx`, clip `sr_s6*`. Scelte di Claude, l'utente può volerle diverse: danno in più 8 % (`srS1MorePercent`), momento in cui si può premere (dall'ultimo pugno fino a 0,3 s dopo la fine), cooldown della Z invariato.
 
-**Stato**: 0.142.0 consegnata, codice tutto su GitHub. Provata in gioco (`srmore`, tutti gli otto casi) contro un husk e con il giocatore che la subisce da un husk: danni 17 % + 8 %, muro, morte a terra, tasto premuto dopo la fine, prima persona, vista da fuori, tasto non premuto. Non provato: due giocatori veri (vale anche per la quarta M1 della 0.140), terreno in salita o in discesa. Errore corretto durante il lavoro: il bersaglio lanciato attraversava i muri spessi un blocco (`wall`); le mosse più vecchie che lanciano con lo stesso metodo (`SrLegsSystem`, `SrRushSystem`) possono avere lo stesso difetto, non controllate.
+0.143 (**Seiran Z, seguito**, richieste dell'utente con due immagini): effetti rifatti da capo copiando il video: pugno che si carica di energia blu, linea di luce dritta solo dietro la schiena del bersaglio con raggi, veli azzurri, cortina di luce e scintille (`SrSurgeFx`, shader `sr_surge`); pugno che si vede toccare il busto (prima lo mancava di mezzo blocco: pose del colpo ricalcolate, avversario meno piegato, telecamera più di lato). Rifiutati: le pennellate di prima in questa mossa, la linea curva e quella che passava anche davanti al bersaglio. Tempi e danni non sono cambiati; il lampo bianco dura un po' meno, così la linea si vede.
+
+**Stato**: 0.143.0 consegnata, codice tutto su GitHub. Provata in gioco (`srmore`, tutti gli otto casi) contro un husk e con il giocatore che la subisce da un husk: danni 17 % + 8 %, muro, morte a terra, tasto premuto dopo la fine, prima persona, vista da fuori, tasto non premuto. Non provato: due giocatori veri (vale anche per la quarta M1 della 0.140), terreno in salita o in discesa. Errore corretto durante il lavoro: il bersaglio lanciato attraversava i muri spessi un blocco (`wall`); le mosse più vecchie che lanciano con lo stesso metodo (`SrLegsSystem`, `SrRushSystem`) possono avere lo stesso difetto, non controllate.
 
 ## 2. File modificati e perché
+
+**0.142.0 → 0.143.0**: nuovi `SrSurgeFx`, shader `sr_surge`; `SrAfterFx` (tolti `energy` e `fire`, nuovo `surge`, inquadratura `SIDE`), `SrAfterSystem` (`NEAR` 1,36, `AWAY`), `anims_seiran_after.py` e clip `sr_s6`, `sr_s6_victim`, `AutoTest` (chat pulita nelle immagini di `srmore`).
 
 **0.141.0 → 0.142.0**: nuovi `SrAfterSystem`, `SrAfterFx`, `anims_seiran_after.py`, clip `sr_s6`/`sr_s6_victim`/`sr_s6_dead`; `SrBarrageSystem` (`more`), `SrComboFx` (`more`), `ClientCombatController` (`askMore`), `SeiranFx`, `CineCam`, `CombatAction`, `BGAnimations`, `SrM1Fx`, `CombatConfig` (`srS1MorePercent`), `NetworkManager` (protocollo 27), `AutoTest` (`srmore`).
 

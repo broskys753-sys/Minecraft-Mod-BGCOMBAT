@@ -1,5 +1,6 @@
 package dev.bgblades.client.fx;
 
+import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.bgblades.BGBlades;
@@ -40,13 +41,12 @@ import static dev.bgblades.combat.SrAfterSystem.*;
 /**
  * 0.142: what comes after Seiran's first ability (SrAfterSystem) on the client, after the user's "Video Project 29": where the
  * two stand every tick, the shots (for the one who does the move: close on him while the fire grows, low at their side on the
- * fist, then wide as the target flies and he comes over), the white of the blow, the energy in the brush of the Z
- * (SrPunchFx), the pale dome where the target comes down.
+ * fist, then wide as the target flies and he comes over), the white of the blow, the energy
+ * (SrSurgeFx), the pale dome where the target comes down.
  * Positions are in the pair's frame: x = his right, y = up, z = forward.
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
 public final class SrAfterFx {
-    private static final float[] BLUE = {0.10f, 0.35f, 1f};
     /** The cut from his face to their side. */
     private static final float CUT = 11.7f;
 
@@ -111,6 +111,8 @@ public final class SrAfterFx {
         boolean first = mc.options.getCameraType().isFirstPerson();
         CamLock.film(mc, partial -> shot(mc, run, a, partial), first ? 52 : LEN - 1);
         run.film = true;
+        // (nothing left of the brush of the Z in the close up)
+        SrPunchFx.clear();
     }
 
     static void end(int owner) {
@@ -124,7 +126,7 @@ public final class SrAfterFx {
     private static final double[][] FACE = {{0, 1.85, 1.20, 1.75, 0.10, 1.05, 0.10}, {3, 1.60, 1.15, 1.55, 0.10, 1.10, 0.10}, {6, 1.00, 1.22, 1.30, 0.02, 1.20, 0.20}, {9.5, 0.70, 1.25, 1.18, 0.0, 1.22, 0.35},
             {CUT, 0.58, 1.18, 1.38, 0.0, 1.16, 0.45}},
     /** From where he stands as the fist lands: at their side, a little behind him; then back and up, both of them in it. */
-            SIDE = {{CUT, 2.45, 0.80, -1.55, 0.05, 1.10, 0.75}, {14, 2.75, 0.75, -1.75, 0.05, 1.15, 0.80}, {25, 2.60, 0.75, -1.85, 0.05, 1.15, 0.80}, {28, 2.60, 0.75, -2.30, 0.10, 1.75, 1.50},
+            SIDE = {{CUT, 2.45, 0.85, -0.70, 0.05, 1.10, 1.00}, {14, 2.45, 0.85, -0.70, 0.05, 1.25, 1.20}, {25, 2.40, 0.85, -0.85, 0.05, 1.25, 1.15}, {28, 2.60, 0.80, -2.10, 0.10, 1.75, 1.50},
                     {31.5, 2.40, 1.10, -4.20, 0.30, 2.00, 2.60}, {36, 1.90, 1.60, -6.80, 0.45, 1.55, 2.60}, {41, 1.35, 1.90, -7.60, 0.35, 1.05, 1.00}, {50, 0.90, 1.95, -7.30, 0.25, 1.05, 1.00}};
 
     private static Vec3[] shot(Minecraft mc, Run run, LivingEntity a, float partial) {
@@ -195,10 +197,10 @@ public final class SrAfterFx {
         Run run = filming();
         if (run == null) return;
         float t = run.t + event.getPartialTick(), k;
-        if (t < HIT - 0.5f || t > 24) return;
+        if (t < HIT - 0.5f || t > 18) return;
         if (t < HIT + 0.2f) k = (t - HIT + 0.5f) / 0.7f;
-        else if (t < 15) k = Mth.lerp((t - HIT - 0.2f) / (14.8f - HIT), 1f, 0.55f);
-        else k = 0.55f * (1 - (t - 15) / 9f);
+        else if (t < 15) k = Mth.lerp((t - HIT - 0.2f) / (14.8f - HIT), 1f, 0.35f);
+        else k = 0.35f * (1 - (t - 15) / 3f);
         int al = (int) (240 * Mth.clamp(k, 0f, 1f));
         if (al > 3) event.getGuiGraphics().fill(0, 0, event.getGuiGraphics().guiWidth(), event.getGuiGraphics().guiHeight(), al << 24 | 0xF4FAFF);
     }
@@ -209,10 +211,12 @@ public final class SrAfterFx {
         Minecraft mc = Minecraft.getInstance();
         if (event.phase != TickEvent.Phase.END || mc.isPaused()) return;
         clock++;
+        SrSurgeFx.tick();
         DOMES.removeIf(q -> clock - q.born > DOME_LIFE);
         if (mc.level == null) {
             RUNS.clear();
             DOMES.clear();
+            SrSurgeFx.clear();
             return;
         }
         Iterator<Run> it = RUNS.values().iterator();
@@ -278,12 +282,11 @@ public final class SrAfterFx {
     private static void play(Minecraft mc, ClientLevel level, Run c, LivingEntity a, LivingEntity v, int t) {
         RandomSource r = level.random;
         double z = SrAfterSystem.plan(c.d0, t)[1] - in(c.d0);
-        float k = a == mc.player && mc.getCameraEntity() == a && mc.options.getCameraType().isFirstPerson() ? 0.6f : 1f;
-        SrPunchFx.normal(k, a.getY(), () -> energy(c, a, v, z, t));
-        // the fire on the fist: a spark, then all of the arm in it; what is left of it while it is in the belly
-        // (none of it left hanging in the air behind him on the dash)
-        if (t <= HIT) fire(a, 0.9f + 1.7f * t / HIT, t <= DASH || t == HIT);
-        else if (t < THROW) fire(a, 1.5f - 0.06f * (t - HIT), true);
+        // flakes of light off the fist, then in the air round the two (the rest of the energy: onRender)
+        Vec3 fist = SeiranFx.limb(a, 1, 1f);
+        if (fist != null && t < CUT) SrSurgeFx.flecks(r, fist, 0.35, 0.035, 5);
+        if (t == HIT) SrSurgeFx.flecks(r, c.at(0, 1.4, z + 0.9), 0.35, 0.16, 70);
+        if (t > HIT && t < THROW + 8) SrSurgeFx.flecks(r, c.at(0, 1.9, z + 2.2), 1.0, 0.02, 9);
         switch (t) {
             case 1 -> {
                 SeiranFx.sound(level, a.position(), SoundEvents.WARDEN_SONIC_CHARGE, 0.8f, 1.7f);
@@ -332,55 +335,32 @@ public final class SrAfterFx {
             }
             default -> {}
         }
-        // grit and light hanging in the air round the two while the fist is in
-        if (t > HIT + 1 && t < THROW + 6 && t % 2 == 0)
-            PhotonFx.blueEmbers(c.at(r.nextGaussian() * 0.9, 0.5 + 1.4 * r.nextDouble(), z + r.nextGaussian() * 0.9), 0.8f);
     }
 
-    /** The energy in the brush of the Z: one stroke for each thing that happens, torn at the edges. */
-    private static void energy(Run c, LivingEntity a, LivingEntity v, double z, int t) {
-        Vec3 up = new Vec3(0, 1, 0);
-        // ---- drawn in to the fist behind him
-        if (t == 2 || t == 5 || t == 8) {
-            Vec3 p = SeiranFx.limb(a, 1, 1f);
-            if (p != null) SrPunchFx.smoke(p, c.dir(0.3, 0, 1), up, 0.45 + 0.05 * t, 40 * t, 300, 0.7 + 0.06 * t, 0, 7);
+    // ================================================================== the energy, and the pale dome where it comes down
+    private static void surge(RenderLevelStageEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        BufferBuilder out = mc.level == null ? null : SrSurgeFx.begin();
+        if (out == null) return;
+        PoseStack.Pose ps = event.getPoseStack().last();
+        float partial = event.getPartialTick();
+        for (Run c : RUNS.values()) {
+            if (!(mc.level.getEntity(c.owner) instanceof LivingEntity a)) continue;
+            float t = c.t + partial;
+            double z = SrAfterSystem.plan(c.d0, HIT + 2)[1] - in(c.d0);
+            SrSurgeFx.behind(out, ps, event.getCamera().getPosition(), c.at(0, 1.05, z), c.fwd, t, (c.owner * 53 & 255) / 255f);
+            boolean own = a == mc.player && mc.getCameraEntity() == a && mc.options.getCameraType().isFirstPerson();
+            SrSurgeFx.arm(out, ps, event.getCamera(), a, t, partial, own ? 0.45f : 1f);
         }
-        // ---- the arm comes round low with all of it (on the far side of him: he is to be seen on the blow)
-        if (t == HIT - 1) SrPunchFx.swing(c.at(0, 0.9, 0.2), c.dir(0, 0.12, 1), c.dir(-1, -0.10, 0), 1.7, 170, -165, 1.2, 0, 9);
-        if (t == HIT) {
-            // through the belly and out behind the back: the tall torn blaze of the video
-            SrPunchFx.thrust(c.at(0.1, 1.0, z - 0.35), c.at(-0.2, 1.7, z + 4.4), 2.3, 0, 12);
-            SrPunchFx.impact(c.at(-0.1, 1.2, z + 0.7), 8.8, c.fwd, 44, 0);
-            SrPunchFx.thrust(c.at(0, 0.5, z + 0.3), c.at(-0.3, 5.0, z + 2.6), 3.0, 0.5f, 14);
-        }
-        if (t == HIT + 2) SrPunchFx.swing(c.at(0, 1.0, z + 0.9), c.dir(0, 0, 1), up, 2.0, -50, 160, 2.2, 0, 13);
-        if (t == HIT + 4) SrPunchFx.thrust(c.at(-0.3, 0.3, z + 0.6), c.at(-0.6, 4.2, z + 2.0), 2.3, 0, 12);
-        if (t == HIT + 7) SrPunchFx.thrust(c.at(0.2, 0.4, z + 0.8), c.at(0.3, 3.4, z + 2.3), 1.7, 0, 11);
-        if (t == HIT + 5 || t == HIT + 9) SrPunchFx.smoke(c.at(0, 1.2, z + 0.6), c.dir(0, 0.1, 1), up, 1.7, t * 30, 260, 1.4, 0, 12);
-        // ---- the fist goes up with the target on it
-        if (t == THROW - 1) SrPunchFx.swing(c.at(0, 1.25, 0.45), c.dir(0, 0, 1), up, 1.6, -75, 175, 1.9, 0.2f, 11);
-        if (t == THROW) SrPunchFx.impact(c.at(0, 1.8, z + 0.3), 5.4, c.dir(0, 1.4, 1), 24, 0.3f);
-        // ---- the wake of the one in the air, and where it comes down
-        if (v != null && t > THROW + 1 && t < LAND - 2 && t % 2 == 0) {
-            Vec3 p = v.position().add(0, 0.6, 0), way = new Vec3(p.x - v.xo, p.y - 0.6 - v.yo, p.z - v.zo);
-            if (way.lengthSqr() > 1e-3) SrPunchFx.thrust(p.subtract(way.normalize().scale(2.4)), p, 1.0, 0, 7);
-        }
-        if (v != null && t == LAND) SrPunchFx.impact(v.position().add(0, 0.5, 0), 4.6, up, 22, 0);
+        SrSurgeFx.flecks(out, ps, event.getCamera(), partial);
+        SrSurgeFx.flush(out, clock + partial);
     }
 
-    /** The blue fire on the right fist, with its light. */
-    private static void fire(LivingEntity a, float k, boolean burning) {
-        Vec3 p = SeiranFx.limb(a, 1, 1f);
-        if (p == null) return;
-        if (burning) PhotonFx.coldFlame(p, k);
-        else p = p.add(a.getX() - a.xo, 0, a.getZ() - a.zo); // (where the dash has it by now)
-        card(p, 0.5f * k, 0.7f * k, GLOW, 0f, 1.6f, 0.9f, BLUE, 0, 0, true);
-    }
-
-    // ================================================================== the pale dome where it comes down
     @SubscribeEvent
     public static void onRender(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || DOMES.isEmpty()) return;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
+        if (!RUNS.isEmpty() || SrSurgeFx.any()) surge(event);
+        if (DOMES.isEmpty()) return;
         Vec3 cam = event.getCamera().getPosition();
         MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
         PoseStack ps = event.getPoseStack();

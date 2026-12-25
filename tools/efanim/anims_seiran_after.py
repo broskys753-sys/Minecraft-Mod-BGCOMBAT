@@ -36,17 +36,19 @@ def sr_s6():
     key(12.0, P(_w(turn=4, lean=40, crouch=0.92, fwd=0.2), _arm("R", 6, yaw=10, roll=-26, flex=54), _arm("L", -30, yaw=0, roll=-74, flex=20)).merged(_lunge(84, 94, -50, 6)))
 
     # ---- 13: into the belly
-    def fist(d, w=0.0):
-        return P(_w(turn=52 + w, lean=24 + 2 * d, crouch=0.80 + 0.06 * d, fwd=0.30, shift=-0.8), _arm("R", 78 + 2 * d, yaw=8, roll=-6, flex=14, sh=(14, 20)),
+    # (the arms are worked out so that the knuckles are on the front of the target's body, in the middle of it: SrAfterSystem.NEAR
+    # and AWAY / HIGH go with them)
+    def fist(d, right, w=0.0):
+        return P(_w(turn=52 + w, lean=24 + 2 * d, crouch=0.80 + 0.06 * d, fwd=0.34 + 0.02 * d, shift=-0.8), _arm("R", right[0], yaw=right[1], roll=right[2], flex=right[3], sh=(14, 20)),
                  _arm("L", -44 - 4 * d, yaw=-6, roll=-66, flex=30)).merged(_lunge(80, 90, -48, 6))
 
-    key(HIT, fist(0), "snap")
+    key(HIT, fist(0, (119, -21.6, -49.4, 37)), "snap")
     for i in range(5):
-        key(14.2 + i, fist(0.3 + 0.1 * i, 1.6 * (-1) ** i))
-    key(21, fist(1.0))
-    key(24.6, P(_w(turn=44, lean=30, crouch=0.95, fwd=0.28, shift=-0.7), _arm("R", 66, yaw=8, roll=-8, flex=34, sh=(10, 14)), _arm("L", -40, yaw=-6, roll=-60, flex=36)).merged(_lunge(88, 98, -46, 10)), "slow")
+        key(14.2 + i, fist(0.3 + 0.1 * i, (125.8, -22.4, -45.1, 31), 0.8 * (-1) ** i))
+    key(21, fist(1.0, (139.6, -24, -33.5, 35)))
+    key(24.6, P(_w(turn=48, lean=27, crouch=0.90, fwd=0.36, shift=-0.75), _arm("R", 139.2, yaw=-21.5, roll=-28.9, flex=32, sh=(12, 18)), _arm("L", -40, yaw=-6, roll=-60, flex=36)).merged(_lunge(86, 96, -46, 8)), "slow")
     # ---- 26: up with it, and away
-    key(THROW, P(_w(turn=58, lean=2, crouch=0.55, fwd=0.26, shift=-0.8), _arm("R", 134, yaw=10, roll=-14, flex=16, sh=(18, 22)), _arm("L", -40, yaw=-4, roll=-46, flex=60)).merged(_lunge(64, 74, -40, 10)), "snap")
+    key(THROW, P(_w(turn=58, lean=12, crouch=0.62, fwd=0.46, shift=-0.8), _arm("R", 130, yaw=-24.7, roll=-42.3, flex=23, sh=(16, 20)), _arm("L", -40, yaw=-4, roll=-46, flex=60)).merged(_lunge(64, 74, -40, 10)), "snap")
     across = P(_w(turn=40, lean=26, crouch=0.98, fwd=0.2, shift=-0.4), _arm("R", 92, yaw=62, roll=-10, flex=72, sh=(10, 26)), _arm("L", 30, yaw=20, roll=-30, flex=96)).merged(_lunge(92, 104, -40, 30))
     key(27.8, across)
     key(29.2, across.merged(Pose(Arm_R=J(pitch=86, yaw=56, roll=-10))))
@@ -88,7 +90,7 @@ def sr_s6_victim():
 
     # ---- folded right over the fist, on its toes and then off them
     def fold(d, lift):
-        return reel(-100 + 3 * d, head=-30 + 6 * d, knees=0.25, arms=(84 + 6 * d, 20, 22), step=8, lift=lift)
+        return reel(-62 + 3 * d, head=-34 + 6 * d, knees=0.25, arms=(66 + 6 * d, 24, 40), arms_l=(-34 + 6 * d, 30, 34), step=8, lift=lift)
 
     key(HIT + 0.3, fold(0, 0.04), "snap")
     for i in range(5):
