@@ -77,7 +77,7 @@ public final class FighterSkin {
         }
     }
 
-    private static final Look SEIRAN = new Look("seiran"), NULL = new Look("null"), IGRIS = new Look("igris");
+    private static final Look SEIRAN = new Look("seiran"), NULL = new Look("null"), IGRIS = new Look("igris"), SWORD = new Look("igris_sword");
 
     /** null = he keeps his own looks. */
     private static Look look(LivingEntity e) {
@@ -87,6 +87,15 @@ public final class FighterSkin {
 
     private static boolean ours(ResourceLocation skin) {
         return SEIRAN.skin.equals(skin) || NULL.skin.equals(skin) || IGRIS.skin.equals(skin);
+    }
+
+    /** 0.145: Igris' greatsword (IgrisSword draws it). */
+    static List<Side> sword() {
+        return sides(SWORD);
+    }
+
+    static RenderType swordLook() {
+        return RenderType.entityCutoutNoCull(SWORD.parts);
     }
 
     private FighterSkin() {}
@@ -159,10 +168,10 @@ public final class FighterSkin {
     // ================================================================== the parts in relief
     /** One side of a box at rest (model space, 1 = 16 px): four corners, the way it faces, its picture; joint = what it follows (-1 = the trunk: chest and waist share it by height; KNEE_R/L = halfway between thigh and shin, SHOULDER_R/L = halfway between chest and arm); glow = always in full light;
      *  sway = how much the wind moves each corner (0.131: the locks of the hair, more towards the tip; null = not at all). */
-    private record Side(int joint, boolean painted, Vec3[] at, Vec3 normal, float[] u, float[] v, float[] sway, float seed, boolean glow) {}
+    record Side(int joint, boolean painted, Vec3[] at, Vec3 normal, float[] u, float[] v, float[] sway, float seed, boolean glow) {}
 
-    private static final String[] JOINTS = {"Head", "Root", "Arm_R", "Hand_R", "Arm_L", "Hand_L", "Thigh_R", "Leg_R", "Thigh_L", "Leg_L", "Torso", "Chest"};
-    private static final int TORSO = 10, CHEST = 11, KNEE_R = 12, KNEE_L = 13, SHOULDER_R = 14, SHOULDER_L = 15;
+    private static final String[] JOINTS = {"Head", "Root", "Arm_R", "Hand_R", "Arm_L", "Hand_L", "Thigh_R", "Leg_R", "Thigh_L", "Leg_L", "Torso", "Chest", "Tool_R"};
+    private static final int TORSO = 10, CHEST = 11, TOOL = 12, KNEE_R = 13, KNEE_L = 14, SHOULDER_R = 15, SHOULDER_L = 16;
     /** The jacket is cut in slices this high (pixels), to bend with the trunk. */
     private static final float SLICE = 2;
 
@@ -237,7 +246,7 @@ public final class FighterSkin {
             for (int i = 0; i < 4; i++) {
                 String id = ids.get(Math.min(i, ids.size() - 1)).getAsString();
                 JsonArray uv = face.getAsJsonObject("uv").getAsJsonArray(id);
-                p[i] = new Vec3(shape(look, build, new Vector3f(at.get(id))).mul(1 / 16f));
+                p[i] = new Vec3((look == SWORD ? new Vector3f(at.get(id)) : shape(look, build, new Vector3f(at.get(id)))).mul(1 / 16f));
                 u[i] = uv.get(0).getAsFloat() / res;
                 v[i] = uv.get(1).getAsFloat() / res;
             }
@@ -488,7 +497,7 @@ public final class FighterSkin {
 
     private static void draw(Look look, LivingEntityPatch<?> patch, LivingEntity e, OpenMatrix4f[] poses, PoseStack.Pose ps, MultiBufferSource buffer, int light, float partial) {
         Armature a = patch.getArmature();
-        OpenMatrix4f[] d = new OpenMatrix4f[JOINTS.length + 2];
+        OpenMatrix4f[] d = new OpenMatrix4f[JOINTS.length];
         for (int i = 0; i < JOINTS.length; i++) {
             Joint j = a.searchJointByName(JOINTS[i]);
             if (j != null && j.getId() >= 0 && j.getId() < poses.length && poses[j.getId()] != null) d[i] = OpenMatrix4f.mul(poses[j.getId()], j.getToOrigin(), null);
@@ -546,6 +555,12 @@ public final class FighterSkin {
                 }
             }
         }
-        if (look == IGRIS) IgrisCloth.draw(e, patch, d, ps, c -> trace ? GuardFx.trace(c) : c, buffer, tint, overlay, shine, partial);
+        if (look != IGRIS) return;
+        Matrix4f sword = IgrisSword.place(e, patch, d[1], d[3], d[TOOL]);
+        if (sword != null) {
+            VertexConsumer vc = buffer.getBuffer(swordLook());
+            IgrisSword.draw(sword, ps, trace ? GuardFx.trace(vc) : vc, tint, overlay, shine);
+        }
+        IgrisCloth.draw(e, patch, d, sword, ps, c -> trace ? GuardFx.trace(c) : c, buffer, tint, overlay, shine, partial);
     }
 }

@@ -36,6 +36,11 @@ public final class BGAnimations {
     public static AnimationAccessor<MovementAnimation> WALK;
     public static AnimationAccessor<MovementAnimation> RUN;
 
+    /** 0.145: Igris' own: he carries a greatsword. */
+    public static AnimationAccessor<StaticAnimation> IGRIS_IDLE;
+    public static AnimationAccessor<MovementAnimation> IGRIS_WALK;
+    public static AnimationAccessor<MovementAnimation> IGRIS_RUN;
+
     private BGAnimations() {}
 
     public static void register(AnimationRegistryEvent event) {
@@ -72,6 +77,9 @@ public final class BGAnimations {
         IDLE = builder.nextAccessor("combat/bg_idle", acc -> new StaticAnimation(0.25F, true, acc, Armatures.BIPED));
         WALK = builder.nextAccessor("combat/bg_walk", acc -> new MovementAnimation(0.2F, true, acc, Armatures.BIPED));
         RUN = builder.nextAccessor("combat/bg_run", acc -> new MovementAnimation(0.2F, true, acc, Armatures.BIPED));
+        IGRIS_IDLE = builder.nextAccessor("combat/igris_idle", acc -> new StaticAnimation(0.35F, true, acc, Armatures.BIPED)); // (a long way for the sword: not at one bound)
+        IGRIS_WALK = builder.nextAccessor("combat/igris_walk", acc -> new MovementAnimation(0.3F, true, acc, Armatures.BIPED));
+        IGRIS_RUN = builder.nextAccessor("combat/igris_run", acc -> new MovementAnimation(0.25F, true, acc, Armatures.BIPED));
     }
 
     private static void aim(DynamicAnimation self, Pose pose, LivingEntityPatch<?> patch, float time, float partial) {

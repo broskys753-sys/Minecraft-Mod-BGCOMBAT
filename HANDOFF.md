@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.144.0 (branch `blades`)
+# HANDOFF – bgblades 0.145.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -112,9 +112,13 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 
 0.144 (**Igris**, terzo personaggio, richiesta dell'utente): **solo l'aspetto**, con mantello e cimiero simulati (`IgrisCloth`). Niente spada né mosse finché non le chiede. L'utente ha precisato a metà lavoro che il foglio con la scritta "Igris" valeva **solo per il retro**; il design viene dalle altre sette immagini. Scelte di Claude: il nome (scritto nell'immagine), lo spicchio della ruota, dash con sola polvere.
 
-**Stato**: 0.144.0 consegnata, codice su GitHub. Provata in gioco (`igris`, tutte le scene: fermo da ogni lato, camminata, corsa, giro, salto, dash, muro, acquattato, temporale, teletrasporto, inventario, prima persona, ruota) e `swap`, `nullskin`. Fisica: mai dentro i blocchi, allungamento massimo 10 %, ~0,25 ms a fotogramma, 60 fps. Non provati: due giocatori veri, molti Igris insieme, mantello in acqua e con le mosse altrui che lo buttano a terra. Il 25/12/2026 ricompilata senza modifiche e avviata con `runClient` per la prova dell'utente (nessuna versione nuova). In attesa delle osservazioni dell'utente sull'aspetto.
+0.145 (**Igris**, richieste dell'utente): spadone della sua prima foto, grande come nella seconda, con la **punta nera** (si illuminerà di rosso quando colpirà: da fare solo quando chiederà i colpi); pose sue da fermo, in camminata e in corsa. Arrivate a metà lavoro: cimiero che si muoveva da solo (**corretto**: l'unione delle ciocche aggiungeva velocità a ogni passo) e movimento di mantello e cimiero **ridotto due volte** (`IgrisCloth.carry`). Ancora nessuna mossa.
+
+**Stato**: 0.145.0 consegnata, codice su GitHub. Provata in gioco (`igris`, casi `still,sword,move,world,rest`): spada e tre pose, salto, dash, acquattato, prima persona, inventario, muro, temporale, teletrasporto; punta del cimiero ferma entro circa 6 cm in tre secondi da fermo (soffio di vento), stoffa mai dentro i blocchi, allungamento massimo 11 %, 60 fps. `nullskin` eseguito senza errori prima dell'ultima riduzione, che tocca solo `IgrisCloth`. Non provati: due giocatori veri, molti Igris insieme, mantello in acqua, mosse altrui che lo buttano a terra. Limiti noti: passando da fermo a corsa la punta della spada può entrare un istante nel terreno; contro i muri la lama li attraversa (è solo grafica); nell'inventario la spada esce un po' dal riquadro. Prossimo passo: osservazioni dell'utente, poi i colpi con la spada quando li chiede.
 
 ## 2. File modificati e perché
+
+**0.144.0 → 0.145.0**: nuovi `client/IgrisSword`, `tools/igrissword.py`, `tools/igrispose.py`, `tools/efanim/anims_igris.py`, `skins/igris_sword.bbmodel`, `igris_sword_parts.png`, clip `igris_idle/walk/run`; `FighterSkin` (Tool_R, spada), `IgrisCloth` (urto con la lama, `carry`, cimiero fermo), `BGAnimations`, `AnimationSystem`, `anims.py`, `build_anims.py`, `AutoTest` (`sword`, `calm`).
 
 **0.143.0 → 0.144.0**: nuovi `client/IgrisCloth`, `tools/igrisskin.py`, `skins/igris.bbmodel`, `igris_*.png`, `character_igris.png`; `FighterSkin` (mesh, `glow`, spalle, `shapeIgris`), `CharacterType` (`IGRIS`, `moves`), blocchi delle mosse in `M1System`, `BlockSystem`, `DashSystem`, `ClientCombatController`, `BladeClient`; `CharacterWheel` (4 spicchi: Default ora in basso a sinistra), `EffectsManager`, lingue, `NetworkManager` (protocollo 28), `tools/seiranpreview.py`, `AutoTest` (`igris`).
 
@@ -247,7 +251,7 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
-0. **Igris**: correzioni dell'utente su aspetto e fisica; poi, quando le chiede, spada, ingresso, M1, parata, abilità e ultimate.
+0. **Igris**: correzioni dell'utente su spada, pose e fisica; poi, quando le chiede, colpi con la spada (punta che si accende di rosso), ingresso, M1, parata, abilità e ultimate.
 1. **Provare la G tra due giocatori veri** (finora solo contro mob): server + 2 client con l'ultima versione, uno preme G e l'altro lo colpisce entro 0,5 s. Il lato di chi viene colpito è provato solo in un client (casi `struck`): con la latenza vera controllare che nel film si muova fluido durante il calcio e il volo, e che la telecamera torni alla sua visuale. Se qualcosa non va: `SeiranFx.onCounter` e `NullCounterFx`.
 2. Applicare le eventuali correzioni dell'utente alla C e alla G di Null, e alla Z di Seiran. (Lo stile della Z è già sulle altre mosse dalla 0.112, tranne le due G.) Il film di attivazione dell'ultimate tiene il fiocco vecchio: deciso dall'utente, non riproporlo.
 3. La C di Null (0.126) e la **Supernova di Seiran** tra due giocatori veri sono da provare (il lato di chi le subisce è provato solo in un client, caso `struck`). Nella stessa prova guardare anche la X di Null più veloce per avversario ed esterni (0.136) e la X + C (0.137).

@@ -47,7 +47,7 @@ spegnere con `photonFx = false` nella config (tornano le particelle di prima).
 
 Con Seiran e Null la barra degli oggetti non si vede e non si può usare; l'inventario si apre normalmente con E.
 
-## Igris (0.144, per ora solo l'aspetto)
+## Igris (0.145, per ora solo l'aspetto e la spada)
 Il cavaliere cremisi: armatura a piastre rosse con riflessi netti e pieghe nere, elmo a punta con la fessura a Y, occhi bianchi accesi, un
 corno alto a destra e uno spezzato a sinistra, spalla destra tonda e sinistra squadrata con la punta, stelle scure sul petto, stoffa
 strappata alla cintura. Si sceglie dalla ruota (**V**, spicchio in basso a destra) o con `/bgblades character igris`.
@@ -55,8 +55,11 @@ strappata alla cintura. Si sceglie dalla ruota (**V**, spicchio in basso a destr
 - **Mantello** rosso con la fodera blu scura e l'orlo bruciato e strappato: è una stoffa vera simulata, con peso, pieghe, vento (più forte con
   pioggia e temporale), aria che lo gonfia quando corri, acqua. Scivola sul corpo e sulle gambe, si schiaccia contro muri e terreno.
 - **Cimiero**: quaranta ciocche che si muovono ognuna per conto suo ma restano un fascio; si inarca dietro l'elmo, cade fino alla vita e si
-  appoggia sul mantello. Frusta quando ti giri di colpo, si alza quando cadi.
-- Può camminare, correre, saltare e fare lo scatto. **Non ha ancora colpi, parata, abilità, ultimate né spada.**
+  appoggia sul mantello. Da fermo sta quieto; quando ti muovi accompagna il corpo, e ondeggia di più solo nelle svolte brusche e nello scatto.
+- **Spadone** (0.145), lungo 1,7 volte lui e tenuto con la sola mano destra: lama nera con i fregi d'oro e la punta nera, spuntoni rosso
+  scuro, un grande uncino su un lato della guardia, pomo d'oro con le gemme rosse. Si vede anche in prima persona.
+- **Pose sue** (0.145): fermo, con la spada bassa di lato e la punta a un dito da terra; camminata e corsa con la lama che lo segue dietro a destra.
+- Può camminare, correre, saltare e fare lo scatto. **Non ha ancora colpi, parata, abilità né ultimate: la spada per ora non colpisce.**
 
 ## Il fiocco di neve (0.113)
 

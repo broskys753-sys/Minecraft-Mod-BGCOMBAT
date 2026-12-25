@@ -120,7 +120,9 @@ public final class AnimationSystem {
             boolean combat = local ? ClientCombatController.INSTANCE.isActive()
                     : ClientNetworkHandler.remoteCombatMode(p) && (!CombatConfig.get().requireEmptyHand || p.getMainHandItem().isEmpty());
             boolean blocking = local ? ClientCombatController.INSTANCE.isBlockingVisual() : ClientNetworkHandler.remoteBlocking(p);
-            tickLocomotion(p, !CombatConfig.get().useEpicFightLocomotion && combat && !p.isSwimming() && !p.isFallFlying() && !p.isPassenger() && !p.isSleeping());
+            // (0.145: Igris always moves in his own way, whatever the setting: Epic Fight's knows nothing of his greatsword)
+            boolean igris = dev.bgblades.client.ClientCharacters.of(p) == dev.bgblades.combat.CharacterType.IGRIS;
+            tickLocomotion(p, (igris || !CombatConfig.get().useEpicFightLocomotion) && combat && !p.isSwimming() && !p.isFallFlying() && !p.isPassenger() && !p.isSleeping());
             tickBlock(p, blocking);
         }
     }
@@ -132,16 +134,17 @@ public final class AnimationSystem {
      * Checked every tick because Epic Fight re-sends living motions when the held item changes.
      */
     private static boolean ours(AssetAccessor<? extends StaticAnimation> a) {
-        return a == BGAnimations.IDLE || a == BGAnimations.WALK || a == BGAnimations.RUN;
+        return a == BGAnimations.IDLE || a == BGAnimations.WALK || a == BGAnimations.RUN || a == BGAnimations.IGRIS_IDLE || a == BGAnimations.IGRIS_WALK || a == BGAnimations.IGRIS_RUN;
     }
 
     private static void tickLocomotion(Player p, boolean wanted) {
         ClientAnimator animator = animator(p);
         if (animator == null || BGAnimations.IDLE == null) return;
         if (wanted) {
-            AssetAccessor<? extends StaticAnimation> idle = BGAnimations.IDLE;
-            AssetAccessor<? extends StaticAnimation> walk = BGAnimations.WALK;
-            AssetAccessor<? extends StaticAnimation> run = BGAnimations.RUN;
+            boolean igris = dev.bgblades.client.ClientCharacters.of(p) == dev.bgblades.combat.CharacterType.IGRIS; // (0.145: with a greatsword in his hand)
+            AssetAccessor<? extends StaticAnimation> idle = igris ? BGAnimations.IGRIS_IDLE : BGAnimations.IDLE;
+            AssetAccessor<? extends StaticAnimation> walk = igris ? BGAnimations.IGRIS_WALK : BGAnimations.WALK;
+            AssetAccessor<? extends StaticAnimation> run = igris ? BGAnimations.IGRIS_RUN : BGAnimations.RUN;
             if (animator.getLivingMotion(LivingMotions.IDLE) != idle
                     || animator.getLivingMotion(LivingMotions.WALK) != walk
                     || animator.getLivingMotion(LivingMotions.RUN) != run) {

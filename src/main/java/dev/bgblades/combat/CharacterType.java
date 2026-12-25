@@ -8,7 +8,7 @@ public enum CharacterType {
     NULL("Null"),
     /** 0.85: nobody: the player as Minecraft has him - hotbar, items, vanilla blows. Whoever has not chosen yet is this. */
     DEFAULT("Default"),
-    /** 0.144: the red knight: for now only his looks (armour, cape, plume): he walks, jumps and dashes, he has no blows yet. */
+    /** 0.144: the red knight: for now only his looks (armour, cape, plume; 0.145: his greatsword and his own way of standing, walking and running): he walks, jumps and dashes, he has no blows yet. */
     IGRIS("Igris");
 
     public final String displayName;

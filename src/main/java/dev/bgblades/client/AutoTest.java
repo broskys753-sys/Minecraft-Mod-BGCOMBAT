@@ -1611,12 +1611,88 @@ public final class AutoTest {
                 t += 6;
             }
             at(t, () -> say.accept("still"));
+            // (0.145: with him standing still the plume must hang still too: the place of its tip, over three seconds)
+            at(t + 1, () -> camAt(mc, at.add(1.9, -0.08, -2.0), at.add(0, 1.05, 0)));
+            for (int k = 0; k < 6; k++) {
+                final int kk = k;
+                at(t + 20 + k * 10, () -> {
+                    shot(mc, "igris_calm_" + kk);
+                    say.accept("calm " + kk);
+                });
+            }
+            t += 72;
         }
         at(t + 1, () -> {
             camReset(mc);
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
         });
         t += 6;
+        if (on.test("sword")) {
+            // 0.145: the greatsword: standing from every side, then walking, running, jumping, dashing, crouching seen from his right and from behind
+            Object[][] views = {{"front", 0.0, 0.2, 4.6}, {"right", -4.6, 0.3, 1.2}, {"left", 4.2, 0.3, 1.2}, {"back", -0.6, 0.6, -4.4}, {"top", -0.8, 4.2, 0.9}, {"near", -2.3, -0.2, 1.9}, {"fist", -1.7, -0.5, 0.7}};
+            at(t, () -> home.run());
+            t += 12;
+            for (Object[] v : views) {
+                boolean close = v[0].equals("near") || v[0].equals("fist");
+                at(t, () -> camAt(mc, at.add((double) v[1], (double) v[2], (double) v[3]), at.add(close ? -0.6 : -0.4, close ? 0.75 : 0.9, close ? 0.5 : 0.4)));
+                at(t + 3, () -> shot(mc, "igris_sword_" + v[0]));
+                t += 5;
+            }
+            at(t, () -> say.accept("sword"));
+            for (String view : new String[]{"right", "back"}) {
+                boolean back = view.equals("back");
+                at(t + 1, () -> {
+                    camReset(mc);
+                    mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                    home.run();
+                    if (!back) camFollow(mc, new Vec3(-5.0, -0.2, -0.6));
+                });
+                int s = t + 8;
+                for (int k = 0; k < 96; k++) {
+                    final int kk = k;
+                    double v = k < 24 ? 0.216 : k < 60 ? 0.281 : 0;
+                    at(s + k, () -> {
+                        mc.player.setSprinting(kk >= 24 && kk < 60);
+                        key.accept(mc.options.keyUp, kk < 60); // (Epic Fight looks at the keys, not at how he moves)
+                        if (kk < 60 && !back) mc.player.setDeltaMovement(0, kk == 50 ? 0.42 : mc.player.getDeltaMovement().y, v);
+                    });
+                    if (k < 90 && (k < 60 ? k % 3 == 0 : k % 4 == 0)) at(s + k, () -> {
+                        shot(mc, String.format("igris_sword_%s_%03d", view, kk));
+                        if (kk % 12 == 0) {
+                            say.accept("sword " + view + " " + kk);
+                            yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch<?> patch = yesman.epicfight.world.capabilities.EpicFightCapabilities.getEntityPatch(mc.player, yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch.class);
+                            logLocal(mc, "igris clip " + view + " " + kk + ": " + patch.getClientAnimator().currentMotion() + " " + patch.getClientAnimator().baseLayer.animationPlayer.getRealAnimation());
+                        }
+                    });
+                }
+                if (back) {
+                    at(s + 50, () -> key.accept(mc.options.keyJump, true));
+                    at(s + 52, () -> key.accept(mc.options.keyJump, false));
+                }
+                at(s + 68, () -> key.accept(mc.options.keyShift, true));
+                at(s + 77, () -> key.accept(mc.options.keyShift, false));
+                at(s + 80, () -> KeyMapping.click(KeybindManager.DASH.getKey()));
+                t = s + 100;
+            }
+            at(t, () -> {
+                camReset(mc);
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                mc.options.hideGui = false;
+            });
+            at(t + 6, () -> shot(mc, "igris_sword_first"));
+            at(t + 7, () -> mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND));
+            at(t + 10, () -> shot(mc, "igris_sword_first_swing"));
+            at(t + 14, () -> mc.player.connection.sendCommand("gamemode survival"));
+            at(t + 30, () -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
+            at(t + 36, () -> shot(mc, "igris_sword_inventory"));
+            at(t + 37, () -> {
+                mc.setScreen(null);
+                mc.options.hideGui = true;
+                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                mc.player.connection.sendCommand("gamemode creative");
+            });
+            t += 42;
+        }
         if (on.test("move")) for (String view : new String[]{"back", "side"}) {
             boolean side = view.equals("side");
             // walk, run, stop, turn round, jump on the run, dash (from the side: moved by hand, the camera going along)

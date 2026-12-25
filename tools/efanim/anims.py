@@ -22,6 +22,7 @@ import anims_seiran_legs
 import anims_seiran_nova
 import anims_seiran_compass
 import anims_null
+import anims_igris
 from anims_base import GUARD, GUARD_UPPER
 
 # lag (seconds) of each joint behind the key timing: the body "unwinds" from the ground up
@@ -214,4 +215,4 @@ def bg_run():
     return Clip("bg_run", length, keys, loop=True)
 
 
-LOCOMOTION = [bg_idle, bg_walk, bg_run]
+LOCOMOTION = [bg_idle, bg_walk, bg_run] + anims_igris.IGRIS

@@ -80,18 +80,22 @@ public final class IgrisCloth {
         return new Box(joint, (x0 + x1) / 32, (y0 + y1) / 32, (z0 + z1) / 32, (x1 - x0) / 32, (y1 - y0) / 32, (z1 - z0) / 32, back);
     }
 
+    /** The joints of FighterSkin, then his sword. */
+    private static final int SWORD = 12, PARTS = 13;
+
     private static final Box[] BODY = {
             box(11, -4.2, 18, -3.2, 4.2, 23.6, 2.4, true), box(10, -3.6, 12.5, -2.6, 3.6, 18.5, 2.2, true), box(1, -3.8, 9.2, -2.4, 3.8, 13.2, 2.4, true),
             box(6, 0.3, 5.6, -2.0, 4.0, 12, 1.9, false), box(8, -4.0, 5.6, -2.0, -0.3, 12, 1.9, false),
             box(7, 0.4, 0.3, -2.0, 3.8, 6, 1.9, false), box(9, -3.8, 0.3, -2.0, -0.4, 6, 1.9, false),
             box(2, 4.2, 18, -1.9, 8.0, 24.6, 1.9, false), box(4, -8.0, 18, -1.9, -4.2, 24.6, 1.9, false),
             box(3, 4.2, 11.8, -1.7, 7.7, 18, 1.7, false), box(5, -7.7, 11.8, -1.7, -4.2, 18, 1.7, false),
-            box(0, -3.1, 24.5, -3.8, 3.1, 32.4, 3.4, false)};
+            box(0, -3.1, 24.5, -3.8, 3.1, 32.4, 3.4, false),
+            box(SWORD, 4.35, 10.2, -39, 5.55, 14.9, -5, false)}; // (0.145: the blade; at rest it points ahead from his right fist)
 
     // ================================================================== the state
     private final double[] x = new double[ALL * 3], v = new double[ALL * 3], old = new double[ALL * 3], normal = new double[CLOTH * 3];
     /** Joint -> space (3 x 4), at the last picture, now, and at the step being worked out. */
-    private final double[][] was = new double[12][], now = new double[12][], at = new double[12][], back = new double[12][], before = new double[12][];
+    private final double[][] was = new double[PARTS][], now = new double[PARTS][], at = new double[PARTS][], back = new double[PARTS][], before = new double[PARTS][];
     private double scale = 1, clock;
     private long last;
     private boolean ready;
@@ -152,7 +156,7 @@ public final class IgrisCloth {
     private static double tz(double[] m, double x, double y, double z) { return m[8] * x + m[9] * y + m[10] * z + m[11]; }
 
     // ================================================================== one picture
-    static void draw(LivingEntity e, LivingEntityPatch<?> patch, OpenMatrix4f[] joints, PoseStack.Pose ps, UnaryOperator<VertexConsumer> trace, MultiBufferSource buffer,
+    static void draw(LivingEntity e, LivingEntityPatch<?> patch, OpenMatrix4f[] joints, Matrix4f sword, PoseStack.Pose ps, UnaryOperator<VertexConsumer> trace, MultiBufferSource buffer,
                      Vector4f tint, int overlay, int light, float partial) {
         if (joints[0] == null || joints[10] == null || joints[11] == null) return;
         boolean world = inWorld;
@@ -167,11 +171,11 @@ public final class IgrisCloth {
         double[] out = inverse(frame);
         if (out == null) return;
         IgrisCloth c = (world ? WORLD : ALONE).computeIfAbsent(e, k -> new IgrisCloth());
-        c.move(e, joints, frame, world);
+        c.move(e, joints, sword, frame, world);
         c.paint(ps, trace, buffer, tint, overlay, light, out);
     }
 
-    private void move(LivingEntity e, OpenMatrix4f[] joints, double[] frame, boolean world) {
+    private void move(LivingEntity e, OpenMatrix4f[] joints, Matrix4f sword, double[] frame, boolean world) {
         long t = Util.getNanos();
         double dt = (t - last) / 1e9;
         if (ready && dt < 0.0012) return; // (drawn again in the same picture: a shadow, a copy of the screen)
@@ -181,10 +185,13 @@ public final class IgrisCloth {
         }
         last = t;
         scale = Math.sqrt(frame[0] * frame[0] + frame[4] * frame[4] + frame[8] * frame[8]);
-        for (int j = 0; j < 12; j++) {
+        for (int j = 0; j < PARTS; j++) {
             double[] was = now[j];
-            OpenMatrix4f m = joints[j];
-            now[j] = m == null ? null : matrix(p -> {
+            OpenMatrix4f m = j == SWORD ? null : joints[j];
+            now[j] = j == SWORD ? sword == null ? null : matrix(p -> {
+                org.joml.Vector3f q = sword.transformPosition(p.toVector3f());
+                return new Vec3(tx(frame, q.x, q.y, q.z), ty(frame, q.x, q.y, q.z), tz(frame, q.x, q.y, q.z));
+            }) : m == null ? null : matrix(p -> {
                 Vec3 q = OpenMatrix4f.transform(m, p);
                 return new Vec3(tx(frame, q.x, q.y, q.z), ty(frame, q.x, q.y, q.z), tz(frame, q.x, q.y, q.z));
             });
@@ -203,7 +210,7 @@ public final class IgrisCloth {
                 x[i + 1] += dy;
                 x[i + 2] += dz;
             }
-            for (int j = 0; j < 12; j++) was[j] = now[j];
+            for (int j = 0; j < PARTS; j++) was[j] = now[j];
         }
         dt = Math.min(dt, 0.1);
         int n = Math.max(1, (int) Math.ceil(dt / STEP));
@@ -213,7 +220,7 @@ public final class IgrisCloth {
 
     /** From nothing: it hangs as it was cut, then falls into its folds. */
     private void hang() {
-        for (int j = 0; j < 12; j++) was[j] = now[j];
+        for (int j = 0; j < PARTS; j++) was[j] = now[j];
         pose(1);
         double[] p = new double[3];
         for (int c = 0; c < N; c++) {
@@ -269,7 +276,7 @@ public final class IgrisCloth {
 
     /** The joints a share k of the way from the last picture to this one. */
     private void pose(double k) {
-        for (int j = 0; j < 12; j++) {
+        for (int j = 0; j < PARTS; j++) {
             before[j] = at[j];
             if (now[j] == null || was[j] == null) {
                 at[j] = back[j] = null;
@@ -321,6 +328,7 @@ public final class IgrisCloth {
         boxes();
         clock += h;
         normals();
+        carry();
         System.arraycopy(x, 0, old, 0, x.length);
         air(h);
         for (int i = 0; i < ALL * 3; i++) x[i] += v[i] * h;
@@ -355,6 +363,28 @@ public final class IgrisCloth {
         calm(h);
     }
 
+    /** A part of what his shoulders do is theirs at once (CARRY: along the ground and turning; LIFT: up and down): they follow him with a swing, they are not flung about (asked for by the user, twice). */
+    private static final double CARRY = 0.4, LIFT = 0.75;
+
+    private void carry() {
+        double[] neck = new double[3], l = new double[3], r = new double[3];
+        anchor(N / 2, neck);
+        anchor(0, l);
+        anchor(N - 1, r);
+        int mid = N / 2 * 3, end = (N - 1) * 3;
+        double ox = x[mid], oz = x[mid + 2], gx = neck[0] - ox, gy = neck[1] - x[mid + 1], gz = neck[2] - oz;
+        if (gx * gx + gy * gy + gz * gz > 0.25) return; // (carried off somewhere else)
+        double ax = x[end] - x[0], az = x[end + 2] - x[2], bx = r[0] - l[0], bz = r[2] - l[2];
+        double turn = Math.atan2(az * bx - ax * bz, ax * bx + az * bz) * CARRY, cos = Math.cos(turn), sin = Math.sin(turn);
+        for (int i = N; i < ALL; i++) {
+            int q = i * 3;
+            double dx = x[q] - ox, dz = x[q + 2] - oz;
+            x[q] = ox + dx * cos + dz * sin + gx * CARRY;
+            x[q + 1] += gy * LIFT;
+            x[q + 2] = oz + dz * cos - dx * sin + gz * CARRY;
+        }
+    }
+
     /** Weight, wind, and the air it is dragged through: a sheet catches it with its face, a lock all round. */
     private void air(double h) {
         double gust = 0.55 + 0.45 * Math.sin(clock * 0.61) * Math.sin(clock * 0.23 + 1.3), way = 0.7 + 0.35 * Math.sin(clock * 0.11);
@@ -364,9 +394,10 @@ public final class IgrisCloth {
             int q = i * 3;
             boolean wet = x[q + 1] < water && water > -1e5;
             // (above his shoulders the cape falls back at once)
-            double high = sheet ? Mth.clamp((x[q + 1] - x[N / 2 * 3 + 1] + 0.30) * 4, 0, 2.6) : 0;
-            v[q + 1] -= (wet ? GRAVITY * 0.12 : GRAVITY * (1 + high)) * h;
-            double rx = v[q] - wx, ry = (v[q + 1]) * 0.6, rz = v[q + 2] - wz, fast = Math.sqrt(rx * rx + ry * ry + rz * rz);
+            double high = sheet ? Mth.clamp((x[q + 1] - x[N / 2 * 3 + 1] + 0.30) * 4, 0, 2.6)
+                    : Mth.clamp((x[q + 1] - x[(CLOTH + (i - CLOTH) / K * K) * 3 + 1] - 0.30) * 4, 0, 1) * 3; // (nor does the plume stand up over the crest)
+            v[q + 1] -= (wet ? GRAVITY * 0.12 : GRAVITY * ((sheet ? 1 : 1.25) + high)) * h;
+            double rx = v[q] - wx, ry = v[q + 1] * 0.35, rz = v[q + 2] - wz, fast = Math.sqrt(rx * rx + ry * ry + rz * rz);
             if (fast > 4) { // (a heavy cloth: at a dash it streams out behind him, it is not torn away)
                 double less = (4 + (fast - 4) * 0.22) / fast;
                 rx *= less;
@@ -375,19 +406,19 @@ public final class IgrisCloth {
                 fast *= less;
             }
             // the air breaks up behind him: slow eddies running down the cloth, stronger the faster he goes, and more towards the hem
-            double e = Math.min(0.9, fast * 0.15) * (sheet ? 0.25 + 0.75 * (i / N) / (M - 1.0) : 0.55);
+            double e = Math.min(0.2, fast * 0.033) * (sheet ? 0.25 + 0.75 * (i / N) / (M - 1.0) : 0.55);
             double a = x[q] * 2.2 + x[q + 1] * 3.4 - clock * (3 + fast * 1.1), b = x[q + 2] * 2.2 - x[q + 1] * 2.6 + clock * (2.3 + fast * 0.9);
             rx += e * Math.sin(a + 0.8 * Math.sin(b * 0.6));
             ry += e * 0.35 * Math.sin(a * 1.3 + b);
             rz += e * Math.cos(b + 0.7 * Math.sin(a * 0.7));
             if (sheet) {
                 double nx = normal[q], ny = normal[q + 1], nz = normal[q + 2], n = rx * nx + ry * ny + rz * nz;
-                double lost = n * (1 / (1 + (wet ? 6 : 0.27) * Math.abs(n) * h) - 1), slip = 1 - 1 / (1 + (wet ? 3 : 0.10 + 0.02 * fast) * h);
+                double lost = n * (1 / (1 + (wet ? 6 : 0.22) * Math.abs(n) * h) - 1), slip = 1 - 1 / (1 + (wet ? 3 : 0.10 + 0.02 * fast) * h);
                 v[q] += nx * lost - (rx - nx * n) * slip;
                 v[q + 1] += ny * lost - (ry - ny * n) * slip;
                 v[q + 2] += nz * lost - (rz - nz * n) * slip;
             } else {
-                double lost = 1 - 1 / (1 + (wet ? 5 : 0.45 + 0.20 * fast) * h);
+                double lost = 1 - 1 / (1 + (wet ? 5 : 0.45 + 0.14 * fast) * h);
                 v[q] -= rx * lost;
                 v[q + 1] -= ry * lost;
                 v[q + 2] -= rz * lost;
@@ -483,6 +514,7 @@ public final class IgrisCloth {
                     double want = x[q - 3 + a] + m[a * 4] * REST[b] + m[a * 4 + 1] * REST[b + 1] + m[a * 4 + 2] * REST[b + 2];
                     x[q + a] += (want - x[q + a]) * s;
                     x[q + a] += to[a] * g;
+                    old[q + a] += to[a] * g; // (gathering the locks is no push: taken for speed it kept the plume moving by itself, even with him standing still)
                 }
             }
             // it bends in curves, never in corners
@@ -629,7 +661,7 @@ public final class IgrisCloth {
 
     /** What the threads lose rubbing on each other: neighbours go the same way, the whole keeps its swing. */
     private void calm(double h) {
-        double k = 1 - Math.exp(-h * 16), g = 1 - Math.exp(-h * 4);
+        double k = 1 - Math.exp(-h * 30), g = 1 - Math.exp(-h * 4);
         for (int r = 1; r < M; r++) for (int c = 0; c < N; c++) {
             int q = (r * N + c) * 3;
             for (int a = 0; a < 3; a++) {

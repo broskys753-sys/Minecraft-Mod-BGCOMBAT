@@ -59,7 +59,7 @@ def main():
         clip = fn()
         clip.bind_ground(rig)
         A.export_ef(rig, clip, os.path.join(OUT, clip.name + ".json"))
-        if not clip.name.startswith("bg_"):  # locomotion = base layer living motions, no layer data
+        if not clip.name.startswith(("bg_", "igris_")):  # locomotion = base layer living motions, no layer data
             with open(os.path.join(OUT, "data", clip.name + ".json"), "w") as f:
                 json.dump(layer_for(clip.name), f, indent=2)
         if previews:
