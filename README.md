@@ -235,14 +235,14 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   sparisce nella colonna; quando questa finisce, l'esplosione azzurra **scaglia via tutti i detriti** (0.133), che volano fino a terra e si
   sgretolano all'impatto. Anche per loro tutto si scurisce come in una tempesta (non di notte, e sempre meno oltre i 70 blocchi); lo
   schermo trema, più forte quanto più sono vicini. Con `cinematicCamera = false` la telecamera resta quella normale.
-- **Dominio – Infinite Void (Z durante l'ultimate, 0.146, immagini rifatte nella 0.150, 0.151, 0.152 e 0.153)**: si può usare **una volta sola** per ogni ultimate, da terra.
+- **Dominio – Infinite Void (Z durante l'ultimate, 0.146, immagini rifatte nella 0.150, 0.151, 0.152 e 0.153, luce nella 0.159)**: si può usare **una volta sola** per ogni ultimate, da terra.
   1. Gojo alza la mano destra e sullo schermo suo e di chi è entro 20 blocchi passa la striscia **DOMAIN EXPANSION**, dove Gojo è di profilo a testa bassa, poi si gira verso di te e alza il braccio. Resta fermo, ma può girare la
      visuale. **Se viene colpito adesso la mossa si annulla e per quell'ultimate è persa.**
   2. Una semisfera bianca larga 40 blocchi, con il pavimento bianco, cresce in 3 secondi e fa sparire tutto quello che incontra. Da qui alla fine della cinematica Gojo è intoccabile.
      Chi è a un blocco scappa solo se fa un dash nell'istante in cui la barriera nasce, oppure se comincia a correre già durante la striscia; chi corre soltanto, o aspetta un quarto di secondo, resta dentro.
   3. Schermo nero, poi primo piano di Gojo con la scintilla azzurra nell'occhio: "Infinite Void" (dietro di lui si vede ancora il mondo com'era). 4. Il viaggio nel vuoto fino al buco nero: Gojo vede un avversario a
      caso, ogni avversario vede se stesso, girato di 45° e a testa china, come resterà dopo (se dentro non c'è nessuno il viaggio è lo stesso, senza avversario). 5. Di nuovo Gojo, con dietro il suo dominio, che china la testa mentre la telecamera si avvicina piano; lampo bianco.
-  - **Dentro**: buio, cascate di luce che girano piano in senso antiorario attorno al buco nero fermo, e un pavimento d'acqua con anelli sotto i passi e i salti. Tutti tranne Gojo sono **immobilizzati** a testa china (sempre allo stesso modo, ovunque guardassero prima): non si muovono e non attaccano,
+  - **Dentro**: buio, cascate di luce che girano piano in senso antiorario attorno al buco nero fermo, e un pavimento d'acqua con anelli sotto i passi e i salti; Gojo e tutti gli altri là dentro sono scuriti dalla luce del vuoto. Tutti tranne Gojo sono **immobilizzati** a testa china (sempre allo stesso modo, ovunque guardassero prima): non si muovono e non attaccano,
     ma possono girare la telecamera, e il loro personaggio resta fermo. Hanno un
     cono di equazioni bianche che gli entra nella testa, finché dura la musica (circa 24 secondi). Poi la barriera va in pezzi e i blocchi ricompaiono poco alla volta;
     gli avversari tornano in piedi normalmente in 2 secondi e solo allora possono di nuovo muoversi e agire.

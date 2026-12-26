@@ -191,7 +191,10 @@ public final class GojoVoidFx {
         return c != null && c.t >= VOICE - 4 && c.t < FILM;
     }
 
-    /** Gojo in the light of the void. */
+    /** The light of the void on whoever is in it. */
+    public static final float[] LIGHT = {0.60f, 0.76f, 0.90f};
+
+    /** Gojo in the light of the void (the others: lit). */
     public static boolean pale(LivingEntity e) {
         Run c = ALL.isEmpty() ? null : ALL.get(e.getId());
         return c != null && c.stands() && c.t >= BOW && c.inside && !drawing;
@@ -446,7 +449,34 @@ public final class GojoVoidFx {
         }
         // from the void nobody outside is seen
         c = mine();
-        if (c != null && c.t >= OPEN && event.getEntity().position().distanceTo(c.at) > RADIUS + 0.5) event.setCanceled(true);
+        if (c == null || c.t < OPEN) return;
+        if (event.getEntity().position().distanceTo(c.at) > RADIUS + 0.5) event.setCanceled(true);
+        else if (event.getEntity().getId() != c.owner && !lighting) lit(event);
+    }
+
+    /** Set while one of those inside is drawn in the light of the void. */
+    private static boolean lighting;
+
+    /**
+     * 0.159: everyone else in there in the same light as Gojo (his is in FighterSkin): drawn once more in place of this time, with all they wear and hold,
+     * by whoever draws them (Epic Fight, the game itself), and all of it darker.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void lit(RenderLivingEvent.Pre<?, ?> event) {
+        LivingEntity e = event.getEntity();
+        MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
+        event.setCanceled(true);
+        buffers.endBatch(); // (what waits there is not theirs)
+        RenderSystem.setShaderColor(LIGHT[0], LIGHT[1], LIGHT[2], 1f);
+        lighting = true;
+        try {
+            ((net.minecraft.client.renderer.entity.LivingEntityRenderer) event.getRenderer()).render(e, Mth.lerp(event.getPartialTick(), e.yRotO, e.getYRot()), event.getPartialTick(),
+                    event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight());
+            buffers.endBatch();
+        } finally {
+            lighting = false;
+            RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+        }
     }
 
     /** (Drawn again in the film, a block may stand where somebody inside is held.) */

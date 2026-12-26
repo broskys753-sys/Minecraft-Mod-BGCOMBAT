@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.158.0 (branch `blades`)
+# HANDOFF – bgblades 0.159.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -140,7 +140,13 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 
 0.158 (richiesta dell'utente): gli stessi nomi in tutto il progetto: classi, costanti, file (168 rinominati con `git mv`), animazioni, shader, texture, suoni, config, test, strumenti Python e Blockbench, documenti (anche le parti vecchie di questo file, quindi per le versioni prima della 0.158 i nomi dei file qui scritti sono quelli nuovi). Mondi e config già esistenti valgono ancora: vedi "Nomi" in `CLAUDE.md`. Protocollo di rete 33 (client e server devono avere la stessa versione). Rimessa in `tools/gojogen.py` la funzione `drops`, cancellata per errore nella 0.156 (il gioco non ne risentiva).
 
-**Stato 0.158.0**: consegnata, codice su GitHub. Provata in gioco: `gojovoid` (wheel, film), `gojo`, `gojoz`, `gojox` (red), `gojoc`, `gojog`, `gojoult` (back), `gojoskin`, `srbase`; config con i nomi vecchi letta e convertita. Provate poi anche G (`g4`), attivazione (`ult`) e le quattro mosse dell'ultimate di Akaza (`u1`, `u2`, `u3`, `u4`): nessun difetto. Non riprovato: Igris. Il dominio (0.154) non è ancora provato tra due giocatori veri. Prossimo passo: osservazioni dell'utente.
+0.159 (**Gojo, Z dell'ultimate**, richiesta dell'utente): dopo la fase 5 la tinta scura che aveva solo Gojo ce l'hanno tutti quelli dentro la barriera, con armatura e oggetti (`GojoVoidFx.lit`, stessi valori `LIGHT`). Gojo non è cambiato.
+
+**Stato 0.159.0**: consegnata, codice su GitHub. Provata in gioco (`gojovoid`, casi `wake,struck`): scuriti husk, husk con armatura e spada, mucca (non disegnata da Epic Fight) e il giocatore immobilizzato; alla rottura tornano tutti normali; blocchi uguali (`same=true`). In `struck` chi fa la mossa è un husk al posto di Gojo e resta non scurito: è solo del test. **Non provata tra due giocatori veri**, né con Igris o Akaza dentro. Prossimo passo: osservazioni dell'utente.
+
+**Stato precedente 0.158.0**: consegnata, codice su GitHub. Provata in gioco: `gojovoid` (wheel, film), `gojo`, `gojoz`, `gojox` (red), `gojoc`, `gojog`, `gojoult` (back), `gojoskin`, `srbase`; config con i nomi vecchi letta e convertita. Provate poi anche G (`g4`), attivazione (`ult`) e le quattro mosse dell'ultimate di Akaza (`u1`, `u2`, `u3`, `u4`): nessun difetto. Non riprovato: Igris. Il dominio (0.154) non è ancora provato tra due giocatori veri. Prossimo passo: osservazioni dell'utente.
+
+**Prima della 0.159 (26/12/2026)**: 0.158.0 ricompilata (`gradlew.bat build` riuscito) e avviata con `runClient` per la prova dell'utente: arriva alla schermata iniziale senza crash. Provata circa 10 minuti in un mondo, chiusa normalmente. Aprendo un mondo di prima della 0.158 Forge segnala 5 suoni mancanti con i nomi vecchi (`null_*`): innocuo. Da quella prova viene la richiesta della 0.159.
 
 **Stato precedente 0.157.0**: consegnata, codice su GitHub. Provata in gioco (`gojovoid`, caso `wheel`: ruota e comando). Il dominio (0.154) non è ancora provato tra due giocatori veri. Prossimo passo: osservazioni dell'utente.
 
@@ -175,6 +181,8 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 **Stato precedente**: 0.145.0 consegnata, codice su GitHub. Provata in gioco (`igris`, casi `still,sword,move,world,rest`): spada e tre pose, salto, dash, acquattato, prima persona, inventario, muro, temporale, teletrasporto; punta del cimiero ferma entro circa 6 cm in tre secondi da fermo (soffio di vento), stoffa mai dentro i blocchi, allungamento massimo 11 %, 60 fps. `gojoskin` eseguito senza errori prima dell'ultima riduzione, che tocca solo `IgrisCloth`. Non provati: due giocatori veri, molti Igris insieme, mantello in acqua, mosse altrui che lo buttano a terra. Limiti noti: passando da fermo a corsa la punta della spada può entrare un istante nel terreno; contro i muri la lama li attraversa (è solo grafica); nell'inventario la spada esce un po' dal riquadro. Prossimo passo: osservazioni dell'utente, poi i colpi con la spada quando li chiede.
 
 ## 2. File modificati e perché
+
+**0.158.0 → 0.159.0**: `GojoVoidFx` (`LIGHT`, `lit`, `onLiving`), `FighterSkin` (usa `LIGHT`), `AutoTest` (`wake`: husk con armatura e mucca).
 
 **0.157.0 → 0.158.0**: rinomina in tutto il progetto (162 file di testo modificati, 168 rinominati); a mano solo `CharacterType`, `CombatConfig`, `NetworkManager` (protocollo 33), `tools/gojogen.py`.
 
@@ -337,7 +345,7 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
-00. **Dominio di Gojo (0.154)**: correzioni dell'utente dopo averlo visto; prova tra due giocatori veri (blocchi che tornano, film per chi è dentro, crepe per chi è fuori). X, C e G dell'ultimate di Gojo: quando le chiede.
+00. **Dominio di Gojo (0.159)**: correzioni dell'utente dopo averlo visto; prova tra due giocatori veri (blocchi che tornano, film per chi è dentro, crepe per chi è fuori). X, C e G dell'ultimate di Gojo: quando le chiede.
 0. **Igris**: correzioni dell'utente su spada e fumo (0.148) e sulle M1 (0.149) dopo averle provate; poi, quando li chiede, parata, colpo del dash, ingresso, abilità e ultimate.
 1. **Provare la G tra due giocatori veri** (finora solo contro mob): server + 2 client con l'ultima versione, uno preme G e l'altro lo colpisce entro 0,5 s. Il lato di chi viene colpito è provato solo in un client (casi `struck`): con la latenza vera controllare che nel film si muova fluido durante il calcio e il volo, e che la telecamera torni alla sua visuale. Se qualcosa non va: `AkazaFx.onCounter` e `GojoCounterFx`.
 2. Applicare le eventuali correzioni dell'utente alla C e alla G di Gojo, e alla Z di Akaza. (Lo stile della Z è già sulle altre mosse dalla 0.112, tranne le due G.) Il film di attivazione dell'ultimate tiene il fiocco vecchio: deciso dall'utente, non riproporlo.

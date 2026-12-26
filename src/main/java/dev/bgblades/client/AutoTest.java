@@ -732,7 +732,12 @@ public final class AutoTest {
                 }
                 mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f %s", at.x + (struck ? 3 : name.equals("outside") ? -23.6 : 0), at.y, at.z + (struck ? 4 : 0), struck ? "140 60" : name.equals("outside") ? "-90 0" : alone ? "12 70" : "12 8")); // (0.154: looking down before it: the head must hang no lower for it)
                 if (alone) mc.player.connection.sendCommand("kill @e[type=!minecraft:player,distance=..80]"); // (0.152: nobody in there)
-                else if (wake) for (int x : new int[]{-1, 1}) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.2f %.2f %.2f {PersistenceRequired:1b}", at.x + x, at.y, at.z + 6)); // (0.154: how those held come to themselves)
+                else if (wake) {
+                    // (0.159: the light of the void on armour and on what Epic Fight does not draw)
+                    mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.2f %.2f %.2f {PersistenceRequired:1b,HandItems:[{id:\"minecraft:iron_sword\",Count:1b},{}],ArmorItems:[{id:\"minecraft:iron_boots\",Count:1b},{id:\"minecraft:iron_leggings\",Count:1b},{id:\"minecraft:diamond_chestplate\",Count:1b},{}]}", at.x + 3, at.y, at.z + 6));
+                    mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:cow %.2f %.2f %.2f {PersistenceRequired:1b}", at.x - 3, at.y, at.z + 6));
+                    for (int x : new int[]{-1, 1}) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.2f %.2f %.2f {PersistenceRequired:1b}", at.x + x, at.y, at.z + 6)); // (0.154: how those held come to themselves)
+                }
                 else if (his) for (int[] o : new int[][]{{3, 5}, {-4, 6}, {0, -8}}) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.2f %.2f %.2f {PersistenceRequired:1b,NoAI:1b}", at.x + o[0], at.y, at.z + o[1]));
                 else mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.2f %.2f %.2f {PersistenceRequired:1b}", at.x, at.y, at.z));
                 if (name.equals("outside")) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.2f %.2f %.2f {PersistenceRequired:1b}", at.x + 5, at.y, at.z));

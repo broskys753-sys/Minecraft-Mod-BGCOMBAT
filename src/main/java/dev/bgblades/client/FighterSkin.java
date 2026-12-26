@@ -516,7 +516,7 @@ public final class FighterSkin {
         float wind = look == GOJO ? GojoHonoredFx.wind(e, partial) : 0, time = (e.level().getGameTime() % 100000L) + partial;
         ResourceLocation eyes = look == GOJO ? GojoHonoredFx.eyes(e, partial) : null;
         if (look == GOJO && GojoHonoredFx.black(e)) tint.set(0, 0, 0, 1);
-        if (look == GOJO && dev.bgblades.client.fx.GojoVoidFx.pale(e)) tint.set(0.60f, 0.76f, 0.90f, 1); // (0.146: in the light of the void)
+        if (look == GOJO && dev.bgblades.client.fx.GojoVoidFx.pale(e)) tint.set(dev.bgblades.client.fx.GojoVoidFx.LIGHT[0], dev.bgblades.client.fx.GojoVoidFx.LIGHT[1], dev.bgblades.client.fx.GojoVoidFx.LIGHT[2], 1); // (0.146: in the light of the void)
         // 0.136: his face fills the picture: only the head and the right hand, in full light (the eyes his own: the user's wish)
         boolean face = look == GOJO && GojoRedFx.close(e);
         if (face) {
