@@ -216,5 +216,14 @@ def model(parts):
     print(len(elements), "pieces,", sum(len(e["faces"]) for e in elements), "sides")
 
 
+def hot(parts):
+    """The same blade as it glows (0.147, his fourth M1): the black turned to dark red, what was light in it to fire, brightest along the edges. IgrisSword.heat lays it over the other."""
+    a = np.array(parts).astype(float); k = a[..., :3] @ [.4, .35, .25] / 255; v, u = np.mgrid[0:S, 0:S] / K; s, w = u - .5, W0 - v
+    e = np.where(w > 0, np.interp(s, *zip(*UP)), np.interp(s, *zip(*DOWN))); rim = np.clip(1 - (e - np.abs(w)) / .55, 0, 1) * (s > 25)
+    t = np.clip(.28 + k * 1.5 + rim * .55, 0, 1); ramp = np.array([hx(c) for c in ("2A0004", "6E0610", "B80F18", "F0282A", "FF7A58", "FFD9BC")], float)
+    img = np.stack([np.interp(t * 5, range(6), ramp[:, i]) for i in range(3)], -1)
+    return Image.fromarray(np.dstack([img, a[..., 3]]).astype(np.uint8), "RGBA")
+
+
 if __name__ == "__main__":
-    build(); parts = art(); parts.save(OUT + "textures/entity/igris_sword_parts.png"); model(parts)
+    build(); parts = art(); hot(parts).save(OUT + "textures/entity/igris_sword_hot.png"); parts.save(OUT + "textures/entity/igris_sword_parts.png"); model(parts)

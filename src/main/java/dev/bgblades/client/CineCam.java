@@ -73,6 +73,8 @@ public final class CineCam {
         // 0.84: Null: in on the pose; a breath back as the kick turns, in on the blow, wide as the target flies
         shot(CombatAction.NULL_TRANSFORM, k(0, 1, 0, 0, 0), k(10, 0.88, 0, 0.7, 0), k(22, 0.90, 0, 0.7, 0), k(30, 1, 0, 0, 0));
         shot(CombatAction.NULL_M1_4_AIR, k(0, 1, 0, 0, 0), k(5, 1.07, 0, 0, 0.15), k(8, 0.90, 0, 0, 0.35), k(10, 0.95, 0, 0, 0), k(18, 1, 0, 0, 0));
+        // 0.147: Igris: a breath back as the sword goes up, in with the blow
+        shot(CombatAction.IGRIS_M1_4, k(0, 1, 0, 0, 0), k(7, 1.07, 1, 0, 0), k(10, 0.92, -0.8, 0, 0.3), k(13, 0.96, 0, 0, 0), k(24, 1, 0, 0, 0));
         shot(CombatAction.NULL_M1_4, k(0, 1, 0, 0, 0), k(4, 1.05, 1.5, 0, 0), k(7, 0.92, -1.5, 0, 0.3), k(10, 0.94, -1, 0, 0), k(12.5, 1.07, 0, 0, 0.3), k(20, 1, 0, 0, 0));
         // Seiran: the camera goes round them both (third person)
         // 0.66: the combo of the video: from his right, him on the left and the target on the right, closer on the first

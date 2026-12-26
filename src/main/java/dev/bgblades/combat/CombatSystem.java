@@ -344,19 +344,19 @@ public final class CombatSystem {
         HitKind kind;
         CombatAction reaction = null;
         switch (action) {
-            case SR_M1_1, SR_M1_2, SR_M1_3, SR_M1_4, NULL_M1_1, NULL_M1_2, NULL_M1_3, NULL_M1_4, NULL_M1_4_AIR -> {
+            case SR_M1_1, SR_M1_2, SR_M1_3, SR_M1_4, NULL_M1_1, NULL_M1_2, NULL_M1_3, NULL_M1_4, NULL_M1_4_AIR, IGRIS_M1_1, IGRIS_M1_2, IGRIS_M1_3, IGRIS_M1_4 -> {
                 // 0.67: the one he has hold of goes where the video has it (SeiranM1.hold), one clip for the whole M1; the
                 // others caught by the blow are stunned and pushed
                 boolean last = SeiranM1.isLast(action, window), had = SeiranM1.holds(attacker, target, action);
                 boolean held = SeiranM1.take(attacker, target, action);
                 if (action == CombatAction.NULL_M1_4 || action == CombatAction.SR_M1_4 && last) SeiranM1.caught(attacker, target);
                 kind = last ? HitKind.FINISHER : HitKind.HIT;
-                ts.setType(CombatStateType.HITSTUN, last ? SeiranM1.LAST_STUN : cfg.m1Hitstun);
+                ts.setType(CombatStateType.HITSTUN, last ? SeiranM1.LAST_STUN : action == CombatAction.IGRIS_M1_3 ? cfg.m1Hitstun + 4 : cfg.m1Hitstun); // (0.147: his fourth comes later)
                 ts.blockHeld = false;
-                if (action == CombatAction.NULL_M1_4_AIR) {
+                if (action == CombatAction.NULL_M1_4_AIR || action == CombatAction.IGRIS_M1_4) {
                     // 0.87: everyone under the heel goes down (but what nothing can move)
                     reaction = SeiranM1.reaction(action);
-                    if (kbScale > 0.1) SeiranM1.smash(target);
+                    if (kbScale > 0.1) SeiranM1.smash(target, action == CombatAction.IGRIS_M1_4 ? SeiranM1.DOWN : SeiranM1.HEEL_DOWN);
                 }
                 // 0.140: Seiran's last straight throws all it hits, a moment later (SeiranM1.fling)
                 else if (action == CombatAction.SR_M1_4 && last) reaction = CombatAction.SR_M1_V5;
@@ -364,7 +364,7 @@ public final class CombatSystem {
                 else {
                     reaction = action == CombatAction.NULL_M1_4 ? SeiranM1.reaction(action) : action.stunReaction(window);
                     // (0.84: Null's kick throws all it catches, a moment later: SeiranM1.fling)
-                    if (action != CombatAction.NULL_M1_4) pushAway(attacker, target, (last ? 0.9 : cfg.m1SmallPush) * kbScale, 0.0);
+                    if (action != CombatAction.NULL_M1_4) pushAway(attacker, target, (last ? 0.9 : action == CombatAction.IGRIS_M1_3 ? 0.5 : cfg.m1SmallPush) * kbScale, 0.0);
                 }
                 playReaction(target, reaction);
             }

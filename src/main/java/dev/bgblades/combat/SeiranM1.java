@@ -33,6 +33,9 @@ import java.util.WeakHashMap;
  * 0.84: Null's M1s run by the same rules (null_m1_1..4 in tools/efanim/anims_null.py): right hook (3), left hook (3), right
  * uppercut (4), the turning kick of the user's video (7), whose target stays folded over the shin for three ticks and is
  * then thrown away (FLING), about four blocks, a little off the ground, and crashes down.
+ * <p>
+ * 0.147: Igris' too, with the greatsword (ig_m1_1..4 in tools/efanim/anims_igris_m1.py): down from the right (5), level from the
+ * left (4), up from under (5: the target is driven back), down with both hands (9: into the ground). The blade is long: he strikes from about two blocks.
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID)
 public final class SeiranM1 {
@@ -78,15 +81,25 @@ public final class SeiranM1 {
     public static final int SR_FLING = 18;
     private static final double FLING_OUT = 0.86, FLING_UP = 0.16;
 
+    // ---- Igris (0.147)
+    private static final W[] I_1 = {new W(5, 7, 0, 1.9, 1.1, 1.7, 1f)}, I_2 = {new W(4, 6, 0, 1.7, 1.1, 1.9, 1f)},
+            I_3 = {new W(5, 7, 0, 1.9, 1.2, 1.7, 1f)}, I_4 = {new W(9, 11, 0, 2.0, 0.8, 1.8, 1.6f)};
+    private static final float[][][] I_DIST = {
+            {{5, 1.9f}, {8, 2.0f}}, {{4, 1.9f}, {7, 2.05f}}, {{5, 1.85f}, {7, 2.35f}, {11, 2.9f}}, {{9, 1.95f}}};
+    private static final float[][][] I_ADVANCE = {
+            {{0, 0}, {2, 0}, {5, 0.35f}}, {{0, 0}, {4, 0.15f}}, {{0, 0}, {2, 0}, {5, 0.25f}}, {{0, 0}, {5, 0}, {9, 0.4f}}};
+    /** How long the one beaten into the ground is down (its clip ig_m1_v4). */
+    static final int DOWN = 47;
+
     /** How far in front of him a target is looked for. */
-    private static final double REACH = 3.2;
+    private static final double REACH = 3.2, SWORD_REACH = 4.2;
     /** How long the target of the last blow is out of it (ticks). */
     static final int LAST_STUN = 24;
 
     private SeiranM1() {}
 
     public static boolean is(CombatAction a) {
-        return a == CombatAction.SR_M1_1 || a == CombatAction.SR_M1_2 || a == CombatAction.SR_M1_3 || a == CombatAction.SR_M1_4 || a != null && a.isNullM1();
+        return a == CombatAction.SR_M1_1 || a == CombatAction.SR_M1_2 || a == CombatAction.SR_M1_3 || a == CombatAction.SR_M1_4 || a != null && (a.isNullM1() || a.isIgrisM1());
     }
 
     private static W[] of(CombatAction a) {
@@ -100,6 +113,10 @@ public final class SeiranM1 {
             case NULL_M1_3 -> N_3;
             case NULL_M1_4 -> N_4;
             case NULL_M1_4_AIR -> N_AIR;
+            case IGRIS_M1_1 -> I_1;
+            case IGRIS_M1_2 -> I_2;
+            case IGRIS_M1_3 -> I_3;
+            case IGRIS_M1_4 -> I_4;
             default -> new W[0];
         };
     }
@@ -114,6 +131,9 @@ public final class SeiranM1 {
             case NULL_M1_3 -> 8; // (0.86: his again as soon as the kick may follow; the clip runs on to 12 if he does nothing)
             case NULL_M1_4 -> 20; // (his clip runs on to 27, inside the endlag)
             case NULL_M1_4_AIR -> 18; // (the clip: 26)
+            case IGRIS_M1_1, IGRIS_M1_3 -> 13; // (his clips run on, back to how he stands, if he does nothing)
+            case IGRIS_M1_2 -> 12;
+            case IGRIS_M1_4 -> 24;
             default -> 31;
         };
     }
@@ -132,7 +152,7 @@ public final class SeiranM1 {
     }
 
     public static boolean isLast(CombatAction a, int window) {
-        return a == CombatAction.SR_M1_4 && window == M1_4.length - 1 || a == CombatAction.NULL_M1_4 || a == CombatAction.NULL_M1_4_AIR;
+        return a == CombatAction.SR_M1_4 && window == M1_4.length - 1 || a == CombatAction.NULL_M1_4 || a == CombatAction.NULL_M1_4_AIR || a == CombatAction.IGRIS_M1_4;
     }
 
     /** The share of the M1's damage each window deals. */
@@ -151,7 +171,7 @@ public final class SeiranM1 {
 
     /** The distance between their centres at tick t of an M1 (wide: how much wider than a man the target is). */
     public static double distance(CombatAction a, float t, LivingEntity target) {
-        return at(a == CombatAction.NULL_M1_4_AIR ? N_AIR_DIST : (a.isNullM1() ? N_DIST : DIST)[a.comboIndex()], t) + wide(target);
+        return at(a == CombatAction.NULL_M1_4_AIR ? N_AIR_DIST : (a.isIgrisM1() ? I_DIST : a.isNullM1() ? N_DIST : DIST)[a.comboIndex()], t) + wide(target);
     }
 
     private static double wide(LivingEntity target) {
@@ -162,11 +182,12 @@ public final class SeiranM1 {
     public static double advance(CombatAction a, double d0, float t, LivingEntity target) {
         float u = Mth.clamp(t / firstHit(a), 0f, 1f);
         double in = u * u * (3 - 2 * u);
-        return Math.max(0, d0 - distance(a, firstHit(a), target)) * in + at(a == CombatAction.NULL_M1_4_AIR ? N_AIR_ADVANCE : (a.isNullM1() ? N_ADVANCE : ADVANCE)[a.comboIndex()], t);
+        return Math.max(0, d0 - distance(a, firstHit(a), target)) * in + at(a == CombatAction.NULL_M1_4_AIR ? N_AIR_ADVANCE : (a.isIgrisM1() ? I_ADVANCE : a.isNullM1() ? N_ADVANCE : ADVANCE)[a.comboIndex()], t);
     }
 
     /** The nearest living thing in front of him within reach (a 60 degree cone each side). */
-    public static LivingEntity find(LivingEntity a, Vec3 fwd) {
+    public static LivingEntity find(LivingEntity a, Vec3 fwd, CombatAction action) {
+        double REACH = action.isIgrisM1() ? SWORD_REACH : SeiranM1.REACH;
         LivingEntity best = null;
         double bestD = 1e9;
         for (LivingEntity v : a.level().getEntitiesOfClass(LivingEntity.class, a.getBoundingBox().inflate(REACH + 1),
@@ -272,14 +293,18 @@ public final class SeiranM1 {
             case NULL_M1_3 -> CombatAction.NULL_M1_V3;
             case NULL_M1_4 -> CombatAction.NULL_M1_V4;
             case NULL_M1_4_AIR -> CombatAction.NULL_M1_V5;
+            case IGRIS_M1_1 -> CombatAction.IGRIS_M1_V1;
+            case IGRIS_M1_2 -> CombatAction.IGRIS_M1_V2;
+            case IGRIS_M1_3 -> CombatAction.IGRIS_M1_V3;
+            case IGRIS_M1_4 -> CombatAction.IGRIS_M1_V4;
             default -> CombatAction.SR_M1_V4;
         };
     }
 
     /** 0.87: under the heel: driven into the ground right there, where it lies till its clip has it up again. */
-    static void smash(LivingEntity target) {
+    static void smash(LivingEntity target, int ticks) {
         release(target);
-        SrCompassSystem.flatten(target, HEEL_DOWN);
+        SrCompassSystem.flatten(target, ticks);
         CombatSystem.setVelocity(target, new Vec3(0, -1.2, 0));
     }
 

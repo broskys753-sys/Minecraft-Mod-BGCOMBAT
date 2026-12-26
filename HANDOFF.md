@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.146.0 (branch `blades`)
+# HANDOFF – bgblades 0.147.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -116,13 +116,19 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 
 0.146 (**Null, Z dell'ultimate = dominio "Infinite Void"**): cinque fasi dai video dell'utente, interno, barriera; dettagli in `CLAUDE.md`. Correzioni già fatte su sua richiesta: striscia e fase 4 fedeli ai video, inquadrature centrali, barriera di nuovo bianca liscia, equazioni a cono, crepe casuali, interno dietro Null in fase 5, mossa annullata e consumata se viene colpito in fase 1.
 
-**Stato 0.146.0**: consegnata, codice su GitHub. Provata in gioco (`nullvoid`: tutti i casi; `nullz` una volta). Prova di fuga da un blocco: libero chi parte al tick 0 della barriera (cammina 20,0 blocchi, corre 25,6, corre e salta 31,2, dash 33,2) o durante la striscia (31,3 / 39,1); preso chi parte dopo 5 tick o più, anche con dash continui. **Non provata tra due giocatori veri.** Non provato: colpo in fase 1 dato da un altro giocatore o da una sua abilità (solo da un mob).
+0.147 (**Igris**, richieste dell'utente): le quattro M1 con lo spadone (fendente, taglio orizzontale, montante che fa arretrare, finisher a due mani che schiaccia a terra), scie nere nelle prime tre, lama rossa e scia rossa e nera nella quarta, con un breve arco rosso scuro e particelle dal terreno. Scelte di Claude, l'utente può volerle diverse: tempi, portata (circa due blocchi), danni uguali a quelli di Null, 2,3 secondi a terra, terreno che si crepa nella quarta, punta che si accende anche nei primi tre colpi, movimento in prima persona.
+
+**Stato 0.147.0**: consegnata, codice su GitHub. Provata in gioco (`igris`, casi `m1` da fianco, dietro, davanti, prima persona e a vuoto, e `rest`): tutti e quattro i colpi arrivano al bersaglio, concatenati (colpi ai tick 5, 14, 24 e 38 circa), il terzo lo porta da 1,9 a 2,8 blocchi, il quarto lo lascia a terra; nessuna abilità parte. `null` rieseguito perché il motore delle M1 è lo stesso. Dopo l'ultima prova è stata solo scurita la texture dell'arco (`ig_arc.png`). **Non provata tra due giocatori veri**, né con Igris mancino in prima persona, né con un muro dietro al bersaglio. Prossimo passo: osservazioni dell'utente.
+
+**Stato precedente 0.146.0**: consegnata, codice su GitHub. Provata in gioco (`nullvoid`: tutti i casi; `nullz` una volta). Prova di fuga da un blocco: libero chi parte al tick 0 della barriera (cammina 20,0 blocchi, corre 25,6, corre e salta 31,2, dash 33,2) o durante la striscia (31,3 / 39,1); preso chi parte dopo 5 tick o più, anche con dash continui. **Non provata tra due giocatori veri.** Non provato: colpo in fase 1 dato da un altro giocatore o da una sua abilità (solo da un mob).
 
 26/12/2026, nessuna modifica alla mod: 0.146.0 scaricata da GitHub su richiesta dell'utente (jar della CI di `5b6c92e5`, risorse uguali ai sorgenti, nessun errore nel log della CI, che si ferma durante la scena `nullx` rossa e non arriva a `nullvoid`); zip in `releases/`. Poi, sempre il 26/12/2026, ricompilata su questo PC (`gradlew.bat build` riuscito) e avviata con `runClient` per la prova dell'utente: arriva alla schermata iniziale senza crash; osservazioni dell'utente da aspettare.
 
 **Stato precedente**: 0.145.0 consegnata, codice su GitHub. Provata in gioco (`igris`, casi `still,sword,move,world,rest`): spada e tre pose, salto, dash, acquattato, prima persona, inventario, muro, temporale, teletrasporto; punta del cimiero ferma entro circa 6 cm in tre secondi da fermo (soffio di vento), stoffa mai dentro i blocchi, allungamento massimo 11 %, 60 fps. `nullskin` eseguito senza errori prima dell'ultima riduzione, che tocca solo `IgrisCloth`. Non provati: due giocatori veri, molti Igris insieme, mantello in acqua, mosse altrui che lo buttano a terra. Limiti noti: passando da fermo a corsa la punta della spada può entrare un istante nel terreno; contro i muri la lama li attraversa (è solo grafica); nell'inventario la spada esce un po' dal riquadro. Prossimo passo: osservazioni dell'utente, poi i colpi con la spada quando li chiede.
 
 ## 2. File modificati e perché
+
+**0.146.0 → 0.147.0**: nuovi `client/fx/IgrisFx`, `tools/efanim/anims_igris_m1.py`, `tools/igrism1.py`, `tools/igrisfxgen.py`, clip `ig_m1_1..4` e `ig_m1_v1..4`, texture `ig_*.png` e `igris_sword_hot.png`. Cambiati: `CombatAction` (`IGRIS_M1_*`), `CharacterType` (`strikes`), `SeiranM1` (tabelle `I_*`, `smash` con la durata), `CombatSystem`, `M1System`, `ClientCombatController`, `SrM1Fx`, `BladeFx`, `AnimationSystem`, `BGAnimations`, `CineCam`, `IgrisSword` (lama accesa, prima persona), `IgrisCloth` e `FighterSkin` (posizione della lama per la scia), `NetworkManager` (protocollo 30), `AutoTest` (caso `m1`), `anims.py`, `igrissword.py`.
 
 **0.145.0 → 0.146.0**: nuovi `combat/NullVoidSystem`, `combat/VoidBlocks`, `client/fx/NullVoidFx`, shader `null_strip/film/void/domain`, clip `null_u1*`, quattro suoni, `textures/gui/null_domain_words.png`. Cambiati: `SrUltimateSystem` (`safe` accanto a `isBusy`, timer lento), i sistemi che scelgono un bersaglio (usano `safe`), `NullShotSystem`/`SrAirSystem` (sfere contro la barriera), `NetworkManager` (`VoidMsg`, protocollo 29), `FighterSkin`, `CombatHud`, `ClientCombatController`, `AutoTest` (scena `nullvoid`). `CombatConfig` non è cambiato.
 
@@ -261,7 +267,7 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 
 ## 5. Prossimo passo
 00. **Dominio di Null (0.146)**: correzioni dell'utente dopo averlo visto; prova tra due giocatori veri (blocchi che tornano, film per chi è dentro, crepe per chi è fuori). X, C e G dell'ultimate di Null: quando le chiede.
-0. **Igris**: correzioni dell'utente su spada, pose e fisica; poi, quando le chiede, colpi con la spada (punta che si accende di rosso), ingresso, M1, parata, abilità e ultimate.
+0. **Igris**: correzioni dell'utente sulle M1 (0.147) dopo averle provate; poi, quando li chiede, parata, colpo del dash, ingresso, abilità e ultimate.
 1. **Provare la G tra due giocatori veri** (finora solo contro mob): server + 2 client con l'ultima versione, uno preme G e l'altro lo colpisce entro 0,5 s. Il lato di chi viene colpito è provato solo in un client (casi `struck`): con la latenza vera controllare che nel film si muova fluido durante il calcio e il volo, e che la telecamera torni alla sua visuale. Se qualcosa non va: `SeiranFx.onCounter` e `NullCounterFx`.
 2. Applicare le eventuali correzioni dell'utente alla C e alla G di Null, e alla Z di Seiran. (Lo stile della Z è già sulle altre mosse dalla 0.112, tranne le due G.) Il film di attivazione dell'ultimate tiene il fiocco vecchio: deciso dall'utente, non riproporlo.
 3. La C di Null (0.126) e la **Supernova di Seiran** tra due giocatori veri sono da provare (il lato di chi le subisce è provato solo in un client, caso `struck`). Nella stessa prova guardare anche la X di Null più veloce per avversario ed esterni (0.136) e la X + C (0.137).

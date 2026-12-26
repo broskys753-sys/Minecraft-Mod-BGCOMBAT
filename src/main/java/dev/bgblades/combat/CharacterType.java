@@ -8,7 +8,7 @@ public enum CharacterType {
     NULL("Null"),
     /** 0.85: nobody: the player as Minecraft has him - hotbar, items, vanilla blows. Whoever has not chosen yet is this. */
     DEFAULT("Default"),
-    /** 0.144: the red knight: for now only his looks (armour, cape, plume; 0.145: his greatsword and his own way of standing, walking and running): he walks, jumps and dashes, he has no blows yet. */
+    /** 0.144: the red knight: for now only his looks (armour, cape, plume; 0.145: his greatsword and his own way of standing, walking and running): he walks, jumps and dashes; 0.147: his four M1s, nothing else yet. */
     IGRIS("Igris");
 
     public final String displayName;
@@ -22,7 +22,12 @@ public enum CharacterType {
         return this != DEFAULT;
     }
 
-    /** Has blows, a parry and abilities of his own. */
+    /** Has M1s of his own. */
+    public boolean strikes() {
+        return this != DEFAULT;
+    }
+
+    /** Has a parry, a blow at the end of the dash, abilities and an ultimate of his own. */
     public boolean moves() {
         return this == SEIRAN || this == NULL;
     }

@@ -117,6 +117,8 @@ public final class BGAnimations {
             case NULL_M1_1, NULL_M1_2, NULL_M1_3, NULL_M1_4, NULL_M1_4_AIR -> 0.05f;
             case NULL_M1_V1, NULL_M1_V2, NULL_M1_V3, NULL_M1_V4, NULL_M1_V5 -> 0.03f;
             case NULL_S1, NULL_S1_MISS, NULL_S1_VICTIM, NULL_S2, NULL_S2_MISS, NULL_S2_VICTIM, NULL_S3_CHARGE, NULL_S3_HOLD, NULL_S3, NULL_S4, NULL_ULT, NULL_ULT_SELF, NULL_U1 -> 0.05f;
+            case IGRIS_M1_1, IGRIS_M1_2, IGRIS_M1_3, IGRIS_M1_4 -> 0.05f;
+            case IGRIS_M1_V1, IGRIS_M1_V2, IGRIS_M1_V3, IGRIS_M1_V4 -> 0.03f;
             case NULL_U1_VICTIM, NULL_U1_BOWED -> 0.0f; // (behind a black or a white picture)
             case NULL_S2_RED, NULL_S2_RED_VICTIM -> 0.01f; // (another picture begins; with 0 the first one has no bodies)
             case NULL_S1_DEAD, NULL_S2_DEAD, NULL_S4_DEAD, NULL_S4_HIT, NULL_S4_VICTIM -> 0.0f; // (0.92: the film begins in the dark)

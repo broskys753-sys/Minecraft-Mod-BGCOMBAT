@@ -169,7 +169,17 @@ public enum CombatAction {
     /** 0.146: the first ability of his ultimate, the domain (NullVoidSystem): he; whoever is in there, in the film and after it, till it breaks. */
     NULL_U1("null_u1"),
     NULL_U1_VICTIM("null_u1_victim"),
-    NULL_U1_BOWED("null_u1_bowed");
+    NULL_U1_BOWED("null_u1_bowed"),
+    /** 0.147: Igris' M1s with the greatsword (SeiranM1): down from the right, level from the left, up from under, down with both hands. */
+    IGRIS_M1_1("ig_m1_1"),
+    IGRIS_M1_2("ig_m1_2"),
+    IGRIS_M1_3("ig_m1_3"),
+    IGRIS_M1_4("ig_m1_4"),
+    /** Whoever each of them lands on. */
+    IGRIS_M1_V1("ig_m1_v1"),
+    IGRIS_M1_V2("ig_m1_v2"),
+    IGRIS_M1_V3("ig_m1_v3"),
+    IGRIS_M1_V4("ig_m1_v4");
 
     private static final CombatAction[] VALUES = values();
 
@@ -214,6 +224,10 @@ public enum CombatAction {
         return this == NULL_M1_1 || this == NULL_M1_2 || this == NULL_M1_3 || this == NULL_M1_4 || this == NULL_M1_4_AIR;
     }
 
+    public boolean isIgrisM1() {
+        return this == IGRIS_M1_1 || this == IGRIS_M1_2 || this == IGRIS_M1_3 || this == IGRIS_M1_4;
+    }
+
     public boolean isStun() {
         return this == STUN_HEAD_R || this == STUN_HEAD_L || this == STUN_BODY || this == STUN_GUT || this == STUN_DAZED;
     }
@@ -225,8 +239,9 @@ public enum CombatAction {
             case SR_M1_2 -> STUN_HEAD_L;
             case SR_M1_3 -> STUN_HEAD_R;
             case SR_M1_4 -> window % 2 == 0 ? STUN_HEAD_L : STUN_HEAD_R;
+            case IGRIS_M1_1 -> STUN_BODY;
             case NULL_M1_1 -> STUN_HEAD_R;
-            case NULL_M1_2 -> STUN_HEAD_L;
+            case NULL_M1_2, IGRIS_M1_2 -> STUN_HEAD_L;
             case SR_DASH_PUNCH, NULL_DASH_PUNCH -> STUN_DAZED;
             default -> STUN_GUT;
         };
@@ -237,16 +252,16 @@ public enum CombatAction {
     }
 
     public boolean isFinisher() {
-        return this == SR_M1_4 || this == NULL_M1_4 || this == NULL_M1_4_AIR;
+        return this == SR_M1_4 || this == NULL_M1_4 || this == NULL_M1_4_AIR || this == IGRIS_M1_4;
     }
 
     /** 0..3 position in the combo for the M1s, -1 otherwise. */
     public int comboIndex() {
         return switch (this) {
-            case SR_M1_1, NULL_M1_1 -> 0;
-            case SR_M1_2, NULL_M1_2 -> 1;
-            case SR_M1_3, NULL_M1_3 -> 2;
-            case SR_M1_4, NULL_M1_4, NULL_M1_4_AIR -> 3;
+            case SR_M1_1, NULL_M1_1, IGRIS_M1_1 -> 0;
+            case SR_M1_2, NULL_M1_2, IGRIS_M1_2 -> 1;
+            case SR_M1_3, NULL_M1_3, IGRIS_M1_3 -> 2;
+            case SR_M1_4, NULL_M1_4, NULL_M1_4_AIR, IGRIS_M1_4 -> 3;
             default -> -1;
         };
     }
@@ -263,6 +278,12 @@ public enum CombatAction {
 
     /** The M1 of that character at this place of the combo (0..3). */
     public static CombatAction m1(int index, CharacterType c) {
+        if (c == CharacterType.IGRIS) return switch (index) {
+            case 0 -> IGRIS_M1_1;
+            case 1 -> IGRIS_M1_2;
+            case 2 -> IGRIS_M1_3;
+            default -> IGRIS_M1_4;
+        };
         if (c == CharacterType.NULL) return switch (index) {
             case 0 -> NULL_M1_1;
             case 1 -> NULL_M1_2;

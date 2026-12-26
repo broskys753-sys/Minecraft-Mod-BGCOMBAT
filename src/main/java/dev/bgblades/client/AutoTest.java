@@ -1731,7 +1731,7 @@ public final class AutoTest {
                 "[autotest] srdmg %s: taken=%.2f%% ahead=%.2f up=%.2f age=%s", what, 100 - h.getHealth() * 100 / h.getMaxHealth(), h.getZ() - mc.player.getZ(), h.getY() - mc.player.getY(), AnimationSystem.current(mc.player))));
     }
 
-    /** =igris (0.144): the red knight standing, from every side; then his cape and plume while he walks, runs, stops, turns, jumps, dashes, crouches, leans on a wall, swims; BGCOMBAT_AUTOTEST_CASES = still,move,world,rest. */
+    /** =igris (0.144): the red knight standing, from every side; then his cape and plume while he walks, runs, stops, turns, jumps, dashes, crouches, leans on a wall, swims; BGCOMBAT_AUTOTEST_CASES = still,sword,move,world,m1 (0.147),rest. */
     private int igrisScenes(Minecraft mc, int t, Vec3 at) {
         String cases = System.getenv("BGCOMBAT_AUTOTEST_CASES");
         java.util.function.Predicate<String> on = n -> cases == null || java.util.Arrays.asList(cases.split(",")).contains(n);
@@ -1919,6 +1919,43 @@ public final class AutoTest {
             });
             t += 125;
         }
+        // 0.147: the four M1s with the greatsword, on a target: from his right, from behind, from the front left, before his own eyes; then with nobody there
+        if (on.test("m1")) for (String view : System.getenv("BGCOMBAT_AUTOTEST_VIEW") != null ? System.getenv("BGCOMBAT_AUTOTEST_VIEW").split(",") : new String[]{"side", "back", "front", "first", "air"}) {
+            at(t, () -> {
+                camReset(mc);
+                mc.options.setCameraType(view.equals("first") ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK);
+                mc.options.hideGui = !view.equals("first");
+                mc.gui.getChat().clearMessages(true); // (without the HUD vanilla does not draw the hand)
+                mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+                home.run();
+            });
+            int s = t + 25;
+            if (!view.equals("air")) at(t + 18, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
+                    "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],Attributes:[{Name:\"generic.max_health\",Base:400}],Health:400f}", at.x, at.y, at.z + 2.6)));
+            at(s - 3, () -> {
+                if (view.equals("side") || view.equals("air")) camAt(mc, at.add(-5.6, -0.1, 1.6), at.add(0, 1.0, 1.6));
+                if (view.equals("front")) camAt(mc, at.add(3.6, 0.6, 5.2), at.add(0, 0.9, 1.2));
+            });
+            for (int k = 0; k < 44; k += 2) at(s + k, () -> ClientCombatController.INSTANCE.interceptAttack());
+            for (int k = 1; k < 84; k++) {
+                final int kk = k;
+                if (k < 58 || k % 5 == 0) at(s + k, () -> {
+                    shot(mc, String.format("igris_m1_%s_%02d", view, kk));
+                    if (!view.equals("side") && !view.equals("air")) return;
+                    var h = mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(20)).stream().findFirst().orElse(null);
+                    BGBlades.LOGGER.info(String.format(java.util.Locale.ROOT, "[autotest] igris m1 %s %d: %s %s his=%.2f target=%s %s", view, kk, AnimationSystem.current(mc.player), AnimationSystem.age(mc.player), mc.player.getZ() - at.z,
+                            h == null ? "-" : String.format(java.util.Locale.ROOT, "%.2f life=%.1f %s", h.getZ() - at.z, h.getHealth(), AnimationSystem.current(h)), dev.bgblades.client.fx.IgrisFx.debug()));
+                });
+            }
+            t = s + 88;
+        }
+        if (on.test("m1")) at(t, () -> {
+            camReset(mc);
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            home.run();
+        });
+        if (on.test("m1")) t += 5;
         if (on.test("rest")) {
             at(t, () -> mc.options.setCameraType(CameraType.FIRST_PERSON));
             at(t + 6, () -> shot(mc, "igris_first"));
@@ -1941,11 +1978,10 @@ public final class AutoTest {
                 mc.setScreen(null);
                 mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
                 mc.options.hideGui = false;
-                ClientCombatController.INSTANCE.interceptAttack();
                 KeyMapping.click(KeybindManager.ABILITY_1.getKey());
                 KeyMapping.click(KeybindManager.ULTIMATE.getKey());
             });
-            at(t + 24, () -> logLocal(mc, "igris has no moves: character=" + ClientCharacters.of(mc.player) + " action=" + AnimationSystem.current(mc.player)));
+            at(t + 24, () -> logLocal(mc, "igris has no abilities: character=" + ClientCharacters.of(mc.player) + " action=" + AnimationSystem.current(mc.player)));
             at(t + 26, () -> shot(mc, "igris_hud"));
             at(t + 27, () -> character(mc, "null"));
             at(t + 70, () -> shot(mc, "igris_to_null"));

@@ -170,6 +170,10 @@ public final class IgrisCloth {
         }
         double[] out = inverse(frame);
         if (out == null) return;
+        if (world && sword != null) dev.bgblades.client.fx.IgrisFx.blade(e, partial, p -> {
+            org.joml.Vector3f q = sword.transformPosition(p.toVector3f());
+            return new Vec3(tx(frame, q.x, q.y, q.z), ty(frame, q.x, q.y, q.z), tz(frame, q.x, q.y, q.z));
+        });
         IgrisCloth c = (world ? WORLD : ALONE).computeIfAbsent(e, k -> new IgrisCloth());
         c.move(e, joints, sword, frame, world);
         c.paint(ps, trace, buffer, tint, overlay, light, out);

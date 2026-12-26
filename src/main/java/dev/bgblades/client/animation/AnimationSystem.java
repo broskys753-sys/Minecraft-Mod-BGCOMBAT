@@ -98,6 +98,7 @@ public final class AnimationSystem {
         }
         animator.playAnimation(anim, 0.0F);
         if (action.isNulls()) dev.bgblades.client.fx.NullFx.onAction(entity, action); // 0.84: his own effects
+        else if (action.isIgrisM1()) dev.bgblades.client.fx.IgrisFx.onAction(entity, action); // 0.147
         else if (dev.bgblades.combat.SeiranM1.is(action) || action == CombatAction.SR_TRANSFORM || action == CombatAction.SR_S1 || action == CombatAction.SR_S1_MISS || action == CombatAction.SR_DASH_PUNCH || action == CombatAction.SR_S2 || action == CombatAction.SR_S2_MISS || action == CombatAction.SR_S3 || action == CombatAction.SR_S3_MISS || action == CombatAction.SR_S4 || action == CombatAction.SR_S4_MISS) dev.bgblades.client.fx.SeiranFx.onAction(entity, action);
         CURRENT.put(entity, action);
         AGE.put(entity, 0);

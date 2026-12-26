@@ -67,7 +67,7 @@ public final class SrM1Fx {
     static void start(ClientLevel level, LivingEntity a, CombatAction action) {
         Vec3 fwd = SeiranFx.fwd(a);
         Run run = new Run(a.getId(), action, a.position(), fwd);
-        LivingEntity v = SeiranM1.find(a, fwd);
+        LivingEntity v = SeiranM1.find(a, fwd, action);
         run.target = -1;
         run.d0 = 1.1;
         if (v != null) {
@@ -146,7 +146,7 @@ public final class SrM1Fx {
             return;
         }
         // (0.84: Null's kick has let it go: it flies where the server says; 0.140: Seiran's last straight too)
-        if (run.action == CombatAction.SR_M1_4 && t > SeiranM1.SR_FLING) return;
+        if (run.action == CombatAction.SR_M1_4 && t > SeiranM1.SR_FLING || run.action == CombatAction.IGRIS_M1_4) return; // (0.147: it lies where it was beaten down)
         if (run.action == CombatAction.NULL_M1_4 && t > SeiranM1.FLING || run.action == CombatAction.NULL_M1_4_AIR) return;
         if (v != mc.player) {
             Vec3 to = a.position().add(run.fwd.scale(SeiranM1.distance(run.action, t, v)));
@@ -208,6 +208,10 @@ public final class SrM1Fx {
         // in the first person the bursts are right before his eyes
         Minecraft mc = Minecraft.getInstance();
         float k = a == mc.player && mc.getCameraEntity() == a && mc.options.getCameraType().isFirstPerson() ? 0.6f : 1f;
+        if (c.action.isIgrisM1()) {
+            IgrisFx.m1(level, a, v, c.fwd, d, c.action, t);
+            return;
+        }
         if (c.action.isNullM1()) {
             NullFx.m1(level, a, v, c.fwd, d, c.action, t);
             return;

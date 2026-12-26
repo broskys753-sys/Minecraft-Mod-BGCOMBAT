@@ -5,11 +5,15 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import dev.bgblades.BGBlades;
 import dev.bgblades.animation.BGAnimations;
+import dev.bgblades.client.animation.AnimationSystem;
+import dev.bgblades.client.fx.IgrisFx;
 import dev.bgblades.combat.CharacterType;
+import dev.bgblades.combat.CombatAction;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -48,7 +52,11 @@ public final class IgrisSword {
     private static final Vec3 GRIP = new Vec3(4.95 / 16, 12.55 / 16, 0);
     /** Under the clips that know nothing of it: degrees from ahead to his right, below the horizon, about its own length. */
     private static final Quaternionf BEHIND = way(158, 9, 10);
+    /** Its blade as it glows red (tools/igrissword.py). */
+    private static final net.minecraft.resources.ResourceLocation HOT = new net.minecraft.resources.ResourceLocation(BGBlades.MOD_ID, "textures/entity/igris_sword_hot.png");
     private static final double CHANGE = 0.18; // seconds
+
+    private static final CombatAction[] M1 = {CombatAction.IGRIS_M1_1, CombatAction.IGRIS_M1_2, CombatAction.IGRIS_M1_3, CombatAction.IGRIS_M1_4};
 
     private static final class Hold {
         double own = 1;
@@ -65,9 +73,15 @@ public final class IgrisSword {
         ClientAnimator a = patch.getClientAnimator();
         if (a == null) return true;
         AssetAccessor<?> now = a.baseLayer.animationPlayer.getRealAnimation();
-        if (now != BGAnimations.IGRIS_IDLE && now != BGAnimations.IGRIS_WALK && now != BGAnimations.IGRIS_RUN) return false;
-        for (Layer l : a.getAllLayers()) if (l != a.baseLayer && !l.isOff()) return false;
-        return true;
+        boolean ground = now == BGAnimations.IGRIS_IDLE || now == BGAnimations.IGRIS_WALK || now == BGAnimations.IGRIS_RUN;
+        boolean other = false;
+        for (Layer l : a.getAllLayers()) {
+            if (l == a.baseLayer || l.isOff()) continue;
+            AssetAccessor<?> over = l.animationPlayer.getRealAnimation();
+            for (CombatAction m : M1) if (over == BGAnimations.get(m)) return true; // (0.147: his blows)
+            other = true;
+        }
+        return !other && ground;
     }
 
     private static Vec3 axis(OpenMatrix4f m, double x, double y, double z) {
@@ -107,6 +121,73 @@ public final class IgrisSword {
         }
     }
 
+    /** A place on the blade: s = pixels from the pommel (55 = the point), in the space of the sword at rest. */
+    public static Vec3 along(double s) {
+        return new Vec3(GRIP.x, GRIP.y, GRIP.z - (s - 12.3) / 16);
+    }
+
+    /** 0.147: the red heat over the black blade: all of it (whole), its point alone (point); 0..1. */
+    static void heat(Matrix4f place, PoseStack.Pose ps, MultiBufferSource buffer, float whole, float point) {
+        if (whole <= 0.01f && point <= 0.01f) return;
+        VertexConsumer vc = buffer.getBuffer(RenderType.entityTranslucentEmissive(HOT));
+        Matrix4f m = new Matrix4f(ps.pose()).mul(place);
+        Vector3f p = new Vector3f();
+        for (FighterSkin.Side s : FighterSkin.sword()) {
+            float most = 0;
+            float[] a = new float[4];
+            for (int i = 0; i < 4; i++) {
+                float at = s.u()[i] * 64 - 0.5f; // (along the sword, pixels)
+                a[i] = Math.max(whole * Mth.clamp((at - 19) / 7f, 0, 1), point * Mth.clamp((at - 32) / 5f, 0, 1));
+                most = Math.max(most, a[i]);
+            }
+            if (most <= 0.01f) continue;
+            for (int i = 0; i < 4; i++) {
+                m.transformPosition(p.set((float) s.at()[i].x, (float) s.at()[i].y, (float) s.at()[i].z));
+                vc.vertex(p.x, p.y, p.z).color(1f, 1f, 1f, a[i]).uv(s.u()[i], s.v()[i]).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(0xF000F0).normal(0, 1, 0).endVertex();
+            }
+        }
+    }
+
+    // ---- 0.147: the M1s before his own eyes: {tick, fist: right, up, ahead; the blade: degrees to the right, up, about its own length}
+    // (never straight before his eyes: seen from there the trail would be a line)
+    private static final float[] REST = {0.50f, -0.50f, 0.86f, -14, 24, -24}, F1 = {-0.12f, -0.56f, 0.85f, -72, -10, -60}, F2 = {0.60f, -0.44f, 0.80f, 78, 2, -100}, F3 = {0.56f, -0.10f, 0.74f, 10, 104, 0};
+    private static final float[][][] FIRST = {
+            {f(0, REST), {3.4f, 0.62f, -0.06f, 0.78f, 34, 74, -30}, {5, 0.44f, -0.36f, 0.92f, -10, 16, -50}, f(6.6f, F1), f(10, F1), f(18, REST)},
+            {f(0, F1), {2.2f, -0.20f, -0.50f, 0.80f, -84, 2, -90}, {4, 0.16f, -0.46f, 0.94f, 0, 4, -95}, f(6, F2), f(9, F2), f(17, REST)},
+            {f(0, F2), {2.7f, 0.62f, -0.62f, 0.80f, 50, -24, -20}, {5, 0.52f, -0.40f, 0.92f, -4, 16, 0}, f(7.2f, F3), f(10, F3), f(18, REST)},
+            {f(0, F3), {6.4f, 0.32f, 0.02f, 0.74f, 0, 112, 0}, {9, 0.30f, -0.34f, 0.96f, -7, 6, 0}, {10, 0.28f, -0.52f, 0.96f, -8, -14, 0}, {17, 0.28f, -0.52f, 0.96f, -8, -14, 0}, f(27, REST)}};
+
+    /** The game's own arm, laid from below the picture to where the fist is (view space). */
+    private static void arm(RenderHandEvent event, LocalPlayer p, Vector3f fist, boolean right) {
+        if (!(Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(p) instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer r)) return;
+        float k = right ? 1 : -1;
+        Vector3f way = new Vector3f(fist).sub(k * (right ? 0.78f : 0.62f), -1.05f, -0.20f).normalize();
+        PoseStack ps = event.getPoseStack();
+        ps.pushPose();
+        ps.translate(fist.x, fist.y, fist.z);
+        ps.mulPose(new Quaternionf().rotationTo(new Vector3f(0, 1, 0), way));
+        ps.translate(k * 6 / 16f, -10.5f / 16f, 0); // (the middle of its fist)
+        if (right) r.renderRightHand(ps, event.getMultiBufferSource(), event.getPackedLight(), p);
+        else r.renderLeftHand(ps, event.getMultiBufferSource(), event.getPackedLight(), p);
+        ps.popPose();
+    }
+
+    private static float[] f(float t, float[] at) {
+        return new float[]{t, at[0], at[1], at[2], at[3], at[4], at[5]};
+    }
+
+    private static float[] first(CombatAction a, float t) {
+        float[][] k = FIRST[a.comboIndex()];
+        if (t >= k[k.length - 1][0]) return null;
+        int i = 0;
+        while (i < k.length - 2 && t > k[i + 1][0]) i++;
+        float u = Mth.clamp((t - k[i][0]) / (k[i + 1][0] - k[i][0]), 0, 1);
+        u = u * u * (3 - 2 * u);
+        float[] out = new float[7];
+        for (int j = 0; j < 7; j++) out[j] = Mth.lerp(u, k[i][j], k[i + 1][j]);
+        return out;
+    }
+
     /** First person: in the bare fist of the game's own arm, the blade rising across the right of the picture. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onHand(RenderHandEvent event) {
@@ -117,6 +198,29 @@ public final class IgrisSword {
         PoseStack ps = event.getPoseStack();
         ps.pushPose();
         if (left) ps.scale(-1, 1, 1);
+        CombatAction now = AnimationSystem.current(p);
+        float[] m1 = now != null && now.isIgrisM1() ? first(now, AnimationSystem.age(p) + event.getPartialTick()) : null;
+        if (m1 != null) {
+            ps.translate(m1[1], m1[2], -m1[3]);
+            ps.mulPose(Axis.YP.rotationDegrees(-m1[4]));
+            ps.mulPose(Axis.XP.rotationDegrees(m1[5]));
+            ps.mulPose(Axis.ZP.rotationDegrees(m1[6]));
+            ps.scale(0.62f, 0.62f, 0.62f);
+            ps.translate(-GRIP.x, -GRIP.y, -GRIP.z);
+            draw(new Matrix4f(), ps.last(), event.getMultiBufferSource().getBuffer(FighterSkin.swordLook()), new Vector4f(1, 1, 1, 1), OverlayTexture.NO_OVERLAY, event.getPackedLight());
+            heat(new Matrix4f(), ps.last(), event.getMultiBufferSource(), IgrisFx.heat(p, event.getPartialTick()), IgrisFx.point(p, event.getPartialTick()));
+            Matrix4f in = new Matrix4f(ps.last().pose());
+            ps.popPose();
+            if (!left) {
+                // his hands go with it (both, for the fourth)
+                event.setCanceled(true);
+                arm(event, p, in.transformPosition(along(12.3).toVector3f()), true);
+                float t = AnimationSystem.age(p) + event.getPartialTick();
+                if (now == CombatAction.IGRIS_M1_4 && t > 3 && t < 21) arm(event, p, in.transformPosition(along(7.7).toVector3f()).add(0, -0.7f * Math.max(Mth.clamp((5 - t) / 2, 0, 1), Mth.clamp((t - 18) / 3, 0, 1)), 0), false);
+            }
+            IgrisFx.firstPerson(p, event.getPartialTick(), v -> new Vec3(in.transformPosition(v.toVector3f())), event.getMultiBufferSource());
+            return;
+        }
         ps.translate(0.50 - 0.30 * a, -0.50 - event.getEquipProgress() * 0.6 + 0.10 * a, -0.86 - 0.15 * b);
         ps.mulPose(Axis.YP.rotationDegrees(14 + 30 * a));
         ps.mulPose(Axis.XP.rotationDegrees(24 - 40 * a));

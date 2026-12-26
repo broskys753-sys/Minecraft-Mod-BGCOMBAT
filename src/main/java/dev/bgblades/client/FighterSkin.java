@@ -561,6 +561,7 @@ public final class FighterSkin {
         if (sword != null) {
             VertexConsumer vc = buffer.getBuffer(swordLook());
             IgrisSword.draw(sword, ps, trace ? GuardFx.trace(vc) : vc, tint, overlay, shine);
+            IgrisSword.heat(sword, ps, buffer, dev.bgblades.client.fx.IgrisFx.heat(e, partial), dev.bgblades.client.fx.IgrisFx.point(e, partial));
         }
         IgrisCloth.draw(e, patch, d, sword, ps, c -> trace ? GuardFx.trace(c) : c, buffer, tint, overlay, shine, partial);
     }

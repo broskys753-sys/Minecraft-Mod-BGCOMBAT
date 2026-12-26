@@ -23,6 +23,7 @@ import anims_seiran_nova
 import anims_seiran_compass
 import anims_null
 import anims_igris
+import anims_igris_m1
 from anims_base import GUARD, GUARD_UPPER
 
 # lag (seconds) of each joint behind the key timing: the body "unwinds" from the ground up
@@ -134,7 +135,7 @@ def combat_stance():
 
 
 ALL = (anims_seiran.SEIRAN + anims_seiran_combo.COMBO + anims_seiran_after.AFTER + anims_seiran_m1.M1S + anims_seiran_rush.RUSH2 + anims_seiran_compass.COMPASS
-       + anims_seiran_dragon.DRAGON + anims_seiran_air.AIR + anims_seiran_ult.ULT + anims_seiran_claws.CLAWS + anims_seiran_ruin.RUIN + anims_seiran_legs.LEGS + anims_seiran_nova.NOVA_CLIPS + anims_limbs.LIMBS + anims_m1.DASHES + [anims_m1.blast_flying] + anims_m1.STUNS + anims_null.NULL) + [
+       + anims_seiran_dragon.DRAGON + anims_seiran_air.AIR + anims_seiran_ult.ULT + anims_seiran_claws.CLAWS + anims_seiran_ruin.RUIN + anims_seiran_legs.LEGS + anims_seiran_nova.NOVA_CLIPS + anims_limbs.LIMBS + anims_m1.DASHES + [anims_m1.blast_flying] + anims_m1.STUNS + anims_null.NULL + anims_igris_m1.M1S) + [
        block_start, block_hold, block_impact, guard_break,  # block: the v0.3.0 one (anims.py), as asked
        hit_react_1, hit_react_2, knockback, knockdown_getup, combat_stance]
 

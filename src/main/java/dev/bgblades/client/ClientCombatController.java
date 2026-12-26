@@ -113,7 +113,7 @@ public final class ClientCombatController {
     /** The vanilla attack key was pressed while combat mode is active. */
     public void interceptAttack() {
         Minecraft mc = Minecraft.getInstance();
-        if (active && mc.player != null && ClientCharacters.of(mc.player).moves()) m1BufferAge = 0;
+        if (active && mc.player != null && ClientCharacters.of(mc.player).strikes()) m1BufferAge = 0;
     }
 
     // ================================================================== tick (START of client tick)
@@ -122,7 +122,7 @@ public final class ClientCombatController {
         if (player == null || mc.level == null || mc.isPaused()) return;
         clientTicks++;
         CombatConfig cfg = CombatConfig.get();
-        boolean inGui = mc.screen != null, moves = ClientCharacters.of(player).moves(); // (0.144: Igris has none yet)
+        boolean inGui = mc.screen != null, moves = ClientCharacters.of(player).moves(); // (Igris: only his M1s for now)
 
         // 0.72: the ultimate (the server has the last word: bar full, on his feet, nothing under way)
         while (KeybindManager.ULTIMATE.consumeClick()) {
@@ -264,7 +264,7 @@ public final class ClientCombatController {
         }
 
         // M1: press is buffered (InteractionKeyMappingTriggered), holding the key keeps the combo going
-        if (!inGui && moves && mc.options.keyAttack.isDown() && m1BufferAge < 0
+        if (!inGui && ClientCharacters.of(player).strikes() && mc.options.keyAttack.isDown() && m1BufferAge < 0
                 && PlayerStateManager.canStartM1(type, stateTicks, attack)) {
             m1BufferAge = 0;
         }
@@ -318,7 +318,7 @@ public final class ClientCombatController {
             stepTicks = 0;
         } else if (airborne) {
             hoverTicks = Math.max(hoverTicks, cfg.airHoverTicks / 2);
-        } else if (dev.bgblades.combat.SeiranM1.is(action) && dev.bgblades.combat.SeiranM1.find(player, forward) != null) {
+        } else if (dev.bgblades.combat.SeiranM1.is(action) && dev.bgblades.combat.SeiranM1.find(player, forward, action) != null) {
             stepTicks = 0; // SrM1Fx walks him up to the target
         } else {
             stepVector = forward.scale(cfg.m1StepForward * (action.isFinisher() ? 1.6 : 1.0));

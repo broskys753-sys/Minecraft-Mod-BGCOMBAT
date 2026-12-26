@@ -35,7 +35,7 @@ spegnere con `photonFx = false` nella config (tornano le particelle di prima).
 | Azione | Tasto |
 |---|---|
 | Ruota dei personaggi | V tenuto premuto, mouse sullo spicchio, rilascia |
-| M1 (pugni) | tasto attacco (sinistro) |
+| M1 (pugni; Igris: la spada) | tasto attacco (sinistro) |
 | Scatto (dash) | Q (+ W/A/S/D per la direzione) |
 | Parata | F |
 | Abilità 1 – combo (nell'ultimate: Due Pugni); Null: la sua prima mossa (nell'ultimate: il dominio, Infinite Void) | Z |
@@ -47,7 +47,7 @@ spegnere con `photonFx = false` nella config (tornano le particelle di prima).
 
 Con Seiran e Null la barra degli oggetti non si vede e non si può usare; l'inventario si apre normalmente con E.
 
-## Igris (0.145, per ora solo l'aspetto e la spada)
+## Igris (0.147: aspetto, spada e M1)
 Il cavaliere cremisi: armatura a piastre rosse con riflessi netti e pieghe nere, elmo a punta con la fessura a Y, occhi bianchi accesi, un
 corno alto a destra e uno spezzato a sinistra, spalla destra tonda e sinistra squadrata con la punta, stelle scure sul petto, stoffa
 strappata alla cintura. Si sceglie dalla ruota (**V**, spicchio in basso a destra) o con `/bgblades character igris`.
@@ -59,7 +59,15 @@ strappata alla cintura. Si sceglie dalla ruota (**V**, spicchio in basso a destr
 - **Spadone** (0.145), lungo 1,7 volte lui e tenuto con la sola mano destra: lama nera con i fregi d'oro e la punta nera, spuntoni rosso
   scuro, un grande uncino su un lato della guardia, pomo d'oro con le gemme rosse. Si vede anche in prima persona.
 - **Pose sue** (0.145): fermo, con la spada bassa di lato e la punta a un dito da terra; camminata e corsa con la lama che lo segue dietro a destra.
-- Può camminare, correre, saltare e fare lo scatto. **Non ha ancora colpi, parata, abilità né ultimate: la spada per ora non colpisce.**
+- **M1 con lo spadone (0.147)**, quattro colpi concatenati; colpisce da circa due blocchi, più lontano dei pugni degli altri:
+  1. **Fendente** dall'alto a destra verso il basso a sinistra: un passo avanti, il busto che gira, il peso sulla gamba davanti.
+  2. **Taglio orizzontale** da sinistra a destra, direttamente da dove è finito il primo, senza tornare in guardia.
+  3. **Montante**: si abbassa e solleva la lama dal basso verso l'alto; il nemico arretra di circa un blocco e la spada finisce sopra la spalla.
+  4. **Finisher a due mani**: la abbatte davanti a sé e il nemico viene schiacciato a terra per circa due secondi e mezzo, con un breve arco di energia rosso
+     scuro, il terreno che si crepa e particelle nere e rosse che salgono.
+- **Scie della spada (0.147)**: nere nei primi tre colpi, dove si accende di rosso solo la punta; nel quarto tutta la lama diventa rossa e la scia è
+  rossa e nera. Anche in prima persona braccia e spada fanno i quattro colpi.
+- Può camminare, correre, saltare e fare lo scatto. **Non ha ancora parata, pugno dello scatto, abilità né ultimate.**
 
 ## Il fiocco di neve (0.113)
 
