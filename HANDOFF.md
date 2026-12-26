@@ -154,6 +154,8 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 
 **Stato 0.162.0**: consegnata, codice su GitHub. File: `GojoShotSystem`, `GojoShotFx`, `EffectsManager` (`rumble`), `AkazaFx`, `NetworkManager` (protocollo 34), `CombatConfig`, `AutoTest`. Provata in gioco (`gojoc`): normale `back,tap,aside,wide,first,outside,wall,broken,struck,near,up`, ultimate `back,tap,outside,struck,aside,wide,near,apart`; `gojox` caso `red`: X + C come prima. Misure: la normale prende chi è 1,1 blocchi fuori mira a 12 blocchi e manca chi è a 3,4, quella dell'ultimate prende a 3,4 e manca a 6; lancio 12 contro 24 blocchi; tremito a 2,5 blocchi sì, a 4,5 no. Nei test il muro di `wall` resta in piedi: non mettere `struck` dopo `wall` nella stessa prova. **Non provata tra due giocatori veri.** Prossimo passo: osservazioni dell'utente.
 
+**Dopo la 0.162 (26/12/2026)**: avviata con `runClient` per la prova dell'utente, chiusa normalmente. Osservazioni dell'utente da aspettare.
+
 **Sessione successiva (26/12/2026)**: nessuna modifica alla mod. 0.161.0 ricompilata (`gradlew.bat build` riuscito) e avviata con `runClient` per la prova dell'utente: arriva alla schermata iniziale senza crash. Osservazioni dell'utente da aspettare.
 
 **Stato 0.159.0**: consegnata, codice su GitHub. Provata in gioco (`gojovoid`, casi `wake,struck`): scuriti husk, husk con armatura e spada, mucca (non disegnata da Epic Fight) e il giocatore immobilizzato; alla rottura tornano tutti normali; blocchi uguali (`same=true`). In `struck` chi fa la mossa è un husk al posto di Gojo e resta non scurito: è solo del test. **Non provata tra due giocatori veri**, né con Igris o Akaza dentro. Prossimo passo: osservazioni dell'utente.
