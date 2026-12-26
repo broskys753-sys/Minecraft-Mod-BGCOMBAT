@@ -168,8 +168,9 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   Al danno della X si aggiunge quello della C (`gojoS3DamagePercent`); alla fine **X e C vanno tutte e due in ricarica**.
 - **C – la sfera rossa (rifatta da capo nella 0.126)**, da terra. Si **tiene premuto C** e si **rilascia per lanciare**:
   1. **carica**: Gojo si mette di lato e stende il braccio destro; in poco più di mezzo secondo sul palmo si forma una sfera di
-     energia grande poco meno del palmo: la **stessa sfera tridimensionale della X + C** (0.138), con il cuore bianco sfrangiato che
-     arriva a circa il 60 % della sfera (0.139) e attorno un guscio di un rosso più chiaro; gira su sé stessa, la sua grandezza non cambia, e ne
+     energia grande poco meno del palmo: un disco rosso corallo con chiazze bordeaux addensate verso il
+     bordo, una linea scura sottile attorno e un alone rosso acceso (0.160, copiata da un video); le chiazze cambiano disegno 24 volte
+     al secondo, la sua grandezza non cambia, e ne
      partono fili spezzati di scintille;
   2. **finché il tasto resta premuto** la sfera resta lì e tutti gli effetti si ripetono, ogni volta diversi: lunghe scie di luce
      che le passano attorno, filamenti che colano dalla mano fino a terra e si

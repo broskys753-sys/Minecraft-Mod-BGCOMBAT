@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.159.0 (branch `blades`)
+# HANDOFF – bgblades 0.160.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -141,6 +141,10 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 0.158 (richiesta dell'utente): gli stessi nomi in tutto il progetto: classi, costanti, file (168 rinominati con `git mv`), animazioni, shader, texture, suoni, config, test, strumenti Python e Blockbench, documenti (anche le parti vecchie di questo file, quindi per le versioni prima della 0.158 i nomi dei file qui scritti sono quelli nuovi). Mondi e config già esistenti valgono ancora: vedi "Nomi" in `CLAUDE.md`. Protocollo di rete 33 (client e server devono avere la stessa versione). Rimessa in `tools/gojogen.py` la funzione `drops`, cancellata per errore nella 0.156 (il gioco non ne risentiva).
 
 0.159 (**Gojo, Z dell'ultimate**, richiesta dell'utente): dopo la fase 5 la tinta scura che aveva solo Gojo ce l'hanno tutti quelli dentro la barriera, con armatura e oggetti (`GojoVoidFx.lit`, stessi valori `LIGHT`). Gojo non è cambiato.
+
+0.160 (**Gojo, C**, richiesta dell'utente): sfera copiata dal suo video "Red.mp4" (18 fotogrammi a 30 fps, disegni a 24 al secondo): tipo 14 `drawn` di `gojo_red`. Provato prima il bordo Fresnel sulla vecchia sfera con il cuore bianco: non gli piacevano né con né senza, tolto. Prima versione della copia rifiutata ("sfocata o pixellata"): rifatta con tinte piatte e bordi di un pixel. Tralasciato solo il lampo scuro del fotogramma 3 del video, che è della scena.
+
+**Stato 0.160.0**: consegnata, codice su GitHub. Provata in gioco (`gojoc`, casi `back,first,close`, finestra normale): sfera nitida da vicino, da dietro e in prima persona, shader caricato. Non provata: X + C, il cui shader `twin` è stato solo ripulito dai parametri della vecchia sfera della C. File: `gojo_red.fsh`, `GojoShotFx`, `AutoTest` (caso `close`). I test non devono ingrandire la finestra (richiesta dell'utente). Prossimo passo: osservazioni dell'utente sulla sfera.
 
 **Stato 0.159.0**: consegnata, codice su GitHub. Provata in gioco (`gojovoid`, casi `wake,struck`): scuriti husk, husk con armatura e spada, mucca (non disegnata da Epic Fight) e il giocatore immobilizzato; alla rottura tornano tutti normali; blocchi uguali (`same=true`). In `struck` chi fa la mossa è un husk al posto di Gojo e resta non scurito: è solo del test. **Non provata tra due giocatori veri**, né con Igris o Akaza dentro. Prossimo passo: osservazioni dell'utente.
 

@@ -1136,14 +1136,17 @@ public final class AutoTest {
      *  the sky; a mere tap of the key; struck out of it; done to the player by a husk. */
     private int gojoCScene(Minecraft mc, int t, Vec3 at) {
         at(t, () -> {
+            String size = System.getenv("BGCOMBAT_AUTOTEST_SIZE");
+            if (size != null) mc.getWindow().setWindowed(Integer.parseInt(size.split("x")[0]), Integer.parseInt(size.split("x")[1]));
             dev.bgblades.config.CombatConfig.get().gojoS3CooldownTicks = 20;
             dev.bgblades.config.CombatConfig.get().gojoS3MissCooldownTicks = 10;
             camReset(mc);
             character(mc, "gojo");
         });
-        String[] names = {"back", "first", "outside", "wall", "sky", "tap", "broken", "struck", "turn", "up", "down"};
+        final int[] fov = {70};
+        String[] names = {"back", "first", "outside", "wall", "sky", "tap", "broken", "struck", "turn", "up", "down", "close"}; // (close: held for six seconds, seen from near the sphere)
         for (int i = 0; i < names.length; i++) {
-            final int n = i, up = n < 2 ? 120 : n == 5 ? 2 : 34;
+            final int n = i, up = n < 2 || n == 11 ? 120 : n == 5 ? 2 : 34;
             if (System.getenv("BGCOMBAT_AUTOTEST_CASES") != null && !java.util.Arrays.asList(System.getenv("BGCOMBAT_AUTOTEST_CASES").split(",")).contains(names[i])) continue;
             at(t + 2, () -> {
                 camReset(mc);
@@ -1157,7 +1160,13 @@ public final class AutoTest {
             at(t + 24, () -> {
                 if (n != 3 && n != 4) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
                         + "Attributes:[{Name:\"generic.max_health\",Base:200},{Name:\"generic.movement_speed\",Base:0}],Health:%df}", at.x - (n == 8 ? 11 : 0), at.y, at.z + (n == 2 ? 6 : n == 8 ? 0 : 12), n == 2 ? 40 : 200));
-                if (n == 2 || n > 8) camFollow(mc, new Vec3(4.6, 0.9, 1.6));
+                if (n == 11) {
+                    camAt(mc, at.add(-0.95, -0.38, 1.61), at.add(-0.30, 1.35, 1.0));
+                    mc.options.hideGui = true;
+                    fov[0] = mc.options.fov().get();
+                    mc.options.fov().set(42);
+                }
+                else if (n == 2 || n > 8) camFollow(mc, new Vec3(4.6, 0.9, 1.6));
             });
             at(t + 30, () -> mc.gui.getChat().clearMessages(false));
             at(t + 33, () -> {
@@ -1193,7 +1202,7 @@ public final class AutoTest {
                 final int kk = k;
                 at(t + 34 + k, () -> {
                     boolean shot = kk >= from && kk < from + 20;
-                    if (n < 3 ? shot || kk % (n == 1 ? 2 : 4) == 0 || n == 1 && kk > 60 && kk < 70 : shot && kk % 2 == 0 || kk % 10 == 5) shot(mc, "gojoc_" + names[n] + "_t" + kk);
+                    if (n == 11 ? shot || kk % 8 == 0 || kk >= 60 && kk < 100 : n < 3 ? shot || kk % (n == 1 ? 2 : 4) == 0 || n == 1 && kk > 60 && kk < 70 : shot && kk % 2 == 0 || kk % 10 == 5) shot(mc, "gojoc_" + names[n] + "_t" + kk);
                     if (kk % 6 != 0 && !shot) return;
                     logLocal(mc, String.format(java.util.Locale.ROOT, "gojoc %s k=%d action=%s busy=%s fx=%s hp=%.1f husk=%s", names[n], kk, AnimationSystem.current(mc.player), dev.bgblades.client.fx.AkazaFx.isBusy(mc.player),
                             dev.bgblades.client.fx.GojoShotFx.debug(), mc.player.getHealth(),
@@ -1201,6 +1210,7 @@ public final class AutoTest {
                                     .map(h -> String.format(java.util.Locale.ROOT, "%.1f %.2f,%.2f,%.2f", h.getHealth(), h.getX() - at.x, h.getY() - at.y, h.getZ() - at.z)).toList()));
                 });
             }
+            if (n == 11) at(t + 35 + len, () -> mc.options.fov().set(fov[0]));
             t += 40 + len;
         }
         return t;

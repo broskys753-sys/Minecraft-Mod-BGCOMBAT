@@ -3,7 +3,7 @@
 // 0.126: everything red of Gojo's third ability (client/fx/GojoShotFx), after the user's picture. colour = (seed, l = how far it
 // has gone 0..1, kind / 16, strength); Ult = (time in ticks, the middle of the screen effect x, y, 0). Premultiplied.
 // 0 the sphere, 1 strokes of light, 2 red glass, 3 pale glass (the strands), 4 red light, 5 amber light, 6 smoke, 7 behind everybody,
-// 8 the burst, 9 the way it has flown, 10 the threads of flecks out of the sphere, 11 the sphere of the red variant's third part, 12 its blots, 13 its blades of light. Ribbons: uv.x = along (0 tail, 1 head), uv.y = across.
+// 8 the burst, 9 the way it has flown, 10 the threads of flecks out of the sphere, 11 the sphere of the red variant's third part, 12 its blots, 13 its blades of light, 14 the sphere of the third ability. Ribbons: uv.x = along (0 tail, 1 head), uv.y = across.
 in vec2 texCoord0;
 in vec4 vertexColor;
 
@@ -182,8 +182,7 @@ vec4 burst(vec2 s, float seed, float l) {
 
 // 0.136: the sphere of his bare face (gojo_face), as a thing one could walk round: a white heart whose fur stands out of it on all
 // sides, in a shell of red one sees through in the middle and not at its edge. Marched through; it turns about a leaning axis.
-// 0.138: also the sphere of the third ability; heart = how big the white in it is (1 = as in the red variant)
-vec4 twin(vec2 s, float seed, float t, float heart) {
+vec4 twin(vec2 s, float seed, float t) {
     float g = t * 0.21, cg = cos(g), sg = sin(g), drawing = floor(t * 0.75) * 3.1;
     vec2 q = s / 0.34;
     float r = length(q), an = atan(q.y, q.x);
@@ -203,10 +202,10 @@ vec4 twin(vec2 s, float seed, float t, float heart) {
         m = vec3(cg * m.x - sg * m.z, m.y, sg * m.x + cg * m.z);
         float hair = solid(m * 9.0 + 30.0 + drawing) * 0.6 + solid(m * 19.0 + 60.0 - drawing) * 0.4;
         hair = smoothstep(0.34, 0.80, hair);
-        float out1 = (0.60 + 0.27 * hair) * heart;
+        float out1 = 0.60 + 0.27 * hair;
         if (d < out1) {
             // white, rosy where it turns from the light and deep between the hairs
-            float lit = 0.5 + 0.5 * dot(n, sun), deep = smoothstep(0.58, 0.80, d / heart);
+            float lit = 0.5 + 0.5 * dot(n, sun), deep = smoothstep(0.58, 0.80, d);
             c = mix(vec3(0.95, 0.72, 0.72), vec3(1.0, 0.99, 0.975), smoothstep(0.05, 0.50, lit + 0.25 * n.z));
             c = mix(c, vec3(1.0, 0.82, 0.82), deep * 0.30);
             hit = 1.0;
@@ -216,14 +215,43 @@ vec4 twin(vec2 s, float seed, float t, float heart) {
     }
     vec3 n = vec3(q / edge, z0);
     float shade = 0.5 + 0.5 * dot(n, sun);
-    float light = heart < 0.99 ? 1.0 : 0.0; // (0.138: the third ability's is of a lighter red)
-    vec3 red = mix(mix(vec3(0.50, 0.0, 0.05), vec3(0.88, 0.09, 0.12), light), mix(vec3(0.90, 0.17, 0.22), vec3(1.0, 0.36, 0.36), light), smoothstep(0.15, 0.95, shade));
-    float veil = hit > 0.5 ? clamp(1.0 - exp(-max(0.0, thick - 0.20 - 1.1 * (1.0 - heart)) * 2.8), 0.0, 1.0) : 1.0;
+    vec3 red = mix(vec3(0.50, 0.0, 0.05), vec3(0.90, 0.17, 0.22), smoothstep(0.15, 0.95, shade));
+    float veil = hit > 0.5 ? clamp(1.0 - exp(-max(0.0, thick - 0.20) * 2.8), 0.0, 1.0) : 1.0;
     c = mix(c, red, veil);
     // the dark line of its edge, the light sliding over the shell
-    c = mix(c, mix(vec3(0.62, 0.02, 0.09), vec3(0.94, 0.13, 0.16), light), smoothstep(0.90, 0.985, r) * 0.75);
+    c = mix(c, vec3(0.62, 0.02, 0.09), smoothstep(0.90, 0.985, r) * 0.75);
     c += vec3(1.0, 0.86, 0.84) * pow(max(0.0, dot(n, normalize(sun + vec3(0.0, 0.0, 1.0)))), 60.0) * 0.35;
     return mix(o, vec4(min(c, vec3(1.0)), 1.0), smoothstep(1.03, 0.98, r));
+}
+
+// 0.160: the sphere of the third ability, copied from the user's "Red.mp4": a flat, perfectly round disc of coral red, dark red
+// patches crowding to its edge and heavier below, a thin dark line round it, and right outside a bright red glow. As there, it
+// does not turn: it is drawn anew 24 times a second. Every edge is one pixel wide however near it is (the user: never blurred)
+float leaning(vec2 p) {
+    vec2 i = floor(p), f = p - i, u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    vec4 a = vec4(hash(i), hash(i + vec2(1, 0)), hash(i + vec2(0, 1)), hash(i + vec2(1, 1))) * 6.2831853, c = cos(a), n = sin(a);
+    return 1.5 * mix(mix(c.x * f.x + n.x * f.y, c.y * (f.x - 1.0) + n.y * f.y, u.x), mix(c.z * f.x + n.z * (f.y - 1.0), c.w * (f.x - 1.0) + n.w * (f.y - 1.0), u.x), u.y);
+}
+
+vec4 drawn(vec2 s, float seed, float t) {
+    vec2 q = s / 0.34;
+    float r = length(q), px = max(fwidth(r), 1e-4), out1 = max(0.0, r - 1.06) / 0.48;
+    float glow = mix(0.20, 0.95, exp(-out1 * out1)) * smoothstep(2.6, 1.4, r);
+    vec4 o = vec4(mix(vec3(0.86, 0.05, 0.14), vec3(0.90, 0.22, 0.28), smoothstep(1.5, 1.05, r)) * glow, glow * 0.78);
+    float n = mod(floor(t * 1.2), 61.0) + seed;
+    vec2 a = n * vec2(7.31, 3.77), b = a.yx, p = q / (0.70 + 0.30 * sqrt(max(0.0, 1.0 - r * r)));
+    p += vec2(leaning(p * vec2(1.6, 2.4) + a) * 0.34, leaning(p * vec2(1.6, 2.4) + b + vec2(9.0, 4.0)) * 0.20);
+    float f = leaning(p * vec2(1.7, 2.9) + a + vec2(11.0, 5.0)) * 0.62 + leaning(p * vec2(3.9, 6.6) + b + vec2(31.0, 17.0)) * 0.30
+            + leaning(p * vec2(8.5, 14.0) + a + vec2(3.0, 51.0)) * 0.15 + leaning(p * vec2(18.0, 28.0) + b) * 0.06;
+    float d = f - mix(-0.42, 0.16, smoothstep(0.10, 1.0, r)) + 0.14 * q.y / max(r, 0.001) * smoothstep(0.35, 0.8, r);
+    float w = 0.7 / max(fwidth(d), 0.004);
+    // four flat colours, as painted: the deep of a patch, its brim, the coral, its lighter middle
+    vec3 c = mix(vec3(0.43, 0.0, 0.04), vec3(0.62, 0.035, 0.085), clamp((d + 0.17) * w + 0.5, 0.0, 1.0));
+    c = mix(c, vec3(0.80, 0.135, 0.185), clamp(d * w + 0.5, 0.0, 1.0));
+    c = mix(c, vec3(0.905, 0.265, 0.285), clamp((d - 0.055) * w + 0.5, 0.0, 1.0));
+    c = mix(c, vec3(0.96, 0.36, 0.36), smoothstep(0.22, 0.60, d) * 0.55);
+    c = mix(c, vec3(0.40, 0.0, 0.035), clamp((r - 0.955) / px + 0.5, 0.0, 1.0));
+    return mix(o, vec4(c, 1.0), clamp((1.0 - r) / px + 0.5, 0.0, 1.0));
 }
 
 // a blot of red torn off it, pointed at the near end, with a red blur round it
@@ -260,9 +288,10 @@ void main() {
     else if (kind == 7) o = behind(texCoord0, vertexColor.r, l, t);
     else if (kind == 8) o = burst(s, seed, l);
     else if (kind == 10) o = flecks(texCoord0, seed, l, t);
-    else if (kind == 11) o = twin(s, seed, t, l);
+    else if (kind == 11) o = twin(s, seed, t);
     else if (kind == 12) o = blot(texCoord0, seed);
     else if (kind == 13) o = blade(texCoord0);
+    else if (kind == 14) o = drawn(s, seed, t);
     else {
         // the way it has flown: a white hot line, red torn off it to both sides
         float v = abs(s.y), torn = fbm(vec2(texCoord0.x * 26.0 - t * 0.9, s.y * 2.5 + seed)), w = mix(0.95, 0.35, l);
