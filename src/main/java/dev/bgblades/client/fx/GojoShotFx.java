@@ -94,6 +94,8 @@ public final class GojoShotFx {
     private static final float FAST = 1.8f;
     /** The film of the one of the ultimate: how high the middle of the picture is over the ground, how far off the camera stands, how wide it sees. */
     private static final double MIDDLE = 1.44, AWAY = 2.0, FOV = 38;
+    /** 0.168: how much nearer the camera creeps all through the film: never quite still. */
+    private static final double CLOSER = 0.22;
     /** The sphere before his chin, against the one without the ultimate: from so near it looks no bigger on the screen than that one does in his own eyes (the user's wish); it has its size again when the arm is out. */
     private static final double TINY = 0.32;
 
@@ -263,18 +265,23 @@ public final class GojoShotFx {
         return c != null && c.film && CamLock.filming() ? c : null;
     }
 
-    private static float even(float from, float to, float t) {
-        return Mth.clamp((t - from) / (to - from), 0f, 1f);
+    /** 0.168 (the user's wish: all of it flows): evenly from 'from' to 'to', but it sets off in the first part 'a' of the way and comes to rest in the last part 'b'. */
+    public static float glide(float from, float to, float t, float a, float b) {
+        float u = Mth.clamp((t - from) / (to - from), 0f, 1f), v = 1 / (1 - (a + b) / 2);
+        return u < a ? v * u * u / (2 * a) : u <= 1 - b ? v * (u - a / 2) : 1 - v * (1 - u) * (1 - u) / (2 * b);
     }
 
-    /** How much of the way to the picture of him the camera has made: evenly there, evenly back. */
+    /** The camera comes to rest only while his hand is already on its way. */
+    private static final int REST = FRAME + 3;
+
+    /** How much of the way to the picture of him the camera has made. */
     private static float there(float t) {
-        return t < DRAW ? even(0, FRAME, t) : 1 - even(DRAW, AIM, t);
+        return t < DRAW ? glide(0, REST, t, 0.15f, 0.5f) : 1 - glide(DRAW, AIM, t, 0.30f, 0.45f);
     }
 
     /** The black behind him. */
     private static float black(float t) {
-        return t < DRAW ? even(FRAME, DARK, t) : 1 - even(DRAW, DRAW + 10, t);
+        return t < DRAW ? mix(FRAME, DARK, t) : 1 - mix(DRAW, DRAW + 11, t);
     }
 
     /** How much more light he has than the place gives him (FighterSkin). */
@@ -301,7 +308,7 @@ public final class GojoShotFx {
             pitch = (float) (-Mth.atan2(d.y, d.horizontalDistance()) * Mth.RAD_TO_DEG);
         } else if (c.view.isMirrored()) yaw -= 180;
         Vec3 way = Vec3.directionFromRotation(Mth.lerp(k, pitch, 0), Mth.lerp(k, yaw, c.yaw - 180));
-        Vec3 mid = pivot.lerp(a.getPosition(partial).add(0, MIDDLE, 0), k), at = mid.subtract(way.scale(Mth.lerp(k, r, AWAY)));
+        Vec3 mid = pivot.lerp(a.getPosition(partial).add(0, MIDDLE, 0), k), at = mid.subtract(way.scale(Mth.lerp(k, r, AWAY - CLOSER * glide(2, AIM, t, 0.3f, 0.3f))));
         if (at.distanceTo(eye) > 0.3) {
             var hit = mc.level.clip(new ClipContext(eye, at, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, a));
             if (hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS) at = eye.lerp(at, Math.max(0.1, (hit.getLocation().distanceTo(eye) - 0.2) / at.distanceTo(eye)));
@@ -523,6 +530,8 @@ public final class GojoShotFx {
             return;
         }
         clock++;
+        // (their shaders in good time: made at the first use they held up a few frames in the middle of the film)
+        if (mc.player != null && dev.bgblades.client.ClientCharacters.of(mc.player) == dev.bgblades.combat.CharacterType.GOJO && ready()) GuardFx.prepare();
         for (Iterator<Run> it = ALL.values().iterator(); it.hasNext(); ) {
             Run c = it.next();
             if (!(mc.level.getEntity(c.owner) instanceof LivingEntity a) || !a.isAlive()) {
@@ -567,6 +576,10 @@ public final class GojoShotFx {
         if (c.ult && t < FULL + SPARE) stay(mc, c, a, t);
         boolean on = c.left < 0;
         GuardFx.redden(a, on && t > (c.ult ? AIM - 1 : 3), !on && clock - c.left <= 1);
+        if (c.film && t == SPHERE + 7) {
+            GuardFx.warm(a);
+            Distortion.add(palm(a, 1f), a.getLookAngle(), 0.2f, 0.3f, GojoFx.real(), 2, 0.001f);
+        }
         if (!on) return;
         RandomSource r = mc.level.random;
         Vec3 p = palm(a, 1f);
@@ -662,6 +675,10 @@ public final class GojoShotFx {
 
     /** Turned to the camera, 'near' blocks nearer to it than it is. */
     static void card(Vec3 at, double size, double near, int kind, float seed, float l, float force) {
+        if (MEASURED && kind == SOLID) {
+            traced = (float) size;
+            sphere = at;
+        }
         Vec3 q = at.subtract(cam), to = q.normalize();
         q = q.subtract(to.scale(Math.min(near, q.length() * 0.5)));
         Vec3 x = (Math.abs(to.y) < 0.98 ? to.cross(UP).normalize() : new Vec3(1, 0, 0)), y = x.cross(to).normalize().scale(size * 0.5);
@@ -732,6 +749,7 @@ public final class GojoShotFx {
             else GojoRedFx.behind(event, time, partial);
             return;
         }
+        if (MEASURED) trace(mc, event, partial, dark);
         begin();
         for (Ball b : BALLS.values()) way(b, time);
         for (Run c : ALL.values()) if (mc.level.getEntity(c.owner) instanceof LivingEntity a) picture(c, a, time, partial);
@@ -739,6 +757,27 @@ public final class GojoShotFx {
         for (Ball b : BALLS.values()) flying(b, time);
         flush(time, 0, 0, true);
     }
+
+    /** For the test run (BGCOMBAT_AUTOTEST_TRACE=true): every frame of the film in numbers: how evenly all of it moves. */
+    private static final boolean MEASURED = "true".equals(System.getenv("BGCOMBAT_AUTOTEST_TRACE"));
+    private static float traced;
+
+    private static void trace(Minecraft mc, RenderLevelStageEvent event, float partial, float dark) {
+        Run c = ALL.get(mc.player.getId());
+        if (c == null || !c.ult) return;
+        float t = clock - c.born + partial;
+        Vec3 base = mc.player.getPosition(partial), e = AkazaFx.limb(mc.player, 0, partial), h = AkazaFx.limb(mc.player, 1, partial), q = cam.subtract(base);
+        var v = new Matrix4f(event.getPoseStack().last().pose()).invert().transformDirection(new Vector3f(0, 0, -1));
+        if (e == null || h == null) return;
+        h = h.subtract(base);
+        Vec3[] face = GojoCounterFx.FACES.get(c.owner);
+        Vec3 n = face == null ? Vec3.ZERO : face[1];
+        BGBlades.LOGGER.info(String.format(java.util.Locale.ROOT, "TRACE %.3f %d %.4f %.4f %.4f %.4f %.4f %.4f %.3f %.4f %.4f %.4f %.3f %.4f %.4f %.4f %.4f %.4f %.4f %.4f", t, System.nanoTime() / 1000, q.x, q.y, q.z, v.x, v.y, v.z, event.getProjectionMatrix().m11(), h.x, h.y, h.z, dark, traced, sphere == null ? 0 : sphere.x - base.x, sphere == null ? 0 : sphere.y - base.y, sphere == null ? 0 : sphere.z - base.z, n.x, n.y, n.z));
+        traced = 0;
+    }
+
+    /** (where the sphere was drawn, for the trace) */
+    private static Vec3 sphere;
 
     /** Over the ground and the sky, under everybody: dark red while he holds it, the rush of the shot. */
     static void behind(RenderLevelStageEvent event, float time, float shot, float held, Vec3 aim) {
@@ -760,7 +799,7 @@ public final class GojoShotFx {
 
     /** All of it round his hand; after the shot what is left lets go and fades. */
     private static void picture(Run c, LivingEntity a, float time, float partial) {
-        if (c.ult && time - c.born < AIM) {
+        if (c.ult && (c.film || time - c.born < AIM)) { // (the last frame before the tick that ends the film is still the film's)
             small(c, a, time - c.born, partial);
             return;
         }
@@ -775,7 +814,9 @@ public final class GojoShotFx {
         }
         double away = p.distanceTo(cam);
         if (!eyes) smoke(feet, t, on * Math.max(0, fade));
-        card(p, 2.3 * k * on * (c.ult ? Math.max(1, swell(out)) : 1), 0, LIGHT, 0, 0, 0.60f * fade);
+        // (the light goes on from the one it had in the film)
+        if (c.ult) card(p, Mth.lerp(on, eyes ? 0.66 : 1.1, 2.3 * k * Math.max(1, swell(out))), 0, LIGHT, 0, 0, Mth.lerp(on, 0.45f, 0.60f) * fade);
+        else card(p, 2.3 * k * on, 0, LIGHT, 0, 0, 0.60f * fade);
         card(p.subtract(f.scale(0.20 * k)), 0.95 * k * on, 0.12, AMBER, 0, 0, 0.55f * fade);
         if (!eyes) card(p.subtract(f.scale(0.50)), 0.7 * on, 0.15, AMBER, 0, 0, 0.35f * fade);
         if (c.ult) wave(p, f, out, k, fade);
@@ -797,7 +838,7 @@ public final class GojoShotFx {
     /** 0.163: in the film: the sphere of the one without the ultimate, a little off the fingers of the hand before his chin; then along with the arm to where it is held. */
     private static void small(Run c, LivingEntity a, float t, float partial) {
         if (t < SPHERE) return;
-        float grown = mix(SPHERE, SPHERE + 4, t), k = mix(DRAW, AIM, t);
+        float grown = mix(SPHERE, SPHERE + 6, t), k = mix(DRAW, AIM, t);
         Vec3 p = palm(a, partial);
         p = off(a, partial, p).lerp(p, k);
         double s = Mth.lerp(k, TINY, 1);
@@ -916,7 +957,7 @@ public final class GojoShotFx {
     private static final double SWELL = 1.75;
 
     private static double swell(float out) {
-        return out < 2.5f ? Mth.lerp(mix(0, 2.5f, out), SMALL, SWELL) : Mth.lerp(mix(2.5f, 10, out), SWELL, 1);
+        return out < 3 ? Mth.lerp(mix(0, 3, out), SMALL, SWELL) : Mth.lerp(mix(3, 13, out), SWELL, 1);
     }
 
     /** 0.163: as the sphere of the ultimate takes its size a slender wave of energy leaves it: one thin circle across his way, a fainter one lying over it. */

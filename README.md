@@ -113,7 +113,7 @@ luce e raggi viola, corone di fuoco attorno ai colpi forti.
 - **PvP**: i giocatori subiscono le mosse esattamente come i mob: stesse animazioni (stordito, colpito, lanciato via in volo), stessi effetti, e finché sono storditi o tenuti non possono
   muoversi né saltare.
 
-## Gojo (0.167)
+## Gojo (0.168)
 
 **Aspetto (0.127)**: chi sceglie Gojo ne prende l'aspetto, per tutti quelli che lo vedono: capelli bianchi appuntiti tirati all'indietro
 con una frangia fino alle sopracciglia, occhi azzurri, viso pulito (niente cicatrici), spalle e braccia snelle, maglietta nera aderente e liscia sulla schiena, pantaloni grigi larghi stretti alla caviglia con un nastro nero in vita, scarpe
@@ -237,7 +237,7 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   schermo trema, più forte quanto più sono vicini. Con `cinematicCamera = false` la telecamera resta quella normale.
 - **Sfera rossa dell'ultimate (C durante l'ultimate, 0.162, animazione nella 0.163)**: la stessa mossa, con la sfera più grande e **tenuta carica finché il tasto C
   resta premuto**; parte al rilascio (con un tocco breve, appena è formata). Il quadrato della C è viola come quello della Z.
-  - Comincia con un'**animazione di 2,5 secondi**: la telecamera gira veloce davanti a Gojo (mezzo busto) e tutto dietro di lui diventa nero
+  - Comincia con un'**animazione di 2,5 secondi**, resa più fluida nella 0.168 (ogni movimento parte e si ferma in modo morbido e si lega al successivo): la telecamera gira veloce davanti a Gojo (mezzo busto) e tutto dietro di lui diventa nero
     mentre porta la mano destra davanti al mento; vicino alla mano compare, con una piccola esplosione di energia rossa (0.165), una piccola sfera rossa; poi il braccio si stende, il nero
     svanisce e la telecamera torna alla visuale di prima (prima persona, da dietro o da davanti). Quando il braccio è steso la sfera
     si gonfia oltre la sua misura emettendo una sottile **onda d'urto**, poi torna alla grandezza normale (0.166), e le scie le nascono attorno poco alla volta. Gli altri giocatori vedono solo i gesti.

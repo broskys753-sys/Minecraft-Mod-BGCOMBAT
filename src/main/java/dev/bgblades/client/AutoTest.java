@@ -2403,6 +2403,7 @@ public final class AutoTest {
     }
 
     private void shot(Minecraft mc, String name) {
+        if ("true".equals(System.getenv("BGCOMBAT_AUTOTEST_TRACE"))) return; // (0.168: nothing that holds the frames up)
         Screenshot.grab(mc.gameDirectory, "bg_" + name + ".png", mc.getMainRenderTarget(), msg -> {});
     }
 }

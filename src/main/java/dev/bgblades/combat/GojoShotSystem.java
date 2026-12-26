@@ -59,7 +59,7 @@ public final class GojoShotSystem {
     /** 0.162: without the ultimate the sphere leaves the hand by itself this long after the key. */
     public static final int AUTO = 20;
     /** 0.163: the film of the one of the ultimate (the same U3_* in tools/efanim/anims_gojo.py). */
-    public static final int FRAME = 6, DARK = 16, SPHERE = 18, DRAW = 30, AIM = 48, FULL = 50, SPARE = 20;
+    public static final int FRAME = 7, DARK = 17, SPHERE = 18, DRAW = 29, AIM = 50, FULL = 52, SPARE = 20;
     /** Blocks a tick (140 a second), how far it goes. */
     public static final double SPEED = 7, REACH = 77;
     /** What the ShotMsg says besides "whoever it struck" (an entity id): it leaves, it bursts on a block, it dies out. */

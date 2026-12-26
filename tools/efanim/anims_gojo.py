@@ -563,7 +563,7 @@ def gojo_s3_charge():
 
 
 # 0.163: the one of the ultimate: the ticks of its film (GojoShotSystem: FRAME, DRAW, AIM)
-U3_FRAME, U3_OUT, U3_AIM = 6, 30, 48
+U3_FRAME, U3_OUT, U3_AIM = 7, 29, 50
 
 
 def gojo_u3_face():
@@ -573,7 +573,7 @@ def gojo_u3_face():
 
 def gojo_u3_draw():
     """From there evenly out into the pose of the third ability, there as the camera is back (gojo_s3_hold takes over)."""
-    return _keys("gojo_u3_draw", 40, [(0, "p_face2", None), (U3_AIM - U3_OUT, "q_aim", None), (40, "q_aim", None)])
+    return _keys("gojo_u3_draw", 40, [(0, "p_face2", None), (U3_AIM - U3_OUT - 1, "q_aim", None), (40, "q_aim", None)])
 
 
 def gojo_s3_hold():

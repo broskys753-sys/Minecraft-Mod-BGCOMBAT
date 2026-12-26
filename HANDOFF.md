@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.167.0 (branch `blades`)
+# HANDOFF – bgblades 0.168.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -181,6 +181,10 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 **Stato 0.167.0**: consegnata, codice su GitHub. File: `GojoShotFx`. Provata in gioco (`gojoc` normale, casi `back,close`): colpisce con lo stesso danno di prima. Prossimo passo: osservazioni dell'utente.
 
 **Dopo la 0.167 (26/12/2026)**: avviata con `runClient` per la prova dell'utente, chiusa normalmente. Osservazioni dell'utente da aspettare.
+
+0.168 (**Gojo, C dell'ultimate**, richiesta dell'utente: "fin troppo poco fluido"): le tre fasi e i loro passaggi resi fluidi. Misurando ogni fotogramma sono usciti: telecamera che partiva e si fermava a velocità piena, mano a velocità costante con un salto di 0,1 blocchi alla fine, nero con gli spigoli, un secondo di immobilità, sfera che in prima persona sobbalzava per un fotogramma al rientro, shader creati a metà film. Tutti corretti; durata quasi uguale (2,6 s). Dettagli in `CLAUDE.md`.
+
+**Stato 0.168.0**: consegnata, codice su GitHub. File: `GojoShotFx`, `GuardFx`, `BGAnimations`, `AnimationSystem`, `GojoShotSystem` (tempi), `AutoTest`, `anims_gojo.py`, clip `gojo_u3_*`. Provata in gioco (`gojoc`, ultimate): misura in `back,first,up`, foto in `back,front`, `hurt` (intoccabile fino al tick 72, poi annullata) e `tap`. Resta, solo la prima volta dopo l'avvio, un fotogramma lento (~40 ms) quando parte l'onda d'urto. **Non provata tra due giocatori veri.** Prossimo passo: osservazioni dell'utente.
 
 **Stato 0.159.0**: consegnata, codice su GitHub. Provata in gioco (`gojovoid`, casi `wake,struck`): scuriti husk, husk con armatura e spada, mucca (non disegnata da Epic Fight) e il giocatore immobilizzato; alla rottura tornano tutti normali; blocchi uguali (`same=true`). In `struck` chi fa la mossa è un husk al posto di Gojo e resta non scurito: è solo del test. **Non provata tra due giocatori veri**, né con Igris o Akaza dentro. Prossimo passo: osservazioni dell'utente.
 

@@ -138,6 +138,14 @@ public final class GuardFx {
         if (s.on <= 0 && s.before <= 0) LIT.remove(e);
     }
 
+    /** 0.168: drawn once too faint to be seen: the first time holds the picture up, so it is done while nothing moves. */
+    static void warm(LivingEntity e) {
+        if (LIT.containsKey(e)) return;
+        Shield s = new Shield();
+        s.on = s.before = 0.004f;
+        LIT.put(e, s);
+    }
+
     static void letGo(LivingEntity e) {
         PULLED.remove(e);
     }
@@ -153,6 +161,22 @@ public final class GuardFx {
     private static final it.unimi.dsi.fastutil.floats.FloatArrayList TRACE = new it.unimi.dsi.fastutil.floats.FloatArrayList();
     private static LivingEntity traced;
     private static ShaderInstance shader;
+
+    private static void make() throws java.io.IOException {
+        if (shader == null) shader = new ShaderInstance(Minecraft.getInstance().getResourceManager(), new ResourceLocation(BGBlades.MOD_ID, "gojo_guard"), DefaultVertexFormat.POSITION_COLOR);
+    }
+
+    /** 0.168: made before it is needed (if it fails: told where it is used). */
+    static void prepare() {
+        if (shader != null || prepared) return;
+        prepared = true;
+        try {
+            make();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static boolean prepared;
     private static boolean broken;
     private static RenderTarget mask, rows;
 
@@ -275,7 +299,7 @@ public final class GuardFx {
         int bound = GlStateManager._getInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
         int[] port = {GlStateManager.Viewport.x(), GlStateManager.Viewport.y(), GlStateManager.Viewport.width(), GlStateManager.Viewport.height()};
         try {
-            if (shader == null) shader = new ShaderInstance(Minecraft.getInstance().getResourceManager(), new ResourceLocation(BGBlades.MOD_ID, "gojo_guard"), DefaultVertexFormat.POSITION_COLOR);
+            make();
             mask = fit(mask, main);
             rows = fit(rows, main);
             BufferBuilder b = Tesselator.getInstance().getBuilder();

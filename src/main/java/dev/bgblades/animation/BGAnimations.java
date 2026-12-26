@@ -64,9 +64,15 @@ public final class BGAnimations {
                         if (action == CombatAction.SR_S5 || action == CombatAction.SR_S5_AIR || action == CombatAction.SR_U4 || action == CombatAction.SR_U4_AIR) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, BGAnimations::aim);
                         if (action == CombatAction.GOJO_S3_CHARGE || action == CombatAction.GOJO_S3_HOLD || action == CombatAction.GOJO_S3) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, BGAnimations::aimSideOn);
                         // 0.163: the film before the one of the ultimate: straight to the camera; then more and more where he looks
-                        if (action == CombatAction.GOJO_U3_FACE) a.addProperty(StaticAnimationProperty.FIXED_HEAD_ROTATION, true);
-                        if (action == CombatAction.GOJO_U3_DRAW) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, (self, pose, patch, time, partial) ->
-                                aimSideOn(pose, patch, partial, Mth.clamp(time * 20f / (dev.bgblades.combat.GojoShotSystem.AIM - dev.bgblades.combat.GojoShotSystem.DRAW), 0f, 1f)));
+                        if (action == CombatAction.GOJO_U3_FACE) {
+                            a.addProperty(StaticAnimationProperty.FIXED_HEAD_ROTATION, true);
+                            a.addProperty(StaticAnimationProperty.POSE_MODIFIER, (self, pose, patch, time, partial) -> flow(pose, patch, time * 20f, 10));
+                        }
+                        if (action == CombatAction.GOJO_U3_DRAW) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, (self, pose, patch, time, partial) -> {
+                            float k = Mth.clamp(time * 20f / (dev.bgblades.combat.GojoShotSystem.AIM - dev.bgblades.combat.GojoShotSystem.DRAW - 1), 0f, 1f);
+                            aimSideOn(pose, patch, partial, k * k * (3 - 2 * k));
+                            flow(pose, patch, time * 20f, 12);
+                        });
                         // 0.154: the head as the clip has it, wherever they were looking when it began (Epic Fight adds the way they look to it)
                         if (action == CombatAction.GOJO_U1 || action == CombatAction.GOJO_U1_BOWED || action == CombatAction.GOJO_U1_WAKE) a.addProperty(StaticAnimationProperty.FIXED_HEAD_ROTATION, true);
                         if (action == CombatAction.GOJO_U1_WAKE) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, BGAnimations::wake);
@@ -100,6 +106,25 @@ public final class BGAnimations {
         Pose below = patch.getClientAnimator().getComposedLayerPoseBelow(yesman.epicfight.api.client.animation.Layer.Priority.HIGHEST, partial);
         for (String joint : new java.util.ArrayList<>(pose.getJointTransformData().keySet()))
             if (below.hasTransform(joint)) pose.putJointData(joint, yesman.epicfight.api.animation.JointTransform.interpolate(pose.get(joint), below.get(joint), w));
+    }
+
+    /** 0.168: how somebody was drawn as one of the clips of Gojo's film began. */
+    private static final Map<net.minecraft.world.entity.Entity, Pose> LEFT = new java.util.WeakHashMap<>();
+
+    /** Client: he goes over from this pose into the clip that begins now (flow). */
+    public static void leave(net.minecraft.world.entity.LivingEntity e, Pose now) {
+        Pose copy = new Pose();
+        now.getJointTransformData().forEach((joint, j) -> copy.putJointData(joint, j.copy()));
+        LEFT.put(e, copy);
+    }
+
+    /** Out of the pose he had into the clip's, within 'over' ticks, setting off and coming to rest softly (Epic Fight's own cross-fade goes evenly and jumps at its end). */
+    private static void flow(Pose pose, LivingEntityPatch<?> patch, float tick, float over) {
+        Pose from = patch.isLogicalClient() ? LEFT.get(patch.getOriginal()) : null;
+        if (from == null || tick >= over) return;
+        float k = Mth.clamp(tick / over, 0f, 1f), w = k * k * (3 - 2 * k);
+        for (String joint : new java.util.ArrayList<>(pose.getJointTransformData().keySet()))
+            if (from.hasTransform(joint)) pose.putJointData(joint, yesman.epicfight.api.animation.JointTransform.interpolate(from.get(joint), pose.get(joint), w));
     }
 
     private static void aim(DynamicAnimation self, Pose pose, LivingEntityPatch<?> patch, float time, float partial) {
@@ -138,7 +163,7 @@ public final class BGAnimations {
             case SR_DASH_PUNCH, GOJO_DASH_PUNCH -> 0.04f;
             case GOJO_DASH -> 0.05f;
             case GOJO_TRANSFORM -> 0.1f;
-            case GOJO_U3_FACE -> 0.4f; // (0.163: this is how the hand comes up, out of however he stood)
+            case GOJO_U3_FACE -> 0.05f; // (0.168: how the hand comes up: flow)
             case GOJO_M1_1, GOJO_M1_2, GOJO_M1_3, GOJO_M1_4, GOJO_M1_4_AIR -> 0.05f;
             case GOJO_M1_V1, GOJO_M1_V2, GOJO_M1_V3, GOJO_M1_V4, GOJO_M1_V5 -> 0.03f;
             case GOJO_S1, GOJO_S1_MISS, GOJO_S1_VICTIM, GOJO_S2, GOJO_S2_MISS, GOJO_S2_VICTIM, GOJO_S3_CHARGE, GOJO_S3_HOLD, GOJO_S3, GOJO_U3_DRAW, GOJO_S4, GOJO_ULT, GOJO_ULT_SELF, GOJO_U1 -> 0.05f;
