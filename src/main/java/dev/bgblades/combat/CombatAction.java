@@ -171,6 +171,8 @@ public enum CombatAction {
     /** Never played: how he is drawn in the strip (client/fx/NullVoidFx). */
     NULL_U1_STRIP("null_u1_strip"),
     NULL_U1_BOWED("null_u1_bowed"),
+    /** 0.154: it has broken: slowly out of that into however they stand by themselves (BGAnimations.wake). */
+    NULL_U1_WAKE("null_u1_wake"),
     /** 0.147: Igris' M1s with the greatsword (SeiranM1): down from the right, level from the left, up from under, down with both hands. */
     IGRIS_M1_1("ig_m1_1"),
     IGRIS_M1_2("ig_m1_2"),

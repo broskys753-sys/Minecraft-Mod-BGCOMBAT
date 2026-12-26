@@ -57,6 +57,8 @@ public final class NullVoidSystem {
     /** Blocks from him to the wall; how near one must be to see the strip; how much slower his ultimate runs. */
     public static final double RADIUS = 20, SEEN = 20;
     public static final int SLOW = 4;
+    /** 0.154: how long those held take to come to themselves when it has broken; till then they still cannot move. */
+    public static final int WAKE = 40;
     /** What a VoidMsg says. */
     public static final int START = 0, INSIDE = 1, BREAK = 2, CRACK = 3;
 
@@ -101,6 +103,12 @@ public final class NullVoidSystem {
     /** How far the wall is from him at a tick (parts of one too). Server and client. */
     public static double radius(double t) {
         return RADIUS * Mth.clamp((t - GROW) / (BLACK - GROW), 0, 1);
+    }
+
+    /** 0.154: how far they have come to themselves, so many ticks after it broke (0...1). Server and client. */
+    public static float woken(float ticks) {
+        float w = Mth.clamp(ticks / WAKE, 0, 1);
+        return w * w * (3 - 2 * w);
     }
 
     /** The way (yaw) somebody at p must stand to look at him: all through the film the one he faces looks at him. Server and client. */
@@ -246,7 +254,7 @@ public final class NullVoidSystem {
     }
 
     private static boolean counts(Domain d, Entity e) {
-        return e instanceof LivingEntity v && v != d.owner && v.isAlive() && !(v instanceof ArmorStand) && !v.isSpectator() && !(v instanceof Player p && p.isCreative() && p.getAbilities().flying);
+        return e instanceof LivingEntity v && v != d.owner && v.isAlive() && !(v instanceof ArmorStand) && !v.isSpectator();
     }
 
     private static double away(Domain d, Entity e) {
@@ -285,6 +293,7 @@ public final class NullVoidSystem {
             // (in a film of their own: when that is over)
             if (SrUltimateSystem.busyWithMove(v)) continue;
             if (v.isPassenger()) v.stopRiding();
+            land(v);
             d.victims.add(v);
         }
         List<LivingEntity> foes = d.victims.stream().filter(v -> v instanceof Player || v instanceof Enemy).toList();
@@ -304,6 +313,14 @@ public final class NullVoidSystem {
         NetworkManager.sendVoid(d.level, null, inside(d));
     }
 
+    /** (0.154: everybody in there, somebody who flies in creative too) */
+    private static void land(LivingEntity v) {
+        if (v instanceof ServerPlayer p && p.getAbilities().flying) {
+            p.getAbilities().flying = false;
+            p.onUpdateAbilities();
+        }
+    }
+
     private static void nail(Domain d, LivingEntity v, CombatAction shown) {
         CombatState s = CombatStates.get(v);
         s.blockHeld = false;
@@ -320,6 +337,7 @@ public final class NullVoidSystem {
             boolean more = false;
             for (LivingEntity v : d.level.getEntitiesOfClass(LivingEntity.class, new AABB(d.at, d.at).inflate(RADIUS), v -> counts(d, v) && !d.victims.contains(v) && away(d, v) < RADIUS && v.getY() > d.at.y - 1.5)) {
                 if (SrUltimateSystem.busyWithMove(v)) continue;
+                land(v);
                 d.victims.add(v);
                 nail(d, v, CombatAction.NULL_U1_BOWED);
                 more = true;
@@ -380,7 +398,11 @@ public final class NullVoidSystem {
             if (!v.isAlive() || v.isRemoved()) continue;
             SPARED.put(v, now);
             CombatState s = CombatStates.get(v);
-            if (s.is(CombatStateType.HITSTUN)) s.setType(CombatStateType.IDLE, -1);
+            // (0.154: not at one bound: they come out of it slowly, and only then can they move. In a film of his other moves: that goes on)
+            if (s.is(CombatStateType.HITSTUN) && !NullComboSystem.filmed(v) && !NullPullSystem.filmed(v) && !NullCounterSystem.filmed(v)) {
+                s.setType(CombatStateType.HITSTUN, WAKE);
+                CombatSystem.playAbilityReaction(v, CombatAction.NULL_U1_WAKE);
+            }
             s.selfDirty = true;
         }
         SPARED.put(d.owner, now);

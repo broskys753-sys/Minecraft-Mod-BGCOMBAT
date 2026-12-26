@@ -660,9 +660,9 @@ public final class AutoTest {
                 dev.bgblades.combat.SrUltimateSystem.stop(server.getPlayerList().getPlayer(mc.player.getUUID()));
             });
         };
-        for (String name : new String[]{"strip", "hit", "film", "alone", "first", "struck", "outside"}) {
+        for (String name : new String[]{"strip", "hit", "film", "alone", "first", "wake", "struck", "fly", "outside"}) {
             if (!want.contains(name)) continue;
-            final boolean film = name.equals("film"), first = name.equals("first"), struck = name.equals("struck"), alone = name.equals("alone"), his = film || alone || first || name.equals("strip") || name.equals("hit");
+            final boolean film = name.equals("film"), first = name.equals("first"), fly = name.equals("fly"), struck = fly || name.equals("struck"), alone = name.equals("alone"), wake = name.equals("wake"), his = film || alone || wake || first || name.equals("strip") || name.equals("hit");
             at(t + 2, clean);
             at(t + 4, () -> {
                 mc.options.setCameraType(first || struck ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK);
@@ -678,8 +678,9 @@ public final class AutoTest {
                     mc.player.connection.sendCommand(String.format("fill %d %d %d %d %d %d minecraft:stone", bx - 1, by, bz + 2, bx, by + 2, bz + 2));
                     mc.player.connection.sendCommand(String.format("fill %d %d %d %d %d %d minecraft:stone", bx - 22, by, bz - 3, bx - 14, by + 8, bz + 3));
                 }
-                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f %s", at.x + (struck ? 3 : name.equals("outside") ? -23.6 : 0), at.y, at.z + (struck ? 4 : 0), struck ? "140 0" : name.equals("outside") ? "-90 0" : "12 8"));
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f %s", at.x + (struck ? 3 : name.equals("outside") ? -23.6 : 0), at.y, at.z + (struck ? 4 : 0), struck ? "140 60" : name.equals("outside") ? "-90 0" : alone ? "12 70" : "12 8")); // (0.154: looking down before it: the head must hang no lower for it)
                 if (alone) mc.player.connection.sendCommand("kill @e[type=!minecraft:player,distance=..80]"); // (0.152: nobody in there)
+                else if (wake) for (int x : new int[]{-1, 1}) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.2f %.2f %.2f {PersistenceRequired:1b}", at.x + x, at.y, at.z + 6)); // (0.154: how those held come to themselves)
                 else if (his) for (int[] o : new int[][]{{3, 5}, {-4, 6}, {0, -8}}) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.2f %.2f %.2f {PersistenceRequired:1b,NoAI:1b}", at.x + o[0], at.y, at.z + o[1]));
                 else mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.2f %.2f %.2f {PersistenceRequired:1b}", at.x, at.y, at.z));
                 if (name.equals("outside")) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.2f %.2f %.2f {PersistenceRequired:1b}", at.x + 5, at.y, at.z));
@@ -716,9 +717,23 @@ public final class AutoTest {
                         BGBlades.LOGGER.info("void hit: {}", p.hurt(p.damageSources().mobAttack(server.overworld().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(12), net.minecraft.world.entity.LivingEntity::isAlive).get(0)), 2));
                     });
                     if (name.equals("hit") && kk == 60) KeyMapping.click(KeybindManager.ABILITY_1.getKey()); // (never again in this ultimate)
+                    if (wake && kk == 420) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 10", at.x, at.y, at.z - 2.2));
+                    if (wake && kk == 422) mc.options.setCameraType(CameraType.FIRST_PERSON);
+                    if (fly && kk == 80) mc.player.connection.sendCommand("gamemode creative");
+                    if (fly && kk == 84) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f", at.x + 3, at.y + 5, at.z + 4));
+                    if (fly && kk == 86) { // (0.154: nor do those who fly in creative get about in there)
+                        serverRun(mc, server -> {
+                            var p = server.getPlayerList().getPlayer(mc.player.getUUID());
+                            p.getAbilities().mayfly = p.getAbilities().flying = true;
+                            p.onUpdateAbilities();
+                        });
+                    }
+                    if (fly && (kk % 40 == 15 || kk > 84 && kk < 125 && kk % 4 == 0)) BGBlades.LOGGER.info("void fly k={} flying={} y={}", kk, mc.player.getAbilities().flying, mc.player.getY() - at.y);
                     if (struck && kk >= 400) { // (none of it may do anything)
                         mc.options.keyUp.setDown(true);
-                        if (kk == 410) mc.player.turn(300, 60);
+                        if (kk == 400) mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                        if (kk == 410) mc.player.turn(900, 60); // (0.154: the camera goes round, they do not)
+                        if (kk == 425) KeyMapping.click(mc.options.keyAttack.getKey());
                         if (kk == 412) KeyMapping.click(KeybindManager.DASH.getKey());
                         if (kk == 414) KeyMapping.click(mc.options.keyInventory.getKey());
                     }
@@ -726,7 +741,7 @@ public final class AutoTest {
                     if (name.equals("outside") && kk == 200) mc.options.keyUp.setDown(true);
                     boolean cut = false;
                     for (int x : new int[]{1, 2, 4, 6, 10, 20, 34, 37, 45, 60, 80, 100, 117, 119, 126, 134, 142, 143, 144, 160, 184, 194, 197, 200, 206, 212, 222, 226, 230, 235, 240, 250, 262, 271, 276, 285, 293, 296, 298, 301, 305, 320, 334, 340, 346, 352, 354, 362, 379, 382, 396, 400, 420}) cut |= kk == x;
-                    if (film || struck || alone) cut |= kk >= 176 && kk <= 194 || kk >= 96 && kk <= 160 && kk % 4 == 0 || kk >= 118 && kk <= 128 || kk >= 326 && kk < 396 && kk % 6 == 0;
+                    if (film || struck || alone || wake) cut |= kk >= 176 && kk <= 194 || kk >= 96 && kk <= 160 && kk % 4 == 0 || kk >= 118 && kk <= 128 || kk >= 326 && kk < 396 && kk % 6 == 0;
                     if (film) cut |= kk > 652 && kk < 740 && kk % 3 == 0 || kk > 432 && kk < 470 && kk % 2 == 0 || kk >= 190 && kk <= 300 && kk % 4 == 0 || kk > 430 && kk % 15 == 0 && kk < 620 || kk > 835 && kk < 1000 && (kk < 880 ? kk % 4 == 0 : kk % 20 == 0);
                     else if (name.equals("strip") || name.equals("hit")) cut = kk % 3 == 2;
                     else if (first) cut &= kk < 50 || kk > 390;
@@ -734,14 +749,18 @@ public final class AutoTest {
                     else cut = kk % 20 == 0 || kk > 160 && kk < 166 || kk > 40 && kk < 70 && kk % 8 == 0;
                     if (cut) shot(mc, String.format("void_%s_%03d", name, kk));
                     if (kk % 20 != 0) return;
-                    logLocal(mc, String.format(java.util.Locale.ROOT, "void %s k=%d him=%.2f,%.2f,%.2f yaw=%.0f stuck=%s cooldown=%d screen=%s [%s]", name, kk, mc.player.getX() - at.x, mc.player.getY() - at.y, mc.player.getZ() - at.z, mc.player.getYRot(),
+                    logLocal(mc, String.format(java.util.Locale.ROOT, "void %s k=%d him=%.2f,%.2f,%.2f yaw=%.0f body=%.0f stuck=%s cooldown=%d screen=%s [%s]", name, kk, mc.player.getX() - at.x, mc.player.getY() - at.y, mc.player.getZ() - at.z, mc.player.getYRot(), mc.player.yBodyRot,
                             dev.bgblades.client.fx.NullVoidFx.stuck(mc.player), dev.bgblades.client.fx.SeiranFx.cooldown(0), mc.screen, dev.bgblades.client.fx.NullVoidFx.debug() + " fps=" + mc.getFps() + " " + mc.getWindow().getWidth() + "x" + mc.getWindow().getHeight()));
                     serverRun(mc, server -> BGBlades.LOGGER.info("void {} server k={} [{}] same={}", name, kk, dev.bgblades.combat.NullVoidSystem.debug(), voidHash(server.overworld(), mid) == was[0]));
                 });
             }
             if (!film) {
                 at(t + 32 + len, () -> serverRun(mc, server -> dev.bgblades.combat.NullVoidSystem.breakAll()));
-                for (int k : new int[]{36, 40, 46, 54, 64}) at(t + k + len, () -> shot(mc, "void_" + name + "_x" + k));
+                for (int k : new int[]{36, 40, 46, 52, 58, 64, 70, 74, 80, 90}) at(t + k + len, () -> {
+                    shot(mc, "void_" + name + "_x" + k);
+                    logLocal(mc, String.format(java.util.Locale.ROOT, "void %s broken+%d him=%.2f,%.2f,%.2f look=%.0f body=%.0f stuck=%s", name, k - 32, mc.player.getX() - at.x, mc.player.getY() - at.y, mc.player.getZ() - at.z, mc.player.getYRot(), mc.player.yBodyRot, dev.bgblades.client.fx.NullVoidFx.stuck(mc.player)));
+                    if (wake) serverRun(mc, server -> server.overworld().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, new net.minecraft.world.phys.AABB(at, at).inflate(20)).forEach(h -> BGBlades.LOGGER.info("void husk broken+{} {} {} noai={}", k - 32, String.format(java.util.Locale.ROOT, "%.2f", h.getX() - at.x), String.format(java.util.Locale.ROOT, "%.2f", h.getZ() - at.z), h.isNoAi())));
+                });
                 at(t + 150 + len, () -> serverRun(mc, server -> BGBlades.LOGGER.info("void {} server END [{}] same={}", name, dev.bgblades.combat.NullVoidSystem.debug(), voidHash(server.overworld(), mid) == was[0])));
             }
             t += len + (film ? 40 : 156);

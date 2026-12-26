@@ -63,6 +63,9 @@ public final class BGAnimations {
                         // 0.76: he throws where he looks: the chest and the arms lean with his eyes, the head stays on the target
                         if (action == CombatAction.SR_S5 || action == CombatAction.SR_S5_AIR || action == CombatAction.SR_U4 || action == CombatAction.SR_U4_AIR) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, BGAnimations::aim);
                         if (action == CombatAction.NULL_S3_CHARGE || action == CombatAction.NULL_S3_HOLD || action == CombatAction.NULL_S3) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, BGAnimations::aimSideOn);
+                        // 0.154: the head as the clip has it, wherever they were looking when it began (Epic Fight adds the way they look to it)
+                        if (action == CombatAction.NULL_U1 || action == CombatAction.NULL_U1_BOWED || action == CombatAction.NULL_U1_WAKE) a.addProperty(StaticAnimationProperty.FIXED_HEAD_ROTATION, true);
+                        if (action == CombatAction.NULL_U1_WAKE) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, BGAnimations::wake);
                         // 0.151: in the strip across the screen he moves in his own way
                         if (action == CombatAction.NULL_U1) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, (self, pose, patch, time, partial) -> {
                             if (patch.isLogicalClient()) dev.bgblades.client.fx.NullVoidFx.stripPose(pose);
@@ -84,6 +87,15 @@ public final class BGAnimations {
         IGRIS_IDLE = builder.nextAccessor("combat/igris_idle", acc -> new StaticAnimation(0.35F, true, acc, Armatures.BIPED)); // (a long way for the sword: not at one bound)
         IGRIS_WALK = builder.nextAccessor("combat/igris_walk", acc -> new MovementAnimation(0.3F, true, acc, Armatures.BIPED));
         IGRIS_RUN = builder.nextAccessor("combat/igris_run", acc -> new MovementAnimation(0.25F, true, acc, Armatures.BIPED));
+    }
+
+    /** 0.154: from the clip's pose little by little into the one below it (their own idle, the head following the eyes again): at its end there is nothing left to jump. */
+    private static void wake(DynamicAnimation self, Pose pose, LivingEntityPatch<?> patch, float time, float partial) {
+        if (!patch.isLogicalClient() || patch.getClientAnimator() == null) return;
+        float w = dev.bgblades.combat.NullVoidSystem.woken(time * 20 + 2);
+        Pose below = patch.getClientAnimator().getComposedLayerPoseBelow(yesman.epicfight.api.client.animation.Layer.Priority.HIGHEST, partial);
+        for (String joint : new java.util.ArrayList<>(pose.getJointTransformData().keySet()))
+            if (below.hasTransform(joint)) pose.putJointData(joint, yesman.epicfight.api.animation.JointTransform.interpolate(pose.get(joint), below.get(joint), w));
     }
 
     private static void aim(DynamicAnimation self, Pose pose, LivingEntityPatch<?> patch, float time, float partial) {
@@ -124,6 +136,7 @@ public final class BGAnimations {
             case IGRIS_M1_1, IGRIS_M1_2, IGRIS_M1_3, IGRIS_M1_4 -> 0.05f;
             case IGRIS_M1_V1, IGRIS_M1_V2, IGRIS_M1_V3, IGRIS_M1_V4 -> 0.03f;
             case NULL_U1_BOWED, NULL_U1_STRIP -> 0.0f; // (behind a black or a white picture)
+            case NULL_U1_WAKE -> 0.1f;
             case NULL_S2_RED, NULL_S2_RED_VICTIM -> 0.01f; // (another picture begins; with 0 the first one has no bodies)
             case NULL_S1_DEAD, NULL_S2_DEAD, NULL_S4_DEAD, NULL_S4_HIT, NULL_S4_VICTIM -> 0.0f; // (0.92: the film begins in the dark)
             case NULL_BLOCK_START -> 0.08f;

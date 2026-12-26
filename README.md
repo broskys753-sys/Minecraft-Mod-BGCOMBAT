@@ -242,8 +242,10 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
      Chi è a un blocco scappa solo se fa un dash nell'istante in cui la barriera nasce, oppure se comincia a correre già durante la striscia; chi corre soltanto, o aspetta un quarto di secondo, resta dentro.
   3. Schermo nero, poi primo piano di Null con la scintilla azzurra nell'occhio: "Infinite Void" (dietro di lui si vede ancora il mondo com'era). 4. Il viaggio nel vuoto fino al buco nero: Null vede un avversario a
      caso, ogni avversario vede se stesso, girato di 45° e a testa china, come resterà dopo (se dentro non c'è nessuno il viaggio è lo stesso, senza avversario). 5. Di nuovo Null, con dietro il suo dominio, che china la testa mentre la telecamera si avvicina piano; lampo bianco.
-  - **Dentro**: buio, cascate di luce che girano piano in senso antiorario attorno al buco nero fermo, e un pavimento d'acqua con anelli sotto i passi e i salti. Tutti tranne Null sono **immobilizzati** a testa china, con un
-    cono di equazioni bianche che gli entra nella testa, finché dura la musica (circa 24 secondi). Poi la barriera va in pezzi e i blocchi ricompaiono poco alla volta.
+  - **Dentro**: buio, cascate di luce che girano piano in senso antiorario attorno al buco nero fermo, e un pavimento d'acqua con anelli sotto i passi e i salti. Tutti tranne Null sono **immobilizzati** a testa china (sempre allo stesso modo, ovunque guardassero prima): non si muovono e non attaccano,
+    ma possono girare la telecamera, e il loro personaggio resta fermo. Hanno un
+    cono di equazioni bianche che gli entra nella testa, finché dura la musica (circa 24 secondi). Poi la barriera va in pezzi e i blocchi ricompaiono poco alla volta;
+    gli avversari tornano in piedi normalmente in 2 secondi e solo allora possono di nuovo muoversi e agire.
   - **Da fuori** la barriera non si attraversa; se la colpisci si apre in crepe, ogni volta diverse, che poi si richiudono.
   - Durante le cinque fasi il tempo dell'ultimate scorre più lento.
 

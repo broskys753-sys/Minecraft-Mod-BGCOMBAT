@@ -28,7 +28,8 @@ public final class ClientSetup {
     public static void onClientSetup(FMLClientSetupEvent event) {
         CombatHooks.clientMovementLock = e -> (e == Minecraft.getInstance().player
                 && ClientCombatController.INSTANCE.isMovementLocked()) || ClientLimbs.isDowned(e)
-                || dev.bgblades.client.fx.SeiranFx.isBusy(e) || dev.bgblades.client.fx.SeiranFx.isHeld(e);
+                || dev.bgblades.client.fx.SeiranFx.isBusy(e) || dev.bgblades.client.fx.SeiranFx.isHeld(e)
+                || dev.bgblades.client.fx.NullVoidFx.stuck(e);
         ClientLimbs.init();
         CombatHooks.clientBattlegroundsMode = p -> p == Minecraft.getInstance().player
                 ? ClientCombatController.INSTANCE.isCombatModeEnabled()

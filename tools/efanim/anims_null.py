@@ -625,4 +625,10 @@ def null_u1_bowed():
     return Clip("null_u1_bowed", s(60), [(0.0, p(0), None), (s(30), p(1), None), (s(60), p(0), None)], loop=True)
 
 
-NULL = [null_u1, null_u1_strip, null_u1_bowed, null_block_start, null_block_hold, null_block_impact, null_dash, null_dash_punch, null_transform] + M1S + [null_s1, null_s1_miss, null_s1_victim, null_s1_dead, null_s2, null_s2_miss, null_s2_victim, null_s2_dead, null_s2_red, null_s2_red_victim, null_s3_charge, null_s3_hold, null_s3, null_s4, null_s4_hit, null_s4_victim, null_s4_dead, null_ult, null_ult_self]
+def null_u1_wake():
+    """0.154: it has broken: the same pose, held: the game itself leads it over into each one's own idle (BGAnimations.wake; NullVoidSystem.WAKE = this and the two ticks of its transition)."""
+    p = null_u1_bowed().keys[0][1]
+    return Clip("null_u1_wake", s(38), [(0.0, p, None), (s(38), p, None)])
+
+
+NULL = [null_u1, null_u1_strip, null_u1_bowed, null_u1_wake, null_block_start, null_block_hold, null_block_impact, null_dash, null_dash_punch, null_transform] + M1S + [null_s1, null_s1_miss, null_s1_victim, null_s1_dead, null_s2, null_s2_miss, null_s2_victim, null_s2_dead, null_s2_red, null_s2_red_victim, null_s3_charge, null_s3_hold, null_s3, null_s4, null_s4_hit, null_s4_victim, null_s4_dead, null_ult, null_ult_self]

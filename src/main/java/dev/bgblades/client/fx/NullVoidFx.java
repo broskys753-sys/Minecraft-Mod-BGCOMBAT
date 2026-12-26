@@ -132,7 +132,7 @@ public final class NullVoidFx {
 
     /** This player can do nothing at all: in the film, or held in the void. */
     public static boolean stuck(Entity e) {
-        for (Run c : ALL.values()) if (c.stands() && (c.owner == e.getId() ? c.t < OPEN : c.t >= BLACK && c.victims.contains(e.getId()))) return true;
+        for (Run c : ALL.values()) if (c.stands() ? c.owner == e.getId() ? c.t < OPEN : c.t >= BLACK && c.victims.contains(e.getId()) : c.t < c.broken + WAKE && c.victims.contains(e.getId())) return true;
         return false;
     }
 
@@ -258,8 +258,9 @@ public final class NullVoidFx {
 
     private static void hold(Minecraft mc, Run c) {
         if (c.t < OPEN) SeiranFx.busy(c.owner, 2);
-        if (c.t >= BLACK) for (int id : c.victims) SeiranFx.hold(id, 2);
-        if (c.inside && (mc.player.getId() != c.owner || c.t < OPEN)) SeiranFx.look(c.myYaw, c.myPitch);
+        // (0.154: after the film they look about as they like: only the body stays as it is, stand())
+        if (c.t >= BLACK && c.t < OPEN) for (int id : c.victims) SeiranFx.hold(id, 2);
+        if (c.inside && c.t < OPEN) SeiranFx.look(c.myYaw, c.myPitch);
     }
 
     private static void shatter(Minecraft mc, Run c) {
@@ -508,6 +509,10 @@ public final class NullVoidFx {
             Run c = it.next();
             c.t++;
             if (!c.stands()) {
+                if (c.t < c.broken + WAKE) {
+                    stand(mc, c);
+                    pin(mc, c);
+                }
                 if (c.t > c.broken + FLIES + 4) it.remove();
                 continue;
             }
@@ -549,17 +554,8 @@ public final class NullVoidFx {
                 }
             }
         }
-        // held: nobody moves them by walking into them (a blow of his does: that has its own reaction)
-        if (t >= BLACK && me != c.owner && c.victims.contains(me)) {
-            var now = dev.bgblades.client.animation.AnimationSystem.current(mc.player);
-            if (now == dev.bgblades.combat.CombatAction.NULL_U1_BOWED) {
-                var p = mc.player;
-                // (farther than that: something has really carried them off, there they stay)
-                if (c.pin == null || Math.hypot(p.getX() - c.pin.x, p.getZ() - c.pin.z) > 0.6) c.pin = p.position();
-                else p.setPos(c.pin.x, p.getY(), c.pin.z);
-                p.setDeltaMovement(0, Math.min(0, p.getDeltaMovement().y), 0);
-            } else c.pin = null;
-        }
+        if (t >= OPEN) stand(mc, c);
+        if (t >= BLACK) pin(mc, c);
         if (CamLock.filming() && c.inside) {
             var p = mc.player;
             if (mc.getCameraEntity() != p) p.connection.send(new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.PosRot(p.getX(), p.getY(), p.getZ(), p.getYRot(), p.getXRot(), p.onGround()));
@@ -579,7 +575,7 @@ public final class NullVoidFx {
                 NullFx.puff(r, c.at.add(o.scale(R + 0.3)).add(0, 0.15, 0), o.scale(0.16).add(0, 0.05, 0), 1.3f, 12, 0.5f);
             }
             var p = mc.player;
-            if (me != c.owner && !p.isSpectator() && !(p.isCreative() && p.getAbilities().flying)) {
+            if (me != c.owner && !p.isSpectator()) {
                 Vec3 out = p.position().subtract(c.at);
                 if (!c.caught) c.caught = out.length() < radius(t - 1) - 0.1 && out.y > -1.5;
                 else if (out.length() > R - 0.45) { // it is a wall to them, from inside
@@ -619,6 +615,47 @@ public final class NullVoidFx {
         }
         c.cracks.removeIf(k -> t - k.born > CRACKED);
         c.rings.removeIf(k -> t - k[2] > RING * k[4]);
+    }
+
+    /** 0.154: a player held in there: the body and the head stay the way they stood, wherever the eyes go (it is only the camera that turns). When it
+     *  has broken the body comes round to the eyes, as slowly as they come to themselves. */
+    private static void stand(Minecraft mc, Run c) {
+        for (int id : c.victims) {
+            if (!(mc.level.getEntity(id) instanceof net.minecraft.world.entity.player.Player v) || id == c.owner) continue;
+            var now = dev.bgblades.client.animation.AnimationSystem.current(v);
+            // (one of his films turns them itself)
+            if (SeiranFx.isHeld(v) || now != null && (now.name().endsWith("_VICTIM") || now.name().endsWith("_DEAD") || now.name().endsWith("_HIT"))) {
+                if (c.stands()) c.faces.put(id, v.yBodyRot);
+                continue;
+            }
+            float yaw = c.faces.computeIfAbsent(id, k -> v.yBodyRot);
+            if (c.stands()) {
+                v.setYBodyRot(yaw);
+                v.yBodyRotO = yaw;
+                v.setYHeadRot(yaw);
+                v.yHeadRotO = yaw;
+            } else {
+                v.yBodyRotO = Mth.rotLerp(woken(c.t - 1 - c.broken), yaw, v.getYRot());
+                v.setYBodyRot(Mth.rotLerp(woken(c.t - c.broken), yaw, v.getYRot()));
+                if (v != mc.player) {
+                    v.setYHeadRot(v.getYRot());
+                    v.yHeadRotO = v.yRotO;
+                }
+            }
+        }
+    }
+
+    /** Held: nobody moves them by walking into them (a blow of his does: that has its own reaction). */
+    private static void pin(Minecraft mc, Run c) {
+        var p = mc.player;
+        if (p.getId() == c.owner || !c.victims.contains(p.getId())) return;
+        var now = dev.bgblades.client.animation.AnimationSystem.current(p);
+        if (now == dev.bgblades.combat.CombatAction.NULL_U1_BOWED || now == dev.bgblades.combat.CombatAction.NULL_U1_WAKE) {
+            // (farther than that: something has really carried them off, there they stay)
+            if (c.pin == null || Math.hypot(p.getX() - c.pin.x, p.getZ() - c.pin.z) > 0.6) c.pin = p.position();
+            else p.setPos(c.pin.x, p.getY(), c.pin.z);
+            p.setDeltaMovement(0, Math.min(0, p.getDeltaMovement().y), 0);
+        } else c.pin = null;
     }
 
     /** Rings under whoever walks, a large one under whoever lands. */

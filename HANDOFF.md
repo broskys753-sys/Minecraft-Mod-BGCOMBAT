@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.153.0 (branch `blades`)
+# HANDOFF – bgblades 0.154.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -130,7 +130,11 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 
 0.153 (**Null, Z dell'ultimate**, richieste dell'utente): avversari nella fase 4 con la stessa posa di dopo la fase 5 (in piedi, braccia giù, testa china; i 45° della 0.152 restano); tolto l'istante in cui all'inizio della fase 5 Null aveva ancora il braccio alzato della fase 3.
 
-**Stato 0.153.0**: consegnata, codice su GitHub. Provata in gioco (`nullvoid`, casi `film,struck`; il taglio della fase 5 controllato in ogni fotogramma disegnato). **Non provata tra due giocatori veri.** Prossimo passo: osservazioni dell'utente.
+0.154 (**Null, Z dell'ultimate**, richieste dell'utente): dopo la rottura gli avversari restavano per sempre nella posa china (la clip in ciclo non veniva mai fermata): ora tornano in idle in 2 secondi e solo allora si muovono; testa sempre alla stessa inclinazione (Epic Fight ci sommava lo sguardo di prima della mossa), anche per Null; chi è dentro gira la telecamera ma il personaggio resta fermo. Scelte di Claude: 2 secondi; Null, che è dentro anche lui, dopo il film resta libero di muoversi e colpire; presi anche i giocatori che volano in creativa.
+
+**Stato 0.154.0**: consegnata, codice su GitHub. Provata in gioco (`nullvoid`, casi `struck,alone,film,wake,fly`). **Non provata tra due giocatori veri.** Prossimo passo: osservazioni dell'utente.
+
+**Stato precedente 0.153.0**: consegnata, codice su GitHub. Provata in gioco (`nullvoid`, casi `film,struck`; il taglio della fase 5 controllato in ogni fotogramma disegnato). **Non provata tra due giocatori veri.** Prossimo passo: osservazioni dell'utente.
 
 **Stato precedente 0.152.0**: consegnata, codice su GitHub. Provata in gioco (`nullvoid`, casi `film,alone,struck`): blocchi tornati tutti uguali. **Non provata tra due giocatori veri.** Prossimo passo: osservazioni dell'utente.
 
@@ -155,6 +159,8 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 **Stato precedente**: 0.145.0 consegnata, codice su GitHub. Provata in gioco (`igris`, casi `still,sword,move,world,rest`): spada e tre pose, salto, dash, acquattato, prima persona, inventario, muro, temporale, teletrasporto; punta del cimiero ferma entro circa 6 cm in tre secondi da fermo (soffio di vento), stoffa mai dentro i blocchi, allungamento massimo 11 %, 60 fps. `nullskin` eseguito senza errori prima dell'ultima riduzione, che tocca solo `IgrisCloth`. Non provati: due giocatori veri, molti Igris insieme, mantello in acqua, mosse altrui che lo buttano a terra. Limiti noti: passando da fermo a corsa la punta della spada può entrare un istante nel terreno; contro i muri la lama li attraversa (è solo grafica); nell'inventario la spada esce un po' dal riquadro. Prossimo passo: osservazioni dell'utente, poi i colpi con la spada quando li chiede.
 
 ## 2. File modificati e perché
+
+**0.153.0 → 0.154.0**: `NullVoidSystem` (`WAKE`, `woken`, `land`, `shatter`), `NullVoidFx` (`stand`, `pin`, `stuck`), `BGAnimations` (`wake`, testa fissa), `CombatAction`, `ClientSetup`, `NetworkManager` (protocollo 32), `anims_null.py`, clip nuova `null_u1_wake`, `AutoTest`.
 
 **0.152.0 → 0.153.0**: `NullVoidSystem` (`nail` con `NULL_U1_BOWED`), `NullVoidFx.camera` (altezza della testa), `CombatAction`, `BGAnimations`, `anims_null.py`, `null_ik.py`, `null_poses.py`, clip `null_u1`; eliminata la clip `null_u1_victim`; `AutoTest` (scatti di ogni fotogramma al taglio).
 
@@ -307,7 +313,7 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
-00. **Dominio di Null (0.153)**: correzioni dell'utente dopo averlo visto; prova tra due giocatori veri (blocchi che tornano, film per chi è dentro, crepe per chi è fuori). X, C e G dell'ultimate di Null: quando le chiede.
+00. **Dominio di Null (0.154)**: correzioni dell'utente dopo averlo visto; prova tra due giocatori veri (blocchi che tornano, film per chi è dentro, crepe per chi è fuori). X, C e G dell'ultimate di Null: quando le chiede.
 0. **Igris**: correzioni dell'utente su spada e fumo (0.148) e sulle M1 (0.149) dopo averle provate; poi, quando li chiede, parata, colpo del dash, ingresso, abilità e ultimate.
 1. **Provare la G tra due giocatori veri** (finora solo contro mob): server + 2 client con l'ultima versione, uno preme G e l'altro lo colpisce entro 0,5 s. Il lato di chi viene colpito è provato solo in un client (casi `struck`): con la latenza vera controllare che nel film si muova fluido durante il calcio e il volo, e che la telecamera torni alla sua visuale. Se qualcosa non va: `SeiranFx.onCounter` e `NullCounterFx`.
 2. Applicare le eventuali correzioni dell'utente alla C e alla G di Null, e alla Z di Seiran. (Lo stile della Z è già sulle altre mosse dalla 0.112, tranne le due G.) Il film di attivazione dell'ultimate tiene il fiocco vecchio: deciso dall'utente, non riproporlo.
