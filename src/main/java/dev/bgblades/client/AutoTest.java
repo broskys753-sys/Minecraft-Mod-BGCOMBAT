@@ -1920,7 +1920,8 @@ public final class AutoTest {
             t += 125;
         }
         // 0.147: the four M1s with the greatsword, on a target: from his right, from behind, from the front left, before his own eyes; then with nobody there
-        if (on.test("m1")) for (String view : System.getenv("BGCOMBAT_AUTOTEST_VIEW") != null ? System.getenv("BGCOMBAT_AUTOTEST_VIEW").split(",") : new String[]{"side", "back", "front", "first", "air"}) {
+        if (on.test("m1")) for (String view : System.getenv("BGCOMBAT_AUTOTEST_VIEW") != null ? System.getenv("BGCOMBAT_AUTOTEST_VIEW").split(",") : new String[]{"side", "back", "front", "first", "air", "one", "three"}) { // (one, three: he stops after so many)
+            boolean few = view.equals("one") || view.equals("three");
             at(t, () -> {
                 camReset(mc);
                 mc.options.setCameraType(view.equals("first") ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK);
@@ -1933,15 +1934,16 @@ public final class AutoTest {
             if (!view.equals("air")) at(t + 18, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
                     "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],Attributes:[{Name:\"generic.max_health\",Base:400}],Health:400f}", at.x, at.y, at.z + 2.6)));
             at(s - 3, () -> {
-                if (view.equals("side") || view.equals("air")) camAt(mc, at.add(-5.6, -0.1, 1.6), at.add(0, 1.0, 1.6));
+                if (view.equals("side") || view.equals("air") || few) camAt(mc, at.add(-5.6, -0.1, 1.6), at.add(0, 1.0, 1.6));
                 if (view.equals("front")) camAt(mc, at.add(3.6, 0.6, 5.2), at.add(0, 0.9, 1.2));
             });
-            for (int k = 0; k < 44; k += 2) at(s + k, () -> ClientCombatController.INSTANCE.interceptAttack());
+            for (int k = 0; k < (view.equals("one") ? 2 : view.equals("three") ? 21 : 44); k += 2) at(s + k, () -> ClientCombatController.INSTANCE.interceptAttack());
             for (int k = 1; k < 84; k++) {
                 final int kk = k;
                 if (k < 58 || k % 5 == 0) at(s + k, () -> {
                     shot(mc, String.format("igris_m1_%s_%02d", view, kk));
-                    if (!view.equals("side") && !view.equals("air")) return;
+                    if (!view.equals("side") && !view.equals("air") && !few) return;
+                    if (IgrisSword.own(mc.player) < 0.99) BGBlades.LOGGER.info("[autotest] igris SWORD ASTRAY {} {}: {}", view, kk, IgrisSword.own(mc.player));
                     var h = mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(20)).stream().findFirst().orElse(null);
                     BGBlades.LOGGER.info(String.format(java.util.Locale.ROOT, "[autotest] igris m1 %s %d: %s %s his=%.2f target=%s %s", view, kk, AnimationSystem.current(mc.player), AnimationSystem.age(mc.player), mc.player.getZ() - at.z,
                             h == null ? "-" : String.format(java.util.Locale.ROOT, "%.2f life=%.1f %s", h.getZ() - at.z, h.getHealth(), AnimationSystem.current(h)), dev.bgblades.client.fx.IgrisFx.debug()));

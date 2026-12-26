@@ -47,7 +47,7 @@ spegnere con `photonFx = false` nella config (tornano le particelle di prima).
 
 Con Seiran e Null la barra degli oggetti non si vede e non si può usare; l'inventario si apre normalmente con E.
 
-## Igris (0.148: aspetto, spada e M1)
+## Igris (0.149: aspetto, spada e M1)
 Il cavaliere cremisi: armatura a piastre rosse con riflessi netti e pieghe nere, elmo a punta con la fessura a Y, occhi bianchi accesi, un
 corno alto a destra e uno spezzato a sinistra, spalla destra tonda e sinistra squadrata con la punta, stelle scure sul petto, stoffa
 strappata alla cintura. Si sceglie dalla ruota (**V**, spicchio in basso a destra) o con `/bgblades character igris`.
@@ -62,7 +62,8 @@ strappata alla cintura. Si sceglie dalla ruota (**V**, spicchio in basso a destr
 - **M1 con lo spadone (0.147)**, quattro colpi concatenati; colpisce da circa due blocchi, più lontano dei pugni degli altri:
   1. **Fendente** dall'alto a destra verso il basso a sinistra: un passo avanti, il busto che gira, il peso sulla gamba davanti.
   2. **Taglio orizzontale** da sinistra a destra, direttamente da dove è finito il primo, senza tornare in guardia.
-  3. **Montante**: si abbassa e solleva la lama dal basso verso l'alto; il nemico arretra di circa un blocco e la spada finisce sopra la spalla.
+  3. **Secondo fendente** (0.149, al posto del montante): alza la spada sopra la spalla destra e la cala da in alto a destra a in basso a sinistra,
+     più a fondo del primo; il nemico arretra di circa un blocco.
   4. **Finisher a due mani**: la abbatte davanti a sé e il nemico viene schiacciato a terra per circa due secondi e mezzo, con un breve arco di energia rosso
      scuro, il terreno che si crepa e particelle nere e rosse che salgono.
 - **Scie della spada (0.147)**: nere nei primi tre colpi, dove si accende di rosso solo la punta; nel quarto tutta la lama diventa rossa e la scia è

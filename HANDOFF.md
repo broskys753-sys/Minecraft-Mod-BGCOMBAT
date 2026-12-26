@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.148.0 (branch `blades`)
+# HANDOFF – bgblades 0.149.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -120,7 +120,11 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 
 0.148 (**Igris**, richiesta dell'utente con una sua immagine): spadone ridisegnato come nell'immagine; lama nera, rossa nella quarta M1 con fumo nero e rosso attorno. Scelte di Claude: il fumo c'è solo mentre la lama è rossa; nei primi tre colpi si accende ancora la sola punta.
 
-**Stato 0.148.0**: consegnata, codice su GitHub. Provata in gioco (`igris`, casi `m1` e `sword`: fermo, camminata, corsa, salto, prima persona; quarta M1 da fianco, davanti e in prima persona). Dopo l'ultima correzione (attacco della lama nello shader) rivista solo la prima persona. **Non provata tra due giocatori veri.** Prossimo passo: osservazioni dell'utente.
+0.149 (**Igris**, richieste dell'utente): terza M1 = fendente da in alto a destra a in basso a sinistra (il montante è stato tolto); corretta la spada che alla fine delle M1 si girava all'indietro per qualche decimo di secondo (`LayerOffAnimation` in `IgrisSword.own`).
+
+**Stato 0.149.0**: consegnata, codice su GitHub. Provata in gioco (`igris`, caso `m1`, viste `side,front,first,one,three`): i quattro colpi arrivano, la terza spinge ancora il bersaglio di circa un blocco, spada mai fuori posto alla fine (nessuna riga `SWORD ASTRAY`). **Non provata tra due giocatori veri.** Prossimo passo: osservazioni dell'utente.
+
+**Stato precedente 0.148.0**: consegnata, codice su GitHub. Provata in gioco (`igris`, casi `m1` e `sword`: fermo, camminata, corsa, salto, prima persona; quarta M1 da fianco, davanti e in prima persona). Dopo l'ultima correzione (attacco della lama nello shader) rivista solo la prima persona. **Non provata tra due giocatori veri.** Prossimo passo: osservazioni dell'utente.
 
 **Stato precedente 0.147.0**: consegnata, codice su GitHub. Provata in gioco (`igris`, casi `m1` da fianco, dietro, davanti, prima persona e a vuoto, e `rest`): tutti e quattro i colpi arrivano al bersaglio, concatenati (colpi ai tick 5, 14, 24 e 38 circa), il terzo lo porta da 1,9 a 2,8 blocchi, il quarto lo lascia a terra; nessuna abilità parte. `null` rieseguito perché il motore delle M1 è lo stesso. Dopo l'ultima prova è stata solo scurita la texture dell'arco (`ig_arc.png`). **Non provata tra due giocatori veri**, né con Igris mancino in prima persona, né con un muro dietro al bersaglio. Prossimo passo: osservazioni dell'utente.
 
@@ -131,6 +135,8 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 **Stato precedente**: 0.145.0 consegnata, codice su GitHub. Provata in gioco (`igris`, casi `still,sword,move,world,rest`): spada e tre pose, salto, dash, acquattato, prima persona, inventario, muro, temporale, teletrasporto; punta del cimiero ferma entro circa 6 cm in tre secondi da fermo (soffio di vento), stoffa mai dentro i blocchi, allungamento massimo 11 %, 60 fps. `nullskin` eseguito senza errori prima dell'ultima riduzione, che tocca solo `IgrisCloth`. Non provati: due giocatori veri, molti Igris insieme, mantello in acqua, mosse altrui che lo buttano a terra. Limiti noti: passando da fermo a corsa la punta della spada può entrare un istante nel terreno; contro i muri la lama li attraversa (è solo grafica); nell'inventario la spada esce un po' dal riquadro. Prossimo passo: osservazioni dell'utente, poi i colpi con la spada quando li chiede.
 
 ## 2. File modificati e perché
+
+**0.148.0 → 0.149.0**: `anims_igris_m1.py` (clip `ig_m1_3`, `ig_m1_4`, `ig_m1_v3`), `IgrisSword` (`own`, `FIRST`), `IgrisFx.landed`, `AutoTest` (viste `one`, `three`).
 
 **0.147.0 → 0.148.0**: nuovi `client/fx/IgrisSmoke`, shader `ig_smoke`. Cambiati: `tools/igrissword.py` (e quello che genera: `igris_sword.bbmodel`, `igris_sword_parts.png`, `igris_sword_hot.png`), `IgrisSword.heat`, `IgrisFx` (fumo, lama rossa fino al tick 18 e spenta al 24).
 
@@ -273,7 +279,7 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 
 ## 5. Prossimo passo
 00. **Dominio di Null (0.146)**: correzioni dell'utente dopo averlo visto; prova tra due giocatori veri (blocchi che tornano, film per chi è dentro, crepe per chi è fuori). X, C e G dell'ultimate di Null: quando le chiede.
-0. **Igris**: correzioni dell'utente su spada e fumo (0.148) e sulle M1 (0.147) dopo averle provate; poi, quando li chiede, parata, colpo del dash, ingresso, abilità e ultimate.
+0. **Igris**: correzioni dell'utente su spada e fumo (0.148) e sulle M1 (0.149) dopo averle provate; poi, quando li chiede, parata, colpo del dash, ingresso, abilità e ultimate.
 1. **Provare la G tra due giocatori veri** (finora solo contro mob): server + 2 client con l'ultima versione, uno preme G e l'altro lo colpisce entro 0,5 s. Il lato di chi viene colpito è provato solo in un client (casi `struck`): con la latenza vera controllare che nel film si muova fluido durante il calcio e il volo, e che la telecamera torni alla sua visuale. Se qualcosa non va: `SeiranFx.onCounter` e `NullCounterFx`.
 2. Applicare le eventuali correzioni dell'utente alla C e alla G di Null, e alla Z di Seiran. (Lo stile della Z è già sulle altre mosse dalla 0.112, tranne le due G.) Il film di attivazione dell'ultimate tiene il fiocco vecchio: deciso dall'utente, non riproporlo.
 3. La C di Null (0.126) e la **Supernova di Seiran** tra due giocatori veri sono da provare (il lato di chi le subisce è provato solo in un client, caso `struck`). Nella stessa prova guardare anche la X di Null più veloce per avversario ed esterni (0.136) e la X + C (0.137).

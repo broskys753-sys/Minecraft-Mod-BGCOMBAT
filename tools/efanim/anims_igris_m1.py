@@ -1,7 +1,7 @@
 """0.147: Igris' four M1s with the greatsword, and whoever each of them lands on (combat/SeiranM1.java: I_...; ticks of 1/20 s):
   ig_m1_1  down from his right shoulder to his left hip, the weight coming onto the right leg (5);
   ig_m1_2  out of where that one ended, level, from left to right (4);
-  ig_m1_3  low, then the blade up from under, to end over his shoulder (5);
+  ig_m1_3  (0.149) up over his right shoulder and down across him to the lower left, deeper than the first (5);
   ig_m1_4  both hands on the handle, down in front of him (9), the point in the ground.
 Each clip begins in the pose in which the chain leaves the one before (HOLDS).
 
@@ -117,8 +117,8 @@ END1 = body(16, 28, 20, side=-7, look=-30, front=(62, 64), back=(-36, 24), left=
 S_END1 = (R_(-.08, .42, -.32), (-.90, .02, -.27), edge(V(-.5, -.5, .6), V(-.90, .02, -.27)))
 END2 = body(-20, 14, -28, side=6, look=38, front=(40, 46), back=(-34, 34), left=(46, -10, 12, 70), arm=(20, -40, -50, 30), pos=(0, .06, 0))
 S_END2 = (R_(.62, .10, -.14), (.90, -.42, -.04), (.42, .90, 0))
-END3 = body(-14, -8, -22, side=3, look=30, front=(32, 20), back=(-28, 14), left=(30, 10, 34, 50), arm=(120, -20, -30, 90), pos=(0, .04, 0))
-S_END3 = (R_(.36, .16, .20), (.22, -.62, .75), (0, .77, .63))
+END3 = body(24, 34, 26, side=-9, look=-40, front=(72, 78), back=(-38, 34), left=(-34, 14, 40, 40), arm=(50, 34, 10, 50), pos=(0, .13, 0))
+S_END3 = (R_(-.12, .40, -.28), (-.93, -.10, -.22), edge(V(-.5, -.5, .6), V(-.93, -.10, -.22)))
 
 
 def ig_m1_1():
@@ -142,13 +142,13 @@ def ig_m1_2():
 
 
 def ig_m1_3():
-    low = body(-34, 34, -30, side=8, look=52, front=(62, 86), back=(8, 78), left=(40, -10, 14, 70), arm=(-10, -30, -40, 30), pos=(0, 0, 0))
-    hit = body(4, 10, 6, side=-2, look=-8, front=(50, 48), back=(-32, 18), left=(0, 10, 44, 40), arm=(80, 0, -20, 20), pos=(0, .08, 0))
-    top = body(4, -16, -2, side=0, look=0, front=(32, 12), back=(-28, 6), left=(-10, 10, 50, 30), arm=(150, 0, -20, 30), pos=(0, .06, 0))
-    S = [(0, *S_END2, 0), (2, R_(.56, -.10, -.36), (.72, -.67, -.12), (.62, .66, .3), 0), (2.7, R_(.57, -.06, -.36), (.84, -.53, -.12), (.40, .55, -.6), 0),
-         (4.1, R_(.50, .30, -.34), (.72, .66, -.18), (0, -.25, -1), 0), (5, R_(.30, .50, -.06), (.24, .93, .28), (0, .28, -.96), 0), (5.8, R_(.24, .42, .28), (.05, .42, .90), (0, .90, -.42), 0), (7.2, *S_END3, 0),
-         (10, S_END3[0] + R_(0, -.01, .01), (.22, -.64, .73), S_END3[2], 0), (16, R_(.60, .22, -.10), (.72, .5, .5), (.3, .3, -.9), 0), I_KEY(22)]
-    return Cut("ig_m1_3", 22, [(0, END2, None), (2, low, None), (2.7, low, None), (5, hit, None), (6, top, None), (7.6, END3, None), (10, END3, None), (22, IDLE, None)], S)
+    load = body(-32, -10, -40, side=7, look=56, front=(26, 34), back=(-10, 36), left=(66, 0, 4, 50), arm=(120, -30, -50, 80), pos=(0, -.02, 0))
+    hit = body(12, 30, 12, side=-7, look=-20, front=(68, 70), back=(-36, 22), left=(-14, 12, 36, 46), arm=(80, 10, 0, 20), pos=(0, .12, 0))
+    n = V(*np.cross(V(.46, -.60, .66), V(.02, .98, .02))); d = lambda *a: V(*a); e = lambda a: edge(n, V(*a))
+    S = [(0, *S_END2, 0), (1.4, R_(.62, .10, .06), d(.86, -.18, .48), (.4, .7, -.5), 0), (2.8, R_(.50, -.04, .30), d(.46, -.60, .66), e((.46, -.60, .66)), 0), (3.5, R_(.48, .0, .30), d(.45, -.46, .77), e((.45, -.46, .77)), 0),
+         (4.3, R_(.34, .34, .16), d(.28, .55, .72), e((.28, .55, .72)), 0), (5, R_(.18, .50, -.10), d(-.02, .98, .02), e((-.02, .98, .02)), 0), (5.6, R_(-.02, .44, -.24), d(-.62, .75, -.20), e((-.62, .75, -.20)), 0),
+         (6.6, *S_END3, 0), (10, S_END3[0] + R_(-.01, -.02, -.01), (-.92, -.15, -.22), S_END3[2], 0), (16, R_(.24, .36, -.34), d(-.1, .95, -.28), (0, -.3, -1), 0), I_KEY(22)]
+    return Cut("ig_m1_3", 22, [(0, END2, None), (2.8, load, None), (3.5, load, None), (5, hit, None), (6.6, END3, None), (10, END3, None), (22, IDLE, None)], S)
 
 
 def ig_m1_4():
@@ -156,7 +156,7 @@ def ig_m1_4():
     hit = body(2, 38, 0, look=0, front=(66, 66), back=(-38, 26), left=(70, -20, 0, 30), arm=(70, 14, 0, 30), pos=(0, .14, 0))
     down = body(2, 50, 0, look=0, front=(82, 92), back=(-36, 50), left=(60, -20, 0, 30), arm=(60, 14, 0, 30), pos=(0, .16, 0))
     rest = body(0, 44, 0, look=0, front=(78, 86), back=(-34, 46), left=(60, -20, 0, 30), arm=(60, 14, 0, 30), pos=(0, .15, 0))
-    S = [(0, *S_END3, 0), (3, R_(.16, .30, .32), (.06, -.55, .83), (0, .83, .55), 1), (5.6, R_(.06, .27, .46), (0, -.80, .60), (0, .60, .80), 1), (6.6, R_(.06, .27, .47), (0, -.74, .67), (0, .67, .74), 1),
+    S = [(0, *S_END3, 0), (1.8, R_(-.06, .44, -.02), (-.70, .30, .62), (.2, -.8, .5), 0), (3.6, R_(.04, .36, .34), (-.16, -.30, .94), (0, .94, .30), 1), (5.6, R_(.06, .27, .46), (0, -.80, .60), (0, .60, .80), 1), (6.6, R_(.06, .27, .47), (0, -.74, .67), (0, .67, .74), 1),
          (7.6, R_(.06, .34, .36), (0, -.05, 1), (0, 1, 0), 1), (8.4, R_(.06, .47, .10), (0, .80, .60), (0, .6, -.8), 1), (9, R_(.06, .48, -.16), (0, .99, .02), (0, 0, -1), 1), (9.7, R_(.06, .42, -.30), (0, .96, -.26), (0, -.26, -.96), 1),
          (16, R_(.06, .42, -.30), (0, .96, -.25), (0, -.25, -.96), 1), (20, R_(.12, .44, -.30), (.05, .98, -.18), (0, -.2, -1), 1), (24, R_(.38, .32, -.36), (.35, .90, -.22), (0, -.2, -1), 0), I_KEY(31)]
     return Cut("ig_m1_4", 31, [(0, END3, None), (5.6, load, None), (6.6, load, None), (9, hit, "slow"), (10, down, None), (16, rest, None), (21, rest, None), (31, IDLE, None)], S)
@@ -180,10 +180,10 @@ def ig_m1_v2():
 
 
 def ig_m1_v3():
-    """The blade up through it: thrown open, off its feet for a moment, staggering back step after step."""
-    a = dict(arms=(24, 56, 26)); b = lambda p, r, l: p.merged(Pose(Thigh_R=J(pitch=r[0], roll=-6), Leg_R=J(flex=r[1]), Thigh_L=J(pitch=l[0], roll=6), Leg_L=J(flex=l[1])))
-    return _hit("ig_m1_v3", 22, [(0, reel(-14, turn=10, head=-4, knees=.5, arms=(40, 26, 60), step=12), None), (.7, reel(26, head=46, knees=.1, arms=(10, 56, 30), step=8, lift=.10), "snap"), (2.2, reel(36, head=40, knees=.15, arms=(30, 74, 16), step=10, lift=.16), None),
-                                 (4, b(reel(20, head=14, knees=.3, **a), (34, 26), (-30, 30)), None), (6.5, b(reel(8, head=4, knees=.4, **a), (-28, 40), (30, 20)), None), (9.5, b(reel(-10, head=-2, knees=.5, arms=(30, 34, 50)), (28, 40), (-18, 46)), None), (15, reel(-14, head=-4, knees=.5, arms=(36, 26, 70), step=16), None)])
+    """Struck through its left shoulder with the whole weight of it: folded down to its right, then reeling back step after step."""
+    a = dict(arms=(24, 50, 40)); b = lambda p, r, l: p.merged(Pose(Thigh_R=J(pitch=r[0], roll=-6), Leg_R=J(flex=r[1]), Thigh_L=J(pitch=l[0], roll=6), Leg_L=J(flex=l[1])))
+    return _hit("ig_m1_v3", 22, [(0, reel(-14, turn=10, head=-4, knees=.5, arms=(40, 26, 60), step=12), None), (.7, reel(-40, turn=-32, side=36, head=-26, look=-26, knees=.9, arms=(16, 46, 24), step=20), "snap"), (2.4, reel(-44, turn=-36, side=38, head=-26, look=-22, knees=1.0, arms=(12, 52, 20), step=22), None),
+                                 (4.6, b(reel(-22, turn=-24, side=20, head=-6, knees=.5, **a), (34, 34), (-30, 34)), None), (7, b(reel(-6, turn=-12, side=8, head=2, knees=.45, **a), (-28, 40), (30, 24)), None), (10, b(reel(-12, turn=-4, head=-2, knees=.5, arms=(30, 34, 50)), (28, 40), (-18, 46)), None), (15, reel(-14, head=-4, knees=.5, arms=(36, 26, 70), step=16), None)])
 
 
 def ig_m1_v4():

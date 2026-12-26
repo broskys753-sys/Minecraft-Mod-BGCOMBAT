@@ -226,9 +226,8 @@ public final class IgrisFx {
         Vec3 f = (target == null ? at : target.position()).subtract(attacker == null ? at : attacker.position()).multiply(1, 0, 1);
         f = f.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : f.normalize();
         Vec3 left = new Vec3(f.z, 0, -f.x), way = switch (a) {
-            case IGRIS_M1_1 -> left.add(0, -0.9, 0);
+            case IGRIS_M1_1, IGRIS_M1_3 -> left.add(0, -0.9, 0);
             case IGRIS_M1_2 -> left.scale(-1).add(0, 0.05, 0);
-            case IGRIS_M1_3 -> UP.add(f.scale(0.2));
             default -> UP.scale(-1).add(f.scale(0.2));
         };
         way = way.normalize();

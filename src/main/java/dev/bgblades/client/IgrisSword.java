@@ -30,6 +30,7 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
+import yesman.epicfight.api.animation.types.LayerOffAnimation;
 import yesman.epicfight.api.asset.AssetAccessor;
 import yesman.epicfight.api.client.animation.ClientAnimator;
 import yesman.epicfight.api.client.animation.Layer;
@@ -69,6 +70,12 @@ public final class IgrisSword {
         return new Quaternionf().rotateY((float) Math.toRadians(-heading)).rotateX((float) Math.toRadians(-dip)).rotateZ((float) Math.toRadians(-roll));
     }
 
+    /** For the test run's log: 1 = the sword is where his own clip has it, 0 = it streams behind him. */
+    static double own(LivingEntity e) {
+        Hold h = HOLDS.get(e);
+        return h == null ? 1 : h.own;
+    }
+
     private static boolean own(LivingEntityPatch<?> patch) {
         ClientAnimator a = patch.getClientAnimator();
         if (a == null) return true;
@@ -77,6 +84,7 @@ public final class IgrisSword {
         boolean other = false;
         for (Layer l : a.getAllLayers()) {
             if (l == a.baseLayer || l.isOff()) continue;
+            if (l.animationPlayer.getAnimation().get() instanceof LayerOffAnimation) continue; // (0.149: a clip that is over, fading out: it swung the sword behind him for a moment after every M1)
             AssetAccessor<?> over = l.animationPlayer.getRealAnimation();
             for (CombatAction m : M1) if (over == BGAnimations.get(m)) return true; // (0.147: his blows)
             other = true;
@@ -150,11 +158,11 @@ public final class IgrisSword {
 
     // ---- 0.147: the M1s before his own eyes: {tick, fist: right, up, ahead; the blade: degrees to the right, up, about its own length}
     // (never straight before his eyes: seen from there the trail would be a line)
-    private static final float[] REST = {0.50f, -0.50f, 0.86f, -14, 24, -24}, F1 = {-0.12f, -0.56f, 0.85f, -72, -10, -60}, F2 = {0.60f, -0.44f, 0.80f, 78, 2, -100}, F3 = {0.56f, -0.10f, 0.74f, 10, 104, 0};
+    private static final float[] REST = {0.50f, -0.50f, 0.86f, -14, 24, -24}, F1 = {-0.12f, -0.56f, 0.85f, -72, -10, -60}, F2 = {0.60f, -0.44f, 0.80f, 78, 2, -100}, F3 = {-0.16f, -0.60f, 0.84f, -70, -18, -70};
     private static final float[][][] FIRST = {
             {f(0, REST), {3.4f, 0.62f, -0.06f, 0.78f, 34, 74, -30}, {5, 0.44f, -0.36f, 0.92f, -10, 16, -50}, f(6.6f, F1), f(10, F1), f(18, REST)},
             {f(0, F1), {2.2f, -0.20f, -0.50f, 0.80f, -84, 2, -90}, {4, 0.16f, -0.46f, 0.94f, 0, 4, -95}, f(6, F2), f(9, F2), f(17, REST)},
-            {f(0, F2), {2.7f, 0.62f, -0.62f, 0.80f, 50, -24, -20}, {5, 0.52f, -0.40f, 0.92f, -4, 16, 0}, f(7.2f, F3), f(10, F3), f(18, REST)},
+            {f(0, F2), {3.1f, 0.64f, -0.04f, 0.76f, 38, 78, -30}, {5, 0.44f, -0.36f, 0.92f, -10, 16, -50}, f(6.6f, F3), f(10, F3), f(18, REST)},
             {f(0, F3), {6.4f, 0.32f, 0.02f, 0.74f, 0, 112, 0}, {9, 0.30f, -0.34f, 0.96f, -7, 6, 0}, {10, 0.28f, -0.52f, 0.96f, -8, -14, 0}, {17, 0.28f, -0.52f, 0.96f, -8, -14, 0}, f(27, REST)}};
 
     /** The game's own arm, laid from below the picture to where the fist is (view space). */
