@@ -253,8 +253,6 @@ POSES = {
     "d_low": (B(yaw=5, lean=0, down=.02, twist=4, head=0, look=-8), ((.72, .54, -.44), (-.34, .28, .90)), ((-.24, -.02, -.97), (-.12, .16, -.98)), ((.15, .02, -.99), (.06, -.06, -.99)), ((-.16, .08, -.98), (-.06, -.08, -.99))),
     "d_down": (B(yaw=0, lean=0, down=.02, head=0), ((.34, .00, -.94), (.24, .06, -.97)), ((-.34, .00, -.94), (-.24, .06, -.97)), ((.15, .04, -.99), (.06, -.08, -.99)), ((-.15, .04, -.99), (-.06, -.08, -.99))),
     "d_bow": (B(yaw=0, lean=0, down=.02, head=-10), ((.34, .00, -.94), (.24, .06, -.97)), ((-.34, .00, -.94), (-.24, .06, -.97)), ((.15, .04, -.99), (.06, -.08, -.99)), ((-.15, .04, -.99), (-.06, -.08, -.99))),
-    "d_foe": (B(yaw=0, lean=20, down=.24, head=4), ((.32, .92, .22), (.28, .93, .24)), ((-.32, .92, .22), (-.28, .93, .24)), ((.74, .30, -.60), (.10, -.14, -.98)), ((-.74, .30, -.60), (-.10, -.14, -.98))),
-    "d_foe2": (B(yaw=1, lean=22, down=.26, head=3), ((.32, .93, .19), (.28, .94, .20)), ((-.32, .93, .19), (-.28, .94, .20)), ((.74, .32, -.59), (.10, -.16, -.98)), ((-.74, .32, -.59), (-.10, -.16, -.98))),
 }
 
 
@@ -313,7 +311,7 @@ def main():
     for name, (body, ra, la, rl, ll) in POSES.items():
         if only and not name.startswith(only):
             continue
-        if name[0] in "zvxyw" or name in ("r_hang", "r_face0", "r_draw", "r_push") or name in ("t_pose", "q_gather", "h1_load", "g_guard0", "g_loom", "g_run", "g_fall", "g_land", "d_go", "d_down", "d_foe", "s_down", "d_low"):
+        if name[0] in "zvxyw" or name in ("r_hang", "r_face0", "r_draw", "r_push") or name in ("t_pose", "q_gather", "h1_load", "g_guard0", "g_loom", "g_run", "g_fall", "g_land", "d_go", "d_down", "s_down", "d_low"):
             last = {k: (20, 0, 0, 30) for k in LIMBS}
         p = Pose(**body)
         for limb, (up, low) in dict(ra=ra, la=la, rl=rl, ll=ll).items():

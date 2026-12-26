@@ -299,7 +299,7 @@ public final class NullVoidSystem {
             v.setXRot(0);
             v.setYBodyRot(yaw);
             v.setYHeadRot(yaw);
-            nail(d, v, CombatAction.NULL_U1_VICTIM);
+            nail(d, v, CombatAction.NULL_U1_BOWED); // (0.153: in the film as they stand after it)
         }
         NetworkManager.sendVoid(d.level, null, inside(d));
     }
@@ -335,7 +335,7 @@ public final class NullVoidSystem {
                 v.setDeltaMovement(0, Math.min(0, m.y), 0);
             }
             v.fallDistance = 0;
-            if (d.t == OPEN || !s.type().isIncapacitated() && !NullComboSystem.filmed(v) && !NullPullSystem.filmed(v) && !NullCounterSystem.filmed(v)) nail(d, v, d.t < OPEN ? CombatAction.NULL_U1_VICTIM : CombatAction.NULL_U1_BOWED);
+            if (d.t == OPEN || !s.type().isIncapacitated() && !NullComboSystem.filmed(v) && !NullPullSystem.filmed(v) && !NullCounterSystem.filmed(v)) nail(d, v, CombatAction.NULL_U1_BOWED);
         }
     }
 

@@ -698,6 +698,7 @@ public final class AutoTest {
             for (int k = 0; k < len; k++) {
                 final int kk = k;
                 at(t + 31 + k, () -> {
+                    if (film && kk == 337) frames = 1; // (0.153: every picture about the cut to the last shot)
                     if (film) {
                         mc.options.keyUp.setDown(kk >= 430 && kk < 470 || kk >= 560 && kk < 590);
                         mc.options.keyJump.setDown(kk == 445);

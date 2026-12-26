@@ -417,7 +417,8 @@ public final class NullVoidFx {
             k[1] += j[0];
             k[2] += j[1];
             k[3] *= size;
-            return frame(v.getPosition(partial).add(0, 1.44 * size, 0), f < CUT ? way : way.scale(-1), k);
+            // (they stand upright, 0.153: close behind them the picture keeps the top of the head)
+            return frame(v.getPosition(partial).add(0, (f < CUT ? 1.60 : 1.78 - 0.16 * mix(145, 176, f)) * size, 0), f < CUT ? way : way.scale(-1), k);
         }
         float[] k = key(HIM, t < FILM || t >= BOW ? 0 : f).clone();
         // (the last part: slowly nearer to him, all the time)
@@ -551,7 +552,7 @@ public final class NullVoidFx {
         // held: nobody moves them by walking into them (a blow of his does: that has its own reaction)
         if (t >= BLACK && me != c.owner && c.victims.contains(me)) {
             var now = dev.bgblades.client.animation.AnimationSystem.current(mc.player);
-            if (now == dev.bgblades.combat.CombatAction.NULL_U1_BOWED || now == dev.bgblades.combat.CombatAction.NULL_U1_VICTIM) {
+            if (now == dev.bgblades.combat.CombatAction.NULL_U1_BOWED) {
                 var p = mc.player;
                 // (farther than that: something has really carried them off, there they stay)
                 if (c.pin == null || Math.hypot(p.getX() - c.pin.x, p.getZ() - c.pin.z) > 0.6) c.pin = p.position();

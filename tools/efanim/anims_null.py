@@ -606,10 +606,10 @@ D_BLACK, D_VOICE, D_FILM, D_BOW, D_WHITE, D_OPEN, D_LEN = 98, 112, 159, 343, 370
 
 
 def null_u1():
-    """The hand up beside the head and held; a little lower, slowly (three); so it stays; both arms down (five, a cut), the head bows by ten degrees; idle behind the white."""
+    """The hand up beside the head and held; a little lower, slowly (three); so it stays; both arms down while the film shows the other one (0.153: at the cut itself the old pose was still seen for a moment), the head bows (five) by ten degrees; idle behind the white."""
     k = [(0, IDLE(), None), (3.5, "d_go", None), (8.5, "d_sign", "snap")]
     k += [(t, "d_sign2" if i % 2 == 0 else "d_sign", None) for i, t in enumerate(range(26, D_BLACK, 18))]
-    k += [(D_VOICE, "d_sign", None), (D_VOICE + 24, "d_low", None), (D_BOW - 0.6, "d_low", None), (D_BOW - 0.2, "d_down", None), (D_BOW + 4, "d_down", None), (D_BOW + 20, "d_bow", None),
+    k += [(D_VOICE, "d_sign", None), (D_VOICE + 24, "d_low", None), (D_FILM + 45, "d_low", None), (D_FILM + 60, "d_down", None), (D_BOW + 4, "d_down", None), (D_BOW + 20, "d_bow", None),
           (D_WHITE + 6, "d_bow", None), (D_OPEN - 4, IDLE(), None), (D_LEN, IDLE(), None)]
     return _keys("null_u1", D_LEN, k)
 
@@ -619,15 +619,10 @@ def null_u1_strip():
     return _keys("null_u1_strip", 40, [(0, "s_down", None), (8.5, "s_down2", None), (13, "s_lift", None), (18, "s_sign2", None), (24, "s_sign", None), (28, "s_sign", None), (40, "s_sign", None)])
 
 
-def null_u1_victim():
-    """In the film: legs wide, both arms straight out where it looks; it only breathes."""
-    return Clip("null_u1_victim", s(48), [(0.0, _p("d_foe"), None), (s(24), _p("d_foe2"), None), (s(48), _p("d_foe"), None)], loop=True)
-
-
 def null_u1_bowed():
     """In the void: idle, the head hanging by thirty degrees (torso and chest with it)."""
     p = lambda b: RELAXED().merged(Pose(Root=J(pos=(0, 0, -0.025 - 0.004 * b)), Torso=J(pitch=-2 - b), Chest=J(pitch=-2 - b), Head=J(pitch=-26 + 2 * b)))
     return Clip("null_u1_bowed", s(60), [(0.0, p(0), None), (s(30), p(1), None), (s(60), p(0), None)], loop=True)
 
 
-NULL = [null_u1, null_u1_strip, null_u1_victim, null_u1_bowed, null_block_start, null_block_hold, null_block_impact, null_dash, null_dash_punch, null_transform] + M1S + [null_s1, null_s1_miss, null_s1_victim, null_s1_dead, null_s2, null_s2_miss, null_s2_victim, null_s2_dead, null_s2_red, null_s2_red_victim, null_s3_charge, null_s3_hold, null_s3, null_s4, null_s4_hit, null_s4_victim, null_s4_dead, null_ult, null_ult_self]
+NULL = [null_u1, null_u1_strip, null_u1_bowed, null_block_start, null_block_hold, null_block_impact, null_dash, null_dash_punch, null_transform] + M1S + [null_s1, null_s1_miss, null_s1_victim, null_s1_dead, null_s2, null_s2_miss, null_s2_victim, null_s2_dead, null_s2_red, null_s2_red_victim, null_s3_charge, null_s3_hold, null_s3, null_s4, null_s4_hit, null_s4_victim, null_s4_dead, null_ult, null_ult_self]
