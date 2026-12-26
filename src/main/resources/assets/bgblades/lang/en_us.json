@@ -30,7 +30,7 @@
   "key.bgblades.ability_2": "Ability 2: Barrage",
   "message.bgblades.character": "Character: %s",
   "message.bgblades.no_free_hand": "Free a slot of the hotbar (as Default): the characters fight with bare hands",
-  "message.bgblades.character_unknown": "Unknown character (default, seiran, null, igris)",
+  "message.bgblades.character_unknown": "Unknown character (default, akaza, gojo, igris)",
   "message.bgblades.character_ultimate": "Not now: wait for the ultimate or the move to end",
   "message.bgblades.character_fight": "You are fighting: you can change character in %s s",
   "message.bgblades.character_after_ultimate": "The ultimate has just ended: you can change character in %s s",

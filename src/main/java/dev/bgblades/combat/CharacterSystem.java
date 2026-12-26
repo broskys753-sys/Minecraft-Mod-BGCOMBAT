@@ -174,7 +174,7 @@ public final class CharacterSystem {
                 .then(Commands.literal("character")
                         .then(Commands.argument("name", StringArgumentType.word())
                                 .suggests((ctx, b) -> SharedSuggestionProvider.suggest(
-                                        Arrays.stream(CharacterType.values()).map(c -> c.name().toLowerCase(java.util.Locale.ROOT)), b))
+                                        Arrays.stream(CharacterType.values()).map(c -> c.displayName.toLowerCase(java.util.Locale.ROOT)), b))
                                 .executes(ctx -> {
                                     ServerPlayer p = ctx.getSource().getPlayerOrException();
                                     CharacterType c = CharacterType.byName(StringArgumentType.getString(ctx, "name"));

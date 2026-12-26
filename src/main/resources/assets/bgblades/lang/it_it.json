@@ -30,7 +30,7 @@
   "key.bgblades.ability_2": "Abilità 2: Raffica",
   "message.bgblades.character": "Personaggio: %s",
   "message.bgblades.no_free_hand": "Libera una casella della barra (da Default): si combatte a mani nude",
-  "message.bgblades.character_unknown": "Personaggio sconosciuto (default, seiran, null, igris)",
+  "message.bgblades.character_unknown": "Personaggio sconosciuto (default, akaza, gojo, igris)",
   "message.bgblades.character_ultimate": "Non ora: aspetta la fine dell'ultimate o della mossa",
   "message.bgblades.character_fight": "Sei in combattimento: puoi cambiare personaggio tra %s s",
   "message.bgblades.character_after_ultimate": "L'ultimate è appena finita: puoi cambiare personaggio tra %s s",

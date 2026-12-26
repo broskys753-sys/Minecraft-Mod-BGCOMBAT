@@ -1,14 +1,14 @@
 # Battlegrounds Blades (bgblades) — Forge 1.20.1 + Epic Fight
 
-Combattimento in stile Roblox Battlegrounds con **Seiran**, un lottatore a mani nude dagli effetti blu: M1 concatenate, quattro
+Combattimento in stile Roblox Battlegrounds con **Akaza**, un lottatore a mani nude dagli effetti blu: M1 concatenate, quattro
 abilità con la loro cinematica e un'ultimate. Animazioni con il motore di Epic Fight (richiesto).
 
 Requisiti: Minecraft 1.20.1, Forge 47.x, Epic Fight 20.14.x, GeckoLib 4.4.x, Photon.
 
-**Dalla 0.73 Malakor e il demone delle lame non ci sono più**: Seiran è l'unico personaggio (il tasto K non serve più).
+**Dalla 0.73 Malakor e il demone delle lame non ci sono più**: Akaza è l'unico personaggio (il tasto K non serve più).
 
 **Ruota dei personaggi (0.85)**: tieni premuto **V**, porta il mouse sullo spicchio e rilascia (al centro, o con Esc, non cambia
-niente). Si sceglie tra **Seiran**, **Null**, **Igris** e **Default**. Vale anche il comando `/bgblades character seiran|null|igris|default`.
+niente). Si sceglie tra **Akaza**, **Gojo**, **Igris** e **Default**. (Akaza e Gojo fino alla 0.156 si chiamavano Seiran e Null: i vecchi nomi nel comando valgono ancora.) Vale anche il comando `/bgblades character akaza|gojo|igris|default`.
 Mentre l'ultimate o una mossa è in corso non si può cambiare.
 
 - **Non c'è più la trasformazione**: chi scegli dalla ruota lo sei subito, e la sua vecchia animazione di trasformazione è ora
@@ -38,14 +38,14 @@ spegnere con `photonFx = false` nella config (tornano le particelle di prima).
 | M1 (pugni; Igris: la spada) | tasto attacco (sinistro) |
 | Scatto (dash) | Q (+ W/A/S/D per la direzione) |
 | Parata | F |
-| Abilità 1 – combo (nell'ultimate: Due Pugni); Null: la sua prima mossa (nell'ultimate: il dominio, Infinite Void) | Z |
+| Abilità 1 – combo (nell'ultimate: Due Pugni); Gojo: la sua prima mossa (nell'ultimate: il dominio, Infinite Void) | Z |
 | Abilità 2 – raffica (nell'ultimate: Raffica di calci) | X |
-| Abilità 3 – il cristallo; Null: la sfera rossa (tieni premuto, rilascia per lanciarla) | C |
-| Abilità 4 – le sfere (nell'ultimate: Sfere Rosse); Null: il contrattacco | G |
+| Abilità 3 – il cristallo; Gojo: la sfera rossa (tieni premuto, rilascia per lanciarla) | C |
+| Abilità 4 – le sfere (nell'ultimate: Sfere Rosse); Gojo: il contrattacco | G |
 | Abilità 4 dall'alto | salto + G |
 | Ultimate (quando la barra è piena) | B |
 
-Con Seiran e Null la barra degli oggetti non si vede e non si può usare; l'inventario si apre normalmente con E.
+Con Akaza e Gojo la barra degli oggetti non si vede e non si può usare; l'inventario si apre normalmente con E.
 
 ## Igris (0.149: aspetto, spada e M1)
 Il cavaliere cremisi: armatura a piastre rosse con riflessi netti e pieghe nere, elmo a punta con la fessura a Y, occhi bianchi accesi, un
@@ -73,14 +73,14 @@ strappata alla cintura. Si sceglie dalla ruota (**V**, spicchio in basso a destr
 
 ## Il fiocco di neve (0.113)
 
-Lo stesso in tutte le mosse di Seiran che lo aprono (**C** e **G**, normali e dell'ultimate), con la forma dell'immagine dell'utente: dodici
+Lo stesso in tutte le mosse di Akaza che lo aprono (**C** e **G**, normali e dell'ultimate), con la forma dell'immagine dell'utente: dodici
 bracci, sei lunghi e sei corti, ognuno con un esagono e un anellino in punta; negli esagoni i dodici segni, come le ore di un orologio.
 Nasce come nel "Video Project 28": lampo viola, fumo rosso che si apre a stella, linee cremisi che escono dal centro, esagoni che si
 accendono (prima quelli interni, poi quelli esterni), segni, luce rossa, linee bianche strappate; infine diventa blu, con schegge di
 luce sospese in aria. Dura circa un secondo e non cambia la telecamera delle mosse.
 
 ## Pennellate di energia (0.112)
-Tutte le mosse di Seiran, tranne le due G (normale e dell'ultimate), hanno lo **stesso stile della Z**: a ogni colpo una scia larga e bianca in testa, sottile come un ago in coda, dai bordi
+Tutte le mosse di Akaza, tranne le due G (normale e dell'ultimate), hanno lo **stesso stile della Z**: a ogni colpo una scia larga e bianca in testa, sottile come un ago in coda, dai bordi
 strappati, e dove arriva un'esplosione a punte con schegge: M1, pugno del dash, Z, X, C e le Z, X e C dell'ultimate.
 
 ## Fiamme blu (0.75)
@@ -113,9 +113,9 @@ luce e raggi viola, corone di fuoco attorno ai colpi forti.
 - **PvP**: i giocatori subiscono le mosse esattamente come i mob: stesse animazioni (stordito, colpito, lanciato via in volo), stessi effetti, e finché sono storditi o tenuti non possono
   muoversi né saltare.
 
-## Null (0.139)
+## Gojo (0.139)
 
-**Aspetto (0.127)**: chi sceglie Null ne prende l'aspetto, per tutti quelli che lo vedono: capelli bianchi appuntiti tirati all'indietro
+**Aspetto (0.127)**: chi sceglie Gojo ne prende l'aspetto, per tutti quelli che lo vedono: capelli bianchi appuntiti tirati all'indietro
 con una frangia fino alle sopracciglia, occhi azzurri, viso pulito (niente cicatrici), spalle e braccia snelle, maglietta nera aderente e liscia sulla schiena, pantaloni grigi larghi stretti alla caviglia con un nastro nero in vita, scarpe
 nere. I dettagli sono in rilievo e seguono i movimenti. Con un altro personaggio torna la skin di prima.
 
@@ -125,9 +125,9 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   sollevando polvere e detriti; frusta in alto il braccio destro piegato di 90° davanti a sé e lo strappa indietro fin poco sotto la spalla. Resta in posa mezzo
   secondo e torna in idle. Intanto **fiamme azzurre gli coprono le mani**.
 - **Z – prima mossa (0.85)**, da terra, con un bersaglio entro circa 4 blocchi. Due fasi:
-  1. **pugno destro nello stomaco**: danno e stordimento; l'avversario resta piegato con la mano destra sullo stomaco e Null fa un
+  1. **pugno destro nello stomaco**: danno e stordimento; l'avversario resta piegato con la mano destra sullo stomaco e Gojo fa un
      saltello indietro. La telecamera è di lato (90° verso sinistra), a metà tra i due e un po' più lontana;
-  2. **Null avanza e lo riempie di pugni**: 19 colpi al viso e al corpo più quello finale, con le inquadrature del video: di
+  2. **Gojo avanza e lo riempie di pugni**: 19 colpi al viso e al corpo più quello finale, con le inquadrature del video: di
      lato, dall'alto, da dietro la spalla dell'avversario, e l'ultimo pugno in bianco e nero che lo
      scaraventa via.
 
@@ -141,10 +141,10 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
      via di circa 7 blocchi e mezzo restando in piedi, con i detriti ai lati dei piedi, e si inginocchia sul ginocchio destro;
   3. gamba e braccio destro indietro: una piccola esplosione azzurra accende la **mano destra**, con un minuscolo tornado di
      vento attorno. Telecamera bassa dietro la spalla destra;
-  4. l'avversario prende un **contorno azzurro** e viene **attirato** verso Null sempre più veloce, a un soffio da terra, finché
+  4. l'avversario prende un **contorno azzurro** e viene **attirato** verso Gojo sempre più veloce, a un soffio da terra, finché
      esce dall'inquadratura. La telecamera è ferma sul **lato sinistro dell'avversario** (0.89), con lui al centro e intero.
      Fuori dall'inquadratura non si ferma mai: continua ad avvicinarsi molto piano (0.97);
-  5. Null è già nella posa del pugno caricato quando l'avversario rientra nell'inquadratura; mezzo secondo dopo **tutto va al
+  5. Gojo è già nella posa del pugno caricato quando l'avversario rientra nell'inquadratura; mezzo secondo dopo **tutto va al
      rallentatore** e lo sfondo, pavimento compreso, diventa **nero** gradualmente;
   6. lo sfondo torna di colpo e parte il **pugno azzurro**: mezzo secondo di hitlag, poi un'esplosione azzurra spinge via
      l'avversario di circa 7 blocchi, sempre in piedi; cade in ginocchio e resta stordito circa 1 secondo.
@@ -154,45 +154,45 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   3 s a vuoto (`nullS2MissCooldownTicks`: solo il primo gancio). Un muro alle sue spalle lo ferma prima.
 - **X + C – variante rossa (0.136)**, solo con l'ultimate **non** attiva e la C pronta: durante la X premi **C** tra il pugno e
   l'esplosione azzurra. Quando l'avversario esce dall'inquadratura:
-  1. di fianco: Null **si teletrasporta** nell'inquadratura, **a testa in giù a mezzo blocco da terra**, con la mano destra davanti alla parte bassa del viso, mentre l'avversario
+  1. di fianco: Gojo **si teletrasporta** nell'inquadratura, **a testa in giù a mezzo blocco da terra**, con la mano destra davanti alla parte bassa del viso, mentre l'avversario
      gli arriva addosso di schiena; a 3 blocchi tutto rallenta, a 2 compare sulla mano una **sfera rossa piccolissima** e tutto si fa rosso;
   2. **primo piano del viso** capovolto: cerchi rossi che si chiudono, raggi che girano, la sfera rossa che si riduce a un punto e
      diventa bianca, con il bordo sfrangiato, un anello rosso, schizzi e lame di luce, mentre la mano destra si scosta;
-  3. di nuovo di fianco: sulla mano c'è la **stessa sfera, tridimensionale**; Null **spara il rosso** e l'avversario scivola via lontano quanto alla fine della X, sempre in piedi, e finisce
-     in ginocchio. Null si rigira e scende piano un blocco più indietro, poi la telecamera torna alla visuale di prima.
+  3. di nuovo di fianco: sulla mano c'è la **stessa sfera, tridimensionale**; Gojo **spara il rosso** e l'avversario scivola via lontano quanto alla fine della X, sempre in piedi, e finisce
+     in ginocchio. Gojo si rigira e scende piano un blocco più indietro, poi la telecamera torna alla visuale di prima.
 - **Tempi della X per gli altri (0.136)**: dall'attrazione in poi l'avversario colpito e chi guarda da fuori vedono la mossa, normale o rossa,
   molto più veloce, quasi senza rallentatore. Per chi la esegue la cinematica resta com'era.
-- **X + C, 0.137**: alla fine l'avversario resta immobilizzato in ginocchio un secondo oltre la fine della cinematica. Per lui e per chi guarda, Null
+- **X + C, 0.137**: alla fine l'avversario resta immobilizzato in ginocchio un secondo oltre la fine della cinematica. Per lui e per chi guarda, Gojo
   si teletrasporta appena si preme C, senza la lunga attesa dopo l'esplosione azzurra.
 
   Al danno della X si aggiunge quello della C (`nullS3DamagePercent`); alla fine **X e C vanno tutte e due in ricarica**.
 - **C – la sfera rossa (rifatta da capo nella 0.126)**, da terra. Si **tiene premuto C** e si **rilascia per lanciare**:
-  1. **carica**: Null si mette di lato e stende il braccio destro; in poco più di mezzo secondo sul palmo si forma una sfera di
+  1. **carica**: Gojo si mette di lato e stende il braccio destro; in poco più di mezzo secondo sul palmo si forma una sfera di
      energia grande poco meno del palmo: la **stessa sfera tridimensionale della X + C** (0.138), con il cuore bianco sfrangiato che
      arriva a circa il 60 % della sfera (0.139) e attorno un guscio di un rosso più chiaro; gira su sé stessa, la sua grandezza non cambia, e ne
      partono fili spezzati di scintille;
   2. **finché il tasto resta premuto** la sfera resta lì e tutti gli effetti si ripetono, ogni volta diversi: lunghe scie di luce
      che le passano attorno, filamenti che colano dalla mano fino a terra e si
-     ramificano, scintille ambra sulle dita, fumo ai piedi, luce rossa sui contorni dei vestiti e sfondo rosso scuro. Null non può
+     ramificano, scintille ambra sulle dita, fumo ai piedi, luce rossa sui contorni dei vestiti e sfondo rosso scuro. Gojo non può
      camminare, ma **si gira liberamente per mirare**, anche in alto e in basso (il braccio segue la mira). Se viene colpito, la perde;
-  3. **al rilascio** la sfera parte verso il punto mirato a 140 blocchi al secondo, fino a 77 blocchi, e dietro a Null
+  3. **al rilascio** la sfera parte verso il punto mirato a 140 blocchi al secondo, fino a 77 blocchi, e dietro a Gojo
      esplode uno sfondo di raggi rossi. Con un tocco breve parte appena è formata;
   4. esplode sul primo avversario o blocco che incontra: chi è colpito in pieno viene scaraventato via, chi è vicino all'esplosione
      (circa 2 blocchi) prende metà danno.
 
   Si può parare. Danno 35 % della vita massima (`nullS3DamagePercent`). Ricarica 18 s dal lancio (`nullS3CooldownTicks`), 3 s se viene
   interrotto (`nullS3MissCooldownTicks`). Gli sfondi rossi li vede solo chi lancia e si spengono con `cinematicCamera`.
-- **G – contrattacco (rifatto nella 0.94, ritoccato nella 0.96)**, da terra. Null porta indietro la gamba destra e alza il braccio
+- **G – contrattacco (rifatto nella 0.94, ritoccato nella 0.96)**, da terra. Gojo porta indietro la gamba destra e alza il braccio
   destro, tutti e due come nella parata, ma senza contorno bianco. Resta in guardia mezzo secondo:
   - **nessuno lo attacca**: torna in idle e per altri 0,2 secondi non può fare niente, scoperto;
-  - **qualcuno lo attacca** (il colpo non gli fa niente). Il film lo vedono **tutti e due**, Null e il giocatore che subisce:
+  - **qualcuno lo attacca** (il colpo non gli fa niente). Il film lo vedono **tutti e due**, Gojo e il giocatore che subisce:
     1. schermo **tutto nero** per 0,3 secondi, per lui e per l'avversario;
     2. il nero sparisce in 0,2 secondi: gli occhi dell'avversario vicinissimi, poi la telecamera si allontana di colpo e si vede
-       Null **sospeso in aria dietro di lui**, con una **sfera azzurra** aderente all'occhio destro e una **scia di fuoco azzurro** che gli gira attorno alla tempia;
+       Gojo **sospeso in aria dietro di lui**, con una **sfera azzurra** aderente all'occhio destro e una **scia di fuoco azzurro** che gli gira attorno alla tempia;
     3. inquadrato da dietro, l'avversario gira piano testa e busto di 110° a destra per guardarsi alle spalle, e resta così;
-    4. di fianco: Null si stacca dalla scia, **calcia con la destra girando verso sinistra**, si porta dietro l'avversario sulla gamba
+    4. di fianco: Gojo si stacca dalla scia, **calcia con la destra girando verso sinistra**, si porta dietro l'avversario sulla gamba
        tra grandi colpi bianchi e lo scaglia via per 7 blocchi, fino a schiantarsi a terra;
-    5. Null **scatta giù in verticale** e atterra a ginocchia piegate, con le mani ai lati rivolte verso l'alto; mezzo secondo
+    5. Gojo **scatta giù in verticale** e atterra a ginocchia piegate, con le mani ai lati rivolte verso l'alto; mezzo secondo
        dopo torna in idle e la telecamera torna piano alla visuale di prima, a ciascuno la sua.
 
   Danno totale 35 % della vita massima (`nullS4DamagePercent`); se basta a ucciderlo, muore quando si schianta. Ricarica 20 s
@@ -204,7 +204,7 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   4. **calcio rotante** – scie bianche, esplosione a stella e onde d'urto: è l'unica che butta via l'avversario, di circa 4
      blocchi, veloce e quasi rasoterra, finché si schianta al suolo.
 - **Quarta M1 in aria (0.87)**: se dopo la terza M1 sei in aria (basta saltare durante la terza), la quarta diventa un'altra
-  mossa: Null fa **un giro completo di 360° in verticale** e finisce con un calcio dall'alto che **butta a terra** l'avversario
+  mossa: Gojo fa **un giro completo di 360° in verticale** e finisce con un calcio dall'alto che **butta a terra** l'avversario
   sul posto; resta giù circa 2 secondi e poi si rialza. Stesso danno della quarta M1 normale.
 - **Dopo la terza M1 (0.86)**: finito il colpo, dash, Z, X e parata partono subito (al tick 5 invece di aspettare la fine
   dell'animazione, al 12), e un dash o una Z premuti un attimo prima non vanno persi. La quarta M1 parte quando partiva prima.
@@ -216,41 +216,41 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   dello scatto, o appena raggiunge un bersaglio, tira un pugno dritto con il destro**, poi torna in idle (danno, stordimento
   e portata del pugno sono quelli del pugno del dash: `dashSlash*` nella config). **Una grande onda d'urto alla partenza e una
   piccola sulla punta del pugno** (0.90), senza scia di fumo. I dash **laterali e all'indietro** hanno solo quella grande iniziale.
-- **Ultimate – THE HONORED ONE (B)** (rifatta nella 0.131, colonna 0.132): la barra, azzurra come le fiamme della sua X (0.155), si carica con i colpi come quella di Seiran, con la scritta
-  **THE HONORED ONE**. Si attiva da terra. Appena si preme il tasto Null **si cura del tutto** (0.136, senza suoni). Parte una cinematica di circa 21 secondi, durante la quale Null è
+- **Ultimate – THE HONORED ONE (B)** (rifatta nella 0.131, colonna 0.132): la barra, azzurra come le fiamme della sua X (0.155), si carica con i colpi come quella di Akaza, con la scritta
+  **THE HONORED ONE**. Si attiva da terra. Appena si preme il tasto Gojo **si cura del tutto** (0.136, senza suoni). Parte una cinematica di circa 21 secondi, durante la quale Gojo è
   intoccabile, poi l'ultimate resta attiva **75 secondi** (`ultDurationTicks`), contati nella barra.
   Appena si preme il tasto (0.135), **chi è entro 3 blocchi viene spinto via** di circa 8 blocchi, senza subire danni (nemmeno da caduta).
-  1. Null alza la testa verso il cielo, illuminato dall'alto da raggi di **sole** (di giorno) o di **luna** (di notte);
+  1. Gojo alza la testa verso il cielo, illuminato dall'alto da raggi di **sole** (di giorno) o di **luna** (di notte);
   2. ripresa intera da sinistra; 3. si stacca da terra e si sdraia nell'aria (inquadrate solo le gambe);
   4. sale fermo nella posa, con un vento leggero nei capelli; 5. ripreso dall'alto a braccia aperte, fino a 15 blocchi
      (meno sotto un soffitto): questa posa la vede solo lui; 6. primo piano degli occhi, che si spalancano con una scintilla azzurra;
   7. gli cade addosso una **colonna di energia** di 8 blocchi di raggio, uguale al raggio del video di riferimento (0.132): nucleo bianco
      netto dentro una guaina ciano, fulmini bianchi lungo i due bordi, crepe ciano in diagonale; dalla 0.134 è **tridimensionale** (parete davanti e dietro, nucleo
      tondo, fulmini che le si avvolgono attorno, anelli di luce che scendono), un'esplosione a punte dove colpisce il
-     terreno, i cui pezzi le girano attorno lentamente come in un tornado. Null è una sagoma nera, tutto il resto si scurisce come in una tempesta (non di notte), lo schermo trema sempre di più e diventa bianco;
+     terreno, i cui pezzi le girano attorno lentamente come in un tornado. Gojo è una sagoma nera, tutto il resto si scurisce come in una tempesta (non di notte), lo schermo trema sempre di più e diventa bianco;
   8. "Throughout Heaven and Earth, I alone am The Honored One", con la voce; alla fine gli si accende l'occhio destro;
-  9. la telecamera torna alla visuale di prima e Null scatta giù a terra.
+  9. la telecamera torna alla visuale di prima e Gojo scatta giù a terra.
   Gli **altri giocatori** lo vedono salire (0.132): mentre lui apre gli occhi, in cielo si carica una **sfera azzurra** con fulmini e aculei
-  che cresce fino a diventare la colonna; quando li spalanca, chi lo guarda vede su di lui un'**enorme scintilla** per un istante. Poi Null
+  che cresce fino a diventare la colonna; quando li spalanca, chi lo guarda vede su di lui un'**enorme scintilla** per un istante. Poi Gojo
   sparisce nella colonna; quando questa finisce, l'esplosione azzurra **scaglia via tutti i detriti** (0.133), che volano fino a terra e si
   sgretolano all'impatto. Anche per loro tutto si scurisce come in una tempesta (non di notte, e sempre meno oltre i 70 blocchi); lo
   schermo trema, più forte quanto più sono vicini. Con `cinematicCamera = false` la telecamera resta quella normale.
 - **Dominio – Infinite Void (Z durante l'ultimate, 0.146, immagini rifatte nella 0.150, 0.151, 0.152 e 0.153)**: si può usare **una volta sola** per ogni ultimate, da terra.
-  1. Null alza la mano destra e sullo schermo suo e di chi è entro 20 blocchi passa la striscia **DOMAIN EXPANSION**, dove Null è di profilo a testa bassa, poi si gira verso di te e alza il braccio. Resta fermo, ma può girare la
+  1. Gojo alza la mano destra e sullo schermo suo e di chi è entro 20 blocchi passa la striscia **DOMAIN EXPANSION**, dove Gojo è di profilo a testa bassa, poi si gira verso di te e alza il braccio. Resta fermo, ma può girare la
      visuale. **Se viene colpito adesso la mossa si annulla e per quell'ultimate è persa.**
-  2. Una semisfera bianca larga 40 blocchi, con il pavimento bianco, cresce in 3 secondi e fa sparire tutto quello che incontra. Da qui alla fine della cinematica Null è intoccabile.
+  2. Una semisfera bianca larga 40 blocchi, con il pavimento bianco, cresce in 3 secondi e fa sparire tutto quello che incontra. Da qui alla fine della cinematica Gojo è intoccabile.
      Chi è a un blocco scappa solo se fa un dash nell'istante in cui la barriera nasce, oppure se comincia a correre già durante la striscia; chi corre soltanto, o aspetta un quarto di secondo, resta dentro.
-  3. Schermo nero, poi primo piano di Null con la scintilla azzurra nell'occhio: "Infinite Void" (dietro di lui si vede ancora il mondo com'era). 4. Il viaggio nel vuoto fino al buco nero: Null vede un avversario a
-     caso, ogni avversario vede se stesso, girato di 45° e a testa china, come resterà dopo (se dentro non c'è nessuno il viaggio è lo stesso, senza avversario). 5. Di nuovo Null, con dietro il suo dominio, che china la testa mentre la telecamera si avvicina piano; lampo bianco.
-  - **Dentro**: buio, cascate di luce che girano piano in senso antiorario attorno al buco nero fermo, e un pavimento d'acqua con anelli sotto i passi e i salti. Tutti tranne Null sono **immobilizzati** a testa china (sempre allo stesso modo, ovunque guardassero prima): non si muovono e non attaccano,
+  3. Schermo nero, poi primo piano di Gojo con la scintilla azzurra nell'occhio: "Infinite Void" (dietro di lui si vede ancora il mondo com'era). 4. Il viaggio nel vuoto fino al buco nero: Gojo vede un avversario a
+     caso, ogni avversario vede se stesso, girato di 45° e a testa china, come resterà dopo (se dentro non c'è nessuno il viaggio è lo stesso, senza avversario). 5. Di nuovo Gojo, con dietro il suo dominio, che china la testa mentre la telecamera si avvicina piano; lampo bianco.
+  - **Dentro**: buio, cascate di luce che girano piano in senso antiorario attorno al buco nero fermo, e un pavimento d'acqua con anelli sotto i passi e i salti. Tutti tranne Gojo sono **immobilizzati** a testa china (sempre allo stesso modo, ovunque guardassero prima): non si muovono e non attaccano,
     ma possono girare la telecamera, e il loro personaggio resta fermo. Hanno un
     cono di equazioni bianche che gli entra nella testa, finché dura la musica (circa 24 secondi). Poi la barriera va in pezzi e i blocchi ricompaiono poco alla volta;
     gli avversari tornano in piedi normalmente in 2 secondi e solo allora possono di nuovo muoversi e agire.
   - **Da fuori** la barriera non si attraversa; se la colpisci si apre in crepe, ogni volta diverse, che poi si richiudono.
   - Durante le cinque fasi il tempo dell'ultimate scorre più lento.
 
-## Seiran
-**Aspetto (0.114, capelli e fisico 0.121, pantaloni 0.119)**: chi sceglie Seiran ne indossa la skin, con i dettagli in rilievo: capelli rosa-rossi corti a ciocche di blocchi irregolari, tatuaggi blu su viso, busto, schiena e
+## Akaza
+**Aspetto (0.114, capelli e fisico 0.121, pantaloni 0.119)**: chi sceglie Akaza ne indossa la skin, con i dettagli in rilievo: capelli rosa-rossi corti a ciocche di blocchi irregolari, tatuaggi blu su viso, busto, schiena e
 braccia, gilet rosa aperto, pantaloni bianchi larghi, cordone turchese con le nappe rosse e perle rosse alle caviglie. La vedono anche gli
 altri giocatori con la mod; con un altro personaggio torna la propria skin.
 
@@ -266,9 +266,9 @@ un'esplosione blu con un anello a terra, e va in guardia.
 4. **Finisher (1,55 s)**: destro allo stomaco che lo solleva da terra, braccia incrociate, **tre colpi lunghi** che passano
    da parte a parte, poi il diretto finale: due grandi pennellate incrociate, l'esplosione più forte e l'avversario **vola via**.
 - **Distanze del video**: ~1 blocco nei colpi a contatto, 1,5-2 nei colpi lunghi (mai sotto 0,95, perché i
-  corpi a cubi non si compenetrino). Seiran raggiunge da solo chi ha davanti entro ~3,2 blocchi e la visuale si gira
+  corpi a cubi non si compenetrino). Akaza raggiunge da solo chi ha davanti entro ~3,2 blocchi e la visuale si gira
   piano verso il bersaglio; questo resta alla distanza giusta, con una reazione fatta apposta per ogni M1.
-- Il finisher **butta a terra** (0.140): come con la quarta M1 di Null, l'avversario vola all'indietro, si schianta, resta giù circa
+- Il finisher **butta a terra** (0.140): come con la quarta M1 di Gojo, l'avversario vola all'indietro, si schianta, resta giù circa
   2 secondi e si rialza.
 - Effetti rifatti nella 0.112 con le **pennellate della Z**; in prima persona sono più piccoli. Danno totale di ogni M1 invariato.
 **Dash in avanti contro un bersaglio (0.57)**: finisce con un diretto destro, una pennellata che passa da parte a parte (0.112) e l'aria che si piega (stordisce come il taglio
@@ -290,7 +290,7 @@ sinistro; 7. secondo calcio in aria; 8. gamba sinistra tesa in alto; 9. **caprio
 - Telecamera di lato come nel video (terza persona). Danno totale 17 % della vita massima (0.140, `srS1DamagePercent`); solo
   l'ultimo colpo può uccidere.
 - **Z di nuovo alla fine della mossa (0.142, dal video dell'utente)**: premendo ancora **Z** verso la fine della combo (dall'ultimo
-  destro in poi, fino a un attimo dopo) Seiran continua: primo piano mentre il **pugno destro si carica di energia blu** (0.143: cuore
+  destro in poi, fino a un attimo dopo) Akaza continua: primo piano mentre il **pugno destro si carica di energia blu** (0.143: cuore
   bianco, fiamme azzurre, fili di luce), scatto, **pugno allo stomaco** con lampo bianco e una **linea di luce dritta dietro la schiena**
   dell'avversario con raggi sottili, veli azzurri strappati e una cortina di luce che sale; il pugno affonda nel busto e si vede toccarlo; l'avversario resta piegato sul pugno per mezzo secondo;
   poi lo **lancia a circa 10 blocchi**, con una cupola chiara dove cade, e salta indietro con una **capriola**. L'avversario resta a terra
@@ -303,7 +303,7 @@ sinistro; 7. secondo calcio in aria; 8. gamba sinistra tesa in alto; 9. **caprio
 - **Raffica**: 15 pugni in 1,1 secondi (nel video dura 0,5), con una pennellata e un'esplosione per ogni pugno (0.112),
   a 1,25 → 1,6 blocchi di distanza come nel video.
 - **Colpo finale**: si gira tutto indietro, affonda fino a 1,1 blocchi e colpisce di sinistro: una **grande pennellata**
-  passa attraverso il bersaglio e lo fa volare via, atterrando a **8 blocchi** e restando a terra. Poi Seiran lascia andare l'aura.
+  passa attraverso il bersaglio e lo fa volare via, atterrando a **8 blocchi** e restando a terra. Poi Akaza lascia andare l'aura.
 - Danno totale 10 % della vita massima (0.140, `srS2DamagePercent`); chi ne muore cade solo quando tocca terra. Ricarica 15 s
   (`srS2CooldownTicks`), 3 s a vuoto (`srS2MissCooldownTicks`). I primi piani si spengono con `cinematicCamera`.
 
@@ -315,7 +315,7 @@ terra, portata 5:
   salgono fili dorati.
 - **Il calcio a terra**: salta sopra il bersaglio con la gamba tesa in alto e gli pianta il **tallone nella schiena**, restandogli
   in piedi sopra: scia a mezzaluna, pilastro di luce, stella, piume blu e viola, raggi a tutto schermo, terreno spaccato con
-  lastre che volano. Il bersaglio **resta schiacciato a terra nel punto del calcio** e si rialza dopo circa 3 secondi. Seiran
+  lastre che volano. Il bersaglio **resta schiacciato a terra nel punto del calcio** e si rialza dopo circa 3 secondi. Akaza
   torna indietro con una capriola e si rimette in guardia.
 - Danno totale 12 % della vita massima (0.140, `srS3DamagePercent`), un quarto con lo scoppio e il resto con il calcio, l'unico che può
   uccidere. Ricarica 18 s (`srS3CooldownTicks`), 4 s a vuoto (`srS3MissCooldownTicks`: si vede solo il cerchio).
@@ -323,15 +323,15 @@ terra, portata 5:
 **G – Le sfere (abilità 4, dai due video dell'utente, 0.76)**, circa 3 secondi:
 
 - Sotto di lui si apre il **fiocco di neve**, largo 15 blocchi, che resta fino alla fine (0.113); con salto + G si apre sul terreno sotto.
-- Un vortice di fuoco blu attorno a Seiran, poi **cinque pugni e cinque grandi sfere di energia blu**, una per pugno, alternando
+- Un vortice di fuoco blu attorno ad Akaza, poi **cinque pugni e cinque grandi sfere di energia blu**, una per pugno, alternando
   le braccia. Ogni sfera parte **nella direzione in cui guarda il giocatore in quel momento**: i piedi sono fermi, la visuale è
   libera, quindi si può cambiare mira tra una sfera e l'altra.
 - Le sfere volano per **25 blocchi al massimo** e **inseguono un po'** i nemici vicini alla linea di tiro (curvano piano: si
   possono schivare). Esplodono sul primo nemico, sui muri e a terra; chi è vicino allo scoppio prende metà danno. L'ultima
   lancia via il bersaglio.
-- **Salto + G**: Seiran si **teletrasporta a 6 blocchi di altezza** (meno se c'è un soffitto) e da lì tira una raffica di **dieci
+- **Salto + G**: Akaza si **teletrasporta a 6 blocchi di altezza** (meno se c'è un soffitto) e da lì tira una raffica di **dieci
   sfere** dove guarda, avvolto dalle fiamme; poi scende senza danno da caduta. Dove le sfere toccano terra restano le fiamme.
-- In terza persona la visuale va sopra la spalla destra, così Seiran non copre il bersaglio (spenta con `cinematicCamera = false`).
+- In terza persona la visuale va sopra la spalla destra, così Akaza non copre il bersaglio (spenta con `cinematicCamera = false`).
 - Danno (0.140): **2 % della vita massima per ogni sfera** (`srS5OrbPercent`), da terra e dall'alto: 10 % con tutte e cinque, 20 % con tutte e dieci.
   Si possono parare. Ricarica 20 s (`srS5CooldownTicks`).
 
@@ -342,14 +342,14 @@ questa mossa. 7 secondi, solo da terra, bersaglio entro 4 blocchi:
   davanti a lui), martellate dall'alto, ganci girati con un saltello (due lame orizzontali e un anello di vento a terra).
 - **Il pugno che resta piantato** nel ventre: scoppio blu, anelli bianchi di vento che girano attorno ai due, la luce che si
   raccoglie sul pugno.
-- **L'avvitamento in aria**: Seiran gira su sé stesso come una trivella, il bersaglio gira con lui, e attorno volano cinque
+- **L'avvitamento in aria**: Akaza gira su sé stesso come una trivella, il bersaglio gira con lui, e attorno volano cinque
   **draghi d'energia** (disegnati per la mod) che si allargano fino a quattro blocchi.
 - **Il montante da terra**: il suolo si spacca, il bersaglio sale di nove blocchi; sotto, la cupola bianca, l'anello blu, la
   colonna di luce e i pezzi di terreno. Ricade di schiena accanto a lui, resta steso circa 1,7 secondi e si rialza.
 - Danno totale 45 % della vita massima (`srS4DamagePercent`); se basta a ucciderlo, muore quando ricade. Ricarica 30 s
   (`srS4CooldownTicks`), 4 s a vuoto (`srS4MissCooldownTicks`: solo i primi due colpi).
 
-**B – L'ultimate (dal video dell'utente, 0.72)**. Sotto la barra degli HP di Seiran c'è la **barra dell'ultimate**:
+**B – L'ultimate (dal video dell'utente, 0.72)**. Sotto la barra degli HP di Akaza c'è la **barra dell'ultimate**:
 
 - **Si carica con i colpi a segno**: le prime tre M1 1 % ciascuna, la quarta 2 %, Z e X 4 %, C e G 5 % in tutto. Il pugno in
   scatto vale 1 %. I colpi parati non caricano. **Dalla 0.73 sale poco alla volta**: la percentuale di ogni mossa è divisa tra i
@@ -357,13 +357,13 @@ questa mossa. 7 secondi, solo da terra, bersaglio entro 4 blocchi:
 - **Piena**, al centro compare il tasto **B** (si cambia nelle opzioni dei comandi). Si attiva da terra.
 - **La cinematica**, circa 20 secondi: la mano, il piede che batte a terra, il fuoco viola, il lampo visto dall'alto, il cristallo di
   neve che brucia di rosso e si accende linea per linea, la discesa davanti a lui mentre tutto diventa blu, i primi piani sulle
-  linee, il ritratto con il palmo alzato. Chi sta attorno vede Seiran e il cristallo sul terreno, senza il cambio di camera.
-- **All'attivazione** chi è entro 14 blocchi viene **respinto lontano** e non può riavvicinarsi; Seiran è **intoccabile** fino alla fine.
+  linee, il ritratto con il palmo alzato. Chi sta attorno vede Akaza e il cristallo sul terreno, senza il cambio di camera.
+- **All'attivazione** chi è entro 14 blocchi viene **respinto lontano** e non può riavvicinarsi; Akaza è **intoccabile** fino alla fine.
 - **Poi** nella barra parte il conto alla rovescia di **75 secondi** e la barra si svuota con lui. Mentre è attiva non si ricarica.
   Mentre è attiva il tasto **Z** (quadrato viola nella HUD) fa la prima mossa dell'ultimate, qui sotto, e il tasto **X** (viola anche
   lui) la seconda; **C** (viola) fa la **Supernova**; **G** (viola) lancia le **Sfere Rosse**.
 - **Stesse pennellate anche nell'ultimate (0.103)**: Z, X e C dell'ultimate usano lo stile della Z, con il contorno rosso. La G non cambia.
-- **Contorno rosso (0.77)**: finché l'ultimate è attiva il fuoco blu di **tutte** le mosse di Seiran (M1, scatto, abilità) ha il
+- **Contorno rosso (0.77)**: finché l'ultimate è attiva il fuoco blu di **tutte** le mosse di Akaza (M1, scatto, abilità) ha il
   bordo rosso. Lo vedono anche gli altri giocatori. È solo un segnale visivo: i danni di M1 e C non cambiano.
 
 Config: `ultM1Percent`, `ultM1FinisherPercent`, `ultAbilityPercent`, `ultDurationTicks`, `ultRepelRadius`, `ultRepelPush`. Per provarla
@@ -376,9 +376,9 @@ terra, bersaglio entro 4 blocchi:
 - **La sfera**: tra le mani cresce una sfera di energia che scoppia in filamenti; allarga le braccia e l'energia si raccoglie sui due
   pugni; il volto, poi l'occhio. Sfondo viola come nel video.
 - **Il colpo**: pennellata rosa e inchiostro bianco e nero, poi **entrambi i pugni insieme** nel ventre del bersaglio, che resta
-  **sospeso sui pugni con la schiena ad arco**, testa e braccia in avanti sopra quelle di Seiran e gambe distese in avanti (0.108), **immobile** fino all'esplosione (0.109). Dietro di loro la tempesta viola e il bianco che avanza.
+  **sospeso sui pugni con la schiena ad arco**, testa e braccia in avanti sopra quelle di Akaza e gambe distese in avanti (0.108), **immobile** fino all'esplosione (0.109). Dietro di loro la tempesta viola e il bianco che avanza.
 - **L'esplosione**: la spirale, la stella, il nero, la cupola e la colonna di luce con i massi. Il bersaglio viene lanciato a circa **16
-  blocchi** (0.109), resta a terra circa 2 secondi e si rialza. Seiran finisce in piedi sul terreno spezzato, con la mano alzata.
+  blocchi** (0.109), resta a terra circa 2 secondi e si rialza. Akaza finisce in piedi sul terreno spezzato, con la mano alzata.
 - Durante la mossa i due sono intoccabili e (0.82) **nessun altro si può avvicinare**: come nell'attivazione dell'ultimate, il pestone scaglia via tutti tranne il bersaglio (`ultRepelRadius`) e chi torna vicino viene respinto fino alla fine. Danno totale 35 % della vita massima (0.140, `srU1DamagePercent`); se basta a uccidere, il
   bersaglio muore solo alla fine. Ricarica 30 s (`srU1CooldownTicks`), 2 s a vuoto (`srU1MissCooldownTicks`).
 - La parte finale, quella con la cinematica, ha un **audio tutto suo** (0.124, scelto dall'utente), dalla sfera fino al ritorno della camera; la serie di colpi prima tiene i suoi suoni. Come per la Supernova, lo sentono anche gli altri, più piano da lontano.
@@ -420,12 +420,12 @@ circa 11,5 secondi, solo da terra, bersaglio entro 15 blocchi.
 
 - Anche qui si apre il **fiocco di neve** (0.113).
 - Le sfere sono **rosse** e circa 1,65 volte più grandi, e colpiscono in un'area più larga. Rosse anche scie, esplosioni e colonne di
-  fuoco a terra; attorno a Seiran il fuoco resta blu con il contorno rosso.
+  fuoco a terra; attorno ad Akaza il fuoco resta blu con il contorno rosso.
 - **Da terra**: 9 sfere invece di 5 (circa 4 secondi). **Salto + G**: 20 invece di 10, sempre da 6 blocchi d'altezza.
 - Danno (0.140): **5 % della vita massima per ogni sfera** (`srU4OrbPercent`): 45 % con tutte e nove da terra. Un
   solo uso non può togliere più del **60 %** allo stesso avversario (0.141, `srU4MaxPercent`): dall'aria ci si arriva con 12 sfere su 20,
   le altre colpiscono e spingono senza fare danno. L'ultima sfera lancia il bersaglio più lontano.
 - Portata (25 blocchi), mira e leggero inseguimento sono gli stessi. Ricarica 20 s (`srU4CooldownTicks`), separata dalla G normale.
 
-Nella HUD i quadrati **X**, **C** e **G** sono accanto alla **Z**. Durante le mosse né Seiran né il bersaglio possono muovere la visuale.
+Nella HUD i quadrati **X**, **C** e **G** sono accanto alla **Z**. Durante le mosse né Akaza né il bersaglio possono muovere la visuale.
 Nella HUD il quadrato **Z** mostra la ricarica della combo.

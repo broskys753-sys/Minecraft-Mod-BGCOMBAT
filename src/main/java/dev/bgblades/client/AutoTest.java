@@ -677,7 +677,17 @@ public final class AutoTest {
                 at(t + 24 + i * 20, () -> shot(mc, "void_wheel_" + s));
             }
             at(t + 92, () -> mc.setScreen(null));
-            t += 100;
+            // (0.157: the command, by the new names and by the old ones)
+            String[] names = {"akaza", "gojo", "seiran", "null", "nobody"};
+            for (int i = 0; i < names.length; i++) {
+                final String n = names[i];
+                at(t + 100 + i * 45, () -> character(mc, n));
+                at(t + 115 + i * 45, () -> {
+                    shot(mc, "void_name_" + n);
+                    BGBlades.LOGGER.info("name {} -> {} ({})", n, ClientCharacters.of(mc.player), ClientCharacters.of(mc.player).displayName);
+                });
+            }
+            t += 100 + names.length * 45;
         }
         if (want.contains("bar")) { // (0.155: the bar of the ultimate: filling, full, running)
             int[] fill = {12, 60, 97, 100};
