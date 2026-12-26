@@ -188,6 +188,8 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 
 27/12/2026, nessuna modifica alla mod: 0.168.0 scaricata da GitHub su richiesta dell'utente e compilata qui senza errori (il jar della CI era ancora quello della 0.167.0); zip in `releases/`. Non avviata in questa sessione.
 
+27/12/2026, sessione successiva, nessuna modifica alla mod: 0.168.0 ricompilata (`gradlew.bat build` riuscito) e avviata con `runClient` per la prova dell'utente: arriva alla schermata iniziale senza crash. Osservazioni dell'utente da aspettare.
+
 **Stato 0.159.0**: consegnata, codice su GitHub. Provata in gioco (`gojovoid`, casi `wake,struck`): scuriti husk, husk con armatura e spada, mucca (non disegnata da Epic Fight) e il giocatore immobilizzato; alla rottura tornano tutti normali; blocchi uguali (`same=true`). In `struck` chi fa la mossa è un husk al posto di Gojo e resta non scurito: è solo del test. **Non provata tra due giocatori veri**, né con Igris o Akaza dentro. Prossimo passo: osservazioni dell'utente.
 
 **Stato precedente 0.158.0**: consegnata, codice su GitHub. Provata in gioco: `gojovoid` (wheel, film), `gojo`, `gojoz`, `gojox` (red), `gojoc`, `gojog`, `gojoult` (back), `gojoskin`, `srbase`; config con i nomi vecchi letta e convertita. Provate poi anche G (`g4`), attivazione (`ult`) e le quattro mosse dell'ultimate di Akaza (`u1`, `u2`, `u3`, `u4`): nessun difetto. Non riprovato: Igris. Il dominio (0.154) non è ancora provato tra due giocatori veri. Prossimo passo: osservazioni dell'utente.
@@ -392,7 +394,7 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 
 ## 5. Prossimo passo
 000. **Dominio di Gojo (0.164)**: correzioni dell'utente su mosse a tempo scaduto e sfondo nero dentro.
-000. **C dell'ultimate di Gojo (0.163)**: correzioni dell'utente dopo averla provata; tra due giocatori veri: intoccabilità, tremito per chi è vicino e curva della sfera.
+000. **C dell'ultimate di Gojo (0.163-0.168)**: correzioni dell'utente dopo averla provata; tra due giocatori veri: intoccabilità, tremito per chi è vicino e curva della sfera.
 00. **Dominio di Gojo (0.159)**: correzioni dell'utente dopo averlo visto; prova tra due giocatori veri (blocchi che tornano, film per chi è dentro, crepe per chi è fuori). X e G dell'ultimate di Gojo: quando le chiede (la C c'è dalla 0.162).
 0. **Igris**: correzioni dell'utente su spada e fumo (0.148) e sulle M1 (0.149) dopo averle provate; poi, quando li chiede, parata, colpo del dash, ingresso, abilità e ultimate.
 1. **Provare la G tra due giocatori veri** (finora solo contro mob): server + 2 client con l'ultima versione, uno preme G e l'altro lo colpisce entro 0,5 s. Il lato di chi viene colpito è provato solo in un client (casi `struck`): con la latenza vera controllare che nel film si muova fluido durante il calcio e il volo, e che la telecamera torni alla sua visuale. Se qualcosa non va: `AkazaFx.onCounter` e `GojoCounterFx`.
