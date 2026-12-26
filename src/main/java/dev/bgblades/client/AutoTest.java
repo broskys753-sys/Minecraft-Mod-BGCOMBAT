@@ -660,9 +660,9 @@ public final class AutoTest {
                 dev.bgblades.combat.SrUltimateSystem.stop(server.getPlayerList().getPlayer(mc.player.getUUID()));
             });
         };
-        for (String name : new String[]{"strip", "hit", "film", "first", "struck", "outside"}) {
+        for (String name : new String[]{"strip", "hit", "film", "alone", "first", "struck", "outside"}) {
             if (!want.contains(name)) continue;
-            final boolean film = name.equals("film"), first = name.equals("first"), struck = name.equals("struck"), his = film || first || name.equals("strip") || name.equals("hit");
+            final boolean film = name.equals("film"), first = name.equals("first"), struck = name.equals("struck"), alone = name.equals("alone"), his = film || alone || first || name.equals("strip") || name.equals("hit");
             at(t + 2, clean);
             at(t + 4, () -> {
                 mc.options.setCameraType(first || struck ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK);
@@ -679,7 +679,8 @@ public final class AutoTest {
                     mc.player.connection.sendCommand(String.format("fill %d %d %d %d %d %d minecraft:stone", bx - 22, by, bz - 3, bx - 14, by + 8, bz + 3));
                 }
                 mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f %s", at.x + (struck ? 3 : name.equals("outside") ? -23.6 : 0), at.y, at.z + (struck ? 4 : 0), struck ? "140 0" : name.equals("outside") ? "-90 0" : "12 8"));
-                if (his) for (int[] o : new int[][]{{3, 5}, {-4, 6}, {0, -8}}) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.2f %.2f %.2f {PersistenceRequired:1b,NoAI:1b}", at.x + o[0], at.y, at.z + o[1]));
+                if (alone) mc.player.connection.sendCommand("kill @e[type=!minecraft:player,distance=..80]"); // (0.152: nobody in there)
+                else if (his) for (int[] o : new int[][]{{3, 5}, {-4, 6}, {0, -8}}) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.2f %.2f %.2f {PersistenceRequired:1b,NoAI:1b}", at.x + o[0], at.y, at.z + o[1]));
                 else mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.2f %.2f %.2f {PersistenceRequired:1b}", at.x, at.y, at.z));
                 if (name.equals("outside")) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.2f %.2f %.2f {PersistenceRequired:1b}", at.x + 5, at.y, at.z));
                 mc.player.connection.sendCommand("difficulty easy");
@@ -724,11 +725,11 @@ public final class AutoTest {
                     if (name.equals("outside") && kk == 200) mc.options.keyUp.setDown(true);
                     boolean cut = false;
                     for (int x : new int[]{1, 2, 4, 6, 10, 20, 34, 37, 45, 60, 80, 100, 117, 119, 126, 134, 142, 143, 144, 160, 184, 194, 197, 200, 206, 212, 222, 226, 230, 235, 240, 250, 262, 271, 276, 285, 293, 296, 298, 301, 305, 320, 334, 340, 346, 352, 354, 362, 379, 382, 396, 400, 420}) cut |= kk == x;
-                    if (film || struck) cut |= kk >= 96 && kk <= 160 && kk % 4 == 0 || kk >= 118 && kk <= 128 || kk >= 326 && kk < 396 && kk % 6 == 0;
+                    if (film || struck || alone) cut |= kk >= 176 && kk <= 194 || kk >= 96 && kk <= 160 && kk % 4 == 0 || kk >= 118 && kk <= 128 || kk >= 326 && kk < 396 && kk % 6 == 0;
                     if (film) cut |= kk > 652 && kk < 740 && kk % 3 == 0 || kk > 432 && kk < 470 && kk % 2 == 0 || kk >= 190 && kk <= 300 && kk % 4 == 0 || kk > 430 && kk % 15 == 0 && kk < 620 || kk > 835 && kk < 1000 && (kk < 880 ? kk % 4 == 0 : kk % 20 == 0);
                     else if (name.equals("strip") || name.equals("hit")) cut = kk % 3 == 2;
                     else if (first) cut &= kk < 50 || kk > 390;
-                    else if (struck) cut &= kk < 40 || kk > 110;
+                    else if (struck || alone) cut &= kk < 40 || kk > 110;
                     else cut = kk % 20 == 0 || kk > 160 && kk < 166 || kk > 40 && kk < 70 && kk % 8 == 0;
                     if (cut) shot(mc, String.format("void_%s_%03d", name, kk));
                     if (kk % 20 != 0) return;

@@ -763,12 +763,17 @@ public final class NullVoidFx {
                 Matrix4f m = event.getProjectionMatrix();
                 float far = 90, z = (m.m22() * -far + m.m32()) / far;
                 whole(Shade.FILM_, z, -aspect, -1, aspect, 1);
-                if (f <= 48 && mc.level.getEntity(film.owner) instanceof LivingEntity a) someone(mc, event.getPoseStack(), a, cam, partial, 1, 1, 1);
-                if (f >= 78 && mc.level.getEntity(film.chosen) instanceof LivingEntity v) {
+                if (f <= 48 && mc.level.getEntity(film.owner) instanceof LivingEntity a) {
+                    // (0.152: as the camera flies off he turns after it, body and all, and a little ahead of it: to where it goes)
+                    float aside = Mth.wrapDegrees(towards(cam, a.getPosition(partial), film.yaw) - film.yaw) * mix(14, 26, f) - 14 * mix(30, 44, f);
+                    someone(mc, event.getPoseStack(), a, cam, partial, 1, 1, 1, aside);
+                }
+                if (f >= 78) {
                     // red in the dark, pink as the light breaks out, nothing but white, then burnt out and at last grey-blue before the hole
                     float w = f < 180 ? mix(177.0f, 178.8f, f) : 0.90f * (1 - mix(180, 185.5f, f)), hot = mix(174.6f, 176, f), late = 1 - mix(181, 190, f);
                     float[] c = f < CUT ? new float[]{0.92f, 0.80f, 0.92f} : f < 180 ? new float[]{1.0f + 0.9f * hot, 0.50f + 0.30f * hot, 0.46f + 0.95f * hot} : new float[]{0.62f + 1.0f * late, 0.82f + 0.95f * late, 1.30f + 0.9f * late};
-                    someone(mc, event.getPoseStack(), v, cam, partial, c[0], c[1], c[2]);
+                    // (nobody inside: all of it the same, only without them. Else half turned to where the lines run together, before and behind the cut: to the left of the picture)
+                    if (mc.level.getEntity(film.chosen) instanceof LivingEntity v) someone(mc, event.getPoseStack(), v, cam, partial, c[0], c[1], c[2], f < CUT ? 45 : -45);
                     if (w > 0.02f) NullHonoredFx.flat(q -> {
                         float a = w;
                         for (int[] k : new int[][]{{-1, -1}, {1, -1}, {1, 1}, {-1, 1}}) q.vertex(k[0], k[1], 0).color(1f, 0.985f, 1f, a).endVertex();
@@ -1074,7 +1079,7 @@ public final class NullVoidFx {
         return new double[]{(i + x + u * 0.8) * Math.PI * 2 / n, Mth.clamp(b + (b == 0 || b == m ? 0 : v * 0.8), 0, m) * Math.PI / 2 / m, x, y};
     }
 
-    private static void someone(Minecraft mc, PoseStack ps, LivingEntity e, Vec3 cam, float partial, float r, float g, float b) {
+    private static void someone(Minecraft mc, PoseStack ps, LivingEntity e, Vec3 cam, float partial, float r, float g, float b, float turn) {
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         buffers.endBatch();
         EntityRenderDispatcher d = mc.getEntityRenderDispatcher();
@@ -1084,10 +1089,16 @@ public final class NullVoidFx {
         e.hurtTime = 0;
         d.setRenderShadow(false);
         drawing = true;
+        // (turn: degrees more than the way they stand, to their right)
+        ps.pushPose();
+        ps.translate(p.x, p.y, p.z);
+        ps.mulPose(Axis.YP.rotationDegrees(-turn));
+        ps.translate(-p.x, -p.y, -p.z);
         try {
             d.render(e, p.x, p.y, p.z, Mth.lerp(partial, e.yRotO, e.getYRot()), partial, ps, buffers, LightTexture.FULL_BRIGHT);
             buffers.endBatch();
         } finally {
+            ps.popPose();
             drawing = false;
             // (onRender: none till the end of the film)
             e.hurtTime = hurt;
