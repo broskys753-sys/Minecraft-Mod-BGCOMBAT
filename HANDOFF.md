@@ -150,6 +150,8 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 
 **Stato 0.161.0**: consegnata, codice su GitHub. Provata in gioco (`gojoc`, casi `back,first,close`, finestra normale). Dopo la consegna solo pulizia del codice (piatta tolta, aspetto identico): nessuno zip nuovo. Prossimo passo: nessuno in sospeso sulla C.
 
+**Sessione successiva (26/12/2026)**: nessuna modifica alla mod. 0.161.0 ricompilata (`gradlew.bat build` riuscito) e avviata con `runClient` per la prova dell'utente: arriva alla schermata iniziale senza crash. Osservazioni dell'utente da aspettare.
+
 **Stato 0.159.0**: consegnata, codice su GitHub. Provata in gioco (`gojovoid`, casi `wake,struck`): scuriti husk, husk con armatura e spada, mucca (non disegnata da Epic Fight) e il giocatore immobilizzato; alla rottura tornano tutti normali; blocchi uguali (`same=true`). In `struck` chi fa la mossa è un husk al posto di Gojo e resta non scurito: è solo del test. **Non provata tra due giocatori veri**, né con Igris o Akaza dentro. Prossimo passo: osservazioni dell'utente.
 
 **Stato precedente 0.158.0**: consegnata, codice su GitHub. Provata in gioco: `gojovoid` (wheel, film), `gojo`, `gojoz`, `gojox` (red), `gojoc`, `gojog`, `gojoult` (back), `gojoskin`, `srbase`; config con i nomi vecchi letta e convertita. Provate poi anche G (`g4`), attivazione (`ult`) e le quattro mosse dell'ultimate di Akaza (`u1`, `u2`, `u3`, `u4`): nessun difetto. Non riprovato: Igris. Il dominio (0.154) non è ancora provato tra due giocatori veri. Prossimo passo: osservazioni dell'utente.
