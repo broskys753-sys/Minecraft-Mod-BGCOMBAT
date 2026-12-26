@@ -113,7 +113,7 @@ luce e raggi viola, corone di fuoco attorno ai colpi forti.
 - **PvP**: i giocatori subiscono le mosse esattamente come i mob: stesse animazioni (stordito, colpito, lanciato via in volo), stessi effetti, e finché sono storditi o tenuti non possono
   muoversi né saltare.
 
-## Gojo (0.163)
+## Gojo (0.164)
 
 **Aspetto (0.127)**: chi sceglie Gojo ne prende l'aspetto, per tutti quelli che lo vedono: capelli bianchi appuntiti tirati all'indietro
 con una frangia fino alle sopracciglia, occhi azzurri, viso pulito (niente cicatrici), spalle e braccia snelle, maglietta nera aderente e liscia sulla schiena, pantaloni grigi larghi stretti alla caviglia con un nastro nero in vita, scarpe
@@ -260,6 +260,8 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
     gli avversari tornano in piedi normalmente in 2 secondi e solo allora possono di nuovo muoversi e agire.
   - **Da fuori** la barriera non si attraversa; se la colpisci si apre in crepe, ogni volta diverse, che poi si richiudono.
   - Durante le cinque fasi il tempo dell'ultimate scorre più lento.
+  - **Se il tempo dell'ultimate finisce mentre Gojo è ancora dentro la sua barriera (0.164)**, le mosse dell'ultimate restano utilizzabili finché la barriera non si rompe (la barra segna 0).
+  - Lo sfondo nero della C dell'ultimate e quello della X si vedono anche dentro il dominio (0.164).
 
 ## Akaza
 **Aspetto (0.114, capelli e fisico 0.121, pantaloni 0.119)**: chi sceglie Akaza ne indossa la skin, con i dettagli in rilievo: capelli rosa-rossi corti a ciocche di blocchi irregolari, tatuaggi blu su viso, busto, schiena e

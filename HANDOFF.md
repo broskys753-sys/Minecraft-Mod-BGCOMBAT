@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.163.0 (branch `blades`)
+# HANDOFF – bgblades 0.164.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -159,6 +159,10 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 0.163 (**Gojo, C dell'ultimate**, richieste dell'utente): animazione in tre fasi prima della sfera tenuta (mano davanti al mento con telecamera davanti e sfondo che diventa nero; piccola sfera vicino alla mano; braccio steso, telecamera che torna, sfera grande con onda d'urto snella ed effetti che nascono poco alla volta), intoccabile fino a un secondo dopo, poi annullata da qualunque danno; quadrato della C viola come la Z; tremito un po' più debole. Scie più snelle nella C normale, più veloci e numerose in quella dell'ultimate. Corretto dall'utente in corso d'opera: sfera della fase 2 molto più piccola e più vicina alla mano. Scelte di Claude: durata 2,5 s; ricarica intera se annullata; in terza persona da dietro la telecamera torna direttamente sopra la spalla (è lì che la C la porta comunque); gli altri giocatori vedono solo i gesti; fermo durante l'animazione anche con la visuale.
 
 **Stato 0.163.0**: consegnata, codice su GitHub. File: `GojoShotSystem`, `GojoShotFx`, `ShoulderCam`, `BGAnimations`, `CombatAction`, `CombatHud`, `FighterSkin`, `AkazaFx` (`unlook`), `SrUltimateSystem`, `CombatSystem`, `SrBarrageSystem`, `SrRushSystem`, `NetworkManager` (protocollo 35), `AutoTest`, `gojo_ik.py`, `anims_gojo.py`. Provata in gioco (`gojoc`): ultimate `back,first,front,night,tap,hurt,broken,struck,near`, normale `back,struck`; `gojox` caso `red`. Misure: colpi e spinte ai tick 10, 25, 45 e 64 senza effetto (posizione ferma), al tick 76 danno, spinta e mossa annullata. **Non provati**: due giocatori veri, C dentro il Dominio, pioggia. Prossimo passo: osservazioni dell'utente.
+
+0.164 (**Gojo, dominio**, richieste dell'utente): se il tempo dell'ultimate finisce mentre lui è dentro la sua barriera, le mosse dell'ultimate restano fino alla rottura; sfondo nero della C dell'ultimate visibile anche dentro. Causa: l'interno del dominio si disegnava dopo gli sfondi delle altre mosse e li copriva; ora si disegna per primo, quindi dentro si vedono anche il nero della X e lo sfondo rosso della C. Scelta di Claude: a tempo scaduto la barra è vuota e segna 0.
+
+**Stato 0.164.0**: consegnata, codice su GitHub. File: `SrUltimateSystem`, `GojoVoidSystem`, `UltimateHud`, `GojoVoidFx`, `NetworkManager` (protocollo 36), `AutoTest` (caso `late`). Provata in gioco in terza persona (`gojovoid`, `late`): tempo scaduto al tick 420 della prova, C dell'ultimate tenuta e lanciata al 660-735, ultimate spenta alla rottura; fuori dalla barriera finisce normalmente; X e C con il nero dentro. **Non provata tra due giocatori veri.** Prossimo passo: osservazioni dell'utente.
 
 **Sessione successiva (26/12/2026)**: nessuna modifica alla mod. 0.161.0 ricompilata (`gradlew.bat build` riuscito) e avviata con `runClient` per la prova dell'utente: arriva alla schermata iniziale senza crash. Osservazioni dell'utente da aspettare.
 
@@ -365,6 +369,7 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
+000. **Dominio di Gojo (0.164)**: correzioni dell'utente su mosse a tempo scaduto e sfondo nero dentro.
 000. **C dell'ultimate di Gojo (0.163)**: correzioni dell'utente dopo averla provata; tra due giocatori veri: intoccabilità, tremito per chi è vicino e curva della sfera.
 00. **Dominio di Gojo (0.159)**: correzioni dell'utente dopo averlo visto; prova tra due giocatori veri (blocchi che tornano, film per chi è dentro, crepe per chi è fuori). X e G dell'ultimate di Gojo: quando le chiede (la C c'è dalla 0.162).
 0. **Igris**: correzioni dell'utente su spada e fumo (0.148) e sulle M1 (0.149) dopo averle provate; poi, quando li chiede, parata, colpo del dash, ingresso, abilità e ultimate.

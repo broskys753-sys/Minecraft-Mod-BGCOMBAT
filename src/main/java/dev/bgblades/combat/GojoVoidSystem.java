@@ -147,6 +147,13 @@ public final class GojoVoidSystem {
         return !ALL.isEmpty() && of(e) != null;
     }
 
+    /** 0.164: his domain stands and he is in it. */
+    public static boolean within(LivingEntity e) {
+        if (ALL.isEmpty()) return false;
+        Domain d = of(e);
+        return d != null && d.level == e.level() && away(d, e) <= RADIUS + 1;
+    }
+
     private static Domain near(Level level, BlockPos p) {
         for (Domain d : ALL) if (d.level == level && d.site != null && d.site.holds(p)) return d;
         return null;

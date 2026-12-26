@@ -66,6 +66,8 @@ public final class SrUltimateSystem {
         long last;
         float flow;
         boolean dirty = true, hot;
+        /** 0.164: its time is up, but he stands in his domain: it goes on till that breaks (left stays at 1). */
+        boolean over;
         /** 0.91: whose blows filled the bar; another character has been chosen: it runs down to nothing. */
         CharacterType owner;
         boolean drain;
@@ -113,6 +115,13 @@ public final class SrUltimateSystem {
         Ult u = of(p);
         u.charge = u.flow = 0;
         u.left = CombatConfig.get().ultDurationTicks;
+        u.dirty = true;
+    }
+
+    /** So many ticks left of it (the automatic test). */
+    public static void left(Player p, int ticks) {
+        Ult u = of(p);
+        u.left = ticks;
         u.dirty = true;
     }
 
@@ -297,22 +306,31 @@ public final class SrUltimateSystem {
                 u.dirty = true;
             } else u.flow = 0;
         }
+        // 0.164 (the user's wish): time up in his own domain: his ultimate's moves are his till it breaks
+        boolean over = u.left == 1 && GojoVoidSystem.within(p);
+        if (over != u.over) u.dirty = true;
+        u.over = over;
         if (u.film >= 0) film(p, u);
         else if (u.left > 0 && GojoVoidSystem.isBusy(p)) {
             // 0.146 (the user's wish): slower while his domain unfolds; his own clock is told again every time
             if (p.level().getGameTime() % GojoVoidSystem.SLOW == 0 && u.left > 1) u.left--;
-            if (p.level().getGameTime() % 2 == 0) NetworkManager.sendUltimate(p, u.charge, u.left, CombatConfig.get().ultDurationTicks);
+            if (p.level().getGameTime() % 2 == 0) tell(p, u);
             if (p.level().getGameTime() % 40 == 0) u.dirty = true;
         }
-        else if (u.left > 0 && --u.left == 0) u.dirty = true;
+        else if (u.left > 0 && !u.over && --u.left == 0) u.dirty = true;
         if (u.hot != u.left > 0 || u.dirty && u.left > 0) {
             u.hot = u.left > 0;
             NetworkManager.sendSrBarrage(p, HOT, u.left, -1);
         }
         if (u.dirty) {
             u.dirty = false;
-            NetworkManager.sendUltimate(p, u.charge, u.left, CombatConfig.get().ultDurationTicks);
+            tell(p, u);
         }
+    }
+
+    /** His own bar (-1 = no time left, but it goes on). */
+    private static void tell(ServerPlayer p, Ult u) {
+        NetworkManager.sendUltimate(p, u.charge, u.over ? -1 : u.left, CombatConfig.get().ultDurationTicks);
     }
 
     /** Somebody comes near while it runs: his fire is red-rimmed for them too. */

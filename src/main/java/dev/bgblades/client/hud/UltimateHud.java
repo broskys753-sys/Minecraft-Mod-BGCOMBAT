@@ -24,6 +24,8 @@ public final class UltimateHud {
     private static long until;
     private static long lastFrame;
     private static boolean draining;
+    /** 0.164: no time left, but he is in his domain: it goes on till that breaks. */
+    private static boolean over;
 
     private UltimateHud() {}
 
@@ -33,12 +35,13 @@ public final class UltimateHud {
         draining = percent < charge ? charge - percent < 6f : draining && percent == charge && shown > charge / 100f;
         charge = percent;
         total = Math.max(1, of);
+        over = left < 0;
         Minecraft mc = Minecraft.getInstance();
         until = left > 0 && mc.level != null ? mc.level.getGameTime() + left : 0;
     }
 
     public static boolean ready() {
-        return charge >= 100f && until == 0;
+        return charge >= 100f && until == 0 && !over;
     }
 
     /** For the test run's log. */
@@ -49,7 +52,7 @@ public final class UltimateHud {
     /** The ultimate is on (its abilities are on the keys). */
     public static boolean running() {
         Minecraft mc = Minecraft.getInstance();
-        return until > 0 && mc.level != null && mc.level.getGameTime() < until;
+        return mc.level != null && (over || until > 0 && mc.level.getGameTime() < until);
     }
 
     public static void render(ForgeGui gui, GuiGraphics g, float partialTick, int width, int height) {
@@ -61,7 +64,7 @@ public final class UltimateHud {
         float dt = Math.min(0.1f, (now - lastFrame) / 1000f);
         lastFrame = now;
         float left = until == 0 ? 0 : Math.max(0, until - mc.level.getGameTime() - partialTick);
-        boolean on = left > 0, film = SrUltFx.playing(mc.player) || dev.bgblades.client.fx.GojoHonoredFx.playing(mc.player);
+        boolean on = left > 0 || over, film = SrUltFx.playing(mc.player) || dev.bgblades.client.fx.GojoHonoredFx.playing(mc.player);
         float want = on ? left / total : film ? 1f : charge / 100f;
         // (eases up to what was gained; the rest at once)
         if (want >= shown || on || film) draining = false;

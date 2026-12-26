@@ -807,7 +807,8 @@ public final class GojoVoidFx {
     }
 
     // ================================================================== in the world
-    @SubscribeEvent
+    /** (First of all: what is within is there before the others' own backgrounds, else it covers the black of the X and of the C: 0.164) */
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGH)
     public static void onRender(RenderLevelStageEvent event) {
         if (ALL.isEmpty()) return;
         boolean before = event.getStage() == RenderLevelStageEvent.Stage.AFTER_CUTOUT_BLOCKS, after = event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES,

@@ -712,9 +712,9 @@ public final class AutoTest {
             at(t + each - 2, clean);
             t += each + 18;
         }
-        for (String name : new String[]{"strip", "hit", "film", "alone", "first", "wake", "struck", "fly", "outside"}) {
+        for (String name : new String[]{"strip", "hit", "film", "alone", "first", "wake", "struck", "fly", "outside", "late"}) {
             if (!want.contains(name)) continue;
-            final boolean film = name.equals("film"), first = name.equals("first"), fly = name.equals("fly"), struck = fly || name.equals("struck"), alone = name.equals("alone"), wake = name.equals("wake"), his = film || alone || wake || first || name.equals("strip") || name.equals("hit");
+            final boolean film = name.equals("film"), first = name.equals("first"), fly = name.equals("fly"), struck = fly || name.equals("struck"), alone = name.equals("alone"), wake = name.equals("wake"), late = name.equals("late"), his = late || film || alone || wake || first || name.equals("strip") || name.equals("hit");
             at(t + 2, clean);
             at(t + 4, () -> {
                 mc.options.setCameraType(first || struck ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK);
@@ -738,7 +738,7 @@ public final class AutoTest {
                     mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:cow %.2f %.2f %.2f {PersistenceRequired:1b}", at.x - 3, at.y, at.z + 6));
                     for (int x : new int[]{-1, 1}) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.2f %.2f %.2f {PersistenceRequired:1b}", at.x + x, at.y, at.z + 6)); // (0.154: how those held come to themselves)
                 }
-                else if (his) for (int[] o : new int[][]{{3, 5}, {-4, 6}, {0, -8}}) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.2f %.2f %.2f {PersistenceRequired:1b,NoAI:1b}", at.x + o[0], at.y, at.z + o[1]));
+                else if (his) for (int[] o : late ? new int[][]{{0, 3}} : new int[][]{{3, 5}, {-4, 6}, {0, -8}}) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.2f %.2f %.2f {PersistenceRequired:1b,NoAI:1b}", at.x + o[0], at.y, at.z + o[1]));
                 else mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.2f %.2f %.2f {PersistenceRequired:1b}", at.x, at.y, at.z));
                 if (name.equals("outside")) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.2f %.2f %.2f {PersistenceRequired:1b}", at.x + 5, at.y, at.z));
                 mc.player.connection.sendCommand("difficulty easy");
@@ -752,7 +752,7 @@ public final class AutoTest {
                 if (his) KeyMapping.click(KeybindManager.ABILITY_1.getKey());
                 else serverRun(mc, server -> server.overworld().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, new net.minecraft.world.phys.AABB(at, at).inflate(6), net.minecraft.world.entity.LivingEntity::isAlive).stream().findFirst().ifPresent(dev.bgblades.combat.GojoVoidSystem::act));
             });
-            final int len = film ? 1010 : name.equals("strip") ? 38 : name.equals("hit") ? 100 : 470;
+            final int len = film ? 1010 : name.equals("strip") ? 38 : name.equals("hit") ? 100 : late ? 920 : 470;
             for (int k = 0; k < len; k++) {
                 final int kk = k;
                 at(t + 31 + k, () -> {
@@ -796,11 +796,24 @@ public final class AutoTest {
                     }
                     if (name.equals("outside") && kk > 130 && kk % 40 == 0) KeyMapping.click(mc.options.keyAttack.getKey());
                     if (name.equals("outside") && kk == 200) mc.options.keyUp.setDown(true);
+                    if (late) { // (0.164: the time of his ultimate runs out in there: C, X and C again, all black behind; then it breaks)
+                        if (kk == 400) serverRun(mc, server -> dev.bgblades.combat.SrUltimateSystem.left(server.getPlayerList().getPlayer(mc.player.getUUID()), 20));
+                        if (kk == 402) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 5", at.x, at.y, at.z));
+                        if (kk == 430) KeyMapping.click(KeybindManager.ABILITY_2.getKey());
+                        if (kk == 660) KeyMapping.click(KeybindManager.ABILITY_3.getKey());
+                        KeyMapping.set(KeybindManager.ABILITY_3.getKey(), kk >= 660 && kk < 735);
+                        if (kk == 892) serverRun(mc, server -> { // (outside of it the time simply ends)
+                            dev.bgblades.combat.SrUltimateSystem.run(server.getPlayerList().getPlayer(mc.player.getUUID()));
+                            dev.bgblades.combat.SrUltimateSystem.left(server.getPlayerList().getPlayer(mc.player.getUUID()), 12);
+                        });
+                        if (kk > 395 && kk % 10 == 0) BGBlades.LOGGER.info("void late k={} running={} bar={} action={} red={}", kk, dev.bgblades.client.hud.UltimateHud.running(), dev.bgblades.client.hud.UltimateHud.debug(), AnimationSystem.current(mc.player), dev.bgblades.client.fx.AkazaFx.cooldown(2));
+                    }
                     boolean cut = false;
                     for (int x : new int[]{1, 2, 4, 6, 10, 20, 34, 37, 45, 60, 80, 100, 117, 119, 126, 134, 142, 143, 144, 160, 184, 194, 197, 200, 206, 212, 222, 226, 230, 235, 240, 250, 262, 271, 276, 285, 293, 296, 298, 301, 305, 320, 334, 340, 346, 352, 354, 362, 379, 382, 396, 400, 420}) cut |= kk == x;
                     if (film || struck || alone || wake) cut |= kk >= 176 && kk <= 194 || kk >= 96 && kk <= 160 && kk % 4 == 0 || kk >= 118 && kk <= 128 || kk >= 326 && kk < 396 && kk % 6 == 0;
                     if (film) cut |= kk > 652 && kk < 740 && kk % 3 == 0 || kk > 432 && kk < 470 && kk % 2 == 0 || kk >= 190 && kk <= 300 && kk % 4 == 0 || kk > 430 && kk % 15 == 0 && kk < 620 || kk > 835 && kk < 1000 && (kk < 880 ? kk % 4 == 0 : kk % 20 == 0);
                     else if (name.equals("strip") || name.equals("hit")) cut = kk % 3 == 2;
+                    else if (late) cut = kk > 395 && (kk % 10 == 0 || kk >= 660 && kk < 760 && kk % 3 == 0);
                     else if (first) cut &= kk < 50 || kk > 390;
                     else if (struck || alone) cut &= kk < 40 || kk > 110;
                     else cut = kk % 20 == 0 || kk > 160 && kk < 166 || kk > 40 && kk < 70 && kk % 8 == 0;

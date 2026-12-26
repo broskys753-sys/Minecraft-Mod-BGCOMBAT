@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "35";
+    private static final String VERSION = "36";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGBlades.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -371,7 +371,7 @@ public final class NetworkManager {
         CHANNEL.send(to != null ? PacketDistributor.PLAYER.with(() -> to) : PacketDistributor.DIMENSION.with(level::dimension), m);
     }
 
-    /** The ultimate of the receiving player: how full the bar is (0-100), ticks left of it when it runs, out of how many. */
+    /** The ultimate of the receiving player: how full the bar is (0-100), ticks left of it when it runs (-1: none, but it goes on: 0.164), out of how many. */
     public record UltimateMsg(float charge, int left, int total) {
         static void encode(UltimateMsg m, FriendlyByteBuf b) { b.writeFloat(m.charge); b.writeVarInt(m.left); b.writeVarInt(m.total); }
         static UltimateMsg decode(FriendlyByteBuf b) { return new UltimateMsg(b.readFloat(), b.readVarInt(), b.readVarInt()); }
