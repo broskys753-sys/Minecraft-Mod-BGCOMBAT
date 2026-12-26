@@ -47,7 +47,7 @@ spegnere con `photonFx = false` nella config (tornano le particelle di prima).
 
 Con Seiran e Null la barra degli oggetti non si vede e non si può usare; l'inventario si apre normalmente con E.
 
-## Igris (0.147: aspetto, spada e M1)
+## Igris (0.148: aspetto, spada e M1)
 Il cavaliere cremisi: armatura a piastre rosse con riflessi netti e pieghe nere, elmo a punta con la fessura a Y, occhi bianchi accesi, un
 corno alto a destra e uno spezzato a sinistra, spalla destra tonda e sinistra squadrata con la punta, stelle scure sul petto, stoffa
 strappata alla cintura. Si sceglie dalla ruota (**V**, spicchio in basso a destra) o con `/bgblades character igris`.
@@ -56,8 +56,8 @@ strappata alla cintura. Si sceglie dalla ruota (**V**, spicchio in basso a destr
   pioggia e temporale), aria che lo gonfia quando corri, acqua. Scivola sul corpo e sulle gambe, si schiaccia contro muri e terreno.
 - **Cimiero**: quaranta ciocche che si muovono ognuna per conto suo ma restano un fascio; si inarca dietro l'elmo, cade fino alla vita e si
   appoggia sul mantello. Da fermo sta quieto; quando ti muovi accompagna il corpo, e ondeggia di più solo nelle svolte brusche e nello scatto.
-- **Spadone** (0.145), lungo 1,7 volte lui e tenuto con la sola mano destra: lama nera con i fregi d'oro e la punta nera, spuntoni rosso
-  scuro, un grande uncino su un lato della guardia, pomo d'oro con le gemme rosse. Si vede anche in prima persona.
+- **Spadone** (nuovo disegno 0.148), lungo 1,7 volte lui e tenuto con la sola mano destra: lama larga e nera, al centro una cornice d'acciaio
+  cesellata attorno a un incavo scuro, guardia con tre barre, manico fasciato, pomo a rombo. Si vede anche in prima persona.
 - **Pose sue** (0.145): fermo, con la spada bassa di lato e la punta a un dito da terra; camminata e corsa con la lama che lo segue dietro a destra.
 - **M1 con lo spadone (0.147)**, quattro colpi concatenati; colpisce da circa due blocchi, più lontano dei pugni degli altri:
   1. **Fendente** dall'alto a destra verso il basso a sinistra: un passo avanti, il busto che gira, il peso sulla gamba davanti.
@@ -67,6 +67,7 @@ strappata alla cintura. Si sceglie dalla ruota (**V**, spicchio in basso a destr
      scuro, il terreno che si crepa e particelle nere e rosse che salgono.
 - **Scie della spada (0.147)**: nere nei primi tre colpi, dove si accende di rosso solo la punta; nel quarto tutta la lama diventa rossa e la scia è
   rossa e nera. Anche in prima persona braccia e spada fanno i quattro colpi.
+- **Fumo della spada (0.148)**: nella quarta M1, mentre la lama è rossa, nuvole strappate rosse e fumo nero la avvolgono e restano indietro quando la cala.
 - Può camminare, correre, saltare e fare lo scatto. **Non ha ancora parata, pugno dello scatto, abilità né ultimate.**
 
 ## Il fiocco di neve (0.113)

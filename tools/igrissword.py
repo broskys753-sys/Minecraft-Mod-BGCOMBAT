@@ -1,10 +1,10 @@
-"""0.145: Igris' greatsword, after the user's picture (its size after their second one: 1.7 times his height): python tools/igrissword.py
+"""0.148: Igris' greatsword, after the user's picture (the one before it, 0.145-0.147, is in the commit 051c8a72): python tools/igrissword.py
 
-Writes skins/igris_sword.bbmodel (opens in Blockbench) and igris_sword_parts.png. The sword is drawn flat, seen from the side,
-in one picture (art), and every piece takes its colours from there: both faces of a piece are bent plates that meet on a sharp edge.
-Coordinates of the drawing, in pixels of the model: s = along the sword from the pommel (0) to the point (55), w = across it (+ = the side of the big hook).
-In the model it lies in his right fist (GRIP) and points ahead (-Z), the big hook down, away from the forearm.
-tip_... = the point: black for now; it is a piece of its own so that it can light up red when it strikes (the user's wish, for later).
+Writes skins/igris_sword.bbmodel (opens in Blockbench), igris_sword_parts.png (the blade black, as he carries it) and igris_sword_hot.png
+(the blade red, laid over it in his fourth M1: IgrisSword.heat). The sword is drawn flat, seen from the side, in one picture (art), and every
+piece takes its colours from there: both faces of a piece are bent plates that meet on a sharp edge.
+Coordinates of the drawing, in pixels of the model: s = along the sword from the pommel (2) to the point (55), w = across it.
+In the model it lies in his right fist (GRIP) and points ahead (-Z). From the picture: s = 55 - (y - 48) / 23.43, w = (x - 319) / 23.43.
 """
 import json, math, os, uuid, base64, io
 import numpy as np
@@ -13,14 +13,14 @@ from PIL import Image, ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "../src/main/resources/assets/bgblades/")
 GRIP = (4.95, 12.55, .0); HOLD = 12.3            # where the fist is, in the model and along the sword
-K, S = 8, 512                                    # texels per pixel of the model
+K, S = 16, 1024                                    # texels per pixel of the model
 W0 = 8.0                                         # the axis of the drawing: 8 pixels from its upper edge
-TIP = 33.0                                       # the point begins here
+BASE, TIP = 19.3, 48.3                           # the blade begins here; its point here
 hx = lambda h: tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
-BLACK = [hx(c) for c in ("050406", "0C0A0F", "15121A", "211C27", "322B3A", "4A4154")]
-GOLD = [hx(c) for c in ("2A1B0C", "553916", "8A6428", "B99243", "E3C675", "FFF0B4")]
-RED = [hx(c) for c in ("1C0409", "3A0812", "5E0F1C", "861A28", "B02C36", "D9524E")]
-STONE = [hx(c) for c in ("3A0408", "8A0D16", "D42A2A", "FF7A62", "FFE2CC")]
+BLACK = [hx(c) for c in ("050506", "0B0B0D", "131315", "1E1E21", "303034", "4C4D52")]
+STEEL = [hx(c) for c in ("08090A", "1A1D1E", "34393A", "596061", "8B9292", "C9CECD")]
+HIDE = [hx(c) for c in ("0B0A09", "171512", "26231E", "38342D", "4E493F")]
+FIRE = [hx(c) for c in ("0A0002", "260004", "4A0207", "76040B", "A6070E", "D01014", "F0201A", "FF4A22", "FF8A3A")]
 
 
 def tones(ramp, t):
@@ -49,19 +49,18 @@ def edge(x, table):
     return float(np.interp(x, [a for a, _ in table], [b for _, b in table]))
 
 
-# the black heart of the blade, framed in gold (half its width along s)
-HEART = [(19, 1.5), (22, 1.35), (25, 1.0), (28, 1.05), (31, 1.35), (36, 1.45), (40, 1.2), (43, .7), (45.5, .02)]
-# the outer edge: teeth that look back at the guard
-UP = [(24.4, 2.3), (26.0, 2.7), (26.4, 1.9), (27.9, 2.35), (28.3, 1.65), (30.0, 2.0), (30.4, 1.65), (32.4, 2.1), (33.0, 2.2), (33.8, 3.25), (36.6, 3.0), (37.0, 2.75), (41, 2.35), (41.4, 2.15), (46, 1.6), (50.5, .95), (55, 0)]
-DOWN = [(24.4, 2.2), (25.4, 2.9), (26.0, 1.9), (27.2, 2.2), (27.7, 1.55), (29.4, 1.8), (29.8, 1.5), (32.0, 1.9), (33.0, 2.05), (34.1, 3.15), (36.2, 2.95), (36.7, 2.65), (40.4, 2.4), (40.8, 2.2), (46, 1.55), (50.5, .9), (55, 0)]
+# half the width of the blade along s; of its inlay (a frame of steel, chased); of the dark hollow in the inlay
+EDGE = [(19.3, 4.45), (20.6, 4.05), (22.4, 3.8), (27.2, 3.4), (35.7, 2.8), (44.2, 2.27), (48.3, 2.08), (55, 0)]
+FRAME = [(19.3, 2.65), (22, 2.5), (35.7, 1.45), (44.2, 1.0), (47.6, .9), (51.1, 0), (55, 0)]
+HOLLOW = [(19.3, .3), (20.4, 1.5), (22, 1.42), (35.7, .55), (43.4, 0), (55, 0)]
 
 
 def blade():
-    ss = sorted({a for a, _ in UP} | {a for a, _ in DOWN} | {19, 21, 23, 43, 45.5})
-    row = lambda s: [(s, edge(s, UP), 0), (s, edge(s, UP) * .45 + min(edge(s, HEART), edge(s, UP)) * .55, .34 if s < 54 else 0), (s, min(edge(s, HEART), edge(s, UP) * .8), .52 if s < 54 else 0), (s, 0, .62 if s < 54 else 0),
-                     (s, -min(edge(s, HEART), edge(s, DOWN) * .8), .52 if s < 54 else 0), (s, -edge(s, DOWN) * .45 - min(edge(s, HEART), edge(s, DOWN)) * .55, .34 if s < 54 else 0), (s, -edge(s, DOWN), 0)]
-    piece("blade", [row(s) for s in ss if 24.4 <= s <= TIP])
-    piece("tip_blade", [row(s) for s in ss if s >= TIP])
+    ss = [19.3, 20.6, 22.4, 24.8, 27.2, 31.5, 35.7, 40, 43.4, 45.8, 47.6, 48.3, 49.8, 51.1, 53, 55]; half = []
+    for x in ss:
+        e, f, h = edge(x, EDGE), edge(x, FRAME), edge(x, HOLLOW); k = min(1, f / .5); q = min(1, h / .3); thin = min(1, (55 - x) / 3)
+        half.append([(x, e, 0), (x, f + (e - f) * .5, .36 * thin), (x, f, .56 * thin), (x, f * .92, (.56 + .2 * k) * thin), (x, h + (f - h) * .12, (.56 + .2 * k) * thin), (x, h * .9, (.56 + .2 * k - .5 * q) * thin), (x, 0, (.56 + .2 * k - .5 * q) * thin)])
+    piece("blade", [r + [(a, -b, d) for a, b, d in r[-2::-1]] for r in half])
 
 
 def rod(name, stations, sides=8):
@@ -69,111 +68,90 @@ def rod(name, stations, sides=8):
     piece(name, [[(s, r * math.cos(math.pi * i / (sides // 2)), r * abs(math.sin(math.pi * i / (sides // 2)))) for i in range(sides // 2 + 1)] for s, r in stations])
 
 
+BARS = [(15.86, 6.35), (17.06, 6.85), (18.16, 5.5)]
+
+
 def build():
-    # the pommel: a red stone in a crown of thorns
-    thorn("pommel_end", [(1.1, 0, .95), (.6, 0, .5), (0, 0, .02)], .5)
-    rod("pommel", [(.8, .5), (1.4, 1.15), (2.7, 1.45), (4.0, 1.1), (5.0, .62)])
-    for i, (s, w, a, L) in enumerate(((1.7, 1.0, 118, 1.5), (1.7, -1.0, -118, 1.5), (3.7, 1.0, 62, 1.7), (3.7, -1.0, -62, 1.7), (2.6, 1.2, 95, .8), (2.6, -1.2, -95, .8))):
-        c, n = math.cos(math.radians(a)), math.sin(math.radians(a))
-        thorn("pommel_thorn_%d" % i, [(s - c * .3, w - n * .3, .55), (s + c * L * .5, w + n * L * .5, .42), (s + c * L + .15, w + n * L, .02)], .34)
-    # the grip: the second stone, rings
-    rod("grip_low", [(4.9, .62), (5.5, .8), (6.1, .5), (7.0, .55)])
-    rod("grip_stone", [(6.9, .55), (7.6, .85), (8.5, 1.05), (9.4, .85), (10.0, .6)])
-    for k in (1, -1): thorn("grip_thorn_" + "ud"[k < 0], [(7.6, .6 * k, .4), (7.0, 1.2 * k, .3), (6.2, 1.55 * k, .02)], .25)
-    rod("grip", [(9.9, .62), (10.3, .74), (10.7, .52), (14.2, .52), (14.7, .7), (15.0, .6)])
-    rod("collar", [(14.8, .95), (15.2, 1.1), (15.6, .85), (16.0, 1.1), (16.4, .9), (16.8, 1.25), (17.6, 1.3)])
-    # the guard: a knot of black horn
-    piece("guard", [[(s, a, 0), (s, a * .55, d), (s, 0, d * 1.15), (s, -b * .55, d), (s, -b, 0)] for s, a, b, d in ((16.6, .9, .9, .9), (17.4, 2.2, 1.9, 1.15), (18.6, 3.1, 2.9, 1.25), (20.0, 2.7, 3.2, 1.2), (21.4, 2.6, 2.8, 1.1), (22.8, 2.9, 2.5, .95), (24.4, 2.3, 2.2, .7))])
-    # the great hook on one side: up from the knot, one horn back over the hand, one ahead
-    piece("hook", [[(20.6, 2.4, 0), (18.9, 2.3, .75), (17.0, 1.7, 0)], [(19.9, 3.6, 0), (18.3, 3.3, .8), (16.4, 2.6, 0)], [(19.5, 4.1, 0), (17.4, 4.3, .75), (15.4, 3.0, 0)],
-                   [(17.0, 5.6, 0), (15.8, 4.8, .7), (14.2, 3.1, 0)], [(14.4, 6.05, 0), (13.8, 4.6, .6), (12.8, 2.95, 0)], [(12.2, 5.2, 0), (12.0, 3.9, .5), (11.4, 2.45, 0)], [(11.9, 4.1, 0), (10.4, 3.3, .4), (9.6, 2.35, 0)], [(8.9, 3.35, 0), (8.6, 2.95, .25), (8.4, 2.5, 0)], [(6.9, 2.85, 0), (6.9, 2.8, 0), (6.9, 2.75, 0)]])
-    thorn("hook_horn", [(15.6, 5.0, .9), (17.2, 5.4, .62), (19.4, 5.45, .02)], .4)
-    thorn("hook_barb", [(12.6, 4.7, .6), (11.9, 5.5, .35), (11.4, 6.0, .02)], .3)
-    # the horn behind it, looking back, and the thorns down the blade
-    piece("horn", [[(26.0, 2.0, 0), (24.6, 1.8, .6), (22.4, 2.2, 0)], [(25.6, 3.3, 0), (24.4, 3.1, .5), (22.8, 3.0, 0)], [(24.9, 4.6, 0), (24.0, 4.2, .4), (22.9, 3.8, 0)], [(23.2, 4.7, 0), (22.7, 4.55, .25), (22.1, 4.3, 0)], [(20.9, 5.3, 0), (20.9, 5.25, 0), (20.9, 5.2, 0)]])
-    thorn("horn_barb", [(24.6, 4.0, .5), (24.9, 4.8, .25), (24.7, 5.3, .02)], .25)
-    thorn("flame_0", [(26.6, 1.8, .7), (26.2, 2.7, .4), (25.7, 3.5, .02)], .25)
-    # the other side: two hooks, the first looking back, the second ahead
-    piece("claw_back", [[(20.0, -2.4, 0), (18.8, -2.3, .6), (17.4, -1.6, 0)], [(19.6, -3.8, 0), (18.6, -3.4, .55), (17.6, -2.6, 0)], [(19.0, -4.9, 0), (18.0, -4.1, .4), (17.2, -3.0, 0)], [(17.0, -4.3, 0), (16.7, -3.6, .3), (16.4, -2.9, 0)], [(15.8, -2.6, 0), (15.8, -2.55, 0), (15.8, -2.5, 0)]])
-    piece("claw_ahead", [[(23.6, -2.0, 0), (22.0, -2.2, .6), (20.2, -2.4, 0)], [(22.4, -3.4, 0), (21.5, -3.4, .5), (20.4, -3.3, 0)], [(22.4, -4.5, 0), (21.6, -4.4, .35), (20.9, -4.4, 0)], [(23.6, -5.4, 0), (23.5, -5.45, 0), (23.4, -5.5, 0)]])
-    thorn("flame_1", [(25.4, -1.8, .7), (25.2, -2.8, .4), (24.8, -3.7, .02)], .25)
+    piece("pommel", [[(a, b, 0), (a, b * .5, d), (a, 0, d * 1.1), (a, -b * .5, d), (a, -b, 0)] for a, b, d in ((2.0, .03, .02), (2.9, .55, .42), (3.8, .95, .62), (4.5, .72, .62), (4.8, .6, .55))])
+    rod("collar_low", [(4.7, .7), (4.9, 1.2), (5.3, 1.3), (5.7, .85)])
+    rod("grip", [(5.6, .82), (6.1, .66), (8.5, .58), (11.0, .62), (13.2, .76), (14.3, .9)])
+    # the knot of the guard and the three bars across it, cut off square
+    piece("guard", [[(a, b, 0), (a, b * .6, d), (a, 0, d * 1.2), (a, -b * .6, d), (a, -b, 0)] for a, b, d in ((14.0, .9, .85), (14.7, 1.25, 1.0), (15.3, 1.15, .95), (15.86, 1.9, 1.05), (16.45, 1.25, 1.0), (17.06, 2.0, 1.1), (17.6, 1.3, 1.0), (18.16, 2.0, 1.05), (18.9, 2.3, .95), (19.5, 2.3, .85), (20.5, .25, .8))])
+    for i, (a, far) in enumerate(BARS):
+        for k in (1, -1):
+            piece("bar_%d%s" % (i, "ud"[k < 0]), [[(a + lift + h, b * k, 0), (a + lift, b * k, d), (a + lift - h, b * k, 0)] for b, h, d, lift in ((1.0, .55, .8, 0), (2.3, .44, .6, .10), (3.4, .36, .46, -.04), (far - .9, .30, .36, .05), (far, .27, .32, .03))])
     blade()
 
 
 # ================================================================= the drawing
 def art():
-    q = 4; H = int(2 * W0 * K * q); L = 56 * K * q
+    """(the sword as he carries it, the red of its blade)"""
+    q = 2; H = int(2 * W0 * K * q); L = 56 * K * q
     P = lambda s, w: ((s + .5) * K * q, (W0 - w) * K * q)
-    v, u = np.mgrid[0:H, 0:L] / (K * q); s, w = u - .5, W0 - v
-    r = np.random.default_rng(145)
+    v, u = np.mgrid[0:H, 0:L] / (K * q); s, w = u - .5, W0 - v; x = np.abs(w)
+    r = np.random.default_rng(148)
 
     def noise(cx, cy):
         g = r.random((cy + 2, cx + 2)); X, Y = u / 56 * cx, v / (2 * W0) * cy; i, j = X.astype(int), Y.astype(int); fx, fy = X - i, Y - j
+        fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
         return (g[j, i] * (1 - fx) + g[j, i + 1] * fx) * (1 - fy) + (g[j + 1, i] * (1 - fx) + g[j + 1, i + 1] * fx) * fy
-    cloud = noise(30, 10) * .6 + noise(80, 26) * .4
-    facet = np.abs(((s * .55 + np.abs(w) * 1.25 + cloud * 1.2) % 1.5) / 1.5 - .5) * 2  # the grain of the horn, slanting back from the axis
-    img = tones(BLACK, 1.5 + 1.7 * (facet > .72) - 1.0 * (facet < .16) + (cloud - .5) * 1.6)
-    # dark red towards every edge that is not the point: the further from the axis the redder
-    far = np.interp(s, [0, 5, 6.8, 8.5, 10, 13, 16, 19, 21, 23, 25, 27, 30, 33], [9, 9, 2.4, 2.75, 3.3, 4.6, 4.6, 4.3, 3.9, 3.0, 2.0, 1.65, 1.5, 1.9])
-    far = np.where((w < 0) & (s < 20.5), 3.3, far)
-    red = (np.abs(w) - far + (cloud - .5) * 1.1) / 1.0
-    red = np.maximum(red, (9.4 - s) / 1.2 * (w > 2.2))
-    red = np.where(s > TIP - .6 * cloud, -9, red)
-    R = tones(RED, 2.0 + 1.3 * np.clip(red, 0, 1.6) + 1.2 * (facet > .72) - 1.0 * (facet < .16))
-    img = np.where((red > 0)[..., None], R, img)
-    # the point: black glass, cut in long slanting planes; its edge catches a little light
-    e = np.where(w > 0, np.interp(s, *zip(*UP)), np.interp(s, *zip(*DOWN)))
-    cut = ((s * .32 + np.abs(w) * .95 + (cloud - .5) * .5) % 1.0); rim = e - np.abs(w)
-    T = tones(BLACK, 1.2 + 1.6 * (cut > .80) - .9 * (cut < .14) + 1.6 * (rim < .22) + .9 * ((w > 0) & (np.abs(w) < e * .5)))
-    img = np.where((s > TIP - .6 * cloud)[..., None], T, img)
-    # the handle: bound in black, gold rings
-    grip = (s > 10.6) & (s < 14.3) & (np.abs(w) < 1); wind = ((s * 1.6 + w * .8) % 1)
-    img = np.where(grip[..., None], tones(BLACK, 2.2 + 1.2 * (wind > .62) - 1.6 * (wind < .2)), img)
+    big = noise(12, 6) * .6 + noise(28, 12) * .4; cloud = noise(40, 14) * .5 + noise(90, 30) * .3 + noise(190, 60) * .2; grain = noise(26, 200)
+    of = lambda t: np.interp(s, *zip(*t)); E, F, D = of(EDGE), of(FRAME), of(HOLLOW)
+    # steel, chased: pommel, collar, guard
+    img = tones(STEEL, 1.2 + (cloud - .42) * 5)
+    # the handle: hide wound round it, thin rings
+    wind = (s * 1.05 + w * .18) % 1; grip = (s > 5.7) & (s < 14.0) & (x < 1.0)
+    img = np.where(grip[..., None], tones(HIDE, 1.9 + (cloud - .5) * 3 + 1.4 * (wind > .88) - 1.6 * (wind < .10) - 1.2 * (x > .5)), img)
+    # the blade: black, its bevel a shade lighter, a hair of light on the edge
+    on = (s > BASE) & (x > F); bevel = (x - F) / np.maximum(E - F, .05)
+    T = 1.0 + (cloud - .5) * 2.6 + (grain - .5) * .9 + .9 * (bevel > .5) + 1.7 * (E - x < .13) + 1.0 * (np.abs(bevel - .5) < .03)
+    img = np.where(on[..., None], tones(BLACK, T), img)
+    # the red: brightest along the inlay and down at the guard, burnt black in clouds, dark towards the point
+    glow = np.exp(-((s - 40.5) / 3.6) ** 2) * .30 + np.exp(-((s - 33) / 4.0) ** 2) * .34 + np.exp(-((s - 20.5) / 3.0) ** 2) * (.36 + .18 * (w > 0)) + np.exp(-((s - 27) / 3) ** 2) * .16
+    t = .47 + glow * (1.15 - .75 * bevel) - np.clip((s - 47) / 7, 0, 1) * .26 + (big - .5) * .38 + (cloud - .5) * .42 + (grain - .5) * .08
+    burnt = np.clip((noise(34, 12) * .55 + cloud * .45 - .60) * 7, 0, 1) * (.35 + .65 * np.clip((s - 40) / 8, 0, 1)); t = t - burnt * .45 + .10 * (E - x < .10)
+    r2 = np.random.default_rng(9); hot = tones(FIRE, np.clip(t, 0, 1) * 8 + (r2.random(t.shape) - .5) * .5)
+    # the inlay: a dark rim with a line of light, chased steel, the hollow
+    inlay = (s > BASE) & (x <= F)
+    img = np.where(inlay[..., None], tones([hx(c) for c in ("060B0A", "0C1614", "15241F", "22362F")], 1.2 + (cloud - .5) * 4), img)
+    band = Image.new("L", (L, H)); ink = Image.new("L", (L, H)); db, di = ImageDraw.Draw(band), ImageDraw.Draw(ink)
 
-    # gold: strokes in layers (ink under, body, light on the upper edge)
-    ink, gold, lit = (Image.new("L", (L, H)) for _ in range(3)); di, dg, dl = (ImageDraw.Draw(i) for i in (ink, gold, lit))
+    def stroke(d, pts, width):
+        n = max(1, int(round(width * K * q))); p = [P(a, b) for a, b in pts]; d.line(p, fill=255, width=n, joint="curve")
 
-    def line(pts, width, both=True, close=False):
-        for k in (1, -1) if both else (1,):
-            p = [P(a, b * k) for a, b in pts]; p = p + p[:1] if close else p
-            for d, wd, o in ((di, width + .22, 0), (dg, width, 0), (dl, width * .34, -width * .22)):
-                p2 = [(x, y + o * K * q) for x, y in p]; n = max(1, int(wd * K * q))
-                d.line(p2, fill=255, width=n, joint="curve")
-                for x, y in p2: d.ellipse((x - n / 2, y - n / 2, x + n / 2, y + n / 2), fill=255)
+    def curl(d, a, b, size, turn, way, width):
+        """A tendril that rolls up into itself."""
+        stroke(d, [(a + math.cos(turn + way * g) * size * (1 - g / 8.5), b + math.sin(turn + way * g) * size * (1 - g / 8.5)) for g in np.linspace(0, 7.2, 26)], width)
+    a = 20.6; i = 0
+    while a < 47.2:
+        f, h = edge(a, FRAME) - .20, edge(a, HOLLOW) + .10; wide = f - h; mid = (f + h) / 2; z = min(.52, max(.20, wide * .52)); up = 1 if i % 2 else -1
+        for k in (1, -1):
+            curl(db, a, k * (mid + up * wide * .10), z, up * k * 1.2, up * k, .085); stroke(db, [(a - z, k * (mid - up * wide * .34)), (a, k * (mid + up * wide * .42)), (a + z * 1.1, k * (mid - up * wide * .30))], .08)
+        a += z * 1.55; i += 1
+    for k in (1, -1):
+        stroke(db, [(b, k * (edge(b, FRAME) - .17)) for b in np.linspace(19.4, 50.6, 60)], .09)
+        stroke(db, [(b, k * (edge(b, HOLLOW) + .06)) for b in np.linspace(20.2, 43.2, 50)], .11)
+    stroke(db, [(43.2, 0), (49.6, 0)], .16); stroke(db, [(19.5, 2.4), (20.6, 1.5)], .16); stroke(db, [(19.5, -2.4), (20.6, -1.5)], .16)
+    # the guard: curls on the knot and out along the bars; the pommel: a black stone in a steel rim
+    for c in (15.0, 16.45, 17.6, 18.9):
+        for k in (1, -1): curl(db, c, k * .62, .55, k * 2.2, -k, .11); curl(db, c + .45, k * 1.35, .36, 0, k, .09)
+    stroke(db, [(14.2, 0), (20.4, 0)], .10)
+    for c, far in BARS:
+        for k in (1, -1):
+            stroke(db, [(c + .20 * math.sin(b * 2.3), k * b) for b in np.linspace(1.2, far, 40)], .09); stroke(di, [(c - .20 * math.sin(b * 2.3), k * b) for b in np.linspace(1.4, far, 40)], .12)
+    for a in (6.0, 7.9, 9.9, 11.9, 13.6): stroke(db, [(a, -1), (a + .1, 1)], .07)
+    for a in (4.75, 5.5): stroke(db, [(a, -1.4), (a, 1.4)], .13)
+    band, ink = np.array(band) > 127, np.array(ink) > 127
+    img[ink] = STEEL[0]; img[band] = tones(STEEL, 3.6 + (cloud - .5) * 5)[band]
+    hollow = (s > 19.9) & (x < D - .02)
+    img = np.where(hollow[..., None], tones([hx(c) for c in ("030303", "060706", "0C0E0B", "171A13", "22261B")], np.exp(-((s - 27) / 5) ** 2) * 2.6 * (1 - x / np.maximum(D, .05)) + (cloud - .5) * .8), img)
+    stone = np.abs(s - 3.7) / 1.05 + x / .52; img = np.where(((s < 4.7) & (stone < 1))[..., None], tones(BLACK, .4 + 2.4 * ((stone > .45) & (stone < .62) & (w > 0))), img)
+    img = np.where(((s < 4.7) & (stone >= 1) & (stone < 1.3))[..., None], tones(STEEL, 4 + (cloud - .5) * 3), img)
 
-    def curve(pts, n=14):
-        """A smooth line through the points."""
-        p = [pts[0]] + list(pts) + [pts[-1]]; out = []
-        for i in range(1, len(p) - 2):
-            a, b, c, d = (np.array(x, float) for x in p[i - 1:i + 3])
-            for t in np.linspace(0, 1, n, endpoint=False): out.append(tuple(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3)))
-        return out + [tuple(pts[-1])]
-    # the frame of the heart: a double line down to a long point
-    line([(a, b * .98) for a, b in HEART[2:]], .26)
-    line([(31.5, .85), (36, .95), (40, .72), (42.6, .3), (43.4, 0)], .12)
-    line([(25, 0), (31.2, 0)], .2, False)
-    line(curve([(29.0, 0), (30.2, .5), (31.4, .85)]), .16); line(curve([(31.4, 0), (32.3, .42), (33.6, 0)]), .14); line([(33.6, 0), (39.5, 0)], .10, False)
-    # the knot of the guard: loops crossing, thorns running out into the hooks
-    for c in ([(17.4, 0), (18.3, 1.2), (19.7, 1.35), (20.8, .3), (21.9, -.9), (23.1, -.8), (24.2, .1), (25.2, .95)], [(17.2, .9), (18.4, 2.0), (19.9, 2.1), (21.2, 1.2), (22.5, 1.5), (23.9, 1.6), (25.2, .95)],
-              [(18.5, 0), (19.3, .55), (20.2, 0)], [(21.4, 0), (22.4, .4), (23.6, 0), (25, 0)], [(23.0, 1.5), (23.6, 2.3), (24.3, 3.2)], [(20.4, 1.7), (21.3, 2.3), (21.9, 2.4)]): line(curve(c), .27)
-    line(curve([(18.8, 2.0), (18.6, 3.0), (17.2, 4.0), (15.5, 4.3), (13.6, 4.2), (12.0, 3.6)]), .3, False); line(curve([(17.9, 3.6), (18.6, 3.9), (18.9, 3.6)]), .22, False)
-    line(curve([(15.5, 4.3), (15.9, 5.1), (16.8, 5.4)]), .22, False); line(curve([(14.2, 4.3), (13.6, 5.1), (12.9, 5.0)]), .22, False); line(curve([(16.4, 4.2), (15.6, 3.6), (14.6, 3.6)]), .18, False)
-    line(curve([(19.0, -2.0), (18.8, -3.0), (18.2, -3.8)]), .24, False); line(curve([(21.2, -2.0), (21.7, -3.0), (21.5, -3.8)]), .24, False)
-    for a in (15.2, 16.0, 16.8, 14.7, 10.3, 5.5, 6.0): line([(a, -1.5), (a, 1.5)], .24, False)
-    # the pommel and the second stone: gold all over, thorns too
-    dg.rectangle((*P(-1, 3.4), *P(5.0, -3.4)), fill=255); dg.polygon([P(6.0, 2), P(9.9, 1.3), P(9.9, -1.3), P(6.0, -2)], fill=255)
-    for c, rx, ry in ((2.7, 1.0, .72), (8.5, .72, .48)):
-        di.ellipse((*P(c - rx - .3, ry + .3), *P(c + rx + .3, -ry - .3)), fill=255); dg.ellipse((*P(c - rx - .16, ry + .16), *P(c + rx + .16, -ry - .16)), fill=0)
-        dg.ellipse((*P(c - rx - .5, ry + .5), *P(c + rx + .5, -ry - .5)), outline=255, width=int(.24 * K * q))
-    ink, gold, lit = (np.array(i) > 127 for i in (ink, gold, lit))
-    img[ink] = BLACK[0]
-    img[gold] = tones(GOLD, 2.3 + 1.3 * (facet > .66) - 1.2 * (facet < .22) + (cloud - .5) * 1.5)[gold]
-    img[lit & gold] = GOLD[4]
-    for c, rx, ry in ((2.7, 1.0, .72), (8.5, .72, .48)):
-        d = np.hypot((s - c) / rx, w / ry); m = d < 1
-        img[m] = tones(STONE, 2.6 - 1.9 * d + 1.4 * (np.hypot((s - c) / rx + .3, w / ry - .35) < .28) + .8 * (d > .5) * ((s - c) / rx - w / ry > .55))[m]
-    im = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).resize((L // q, H // q), Image.BOX).convert("RGBA")
-    full = Image.new("RGBA", (S, S)); full.paste(im, (0, 0)); return full
+    def out(c, alpha):
+        c = Image.fromarray(np.clip(c, 0, 255).astype(np.uint8)).resize((L // q, H // q), Image.BOX); m = Image.fromarray((alpha * 255).astype(np.uint8)).resize((L // q, H // q), Image.BOX).point(lambda y: 255 if y > 127 else 0)
+        c.putalpha(m); full = Image.new("RGBA", (S, S)); full.paste(c, (0, 0)); return full
+    return out(img, np.ones_like(s)), out(hot, on)
 
 
 # ================================================================= into the model
@@ -216,14 +194,5 @@ def model(parts):
     print(len(elements), "pieces,", sum(len(e["faces"]) for e in elements), "sides")
 
 
-def hot(parts):
-    """The same blade as it glows (0.147, his fourth M1): the black turned to dark red, what was light in it to fire, brightest along the edges. IgrisSword.heat lays it over the other."""
-    a = np.array(parts).astype(float); k = a[..., :3] @ [.4, .35, .25] / 255; v, u = np.mgrid[0:S, 0:S] / K; s, w = u - .5, W0 - v
-    e = np.where(w > 0, np.interp(s, *zip(*UP)), np.interp(s, *zip(*DOWN))); rim = np.clip(1 - (e - np.abs(w)) / .55, 0, 1) * (s > 25)
-    t = np.clip(.28 + k * 1.5 + rim * .55, 0, 1); ramp = np.array([hx(c) for c in ("2A0004", "6E0610", "B80F18", "F0282A", "FF7A58", "FFD9BC")], float)
-    img = np.stack([np.interp(t * 5, range(6), ramp[:, i]) for i in range(3)], -1)
-    return Image.fromarray(np.dstack([img, a[..., 3]]).astype(np.uint8), "RGBA")
-
-
 if __name__ == "__main__":
-    build(); parts = art(); hot(parts).save(OUT + "textures/entity/igris_sword_hot.png"); parts.save(OUT + "textures/entity/igris_sword_parts.png"); model(parts)
+    build(); parts, hot = art(); hot.save(OUT + "textures/entity/igris_sword_hot.png"); parts.save(OUT + "textures/entity/igris_sword_parts.png"); model(parts)

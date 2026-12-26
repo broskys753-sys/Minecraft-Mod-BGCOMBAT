@@ -40,7 +40,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * 0.145: Igris' greatsword (skins/igris_sword.bbmodel, made by tools/igrissword.py): always in his right fist. His own clips
+ * 0.145 (new shape in 0.148, the user's picture): Igris' greatsword (skins/igris_sword.bbmodel, made by tools/igrissword.py): always in his right fist. His own clips
  * (tools/efanim/anims_igris.py: standing, walking, running) say through Tool_R which way it points; under every other clip (a dash,
  * a jump, a blow taken: made for empty hands) it streams behind him on his right, and it goes from the one to the other smoothly.
  */
@@ -137,7 +137,7 @@ public final class IgrisSword {
             float[] a = new float[4];
             for (int i = 0; i < 4; i++) {
                 float at = s.u()[i] * 64 - 0.5f; // (along the sword, pixels)
-                a[i] = Math.max(whole * Mth.clamp((at - 19) / 7f, 0, 1), point * Mth.clamp((at - 32) / 5f, 0, 1));
+                a[i] = Math.max(whole, point * Mth.clamp((at - 43) / 5f, 0, 1));
                 most = Math.max(most, a[i]);
             }
             if (most <= 0.01f) continue;

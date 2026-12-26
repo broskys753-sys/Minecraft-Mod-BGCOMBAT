@@ -76,7 +76,7 @@ public final class IgrisFx {
     public static float heat(LivingEntity e, float partial) {
         if (AnimationSystem.current(e) != CombatAction.IGRIS_M1_4) return 0;
         float t = age(e, partial);
-        return Mth.clamp((t - 1.5f) / 4f, 0, 1) * Mth.clamp((22f - t) / 8f, 0, 1);
+        return Mth.clamp((t - 1.5f) / 4f, 0, 1) * Mth.clamp((24f - t) / 6f, 0, 1);
     }
 
     /** The point alone, as each of the first three strikes. */
@@ -91,6 +91,8 @@ public final class IgrisFx {
     /** Where his sword is drawn in this frame (sword space -> world). */
     public static void blade(LivingEntity e, float partial, UnaryOperator<Vec3> to) {
         note(TRAILS.computeIfAbsent(e.getId(), k -> new ArrayList<>()), e, partial, to);
+        Vec3 fist = to.apply(IgrisSword.along(FIST));
+        IgrisSmoke.at(e.getId(), fist, to.apply(IgrisSword.along(POINT)).subtract(fist), NullFx.real() + partial, heat(e, partial));
     }
 
     private static void note(List<Place> l, LivingEntity e, float partial, UnaryOperator<Vec3> to) {
@@ -108,6 +110,12 @@ public final class IgrisFx {
 
     /** First person: the same, drawn at once (sword space -> view). */
     public static void firstPerson(LivingEntity e, float partial, UnaryOperator<Vec3> to, MultiBufferSource buffers) {
+        float heat = heat(e, partial);
+        if (heat > 0.01f) {
+            if (buffers instanceof MultiBufferSource.BufferSource b) b.endBatch(); // (the sword first: the smoke lies round it)
+            Vec3 fist = to.apply(IgrisSword.along(FIST));
+            IgrisSmoke.first(fist, to.apply(IgrisSword.along(POINT)).subtract(fist), NullFx.real() + partial, heat);
+        }
         note(FIRST, e, partial, to);
         ribbon(FIRST, NullFx.real() + partial, FORE, new Matrix4f(), new Matrix3f(), buffers, 0.9f);
     }
@@ -250,7 +258,7 @@ public final class IgrisFx {
             clear();
             return;
         }
-        if (TRAILS.isEmpty() && WAVES.isEmpty()) return;
+        if (TRAILS.isEmpty() && WAVES.isEmpty() && IgrisSmoke.idle()) return;
         float time = NullFx.real() + event.getPartialTick();
         Vec3 cam = event.getCamera().getPosition();
         PoseStack.Pose ps = event.getPoseStack().last();
@@ -262,6 +270,7 @@ public final class IgrisFx {
         buffers.endBatch(RenderType.entityTranslucentEmissive(TRAIL));
         buffers.endBatch(RenderType.entityTranslucentEmissive(TRAIL_RED));
         buffers.endBatch(RenderType.entityTranslucentEmissive(ARC));
+        IgrisSmoke.draw(ps.pose(), cam, time);
     }
 
     /** The short arc: a crescent bursting forward out of the ground, its outer edge curling up. */
@@ -290,10 +299,11 @@ public final class IgrisFx {
         TRAILS.clear();
         FIRST.clear();
         WAVES.clear();
+        IgrisSmoke.clear();
     }
 
     /** For the test run's log. */
     public static String debug() {
-        return "trails=" + TRAILS.values().stream().mapToInt(List::size).sum() + " first=" + FIRST.size() + " arcs=" + WAVES.size();
+        return "trails=" + TRAILS.values().stream().mapToInt(List::size).sum() + " first=" + FIRST.size() + " arcs=" + WAVES.size() + " smoke=" + IgrisSmoke.count();
     }
 }
