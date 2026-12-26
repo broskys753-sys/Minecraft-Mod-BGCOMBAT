@@ -660,6 +660,19 @@ public final class AutoTest {
                 dev.bgblades.combat.SrUltimateSystem.stop(server.getPlayerList().getPlayer(mc.player.getUUID()));
             });
         };
+        if (want.contains("bar")) { // (0.155: the bar of the ultimate: filling, full, running)
+            int[] fill = {12, 60, 97, 100};
+            at(t + 2, clean);
+            for (int i = 0; i < fill.length; i++) {
+                final int per = fill[i];
+                at(t + 10 + i * 40, () -> mc.player.connection.sendCommand("bgblades ultimate " + per));
+                at(t + 45 + i * 40, () -> shot(mc, "void_bar_" + per));
+            }
+            at(t + 172, () -> serverRun(mc, server -> dev.bgblades.combat.SrUltimateSystem.run(server.getPlayerList().getPlayer(mc.player.getUUID()))));
+            at(t + 190, () -> shot(mc, "void_bar_on"));
+            at(t + 210, clean);
+            t += 230;
+        }
         for (String name : new String[]{"strip", "hit", "film", "alone", "first", "wake", "struck", "fly", "outside"}) {
             if (!want.contains(name)) continue;
             final boolean film = name.equals("film"), first = name.equals("first"), fly = name.equals("fly"), struck = fly || name.equals("struck"), alone = name.equals("alone"), wake = name.equals("wake"), his = film || alone || wake || first || name.equals("strip") || name.equals("hit");

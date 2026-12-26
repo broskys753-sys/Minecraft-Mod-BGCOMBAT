@@ -216,7 +216,7 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   dello scatto, o appena raggiunge un bersaglio, tira un pugno dritto con il destro**, poi torna in idle (danno, stordimento
   e portata del pugno sono quelli del pugno del dash: `dashSlash*` nella config). **Una grande onda d'urto alla partenza e una
   piccola sulla punta del pugno** (0.90), senza scia di fumo. I dash **laterali e all'indietro** hanno solo quella grande iniziale.
-- **Ultimate – THE HONORED ONE (B)** (rifatta nella 0.131, colonna 0.132): la barra si carica con i colpi come quella di Seiran, con la scritta
+- **Ultimate – THE HONORED ONE (B)** (rifatta nella 0.131, colonna 0.132): la barra, azzurra come le fiamme della sua X (0.155), si carica con i colpi come quella di Seiran, con la scritta
   **THE HONORED ONE**. Si attiva da terra. Appena si preme il tasto Null **si cura del tutto** (0.136, senza suoni). Parte una cinematica di circa 21 secondi, durante la quale Null è
   intoccabile, poi l'ultimate resta attiva **75 secondi** (`ultDurationTicks`), contati nella barra.
   Appena si preme il tasto (0.135), **chi è entro 3 blocchi viene spinto via** di circa 8 blocchi, senza subire danni (nemmeno da caduta).

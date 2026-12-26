@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.154.0 (branch `blades`)
+# HANDOFF – bgblades 0.155.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -132,7 +132,11 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 
 0.154 (**Null, Z dell'ultimate**, richieste dell'utente): dopo la rottura gli avversari restavano per sempre nella posa china (la clip in ciclo non veniva mai fermata): ora tornano in idle in 2 secondi e solo allora si muovono; testa sempre alla stessa inclinazione (Epic Fight ci sommava lo sguardo di prima della mossa), anche per Null; chi è dentro gira la telecamera ma il personaggio resta fermo. Scelte di Claude: 2 secondi; Null, che è dentro anche lui, dopo il film resta libero di muoversi e colpire; presi anche i giocatori che volano in creativa.
 
-**Stato 0.154.0**: consegnata, codice su GitHub. Provata in gioco (`nullvoid`, casi `struck,alone,film,wake,fly`). **Non provata tra due giocatori veri.** Prossimo passo: osservazioni dell'utente.
+0.155 (richiesta dell'utente): barra dell'ultimate azzurra come le fiamme della X di Null. Scelta di Claude: solo quella di Null, Seiran tiene il suo blu.
+
+**Stato 0.155.0**: consegnata, codice su GitHub. Provata in gioco (`nullvoid`, caso `bar`). Il dominio (0.154) non è ancora provato tra due giocatori veri. Prossimo passo: osservazioni dell'utente.
+
+**Stato precedente 0.154.0**: consegnata, codice su GitHub. Provata in gioco (`nullvoid`, casi `struck,alone,film,wake,fly`). **Non provata tra due giocatori veri.** Prossimo passo: osservazioni dell'utente.
 
 **Stato precedente 0.153.0**: consegnata, codice su GitHub. Provata in gioco (`nullvoid`, casi `film,struck`; il taglio della fase 5 controllato in ogni fotogramma disegnato). **Non provata tra due giocatori veri.** Prossimo passo: osservazioni dell'utente.
 
@@ -159,6 +163,8 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 **Stato precedente**: 0.145.0 consegnata, codice su GitHub. Provata in gioco (`igris`, casi `still,sword,move,world,rest`): spada e tre pose, salto, dash, acquattato, prima persona, inventario, muro, temporale, teletrasporto; punta del cimiero ferma entro circa 6 cm in tre secondi da fermo (soffio di vento), stoffa mai dentro i blocchi, allungamento massimo 11 %, 60 fps. `nullskin` eseguito senza errori prima dell'ultima riduzione, che tocca solo `IgrisCloth`. Non provati: due giocatori veri, molti Igris insieme, mantello in acqua, mosse altrui che lo buttano a terra. Limiti noti: passando da fermo a corsa la punta della spada può entrare un istante nel terreno; contro i muri la lama li attraversa (è solo grafica); nell'inventario la spada esce un po' dal riquadro. Prossimo passo: osservazioni dell'utente, poi i colpi con la spada quando li chiede.
 
 ## 2. File modificati e perché
+
+**0.154.0 → 0.155.0**: `UltimateHud` (colori), `AutoTest` (caso `bar`).
 
 **0.153.0 → 0.154.0**: `NullVoidSystem` (`WAKE`, `woken`, `land`, `shatter`), `NullVoidFx` (`stand`, `pin`, `stuck`), `BGAnimations` (`wake`, testa fissa), `CombatAction`, `ClientSetup`, `NetworkManager` (protocollo 32), `anims_null.py`, clip nuova `null_u1_wake`, `AutoTest`.
 
