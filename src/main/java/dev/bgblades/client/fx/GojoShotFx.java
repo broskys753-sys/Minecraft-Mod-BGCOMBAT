@@ -773,7 +773,7 @@ public final class GojoShotFx {
         }
         double away = p.distanceTo(cam);
         if (!eyes) smoke(feet, t, on * Math.max(0, fade));
-        card(p, 2.3 * k * on, 0, LIGHT, 0, 0, 0.60f * fade);
+        card(p, 2.3 * k * on * (c.ult ? Math.max(1, swell(out)) : 1), 0, LIGHT, 0, 0, 0.60f * fade);
         card(p.subtract(f.scale(0.20 * k)), 0.95 * k * on, 0.12, AMBER, 0, 0, 0.55f * fade);
         if (!eyes) card(p.subtract(f.scale(0.50)), 0.7 * on, 0.15, AMBER, 0, 0, 0.35f * fade);
         if (c.ult) wave(p, f, out, k, fade);
@@ -781,8 +781,8 @@ public final class GojoShotFx {
         if (!eyes) strands(p, feet, f, side, t, fade);
         // last and drawn before the fist: it is what has to be seen (as big as where it really is)
         double near = eyes ? 0.02 : Math.min(0.40, away * 0.3);
-        if (c.left < 0) threads(p, t, (eyes ? 0.6 : 1) * size(c.ult), near);
-        if (c.left < 0) card(p, BALL / SHELL * (1 - near / away) * (c.ult ? Mth.lerp(mix(READY - 2, READY, t), SMALL, 1) : 0.12 + 0.88 * mix(1, READY, t)) * (eyes ? 0.6 : 1) * size(c.ult), near, SOLID, 0.3f, 0f, 1f);
+        if (c.left < 0) threads(p, t, (eyes ? 0.6 : 1) * size(c.ult) * (c.ult ? Math.max(1, swell(out)) : 1), near);
+        if (c.left < 0) card(p, BALL / SHELL * (1 - near / away) * (c.ult ? swell(out) : 0.12 + 0.88 * mix(1, READY, t)) * (eyes ? 0.6 : 1) * size(c.ult), near, SOLID, 0.3f, 0f, 1f);
     }
 
     /** A little off the fingers of the right hand (or 'none'). */
@@ -908,6 +908,13 @@ public final class GojoShotFx {
             double w = wide;
             ribbon(q, u -> w, red ? BLOT : BLADE, r.nextFloat(), 0, red ? 1f - mix(0.80f, 1f, h) : 1f - 0.8f * h * h);
         }
+    }
+
+    /** 0.166 (the user's wish): the sphere of the ultimate, 'out' ticks after his arm is out, 1 = its own size: it swells well past it as the wave leaves it, then settles. */
+    private static final double SWELL = 1.75;
+
+    private static double swell(float out) {
+        return out < 2.5f ? Mth.lerp(mix(0, 2.5f, out), SMALL, SWELL) : Mth.lerp(mix(2.5f, 10, out), SWELL, 1);
     }
 
     /** 0.163: as the sphere of the ultimate takes its size a slender wave of energy leaves it: one thin circle across his way, a fainter one lying over it. */
