@@ -1147,14 +1147,15 @@ public final class AutoTest {
             character(mc, "gojo");
         });
         final int[] fov = {70};
-        String[] names = {"back", "first", "outside", "wall", "sky", "tap", "broken", "struck", "turn", "up", "down", "close", "aside", "wide", "near", "apart"}; // (close: held for six seconds, seen from near the sphere)
+        String[] names = {"back", "first", "outside", "wall", "sky", "tap", "broken", "struck", "turn", "up", "down", "close", "aside", "wide", "near", "apart", "front", "night", "hurt"}; // (close: held for six seconds, seen from near the sphere)
         for (int i = 0; i < names.length; i++) {
-            final int n = i, up = n == 5 ? 2 : ult && (n < 2 || n == 11) ? 120 : 34;
+            final int n = i, up = n == 5 ? 2 : ult ? n == 11 ? 150 : 90 : 34;
             if (System.getenv("BGCOMBAT_AUTOTEST_CASES") != null && !java.util.Arrays.asList(System.getenv("BGCOMBAT_AUTOTEST_CASES").split(",")).contains(names[i])) continue;
             at(t + 2, () -> {
                 camReset(mc);
                 mc.options.hideGui = false;
-                mc.options.setCameraType(n == 1 ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK);
+                mc.options.setCameraType(n == 1 ? CameraType.FIRST_PERSON : n == 16 ? CameraType.THIRD_PERSON_FRONT : CameraType.THIRD_PERSON_BACK);
+                if (n >= 17) mc.player.connection.sendCommand(n == 17 ? "time set midnight" : "time set noon");
                 mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
                 mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 %d", at.x, at.y, at.z, n == 4 || n == 9 ? -40 : n == 10 ? 25 : 2));
                 if (n == 3 || n == 4) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:%s", Mth.floor(at.x) - 2, Mth.floor(at.y), Mth.floor(at.z) + 10, Mth.floor(at.x) + 2,
@@ -1171,7 +1172,24 @@ public final class AutoTest {
                 }
                 else if (n == 2 || n > 8 && n < 12) camFollow(mc, new Vec3(4.6, 0.9, 1.6));
             });
-            final boolean husks = n == 7 || n > 13;
+            final boolean husks = n == 7 || n == 14 || n == 15;
+            // struck by a husk and pushed: in the film, in the second after it, after that (then it must end)
+            if (n == 18) {
+                at(t + 28, () -> {
+                    mc.player.connection.sendCommand("gamemode survival");
+                    mc.player.connection.sendCommand("effect clear @s minecraft:resistance");
+                });
+                for (int k : new int[]{10, 25, 45, 64, 76}) at(t + 33 + k, () -> serverRun(mc, server -> {
+                    var p = server.getPlayerList().getPlayer(mc.player.getUUID());
+                    var by = p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(40)).stream().findFirst().orElse(null);
+                    p.invulnerableTime = 0;
+                    boolean hurt = p.hurt(p.damageSources().mobAttack(by), 3);
+                    p.knockback(1.5, 1, 0);
+                    p.hurtMarked = true;
+                    dev.bgblades.BGBlades.LOGGER.info("[autotest] gojoc hurt k={} got through={} busy={} cooldown={}", k, hurt, dev.bgblades.combat.GojoShotSystem.isBusy(p), dev.bgblades.combat.GojoShotSystem.cooldownLeft(p));
+                }));
+                at(t + 33 + up + 10, () -> mc.player.connection.sendCommand("gamemode creative"));
+            }
             at(t + 4, () -> serverRun(mc, server -> {
                 var p = server.getPlayerList().getPlayer(mc.player.getUUID());
                 if (ult) dev.bgblades.combat.SrUltimateSystem.run(p);
@@ -1193,7 +1211,7 @@ public final class AutoTest {
             }
             // turned by a quarter while he holds it: the one beside him must be hit
             if (n == 8) for (int k = 0; k < 18; k++) at(t + 33 + 10 + k, () -> mc.player.setYRot(mc.player.getYRot() + 5));
-            if (n == 6) at(t + 33 + (ult ? 24 : 10), () -> serverRun(mc, server -> {
+            if (n == 6) at(t + 33 + (ult ? 80 : 10), () -> serverRun(mc, server -> {
                 var p = server.getPlayerList().getPlayer(mc.player.getUUID());
                 var s = dev.bgblades.combat.state.CombatStates.get(p);
                 s.setType(dev.bgblades.combat.state.CombatStateType.HITSTUN, 12);
@@ -1206,14 +1224,16 @@ public final class AutoTest {
                     for (var h : p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(16))) dev.bgblades.combat.GojoShotSystem.release(h);
                 });
             });
-            final int from = !ult ? 18 : n == 5 ? 12 : up, len = from + 44;
+            final int from = !ult ? 18 : n == 5 ? dev.bgblades.combat.GojoShotSystem.FULL : up, len = from + 44;
             for (int k = 0; k < len; k++) {
                 final int kk = k;
                 at(t + 34 + k, () -> {
-                    boolean shot = kk >= from && kk < from + 20;
+                    boolean shot = kk >= from && kk < from + 20, film = ult && kk < 60 && (n < 2 || n == 16 || n == 17);
+                    if (film) shot(mc, "gojoc_" + names[n] + "_t" + kk);
+                    else
                     if (n == 11 ? shot || kk % 8 == 0 || kk >= 60 && kk < 100 : n < 3 ? shot || kk % (n == 1 ? 2 : 4) == 0 || n == 1 && kk > 60 && kk < 70 : shot && kk % 2 == 0 || kk % 10 == 5) shot(mc, "gojoc_" + names[n] + "_t" + kk);
                     if (kk % 6 != 0 && !shot) return;
-                    logLocal(mc, String.format(java.util.Locale.ROOT, "gojoc %s k=%d action=%s busy=%s fx=%s hp=%.1f husk=%s", names[n], kk, AnimationSystem.current(mc.player), dev.bgblades.client.fx.AkazaFx.isBusy(mc.player),
+                    logLocal(mc, String.format(java.util.Locale.ROOT, "gojoc %s k=%d at=%.2f,%.2f action=%s busy=%s fx=%s hp=%.1f husk=%s", names[n], kk, mc.player.getX() - at.x, mc.player.getZ() - at.z, AnimationSystem.current(mc.player), dev.bgblades.client.fx.AkazaFx.isBusy(mc.player),
                             dev.bgblades.client.fx.GojoShotFx.debug(), mc.player.getHealth(),
                             mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(40)).stream()
                                     .map(h -> String.format(java.util.Locale.ROOT, "%.1f %.2f,%.2f,%.2f", h.getHealth(), h.getX() - at.x, h.getY() - at.y, h.getZ() - at.z)).toList()));

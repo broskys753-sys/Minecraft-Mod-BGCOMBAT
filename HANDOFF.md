@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.162.0 (branch `blades`)
+# HANDOFF – bgblades 0.163.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -154,7 +154,11 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 
 **Stato 0.162.0**: consegnata, codice su GitHub. File: `GojoShotSystem`, `GojoShotFx`, `EffectsManager` (`rumble`), `AkazaFx`, `NetworkManager` (protocollo 34), `CombatConfig`, `AutoTest`. Provata in gioco (`gojoc`): normale `back,tap,aside,wide,first,outside,wall,broken,struck,near,up`, ultimate `back,tap,outside,struck,aside,wide,near,apart`; `gojox` caso `red`: X + C come prima. Misure: la normale prende chi è 1,1 blocchi fuori mira a 12 blocchi e manca chi è a 3,4, quella dell'ultimate prende a 3,4 e manca a 6; lancio 12 contro 24 blocchi; tremito a 2,5 blocchi sì, a 4,5 no. Nei test il muro di `wall` resta in piedi: non mettere `struck` dopo `wall` nella stessa prova. **Non provata tra due giocatori veri.** Prossimo passo: osservazioni dell'utente.
 
-**Dopo la 0.162 (26/12/2026)**: avviata con `runClient` per la prova dell'utente, chiusa normalmente. Osservazioni dell'utente da aspettare.
+**Dopo la 0.162 (26/12/2026)**: avviata con `runClient` per la prova dell'utente, chiusa normalmente. Le osservazioni dell'utente sono la 0.163.
+
+0.163 (**Gojo, C dell'ultimate**, richieste dell'utente): animazione in tre fasi prima della sfera tenuta (mano davanti al mento con telecamera davanti e sfondo che diventa nero; piccola sfera vicino alla mano; braccio steso, telecamera che torna, sfera grande con onda d'urto snella ed effetti che nascono poco alla volta), intoccabile fino a un secondo dopo, poi annullata da qualunque danno; quadrato della C viola come la Z; tremito un po' più debole. Scie più snelle nella C normale, più veloci e numerose in quella dell'ultimate. Corretto dall'utente in corso d'opera: sfera della fase 2 molto più piccola e più vicina alla mano. Scelte di Claude: durata 2,5 s; ricarica intera se annullata; in terza persona da dietro la telecamera torna direttamente sopra la spalla (è lì che la C la porta comunque); gli altri giocatori vedono solo i gesti; fermo durante l'animazione anche con la visuale.
+
+**Stato 0.163.0**: consegnata, codice su GitHub. File: `GojoShotSystem`, `GojoShotFx`, `ShoulderCam`, `BGAnimations`, `CombatAction`, `CombatHud`, `FighterSkin`, `AkazaFx` (`unlook`), `SrUltimateSystem`, `CombatSystem`, `SrBarrageSystem`, `SrRushSystem`, `NetworkManager` (protocollo 35), `AutoTest`, `gojo_ik.py`, `anims_gojo.py`. Provata in gioco (`gojoc`): ultimate `back,first,front,night,tap,hurt,broken,struck,near`, normale `back,struck`; `gojox` caso `red`. Misure: colpi e spinte ai tick 10, 25, 45 e 64 senza effetto (posizione ferma), al tick 76 danno, spinta e mossa annullata. **Non provati**: due giocatori veri, C dentro il Dominio, pioggia. Prossimo passo: osservazioni dell'utente.
 
 **Sessione successiva (26/12/2026)**: nessuna modifica alla mod. 0.161.0 ricompilata (`gradlew.bat build` riuscito) e avviata con `runClient` per la prova dell'utente: arriva alla schermata iniziale senza crash. Osservazioni dell'utente da aspettare.
 
@@ -361,7 +365,7 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
-000. **C di Gojo (0.162)**: correzioni dell'utente dopo averla provata; tra due giocatori veri: tremito per chi è vicino e curva della sfera.
+000. **C dell'ultimate di Gojo (0.163)**: correzioni dell'utente dopo averla provata; tra due giocatori veri: intoccabilità, tremito per chi è vicino e curva della sfera.
 00. **Dominio di Gojo (0.159)**: correzioni dell'utente dopo averlo visto; prova tra due giocatori veri (blocchi che tornano, film per chi è dentro, crepe per chi è fuori). X e G dell'ultimate di Gojo: quando le chiede (la C c'è dalla 0.162).
 0. **Igris**: correzioni dell'utente su spada e fumo (0.148) e sulle M1 (0.149) dopo averle provate; poi, quando li chiede, parata, colpo del dash, ingresso, abilità e ultimate.
 1. **Provare la G tra due giocatori veri** (finora solo contro mob): server + 2 client con l'ultima versione, uno preme G e l'altro lo colpisce entro 0,5 s. Il lato di chi viene colpito è provato solo in un client (casi `struck`): con la latenza vera controllare che nel film si muova fluido durante il calcio e il volo, e che la telecamera torni alla sua visuale. Se qualcosa non va: `AkazaFx.onCounter` e `GojoCounterFx`.

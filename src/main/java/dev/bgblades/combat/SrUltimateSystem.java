@@ -88,7 +88,7 @@ public final class SrUltimateSystem {
     /** Nothing reaches him. (As isBusy, but Gojo can be struck while the strip of his domain is on the screens.) */
     public static boolean safe(LivingEntity e) {
         Ult u = e instanceof Player ? ULTS.get(e.getUUID()) : null;
-        return u != null && u.film >= 0 || GojoVoidSystem.safe(e);
+        return u != null && u.film >= 0 || GojoVoidSystem.safe(e) || GojoShotSystem.safe(e);
     }
 
     /** The ultimate is running (its abilities, when there are any). */

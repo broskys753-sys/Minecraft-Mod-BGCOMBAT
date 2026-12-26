@@ -474,6 +474,7 @@ public final class CombatSystem {
      * cancel it, and a mob with no AI does not move by itself).
      */
     static void setVelocity(LivingEntity target, Vec3 v) {
+        if (GojoShotSystem.safe(target)) return; // (0.163)
         AkazaM1.release(target);
         if (target instanceof Mob mob) {
             MobControl.launch(mob, v);

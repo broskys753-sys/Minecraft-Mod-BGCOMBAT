@@ -53,23 +53,9 @@ public final class ShoulderCam {
         on = Mth.clamp(on + (wanted ? dt / 0.25f : -dt / 0.4f), 0f, 1f);
         if (on <= 0f || mc.options.getCameraType() != CameraType.THIRD_PERSON_BACK || mc.getCameraEntity() != p) return;
         float partial = (float) event.getPartialTick(), w = on * on * (3 - 2 * on);
-        Vec3 eye = p.getEyePosition(partial), look = p.getViewVector(partial);
-        // how far off the point he looks at is: followed softly, so that the view does not jump from one thing to the next
-        double reach = GojoShotFx.aiming(p) ? LONG : REACH, d = reach;
-        HitResult wall = p.level().clip(new ClipContext(eye, eye.add(look.scale(reach)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
-        if (wall.getType() != HitResult.Type.MISS) d = wall.getLocation().distanceTo(eye);
-        for (LivingEntity v : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().expandTowards(look.scale(d)).inflate(1), v -> v != p && v.isAlive())) {
-            var hit = v.getBoundingBox().inflate(0.3).clip(eye, eye.add(look.scale(d)));
-            if (hit.isPresent()) d = Math.min(d, hit.get().distanceTo(eye));
-        }
-        far += (Math.max(4, d) - far) * (1 - Math.exp(-dt * 7));
-        Vec3 aim = eye.add(look.scale(far));
         Camera cam = event.getCamera();
-        Vec3 from = cam.getPosition(), right = Vec3.directionFromRotation(0, p.getViewYRot(partial) + 90);
-        Vec3 to = near ? from.add(eye.subtract(from).scale(0.42 * w)).add(right.scale(1.85 * w)).add(0, 0.10 * w, 0) : from.add(right.scale(RIGHT * w)).add(0, UP * w, 0);
-        // never through a wall
-        HitResult side = p.level().clip(new ClipContext(from, to.add(right.scale(0.2)), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, p));
-        if (side.getType() != HitResult.Type.MISS) to = from.lerp(to, Math.max(0, (side.getLocation().distanceTo(from) - 0.2) / Math.max(0.01, to.distanceTo(from))));
+        Vec3[] s = view(p, partial, cam.getPosition(), w, 1 - Math.exp(-dt * 7));
+        Vec3 aim = s[1], to = s[0];
         try {
             if (place == null) place = ObfuscationReflectionHelper.findMethod(Camera.class, "m_90581_", Vec3.class);
             place.invoke(cam, to);
@@ -82,5 +68,33 @@ public final class ShoulderCam {
         float yaw = (float) (Mth.atan2(v.z, v.x) * Mth.RAD_TO_DEG) - 90f, pitch = (float) -(Mth.atan2(v.y, v.horizontalDistance()) * Mth.RAD_TO_DEG);
         event.setYaw(event.getYaw() + Mth.wrapDegrees(yaw - event.getYaw()) * w);
         event.setPitch(event.getPitch() + (pitch - event.getPitch()) * w);
+    }
+
+    /** 0.163: where a film has to end for the view over his shoulder to go on from there: {where it stands, what it looks at}; it is there at once when the film is over. */
+    public static Vec3[] settled(LocalPlayer p, float partial, Vec3 from) {
+        on = 1f;
+        near = true;
+        return view(p, partial, from, 1f, 1);
+    }
+
+    /** From 'from', behind him, 'w' of the way over his shoulder: {where it stands, what it looks at}. */
+    private static Vec3[] view(LocalPlayer p, float partial, Vec3 from, float w, double soft) {
+        Vec3 eye = p.getEyePosition(partial), look = p.getViewVector(partial);
+        // how far off the point he looks at is: followed softly, so that the view does not jump from one thing to the next
+        double reach = GojoShotFx.aiming(p) ? LONG : REACH, d = reach;
+        HitResult wall = p.level().clip(new ClipContext(eye, eye.add(look.scale(reach)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+        if (wall.getType() != HitResult.Type.MISS) d = wall.getLocation().distanceTo(eye);
+        for (LivingEntity v : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().expandTowards(look.scale(d)).inflate(1), v -> v != p && v.isAlive())) {
+            var hit = v.getBoundingBox().inflate(0.3).clip(eye, eye.add(look.scale(d)));
+            if (hit.isPresent()) d = Math.min(d, hit.get().distanceTo(eye));
+        }
+        far += (Math.max(4, d) - far) * soft;
+        Vec3 aim = eye.add(look.scale(far));
+        Vec3 right = Vec3.directionFromRotation(0, p.getViewYRot(partial) + 90);
+        Vec3 to = near ? from.add(eye.subtract(from).scale(0.42 * w)).add(right.scale(1.85 * w)).add(0, 0.10 * w, 0) : from.add(right.scale(RIGHT * w)).add(0, UP * w, 0);
+        // never through a wall
+        HitResult side = p.level().clip(new ClipContext(from, to.add(right.scale(0.2)), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, p));
+        if (side.getType() != HitResult.Type.MISS) to = from.lerp(to, Math.max(0, (side.getLocation().distanceTo(from) - 0.2) / Math.max(0.01, to.distanceTo(from))));
+        return new Vec3[]{to, aim};
     }
 }

@@ -562,6 +562,20 @@ def gojo_s3_charge():
     return _keys("gojo_s3_charge", 40, [(0, IDLE(), None), (4.2, "q_gather", None), (5.2, "q_gather", None), (S3_READY - 1.5, "q_aim", None), (40, "q_aim", None)])
 
 
+# 0.163: the one of the ultimate: the ticks of its film (GojoShotSystem: FRAME, DRAW, AIM)
+U3_FRAME, U3_OUT, U3_AIM = 6, 30, 48
+
+
+def gojo_u3_face():
+    """The hand comes up before the chin and stays there, the sphere off it (out of however he stood: the transition of BGAnimations; longer than needed: gojo_u3_draw takes over)."""
+    return _keys("gojo_u3_face", 40, [(0, "p_face", None), (U3_OUT - U3_FRAME, "p_face2", None), (40, "p_face2", None)])
+
+
+def gojo_u3_draw():
+    """From there evenly out into the pose of the third ability, there as the camera is back (gojo_s3_hold takes over)."""
+    return _keys("gojo_u3_draw", 40, [(0, "p_face2", None), (U3_AIM - U3_OUT, "q_aim", None), (40, "q_aim", None)])
+
+
 def gojo_s3_hold():
     """As long as the key is down: he breathes, the arm gives a little under what it holds."""
     return Clip("gojo_s3_hold", s(40), [(0.0, _p("q_aim"), None), (s(20), _p("q_aim2"), None), (s(40), _p("q_aim"), None)], loop=True)
@@ -631,4 +645,4 @@ def gojo_u1_wake():
     return Clip("gojo_u1_wake", s(38), [(0.0, p, None), (s(38), p, None)])
 
 
-GOJO = [gojo_u1, gojo_u1_strip, gojo_u1_bowed, gojo_u1_wake, gojo_block_start, gojo_block_hold, gojo_block_impact, gojo_dash, gojo_dash_punch, gojo_transform] + M1S + [gojo_s1, gojo_s1_miss, gojo_s1_victim, gojo_s1_dead, gojo_s2, gojo_s2_miss, gojo_s2_victim, gojo_s2_dead, gojo_s2_red, gojo_s2_red_victim, gojo_s3_charge, gojo_s3_hold, gojo_s3, gojo_s4, gojo_s4_hit, gojo_s4_victim, gojo_s4_dead, gojo_ult, gojo_ult_self]
+GOJO = [gojo_u3_face, gojo_u3_draw, gojo_u1, gojo_u1_strip, gojo_u1_bowed, gojo_u1_wake, gojo_block_start, gojo_block_hold, gojo_block_impact, gojo_dash, gojo_dash_punch, gojo_transform] + M1S + [gojo_s1, gojo_s1_miss, gojo_s1_victim, gojo_s1_dead, gojo_s2, gojo_s2_miss, gojo_s2_victim, gojo_s2_dead, gojo_s2_red, gojo_s2_red_victim, gojo_s3_charge, gojo_s3_hold, gojo_s3, gojo_s4, gojo_s4_hit, gojo_s4_victim, gojo_s4_dead, gojo_ult, gojo_ult_self]

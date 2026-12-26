@@ -18,8 +18,11 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.entity.living.LivingKnockBackEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -41,6 +44,10 @@ import java.util.WeakHashMap;
  * ultimate the shot goes off by itself one second after the key (AUTO), whatever the key does, and the sphere is a fifth smaller.
  * Both bend a little on their way to whoever was near the line of the shot (lock, steer); only so many degrees in all, so
  * neither ever chases anybody; the one of the ultimate far more.
+ *
+ * 0.163 (the user's wish): the one of the ultimate begins with a short film (ticks: FRAME the camera is there and his hand goes up
+ * before his chin, DARK all behind him is black, SPHERE a small one off his hand, DRAW the arm goes out, AIM it is there and so is the
+ * camera, FULL the sphere has its size). Nothing touches him till SPARE ticks after it; from then on any blow before the shot ends it.
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID)
 public final class GojoShotSystem {
@@ -51,6 +58,8 @@ public final class GojoShotSystem {
     public static final int READY = 12, LEAVE = 2, AFTER = 24;
     /** 0.162: without the ultimate the sphere leaves the hand by itself this long after the key. */
     public static final int AUTO = 20;
+    /** 0.163: the film of the one of the ultimate (the same U3_* in tools/efanim/anims_gojo.py). */
+    public static final int FRAME = 6, DARK = 16, SPHERE = 18, DRAW = 30, AIM = 48, FULL = 50, SPARE = 20;
     /** Blocks a tick (140 a second), how far it goes. */
     public static final double SPEED = 7, REACH = 77;
     /** What the ShotMsg says besides "whoever it struck" (an entity id): it leaves, it bursts on a block, it dies out. */
@@ -71,9 +80,12 @@ public final class GojoShotSystem {
         boolean let;
         /** The one of the ultimate (as it was when the key went down). */
         final boolean ult;
+        /** Where he stands, as long as nothing may move him. */
+        Vec3 at;
 
-        Hold(boolean ult) {
+        Hold(boolean ult, Vec3 at) {
             this.ult = ult;
+            this.at = at;
         }
     }
 
@@ -99,6 +111,29 @@ public final class GojoShotSystem {
 
     public static boolean isBusy(LivingEntity e) {
         return ACTIVE.containsKey(e);
+    }
+
+    /** 0.163: in the film of the one of the ultimate and a second after it: nothing hurts or moves him. */
+    public static boolean safe(LivingEntity e) {
+        if (ACTIVE.isEmpty()) return false;
+        Hold c = ACTIVE.get(e);
+        return c != null && c.ult && c.ticks < FULL + SPARE;
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onPush(LivingKnockBackEvent event) {
+        if (safe(event.getEntity())) event.setCanceled(true);
+    }
+
+    /** 0.163: hurt after that, the sphere still on his hand: it comes to nothing. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onHurt(LivingDamageEvent event) {
+        LivingEntity a = event.getEntity();
+        if (ACTIVE.isEmpty() || a.level().isClientSide || event.getAmount() <= 0f) return;
+        Hold c = ACTIVE.get(a);
+        if (c == null || !c.ult || c.fired >= 0) return;
+        end(a, c);
+        CombatStates.get(a).selfDirty = true;
     }
 
     public static int cooldownLeft(LivingEntity e) {
@@ -129,8 +164,8 @@ public final class GojoShotSystem {
     }
 
     private static void hold(LivingEntity a, boolean ult) {
-        ACTIVE.put(a, new Hold(ult));
-        NetworkManager.sendAction(a, CombatAction.GOJO_S3_CHARGE, -1);
+        ACTIVE.put(a, new Hold(ult, a.position()));
+        if (!ult) NetworkManager.sendAction(a, CombatAction.GOJO_S3_CHARGE, -1);
         NetworkManager.sendSrBarrage(a, START, ult ? 1 : 0, -1); // (the "cooldown" says which of the two)
     }
 
@@ -168,9 +203,16 @@ public final class GojoShotSystem {
             return;
         }
         a.setDeltaMovement(0, Math.min(0, a.getDeltaMovement().y), 0);
+        // (a player's own client keeps him there)
+        if (safe(a)) {
+            if (a.position().distanceToSqr(c.at) > 9) c.at = a.position();
+            else if (!(a instanceof ServerPlayer)) a.setPos(c.at.x, a.getY(), c.at.z);
+        }
         if (c.fired < 0) {
-            if (t == READY && !(c.ult && c.let)) NetworkManager.sendAction(a, CombatAction.GOJO_S3_HOLD, -1);
-            if (c.ult ? !c.let || t < READY : t < AUTO - LEAVE) return;
+            if (c.ult && t == FRAME) NetworkManager.sendAction(a, CombatAction.GOJO_U3_FACE, -1);
+            if (c.ult && t == DRAW) NetworkManager.sendAction(a, CombatAction.GOJO_U3_DRAW, -1);
+            if (t == (c.ult ? FULL : READY) && !(c.ult && c.let)) NetworkManager.sendAction(a, CombatAction.GOJO_S3_HOLD, -1);
+            if (c.ult ? !c.let || t < FULL : t < AUTO - LEAVE) return;
             c.fired = t;
             READY_AT.put(a, a.level().getGameTime() + CombatConfig.get().gojoS3CooldownTicks);
             NetworkManager.sendAction(a, CombatAction.GOJO_S3, -1);
@@ -183,7 +225,7 @@ public final class GojoShotSystem {
 
     private static void end(LivingEntity a, Hold c) {
         ACTIVE.remove(a);
-        if (c.fired < 0) READY_AT.put(a, a.level().getGameTime() + CombatConfig.get().gojoS3MissCooldownTicks);
+        if (c.fired < 0) READY_AT.put(a, a.level().getGameTime() + (c.ult ? CombatConfig.get().gojoS3CooldownTicks : CombatConfig.get().gojoS3MissCooldownTicks));
         NetworkManager.sendSrBarrage(a, END, cooldownLeft(a), -1);
     }
 

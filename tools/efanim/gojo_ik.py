@@ -214,6 +214,9 @@ POSES = {
     "q_push": (B(yaw=62, lean=10, down=.14, fwd=.16, twist=22, look=-76), ((.02, .998, .02), (.0, .999, .02)), ((-.50, -.52, -.69), (-.24, .02, -.97)), ((.12, .52, -.85), (.05, -.10, -.99)), ((-.22, -.46, -.86), (-.12, -.62, -.77))),
     "q_shot": (B(yaw=48, lean=-14, down=.13, fwd=-.08, twist=12, head=4, look=-56), ((.06, .80, .60), (.0, .40, .92)), ((-.56, -.20, -.80), (-.24, .36, -.90)), ((.12, .46, -.88), (.05, -.02, -1.0)), ((-.24, -.40, -.88), (-.12, -.64, -.76))),
     "q_rest": (B(yaw=46, lean=-3, down=.08, twist=11, look=-54), ((.06, .92, .38), (.0, .70, .71)), ((-.40, -.18, -.90), (-.15, .24, -.96)), ((.12, .34, -.93), (.05, -.04, -1.0)), ((-.23, -.28, -.93), (-.12, -.44, -.89))),
+    # ---- 0.163: the same in his ultimate begins so (GojoShotFx): straight to the camera, the right arm bent, the hand before the chin, off it
+    "p_face": (B(yaw=2, lean=1, down=.02, twist=8, head=-3, look=-9), ((-.20, .93, -.30), (-.84, .34, .36)), ((-.28, -.04, -.96), (-.14, .18, -.97)), ((.15, .03, -.99), (.06, -.06, -.99)), ((-.16, .08, -.98), (-.06, -.08, -.99))),
+    "p_face2": (B(yaw=2, lean=0, down=.03, twist=9, head=-3, look=-10), ((-.20, .93, -.28), (-.83, .33, .38)), ((-.28, -.06, -.96), (-.14, .20, -.97)), ((.15, .03, -.99), (.06, -.06, -.99)), ((-.16, .08, -.98), (-.06, -.08, -.99))),
     # ---- 0.136: the red variant of the second ability, written upright (anims_gojo turns him upside down): the right hand before the lower
     # half of the face, off it; the arm out at the target; the shove, the recoil
     "r_hang": (B(yaw=2, lean=5, down=0, twist=16, head=-2, look=-17), ((-.12, .98, .10), (-.76, .20, .62)), ((-.30, -.22, -.93), (.06, .34, -.94)), ((.10, .56, -.82), (.04, -.52, -.85)), ((-.08, .10, -.99), (-.04, -.16, -.99))),
@@ -311,7 +314,7 @@ def main():
     for name, (body, ra, la, rl, ll) in POSES.items():
         if only and not name.startswith(only):
             continue
-        if name[0] in "zvxyw" or name in ("r_hang", "r_face0", "r_draw", "r_push") or name in ("t_pose", "q_gather", "h1_load", "g_guard0", "g_loom", "g_run", "g_fall", "g_land", "d_go", "d_down", "s_down", "d_low"):
+        if name[0] in "zvxyw" or name in ("r_hang", "r_face0", "r_draw", "r_push") or name in ("t_pose", "q_gather", "p_face", "h1_load", "g_guard0", "g_loom", "g_run", "g_fall", "g_land", "d_go", "d_down", "s_down", "d_low"):
             last = {k: (20, 0, 0, 30) for k in LIMBS}
         p = Pose(**body)
         for limb, (up, low) in dict(ra=ra, la=la, rl=rl, ll=ll).items():

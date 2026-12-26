@@ -63,6 +63,10 @@ public final class BGAnimations {
                         // 0.76: he throws where he looks: the chest and the arms lean with his eyes, the head stays on the target
                         if (action == CombatAction.SR_S5 || action == CombatAction.SR_S5_AIR || action == CombatAction.SR_U4 || action == CombatAction.SR_U4_AIR) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, BGAnimations::aim);
                         if (action == CombatAction.GOJO_S3_CHARGE || action == CombatAction.GOJO_S3_HOLD || action == CombatAction.GOJO_S3) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, BGAnimations::aimSideOn);
+                        // 0.163: the film before the one of the ultimate: straight to the camera; then more and more where he looks
+                        if (action == CombatAction.GOJO_U3_FACE) a.addProperty(StaticAnimationProperty.FIXED_HEAD_ROTATION, true);
+                        if (action == CombatAction.GOJO_U3_DRAW) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, (self, pose, patch, time, partial) ->
+                                aimSideOn(pose, patch, partial, Mth.clamp(time * 20f / (dev.bgblades.combat.GojoShotSystem.AIM - dev.bgblades.combat.GojoShotSystem.DRAW), 0f, 1f)));
                         // 0.154: the head as the clip has it, wherever they were looking when it began (Epic Fight adds the way they look to it)
                         if (action == CombatAction.GOJO_U1 || action == CombatAction.GOJO_U1_BOWED || action == CombatAction.GOJO_U1_WAKE) a.addProperty(StaticAnimationProperty.FIXED_HEAD_ROTATION, true);
                         if (action == CombatAction.GOJO_U1_WAKE) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, BGAnimations::wake);
@@ -110,8 +114,12 @@ public final class BGAnimations {
     /** 0.126, Gojo's third: the same for one who stands side on. (The rotation read from the armature is the inverse of the chest's: near enough
      *  for Akaza, who faces his way, but upside down for a chest turned by 80 degrees.) */
     private static void aimSideOn(DynamicAnimation self, Pose pose, LivingEntityPatch<?> patch, float time, float partial) {
+        aimSideOn(pose, patch, partial, 1f);
+    }
+
+    private static void aimSideOn(Pose pose, LivingEntityPatch<?> patch, float partial, float k) {
         if (!(patch.getArmature() instanceof HumanoidArmature am) || !pose.hasTransform("Chest")) return;
-        float pitch = Mth.clamp(patch.getOriginal().getViewXRot(partial), -70f, 70f) * 0.85f;
+        float pitch = Mth.clamp(patch.getOriginal().getViewXRot(partial), -70f, 70f) * 0.85f * k;
         Quaternionf w = OpenMatrix4f.exportToMojangMatrix(am.getBoundTransformFor(pose, am.chest)).getNormalizedRotation(new Quaternionf());
         pose.get("Chest").rotation().mul(new Quaternionf(w).mul(new Quaternionf().rotationX(-pitch * Mth.DEG_TO_RAD)).mul(new Quaternionf(w).conjugate()));
     }
@@ -130,9 +138,10 @@ public final class BGAnimations {
             case SR_DASH_PUNCH, GOJO_DASH_PUNCH -> 0.04f;
             case GOJO_DASH -> 0.05f;
             case GOJO_TRANSFORM -> 0.1f;
+            case GOJO_U3_FACE -> 0.4f; // (0.163: this is how the hand comes up, out of however he stood)
             case GOJO_M1_1, GOJO_M1_2, GOJO_M1_3, GOJO_M1_4, GOJO_M1_4_AIR -> 0.05f;
             case GOJO_M1_V1, GOJO_M1_V2, GOJO_M1_V3, GOJO_M1_V4, GOJO_M1_V5 -> 0.03f;
-            case GOJO_S1, GOJO_S1_MISS, GOJO_S1_VICTIM, GOJO_S2, GOJO_S2_MISS, GOJO_S2_VICTIM, GOJO_S3_CHARGE, GOJO_S3_HOLD, GOJO_S3, GOJO_S4, GOJO_ULT, GOJO_ULT_SELF, GOJO_U1 -> 0.05f;
+            case GOJO_S1, GOJO_S1_MISS, GOJO_S1_VICTIM, GOJO_S2, GOJO_S2_MISS, GOJO_S2_VICTIM, GOJO_S3_CHARGE, GOJO_S3_HOLD, GOJO_S3, GOJO_U3_DRAW, GOJO_S4, GOJO_ULT, GOJO_ULT_SELF, GOJO_U1 -> 0.05f;
             case IGRIS_M1_1, IGRIS_M1_2, IGRIS_M1_3, IGRIS_M1_4 -> 0.05f;
             case IGRIS_M1_V1, IGRIS_M1_V2, IGRIS_M1_V3, IGRIS_M1_V4 -> 0.03f;
             case GOJO_U1_BOWED, GOJO_U1_STRIP -> 0.0f; // (behind a black or a white picture)

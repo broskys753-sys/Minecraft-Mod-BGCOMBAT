@@ -509,6 +509,8 @@ public final class FighterSkin {
         patch.getEntityDecorations().modifyColor(tint, partial);
         patch.getEntityDecorations().modifyLight(lit, partial);
         patch.getEntityDecorations().modifyOverlay(over, partial);
+        // 0.163: the black behind him does not take the light off him
+        if (look == GOJO) lit.x = Math.max(lit.x, Math.round(15 * dev.bgblades.client.fx.GojoShotFx.lit(e)));
         int shine = LightTexture.pack(lit.x, lit.y), overlay = OverlayTexture.pack(over.x, over.y);
         Matrix4f m = ps.pose();
         Matrix3f nm = ps.normal();

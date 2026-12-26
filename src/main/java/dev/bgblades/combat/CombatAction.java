@@ -163,6 +163,9 @@ public enum CombatAction {
     GOJO_S3_CHARGE("gojo_s3_charge"),
     GOJO_S3_HOLD("gojo_s3_hold"),
     GOJO_S3("gojo_s3"),
+    /** 0.163: the one of the ultimate begins so: the hand up before the chin; from there out into the pose of GOJO_S3_HOLD. */
+    GOJO_U3_FACE("gojo_u3_face"),
+    GOJO_U3_DRAW("gojo_u3_draw"),
     /** 0.131: Gojo's ultimate (GojoHonoredSystem): as the others see it; as he sees himself (put in its place by his own client). */
     GOJO_ULT("gojo_ult"),
     GOJO_ULT_SELF("gojo_ult_self"),
@@ -220,7 +223,7 @@ public enum CombatAction {
 
     /** 0.84: one of Gojo's own (his effects are GojoFx's, never Akaza's). */
     public boolean isGojos() {
-        return this == GOJO_U1 || this == GOJO_TRANSFORM || this == GOJO_DASH_PUNCH || this == GOJO_S1 || this == GOJO_S1_MISS || this == GOJO_S2 || this == GOJO_S2_RED || this == GOJO_S2_MISS || this == GOJO_S3 || this == GOJO_S3_CHARGE || this == GOJO_S3_HOLD || this == GOJO_S4 || this == GOJO_S4_HIT || isGojoM1();
+        return this == GOJO_U1 || this == GOJO_TRANSFORM || this == GOJO_DASH_PUNCH || this == GOJO_S1 || this == GOJO_S1_MISS || this == GOJO_S2 || this == GOJO_S2_RED || this == GOJO_S2_MISS || this == GOJO_S3 || this == GOJO_S3_CHARGE || this == GOJO_S3_HOLD || this == GOJO_U3_FACE || this == GOJO_U3_DRAW || this == GOJO_S4 || this == GOJO_S4_HIT || isGojoM1();
     }
 
     public boolean isGojoM1() {

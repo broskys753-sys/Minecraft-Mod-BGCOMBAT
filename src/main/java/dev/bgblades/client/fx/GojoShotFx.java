@@ -9,13 +9,17 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.bgblades.BGBlades;
+import dev.bgblades.client.CamLock;
+import dev.bgblades.client.ShoulderCam;
 import dev.bgblades.client.animation.AnimationSystem;
 import dev.bgblades.combat.CombatAction;
 import dev.bgblades.combat.GojoShotSystem;
 import dev.bgblades.config.CombatConfig;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
@@ -27,8 +31,12 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RenderGuiEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.client.event.RenderLivingEvent;
+import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -42,7 +50,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
+import static dev.bgblades.combat.GojoShotSystem.AIM;
+import static dev.bgblades.combat.GojoShotSystem.DARK;
+import static dev.bgblades.combat.GojoShotSystem.FRAME;
+import static dev.bgblades.combat.GojoShotSystem.FULL;
+import static dev.bgblades.combat.GojoShotSystem.SPHERE;
+import static dev.bgblades.combat.GojoShotSystem.DRAW;
 import static dev.bgblades.combat.GojoShotSystem.READY;
+import static dev.bgblades.combat.GojoShotSystem.SPARE;
 
 /**
  * 0.126: Gojo's third ability on the client (GojoShotSystem), all that is in the user's picture: the sphere of dark red glass off the
@@ -70,7 +85,15 @@ public final class GojoShotFx {
     private static final double SMALL = 0.8, GREAT = 1.7;
     /** While the one of the ultimate is held whole: the view of him and of whoever is this near to him trembles, by about so many degrees. */
     private static final double QUAKE = 3;
-    private static final float TREMBLE = 0.75f;
+    private static final float TREMBLE = 0.58f;
+    /** 0.163: the strokes that swing round it: how thick without the ultimate; how many and how fast with it. */
+    private static final double SLIM = 0.5;
+    private static final int STROKES = 9, STROKES_ULT = 16;
+    private static final float FAST = 1.8f;
+    /** The film of the one of the ultimate: how high the middle of the picture is over the ground, how far off the camera stands, how wide it sees. */
+    private static final double MIDDLE = 1.44, AWAY = 2.0, FOV = 38;
+    /** The sphere before his chin, against the one without the ultimate: from so near it looks no bigger on the screen than that one does in his own eyes (the user's wish); it has its size again when the arm is out. */
+    private static final double TINY = 0.32;
 
     static final class Run {
         final int owner;
@@ -79,6 +102,15 @@ public final class GojoShotFx {
         /** When he let go, when it left the hand (the clock; -1 = not yet). */
         float let = -1, left = -1;
         boolean asked;
+        /** The film is his (on his own screen): the view it began from, where he stood, where he looked. */
+        boolean film;
+        CameraType view;
+        Vec3 at;
+        float yaw;
+
+        float t() {
+            return clock - born;
+        }
 
         Run(int owner, float born, boolean ult) {
             this.owner = owner;
@@ -181,7 +213,21 @@ public final class GojoShotFx {
 
     static void start(ClientLevel level, int owner, boolean ult) {
         if (!(level.getEntity(owner) instanceof LivingEntity a)) return;
-        ALL.put(owner, new Run(owner, clock, ult));
+        Run run = new Run(owner, clock, ult);
+        ALL.put(owner, run);
+        run.at = a.position();
+        Minecraft mc = Minecraft.getInstance();
+        if (ult && a == mc.player && CombatConfig.get().cinematicCamera && mc.getCameraEntity() == a) {
+            run.view = CamLock.typeBefore(mc);
+            run.yaw = a.getYRot();
+            AkazaFx.look(a.getYRot(), a.getXRot());
+            run.film = true;
+            CamLock.film(mc, partial -> camera(mc, run, mc.player, partial), AIM + 20);
+        }
+        if (ult) {
+            GojoFx.sound(level, a.position(), SoundEvents.TRIDENT_RIPTIDE_1, 0.4f, 0.7f);
+            return;
+        }
         GojoFx.sound(level, a.position(), SoundEvents.RESPAWN_ANCHOR_CHARGE, 0.6f, 1.3f);
         GojoFx.sound(level, a.position(), SoundEvents.WARDEN_SONIC_CHARGE, 0.4f, 1.6f);
     }
@@ -192,11 +238,118 @@ public final class GojoShotFx {
     }
 
     static void end(ClientLevel level, int owner) {
-        ALL.remove(owner);
+        Run c = ALL.remove(owner);
+        if (c != null) cut(c);
         if (!(level.getEntity(owner) instanceof LivingEntity a)) return;
         // struck out of it (the clip of what struck him is already there, if there is one)
         CombatAction now = AnimationSystem.current(a);
-        if (now == CombatAction.GOJO_S3_CHARGE || now == CombatAction.GOJO_S3_HOLD) AnimationSystem.stopAction(a);
+        if (now == CombatAction.GOJO_S3_CHARGE || now == CombatAction.GOJO_S3_HOLD || now == CombatAction.GOJO_U3_FACE || now == CombatAction.GOJO_U3_DRAW) AnimationSystem.stopAction(a);
+    }
+
+    // ================================================================== 0.163: the film before the one of the ultimate
+    private static void cut(Run c) {
+        if (!c.film) return;
+        c.film = false;
+        AkazaFx.unlook();
+        CamLock.stop(Minecraft.getInstance());
+    }
+
+    /** His own run while the camera is in the film. */
+    private static Run filming() {
+        Minecraft mc = Minecraft.getInstance();
+        Run c = mc.player == null || ALL.isEmpty() ? null : ALL.get(mc.player.getId());
+        return c != null && c.film && CamLock.filming() ? c : null;
+    }
+
+    private static float even(float from, float to, float t) {
+        return Mth.clamp((t - from) / (to - from), 0f, 1f);
+    }
+
+    /** How much of the way to the picture of him the camera has made: evenly there, evenly back. */
+    private static float there(float t) {
+        return t < DRAW ? even(0, FRAME, t) : 1 - even(DRAW, AIM, t);
+    }
+
+    /** The black behind him. */
+    private static float black(float t) {
+        return t < DRAW ? even(FRAME, DARK, t) : 1 - even(DRAW, DRAW + 10, t);
+    }
+
+    /** How much more light he has than the place gives him (FighterSkin). */
+    public static float lit(Entity e) {
+        if (ALL.isEmpty()) return 0;
+        Run c = filming();
+        return c == null || c.owner != e.getId() ? 0 : black(clock - c.born + Minecraft.getInstance().getFrameTime());
+    }
+
+    /** Round him by his right side, from the view he had to before him and back again: {where it stands, what it looks at}. */
+    private static Vec3[] camera(Minecraft mc, Run c, LocalPlayer a, float partial) {
+        float t = clock - c.born + partial, k = there(t);
+        float[] home = CamLock.home(mc, c.view, partial);
+        Vec3 eye = a.getEyePosition(partial), pivot = eye;
+        float yaw = c.yaw, pitch = home[1];
+        double r = home[2];
+        if (t >= DRAW && c.view == CameraType.THIRD_PERSON_BACK) {
+            // (back to the view of this ability, over his shoulder)
+            Vec3[] s = ShoulderCam.settled(a, partial, eye.subtract(Vec3.directionFromRotation(home[1], home[0]).scale(r)));
+            Vec3 d = s[1].subtract(s[0]).normalize();
+            r = eye.subtract(s[0]).dot(d);
+            pivot = s[0].add(d.scale(r));
+            yaw += Mth.wrapDegrees((float) (Mth.atan2(-d.x, d.z) * Mth.RAD_TO_DEG) - yaw);
+            pitch = (float) (-Mth.atan2(d.y, d.horizontalDistance()) * Mth.RAD_TO_DEG);
+        } else if (c.view.isMirrored()) yaw -= 180;
+        Vec3 way = Vec3.directionFromRotation(Mth.lerp(k, pitch, 0), Mth.lerp(k, yaw, c.yaw - 180));
+        Vec3 mid = pivot.lerp(a.getPosition(partial).add(0, MIDDLE, 0), k), at = mid.subtract(way.scale(Mth.lerp(k, r, AWAY)));
+        if (at.distanceTo(eye) > 0.3) {
+            var hit = mc.level.clip(new ClipContext(eye, at, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, a));
+            if (hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS) at = eye.lerp(at, Math.max(0.1, (hit.getLocation().distanceTo(eye) - 0.2) / at.distanceTo(eye)));
+        }
+        return new Vec3[]{at, at.add(way.scale(4))};
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onFov(ViewportEvent.ComputeFov event) {
+        Run c = filming();
+        if (c != null && event.usedConfiguredFov()) event.setFOV(Mth.lerp(there((float) (clock - c.born + event.getPartialTick())), event.getFOV(), FOV));
+    }
+
+    @SubscribeEvent
+    public static void onGui(RenderGuiEvent.Pre event) {
+        if (!ALL.isEmpty() && filming() != null) event.setCanceled(true);
+    }
+
+    /** Not himself while the camera is still, or again, inside his head. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onLiving(RenderLivingEvent.Pre<?, ?> event) {
+        if (ALL.isEmpty() || event.getEntity() != Minecraft.getInstance().player || filming() == null) return;
+        if (Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(event.getEntity().getEyePosition(event.getPartialTick())) < 0.75) event.setCanceled(true);
+    }
+
+    /** Black over the picture at 'away' from the camera: first over the ground and the sky, then, with depth, over all that stands behind him. */
+    private static void sheet(RenderLevelStageEvent event, float away, float a, boolean depth) {
+        if (a <= 0.003f) return;
+        Matrix4f proj = event.getProjectionMatrix(), view = pose.pose(), back = new Matrix4f(view).invert();
+        SrComboFx.resync();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        if (depth) RenderSystem.enableDepthTest();
+        else RenderSystem.disableDepthTest();
+        RenderSystem.depthMask(depth && a > 0.99f); // (whole: nothing that is drawn later comes through)
+        RenderSystem.disableCull();
+        RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+        RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionColorShader);
+        BufferBuilder b = Tesselator.getInstance().getBuilder();
+        b.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        for (int[] e : new int[][]{{-1, -1}, {1, -1}, {1, 1}, {-1, 1}}) {
+            Vector3f q = back.transformPosition(new Vector3f(e[0] * 1.4f * away / proj.m00(), e[1] * 1.4f * away / proj.m11(), -away));
+            b.vertex(view, q.x, q.y, q.z).color(0f, 0f, 0f, a).endVertex();
+        }
+        BufferUploader.drawWithShader(b.end());
+        RenderSystem.depthMask(true);
+        RenderSystem.enableDepthTest();
+        RenderSystem.enableCull();
+        RenderSystem.disableBlend();
+        SrComboFx.resync();
     }
 
     /** Every frame: his body is turned where he looks. */
@@ -370,8 +523,10 @@ public final class GojoShotFx {
         clock++;
         for (Iterator<Run> it = ALL.values().iterator(); it.hasNext(); ) {
             Run c = it.next();
-            if (!(mc.level.getEntity(c.owner) instanceof LivingEntity a) || !a.isAlive()) it.remove();
-            else hold(mc, c, a, clock - (int) c.born);
+            if (!(mc.level.getEntity(c.owner) instanceof LivingEntity a) || !a.isAlive()) {
+                it.remove();
+                cut(c);
+            } else hold(mc, c, a, clock - (int) c.born);
         }
         for (Iterator<Ball> it = BALLS.values().iterator(); it.hasNext(); ) {
             Ball b = it.next();
@@ -389,7 +544,7 @@ public final class GojoShotFx {
 
     /** They are drawn after everybody, over the red behind him: none as long as it is there. */
     private static void noClouds(Minecraft mc) {
-        boolean none = mc.level != null && (red(mc) != null || GojoRedFx.red());
+        boolean none = mc.level != null && (red(mc) != null || filming() != null || GojoRedFx.red());
         if (none && clouds == null) {
             clouds = mc.options.cloudStatus().get();
             mc.options.cloudStatus().set(CloudStatus.OFF);
@@ -407,29 +562,51 @@ public final class GojoShotFx {
 
     private static void hold(Minecraft mc, Run c, LivingEntity a, int t) {
         if (a == mc.player) a.setDeltaMovement(0, Math.min(0, a.getDeltaMovement().y), 0);
+        if (c.ult && t < FULL + SPARE) stay(mc, c, a, t);
         boolean on = c.left < 0;
-        GuardFx.redden(a, on && t > 3, !on && clock - c.left <= 1);
+        GuardFx.redden(a, on && t > (c.ult ? AIM - 1 : 3), !on && clock - c.left <= 1);
         if (!on) return;
         RandomSource r = mc.level.random;
         Vec3 p = palm(a, 1f);
         float k = ownEyes(a) ? 0.4f : 1f;
         // 0.162: whole and held: he and those by him feel it
-        if (c.ult && t >= READY && c.let < 0 && mc.player != null && mc.player.distanceToSqr(a) <= QUAKE * QUAKE) EffectsManager.rumble(TREMBLE);
+        if (c.ult && t >= FULL && c.let < 0 && mc.player != null && mc.player.distanceToSqr(a) <= QUAKE * QUAKE) EffectsManager.rumble(TREMBLE);
+        if (c.ult && t == SPHERE) {
+            GojoFx.sound(mc.level, p, SoundEvents.RESPAWN_ANCHOR_CHARGE, 0.6f, 1.3f);
+        }
+        if (c.ult && t == AIM - 6) GojoFx.sound(mc.level, p, SoundEvents.WARDEN_SONIC_CHARGE, 0.4f, 1.6f);
         // the amber at his fingers and along the arm
-        if (t > 4) for (int i = 0; i < 2; i++) {
+        if (t > (c.ult ? AIM : 4)) for (int i = 0; i < 2; i++) {
             Vec3 at = p.subtract(a.getLookAngle().scale((0.12 + 0.35 * r.nextFloat()) * k)).add(GojoFx.sph(r, 0.14 * k));
             spark(r, at, GojoFx.sph(r, 0.05 * k).add(0, 0.018 * k, 0), 11);
         }
-        if (t == READY) {
+        int whole = c.ult ? FULL : READY;
+        if (c.ult && t == AIM + 1) {
+            // (the wave itself: wave)
+            Distortion.add(p, a.getLookAngle(), 0.2f, 3.4f * k, GojoFx.real(), 9, 0.5f);
+            GojoFx.sound(mc.level, p, SoundEvents.WARDEN_SONIC_BOOM, 0.35f, 1.9f);
+            GojoFx.sound(mc.level, p, SoundEvents.AMETHYST_BLOCK_RESONATE, 0.9f, 0.8f);
+        }
+        if (!c.ult && t == whole) {
             // whole
             GojoFx.ring(p, a.getLookAngle(), 0.15f * k, 1.5f * k, 0, 7, 0.9f, RED);
             Distortion.add(p, a.getLookAngle(), 0.2f, 1.5f * k, GojoFx.real(), 7, 0.4f);
             GojoFx.sound(mc.level, p, SoundEvents.AMETHYST_BLOCK_RESONATE, 0.9f, 0.8f);
         }
-        if (t > READY && (t - READY) % 22 == 0) {
+        if (t > whole && (t - whole) % 22 == 0) {
             GojoFx.sound(mc.level, p, SoundEvents.AMETHYST_BLOCK_CHIME, 0.5f, 0.6f + 0.2f * r.nextFloat());
             GojoFx.sound(mc.level, p, SoundEvents.BEACON_AMBIENT, 0.5f, 1.6f);
         }
+    }
+
+    /** Nothing moves him: as the server has it (GojoShotSystem.safe). When the camera is back his eyes are his own again. */
+    private static void stay(Minecraft mc, Run c, LivingEntity a, int t) {
+        if (a.position().distanceToSqr(c.at) > 9) c.at = a.position();
+        if (a == mc.player) {
+            a.setPos(c.at.x, a.getY(), c.at.z);
+            if (c.film && mc.getCameraEntity() != a) mc.player.connection.send(new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.PosRot(a.getX(), a.getY(), a.getZ(), a.getYRot(), a.getXRot(), a.onGround()));
+        }
+        if (c.film && t >= AIM) cut(c);
     }
 
     // ================================================================== drawing
@@ -540,10 +717,15 @@ public final class GojoShotFx {
         float partial = event.getPartialTick(), time = clock + partial;
         cam = event.getCamera().getPosition();
         pose = event.getPoseStack().last();
+        Run own = filming();
+        float dark = own == null ? 0 : black(time - own.born);
+        // (twice over the ground: together as much as once over the rest; as it goes the camera looks down on the ground by his feet too: there almost only the first)
+        if (dark > 0 && back) sheet(event, 10, dark >= 1 ? 1 : own.t() >= DRAW ? dark : 1 - Mth.sqrt(1 - dark), false);
+        if (dark > 0 && !back) sheet(event, (float) Math.max(0.3, event.getPoseStack().last().pose().transformPosition(mc.player.getEyePosition(partial).subtract(cam).toVector3f()).z * -1 + 0.8), dark >= 1 ? 1 : own.t() >= DRAW ? dark * dark * dark * dark : 1 - Mth.sqrt(1 - dark), true);
         if (back) {
             Run c = red(mc);
             // (what he aims at)
-            if (c != null) behind(event, time, c.left < 0 ? -1 : (time - c.left) / RUSH, 0.80f * mix(2, READY + 4, time - c.born), mc.player.getEyePosition(partial).add(mc.player.getViewVector(partial).scale(40)));
+            if (c != null) behind(event, time, c.left < 0 ? -1 : (time - c.left) / RUSH, 0.80f * (c.ult ? mix(AIM, AIM + 16, time - c.born) : mix(2, READY + 4, time - c.born)), mc.player.getEyePosition(partial).add(mc.player.getViewVector(partial).scale(40)));
             else GojoRedFx.behind(event, time, partial);
             return;
         }
@@ -575,7 +757,12 @@ public final class GojoShotFx {
 
     /** All of it round his hand; after the shot what is left lets go and fades. */
     private static void picture(Run c, LivingEntity a, float time, float partial) {
-        float t = time - c.born, fade = c.left < 0 ? 1f : 1f - (time - c.left) / 6f, on = mix(1, READY, t);
+        if (c.ult && time - c.born < AIM) {
+            small(c, a, time - c.born, partial);
+            return;
+        }
+        // (0.163: the one of the ultimate: his arm is out: the sphere grows almost at once, all the rest of it springs up round it)
+        float t = c.ult ? time - c.born - AIM + READY - 2 : time - c.born, fade = c.left < 0 ? 1f : 1f - (time - c.left) / 6f, out = c.ult ? time - c.born - AIM : 99, on = c.ult ? mix(0, 14, out) : mix(1, READY, t);
         boolean eyes = ownEyes(a);
         double k = eyes ? 0.42 : 1;
         Vec3 p = palm(a, partial), feet = a.getPosition(partial), f = a.getViewVector(partial), side = Vec3.directionFromRotation(0, a.getViewYRot(partial) + 90);
@@ -588,12 +775,38 @@ public final class GojoShotFx {
         card(p, 2.3 * k * on, 0, LIGHT, 0, 0, 0.60f * fade);
         card(p.subtract(f.scale(0.20 * k)), 0.95 * k * on, 0.12, AMBER, 0, 0, 0.55f * fade);
         if (!eyes) card(p.subtract(f.scale(0.50)), 0.7 * on, 0.15, AMBER, 0, 0, 0.35f * fade);
-        strokes(p, f, t, k, on * fade);
+        if (c.ult) wave(p, f, out, k, fade);
+        strokes(p, f, t, k, (c.ult ? 1 : on) * fade, c.ult, out);
         if (!eyes) strands(p, feet, f, side, t, fade);
         // last and drawn before the fist: it is what has to be seen (as big as where it really is)
         double near = eyes ? 0.02 : Math.min(0.40, away * 0.3);
         if (c.left < 0) threads(p, t, (eyes ? 0.6 : 1) * size(c.ult), near);
-        if (c.left < 0) card(p, BALL / SHELL * (1 - near / away) * (0.12 + 0.88 * mix(1, READY, t)) * (eyes ? 0.6 : 1) * size(c.ult), near, SOLID, 0.3f, 0f, 1f);
+        if (c.left < 0) card(p, BALL / SHELL * (1 - near / away) * (c.ult ? Mth.lerp(mix(READY - 2, READY, t), SMALL, 1) : 0.12 + 0.88 * mix(1, READY, t)) * (eyes ? 0.6 : 1) * size(c.ult), near, SOLID, 0.3f, 0f, 1f);
+    }
+
+    /** A little off the fingers of the right hand (or 'none'). */
+    private static Vec3 off(LivingEntity a, float partial, Vec3 none) {
+        Vec3 e = AkazaFx.limb(a, 0, partial), h = AkazaFx.limb(a, 1, partial);
+        if (e == null || h == null || h.distanceToSqr(e) < 1e-4) return none;
+        return e.add(h.subtract(e).normalize().scale(FOREARM + 0.14)).add(Vec3.directionFromRotation(0, a.getViewYRot(partial)).scale(0.08));
+    }
+
+    /** 0.163: in the film: the sphere of the one without the ultimate, a little off the fingers of the hand before his chin; then along with the arm to where it is held. */
+    private static void small(Run c, LivingEntity a, float t, float partial) {
+        if (t < SPHERE) return;
+        float grown = mix(SPHERE, SPHERE + 4, t), k = mix(DRAW, AIM, t);
+        Vec3 p = palm(a, partial);
+        p = off(a, partial, p).lerp(p, k);
+        double s = Mth.lerp(k, TINY, 1);
+        if (c.film && c.view.isFirstPerson() && filming() == c) {
+            // (to where it is in his own eyes)
+            Vec3 look = a.getViewVector(partial), side = Vec3.directionFromRotation(0, a.getViewYRot(partial) + 90);
+            float w = mix(DRAW + 6, AIM, t);
+            p = p.lerp(a.getEyePosition(partial).add(look.scale(0.85)).add(side.scale(0.34)).add(side.cross(look).normalize().scale(-0.24)), w);
+            s *= 1 - 0.4 * w;
+        }
+        card(p, 1.1 * grown * s, 0, LIGHT, 0, 0, 0.45f);
+        card(p, BALL / SHELL * (1 - 0.02 / Math.max(0.2, p.distanceTo(cam))) * SMALL * grown * s, 0.02, SOLID, 0.3f, 0f, 1f);
     }
 
     /** 0.128: crooked threads of pale flecks that run out of the ring of the sphere, fork, and come off it again; flat to the camera like the sphere. */
@@ -672,10 +885,42 @@ public final class GojoShotFx {
         }
     }
 
+    /** 0.163: as the sphere of the ultimate takes its size a slender wave of energy leaves it: one thin circle across his way, a fainter one lying over it. */
+    private static void wave(Vec3 p, Vec3 f, float out, double k, float force) {
+        for (int i = 0; i < 2; i++) {
+            float h = (out - 0.3f - 1.2f * i) / 11f;
+            if (h <= 0 || h >= 1) continue;
+            Vec3 n = i == 0 ? f : f.cross(UP).cross(f).normalize(), x = Math.abs(n.y) < 0.95 ? n.cross(UP).normalize() : new Vec3(1, 0, 0), y = x.cross(n).normalize();
+            double rad = (0.15 + (i == 0 ? 3.0 : 2.3) * (1 - Math.pow(1 - h, 2.6))) * k, w = (i == 0 ? 0.17 : 0.12) * k * (1 - 0.6 * h);
+            float a = force * (i == 0 ? 1f : 0.7f) * (1 - h * h);
+            int m = 72;
+            for (int j = 0; j < m; j++) {
+                Vec3[] q = new Vec3[4];
+                double[] u = new double[2];
+                for (int s = 0; s < 2; s++) {
+                    double g = (j + s) * Math.PI * 2 / m;
+                    Vec3 o = x.scale(Math.cos(g)).add(y.scale(Math.sin(g)));
+                    // (never at the ends of the stroke, where it is drawn together)
+                    u[s] = 0.68 + 0.14 * Math.sin(g * 2);
+                    q[s * 2] = p.add(o.scale(rad - w)).subtract(cam);
+                    q[s * 2 + 1] = p.add(o.scale(rad + w)).subtract(cam);
+                }
+                vertex(q[0], u[0], 0, STROKE, 0.37f + 0.3f * i, 0, a);
+                vertex(q[1], u[0], 1, STROKE, 0.37f + 0.3f * i, 0, a);
+                vertex(q[3], u[1], 1, STROKE, 0.37f + 0.3f * i, 0, a);
+                vertex(q[2], u[1], 0, STROKE, 0.37f + 0.3f * i, 0, a);
+            }
+        }
+    }
+
     /** Long exposures: each swings through on a flat ellipse that passes right by the sphere, its tail wiped off behind it. */
-    private static void strokes(Vec3 p, Vec3 f, float t, double k, float force) {
-        for (int i = 0; i < 9; i++) {
-            float turn = 15 + 2.3f * (i % 4), at = t - 2 - i * 2.4f;
+    private static void strokes(Vec3 p, Vec3 f, float t, double k, float all, boolean ult, float out) {
+        for (int i = 0; i < (ult ? STROKES_ULT : STROKES); i++) {
+            // (with the ultimate they are all there from the beginning)
+            float turn = (15 + 2.3f * (i % 4)) / (ult ? FAST : 1), at = ult ? t + i * 2.4f : t - 2 - i * 2.4f;
+            // (one after the other they unwind out of the sphere: thin, faint and close to it at first)
+            float grown = ult ? mix(i * 0.7f, i * 0.7f + 9, out) : 1, force = all * grown;
+            if (grown <= 0) continue;
             if (at < 0) continue;
             int n = (int) (at / turn);
             float h = at / turn - n, head = mix(0f, 0.50f, h), tail = mix(0.42f, 1f, h);
@@ -683,7 +928,7 @@ public final class GojoShotFx {
             Random r = chance(1, i, n);
             // mostly across his way, as in the picture
             Vec3 x = unit(r).add(f.cross(UP).scale(r.nextBoolean() ? 1.1 : -1.1)).normalize(), y = x.cross(unit(r)).normalize();
-            double rx = (1.0 + 1.6 * r.nextDouble()) * k, ry = (0.35 + 0.75 * r.nextDouble()) * k, a0 = r.nextDouble() * Math.PI * 2, by = a0 + 2.0 + 0.6 * r.nextDouble();
+            double near = k * (0.2 + 0.8 * grown), rx = (1.0 + 1.6 * r.nextDouble()) * near, ry = (0.35 + 0.75 * r.nextDouble()) * near, a0 = r.nextDouble() * Math.PI * 2, by = a0 + 2.0 + 0.6 * r.nextDouble();
             double sweep = r.nextBoolean() ? 4.3 : -4.3;
             if (sweep < 0) by = a0 - 2.0 - 0.6 * r.nextDouble();
             Vec3 mid = p.add(unit(r).scale(0.16 * k)).subtract(x.scale(Math.cos(by) * rx)).subtract(y.scale(Math.sin(by) * ry));
@@ -692,7 +937,7 @@ public final class GojoShotFx {
                 double g = a0 + sweep * (tail + (head - tail) * s / 40.0);
                 q.add(mid.add(x.scale(Math.cos(g) * rx)).add(y.scale(Math.sin(g) * ry)));
             }
-            double w = (0.20 + 0.18 * r.nextDouble()) * k;
+            double w = (0.20 + 0.18 * r.nextDouble()) * near * (ult ? 1 : SLIM);
             ribbon(q, u -> w * (0.35 + 0.65 * Math.sin(Math.PI * Math.min(1, 0.12 + 0.88 * u))), STROKE, r.nextFloat(), 0, force);
         }
     }

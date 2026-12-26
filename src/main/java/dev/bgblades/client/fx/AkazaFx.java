@@ -190,6 +190,12 @@ public final class AkazaFx {
         viewLocked = true;
     }
 
+    /** He has them back, busy or not (0.163). */
+    static void unlook() {
+        viewLocked = false;
+        lockTurn = 0;
+    }
+
     /** The one whose view is locked is turned (0.94: taken round on the leg), 'by' of it in this tick. */
     static void turnLocked(float yaw, float by) {
         if (!viewLocked) return;

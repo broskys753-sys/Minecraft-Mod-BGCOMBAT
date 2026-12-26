@@ -113,7 +113,7 @@ luce e raggi viola, corone di fuoco attorno ai colpi forti.
 - **PvP**: i giocatori subiscono le mosse esattamente come i mob: stesse animazioni (stordito, colpito, lanciato via in volo), stessi effetti, e finché sono storditi o tenuti non possono
   muoversi né saltare.
 
-## Gojo (0.162)
+## Gojo (0.163)
 
 **Aspetto (0.127)**: chi sceglie Gojo ne prende l'aspetto, per tutti quelli che lo vedono: capelli bianchi appuntiti tirati all'indietro
 con una frangia fino alle sopracciglia, occhi azzurri, viso pulito (niente cicatrici), spalle e braccia snelle, maglietta nera aderente e liscia sulla schiena, pantaloni grigi larghi stretti alla caviglia con un nastro nero in vita, scarpe
@@ -235,8 +235,14 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   sparisce nella colonna; quando questa finisce, l'esplosione azzurra **scaglia via tutti i detriti** (0.133), che volano fino a terra e si
   sgretolano all'impatto. Anche per loro tutto si scurisce come in una tempesta (non di notte, e sempre meno oltre i 70 blocchi); lo
   schermo trema, più forte quanto più sono vicini. Con `cinematicCamera = false` la telecamera resta quella normale.
-- **Sfera rossa dell'ultimate (C durante l'ultimate, 0.162)**: la stessa mossa, con la sfera più grande e **tenuta carica finché il tasto C
-  resta premuto**; parte al rilascio (con un tocco breve, appena è formata).
+- **Sfera rossa dell'ultimate (C durante l'ultimate, 0.162, animazione nella 0.163)**: la stessa mossa, con la sfera più grande e **tenuta carica finché il tasto C
+  resta premuto**; parte al rilascio (con un tocco breve, appena è formata). Il quadrato della C è viola come quello della Z.
+  - Comincia con un'**animazione di 2,5 secondi**: la telecamera gira veloce davanti a Gojo (mezzo busto) e tutto dietro di lui diventa nero
+    mentre porta la mano destra davanti al mento; vicino alla mano compare una piccola sfera rossa; poi il braccio si stende, il nero
+    svanisce e la telecamera torna alla visuale di prima (prima persona, da dietro o da davanti). Quando il braccio è steso la sfera
+    diventa grande con una sottile **onda d'urto** e le scie le nascono attorno poco alla volta. Gli altri giocatori vedono solo i gesti.
+  - Durante l'animazione e per **un secondo dopo** Gojo è **intoccabile**: niente danni, niente spinte. Da lì in poi, se viene ferito prima
+    di aver lanciato la sfera, la mossa **si annulla e va in ricarica** (intera).
   - Mentre la sfera carica viene tenuta, **lo schermo trema** a Gojo e a chi è entro 3 blocchi da lui.
   - In volo corregge la traiettoria **molto di più** della C normale (fino a 18° di errore di mira), sempre senza inseguire.
   - **Più danno** (50 % della vita massima, `gojoU3DamagePercent`), avversario **scagliato più lontano**, **esplosione più grande** (metà
