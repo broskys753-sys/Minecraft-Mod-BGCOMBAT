@@ -164,7 +164,7 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 
 ## 2. File modificati e perché
 
-**0.154.0 → 0.155.0**: `UltimateHud` (colori), `AutoTest` (caso `bar`).
+**0.154.0 → 0.155.0**: `UltimateHud` (colori), `AutoTest` (caso `bar`; `BGCOMBAT_AUTOTEST_SLOW` = finestra normale al centro, chiesta dall'utente per guardare la prova).
 
 **0.153.0 → 0.154.0**: `NullVoidSystem` (`WAKE`, `woken`, `land`, `shatter`), `NullVoidFx` (`stand`, `pin`, `stuck`), `BGAnimations` (`wake`, testa fissa), `CombatAction`, `ClientSetup`, `NetworkManager` (protocollo 32), `anims_null.py`, clip nuova `null_u1_wake`, `AutoTest`.
 

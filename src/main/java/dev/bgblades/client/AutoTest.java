@@ -662,16 +662,26 @@ public final class AutoTest {
         };
         if (want.contains("bar")) { // (0.155: the bar of the ultimate: filling, full, running)
             int[] fill = {12, 60, 97, 100};
-            at(t + 2, clean);
+            // (BGCOMBAT_AUTOTEST_SLOW=true: for somebody who watches: the window in the middle of the screen, five seconds for each)
+            final int each = "true".equals(System.getenv("BGCOMBAT_AUTOTEST_SLOW")) ? 100 : 40;
+            at(t + 2, () -> {
+                clean.run();
+                var screen = mc.getWindow().findBestMonitor();
+                if (each == 40 || screen == null) return;
+                var mode = screen.getCurrentMode();
+                org.lwjgl.glfw.GLFW.glfwSetWindowPos(mc.getWindow().getWindow(), screen.getX() + (mode.getWidth() - mc.getWindow().getScreenWidth()) / 2, screen.getY() + (mode.getHeight() - mc.getWindow().getScreenHeight()) / 2);
+                org.lwjgl.glfw.GLFW.glfwFocusWindow(mc.getWindow().getWindow());
+            });
             for (int i = 0; i < fill.length; i++) {
                 final int per = fill[i];
-                at(t + 10 + i * 40, () -> mc.player.connection.sendCommand("bgblades ultimate " + per));
-                at(t + 45 + i * 40, () -> shot(mc, "void_bar_" + per));
+                at(t + 10 + i * each, () -> mc.player.connection.sendCommand("bgblades ultimate " + per));
+                at(t + 5 + (i + 1) * each, () -> shot(mc, "void_bar_" + per));
             }
-            at(t + 172, () -> serverRun(mc, server -> dev.bgblades.combat.SrUltimateSystem.run(server.getPlayerList().getPlayer(mc.player.getUUID()))));
-            at(t + 190, () -> shot(mc, "void_bar_on"));
-            at(t + 210, clean);
-            t += 230;
+            t += 12 + fill.length * each;
+            at(t, () -> serverRun(mc, server -> dev.bgblades.combat.SrUltimateSystem.run(server.getPlayerList().getPlayer(mc.player.getUUID()))));
+            at(t + each - 22, () -> shot(mc, "void_bar_on"));
+            at(t + each - 2, clean);
+            t += each + 18;
         }
         for (String name : new String[]{"strip", "hit", "film", "alone", "first", "wake", "struck", "fly", "outside"}) {
             if (!want.contains(name)) continue;
