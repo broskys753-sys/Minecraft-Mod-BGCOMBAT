@@ -3,7 +3,7 @@
 // 0.126: everything red of Gojo's third ability (client/fx/GojoShotFx), after the user's picture. colour = (seed, l = how far it
 // has gone 0..1, kind / 16, strength); Ult = (time in ticks, the middle of the screen effect x, y, 0). Premultiplied.
 // 0 the sphere, 1 strokes of light, 2 red glass, 3 pale glass (the strands), 4 red light, 5 amber light, 6 smoke, 7 behind everybody,
-// 8 the burst, 9 the way it has flown, 10 the threads of flecks out of the sphere, 11 the sphere of the red variant's third part, 12 its blots, 13 its blades of light, 14 the sphere of the third ability. Ribbons: uv.x = along (0 tail, 1 head), uv.y = across.
+// 8 the burst, 9 the way it has flown, 10 the threads of flecks out of the sphere, 11 the sphere of the red variant's third part, 12 its blots, 13 its blades of light, 14 the sphere of the third ability, flat, 15 the same as a solid ball. Ribbons: uv.x = along (0 tail, 1 head), uv.y = across.
 in vec2 texCoord0;
 in vec4 vertexColor;
 
@@ -254,6 +254,51 @@ vec4 drawn(vec2 s, float seed, float t) {
     return mix(o, vec4(c, 1.0), clamp((1.0 - r) / px + 0.5, 0.0, 1.0));
 }
 
+// 0.161: the same sphere as a solid ball: its patches lie on the round of it and go round with it (three times a second: an eighth of a turn for each drawing of the flat one, slowly
+// changing), a side to the light and a side in the shade, the red glow behind catching its dark edge. No glassy spot on it
+vec3 slope(vec3 c) {
+    c = fract(c * vec3(0.1031, 0.1030, 0.0973));
+    c += dot(c, c.yzx + 33.33);
+    float w = fract((c.x + c.y) * c.z) * 2.0 - 1.0, a = fract((c.x + c.z) * c.y) * 6.2831853;
+    return vec3(sqrt(max(0.0, 1.0 - w * w)) * vec2(cos(a), sin(a)), w);
+}
+
+float leaning3(vec3 p) {
+    vec3 i = floor(p), f = p - i, u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    vec2 e = vec2(0.0, 1.0);
+    vec4 near = vec4(dot(slope(i), f), dot(slope(i + e.yxx), f - e.yxx), dot(slope(i + e.xyx), f - e.xyx), dot(slope(i + e.yyx), f - e.yyx));
+    vec4 off = vec4(dot(slope(i + e.xxy), f - e.xxy), dot(slope(i + e.yxy), f - e.yxy), dot(slope(i + e.xyy), f - e.xyy), dot(slope(i + e.yyy), f - e.yyy));
+    vec4 m = mix(near, off, u.z);
+    return 1.5 * mix(mix(m.x, m.y, u.x), mix(m.z, m.w, u.x), u.y);
+}
+
+vec4 ball(vec2 s, float seed, float t) {
+    vec2 q = s / 0.34;
+    float r = length(q), px = max(fwidth(r), 1e-4), out1 = max(0.0, r - 1.06) / 0.48;
+    float glow = mix(0.20, 0.95, exp(-out1 * out1)) * smoothstep(2.6, 1.4, r);
+    vec4 o = vec4(mix(vec3(0.86, 0.05, 0.14), vec3(0.90, 0.22, 0.28), smoothstep(1.5, 1.05, r)) * glow, glow * 0.78);
+    vec3 n = vec3(q, sqrt(max(0.0, 1.0 - r * r)));
+    float g = t * 0.9424778, cg = cos(g), sg = sin(g);
+    vec3 m = vec3(0.95 * n.x + 0.31 * n.y, 0.95 * n.y - 0.31 * n.x, n.z), go = vec3(seed, seed + t * 0.05, 0.0);
+    m = vec3(cg * m.x - sg * m.z, m.y, sg * m.x + cg * m.z);
+    vec3 k = m * vec3(1.7, 2.4, 1.7) + go, p = m + 0.36 * vec3(leaning3(k + vec3(9.0, 4.0, 2.0)), 0.6 * leaning3(k + vec3(31.0, 14.0, 7.0)), leaning3(k + vec3(51.0, 44.0, 21.0)));
+    float f = leaning3(p * vec3(1.8, 3.0, 1.8) + go + vec3(11.0, 5.0, 3.0)) * 0.66 + leaning3(p * vec3(4.1, 6.8, 4.1) + vec3(31.0, 17.0, 9.0)) * 0.32
+            + leaning3(p * vec3(9.0, 14.0, 9.0) + vec3(3.0, 51.0, 5.0)) * 0.15 + leaning3(p * vec3(18.0, 28.0, 18.0)) * 0.06;
+    float d = f - mix(-0.32, 0.13, smoothstep(0.10, 1.0, r)) + 0.09 * q.y / max(r, 0.001) * smoothstep(0.35, 0.8, r);
+    float w = 0.7 / max(fwidth(d), 0.004), light = dot(n, vec3(-0.50, 0.62, 0.605)), pale = clamp(d * w + 0.5, 0.0, 1.0);
+    vec3 c = mix(vec3(0.43, 0.0, 0.04), vec3(0.62, 0.035, 0.085), clamp((d + 0.17) * w + 0.5, 0.0, 1.0));
+    c = mix(c, vec3(0.80, 0.135, 0.185), pale);
+    c = mix(c, vec3(0.905, 0.265, 0.285), clamp((d - 0.055) * w + 0.5, 0.0, 1.0));
+    c = mix(c, vec3(0.96, 0.36, 0.36), smoothstep(0.22, 0.60, d) * 0.55);
+    // the shade sinks into dark red; to the light only the coral grows paler, the patches stay dark
+    c *= mix(vec3(0.30, 0.09, 0.15), vec3(1.0), smoothstep(-0.55, 0.55, light));
+    c = mix(c, vec3(1.0, 0.60, 0.54), smoothstep(0.45, 1.0, light) * mix(0.06, 0.52, pale));
+    float brim = smoothstep(0.55, 1.0, r);
+    c += vec3(0.62, 0.10, 0.12) * brim * brim * smoothstep(0.0, -0.75, light);
+    c = mix(c, vec3(0.40, 0.0, 0.035), clamp((r - 0.972) / px + 0.5, 0.0, 1.0) * 0.9);
+    return mix(o, vec4(c, 1.0), clamp((1.0 - r) / px + 0.5, 0.0, 1.0));
+}
+
 // a blot of red torn off it, pointed at the near end, with a red blur round it
 vec4 blot(vec2 uv, float seed) {
     float e = (uv.x * 2.0 - 1.0) * 1.35, y = (uv.y * 2.0 - 1.0) * 2.0 / (0.72 + 0.34 * clamp(e, -1.0, 1.0));
@@ -292,6 +337,7 @@ void main() {
     else if (kind == 12) o = blot(texCoord0, seed);
     else if (kind == 13) o = blade(texCoord0);
     else if (kind == 14) o = drawn(s, seed, t);
+    else if (kind == 15) o = ball(s, seed, t);
     else {
         // the way it has flown: a white hot line, red torn off it to both sides
         float v = abs(s.y), torn = fbm(vec2(texCoord0.x * 26.0 - t * 0.9, s.y * 2.5 + seed)), w = mix(0.95, 0.35, l);
