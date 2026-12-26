@@ -1,0 +1,214 @@
+Downloading https://services.gradle.org/distributions/gradle-8.8-bin.zip
+.............10%.............20%.............30%.............40%.............50%.............60%..............70%.............80%.............90%.............100%
+
+Welcome to Gradle 8.8!
+
+Here are the highlights of this release:
+ - Running Gradle on Java 22
+ - Configurable Gradle daemon JVM
+ - Improved IDE performance for large projects
+
+For more details see https://docs.gradle.org/8.8/release-notes.html
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.8/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Task :compileJava
+Setting up MCP environment
+Initializing steps
+Executing steps
+ > Running 'downloadManifest'
+ > Running 'downloadJson'
+ > Running 'downloadClient'
+ > Running 'downloadServer'
+ > Running 'extractServer'
+ > Running 'downloadClientMappings'
+ > Running 'mergeMappings'
+ > Running 'stripClient'
+ > Running 'stripServer'
+ > Running 'merge'
+ > Running 'listLibraries'
+ > Running 'rename'
+Stopping at requested step: /home/runner/.gradle/caches/forge_gradle/mcp_repo/de/oceanlabs/mcp/mcp_config/1.20.1-20230612.114412/joined/rename/output.jar
+[19:40:38] [main/INFO]: Writing debug log file accesstransform.log
+[19:40:38] [main/INFO]: Access Transformer processor running version 8.2.14
+[19:40:38] [main/INFO]: Command line arguments [--inJar, /home/runner/.gradle/caches/forge_gradle/minecraft_user_repo/net/minecraftforge/forge/1.20.1-47.4.4/forge-1.20.1-47.4.4-injected.jar, --outJar, /home/runner/.gradle/caches/forge_gradle/minecraft_user_repo/net/minecraftforge/forge/1.20.1-47.4.4_mapped_official_1.20.1/forge-1.20.1-47.4.4_mapped_official_1.20.1.jar, --logFile, accesstransform.log, --atFile, /home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/build/_atJar_4/parent_at.cfg]
+[19:40:38] [main/INFO]: Reading from /home/runner/.gradle/caches/forge_gradle/minecraft_user_repo/net/minecraftforge/forge/1.20.1-47.4.4/forge-1.20.1-47.4.4-injected.jar
+[19:40:38] [main/INFO]: Writing to /home/runner/.gradle/caches/forge_gradle/minecraft_user_repo/net/minecraftforge/forge/1.20.1-47.4.4_mapped_official_1.20.1/forge-1.20.1-47.4.4_mapped_official_1.20.1.jar
+[19:40:38] [main/INFO]: Transformer file /home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/build/_atJar_4/parent_at.cfg
+[19:40:38] [main/WARN]: Found existing output jar /home/runner/.gradle/caches/forge_gradle/minecraft_user_repo/net/minecraftforge/forge/1.20.1-47.4.4_mapped_official_1.20.1/forge-1.20.1-47.4.4_mapped_official_1.20.1.jar, overwriting
+[19:40:40] [main/INFO]: JAR transformation complete /home/runner/.gradle/caches/forge_gradle/minecraft_user_repo/net/minecraftforge/forge/1.20.1-47.4.4_mapped_official_1.20.1/forge-1.20.1-47.4.4_mapped_official_1.20.1.jar
+Creating SRG -> MCP TSRG
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/combat/LimbSystem.java:386: warning: [removal] Size in EntityEvent has been deprecated and marked for removal
+    public static void onSize(EntityEvent.Size event) {
+                                         ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/network/NetworkManager.java:43: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+            new ResourceLocation(BGBlades.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
+            ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/hud/SteveIcon.java:17: warning: [removal] ResourceLocation(String) in ResourceLocation has been deprecated and marked for removal
+    private static final ResourceLocation SKIN = new ResourceLocation("textures/entity/player/wide/steve.png");
+                                                 ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/hud/SteveIcon.java:18: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    private static final ResourceLocation ICON = new ResourceLocation(BGBlades.MOD_ID, "wheel_steve");
+                                                 ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/hud/CharacterWheel.java:40: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+        return new ResourceLocation(BGBlades.MOD_ID, "textures/gui/character_" + c.name().toLowerCase(java.util.Locale.ROOT) + ".png");
+               ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/FighterSkin.java:76: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+            model = new ResourceLocation(BGBlades.MOD_ID, "skins/" + name + ".bbmodel");
+                    ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/FighterSkin.java:104: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+        return new ResourceLocation(BGBlades.MOD_ID, "textures/entity/" + name + ".png");
+               ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/fx/SrUltFx.java:94: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+            shader = new ShaderInstance(Minecraft.getInstance().getResourceManager(), new ResourceLocation(BGBlades.MOD_ID, "sr_ult"), DefaultVertexFormat.POSITION_TEX_COLOR);
+                                                                                      ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/fx/SrFlame.java:57: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+            shader = new ShaderInstance(Minecraft.getInstance().getResourceManager(), new ResourceLocation(BGBlades.MOD_ID, "sr_flame"), DefaultVertexFormat.POSITION_TEX_COLOR);
+                                                                                      ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/fx/GojoFx.java:53: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+        return new ResourceLocation(BGBlades.MOD_ID, "textures/entity/" + n + ".png");
+               ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/fx/SrNovaFx.java:460: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+            shader = new ShaderInstance(Minecraft.getInstance().getResourceManager(), new ResourceLocation(BGBlades.MOD_ID, "sr_nova"), DefaultVertexFormat.POSITION_TEX_COLOR);
+                                                                                      ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/fx/IgrisFx.java:67: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+        return new ResourceLocation(BGBlades.MOD_ID, "textures/entity/" + n + ".png");
+               ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/fx/GojoFlame.java:42: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+            shader = new ShaderInstance(Minecraft.getInstance().getResourceManager(), new ResourceLocation(BGBlades.MOD_ID, "gojo_flame"), DefaultVertexFormat.POSITION_TEX_COLOR);
+                                                                                      ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/fx/GojoVoidFx.java:80: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    private static final ResourceLocation WORDS = new ResourceLocation(BGBlades.MOD_ID, "textures/gui/gojo_domain_words.png");
+                                                  ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/fx/GojoVoidFx.java:742: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+                made = new ShaderInstance(Minecraft.getInstance().getResourceManager(), new ResourceLocation(BGBlades.MOD_ID, name), DefaultVertexFormat.POSITION_TEX_COLOR);
+                                                                                        ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/fx/BloodStains.java:40: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    private static final ResourceLocation TEX = new ResourceLocation(BGBlades.MOD_ID, "textures/entity/blood_stain.png");
+                                                ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/fx/SrRuinFx.java:119: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+            shader = new ShaderInstance(Minecraft.getInstance().getResourceManager(), new ResourceLocation(BGBlades.MOD_ID, "sr_ruin"), DefaultVertexFormat.POSITION_TEX_COLOR);
+                                                                                      ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/fx/Distortion.java:33: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    private static final ResourceLocation MAP = new ResourceLocation(BGBlades.MOD_ID, "textures/entity/sr_distort.png");
+                                                ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/fx/Distortion.java:49: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+                event.registerShader(new ShaderInstance(event.getResourceProvider(), new ResourceLocation(BGBlades.MOD_ID, "sr_distort"),
+                                                                                     ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/fx/GuardFx.java:278: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+            if (shader == null) shader = new ShaderInstance(Minecraft.getInstance().getResourceManager(), new ResourceLocation(BGBlades.MOD_ID, "gojo_guard"), DefaultVertexFormat.POSITION_COLOR);
+                                                                                                          ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/fx/GojoRedFx.java:595: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+            shader = new ShaderInstance(Minecraft.getInstance().getResourceManager(), new ResourceLocation(BGBlades.MOD_ID, "gojo_face"), DefaultVertexFormat.POSITION_TEX_COLOR);
+                                                                                      ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/fx/PhotonFx.java:51: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+        return new ResourceLocation(BGBlades.MOD_ID, "textures/fx/" + name + ".png");
+               ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/fx/BloodScreen.java:16: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    private static final ResourceLocation TEX = new ResourceLocation(BGBlades.MOD_ID, "textures/gui/blood_screen.png");
+                                                ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/fx/SrPunchFx.java:291: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+            shader = new ShaderInstance(Minecraft.getInstance().getResourceManager(), new ResourceLocation(BGBlades.MOD_ID, "sr_punch"), DefaultVertexFormat.POSITION_TEX_COLOR);
+                                                                                      ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/fx/GojoShotFx.java:440: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+            shader = new ShaderInstance(Minecraft.getInstance().getResourceManager(), new ResourceLocation(BGBlades.MOD_ID, "gojo_red"), DefaultVertexFormat.POSITION_TEX_COLOR);
+                                                                                      ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/fx/AkazaFx.java:74: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+        return new ResourceLocation(BGBlades.MOD_ID, "textures/entity/" + n + ".png");
+               ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/fx/SrPunishFx.java:118: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+            shader = new ShaderInstance(Minecraft.getInstance().getResourceManager(), new ResourceLocation(BGBlades.MOD_ID, "sr_punish"), DefaultVertexFormat.POSITION_TEX_COLOR);
+                                                                                      ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/fx/SrSurgeFx.java:95: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+            shader = new ShaderInstance(Minecraft.getInstance().getResourceManager(), new ResourceLocation(BGBlades.MOD_ID, "sr_surge"), DefaultVertexFormat.POSITION_TEX_COLOR);
+                                                                                      ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/fx/IgrisSmoke.java:51: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+            shader = new ShaderInstance(Minecraft.getInstance().getResourceManager(), new ResourceLocation(BGBlades.MOD_ID, "ig_smoke"), DefaultVertexFormat.POSITION_TEX_COLOR);
+                                                                                      ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/fx/SrFlakeFx.java:127: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+            shader = new ShaderInstance(Minecraft.getInstance().getResourceManager(), new ResourceLocation(BGBlades.MOD_ID, "sr_flake"), DefaultVertexFormat.POSITION_TEX_COLOR);
+                                                                                      ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/fx/SeveredLimbs.java:48: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    private static final ResourceLocation CAP = new ResourceLocation(BGBlades.MOD_ID, "textures/entity/flesh_cap.png");
+                                                ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/fx/GojoComboFx.java:101: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+        return new ResourceLocation(BGBlades.MOD_ID, "textures/entity/" + n + ".png");
+               ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/fx/GojoComboFx.java:438: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+            shader = new ShaderInstance(Minecraft.getInstance().getResourceManager(), new ResourceLocation(BGBlades.MOD_ID, "gojo_ink"), DefaultVertexFormat.POSITION_TEX_COLOR);
+                                                                                      ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/fx/GojoHonoredFx.java:77: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+        return new ResourceLocation(BGBlades.MOD_ID, "textures/entity/gojo_skin_" + name + ".png");
+               ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/fx/GojoHonoredFx.java:573: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+            shader = new ShaderInstance(Minecraft.getInstance().getResourceManager(), new ResourceLocation(BGBlades.MOD_ID, "gojo_honored"), DefaultVertexFormat.POSITION_TEX_COLOR);
+                                                                                      ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/IgrisCloth.java:61: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+        return new ResourceLocation(BGBlades.MOD_ID, "textures/entity/" + name + ".png");
+               ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/render/VfxGeoModel.java:12: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+        return new ResourceLocation(BGBlades.MOD_ID, "geo/" + animatable.vfxName() + ".geo.json");
+               ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/render/VfxGeoModel.java:17: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+        return new ResourceLocation(BGBlades.MOD_ID, "textures/entity/" + animatable.vfxName() + ".png");
+               ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/render/VfxGeoModel.java:22: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+        return new ResourceLocation(BGBlades.MOD_ID, "animations/" + animatable.vfxName() + ".animation.json");
+               ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/IgrisSword.java:57: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    private static final net.minecraft.resources.ResourceLocation HOT = new net.minecraft.resources.ResourceLocation(BGBlades.MOD_ID, "textures/entity/igris_sword_hot.png");
+                                                                        ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/LimbLayer.java:31: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    private static final ResourceLocation CAP = new ResourceLocation(BGBlades.MOD_ID, "textures/entity/flesh_cap.png");
+                                                ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/LimbLayer.java:32: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    private static final ResourceLocation MUSCLE = new ResourceLocation(BGBlades.MOD_ID, "textures/entity/muscle.png");
+                                                   ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/LimbLayer.java:33: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+    private static final ResourceLocation PALE = new ResourceLocation(BGBlades.MOD_ID, "textures/entity/pale_skin.png");
+                                                 ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/BGBlades.java:24: warning: [removal] get() in FMLJavaModLoadingContext has been deprecated and marked for removal
+        IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
+                                                   ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/registry/ModSounds.java:37: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+        return REGISTER.register(name, () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(BGBlades.MOD_ID, name)));
+                                                                                 ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/registry/ModDamageTypes.java:14: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+            ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(BGBlades.MOD_ID, "punch"));
+                                                       ^
+/home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/registry/ModDamageTypes.java:18: warning: [removal] ResourceLocation(String,String) in ResourceLocation has been deprecated and marked for removal
+            ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(BGBlades.MOD_ID, "bleed"));
+                                                       ^
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: /home/runner/work/Minecraft-Mod-BGCOMBAT/Minecraft-Mod-BGCOMBAT/src/main/java/dev/bgblades/client/fx/SeveredLimbs.java uses unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+47 warnings
+
+> Task :processResources
+> Task :classes
+> Task :jar
+> Task :downloadMcpConfig
+> Task :extractSrg
+> Task :createMcpToSrg
+> Task :reobfJar
+> Task :jarJar SKIPPED
+> Task :reobfJarJar SKIPPED
+> Task :assemble
+> Task :compileTestJava NO-SOURCE
+> Task :processTestResources NO-SOURCE
+> Task :testClasses UP-TO-DATE
+> Task :test NO-SOURCE
+> Task :check UP-TO-DATE
+> Task :build
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798313958511.json
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.8/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 1m 58s
+7 actionable tasks: 7 executed
