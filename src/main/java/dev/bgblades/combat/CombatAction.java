@@ -168,6 +168,8 @@ public enum CombatAction {
     NULL_ULT_SELF("null_ult_self"),
     /** 0.146: the first ability of his ultimate, the domain (NullVoidSystem): he; whoever is in there, in the film and after it, till it breaks. */
     NULL_U1("null_u1"),
+    /** Never played: how he is drawn in the strip (client/fx/NullVoidFx). */
+    NULL_U1_STRIP("null_u1_strip"),
     NULL_U1_VICTIM("null_u1_victim"),
     NULL_U1_BOWED("null_u1_bowed"),
     /** 0.147: Igris' M1s with the greatsword (SeiranM1): down from the right, level from the left, up from under, down with both hands. */

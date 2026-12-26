@@ -602,7 +602,7 @@ def null_ult_self():
 
 
 # ============================================================================ 0.146: his ultimate's Z, the domain, ticks = combat/NullVoidSystem.java
-D_BLACK, D_VOICE, D_FILM, D_BOW, D_WHITE, D_OPEN, D_LEN = 118, 132, 179, 359, 386, 400, 406
+D_BLACK, D_VOICE, D_FILM, D_BOW, D_WHITE, D_OPEN, D_LEN = 98, 112, 159, 343, 370, 384, 390
 
 
 def null_u1():
@@ -612,6 +612,11 @@ def null_u1():
     k += [(D_VOICE, "d_sign", None), (D_VOICE + 24, "d_low", None), (D_BOW - 0.6, "d_low", None), (D_BOW - 0.2, "d_down", None), (D_BOW + 4, "d_down", None), (D_BOW + 20, "d_bow", None),
           (D_WHITE + 6, "d_bow", None), (D_OPEN - 4, IDLE(), None), (D_LEN, IDLE(), None)]
     return _keys("null_u1", D_LEN, k)
+
+
+def null_u1_strip():
+    """0.151: himself in the strip (client/fx/NullVoidFx draws him with it, side on): the head hanging; the face comes round to the camera while the hand goes up; still from 28 on."""
+    return _keys("null_u1_strip", 40, [(0, "s_down", None), (8.5, "s_down2", None), (13, "s_lift", None), (18, "s_sign2", None), (24, "s_sign", None), (28, "s_sign", None), (40, "s_sign", None)])
 
 
 def null_u1_victim():
@@ -625,4 +630,4 @@ def null_u1_bowed():
     return Clip("null_u1_bowed", s(60), [(0.0, p(0), None), (s(30), p(1), None), (s(60), p(0), None)], loop=True)
 
 
-NULL = [null_u1, null_u1_victim, null_u1_bowed, null_block_start, null_block_hold, null_block_impact, null_dash, null_dash_punch, null_transform] + M1S + [null_s1, null_s1_miss, null_s1_victim, null_s1_dead, null_s2, null_s2_miss, null_s2_victim, null_s2_dead, null_s2_red, null_s2_red_victim, null_s3_charge, null_s3_hold, null_s3, null_s4, null_s4_hit, null_s4_victim, null_s4_dead, null_ult, null_ult_self]
+NULL = [null_u1, null_u1_strip, null_u1_victim, null_u1_bowed, null_block_start, null_block_hold, null_block_impact, null_dash, null_dash_punch, null_transform] + M1S + [null_s1, null_s1_miss, null_s1_victim, null_s1_dead, null_s2, null_s2_miss, null_s2_victim, null_s2_dead, null_s2_red, null_s2_red_victim, null_s3_charge, null_s3_hold, null_s3, null_s4, null_s4_hit, null_s4_victim, null_s4_dead, null_ult, null_ult_self]

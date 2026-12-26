@@ -48,7 +48,7 @@ void main() {
         float r = length(s), an = atan(s.y, s.x), R = 0.12 + 0.76 * sqrt(l), wob = 0.045 * sin(an * 3.0 + seed + t * 0.05) + 0.030 * sin(an * 5.0 - seed * 2.0) + 0.05 * (noise(vec2(cos(an), sin(an)) * 2.5 + seed) - 0.5);
         float d = abs(r - R * (1.0 + wob)), w = 0.012 + 0.012 * l;
         float k = exp(-d * d / (w * w)) + 0.45 * exp(-pow((r - R * 0.72 * (1.0 - wob)) / w, 2.0)) + 0.12 * exp(-d * 12.0);
-        k *= (1.0 - l) * (1.0 - l * 0.4) * (0.6 + 0.4 * noise(vec2(an * 3.0, seed)));
+        k *= smoothstep(0.0, 0.07, l) * pow(1.0 - l, 1.3) * smoothstep(1.0, 0.9, r) * (0.6 + 0.4 * noise(vec2(an * 3.0, seed)));
         o = vec4(vec3(0.72, 0.88, 1.0) * k, k * 0.35);
     } else if (kind == 3) {
         vec2 e = min(s, 1.0 - s);

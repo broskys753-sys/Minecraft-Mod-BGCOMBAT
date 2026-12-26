@@ -46,14 +46,14 @@ import java.util.WeakHashMap;
  * 0.146: the first ability of Null while his ultimate runs (in place of NullComboSystem): the domain. Ticks: the hand comes up and the
  * strip crosses the screens round him (0...GROW, as long as the user's first sound); a white half sphere grows from him to RADIUS blocks and what
  * is in its way goes (GROW...BLACK); all black for those inside (BLACK), the arm comes down, the glint in the left eye, the second sound (VOICE);
- * the user's second video (FILM, 30 frames a second, tick = FILM + frame / 1.5), its last picture held for 0.3 s more; both arms down, the head bows (BOW), white (WHITE...OPEN); then
+ * the user's second video (FILM, 30 frames a second, tick = FILM + frame / 1.5), its last picture held for 0.5 s more; both arms down, the head bows (BOW), white (WHITE...OPEN); then
  * the inside is the void of his third video for as long as its music lasts (OPEN...END), whoever is in there but Null nailed to the spot; it breaks,
  * and what was there comes back little by little (BACK ticks). The blocks: VoidBlocks. The pictures: client/fx/NullVoidFx.
  * Till OPEN nothing touches him (SrUltimateSystem asks isBusy) and his ultimate runs SLOW times slower.
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID)
 public final class NullVoidSystem {
-    public static final int GROW = 38, BLACK = 118, CLEAR = 122, VOICE = 132, FILM = 179, BOW = 359, WHITE = 386, OPEN = 400, END = 885, BACK = 100;
+    public static final int GROW = 38, BLACK = 98, CLEAR = 102, VOICE = 112, FILM = 159, BOW = 343, WHITE = 370, OPEN = 384, END = 869, BACK = 100;
     /** Blocks from him to the wall; how near one must be to see the strip; how much slower his ultimate runs. */
     public static final double RADIUS = 20, SEEN = 20;
     public static final int SLOW = 4;
@@ -101,6 +101,12 @@ public final class NullVoidSystem {
     /** How far the wall is from him at a tick (parts of one too). Server and client. */
     public static double radius(double t) {
         return RADIUS * Mth.clamp((t - GROW) / (BLACK - GROW), 0, 1);
+    }
+
+    /** The way (yaw) somebody at p must stand to look at him: all through the film the one he faces looks at him. Server and client. */
+    public static float towards(Vec3 middle, Vec3 p, float else_) {
+        double dx = middle.x - p.x, dz = middle.z - p.z;
+        return dx * dx + dz * dz < 0.01 ? else_ : (float) (Mth.atan2(-dx, dz) * Mth.RAD_TO_DEG);
     }
 
     // ================================================================== who asks
@@ -286,6 +292,13 @@ public final class NullVoidSystem {
         d.chosen = from.isEmpty() ? null : from.get(d.level.random.nextInt(from.size()));
         for (LivingEntity v : d.victims) {
             SeiranM1.release(v);
+            // (a player's own client turns him)
+            float yaw = towards(d.at, v.position(), v.getYRot());
+            v.setYRot(yaw);
+            v.yRotO = yaw;
+            v.setXRot(0);
+            v.setYBodyRot(yaw);
+            v.setYHeadRot(yaw);
             nail(d, v, CombatAction.NULL_U1_VICTIM);
         }
         NetworkManager.sendVoid(d.level, null, inside(d));

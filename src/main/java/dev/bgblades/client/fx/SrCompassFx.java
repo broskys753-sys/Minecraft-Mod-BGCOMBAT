@@ -486,7 +486,7 @@ public final class SrCompassFx {
 
     /** floor = the height they come to rest at. */
     static void lumps(BlockState ground, Vec3 p, double floor, int n, float s0, float s1, double v0, double v1, double gravity, float life, RandomSource r) {
-        if (ground.isAir() || ground.getRenderShape() != RenderShape.MODEL) return;
+        if (NullVoidFx.onWater(p) || ground.isAir() || ground.getRenderShape() != RenderShape.MODEL) return;
         for (int i = 0; i < n && LUMPS.size() < 160; i++) {
             double g = Math.PI * 2 * (i + r.nextDouble() * 0.8) / n, out = 0.5 + r.nextDouble() * 1.4, up = v0 + r.nextDouble() * (v1 - v0);
             float size = s0 + r.nextFloat() * (s1 - s0);

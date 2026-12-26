@@ -104,7 +104,7 @@ public final class DustFx {
     private static float[] colorOf(ClientLevel level, BlockState s, BlockPos below) {
         if (s == null) s = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
         float br = 0.80f, bg = 0.77f, bb = 0.72f;
-        if (!s.isAir()) {
+        if (!s.isAir() && !NullVoidFx.onWater(Vec3.atCenterOf(below))) {
             int col = s.getMapColor(level, below).col;
             float cr = ((col >> 16) & 255) / 255f, cg = ((col >> 8) & 255) / 255f, cb = (col & 255) / 255f;
             br = 0.45f * br + 0.55f * cr;

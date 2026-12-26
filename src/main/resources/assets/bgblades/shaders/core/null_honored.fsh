@@ -178,6 +178,8 @@ void main() {
         float r = length(s), star = 0.010 / (p.x * p.y * 9.0 + 0.010) * smoothstep(1.0, 0.1, r), glow = exp(-r * r * 26.0);
         float k = clamp(star * 1.1 + glow, 0.0, 1.0);
         o = vec4(mix(CYAN, vec3(1.0), clamp(glow * 1.5 + star * 0.6, 0.0, 1.0)) * k, k * 0.5);
+        // (l = 1: azure to its heart, over what is behind it: the domain's)
+        if (l > 0.5) o = vec4(mix(vec3(0.04, 0.46, 1.0), vec3(0.34, 0.84, 1.0), clamp(glow * 1.2 + star * 0.5, 0.0, 1.0)), 1.0) * min(1.0, k * 1.25);
     }
     o *= a;
     if (o.a < 0.002 && max(o.r, max(o.g, o.b)) < 0.002) discard;

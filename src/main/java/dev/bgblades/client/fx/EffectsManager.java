@@ -87,6 +87,7 @@ public final class EffectsManager {
 
     /** smoke = false: the broken ground alone, without Epic Fight's cloud over it. */
     public static void groundFractureDark(ClientLevel level, Vec3 feet, double radius, boolean smoke) {
+        if (NullVoidFx.onWater(feet)) return;
         try {
             yesman.epicfight.api.utils.LevelUtil.circleSlamFracture(null, level, new Vec3(feet.x, feet.y - 0.5, feet.z), radius, false, !smoke);
         } catch (Throwable t) {
@@ -240,6 +241,7 @@ public final class EffectsManager {
      */
     static void groundFracture(ClientLevel level, Entity target) {
         Vec3 c = target.position();
+        if (NullVoidFx.onWater(c)) return;
         // the block under the feet (the slam starts from the ground block, not from the air above it)
         Vec3 ground = new Vec3(c.x, c.y - 0.5, c.z);
         try {

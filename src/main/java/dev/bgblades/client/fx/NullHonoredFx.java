@@ -1061,11 +1061,11 @@ public final class NullHonoredFx {
     }
 
     /** 0.146: one glint of the kind his eyes give, anywhere (his domain: the left eye). */
-    static void glint(PoseStack.Pose by, Vec3 cam, Vec3 at, double size, float force, float time) {
+    static void glint(PoseStack.Pose by, Vec3 cam, Vec3 at, double size, float force, float time, boolean blue) {
         if (!ready()) return;
         pose = by;
         begin();
-        card(cam, at, size, 6, force);
+        card(cam, at, size, 6, 0.3f, blue ? 1 : 0, force);
         flush(time);
     }
 

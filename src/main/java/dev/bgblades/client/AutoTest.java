@@ -633,6 +633,9 @@ public final class AutoTest {
      *  whether somebody a block away gets out before the wall is over them. */
     private int nullVoidScene(Minecraft mc, int t, Vec3 at) {
         at(t, () -> {
+            // (as large as somebody plays: BGCOMBAT_AUTOTEST_SIZE=1600x900)
+            String size = System.getenv("BGCOMBAT_AUTOTEST_SIZE");
+            if (size != null) mc.getWindow().setWindowed(Integer.parseInt(size.split("x")[0]), Integer.parseInt(size.split("x")[1]));
             camReset(mc);
             character(mc, "null");
         });
@@ -651,6 +654,7 @@ public final class AutoTest {
             mc.player.connection.sendCommand("time set 4000");
             mc.player.connection.sendCommand(String.format("fill %d %d %d %d %d %d minecraft:air", bx + 6, by, bz + 4, bx + 11, by + 5, bz + 10));
             mc.player.connection.sendCommand(String.format("fill %d %d %d %d %d %d minecraft:air", bx - 22, by, bz - 3, bx - 14, by + 8, bz + 3));
+            mc.player.connection.sendCommand(String.format("fill %d %d %d %d %d %d minecraft:air", bx - 6, by, bz - 13, bx + 8, by + 6, bz + 3));
             serverRun(mc, server -> {
                 dev.bgblades.combat.NullVoidSystem.breakAll();
                 dev.bgblades.combat.SrUltimateSystem.stop(server.getPlayerList().getPlayer(mc.player.getUUID()));
@@ -666,6 +670,12 @@ public final class AutoTest {
                     mc.player.connection.sendCommand(String.format("fill %d %d %d %d %d %d minecraft:oak_planks hollow", bx + 6, by, bz + 4, bx + 11, by + 5, bz + 10));
                     mc.player.connection.sendCommand(String.format("setblock %d %d %d minecraft:chest{Items:[{Slot:0b,id:\"minecraft:diamond\",Count:5b}]}", bx + 8, by + 1, bz + 7));
                     mc.player.connection.sendCommand(String.format("setblock %d %d %d minecraft:torch", bx - 5, by, bz + 5));
+                    // (0.151: behind him in the film: a wall with a window and a chest; one block right before his face)
+                    mc.player.connection.sendCommand(String.format("fill %d %d %d %d %d %d minecraft:bricks", bx - 5, by, bz - 12, bx + 7, by + 5, bz - 11));
+                    mc.player.connection.sendCommand(String.format("fill %d %d %d %d %d %d minecraft:glass", bx - 3, by + 1, bz - 12, bx - 1, by + 3, bz - 11));
+                    mc.player.connection.sendCommand(String.format("setblock %d %d %d minecraft:chest", bx + 2, by, bz - 6));
+                    mc.player.connection.sendCommand(String.format("fill %d %d %d %d %d %d minecraft:oak_log", bx - 4, by, bz - 5, bx - 4, by + 3, bz - 5));
+                    mc.player.connection.sendCommand(String.format("fill %d %d %d %d %d %d minecraft:stone", bx - 1, by, bz + 2, bx, by + 2, bz + 2));
                     mc.player.connection.sendCommand(String.format("fill %d %d %d %d %d %d minecraft:stone", bx - 22, by, bz - 3, bx - 14, by + 8, bz + 3));
                 }
                 mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f %s", at.x + (struck ? 3 : name.equals("outside") ? -23.6 : 0), at.y, at.z + (struck ? 4 : 0), struck ? "140 0" : name.equals("outside") ? "-90 0" : "12 8"));
@@ -694,6 +704,9 @@ public final class AutoTest {
                         if (kk == 520) mc.player.setYRot(mc.player.getYRot() + 120);
                         if (kk == 540) mc.player.setXRot(-30);
                         if (kk == 555) mc.player.setXRot(10);
+                        // (0.151: a real slam inside: the four M1 on the one held behind him. No bits of the grass under the water)
+                        if (kk == 640) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 180 15", at.x, at.y, at.z - 6.2));
+                        if (kk == 655 || kk == 665 || kk == 675 || kk == 687) KeyMapping.click(mc.options.keyAttack.getKey());
                         if (kk == 600) KeyMapping.click(KeybindManager.ABILITY_1.getKey());
                     }
                     if (name.equals("hit") && kk == 16) serverRun(mc, server -> {
@@ -711,7 +724,8 @@ public final class AutoTest {
                     if (name.equals("outside") && kk == 200) mc.options.keyUp.setDown(true);
                     boolean cut = false;
                     for (int x : new int[]{1, 2, 4, 6, 10, 20, 34, 37, 45, 60, 80, 100, 117, 119, 126, 134, 142, 143, 144, 160, 184, 194, 197, 200, 206, 212, 222, 226, 230, 235, 240, 250, 262, 271, 276, 285, 293, 296, 298, 301, 305, 320, 334, 340, 346, 352, 354, 362, 379, 382, 396, 400, 420}) cut |= kk == x;
-                    if (film) cut |= kk >= 190 && kk <= 300 && kk % 4 == 0 || kk > 430 && kk % 15 == 0 && kk < 620 || kk > 855 && kk < 1000 && (kk < 900 ? kk % 4 == 0 : kk % 20 == 0);
+                    if (film || struck) cut |= kk >= 96 && kk <= 160 && kk % 4 == 0 || kk >= 118 && kk <= 128 || kk >= 326 && kk < 396 && kk % 6 == 0;
+                    if (film) cut |= kk > 652 && kk < 740 && kk % 3 == 0 || kk > 432 && kk < 470 && kk % 2 == 0 || kk >= 190 && kk <= 300 && kk % 4 == 0 || kk > 430 && kk % 15 == 0 && kk < 620 || kk > 835 && kk < 1000 && (kk < 880 ? kk % 4 == 0 : kk % 20 == 0);
                     else if (name.equals("strip") || name.equals("hit")) cut = kk % 3 == 2;
                     else if (first) cut &= kk < 50 || kk > 390;
                     else if (struck) cut &= kk < 40 || kk > 110;
@@ -719,7 +733,7 @@ public final class AutoTest {
                     if (cut) shot(mc, String.format("void_%s_%03d", name, kk));
                     if (kk % 20 != 0) return;
                     logLocal(mc, String.format(java.util.Locale.ROOT, "void %s k=%d him=%.2f,%.2f,%.2f yaw=%.0f stuck=%s cooldown=%d screen=%s [%s]", name, kk, mc.player.getX() - at.x, mc.player.getY() - at.y, mc.player.getZ() - at.z, mc.player.getYRot(),
-                            dev.bgblades.client.fx.NullVoidFx.stuck(mc.player), dev.bgblades.client.fx.SeiranFx.cooldown(0), mc.screen, dev.bgblades.client.fx.NullVoidFx.debug()));
+                            dev.bgblades.client.fx.NullVoidFx.stuck(mc.player), dev.bgblades.client.fx.SeiranFx.cooldown(0), mc.screen, dev.bgblades.client.fx.NullVoidFx.debug() + " fps=" + mc.getFps() + " " + mc.getWindow().getWidth() + "x" + mc.getWindow().getHeight()));
                     serverRun(mc, server -> BGBlades.LOGGER.info("void {} server k={} [{}] same={}", name, kk, dev.bgblades.combat.NullVoidSystem.debug(), voidHash(server.overworld(), mid) == was[0]));
                 });
             }

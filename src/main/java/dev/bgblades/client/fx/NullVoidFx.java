@@ -65,7 +65,7 @@ import java.util.Set;
 import static dev.bgblades.combat.NullVoidSystem.*;
 
 /**
- * 0.146, the pictures made anew in 0.150: the pictures and the sounds of Null's domain (combat/NullVoidSystem: the ticks), after the user's three videos.
+ * 0.146, the pictures made anew in 0.150, sharper in 0.151: the pictures and the sounds of Null's domain (combat/NullVoidSystem: the ticks), after the user's three videos.
  * <ul>
  * <li>the strip across the screen of whoever is near (shader null_strip, Null himself drawn into it);</li>
  * <li>the white half sphere (null_domain), its cracks where it is struck, its pieces when it breaks;</li>
@@ -99,6 +99,9 @@ public final class NullVoidFx {
         final List<double[]> rings = new ArrayList<>();
         final Map<Integer, double[]> steps = new HashMap<>();
         boolean voidSeen;
+        /** What stood there before (0.151), and when this player was told to be inside (-1 = not). */
+        VoidGhosts ghosts;
+        int told = -1;
         /** Where this player is held. */
         Vec3 pin;
 
@@ -139,6 +142,39 @@ public final class NullVoidFx {
         return null;
     }
 
+    /** 0.151: under the water there is no ground for whoever sees the inside: no stones, no broken blocks, nothing in the colour of the grass that is hidden there. */
+    static boolean onWater(Vec3 p) {
+        if (ALL.isEmpty()) return false;
+        Run c = mine();
+        return c != null && p.distanceTo(c.at) < RADIUS + 3;
+    }
+
+    private static java.lang.reflect.Field particles;
+    private static int swept;
+    private static boolean unswept;
+
+    /**
+     * Bits of blocks thrown up by a body that strikes the ground or by feet (every move's, Epic Fight's, the game's own): gone before they are drawn once.
+     * New ones come among the others in the particles' tick, which is over when this runs.
+     */
+    @SuppressWarnings("unchecked")
+    private static void sweep(Minecraft mc) {
+        if (mine() == null) return;
+        try {
+            if (particles == null) particles = net.minecraftforge.fml.util.ObfuscationReflectionHelper.findField(net.minecraft.client.particle.ParticleEngine.class, "f_107289_");
+            var all = (Map<net.minecraft.client.particle.ParticleRenderType, java.util.Queue<net.minecraft.client.particle.Particle>>) particles.get(mc.particleEngine);
+            var bits = all.get(net.minecraft.client.particle.ParticleRenderType.TERRAIN_SHEET);
+            if (bits != null) bits.removeIf(b -> {
+                if (!(b instanceof net.minecraft.client.particle.TerrainParticle) || !onWater(b.getPos())) return false;
+                swept++;
+                return true;
+            });
+        } catch (Exception ex) {
+            if (!unswept) BGBlades.LOGGER.warn("[bgblades] bits of blocks not swept: {}", ex.toString());
+            unswept = true;
+        }
+    }
+
     private static Run filming() {
         if (ALL.isEmpty() || !CamLock.filming()) return null;
         Run c = mine();
@@ -175,6 +211,7 @@ public final class NullVoidFx {
                 if (m.owner() == me) used = true;
                 NullCounterFx.FACES.remove(m.owner());
                 for (Shade s : Shade.values()) s.ready();
+                if (m.t() < 5 && mc.player.position().distanceTo(m.at()) < 64) c.ghosts = new VoidGhosts(mc.level, m.at(), RADIUS);
                 if (c.strip) sound(ModSounds.NULL_DOMAIN.get(), c, 0, GROW);
             }
             case INSIDE -> {
@@ -206,8 +243,9 @@ public final class NullVoidFx {
     /** The wall is whole and this player is inside: black, and from it into the film. */
     private static void enter(Minecraft mc, Run c) {
         boolean own = mc.player.getId() == c.owner;
-        c.myYaw = own ? c.yaw : mc.player.getYRot();
-        c.myPitch = own ? c.pitch : mc.player.getXRot();
+        c.told = c.t;
+        c.myYaw = own ? c.yaw : c.t < OPEN ? towards(c.at, mc.player.position(), mc.player.getYRot()) : mc.player.getYRot();
+        c.myPitch = own ? c.pitch : c.t < OPEN ? 0 : mc.player.getXRot();
         SeiranFx.look(c.myYaw, c.myPitch);
         hold(mc, c);
         if (mc.screen instanceof AbstractContainerScreen<?>) mc.player.closeContainer();
@@ -227,6 +265,8 @@ public final class NullVoidFx {
     private static void shatter(Minecraft mc, Run c) {
         if (!c.stands()) return;
         c.broken = c.t;
+        if (c.ghosts != null) c.ghosts.hide();
+        c.ghosts = null;
         boolean in = c.inside;
         SeiranFx.free(c.owner);
         for (int id : c.victims) SeiranFx.free(id);
@@ -354,6 +394,20 @@ public final class NullVoidFx {
         return Math.min((t - FILM) * 1.5f, LAST);
     }
 
+    /** Whether a block there would stand between the camera and him, as long as the world is behind him: the camera would see nothing else. */
+    private static boolean inTheWay(Minecraft mc, Run c, net.minecraft.core.BlockPos p) {
+        if (p.getY() < c.at.y - 0.5) return false;
+        double wide = mc.getWindow().getWidth() / (double) Math.max(1, mc.getWindow().getHeight()), tan = Math.tan(Math.toRadians(FOV / 2));
+        for (float f : new float[]{0, 12, 22}) {
+            Vec3[] s = frame(c.at.add(0, 1.62, 0), c.fwd, key(HIM, f));
+            Vec3 look = s[1].subtract(s[0]).normalize(), side = look.cross(UP).normalize(), v = Vec3.atCenterOf(p).subtract(s[0]);
+            double deep = v.dot(look), far = c.at.subtract(s[0]).dot(look);
+            // (0.9: from a block's middle to its corners; as far behind him as his shoulders reach)
+            if (deep > -0.9 && deep < far + 0.9 && Math.abs(v.dot(side)) < Math.max(0, deep) * tan * wide + 0.9 && Math.abs(v.y) < Math.max(0, deep) * tan + 0.9) return true;
+        }
+        return false;
+    }
+
     private static Vec3[] camera(Minecraft mc, Run c, float partial) {
         float t = c.t + partial, f = frameOf(t);
         if (t >= FILM && t < BOW && f >= 57 && mc.level.getEntity(c.chosen) instanceof LivingEntity v) {
@@ -393,6 +447,12 @@ public final class NullVoidFx {
         if (c != null && c.t >= OPEN && event.getEntity().position().distanceTo(c.at) > RADIUS + 0.5) event.setCanceled(true);
     }
 
+    /** (Drawn again in the film, a block may stand where somebody inside is held.) */
+    @SubscribeEvent
+    public static void onBlind(net.minecraftforge.client.event.RenderBlockScreenEffectEvent event) {
+        if (!ALL.isEmpty() && filming() != null) event.setCanceled(true);
+    }
+
     @SubscribeEvent
     public static void onNameTag(net.minecraftforge.client.event.RenderNameTagEvent event) {
         if (ALL.isEmpty()) return;
@@ -430,6 +490,7 @@ public final class NullVoidFx {
     public static void onTick(TickEvent.ClientTickEvent event) {
         Minecraft mc = Minecraft.getInstance();
         if (event.phase != TickEvent.Phase.END || mc.isPaused()) return;
+        if (mc.level != null && !ALL.isEmpty()) sweep(mc);
         if (mc.level == null || mc.player == null) {
             ALL.clear();
             TRACKS.clear();
@@ -473,11 +534,15 @@ public final class NullVoidFx {
             }
         }
         for (int id : c.victims) if (level.getEntity(id) instanceof LivingEntity v) {
-            float yaw = c.faces.computeIfAbsent(id, k -> v == mc.player ? c.myYaw : v.yBodyRot);
+            float yaw = c.faces.computeIfAbsent(id, k -> v == mc.player ? c.myYaw : t < OPEN ? towards(c.at, v.position(), v.yBodyRot) : v.yBodyRot);
             if (t < OPEN) {
                 v.setYBodyRot(yaw);
                 v.yBodyRotO = yaw;
                 if (v != mc.player) {
+                    v.setYRot(yaw);
+                    v.yRotO = yaw;
+                    v.setXRot(0);
+                    v.xRotO = 0;
                     v.setYHeadRot(yaw);
                     v.yHeadRotO = yaw;
                 }
@@ -525,8 +590,16 @@ public final class NullVoidFx {
             }
         }
         if (c.inside) {
+            // what the wall has taken away stands there once more, for the eye alone, till the ink covers it (the last of it is taken a tick or two after the word)
+            if (c.ghosts != null && t < FILM) {
+                int since = t - c.told;
+                if (since == 2 || since == 4 || since == 8 || since == 13) c.ghosts.show(p -> inTheWay(mc, c, p));
+            } else if (c.ghosts != null && t >= FILM + 36) {
+                c.ghosts.hide();
+                c.ghosts = null;
+            }
             if (t == VOICE) sound(ModSounds.NULL_VOID.get(), c, VOICE, VOICE + SPOKEN);
-            if (t == FILM) sound(ModSounds.NULL_VOID_FILM.get(), c, FILM, BOW);
+            if (t == FILM) sound(ModSounds.NULL_VOID_FILM.get(), c, FILM, OPEN); // (it rings out behind the last pictures)
             if (t == OPEN) {
                 CamLock.stop(mc);
                 mc.getEntityRenderDispatcher().setRenderShadow(mc.options.entityShadows().get());
@@ -639,6 +712,11 @@ public final class NullVoidFx {
 
     /** All the screen, texture coordinates from u0, v0 (bottom left) to u1, v1; behind everything that is drawn after it. */
     private static void whole(Shade s, float z, float u0, float v0, float u1, float v1) {
+        part(s, z, u0, v0, u1, v1, -1, -1, 1, 1);
+    }
+
+    /** The same, only from x0, y0 to x1, y1 (-1..1). */
+    private static void part(Shade s, float z, float u0, float v0, float u1, float v1, float x0, float y0, float x1, float y1) {
         Matrix4f was = RenderSystem.getProjectionMatrix();
         VertexSorting sort = RenderSystem.getVertexSorting();
         RenderSystem.setProjectionMatrix(new Matrix4f(), VertexSorting.ORTHOGRAPHIC_Z);
@@ -647,10 +725,10 @@ public final class NullVoidFx {
         mv.setIdentity();
         RenderSystem.applyModelViewMatrix();
         begin();
-        out.vertex(-1, -1, z).uv(u0, v0).color(255, 255, 255, 255).endVertex();
-        out.vertex(1, -1, z).uv(u1, v0).color(255, 255, 255, 255).endVertex();
-        out.vertex(1, 1, z).uv(u1, v1).color(255, 255, 255, 255).endVertex();
-        out.vertex(-1, 1, z).uv(u0, v1).color(255, 255, 255, 255).endVertex();
+        out.vertex(x0, y0, z).uv(u0, v0).color(255, 255, 255, 255).endVertex();
+        out.vertex(x1, y0, z).uv(u1, v0).color(255, 255, 255, 255).endVertex();
+        out.vertex(x1, y1, z).uv(u1, v1).color(255, 255, 255, 255).endVertex();
+        out.vertex(x0, y1, z).uv(u0, v1).color(255, 255, 255, 255).endVertex();
         RenderSystem.depthFunc(GL11.GL_ALWAYS);
         // (flush asks for the depth test; what 'whole' draws always passes it)
         flush(s, true);
@@ -703,10 +781,11 @@ public final class NullVoidFx {
                 }
             }
             if (after && t >= VOICE && t < FILM) {
-                // one glint in the left eye, there and gone, while the arm comes down
-                float k = 1 - Math.abs(t - VOICE - 11) / 1.8f;
+                // one glint in the left eye, azure, there and gone (a little slower since 0.151), while the arm comes down
+                float k = 1 - Math.abs(t - VOICE - 11) / 2.8f;
+                k = k <= 0 ? 0 : k * (1.6f - 0.6f * k);
                 Vec3[] e = NullCounterFx.FACES.get(film.owner);
-                if (k > 0 && e != null) NullHonoredFx.glint(pose, cam, e[0].subtract(e[2].scale(0.165)).add(e[2].cross(e[1]).scale(-0.021)).add(e[1].scale(0.02)), 0.10 + 0.13 * k, k, NullFx.real() + partial);
+                if (k > 0 && e != null) NullHonoredFx.glint(pose, cam, e[0].subtract(e[2].scale(0.165)).add(e[2].cross(e[1]).scale(-0.021)).add(e[1].scale(0.02)), 0.10 + 0.13 * k, k, NullFx.real() + partial, true);
             }
             return;
         }
@@ -750,8 +829,6 @@ public final class NullVoidFx {
         }
     }
 
-    private static RenderTarget half;
-
     /** What the camera sees of the void: the way of every point of the screen, from the game's own matrices. */
     private static void inside(RenderLevelStageEvent event, Run c, float t, Vec3 cam) {
         Matrix4f p = event.getProjectionMatrix(), back = new Matrix4f(p).mul(pose.pose()).invert();
@@ -768,28 +845,66 @@ public final class NullVoidFx {
         s.safeGetUniform("DirO").set((float) d[0].x, (float) d[0].y, (float) d[0].z);
         s.safeGetUniform("DirX").set((float) (d[1].x - d[0].x), (float) (d[1].y - d[0].y), (float) (d[1].z - d[0].z));
         s.safeGetUniform("DirY").set((float) (d[2].x - d[0].x), (float) (d[2].y - d[0].y), (float) (d[2].z - d[0].z));
-        s.safeGetUniform("Eye").set((float) (cam.x - c.at.x), (float) Math.max(0.05, cam.y - c.at.y), (float) (cam.z - c.at.z));
-        s.safeGetUniform("Lens").set(p.m22(), p.m32(), 0f, 0f);
-        // (all but the stars goes into a picture half as large, that into the whole one)
-        RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
-        int w = Math.max(1, main.width / 2), h = Math.max(1, main.height / 2);
-        if (half == null || half.width != w || half.height != h) {
-            if (half != null) half.destroyBuffers();
-            half = new TextureTarget(w, h, false, Minecraft.ON_OSX);
-            half.setFilterMode(GL11.GL_LINEAR);
+        // (as one walks the picture sways: the game has that in its matrix, and the eye itself is moved by it, a hand's breadth. Traced from the camera's own place,
+        // the water lay over its own rings, here and there: they came and went)
+        Vector4f e = back.transform(new Vector4f(0, 0, 1, 0));
+        e.div(e.w);
+        s.safeGetUniform("Eye").set((float) (cam.x + e.x - c.at.x), (float) Math.max(0.05, cam.y + e.y - c.at.y), (float) (cam.z + e.z - c.at.z));
+        Matrix4f m = new Matrix4f(p).mul(pose.pose());
+        s.safeGetUniform("ClipZ").set(m.m02(), m.m12(), m.m22(), m.m32() + m.m02() * e.x + m.m12() * e.y + m.m22() * e.z);
+        s.safeGetUniform("ClipW").set(m.m03(), m.m13(), m.m23(), m.m33() + m.m03() * e.x + m.m13() * e.y + m.m23() * e.z);
+        // against the clock, seen from above, from when they first see it (the hole stays)
+        s.safeGetUniform("Turn").set(TURN * (t - BOW));
+        while (tiles < TILES) paint();
+        s.setSampler("Sampler0", sky.getColorTextureId());
+        RenderSystem.setShaderTexture(0, sky.getColorTextureId());
+        s.safeGetUniform("Ult").set(t, (float) Math.atan2(c.fwd.z, c.fwd.x) + 0.22f, (float) RADIUS, 0f);
+        whole(Shade.VOID, 0, -1, -1, 1, 1);
+    }
+
+    /** How far the inside turns in a tick (radians): once round in two and a half minutes. */
+    private static final float TURN = (float) (Math.PI * 2 / 3000);
+    /** The whole sky of the void, painted once, a tile at a time (it is dear): from when a domain begins till it is seen. */
+    private static final int ACROSS = 16, TILES = ACROSS * 16;
+    private static RenderTarget sky;
+    private static int tiles;
+
+    /** One more tile. */
+    private static void paint() {
+        if (sky == null) {
+            int w = Math.min(8192, RenderSystem.maxSupportedTextureSize());
+            sky = new TextureTarget(w, w / 4, false, Minecraft.ON_OSX);
+            sky.setClearColor(0, 0, 0, 0);
+            sky.clear(Minecraft.ON_OSX);
+            tiles = 0;
         }
-        float hole = (float) Math.atan2(c.fwd.z, c.fwd.x) + 0.22f;
-        half.setClearColor(0, 0, 0, 0);
-        half.clear(Minecraft.ON_OSX);
-        half.bindWrite(true);
+        if (tiles >= TILES) return;
+        ShaderInstance s = Shade.VOID.made;
+        sky.bindWrite(true);
         RenderSystem.setShaderTexture(0, 0);
-        s.safeGetUniform("Ult").set(t, hole, (float) RADIUS, 1f);
-        whole(Shade.VOID, 0, -1, -1, 1, 1);
-        main.bindWrite(true);
-        s.setSampler("Sampler0", half.getColorTextureId());
-        RenderSystem.setShaderTexture(0, half.getColorTextureId());
-        s.safeGetUniform("Ult").set(t, hole, (float) RADIUS, 2f);
-        whole(Shade.VOID, 0, -1, -1, 1, 1);
+        s.safeGetUniform("Ult").set(0f, 0f, 0f, 1f);
+        float n = ACROSS, u = (tiles % ACROSS) / n, v = (tiles / ACROSS) / n;
+        part(Shade.VOID, 0, u, v, u + 1 / n, v + 1 / n, u * 2 - 1, v * 2 - 1, (u + 1 / n) * 2 - 1, (v + 1 / n) * 2 - 1);
+        Minecraft.getInstance().getMainRenderTarget().bindWrite(true);
+        if (++tiles < TILES) return;
+        // whole: smaller ones of it for what is far or seen aslant, and no seam behind him
+        RenderSystem.bindTexture(sky.getColorTextureId());
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL11.GL_REPEAT);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR_MIPMAP_LINEAR);
+        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+        org.lwjgl.opengl.GL30.glGenerateMipmap(GL11.GL_TEXTURE_2D);
+        RenderSystem.bindTexture(0);
+    }
+
+    /** In good time, a tile a frame. */
+    @SubscribeEvent
+    public static void onPaint(TickEvent.RenderTickEvent event) {
+        if (event.phase != TickEvent.Phase.START || Minecraft.getInstance().level == null) return;
+        if (sky != null && tiles >= TILES || !Shade.VOID.ready()) return;
+        for (Run c : ALL.values()) if (c.stands() && (c.inside || c.ghosts != null)) {
+            paint();
+            return;
+        }
     }
 
     private static Vec3 ball(double az, double up) {
@@ -1051,11 +1166,25 @@ public final class NullVoidFx {
 
     // ================================================================== the strip
     private static RenderTarget stage;
+    /** The way he stands in it: side on, looking to the left of the screen. */
+    private static final float SIDE = 98;
+    /** The tick of his clip for the strip while he is drawn into it (-1 = he is not). */
+    private static float posed = -1;
+
+    /** While he is drawn into the strip: his own clip for it in place of the one he plays (BGAnimations). */
+    public static void stripPose(yesman.epicfight.api.animation.Pose pose) {
+        if (posed < 0) return;
+        dev.bgblades.animation.BGAnimations.get(dev.bgblades.combat.CombatAction.NULL_U1_STRIP).get().getRawPose(posed / 20f).getJointTransformData().forEach(pose::putJointData);
+    }
 
     @SubscribeEvent
     public static void onStrip(RenderGuiEvent.Post event) {
         if (ALL.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
+        if (stage != null && ALL.values().stream().noneMatch(c -> c.strip && c.stands() && c.t < GROW)) {
+            stage.destroyBuffers();
+            stage = null;
+        }
         for (Run c : ALL.values()) {
             float t = c.t + event.getPartialTick();
             if (!c.strip || !c.stands() || t >= GROW || !(mc.level.getEntity(c.owner) instanceof LivingEntity a) || !Shade.STRIP.ready()) continue;
@@ -1067,44 +1196,50 @@ public final class NullVoidFx {
     private static void strip(Minecraft mc, GuiGraphics g, LivingEntity a, float t, float partial, int w, int h) {
         g.flush();
         RenderTarget main = mc.getMainRenderTarget();
-        if (stage == null || stage.width != main.width || stage.height != main.height) {
+        // (twice as large as the screen: his edges come out smooth)
+        int big = Math.max(main.width, main.height) * 2 <= RenderSystem.maxSupportedTextureSize() ? 2 : 1;
+        if (stage == null || stage.width != main.width * big || stage.height != main.height * big) {
             if (stage != null) stage.destroyBuffers();
-            stage = new TextureTarget(main.width, main.height, true, Minecraft.ON_OSX);
+            stage = new TextureTarget(main.width * big, main.height * big, true, Minecraft.ON_OSX);
+            stage.setFilterMode(GL11.GL_LINEAR);
         }
         RenderSystem.enableDepthTest();
         RenderSystem.depthMask(true); // (off at the end of the HUD: neither cleared nor written, his far side was drawn over his face)
         stage.setClearColor(0, 0, 0, 0);
         stage.clear(Minecraft.ON_OSX);
         stage.bindWrite(true);
-        // himself, from the chest up, a little from below and aslant as the strip is
+        // himself, side on, from the middle of the chest up, right of the middle, leaning back by ten degrees; how he moves: stripPose. Nothing moves in the last 0.4 s
         PoseStack ps = g.pose();
         ps.pushPose();
-        float size = h * 0.47f, push = 1 + 0.05f * t / GROW;
-        ps.translate(w * 0.50f, h * (0.352f + 0.125f * (1 - mix(1.5f, 9, t * 1.5f))), 100);
-        ps.mulPose(Axis.ZP.rotationDegrees(-10));
-        ps.scale(size * push, size * push, size * push); // (z the other way round than in the inventory: with that one his far side came out over his face)
+        float size = h * 0.50f, push = 1 + 0.06f * mix(0, GROW - 8, t);
+        ps.translate(w * 0.60f, h * (0.315f + 0.125f * (1 - mix(1.5f, 9, t * 1.5f))), 100);
+        ps.mulPose(Axis.ZP.rotationDegrees(10));
+        ps.scale(-size * push, size * push, size * push); // (x and z the other way round than in the inventory: with that one his far side came out over his face)
         ps.mulPose(Axis.ZP.rotationDegrees(180));
-        ps.mulPose(Axis.XP.rotationDegrees(-10));
-        ps.translate(0, -1.55, 0);
+        ps.mulPose(Axis.XP.rotationDegrees(-4));
+        ps.translate(0, -1.50, 0);
         float b = a.yBodyRot, y = a.getYRot(), p = a.getXRot(), ho = a.yHeadRotO, hr = a.yHeadRot, bo = a.yBodyRotO, yo = a.yRotO, po = a.xRotO;
-        a.yBodyRot = a.yBodyRotO = a.yHeadRot = a.yHeadRotO = 186;
-        a.setYRot(186);
-        a.yRotO = 186;
+        a.yBodyRot = a.yBodyRotO = a.yHeadRot = a.yHeadRotO = SIDE;
+        a.setYRot(SIDE);
+        a.yRotO = SIDE;
         a.setXRot(0);
         a.xRotO = 0;
         // (a player's body is turned by Epic Fight, wherever the player looks)
         var patch = yesman.epicfight.world.capabilities.EpicFightCapabilities.getEntityPatch(a, yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch.class);
-        if (patch != null) ps.mulPose(Axis.YP.rotationDegrees(patch.getYRot() - 186));
+        if (patch != null) ps.mulPose(Axis.YP.rotationDegrees(patch.getYRot() - SIDE));
         EntityRenderDispatcher d = mc.getEntityRenderDispatcher();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        Lighting.setupForEntityInInventory();
+        // (light from where one looks: with the inventory's his face went dark for a moment as it turned)
+        RenderSystem.setShaderLights(new org.joml.Vector3f(-0.35f, -0.75f, 1).normalize(), new org.joml.Vector3f(0.7f, -0.2f, 0.7f).normalize());
         d.setRenderShadow(false);
         drawing = true;
+        posed = Math.min(t, GROW - 8);
         try {
             d.render(a, 0, 0, 0, 0, partial, ps, buffers, LightTexture.FULL_BRIGHT);
             buffers.endBatch();
         } finally {
             drawing = false;
+            posed = -1;
             d.setRenderShadow(mc.options.entityShadows().get());
             a.yBodyRot = b;
             a.yBodyRotO = bo;
@@ -1120,7 +1255,7 @@ public final class NullVoidFx {
         }
         ShaderInstance s = Shade.STRIP.made;
         s.setSampler("Sampler0", stage.getColorTextureId());
-        s.safeGetUniform("Ult").set(t, main.width / (float) main.height, (float) GROW, 0f);
+        s.safeGetUniform("Ult").set(t, main.width / (float) main.height, (float) GROW, (float) main.height);
         RenderSystem.setShaderTexture(0, stage.getColorTextureId());
         whole(Shade.STRIP, 0, 0, 0, 1, 1);
         // the two words: side by side in the strip at first, then one over it, one under it
@@ -1152,7 +1287,7 @@ public final class NullVoidFx {
     public static String debug() {
         StringBuilder s = new StringBuilder();
         for (Run c : ALL.values()) s.append("t=").append(c.t).append(c.stands() ? "" : " broken").append(" inside=").append(c.inside).append(" caught=").append(c.caught).append(" victims=").append(c.victims.size())
-                .append(" rings=").append(c.rings.size()).append(" cracks=").append(c.cracks.size()).append(" film=").append(filming() == c);
+                .append(" ghosts=").append(c.ghosts == null ? -1 : c.ghosts.count()).append(" rings=").append(c.rings.size()).append(" swept=").append(swept).append(" cracks=").append(c.cracks.size()).append(" film=").append(filming() == c);
         for (Track t : TRACKS) s.append(" sound=").append(t.getLocation().getPath()).append(Minecraft.getInstance().getSoundManager().isActive(t) ? ":on" : ":off");
         for (Shade x : Shade.values()) if (x.broken) s.append(" BROKEN ").append(x.name);
         return s.toString();
