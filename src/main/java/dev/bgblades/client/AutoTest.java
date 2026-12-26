@@ -660,6 +660,25 @@ public final class AutoTest {
                 dev.bgblades.combat.SrUltimateSystem.stop(server.getPlayerList().getPlayer(mc.player.getUUID()));
             });
         };
+        if (want.contains("wheel")) { // (0.156: its icons, one after the other under the mouse)
+            at(t + 2, () -> {
+                clean.run();
+                KeyMapping.click(KeybindManager.TRANSFORM.getKey());
+                KeyMapping.set(KeybindManager.TRANSFORM.getKey(), true);
+            });
+            int[][] slices = {{-60, -45}, {60, -45}, {60, 45}, {-60, 45}};
+            for (int i = 0; i < slices.length; i++) {
+                final int[] p = slices[i];
+                final int s = i;
+                at(t + 8 + i * 20, () -> {
+                    KeyMapping.set(KeybindManager.TRANSFORM.getKey(), false);
+                    if (mc.screen instanceof dev.bgblades.client.hud.CharacterWheel w) w.point(p[0], p[1]);
+                });
+                at(t + 24 + i * 20, () -> shot(mc, "void_wheel_" + s));
+            }
+            at(t + 92, () -> mc.setScreen(null));
+            t += 100;
+        }
         if (want.contains("bar")) { // (0.155: the bar of the ultimate: filling, full, running)
             int[] fill = {12, 60, 97, 100};
             // (BGCOMBAT_AUTOTEST_SLOW=true: for somebody who watches: the window in the middle of the screen, five seconds for each)

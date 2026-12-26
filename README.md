@@ -13,7 +13,7 @@ Mentre l'ultimate o una mossa è in corso non si può cambiare.
 
 - **Non c'è più la trasformazione**: chi scegli dalla ruota lo sei subito, e la sua vecchia animazione di trasformazione è ora
   l'animazione d'ingresso, fatta appena lo selezioni.
-- **Default** (icona verde con il blocco d'erba) è il normale giocatore di Minecraft: barra degli oggetti, inventario, oggetti
+- **Default** (icona con Steve) è il normale giocatore di Minecraft: barra degli oggetti, inventario, oggetti
   e blocchi si usano come sempre, e niente mosse. È anche come si comincia.
 - **Quando non puoi cambiare personaggio (0.91)**: per **10 secondi** dall'ultima volta che hai colpito qualcuno o che qualcuno
   ti ha colpito (anche se il colpo è stato parato), con l'**ultimate attiva** e per 10 secondi dopo che è finita. Vale per tutti i

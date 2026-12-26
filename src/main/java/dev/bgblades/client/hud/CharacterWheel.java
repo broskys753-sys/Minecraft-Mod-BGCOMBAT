@@ -21,7 +21,7 @@ import org.joml.Matrix4f;
 
 /**
  * 0.84: the wheel of the characters, up while V is held: the mouse picks a slice, letting go of the key makes him that
- * character (in the middle, or with Esc: nothing changes). One slice each: Seiran up on the left, Null up on the right, Igris (0.144) under him, Default (0.85) down on the left; icons: tools/nullgen.py.
+ * character (in the middle, or with Esc: nothing changes). One slice each: Seiran up on the left, Null up on the right, Igris (0.144) under him, Default (0.85) down on the left; icons (0.156): the models themselves, tools/wheelicons.py and igrisskin.py; Steve: SteveIcon.
  */
 public final class CharacterWheel extends Screen {
     private static final CharacterType[] ALL = {CharacterType.SEIRAN, CharacterType.NULL, CharacterType.IGRIS, CharacterType.DEFAULT};
@@ -36,6 +36,7 @@ public final class CharacterWheel extends Screen {
     }
 
     private static ResourceLocation icon(CharacterType c) {
+        if (c == CharacterType.DEFAULT) return SteveIcon.get();
         return new ResourceLocation(BGBlades.MOD_ID, "textures/gui/character_" + c.name().toLowerCase(java.util.Locale.ROOT) + ".png");
     }
 
