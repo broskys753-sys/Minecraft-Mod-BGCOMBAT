@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.161.0 (branch `blades`)
+# HANDOFF – bgblades 0.162.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -149,6 +149,10 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 0.161 (**Gojo, C**, richiesta dell'utente): sfera resa tridimensionale (tipo 14 `ball` di `gojo_red`), con rotazione a 3 giri al secondo; **scelta dall'utente** al posto di quella piatta della 0.160, tolta dal codice e salvata nel tag `sfera-C-piatta`.
 
 **Stato 0.161.0**: consegnata, codice su GitHub. Provata in gioco (`gojoc`, casi `back,first,close`, finestra normale). Dopo la consegna solo pulizia del codice (piatta tolta, aspetto identico): nessuno zip nuovo. Prossimo passo: nessuno in sospeso sulla C.
+
+0.162 (**Gojo, C**, richiesta dell'utente): la C di prima (tenuta e lanciata al rilascio) è ora quella dell'**ultimate**, con in più schermo che trema mentre la sfera carica è tenuta (a lui e a chi è entro 3 blocchi), più danno, lancio più lontano, esplosione più grande. La C **senza ultimate** parte da sola un secondo dopo il tasto, con la sfera più piccola del 20 %. Tutte e due correggono la traiettoria verso l'avversario senza inseguirlo, quella dell'ultimate molto di più. Scelte di Claude, l'utente può volerle diverse: danno 50 % (`gojoU3DamagePercent`, la normale resta 35 %), ricarica in comune, esplosione 1,7 volte (danno ad area da 2,4 a 4 blocchi), errore di mira perdonato 6° / 18° (`BEND`, `BEND_ULT`), forza del tremito (`TREMBLE`), tasto rilasciato prima del secondo = la C normale parte lo stesso.
+
+**Stato 0.162.0**: consegnata, codice su GitHub. File: `GojoShotSystem`, `GojoShotFx`, `EffectsManager` (`rumble`), `AkazaFx`, `NetworkManager` (protocollo 34), `CombatConfig`, `AutoTest`. Provata in gioco (`gojoc`): normale `back,tap,aside,wide,first,outside,wall,broken,struck,near,up`, ultimate `back,tap,outside,struck,aside,wide,near,apart`; `gojox` caso `red`: X + C come prima. Misure: la normale prende chi è 1,1 blocchi fuori mira a 12 blocchi e manca chi è a 3,4, quella dell'ultimate prende a 3,4 e manca a 6; lancio 12 contro 24 blocchi; tremito a 2,5 blocchi sì, a 4,5 no. Nei test il muro di `wall` resta in piedi: non mettere `struck` dopo `wall` nella stessa prova. **Non provata tra due giocatori veri.** Prossimo passo: osservazioni dell'utente.
 
 **Sessione successiva (26/12/2026)**: nessuna modifica alla mod. 0.161.0 ricompilata (`gradlew.bat build` riuscito) e avviata con `runClient` per la prova dell'utente: arriva alla schermata iniziale senza crash. Osservazioni dell'utente da aspettare.
 
@@ -355,7 +359,8 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
-00. **Dominio di Gojo (0.159)**: correzioni dell'utente dopo averlo visto; prova tra due giocatori veri (blocchi che tornano, film per chi è dentro, crepe per chi è fuori). X, C e G dell'ultimate di Gojo: quando le chiede.
+000. **C di Gojo (0.162)**: correzioni dell'utente dopo averla provata; tra due giocatori veri: tremito per chi è vicino e curva della sfera.
+00. **Dominio di Gojo (0.159)**: correzioni dell'utente dopo averlo visto; prova tra due giocatori veri (blocchi che tornano, film per chi è dentro, crepe per chi è fuori). X e G dell'ultimate di Gojo: quando le chiede (la C c'è dalla 0.162).
 0. **Igris**: correzioni dell'utente su spada e fumo (0.148) e sulle M1 (0.149) dopo averle provate; poi, quando li chiede, parata, colpo del dash, ingresso, abilità e ultimate.
 1. **Provare la G tra due giocatori veri** (finora solo contro mob): server + 2 client con l'ultima versione, uno preme G e l'altro lo colpisce entro 0,5 s. Il lato di chi viene colpito è provato solo in un client (casi `struck`): con la latenza vera controllare che nel film si muova fluido durante il calcio e il volo, e che la telecamera torni alla sua visuale. Se qualcosa non va: `AkazaFx.onCounter` e `GojoCounterFx`.
 2. Applicare le eventuali correzioni dell'utente alla C e alla G di Gojo, e alla Z di Akaza. (Lo stile della Z è già sulle altre mosse dalla 0.112, tranne le due G.) Il film di attivazione dell'ultimate tiene il fiocco vecchio: deciso dall'utente, non riproporlo.

@@ -51,6 +51,8 @@ import static dev.bgblades.combat.GojoShotSystem.READY;
  * feet; the red light along the edges of his clothes (GuardFx.redden); the dark red behind it all. Every one of them comes, goes
  * and comes again, another each time, as long as the key is down. The shot: the red behind everybody rushes out of the point
  * he aims at (only for him), the white hot line of its way, the burst.
+ * 0.162: all this, held as long as the key, is the one of the ultimate; it makes the view tremble. The other is a fifth smaller.
+ * The way may be bent (GojoShotSystem.steer): the points the server sends, joined by a smooth line.
  * Nothing here is a stored picture: shapes from the clock of the frame, colours from the shader gojo_red.
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
@@ -64,36 +66,85 @@ public final class GojoShotFx {
     private static final double SHELL = 0.34;
     /** How long the red behind everybody lasts, the way it has flown, the burst. */
     static final float RUSH = 20, TRACE = 9, BLAST = 11;
+    /** 0.162: the sphere without the ultimate, against the one of the ultimate; the burst of that one, against the other. */
+    private static final double SMALL = 0.8, GREAT = 1.7;
+    /** While the one of the ultimate is held whole: the view of him and of whoever is this near to him trembles, by about so many degrees. */
+    private static final double QUAKE = 3;
+    private static final float TREMBLE = 0.75f;
 
     static final class Run {
         final int owner;
         final float born;
+        final boolean ult;
         /** When he let go, when it left the hand (the clock; -1 = not yet). */
         float let = -1, left = -1;
         boolean asked;
 
-        Run(int owner, float born) {
+        Run(int owner, float born, boolean ult) {
             this.owner = owner;
             this.born = born;
+            this.ult = ult;
         }
     }
 
     private static final class Ball {
-        final Vec3 from, dir;
+        /** Its way so far, close together, and how far along it each point is. */
+        final List<Vec3> path = new ArrayList<>();
+        final List<Double> along = new ArrayList<>();
+        /** Which way it goes at the last of them. */
+        Vec3 dir;
+        final Vec3 first;
         final float born, seed;
+        boolean ult;
         /** Where and how it ends: known once the server says so; shown when it gets there. */
         Vec3 end, normal;
         int what = GojoShotSystem.LEAVES;
         double far = GojoShotSystem.REACH, guess = GojoShotSystem.REACH;
         float over = -1;
+
+        /** How big its burst is. */
+        double great() {
+            return ult && !twin ? GREAT : 1;
+        }
+
         /** The sphere of the red variant. */
         boolean twin;
 
         Ball(Vec3 from, Vec3 dir, float born, float seed) {
-            this.from = from;
-            this.dir = dir;
+            path.add(from);
+            along.add(0.0);
+            this.dir = first = dir;
             this.born = born;
             this.seed = seed;
+        }
+
+        /** On to 'p', going 'to' there: a smooth bend from the way it had. */
+        void on(Vec3 p, Vec3 to) {
+            Vec3 a = path.get(path.size() - 1);
+            double len = p.distanceTo(a);
+            if (len < 1e-3) return;
+            Vec3 m0 = dir.scale(len), m1 = to.scale(len);
+            int n = Math.max(1, (int) Math.ceil(len));
+            for (int i = 1; i <= n; i++) {
+                double u = i / (double) n, u2 = u * u, u3 = u2 * u;
+                Vec3 q = a.scale(2 * u3 - 3 * u2 + 1).add(m0.scale(u3 - 2 * u2 + u)).add(p.scale(3 * u2 - 2 * u3)).add(m1.scale(u3 - u2));
+                along.add(known() + q.distanceTo(path.get(path.size() - 1)));
+                path.add(q);
+            }
+            dir = to;
+        }
+
+        double known() {
+            return along.get(along.size() - 1);
+        }
+
+        Vec3 at(double d) {
+            int n = path.size() - 1;
+            if (d >= known()) return path.get(n).add(dir.scale(d - known()));
+            int i = 1;
+            while (along.get(i) < d) i++;
+            double a = along.get(i - 1), b = along.get(i);
+            return path.get(i - 1).lerp(path.get(i), Mth.clamp((d - a) / Math.max(1e-6, b - a), 0, 1));
         }
 
         double gone(float time) {
@@ -128,9 +179,9 @@ public final class GojoShotFx {
         return true;
     }
 
-    static void start(ClientLevel level, int owner) {
+    static void start(ClientLevel level, int owner, boolean ult) {
         if (!(level.getEntity(owner) instanceof LivingEntity a)) return;
-        ALL.put(owner, new Run(owner, clock));
+        ALL.put(owner, new Run(owner, clock, ult));
         GojoFx.sound(level, a.position(), SoundEvents.RESPAWN_ANCHOR_CHARGE, 0.6f, 1.3f);
         GojoFx.sound(level, a.position(), SoundEvents.WARDEN_SONIC_CHARGE, 0.4f, 1.6f);
     }
@@ -170,6 +221,10 @@ public final class GojoShotFx {
         return a == mc.player && mc.getCameraEntity() == a && mc.options.getCameraType().isFirstPerson();
     }
 
+    private static double size(boolean ult) {
+        return ult ? 1 : SMALL;
+    }
+
     /** The middle of the sphere: off the fingers of the right hand, or, in his own eyes, a little to the right of what he looks at. */
     private static Vec3 palm(LivingEntity a, float partial) {
         Vec3 look = a.getViewVector(partial);
@@ -181,7 +236,8 @@ public final class GojoShotFx {
         if (e == null || h == null || h.distanceToSqr(e) < 1e-4) return a.getEyePosition(partial).add(look.scale(0.95)).add(0, -0.2, 0);
         // (a little beside the line of the arm: from behind the fist would hide it)
         Vec3 on = h.subtract(e).normalize(), side = Vec3.directionFromRotation(0, a.getViewYRot(partial) + 90);
-        return e.add(on.scale(FOREARM + GAP + BALL * 0.5 - 0.03)).add(side.scale(0.19)).add(side.cross(on).normalize().scale(0.08));
+        Run c = ALL.get(a.getId());
+        return e.add(on.scale(FOREARM + GAP + BALL * size(c == null || c.ult) * 0.5 - 0.03)).add(side.scale(0.19)).add(side.cross(on).normalize().scale(0.08));
     }
 
     // ================================================================== the sphere on its way
@@ -189,7 +245,7 @@ public final class GojoShotFx {
     public static void onShot(int owner, int id, int what, Vec3 pos, Vec3 dir) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
-        if (what == GojoShotSystem.LEAVES) {
+        if (what == GojoShotSystem.LEAVES || what == GojoShotSystem.LEAVES_ULT) {
             Vec3 from = pos;
             if (mc.level.getEntity(owner) instanceof LivingEntity a) {
                 Vec3 p = palm(a, 1f);
@@ -199,6 +255,7 @@ public final class GojoShotFx {
             // (from the very hand, to where the server's goes)
             Vec3 to = pos.add(dir.scale(GojoShotSystem.REACH)).subtract(from).normalize();
             Ball b = new Ball(from, to, clock, mc.level.random.nextFloat());
+            b.ult = what == GojoShotSystem.LEAVES_ULT;
             b.guess = ahead(mc.level, mc.level.getEntity(owner), from, to);
             BALLS.put(id, b);
             Run c = ALL.get(owner);
@@ -207,10 +264,17 @@ public final class GojoShotFx {
         }
         Ball b = BALLS.get(id);
         if (b == null) return;
+        if (what == GojoShotSystem.BENDS) {
+            b.on(pos, dir);
+            b.guess = b.known() + ahead(mc.level, mc.level.getEntity(owner), pos, dir);
+            return;
+        }
         b.what = what;
         b.end = pos;
+        Vec3 last = pos.subtract(b.path.get(b.path.size() - 1));
+        b.on(pos, last.lengthSqr() < 1e-6 ? b.dir : last.normalize());
         b.normal = what == GojoShotSystem.WALL ? dir : b.dir.scale(-1);
-        b.far = pos.distanceTo(b.from);
+        b.far = b.known();
     }
 
     /** 0.136: the shot of the red variant of the second ability: off the hand, into what is 'far' ahead; returns the clock. */
@@ -221,6 +285,7 @@ public final class GojoShotFx {
         b.end = from.add(dir.scale(far));
         b.normal = dir.scale(-1);
         b.far = far;
+        b.ult = true; // (the sphere as big as it was; its burst: burst)
         b.twin = true;
         BALLS.put(-1 - a.getId(), b);
         return clock;
@@ -262,21 +327,24 @@ public final class GojoShotFx {
         if (b.what == GojoShotSystem.OUT) return;
         RandomSource r = level.random;
         Vec3 p = b.end;
-        GojoFx.ring(p, b.dir, 0.5f, 6.0f, 0, 9, 0.95f, RED);
-        GojoFx.ring(p, b.normal, 0.4f, 3.8f, 1.2f, 9, 0.8f, GojoFx.WHITE);
-        Distortion.add(p, b.normal, 0.8f, 6.0f, GojoFx.real(), 10, 1f);
-        for (int i = 0; i < 20; i++) {
+        float k = (float) b.great();
+        boolean great = k > 1;
+        GojoFx.ring(p, b.dir, 0.5f * k, 6.0f * k, 0, great ? 11 : 9, 0.95f, RED);
+        GojoFx.ring(p, b.normal, 0.4f * k, 3.8f * k, 1.2f, great ? 11 : 9, 0.8f, GojoFx.WHITE);
+        if (great) GojoFx.ring(p, UP, 0.6f, 8.5f, 2, 12, 0.8f, RED);
+        Distortion.add(p, b.normal, 0.8f * k, 6.0f * k, GojoFx.real(), 10, 1f);
+        for (int i = 0; i < (great ? 34 : 20); i++) {
             Vec3 o = GojoFx.sph(r, 2).add(b.normal.scale(0.35)).normalize();
-            float len = 0.6f + 0.9f * r.nextFloat();
-            GojoFx.Piece q = GojoFx.dart(p.add(o.scale(0.6)), o, GojoFx.SHARD, len * 0.6f, len * 1.4f, 0.34f, 0.5f * r.nextFloat(), 6 + r.nextInt(4), 1f);
+            float len = (0.6f + 0.9f * r.nextFloat()) * k;
+            GojoFx.Piece q = GojoFx.dart(p.add(o.scale(0.6 * k)), o, GojoFx.SHARD, len * 0.6f, len * 1.4f, 0.34f * k, 0.5f * r.nextFloat(), 6 + r.nextInt(4), 1f);
             q.col = i % 4 == 0 ? GojoFx.WHITE : RED;
-            q.vel = o.scale(0.26);
+            q.vel = o.scale(0.26 * k);
         }
-        for (int i = 0; i < 14; i++) spark(r, p, GojoFx.sph(r, 0.5), 14);
-        GojoFx.crumbs(r, p, b.dir.add(0, 0.4, 0), 16, 0.22, 0.06f);
-        GojoFx.stones(level, p, 24, 0.25);
-        EffectsManager.shakeOnly(p, 1.3f, 10);
-        GojoFx.sound(level, p, SoundEvents.GENERIC_EXPLODE, 1.4f, 0.95f);
+        for (int i = 0; i < (great ? 26 : 14); i++) spark(r, p, GojoFx.sph(r, 0.5 * k), 14);
+        GojoFx.crumbs(r, p, b.dir.add(0, 0.4, 0), great ? 28 : 16, 0.22 * k, 0.06f * k);
+        GojoFx.stones(level, p, great ? 40 : 24, 0.25 * k);
+        EffectsManager.shakeOnly(p, great ? 1.9f : 1.3f, great ? 14 : 10);
+        GojoFx.sound(level, p, SoundEvents.GENERIC_EXPLODE, great ? 2.0f : 1.4f, great ? 0.75f : 0.95f);
         GojoFx.sound(level, p, SoundEvents.GLASS_BREAK, 1.0f, 0.6f);
         if (b.what >= 0) GojoFx.thrown(b.what);
     }
@@ -345,6 +413,8 @@ public final class GojoShotFx {
         RandomSource r = mc.level.random;
         Vec3 p = palm(a, 1f);
         float k = ownEyes(a) ? 0.4f : 1f;
+        // 0.162: whole and held: he and those by him feel it
+        if (c.ult && t >= READY && c.let < 0 && mc.player != null && mc.player.distanceToSqr(a) <= QUAKE * QUAKE) EffectsManager.rumble(TREMBLE);
         // the amber at his fingers and along the arm
         if (t > 4) for (int i = 0; i < 2; i++) {
             Vec3 at = p.subtract(a.getLookAngle().scale((0.12 + 0.35 * r.nextFloat()) * k)).add(GojoFx.sph(r, 0.14 * k));
@@ -522,8 +592,8 @@ public final class GojoShotFx {
         if (!eyes) strands(p, feet, f, side, t, fade);
         // last and drawn before the fist: it is what has to be seen (as big as where it really is)
         double near = eyes ? 0.02 : Math.min(0.40, away * 0.3);
-        if (c.left < 0) threads(p, t, eyes ? 0.6 : 1, near);
-        if (c.left < 0) card(p, BALL / SHELL * (1 - near / away) * (0.12 + 0.88 * mix(1, READY, t)) * (eyes ? 0.6 : 1), near, SOLID, 0.3f, 0f, 1f);
+        if (c.left < 0) threads(p, t, (eyes ? 0.6 : 1) * size(c.ult), near);
+        if (c.left < 0) card(p, BALL / SHELL * (1 - near / away) * (0.12 + 0.88 * mix(1, READY, t)) * (eyes ? 0.6 : 1) * size(c.ult), near, SOLID, 0.3f, 0f, 1f);
     }
 
     /** 0.128: crooked threads of pale flecks that run out of the ring of the sphere, fork, and come off it again; flat to the camera like the sphere. */
@@ -726,18 +796,18 @@ public final class GojoShotFx {
         double gone = b.gone(time);
         float since = b.over >= 0 ? time - b.over : 0, l = Mth.clamp(since / TRACE, 0f, 1f);
         if (gone < 0.05 || l >= 1) return;
-        int n = Math.max(2, (int) (gone / 1.5));
+        int n = Math.max(2, (int) (gone / (b.path.size() > 2 ? 0.7 : 1.5)));
         List<Vec3> q = new ArrayList<>();
-        for (int i = 0; i <= n; i++) q.add(b.from.add(b.dir.scale(gone * i / n)));
+        for (int i = 0; i <= n; i++) q.add(b.at(gone * i / n));
         ribbon(q, u -> 0.16 + 0.42 * Math.min(1, gone * u / 6), WAY, b.seed, l, 1f);
-        Vec3 x = b.dir.cross(Math.abs(b.dir.y) < 0.9 ? UP : new Vec3(1, 0, 0)).normalize(), y = b.dir.cross(x);
+        Vec3 x = b.first.cross(Math.abs(b.first.y) < 0.9 ? UP : new Vec3(1, 0, 0)).normalize(), y = b.first.cross(x);
         double from = Math.max(0, gone - 26);
         for (int i = 0; i < 2; i++) {
             List<Vec3> s = new ArrayList<>();
             int m = Math.max(8, (int) ((gone - from) * 5));
             for (int j = 0; j <= m; j++) {
                 double d = from + (gone - from) * j / m, g = d * 1.15 + i * Math.PI + b.seed * 6, rad = (0.30 + 0.45 * l) * Math.min(1, d / 2.5);
-                s.add(b.from.add(b.dir.scale(d)).add(x.scale(Math.cos(g) * rad)).add(y.scale(Math.sin(g) * rad)));
+                s.add(b.at(d).add(x.scale(Math.cos(g) * rad)).add(y.scale(Math.sin(g) * rad)));
             }
             ribbon(s, u -> 0.20, STROKE, (b.seed + 0.4f * i) % 1f, 0, 1f - l);
         }
@@ -745,26 +815,27 @@ public final class GojoShotFx {
 
     private static void flying(Ball b, float time) {
         if (b.over < 0 || time < b.over) {
-            Vec3 p = b.from.add(b.dir.scale(b.gone(time)));
+            Vec3 p = b.at(b.gone(time));
             if (b.twin) {
                 twin(p, time - b.born + 5, 0.19, 0.05);
                 return;
             }
             card(p, 2.6, 0, LIGHT, 0, 0, 0.9f);
-            card(p, BALL / SHELL, 0.05, SOLID, 0.3f, 0f, 1f);
+            card(p, BALL / SHELL * size(b.ult), 0.05, SOLID, 0.3f, 0f, 1f);
             return;
         }
         float l = (time - b.over) / BLAST;
         if (l >= 1 || b.what == GojoShotSystem.OUT) return;
-        card(b.end, 7.5, 0.6, LIGHT, 0, 0, 0.9f * (1 - l));
-        card(b.end, 5.2, 0.8, BURST, b.seed, l, 1f);
+        double k = b.great();
+        card(b.end, 7.5 * k, 0.6, LIGHT, 0, 0, 0.9f * (1 - l));
+        card(b.end, 5.2 * k, 0.8, BURST, b.seed, l, 1f);
         // glass thrown out of it, bent
         for (int i = 0; i < 11; i++) {
             Random r = chance(6, i, (int) (b.seed * 1000));
             float q = Mth.clamp(l * 1.3f - 0.02f * i, 0f, 1f), head = mix(0f, 0.6f, q), tail = mix(0.25f, 1f, q);
             if (head - tail < 0.02f) continue;
-            Vec3 o = unit(r).add(b.normal.scale(0.4)).normalize(), turn = o.cross(unit(r)).normalize().scale(0.9 * r.nextDouble());
-            double len = 1.9 + 1.5 * r.nextDouble(), w = 0.10 + 0.10 * r.nextDouble();
+            Vec3 o = unit(r).add(b.normal.scale(0.4)).normalize(), turn = o.cross(unit(r)).normalize().scale(0.9 * k * r.nextDouble());
+            double len = (1.9 + 1.5 * r.nextDouble()) * k, w = (0.10 + 0.10 * r.nextDouble()) * k;
             List<Vec3> s = new ArrayList<>();
             for (int j = 0; j <= 14; j++) {
                 double u = tail + (head - tail) * j / 14.0;
@@ -776,6 +847,6 @@ public final class GojoShotFx {
 
     /** For the test run's log. */
     public static String debug() {
-        return "runs=" + ALL.size() + " balls=" + BALLS.size() + " shader=" + (shader != null) + " clock=" + clock;
+        return "runs=" + ALL.size() + " balls=" + BALLS.size() + " shader=" + (shader != null) + " clock=" + clock + String.format(java.util.Locale.ROOT, " rumble=%.2f", EffectsManager.rumbling());
     }
 }

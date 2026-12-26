@@ -40,7 +40,7 @@ spegnere con `photonFx = false` nella config (tornano le particelle di prima).
 | Parata | F |
 | Abilità 1 – combo (nell'ultimate: Due Pugni); Gojo: la sua prima mossa (nell'ultimate: il dominio, Infinite Void) | Z |
 | Abilità 2 – raffica (nell'ultimate: Raffica di calci) | X |
-| Abilità 3 – il cristallo; Gojo: la sfera rossa (tieni premuto, rilascia per lanciarla) | C |
+| Abilità 3 – il cristallo; Gojo: la sfera rossa, parte da sola dopo un secondo (nell'ultimate: tieni premuto, rilascia per lanciarla) | C |
 | Abilità 4 – le sfere (nell'ultimate: Sfere Rosse); Gojo: il contrattacco | G |
 | Abilità 4 dall'alto | salto + G |
 | Ultimate (quando la barra è piena) | B |
@@ -113,7 +113,7 @@ luce e raggi viola, corone di fuoco attorno ai colpi forti.
 - **PvP**: i giocatori subiscono le mosse esattamente come i mob: stesse animazioni (stordito, colpito, lanciato via in volo), stessi effetti, e finché sono storditi o tenuti non possono
   muoversi né saltare.
 
-## Gojo (0.139)
+## Gojo (0.162)
 
 **Aspetto (0.127)**: chi sceglie Gojo ne prende l'aspetto, per tutti quelli che lo vedono: capelli bianchi appuntiti tirati all'indietro
 con una frangia fino alle sopracciglia, occhi azzurri, viso pulito (niente cicatrici), spalle e braccia snelle, maglietta nera aderente e liscia sulla schiena, pantaloni grigi larghi stretti alla caviglia con un nastro nero in vita, scarpe
@@ -166,19 +166,18 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   si teletrasporta appena si preme C, senza la lunga attesa dopo l'esplosione azzurra.
 
   Al danno della X si aggiunge quello della C (`gojoS3DamagePercent`); alla fine **X e C vanno tutte e due in ricarica**.
-- **C – la sfera rossa (rifatta da capo nella 0.126)**, da terra. Si **tiene premuto C** e si **rilascia per lanciare**:
+- **C – la sfera rossa (due versioni dalla 0.162)**, da terra. Si preme C e **dopo un secondo parte da sola**:
   1. **carica**: Gojo si mette di lato e stende il braccio destro; in poco più di mezzo secondo sul palmo si forma una sfera di
-     energia grande poco meno del palmo: una sfera tridimensionale rosso corallo con chiazze bordeaux
-     addensate verso il bordo, un lato in luce e uno in ombra, una linea scura sottile attorno e un alone rosso acceso (0.161); gira
-     su sé stessa veloce, la sua grandezza non cambia, e ne
-     partono fili spezzati di scintille;
-  2. **finché il tasto resta premuto** la sfera resta lì e tutti gli effetti si ripetono, ogni volta diversi: lunghe scie di luce
-     che le passano attorno, filamenti che colano dalla mano fino a terra e si
-     ramificano, scintille ambra sulle dita, fumo ai piedi, luce rossa sui contorni dei vestiti e sfondo rosso scuro. Gojo non può
-     camminare, ma **si gira liberamente per mirare**, anche in alto e in basso (il braccio segue la mira). Se viene colpito, la perde;
-  3. **al rilascio** la sfera parte verso il punto mirato a 140 blocchi al secondo, fino a 77 blocchi, e dietro a Gojo
-     esplode uno sfondo di raggi rossi. Con un tocco breve parte appena è formata;
-  4. esplode sul primo avversario o blocco che incontra: chi è colpito in pieno viene scaraventato via, chi è vicino all'esplosione
+     energia tridimensionale rosso corallo con chiazze bordeaux addensate verso il bordo, un lato in luce e uno in ombra, una linea
+     scura sottile attorno e un alone rosso acceso; gira su sé stessa veloce, la sua grandezza non cambia, e ne partono fili spezzati
+     di scintille. È più piccola del 20 % di quella dell'ultimate. Attorno: lunghe scie di luce, filamenti che colano dalla mano fino a
+     terra e si ramificano, scintille ambra sulle dita, fumo ai piedi, luce rossa sui contorni dei vestiti e sfondo rosso scuro. Gojo
+     non può camminare, ma **si gira liberamente per mirare**, anche in alto e in basso. Se viene colpito, la perde;
+  2. **un secondo dopo aver premuto il tasto** (tenerlo o lasciarlo non cambia niente) la sfera parte verso il punto mirato a 140
+     blocchi al secondo, fino a 77 blocchi, e dietro a Gojo esplode uno sfondo di raggi rossi. In volo **corregge un po' la
+     traiettoria** verso l'avversario più vicino alla linea di tiro (fino a 6° di errore di mira), ma non insegue: curva poco e, se
+     lo manca, tira dritto;
+  3. esplode sul primo avversario o blocco che incontra: chi è colpito in pieno viene scaraventato via, chi è vicino all'esplosione
      (circa 2 blocchi) prende metà danno.
 
   Si può parare. Danno 35 % della vita massima (`gojoS3DamagePercent`). Ricarica 18 s dal lancio (`gojoS3CooldownTicks`), 3 s se viene
@@ -236,6 +235,12 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   sparisce nella colonna; quando questa finisce, l'esplosione azzurra **scaglia via tutti i detriti** (0.133), che volano fino a terra e si
   sgretolano all'impatto. Anche per loro tutto si scurisce come in una tempesta (non di notte, e sempre meno oltre i 70 blocchi); lo
   schermo trema, più forte quanto più sono vicini. Con `cinematicCamera = false` la telecamera resta quella normale.
+- **Sfera rossa dell'ultimate (C durante l'ultimate, 0.162)**: la stessa mossa, con la sfera più grande e **tenuta carica finché il tasto C
+  resta premuto**; parte al rilascio (con un tocco breve, appena è formata).
+  - Mentre la sfera carica viene tenuta, **lo schermo trema** a Gojo e a chi è entro 3 blocchi da lui.
+  - In volo corregge la traiettoria **molto di più** della C normale (fino a 18° di errore di mira), sempre senza inseguire.
+  - **Più danno** (50 % della vita massima, `gojoU3DamagePercent`), avversario **scagliato più lontano**, **esplosione più grande** (metà
+    danno a chi è entro circa 4 blocchi). La ricarica è la stessa della C normale, in comune.
 - **Dominio – Infinite Void (Z durante l'ultimate, 0.146, immagini rifatte nella 0.150, 0.151, 0.152 e 0.153, luce nella 0.159)**: si può usare **una volta sola** per ogni ultimate, da terra.
   1. Gojo alza la mano destra e sullo schermo suo e di chi è entro 20 blocchi passa la striscia **DOMAIN EXPANSION**, dove Gojo è di profilo a testa bassa, poi si gira verso di te e alza il braccio. Resta fermo, ma può girare la
      visuale. **Se viene colpito adesso la mossa si annulla e per quell'ultimate è persa.**

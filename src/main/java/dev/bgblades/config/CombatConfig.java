@@ -129,6 +129,8 @@ public final class CombatConfig {
     @SerializedName(value = "gojoS3DamagePercent", alternate = "nullS3DamagePercent") public float gojoS3DamagePercent = 35f;
     @SerializedName(value = "gojoS3CooldownTicks", alternate = "nullS3CooldownTicks") public int gojoS3CooldownTicks = 360;
     @SerializedName(value = "gojoS3MissCooldownTicks", alternate = "nullS3MissCooldownTicks") public int gojoS3MissCooldownTicks = 60;
+    /** 0.162: the same ability in his ultimate (its cooldown is the same one). */
+    public float gojoU3DamagePercent = 50f;
     /** 0.92: Gojo's ability 4, the counter: the same (nobody struck him: the second cooldown). */
     @SerializedName(value = "gojoS4DamagePercent", alternate = "nullS4DamagePercent") public float gojoS4DamagePercent = 35f;
     @SerializedName(value = "gojoS4CooldownTicks", alternate = "nullS4CooldownTicks") public int gojoS4CooldownTicks = 400;

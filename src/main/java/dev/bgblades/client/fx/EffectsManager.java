@@ -32,6 +32,9 @@ public final class EffectsManager {
     private static float shakeAmp;
     private static int shakeTicks, shakeTotal;
     private static double shakePhase;
+    /** 0.162: an unbroken tremble, as long as somebody asks for it every tick (rumble); it swells and dies away by itself. */
+    private static float rumble, rumbleO, rumbleWanted;
+    private static int rumbleClock;
     private static final Map<Entity, Boolean> REACT_ALTERNATE = new WeakHashMap<>();
     private static int nextVfxId = -1_000_000;
 
@@ -71,6 +74,16 @@ public final class EffectsManager {
         startShake(amp, ticks);
     }
 
+    /** This tick the view trembles (degrees, about). */
+    static void rumble(float degrees) {
+        rumbleWanted = Math.max(rumbleWanted, degrees);
+    }
+
+    /** For the test run's log. */
+    public static float rumbling() {
+        return rumble;
+    }
+
     private static void startShake(float amp, int ticks) {
         dev.bgblades.client.CineCam.impact(amp);
         if (amp >= shakeAmp * shakeTicks / Math.max(1f, shakeTotal)) {
@@ -97,6 +110,17 @@ public final class EffectsManager {
 
     /** Current shake offsets (pitch, yaw, roll) in degrees, for the camera event. */
     public static float[] cameraShake(float partialTick) {
+        float[] blow = blowShake(partialTick);
+        float a = rumbleO + (rumble - rumbleO) * partialTick;
+        if (a < 0.005f) return blow;
+        double t = rumbleClock + partialTick;
+        float[] all = {(float) (0.6 * Math.sin(t * 2.9) + 0.4 * Math.sin(t * 5.3 + 1)) * a, (float) (0.6 * Math.sin(t * 2.5 + 2) + 0.4 * Math.sin(t * 4.7)) * a,
+                (float) (0.5 * Math.sin(t * 2.1 + 4) + 0.3 * Math.sin(t * 4.1)) * a};
+        if (blow != null) for (int i = 0; i < 3; i++) all[i] += blow[i];
+        return all;
+    }
+
+    private static float[] blowShake(float partialTick) {
         if (shakeTicks <= 0) return null;
         float k = (shakeTicks - partialTick) / (float) shakeTotal;
         if (k <= 0) return null;
@@ -309,8 +333,14 @@ public final class EffectsManager {
             TRAILS.clear();
             PENDING.clear();
             shakeTicks = 0;
+            rumble = rumbleO = rumbleWanted = 0;
             return;
         }
+        rumbleClock = (rumbleClock + 1) % 100000;
+        rumbleO = rumble;
+        rumble += (rumbleWanted - rumble) * 0.35f;
+        if (rumbleWanted == 0 && rumble < 0.01f) rumble = 0;
+        rumbleWanted = 0;
         if (shakeTicks > 0) shakeTicks--;
         if (!DAZED.isEmpty()) tickDazed(level);
         if (!PENDING.isEmpty()) {

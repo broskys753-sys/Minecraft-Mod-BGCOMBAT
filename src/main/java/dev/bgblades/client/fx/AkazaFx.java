@@ -318,7 +318,7 @@ public final class AkazaFx {
             switch (phase) {
                 case GojoShotSystem.START -> {
                     BUSY.put(owner, Long.MAX_VALUE); // (till the server says it is over)
-                    GojoShotFx.start(mc.level, owner);
+                    GojoShotFx.start(mc.level, owner, cooldown == 1);
                 }
                 case GojoShotSystem.FIRE -> {
                     BUSY.put(owner, now + GojoShotSystem.AFTER);

@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "33";
+    private static final String VERSION = "34";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGBlades.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -274,15 +274,15 @@ public final class NetworkManager {
     }
 
     /** 0.126: the red sphere of Gojo's third ability (GojoShotSystem): it leaves (LEAVES), bursts on a block (WALL, dir = the face), dies out
-     *  (OUT), or the id of whoever it struck. */
+     *  (OUT), or the id of whoever it struck. 0.162: BENDS = where it is after this tick, dir = its way; LEAVES_ULT = the one of the ultimate. */
     public record ShotMsg(int owner, int id, int what, Vec3 pos, Vec3 dir) {
         static void encode(ShotMsg m, FriendlyByteBuf b) {
-            b.writeVarInt(m.owner); b.writeVarInt(m.id); b.writeVarInt(m.what + 3);
+            b.writeVarInt(m.owner); b.writeVarInt(m.id); b.writeVarInt(m.what + 5);
             b.writeDouble(m.pos.x); b.writeDouble(m.pos.y); b.writeDouble(m.pos.z);
             b.writeFloat((float) m.dir.x); b.writeFloat((float) m.dir.y); b.writeFloat((float) m.dir.z);
         }
         static ShotMsg decode(FriendlyByteBuf b) {
-            return new ShotMsg(b.readVarInt(), b.readVarInt(), b.readVarInt() - 3, new Vec3(b.readDouble(), b.readDouble(), b.readDouble()), new Vec3(b.readFloat(), b.readFloat(), b.readFloat()));
+            return new ShotMsg(b.readVarInt(), b.readVarInt(), b.readVarInt() - 5, new Vec3(b.readDouble(), b.readDouble(), b.readDouble()), new Vec3(b.readFloat(), b.readFloat(), b.readFloat()));
         }
         static void handle(ShotMsg m, Supplier<NetworkEvent.Context> ctx) {
             DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.fx.GojoShotFx.onShot(m.owner(), m.id(), m.what(), m.pos(), m.dir()));

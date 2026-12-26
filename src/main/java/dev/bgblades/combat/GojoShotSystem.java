@@ -35,6 +35,12 @@ import java.util.WeakHashMap;
  * later for the point he is looking at, SPEED blocks a tick, up to REACH; whoever it meets is thrown away, a wall bursts it.
  * While he holds it he can be struck out of it (short cooldown). The sphere is moved here, tick by tick; the clients draw it
  * from where it left (client/fx/GojoShotFx). Damage: gojoS3DamagePercent of the target's life bar, half of it to those next to it.
+ *
+ * 0.162 (the user's wish): two of them. All of the above, the holding too, is now the one of his ultimate: it shakes the view of
+ * him and of those near him (GojoShotFx.QUAKE), hurts more (gojoU3DamagePercent), throws farther, bursts wider. Without the
+ * ultimate the shot goes off by itself one second after the key (AUTO), whatever the key does, and the sphere is a fifth smaller.
+ * Both bend a little on their way to whoever was near the line of the shot (lock, steer); only so many degrees in all, so
+ * neither ever chases anybody; the one of the ultimate far more.
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID)
 public final class GojoShotSystem {
@@ -43,18 +49,32 @@ public final class GojoShotSystem {
     /** AbilityMsg.ability: the key of the third ability has come up. */
     public static final int RELEASE = 12;
     public static final int READY = 12, LEAVE = 2, AFTER = 24;
+    /** 0.162: without the ultimate the sphere leaves the hand by itself this long after the key. */
+    public static final int AUTO = 20;
     /** Blocks a tick (140 a second), how far it goes. */
     public static final double SPEED = 7, REACH = 77;
     /** What the ShotMsg says besides "whoever it struck" (an entity id): it leaves, it bursts on a block, it dies out. */
     public static final int LEAVES = -1, WALL = -2, OUT = -3;
+    /** 0.162: where it is now and which way it goes (only when it may bend); it leaves, the one of the ultimate. */
+    public static final int BENDS = -4, LEAVES_ULT = -5;
     /** How many blows it all is. */
     static final int ALL_BLOWS = 1;
     /** How near its way it catches you, how near the burst. */
-    private static final double R = 0.35, SPLASH = 2.4;
+    private static final double R = 0.35, SPLASH = 2.4, SPLASH_ULT = 4.0;
+    /** 0.162, degrees: how far off the line somebody may be to be the one it bends to, how much it turns in a block, in all. */
+    private static final double[] BEND = {6, 1.5, 9}, BEND_ULT = {18, 6, 32};
+    /** How hard it throws: along the ground, up. */
+    private static final double[] THROW = {1.35, 0.55}, THROW_ULT = {2.5, 0.75};
 
     private static final class Hold {
         int ticks, fired = -1;
         boolean let;
+        /** The one of the ultimate (as it was when the key went down). */
+        final boolean ult;
+
+        Hold(boolean ult) {
+            this.ult = ult;
+        }
     }
 
     private static final class Ball {
@@ -63,6 +83,11 @@ public final class GojoShotSystem {
         LivingEntity owner;
         Vec3 pos, dir;
         double gone;
+        boolean ult;
+        /** Whoever it bends to (null = nobody, or no more), whether there was one, how much it has turned. */
+        LivingEntity target;
+        boolean bends;
+        double turned;
     }
 
     private static final Map<LivingEntity, Hold> ACTIVE = new WeakHashMap<>();
@@ -100,13 +125,13 @@ public final class GojoShotSystem {
         s.blockHeld = false;
         s.bufferedM1 = false;
         if (s.is(CombatStateType.ATTACKING)) s.setType(CombatStateType.IDLE, -1);
-        hold(player);
+        hold(player, SrUltimateSystem.isActive(player));
     }
 
-    private static void hold(LivingEntity a) {
-        ACTIVE.put(a, new Hold());
+    private static void hold(LivingEntity a, boolean ult) {
+        ACTIVE.put(a, new Hold(ult));
         NetworkManager.sendAction(a, CombatAction.GOJO_S3_CHARGE, -1);
-        NetworkManager.sendSrBarrage(a, START, 0, -1);
+        NetworkManager.sendSrBarrage(a, START, ult ? 1 : 0, -1); // (the "cooldown" says which of the two)
     }
 
     /** The key has come up. */
@@ -115,15 +140,15 @@ public final class GojoShotSystem {
         if (c != null) c.let = true;
     }
 
-    /** For the test run: 'a' (a mob) takes aim at 't'; release() lets go. */
-    public static void act(LivingEntity a, LivingEntity t) {
+    /** For the test run: 'a' (a mob) takes aim at 't'; release() lets go (of the one of the ultimate). */
+    public static void act(LivingEntity a, LivingEntity t, boolean ult) {
         Vec3 d = t.position().add(0, t.getBbHeight() * 0.6, 0).subtract(a.getEyePosition());
         float yaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90f;
         a.setYRot(yaw);
         a.setYBodyRot(yaw);
         a.setYHeadRot(yaw);
         a.setXRot((float) -(Mth.atan2(d.y, d.horizontalDistance()) * Mth.RAD_TO_DEG));
-        hold(a);
+        hold(a, ult);
     }
 
     @SubscribeEvent
@@ -144,15 +169,15 @@ public final class GojoShotSystem {
         }
         a.setDeltaMovement(0, Math.min(0, a.getDeltaMovement().y), 0);
         if (c.fired < 0) {
-            if (t == READY && !c.let) NetworkManager.sendAction(a, CombatAction.GOJO_S3_HOLD, -1);
-            if (!c.let || t < READY) return;
+            if (t == READY && !(c.ult && c.let)) NetworkManager.sendAction(a, CombatAction.GOJO_S3_HOLD, -1);
+            if (c.ult ? !c.let || t < READY : t < AUTO - LEAVE) return;
             c.fired = t;
             READY_AT.put(a, a.level().getGameTime() + CombatConfig.get().gojoS3CooldownTicks);
             NetworkManager.sendAction(a, CombatAction.GOJO_S3, -1);
             NetworkManager.sendSrBarrage(a, FIRE, cooldownLeft(a), -1);
             return;
         }
-        if (t == c.fired + LEAVE) shoot(a);
+        if (t == c.fired + LEAVE) shoot(a, c.ult);
         if (t >= c.fired + AFTER) end(a, c);
     }
 
@@ -176,7 +201,7 @@ public final class GojoShotSystem {
 
     // ================================================================== the sphere
     /** Off the hand, for what is under the cross of his view. */
-    private static void shoot(LivingEntity a) {
+    private static void shoot(LivingEntity a, boolean ult) {
         if (!(a.level() instanceof ServerLevel level)) return;
         Vec3 eye = a.getEyePosition(), look = a.getLookAngle(), side = Vec3.directionFromRotation(0, a.getYRot() + 90);
         Vec3 from = eye.add(0, -0.22, 0).add(look.scale(0.95)).add(side.scale(0.12));
@@ -194,8 +219,45 @@ public final class GojoShotSystem {
         b.owner = a;
         b.pos = from;
         b.dir = eye.add(look.scale(Math.max(far, 2.0))).subtract(from).normalize();
+        b.ult = ult;
+        lock(level, b);
         BALLS.add(b);
-        NetworkManager.sendShot(a, b.id, LEAVES, from, b.dir);
+        NetworkManager.sendShot(a, b.id, ult ? LEAVES_ULT : LEAVES, from, b.dir);
+    }
+
+    /** 0.162: who it will bend to: the one nearest to its line, in sight, if near enough to it. */
+    private static void lock(ServerLevel level, Ball b) {
+        double best = (b.ult ? BEND_ULT : BEND)[0];
+        for (LivingEntity v : level.getEntitiesOfClass(LivingEntity.class, new AABB(b.pos, b.pos.add(b.dir.scale(REACH))).inflate(REACH * Math.sin(best * Mth.DEG_TO_RAD)), v -> SrAirSystem.prey(v, b.owner))) {
+            Vec3 to = heart(v).subtract(b.pos);
+            double off = angle(b.dir, to);
+            if (off >= best || to.length() > REACH || clip(level, b.pos, heart(v), b.owner).getType() != HitResult.Type.MISS) continue;
+            best = off;
+            b.target = v;
+        }
+        b.bends = b.target != null;
+    }
+
+    private static double angle(Vec3 a, Vec3 b) {
+        return Math.acos(Mth.clamp(a.normalize().dot(b.normalize()), -1, 1)) * Mth.RAD_TO_DEG;
+    }
+
+    /** One block further: turned a little to them; once past them, or turned enough, straight on for good. */
+    private static void steer(Ball b) {
+        LivingEntity v = b.target;
+        if (v == null) return;
+        double[] k = b.ult ? BEND_ULT : BEND;
+        Vec3 to = heart(v).subtract(b.pos);
+        double off = v.isAlive() && !v.isRemoved() && v.level() == b.level && to.lengthSqr() > 0.25 ? angle(b.dir, to) : 180;
+        if (off > 80 || b.turned >= k[2]) {
+            b.target = null;
+            return;
+        }
+        double turn = Math.min(off, Math.min(k[1], k[2] - b.turned));
+        Vec3 side = to.subtract(b.dir.scale(to.dot(b.dir)));
+        if (turn < 1e-3 || side.lengthSqr() < 1e-8) return;
+        b.turned += turn;
+        b.dir = b.dir.scale(Math.cos(turn * Mth.DEG_TO_RAD)).add(side.normalize().scale(Math.sin(turn * Mth.DEG_TO_RAD))).normalize();
     }
 
     private static BlockHitResult clip(ServerLevel level, Vec3 a, Vec3 b, LivingEntity by) {
@@ -210,7 +272,17 @@ public final class GojoShotSystem {
 
     /** One tick of its way, all of it looked through; true = it is gone. */
     private static boolean fly(ServerLevel level, Ball b) {
-        double step = Math.min(SPEED, REACH - b.gone);
+        if (!b.bends) return go(level, b, SPEED);
+        for (int i = 0; i < SPEED; i++) {
+            steer(b);
+            if (go(level, b, 1)) return true;
+        }
+        NetworkManager.sendShot(b.owner, b.id, BENDS, b.pos, b.dir);
+        return false;
+    }
+
+    private static boolean go(ServerLevel level, Ball b, double far) {
+        double step = Math.min(far, REACH - b.gone);
         Vec3 next = b.pos.add(b.dir.scale(step));
         BlockHitResult wall = clip(level, b.pos, next, b.owner);
         boolean block = wall.getType() != HitResult.Type.MISS;
@@ -250,8 +322,9 @@ public final class GojoShotSystem {
 
     private static void burst(ServerLevel level, Ball b, Vec3 at, LivingEntity hit) {
         if (hit != null) strike(b, hit, b.dir, 1f);
-        for (LivingEntity v : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(SPLASH + 1), v -> v != hit && SrAirSystem.prey(v, b.owner)))
-            if (v.getBoundingBox().distanceToSqr(at) < SPLASH * SPLASH) strike(b, v, heart(v).subtract(at), 0.5f);
+        double wide = b.ult ? SPLASH_ULT : SPLASH;
+        for (LivingEntity v : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(wide + 1), v -> v != hit && SrAirSystem.prey(v, b.owner)))
+            if (v.getBoundingBox().distanceToSqr(at) < wide * wide) strike(b, v, heart(v).subtract(at), 0.5f);
     }
 
     /** Struck: hurt and off their feet, 'way' = the way they go; k = 1 the one it met, less = somebody by the burst. */
@@ -266,7 +339,7 @@ public final class GojoShotSystem {
             return;
         }
         v.invulnerableTime = 0;
-        if (!v.hurt(ModDamageTypes.punch(a), v.getMaxHealth() * CombatConfig.get().gojoS3DamagePercent / 100f * k)) return;
+        if (!v.hurt(ModDamageTypes.punch(a), v.getMaxHealth() * (b.ult ? CombatConfig.get().gojoU3DamagePercent : CombatConfig.get().gojoS3DamagePercent) / 100f * k)) return;
         Vec3 flat = way.multiply(1, 0, 1);
         flat = flat.lengthSqr() < 1e-4 ? Vec3.directionFromRotation(0, a.getYRot()) : flat.normalize();
         double kb = 1.0 - Mth.clamp(v.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0.0, 1.0);
@@ -281,6 +354,7 @@ public final class GojoShotSystem {
             SrRushSystem.falling(v);
             CombatSystem.playAbilityReaction(v, CombatAction.BLAST_FLYING);
         }
-        CombatSystem.setVelocity(v, flat.scale(1.35 * k * kb).add(0, 0.55 * k * kb, 0));
+        double[] far = b.ult ? THROW_ULT : THROW;
+        CombatSystem.setVelocity(v, flat.scale(far[0] * k * kb).add(0, far[1] * k * kb, 0));
     }
 }

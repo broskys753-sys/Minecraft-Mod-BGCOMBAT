@@ -1133,8 +1133,11 @@ public final class AutoTest {
     }
 
     /** 0.126: Gojo's third ability: held and let go from behind, in first person, from outside (the target dying of it); against a wall; into
-     *  the sky; a mere tap of the key; struck out of it; done to the player by a husk. */
+     *  the sky; a mere tap of the key; struck out of it; done to the player by a husk. 0.162: without the ultimate it goes off by itself;
+     *  BGCOMBAT_AUTOTEST_ULT=true = the one of the ultimate. aside / wide = the husk beside the line, as far as it still bends to / too far;
+     *  near / apart = a husk holds it 2.5 / 4.5 blocks from the player (does the view tremble). */
     private int gojoCScene(Minecraft mc, int t, Vec3 at) {
+        final boolean ult = "true".equals(System.getenv("BGCOMBAT_AUTOTEST_ULT"));
         at(t, () -> {
             String size = System.getenv("BGCOMBAT_AUTOTEST_SIZE");
             if (size != null) mc.getWindow().setWindowed(Integer.parseInt(size.split("x")[0]), Integer.parseInt(size.split("x")[1]));
@@ -1144,9 +1147,9 @@ public final class AutoTest {
             character(mc, "gojo");
         });
         final int[] fov = {70};
-        String[] names = {"back", "first", "outside", "wall", "sky", "tap", "broken", "struck", "turn", "up", "down", "close"}; // (close: held for six seconds, seen from near the sphere)
+        String[] names = {"back", "first", "outside", "wall", "sky", "tap", "broken", "struck", "turn", "up", "down", "close", "aside", "wide", "near", "apart"}; // (close: held for six seconds, seen from near the sphere)
         for (int i = 0; i < names.length; i++) {
-            final int n = i, up = n < 2 || n == 11 ? 120 : n == 5 ? 2 : 34;
+            final int n = i, up = n == 5 ? 2 : ult && (n < 2 || n == 11) ? 120 : 34;
             if (System.getenv("BGCOMBAT_AUTOTEST_CASES") != null && !java.util.Arrays.asList(System.getenv("BGCOMBAT_AUTOTEST_CASES").split(",")).contains(names[i])) continue;
             at(t + 2, () -> {
                 camReset(mc);
@@ -1159,23 +1162,29 @@ public final class AutoTest {
             });
             at(t + 24, () -> {
                 if (n != 3 && n != 4) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],"
-                        + "Attributes:[{Name:\"generic.max_health\",Base:200},{Name:\"generic.movement_speed\",Base:0}],Health:%df}", at.x - (n == 8 ? 11 : 0), at.y, at.z + (n == 2 ? 6 : n == 8 ? 0 : 12), n == 2 ? 40 : 200));
+                        + "Attributes:[{Name:\"generic.max_health\",Base:200},{Name:\"generic.movement_speed\",Base:0}],Health:%df}", at.x - (n == 8 ? 11 : n == 12 ? ult ? 3.4 : 1.1 : n == 13 ? ult ? 6 : 3.4 : 0), at.y, at.z + (n == 2 ? 6 : n == 8 ? 0 : n == 14 ? 2.5 : n == 15 ? 4.5 : 12), n == 2 ? 40 : 200));
                 if (n == 11) {
                     camAt(mc, at.add(-0.95, -0.38, 1.61), at.add(-0.30, 1.35, 1.0));
                     mc.options.hideGui = true;
                     fov[0] = mc.options.fov().get();
                     mc.options.fov().set(42);
                 }
-                else if (n == 2 || n > 8) camFollow(mc, new Vec3(4.6, 0.9, 1.6));
+                else if (n == 2 || n > 8 && n < 12) camFollow(mc, new Vec3(4.6, 0.9, 1.6));
             });
+            final boolean husks = n == 7 || n > 13;
+            at(t + 4, () -> serverRun(mc, server -> {
+                var p = server.getPlayerList().getPlayer(mc.player.getUUID());
+                if (ult) dev.bgblades.combat.SrUltimateSystem.run(p);
+                else dev.bgblades.combat.SrUltimateSystem.stop(p);
+            }));
             at(t + 30, () -> mc.gui.getChat().clearMessages(false));
             at(t + 33, () -> {
-                if (n != 7) {
+                if (!husks) {
                     KeyMapping.click(KeybindManager.ABILITY_3.getKey());
                     KeyMapping.set(KeybindManager.ABILITY_3.getKey(), true);
                 } else serverRun(mc, server -> {
                     var p = server.getPlayerList().getPlayer(mc.player.getUUID());
-                    for (var h : p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(16))) dev.bgblades.combat.GojoShotSystem.act(h, p);
+                    for (var h : p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(16))) dev.bgblades.combat.GojoShotSystem.act(h, p, ult);
                 });
             });
             if (n == 7) {
@@ -1184,20 +1193,20 @@ public final class AutoTest {
             }
             // turned by a quarter while he holds it: the one beside him must be hit
             if (n == 8) for (int k = 0; k < 18; k++) at(t + 33 + 10 + k, () -> mc.player.setYRot(mc.player.getYRot() + 5));
-            if (n == 6) at(t + 33 + 24, () -> serverRun(mc, server -> {
+            if (n == 6) at(t + 33 + (ult ? 24 : 10), () -> serverRun(mc, server -> {
                 var p = server.getPlayerList().getPlayer(mc.player.getUUID());
                 var s = dev.bgblades.combat.state.CombatStates.get(p);
                 s.setType(dev.bgblades.combat.state.CombatStateType.HITSTUN, 12);
                 s.selfDirty = true;
             }));
             at(t + 33 + up, () -> {
-                if (n != 7) KeyMapping.set(KeybindManager.ABILITY_3.getKey(), false);
+                if (!husks) KeyMapping.set(KeybindManager.ABILITY_3.getKey(), false);
                 else serverRun(mc, server -> {
                     var p = server.getPlayerList().getPlayer(mc.player.getUUID());
                     for (var h : p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(16))) dev.bgblades.combat.GojoShotSystem.release(h);
                 });
             });
-            final int from = n == 5 ? 12 : up, len = from + 44;
+            final int from = !ult ? 18 : n == 5 ? 12 : up, len = from + 44;
             for (int k = 0; k < len; k++) {
                 final int kk = k;
                 at(t + 34 + k, () -> {
