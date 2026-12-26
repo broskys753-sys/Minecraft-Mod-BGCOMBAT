@@ -83,6 +83,8 @@ public final class GojoShotFx {
     static final float RUSH = 20, TRACE = 9, BLAST = 11;
     /** 0.162: the sphere without the ultimate, against the one of the ultimate; the burst of that one, against the other. */
     private static final double SMALL = 0.8, GREAT = 1.7;
+    /** 0.167 (the user's wish): the sphere of the one without the ultimate, a little smaller than it was (SMALL: still what the film of the ultimate starts from). */
+    private static final double NORMAL = 0.7;
     /** While the one of the ultimate is held whole: the view of him and of whoever is this near to him trembles, by about so many degrees. */
     private static final double QUAKE = 3;
     private static final float TREMBLE = 0.58f;
@@ -375,7 +377,7 @@ public final class GojoShotFx {
     }
 
     private static double size(boolean ult) {
-        return ult ? 1 : SMALL;
+        return ult ? 1 : NORMAL;
     }
 
     /** The middle of the sphere: off the fingers of the right hand, or, in his own eyes, a little to the right of what he looks at. */

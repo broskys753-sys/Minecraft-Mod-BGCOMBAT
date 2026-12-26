@@ -113,7 +113,7 @@ luce e raggi viola, corone di fuoco attorno ai colpi forti.
 - **PvP**: i giocatori subiscono le mosse esattamente come i mob: stesse animazioni (stordito, colpito, lanciato via in volo), stessi effetti, e finché sono storditi o tenuti non possono
   muoversi né saltare.
 
-## Gojo (0.166)
+## Gojo (0.167)
 
 **Aspetto (0.127)**: chi sceglie Gojo ne prende l'aspetto, per tutti quelli che lo vedono: capelli bianchi appuntiti tirati all'indietro
 con una frangia fino alle sopracciglia, occhi azzurri, viso pulito (niente cicatrici), spalle e braccia snelle, maglietta nera aderente e liscia sulla schiena, pantaloni grigi larghi stretti alla caviglia con un nastro nero in vita, scarpe
@@ -170,7 +170,7 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   1. **carica**: Gojo si mette di lato e stende il braccio destro; in poco più di mezzo secondo sul palmo si forma una sfera di
      energia tridimensionale rosso corallo con chiazze bordeaux addensate verso il bordo, un lato in luce e uno in ombra, una linea
      scura sottile attorno e un alone rosso acceso; gira su sé stessa veloce, la sua grandezza non cambia, e ne partono fili spezzati
-     di scintille. È più piccola del 20 % di quella dell'ultimate. Attorno: lunghe scie di luce, filamenti che colano dalla mano fino a
+     di scintille. È più piccola del 30 % di quella dell'ultimate (0.167). Attorno: lunghe scie di luce, filamenti che colano dalla mano fino a
      terra e si ramificano, scintille ambra sulle dita, fumo ai piedi, luce rossa sui contorni dei vestiti e sfondo rosso scuro. Gojo
      non può camminare, ma **si gira liberamente per mirare**, anche in alto e in basso. Se viene colpito, la perde;
   2. **un secondo dopo aver premuto il tasto** (tenerlo o lasciarlo non cambia niente) la sfera parte verso il punto mirato a 140

@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.166.0 (branch `blades`)
+# HANDOFF – bgblades 0.167.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -175,6 +175,10 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 **Stato 0.166.0**: consegnata, codice su GitHub. File: `GojoShotFx`. Provata in gioco (`gojoc`, ultimate, casi `back,first`). Con il lancio immediato (tocco breve) la sfera parte mentre si sta ancora sgonfiando: non guardato da vicino. Prossimo passo: osservazioni dell'utente.
 
 **Dopo la 0.166 (26/12/2026)**: avviata con `runClient` per la prova dell'utente, chiusa normalmente. Osservazioni dell'utente da aspettare.
+
+0.167 (**Gojo, C normale**, richiesta dell'utente dopo il confronto tra le due sfere): sfera poco più piccola, da 0,8 a 0,7 di quella dell'ultimate (circa 0,22 blocchi invece di 0,25; valore scelto da Claude). Quella dell'ultimate non cambia.
+
+**Stato 0.167.0**: consegnata, codice su GitHub. File: `GojoShotFx`. Provata in gioco (`gojoc` normale, casi `back,close`): colpisce con lo stesso danno di prima. Prossimo passo: osservazioni dell'utente.
 
 **Stato 0.159.0**: consegnata, codice su GitHub. Provata in gioco (`gojovoid`, casi `wake,struck`): scuriti husk, husk con armatura e spada, mucca (non disegnata da Epic Fight) e il giocatore immobilizzato; alla rottura tornano tutti normali; blocchi uguali (`same=true`). In `struck` chi fa la mossa è un husk al posto di Gojo e resta non scurito: è solo del test. **Non provata tra due giocatori veri**, né con Igris o Akaza dentro. Prossimo passo: osservazioni dell'utente.
 
