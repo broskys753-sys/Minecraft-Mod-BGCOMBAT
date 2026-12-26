@@ -1,4 +1,4 @@
-"""Textures of Seiran's combo (ability 1, client/fx/SrComboFx.java), drawn here from scratch in the flat, inked look of
+"""Textures of Akaza's combo (ability 1, client/fx/SrComboFx.java), drawn here from scratch in the flat, inked look of
 the user's reference video: a cyan body, a hard blue rim, an indigo outline, torn brush ends. All alpha-blended (the
 colours read the same by day and by night).
 Run: python tools/srcombogen.py   (needs numpy and pillow)

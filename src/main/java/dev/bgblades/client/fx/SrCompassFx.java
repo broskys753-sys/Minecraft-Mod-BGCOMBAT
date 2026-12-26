@@ -47,7 +47,7 @@ import static dev.bgblades.client.fx.SrComboFx.*;
 import static dev.bgblades.combat.SrCompassSystem.*;
 
 /**
- * Seiran's ability 3 (C, 0.69) on the client, after the user's fourth reference video: where the two stand (plan of
+ * Akaza's ability 3 (C, 0.69) on the client, after the user's fourth reference video: where the two stand (plan of
  * SrCompassSystem), the cuts of the camera (from far in front, his face, his eye, over the kick - for the one who does the
  * move), the circle of light on the ground, the column round him, the heel that drives the target into the ground:
  * the flash, the feathers of violet, the ground thrown up in pieces, the light pouring out of the hole in curtains
@@ -56,10 +56,10 @@ import static dev.bgblades.combat.SrCompassSystem.*;
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
 public final class SrCompassFx {
-    private static final ResourceLocation CRATER = SeiranFx.tex("sr_crater"),
-            BURST = SeiranFx.tex("sr_burst"), BURST_B = SeiranFx.tex("sr_burst_b"), RAYS = SeiranFx.tex("sr_screenrays"), STAR8 = SeiranFx.tex("sr_star8"),
-            GOLD = SeiranFx.tex("sr_gold"), WHITEINK = SeiranFx.tex("sr_whiteink"), BLAZE = SeiranFx.tex("sr_blaze"), RAY = SeiranFx.tex("sr_ray");
-    private static final ResourceLocation NIGHT = SeiranFx.tex("sr_night"), FLOOR = SeiranFx.tex("sr_nightfloor");
+    private static final ResourceLocation CRATER = AkazaFx.tex("sr_crater"),
+            BURST = AkazaFx.tex("sr_burst"), BURST_B = AkazaFx.tex("sr_burst_b"), RAYS = AkazaFx.tex("sr_screenrays"), STAR8 = AkazaFx.tex("sr_star8"),
+            GOLD = AkazaFx.tex("sr_gold"), WHITEINK = AkazaFx.tex("sr_whiteink"), BLAZE = AkazaFx.tex("sr_blaze"), RAY = AkazaFx.tex("sr_ray");
+    private static final ResourceLocation NIGHT = AkazaFx.tex("sr_night"), FLOOR = AkazaFx.tex("sr_nightfloor");
     /** 0.113: the crystal (SrFlakeFx), from its middle to its tips; the tick it begins to open at: white in the first picture of the film. The night round it. */
     private static final float FLAKE = 8f, WHITE_AT = 2 + SrFlakeFx.WHITE / SrFlakeFx.REAL;
     private static final int BORN = 2;
@@ -125,14 +125,14 @@ public final class SrCompassFx {
     static void start(ClientLevel level, int owner, int target) {
         if (!(level.getEntity(owner) instanceof LivingEntity a)) return;
         Entity v = target < 0 ? null : level.getEntity(target);
-        Vec3 fwd = SeiranFx.fwd(a);
+        Vec3 fwd = AkazaFx.fwd(a);
         double d0 = 3;
         if (v != null) {
             Vec3 d = v.position().subtract(a.position()).multiply(1, 0, 1);
             d0 = d.length();
             if (d0 > 0.03) fwd = d.normalize();
         }
-        RUNS.put(owner, new Run(owner, target, a.position(), fwd, d0, SeiranFx.groundAt(level, a.position())));
+        RUNS.put(owner, new Run(owner, target, a.position(), fwd, d0, AkazaFx.groundAt(level, a.position())));
     }
 
     static void end(int owner) {
@@ -235,7 +235,7 @@ public final class SrCompassFx {
         while (it.hasNext()) {
             Run run = it.next();
             int t = ++run.t;
-            SeiranFx.heat(run.owner);
+            AkazaFx.heat(run.owner);
             boolean miss = run.target < 0;
             if (!(mc.level.getEntity(run.owner) instanceof LivingEntity a) || !a.isAlive() || t > (miss ? MISS_LEN : LEN)) {
                 it.remove();
@@ -300,12 +300,12 @@ public final class SrCompassFx {
             flame(a, true, 1.5f);
             flame(a, false, 1.5f);
             if (t > 5) for (int i = 0; i < 2; i++) PhotonFx.blueFire(at(c, a, r.nextGaussian() * 0.22, 0.3 + r.nextDouble() * 1.3, r.nextGaussian() * 0.2), 0.8f);
-            if (t % 2 == 0) SeiranFx.fleck(r, at(c, a, r.nextGaussian() * 0.5, 0.3 + r.nextDouble() * 1.5, r.nextGaussian() * 0.4));
+            if (t % 2 == 0) AkazaFx.fleck(r, at(c, a, r.nextGaussian() * 0.5, 0.3 + r.nextDouble() * 1.5, r.nextGaussian() * 0.4));
         } else if (!miss && t >= HIT - 1 && t < HIT + 2) foot(a, 1.3f, t >= HIT);
 
         if (t == 1) {
-            SeiranFx.sound(level, a.position(), SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0f, 0.7f);
-            SeiranFx.sound(level, a.position(), SoundEvents.WARDEN_SONIC_CHARGE, 0.45f, 1.8f);
+            AkazaFx.sound(level, a.position(), SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0f, 0.7f);
+            AkazaFx.sound(level, a.position(), SoundEvents.WARDEN_SONIC_CHARGE, 0.45f, 1.8f);
         }
         // 0.113: the crystal is born as in the user's "Video Project 28"; it goes when the ground under it is broken
         if (t == BORN) SrFlakeFx.open(c.owner, c.origin, c.fwd, FLAKE, SrFlakeFx.REAL);
@@ -317,15 +317,15 @@ public final class SrCompassFx {
             if (t % 2 == 0) PhotonFx.lightCurtain(at(c, a, 0, 0, 0), 6.2f, 1.5f);
             for (int i = 0; i < 4; i++) {
                 double g = r.nextDouble() * Math.PI * 2, q = 0.6 + r.nextDouble() * 6;
-                SeiranFx.fleck(r, at(c, a, Math.cos(g) * q, 0.1 + r.nextDouble() * 0.5, Math.sin(g) * q));
+                AkazaFx.fleck(r, at(c, a, Math.cos(g) * q, 0.1 + r.nextDouble() * 0.5, Math.sin(g) * q));
             }
         }
         if (miss) return;
 
-        if (t == 18) SeiranFx.sound(level, a.position(), SoundEvents.WARDEN_SONIC_CHARGE, 0.6f, 1.5f);
+        if (t == 18) AkazaFx.sound(level, a.position(), SoundEvents.WARDEN_SONIC_CHARGE, 0.6f, 1.5f);
         if (t == DASH) {
-            SeiranFx.sound(level, a.position(), SoundEvents.TRIDENT_RIPTIDE_3, 0.6f, 1.2f);
-            SeiranFx.sound(level, a.position(), SoundEvents.GENERIC_EXPLODE, 0.4f, 1.6f);
+            AkazaFx.sound(level, a.position(), SoundEvents.TRIDENT_RIPTIDE_3, 0.6f, 1.2f);
+            AkazaFx.sound(level, a.position(), SoundEvents.GENERIC_EXPLODE, 0.4f, 1.6f);
             // white torn up behind him
             for (int i = 0; i < 7; i++) {
                 double g = Math.toRadians(-20 + 220.0 * i / 6);
@@ -334,9 +334,9 @@ public final class SrCompassFx {
             lumps(c, at(c, a, 0, 0, -0.8), 6, 0.08f, 0.13f, 0.12, 0.18, 0.045, 12, r);
             EffectsManager.shakeOnly(a.position(), 0.6f, 6);
         }
-        if (t == (int) EYE) SeiranFx.sound(level, a.position(), SoundEvents.AMETHYST_CLUSTER_BREAK, 0.8f, 0.5f);
-        if (t == 30) SeiranFx.sound(level, a.position(), SoundEvents.BEACON_POWER_SELECT, 0.35f, 1.8f);
-        if (t == OVER) SeiranFx.sound(level, a.position(), SoundEvents.TRIDENT_RIPTIDE_1, 0.8f, 0.8f);
+        if (t == (int) EYE) AkazaFx.sound(level, a.position(), SoundEvents.AMETHYST_CLUSTER_BREAK, 0.8f, 0.5f);
+        if (t == 30) AkazaFx.sound(level, a.position(), SoundEvents.BEACON_POWER_SELECT, 0.35f, 1.8f);
+        if (t == OVER) AkazaFx.sound(level, a.position(), SoundEvents.TRIDENT_RIPTIDE_1, 0.8f, 0.8f);
         if (t == HIT - 2 || t == HIT - 1) {
             // the light comes down with the heel
             Vec3 p = hole(c, a).add(0, 0.1, 0);
@@ -348,7 +348,7 @@ public final class SrCompassFx {
             // 0.70: the heel's way down, a crescent from over his head to the ground
             if (t == HIT - 1) {
                 Vec3 hip = hole(c, a).add(c.fwd.scale(-0.35)).add(0, 1.25, 0);
-                SeiranFx.sound(level, hip, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.6f);
+                AkazaFx.sound(level, hip, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.6f);
             }
         }
         if (t == HIT) {
@@ -375,8 +375,8 @@ public final class SrCompassFx {
                 level.addParticle(grit, h.x + r.nextGaussian() * 1.3, h.y + 0.1, h.z + r.nextGaussian() * 1.3, r.nextGaussian() * 0.2, 0.2 + r.nextDouble() * 0.4, r.nextGaussian() * 0.2);
             blow(level, a, 1.9f, 0.5f, true);
             Distortion.add(h.add(0, 0.6, 0), new Vec3(0, 1, 0), 2.2f, 8f, now(), 18, 1f);
-            SeiranFx.sound(level, h, SoundEvents.DRAGON_FIREBALL_EXPLODE, 0.8f, 0.7f);
-            SeiranFx.sound(level, h, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.6f, 0.8f);
+            AkazaFx.sound(level, h, SoundEvents.DRAGON_FIREBALL_EXPLODE, 0.8f, 0.7f);
+            AkazaFx.sound(level, h, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.6f, 0.8f);
             PhotonFx.lightBurst(h.add(0, 0.2, 0));
         }
         if (q >= 3 && q <= 12) {
@@ -394,24 +394,24 @@ public final class SrCompassFx {
         if (q >= 5 && q <= 21 && q % 2 == 1) PhotonFx.lightCurtain(h, q < 12 ? 2.3f : 3.6f, q < 12 ? 1.3f : 1f);
         if (q >= 6 && q <= 24) for (int i = 0; i < 4; i++) {
             double g = r.nextDouble() * Math.PI * 2, w = r.nextDouble() * 3.4;
-            SeiranFx.fleck(r, h.add(Math.cos(g) * w, 0.2 + r.nextDouble() * 1.8, Math.sin(g) * w));
+            AkazaFx.fleck(r, h.add(Math.cos(g) * w, 0.2 + r.nextDouble() * 1.8, Math.sin(g) * w));
         }
         if (q >= 14 && q <= 24 && q % 4 == 2) {
             double g = r.nextDouble() * Math.PI * 2;
             card(h.add(Math.cos(g) * 4.0, 0.35, Math.sin(g) * 4.0), 1.0f, 2.2f, CLOUD, 0f, 14 + r.nextInt(6), 0.28f, DUSTY, r.nextFloat() * 360, 0, false);
         }
         if (t == FLIP) {
-            SeiranFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.9f, 0.8f);
+            AkazaFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.9f, 0.8f);
             lumps(c, at(c, a, 0, 0.2, 0.4), 6, 0.08f, 0.16f, 0.10, 0.2, 0.03, 20, r);
         }
         if (t == TIP) {
             DustFx.step(level, a, c.fwd, 10);
-            SeiranFx.sound(level, a.position(), SoundEvents.PLAYER_BIG_FALL, 0.5f, 1.1f);
+            AkazaFx.sound(level, a.position(), SoundEvents.PLAYER_BIG_FALL, 0.5f, 1.1f);
         }
         if (t == 66) {
             card(at(c, a, 0, 1.0, 0), 1.6f, 3.6f, GLOW, 0f, 7f, 0.55f, BLUE, 0, 0, true);
             ARCS.add(new Arc(at(c, a, 0, 0.08, 0), X, Z, 0.7f, 2.4f, 0f, 6.28f, 0.3f, (float) Math.toRadians(30), WISP, PLAIN, 0.8f, now(), 8f, false));
-            SeiranFx.sound(level, a.position(), SoundEvents.BLAZE_SHOOT, 0.5f, 0.7f);
+            AkazaFx.sound(level, a.position(), SoundEvents.BLAZE_SHOOT, 0.5f, 0.7f);
         }
     }
 
@@ -430,14 +430,14 @@ public final class SrCompassFx {
     }
 
     private static void foot(LivingEntity a, float k, boolean fire) {
-        Vec3 p = SeiranFx.limb(a, 5, 1f);
+        Vec3 p = AkazaFx.limb(a, 5, 1f);
         if (p == null) return;
         card(p, 0.7f * k, 0.9f * k, GLOW, 0f, 1.6f, 0.9f, BLUE, 0, 0, true);
         if (fire) PhotonFx.blueFire(p, 0.9f * k);
     }
 
     private static void flame(LivingEntity a, boolean right, float k) {
-        Vec3 p = SeiranFx.limb(a, right ? 1 : 3, 1f);
+        Vec3 p = AkazaFx.limb(a, right ? 1 : 3, 1f);
         if (p == null) return;
         PhotonFx.coldFlame(p, k);
         card(p, 0.5f * k, 0.65f * k, GLOW, 0f, 1.6f, 0.8f, BLUE, 0, 0, true);
@@ -449,14 +449,14 @@ public final class SrCompassFx {
         lumps(c, p, 12, 0.07f, 0.17f, 0.05, 0.11, 0.0022, 18, r);
         ground(level, p, new Vec3(0, 1, 0), 30);
         blow(level, a, 1.1f, 0.65f, true);
-        SeiranFx.sound(level, p, SoundEvents.PLAYER_BIG_FALL, 0.8f, 0.6f);
+        AkazaFx.sound(level, p, SoundEvents.PLAYER_BIG_FALL, 0.8f, 0.6f);
     }
 
     /** The blast reaches the target. */
     private static void blast(ClientLevel level, Run c, LivingEntity v, RandomSource r) {
         Vec3 p = v.position().add(0, 0.95, 0).subtract(c.fwd.scale(0.35));
-        SeiranFx.sound(level, p, SoundEvents.PLAYER_ATTACK_STRONG, 1.0f, 0.8f);
-        SeiranFx.sound(level, p, SoundEvents.FIREWORK_ROCKET_BLAST, 0.7f, 1.2f);
+        AkazaFx.sound(level, p, SoundEvents.PLAYER_ATTACK_STRONG, 1.0f, 0.8f);
+        AkazaFx.sound(level, p, SoundEvents.FIREWORK_ROCKET_BLAST, 0.7f, 1.2f);
     }
 
     /** The heel drives it into the ground. */
@@ -470,9 +470,9 @@ public final class SrCompassFx {
         // the light left in the hole: it goes on shining under the one lying there
         DISCS.add(new Disc(h.add(0, 0.045, 0), X, Z, 2.5f, 7.2f, CRATER, PLAIN, 1f, r.nextFloat() * 6.28f, 0f, now(), 34f));
         EffectsManager.shakeOnly(h, 1.2f, 6);
-        SeiranFx.sound(level, h, SoundEvents.PLAYER_ATTACK_CRIT, 1.0f, 0.5f);
-        SeiranFx.sound(level, h, SoundEvents.ANVIL_LAND, 0.25f, 0.5f);
-        SeiranFx.sound(level, h, SoundEvents.WARDEN_SONIC_BOOM, 0.5f, 1.3f);
+        AkazaFx.sound(level, h, SoundEvents.PLAYER_ATTACK_CRIT, 1.0f, 0.5f);
+        AkazaFx.sound(level, h, SoundEvents.ANVIL_LAND, 0.25f, 0.5f);
+        AkazaFx.sound(level, h, SoundEvents.WARDEN_SONIC_BOOM, 0.5f, 1.3f);
     }
 
     /** n lumps of the ground thrown up round a point. */
@@ -486,7 +486,7 @@ public final class SrCompassFx {
 
     /** floor = the height they come to rest at. */
     static void lumps(BlockState ground, Vec3 p, double floor, int n, float s0, float s1, double v0, double v1, double gravity, float life, RandomSource r) {
-        if (NullVoidFx.onWater(p) || ground.isAir() || ground.getRenderShape() != RenderShape.MODEL) return;
+        if (GojoVoidFx.onWater(p) || ground.isAir() || ground.getRenderShape() != RenderShape.MODEL) return;
         for (int i = 0; i < n && LUMPS.size() < 160; i++) {
             double g = Math.PI * 2 * (i + r.nextDouble() * 0.8) / n, out = 0.5 + r.nextDouble() * 1.4, up = v0 + r.nextDouble() * (v1 - v0);
             float size = s0 + r.nextFloat() * (s1 - s0);
@@ -553,10 +553,10 @@ public final class SrCompassFx {
                     Vec3 q = e.add(up.scale(0.55 * k)).add(right.scale(sway)).subtract(view.scale(0.06 + 0.16 * Math.sin(Math.min(1, k * 1.6) * 1.57)));
                     Vec3 w = q.subtract(last).cross(view).normalize().scale(0.017 * (1 - 0.6 * k));
                     float al = 1 - 0.7f * k;
-                    SeiranFx.v(vc, pose.pose(), pose.normal(), last.subtract(w), k, 0f, 1f, 1f, 1f, al);
-                    SeiranFx.v(vc, pose.pose(), pose.normal(), last.add(w), k, 1f, 1f, 1f, 1f, al);
-                    SeiranFx.v(vc, pose.pose(), pose.normal(), q.add(w), k, 1f, 1f, 1f, 1f, al);
-                    SeiranFx.v(vc, pose.pose(), pose.normal(), q.subtract(w), k, 0f, 1f, 1f, 1f, al);
+                    AkazaFx.v(vc, pose.pose(), pose.normal(), last.subtract(w), k, 0f, 1f, 1f, 1f, al);
+                    AkazaFx.v(vc, pose.pose(), pose.normal(), last.add(w), k, 1f, 1f, 1f, 1f, al);
+                    AkazaFx.v(vc, pose.pose(), pose.normal(), q.add(w), k, 1f, 1f, 1f, 1f, al);
+                    AkazaFx.v(vc, pose.pose(), pose.normal(), q.subtract(w), k, 0f, 1f, 1f, 1f, al);
                     last = q;
                 }
             }
@@ -585,33 +585,33 @@ public final class SrCompassFx {
             double g0 = Math.PI * 2 * i / n, g1 = Math.PI * 2 * (i + 1) / n;
             Vec3 a = o.add(Math.cos(g0) * NIGHT_R, -0.6, Math.sin(g0) * NIGHT_R), b = o.add(Math.cos(g1) * NIGHT_R, -0.6, Math.sin(g1) * NIGHT_R), up = new Vec3(0, NIGHT_H, 0);
             float u0 = i / (float) n + drift, u1 = (i + 1) / (float) n + drift;
-            SeiranFx.v(vc, pose.pose(), pose.normal(), a, u0, 0.995f, lit, lit, lit, al);
-            SeiranFx.v(vc, pose.pose(), pose.normal(), b, u1, 0.995f, lit, lit, lit, al);
-            SeiranFx.v(vc, pose.pose(), pose.normal(), b.add(up), u1, 0.005f, lit, lit, lit, al);
-            SeiranFx.v(vc, pose.pose(), pose.normal(), a.add(up), u0, 0.005f, lit, lit, lit, al);
+            AkazaFx.v(vc, pose.pose(), pose.normal(), a, u0, 0.995f, lit, lit, lit, al);
+            AkazaFx.v(vc, pose.pose(), pose.normal(), b, u1, 0.995f, lit, lit, lit, al);
+            AkazaFx.v(vc, pose.pose(), pose.normal(), b.add(up), u1, 0.005f, lit, lit, lit, al);
+            AkazaFx.v(vc, pose.pose(), pose.normal(), a.add(up), u0, 0.005f, lit, lit, lit, al);
             // the lid
             Vec3 top = o.add(0, NIGHT_H + 3, 0);
-            SeiranFx.v(vc, pose.pose(), pose.normal(), a.add(up), 0.5f, 0.005f, lit, lit, lit, al);
-            SeiranFx.v(vc, pose.pose(), pose.normal(), b.add(up), 0.5f, 0.005f, lit, lit, lit, al);
-            SeiranFx.v(vc, pose.pose(), pose.normal(), top, 0.5f, 0.005f, lit, lit, lit, al);
-            SeiranFx.v(vc, pose.pose(), pose.normal(), top, 0.5f, 0.005f, lit, lit, lit, al);
+            AkazaFx.v(vc, pose.pose(), pose.normal(), a.add(up), 0.5f, 0.005f, lit, lit, lit, al);
+            AkazaFx.v(vc, pose.pose(), pose.normal(), b.add(up), 0.5f, 0.005f, lit, lit, lit, al);
+            AkazaFx.v(vc, pose.pose(), pose.normal(), top, 0.5f, 0.005f, lit, lit, lit, al);
+            AkazaFx.v(vc, pose.pose(), pose.normal(), top, 0.5f, 0.005f, lit, lit, lit, al);
         }
         buffers.endBatch(wall);
         Vec3 f = o.add(0, 0.02, 0), dx = new Vec3(NIGHT_R, 0, 0), dz = new Vec3(0, 0, NIGHT_R);
         vc = buffers.getBuffer(floor);
         float fa = al * 0.94f;
-        SeiranFx.v(vc, pose.pose(), pose.normal(), f.subtract(dx).subtract(dz), 0f, 0f, lit, lit, lit, fa);
-        SeiranFx.v(vc, pose.pose(), pose.normal(), f.subtract(dx).add(dz), 0f, 1f, lit, lit, lit, fa);
-        SeiranFx.v(vc, pose.pose(), pose.normal(), f.add(dx).add(dz), 1f, 1f, lit, lit, lit, fa);
-        SeiranFx.v(vc, pose.pose(), pose.normal(), f.add(dx).subtract(dz), 1f, 0f, lit, lit, lit, fa);
+        AkazaFx.v(vc, pose.pose(), pose.normal(), f.subtract(dx).subtract(dz), 0f, 0f, lit, lit, lit, fa);
+        AkazaFx.v(vc, pose.pose(), pose.normal(), f.subtract(dx).add(dz), 0f, 1f, lit, lit, lit, fa);
+        AkazaFx.v(vc, pose.pose(), pose.normal(), f.add(dx).add(dz), 1f, 1f, lit, lit, lit, fa);
+        AkazaFx.v(vc, pose.pose(), pose.normal(), f.add(dx).subtract(dz), 1f, 0f, lit, lit, lit, fa);
         buffers.endBatch(floor);
     }
 
     /** A bar from a to b, 'half' to each side of it. */
     private static void quad(VertexConsumer vc, PoseStack.Pose pose, Vec3 a, Vec3 b, Vec3 half, float alpha) {
-        SeiranFx.v(vc, pose.pose(), pose.normal(), a.subtract(half), 0f, 0f, 1f, 1f, 1f, alpha);
-        SeiranFx.v(vc, pose.pose(), pose.normal(), b.subtract(half), 1f, 0f, 1f, 1f, 1f, alpha);
-        SeiranFx.v(vc, pose.pose(), pose.normal(), b.add(half), 1f, 1f, 1f, 1f, 1f, alpha);
-        SeiranFx.v(vc, pose.pose(), pose.normal(), a.add(half), 0f, 1f, 1f, 1f, 1f, alpha);
+        AkazaFx.v(vc, pose.pose(), pose.normal(), a.subtract(half), 0f, 0f, 1f, 1f, 1f, alpha);
+        AkazaFx.v(vc, pose.pose(), pose.normal(), b.subtract(half), 1f, 0f, 1f, 1f, 1f, alpha);
+        AkazaFx.v(vc, pose.pose(), pose.normal(), b.add(half), 1f, 1f, 1f, 1f, 1f, alpha);
+        AkazaFx.v(vc, pose.pose(), pose.normal(), a.add(half), 0f, 1f, 1f, 1f, 1f, alpha);
     }
 }

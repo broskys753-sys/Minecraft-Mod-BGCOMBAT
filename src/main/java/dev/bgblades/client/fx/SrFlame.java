@@ -20,7 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 0.75: Seiran's blue fire, after the user's three pictures: crescents of flame that stream, tear and burn away, flames come
+ * 0.75: Akaza's blue fire, after the user's three pictures: crescents of flame that stream, tear and burn away, flames come
  * loose from them, jets, the star of a blow, rings of fire. It draws the pieces of SrComboFx (so every move has it); the fire
  * itself is made in the shader core/sr_flame. All of it goes out in one batch.
  */

@@ -35,7 +35,7 @@ public record AttackDefinition(
      * Hits 1..3 can be chained as soon as the last hit window is over plus half of the recovery.
      */
     public int chainTick() {
-        if (comboIndex >= 3 || comboIndex < 0 || action == CombatAction.NULL_M1_3) return totalTicks;
+        if (comboIndex >= 3 || comboIndex < 0 || action == CombatAction.GOJO_M1_3) return totalTicks;
         return lastActiveEnd() + Math.max(0, (totalTicks - lastActiveEnd()) / 2);
     }
 
@@ -45,16 +45,16 @@ public record AttackDefinition(
         return lastActiveEnd();
     }
 
-    /** How long after its start the combo is still remembered, without the config's own ticks (0.86: Null's third is over sooner
+    /** How long after its start the combo is still remembered, without the config's own ticks (0.86: Gojo's third is over sooner
      *  for everything else, not for the kick). */
     public int comboTicks() {
-        return action == CombatAction.NULL_M1_3 ? 12 : totalTicks;
+        return action == CombatAction.GOJO_M1_3 ? 12 : totalTicks;
     }
 
     public static AttackDefinition of(CombatAction action) {
         CombatConfig cfg = CombatConfig.get();
         if (action.isTransform()) {
-            int t = action == CombatAction.NULL_TRANSFORM ? 30 : cfg.srTransformTicks;
+            int t = action == CombatAction.GOJO_TRANSFORM ? 30 : cfg.srTransformTicks;
             return new AttackDefinition(action, -1, new HitWindow[0], t, 1.0f);
         }
         if (action.isDashPunch()) {
@@ -62,11 +62,11 @@ public record AttackDefinition(
             return new AttackDefinition(action, -1, new HitWindow[]{new HitWindow(s, s + a, cfg.dashSlashDamage)},
                     s + a + cfg.dashSlashRecovery, cfg.dashSlashHitboxScale);
         }
-        // bare hands - balls of force in front of him, one per blow (SeiranM1)
+        // bare hands - balls of force in front of him, one per blow (AkazaM1)
         int i = action.comboIndex();
-        int[][] w = dev.bgblades.combat.SeiranM1.windows(action);
+        int[][] w = dev.bgblades.combat.AkazaM1.windows(action);
         HitWindow[] hw = new HitWindow[w.length];
-        for (int k = 0; k < w.length; k++) hw[k] = new HitWindow(w[k][0], w[k][1], cfg.m1Damage[i] * dev.bgblades.combat.SeiranM1.share(action, k));
-        return new AttackDefinition(action, i, hw, dev.bgblades.combat.SeiranM1.total(action), 1.0f);
+        for (int k = 0; k < w.length; k++) hw[k] = new HitWindow(w[k][0], w[k][1], cfg.m1Damage[i] * dev.bgblades.combat.AkazaM1.share(action, k));
+        return new AttackDefinition(action, i, hw, dev.bgblades.combat.AkazaM1.total(action), 1.0f);
     }
 }

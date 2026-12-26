@@ -3,7 +3,7 @@ import json, os, sys
 import numpy as np
 os.environ["BGWHO"] = "igris"
 H = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [H, os.path.join(H, "efanim")]
-import seiranpreview as sp, rig as R, author as A, anims_igris
+import akazapreview as sp, rig as R, author as A, anims_igris
 from PIL import Image
 
 rig = R.Rig(sys.argv[1]); B = os.path.join(H, "../src/main/resources/assets/bgblades/")

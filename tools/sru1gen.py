@@ -1,4 +1,4 @@
-"""Pictures of the first ability of Seiran's ultimate (client/fx/SrPunishFx.java, 0.74), drawn here from scratch. They hold no
+"""Pictures of the first ability of Akaza's ultimate (client/fx/SrPunishFx.java, 0.74), drawn here from scratch. They hold no
 colour: the shader core/sr_punish.fsh gives them their blues.
   sr_xray_head.png   R = the skull whole, G = the same broken (cracks, the jaw out of its joint), B = the flesh round it
   sr_xray_chest.png  R = the ribs whole, G = the same broken, B = the flesh

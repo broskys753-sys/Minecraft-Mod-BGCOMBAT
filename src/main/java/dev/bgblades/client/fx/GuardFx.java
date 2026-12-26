@@ -45,7 +45,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * 0.86: Null's parry: a white contour all round him, a line and a soft glow outside it, breathing; it flares when a blow is
+ * 0.86: Gojo's parry: a white contour all round him, a line and a soft glow outside it, breathing; it flares when a blow is
  * taken. Only a picture: what the parry stops is decided by BlockSystem, as before.
  * <p>
  * The contour is the body's own boxes made a little bigger and laid, along the lines of sight, on one upright sheet right
@@ -53,8 +53,8 @@ import java.util.WeakHashMap;
  * behind the one before and writes its depth, so that each point of the screen gets one of them only. Where the sheet would
  * go under the ground he stands on, the contour lies on the ground instead.
  * <p>
- * 0.125: whoever has a model of his own (FighterSkin: Null, Seiran) gets the contour of that very model, hair and clothes
- * included: every side drawn is written down (trace), its silhouette painted aside (mask), and the shader null_guard measures
+ * 0.125: whoever has a model of his own (FighterSkin: Gojo, Akaza) gets the contour of that very model, hair and clothes
+ * included: every side drawn is written down (trace), its silhouette painted aside (mask), and the shader gojo_guard measures
  * the distance from it on the screen. The boxes are left for all the others, and for when the shader does not load.
  */
 public final class GuardFx {
@@ -97,7 +97,7 @@ public final class GuardFx {
 
     /** Every tick, for every player in view. */
     public static void tick(Player p, boolean blocking) {
-        boolean up = blocking && ClientCharacters.of(p) == CharacterType.NULL;
+        boolean up = blocking && ClientCharacters.of(p) == CharacterType.GOJO;
         Shield s = SHIELDS.get(p);
         if (s == null) {
             if (!up) return;
@@ -275,7 +275,7 @@ public final class GuardFx {
         int bound = GlStateManager._getInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
         int[] port = {GlStateManager.Viewport.x(), GlStateManager.Viewport.y(), GlStateManager.Viewport.width(), GlStateManager.Viewport.height()};
         try {
-            if (shader == null) shader = new ShaderInstance(Minecraft.getInstance().getResourceManager(), new ResourceLocation(BGBlades.MOD_ID, "null_guard"), DefaultVertexFormat.POSITION_COLOR);
+            if (shader == null) shader = new ShaderInstance(Minecraft.getInstance().getResourceManager(), new ResourceLocation(BGBlades.MOD_ID, "gojo_guard"), DefaultVertexFormat.POSITION_COLOR);
             mask = fit(mask, main);
             rows = fit(rows, main);
             BufferBuilder b = Tesselator.getInstance().getBuilder();

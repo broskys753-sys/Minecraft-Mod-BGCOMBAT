@@ -1,4 +1,4 @@
-"""0.147: Igris' four M1s with the greatsword, and whoever each of them lands on (combat/SeiranM1.java: I_...; ticks of 1/20 s):
+"""0.147: Igris' four M1s with the greatsword, and whoever each of them lands on (combat/AkazaM1.java: I_...; ticks of 1/20 s):
   ig_m1_1  down from his right shoulder to his left hip, the weight coming onto the right leg (5);
   ig_m1_2  out of where that one ended, level, from left to right (4);
   ig_m1_3  (0.149) up over his right shoulder and down across him to the lower left, deeper than the first (5);
@@ -11,7 +11,7 @@ import math
 import numpy as np
 from author import Pose, J, Clip, local_matrices
 from anims_igris import _turn, igris_idle
-from anims_null import reel, _pose, _arm
+from anims_gojo import reel, _pose, _arm
 
 s = lambda t: t / 20.0
 GRIP_R, GRIP_L = (np.array([k * 4.95 / 16, 0, 12.55 / 16, 1]) for k in (1, -1))
@@ -188,7 +188,7 @@ def ig_m1_v3():
 
 def ig_m1_v4():
     """Beaten into the ground: folded, flat, thrown up once by the force of it, still; up again."""
-    from anims_seiran_compass import _flat
+    from anims_akaza_compass import _flat
 
     def flat(**o):
         p = _flat(**o); return p.merged(Pose(Root=dict(p["Root"], py=-.85)))

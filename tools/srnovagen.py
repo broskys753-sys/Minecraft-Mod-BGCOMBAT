@@ -1,4 +1,4 @@
-"""Textures of the third ability of Seiran's ultimate (client/fx/SrNovaFx.java, 0.80): the room of blue fog that closes
+"""Textures of the third ability of Akaza's ultimate (client/fx/SrNovaFx.java, 0.80): the room of blue fog that closes
 round him (the user asked for "uno sfondo tipo con nebbia blu") and its dark misty floor.
 Run: python tools/srnovagen.py   (needs numpy and pillow)
 """

@@ -26,8 +26,8 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * 0.74: the first ability of Seiran's ultimate - the key of ability 1 (Z) while the ultimate runs. The user's second film for
- * it, whole: the ticks are those of the clips sr_u1 / sr_u1_victim (tools/efanim/anims_seiran_claws.py) and of client/fx/SrPunishFx.
+ * 0.74: the first ability of Akaza's ultimate - the key of ability 1 (Z) while the ultimate runs. The user's second film for
+ * it, whole: the ticks are those of the clips sr_u1 / sr_u1_victim (tools/efanim/anims_akaza_claws.py) and of client/fx/SrPunishFx.
  * The leap over (LEAP), the two claws that nail it to the ground (SLASH1, SLASH2), torn at, the leap back and the dash, the claw
  * from under (CLAW), the kick held against its jaw (KICK - LET) that sends it away, the light in the hand and the burst, the
  * fists turned aside, FACE, BELLY1, BELLY2, the claws of the dark (DARK), THROW, the palms (PALMS - FREE), the palms again (BLOW)
@@ -127,7 +127,7 @@ public final class SrPunishSystem {
         CombatConfig cfg = CombatConfig.get();
         if (!s.combatMode || !CombatSystem.canUseCombat(player, s) || ACTIVE.containsKey(player) || cooldownLeft(player) > 0 || SrBarrageSystem.isBusy(player)
                 || SrRushSystem.isBusy(player) || SrCompassSystem.isBusy(player) || SrDragonSystem.isBusy(player) || SrAirSystem.isBusy(player) || SrRuinSystem.isBusy(player) || SrLegsSystem.isBusy(player) || SrNovaSystem.isBusy(player) || !player.onGround() || player.isPassenger()
-                || CharacterSystem.of(player) != CharacterType.SEIRAN || !SrUltimateSystem.isActive(player)
+                || CharacterSystem.of(player) != CharacterType.AKAZA || !SrUltimateSystem.isActive(player)
                 || !(s.is(CombatStateType.IDLE) || s.is(CombatStateType.ENDLAG))) {
             NetworkManager.sendReject(player, seq);
             s.selfDirty = true;
@@ -161,7 +161,7 @@ public final class SrPunishSystem {
         float total = 0;
         for (int k = 0; k <= LEN; k++) total += weight(k);
         c.share = t.getMaxHealth() * cfg.srU1DamagePercent / 100f / total;
-        SeiranM1.release(t);
+        AkazaM1.release(t);
         SrRushSystem.face(t, player);
         SrRushSystem.stun(t, LEN);
         for (Mob m : player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(24), m -> m.getTarget() == player)) m.setTarget(null);

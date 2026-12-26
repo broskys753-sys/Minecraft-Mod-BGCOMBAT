@@ -44,23 +44,23 @@ public final class PlayerStateManager {
         };
     }
 
-    /** Abilities: from a free stance; 0.86: also out of Null's third M1, as soon as its blow is over, like a dash or a parry. */
+    /** Abilities: from a free stance; 0.86: also out of Gojo's third M1, as soon as its blow is over, like a dash or a parry. */
     public static boolean canStartAbility(CombatStateType type, int stateTicks, AttackDefinition attack) {
         return switch (type) {
             case IDLE, ENDLAG -> true;
-            case ATTACKING -> isNullThird(type, attack) && stateTicks >= attack.cancelTick();
+            case ATTACKING -> isGojoThird(type, attack) && stateTicks >= attack.cancelTick();
             default -> false;
         };
     }
 
-    /** Null's third M1 is under way: a dash or an ability asked for before its blow is over is not lost, it follows it at once. */
-    public static boolean isNullThird(CombatStateType type, AttackDefinition attack) {
-        return type == CombatStateType.ATTACKING && attack != null && attack.action() == CombatAction.NULL_M1_3;
+    /** Gojo's third M1 is under way: a dash or an ability asked for before its blow is over is not lost, it follows it at once. */
+    public static boolean isGojoThird(CombatStateType type, AttackDefinition attack) {
+        return type == CombatStateType.ATTACKING && attack != null && attack.action() == CombatAction.GOJO_M1_3;
     }
 
     /** The server's clock may run a tick behind the client that asked: enough for the request to be turned down. */
     public static int asked(CombatStateType type, int stateTicks, AttackDefinition attack) {
-        return isNullThird(type, attack) ? stateTicks + 1 : stateTicks;
+        return isGojoThird(type, attack) ? stateTicks + 1 : stateTicks;
     }
 
     public static boolean canStartBlock(CombatStateType type, int stateTicks, AttackDefinition attack) {

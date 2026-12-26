@@ -54,7 +54,7 @@ import static dev.bgblades.client.fx.SrComboFx.*;
 import static dev.bgblades.combat.SrPunishSystem.*;
 
 /**
- * 0.74: the first ability of Seiran's ultimate on the client: the user's second film for it, cut for cut (tick = (frame - 4) / 1.5),
+ * 0.74: the first ability of Akaza's ultimate on the client: the user's second film for it, cut for cut (tick = (frame - 4) / 1.5),
  * every colour of it turned to blue. Nearly all of it happens in the world, in daylight: the world draws the two of them, the
  * claws, the ink and the smoke are pictures of the shader core/sr_punish left in it (MARKS: everybody sees them), with the
  * pieces of SrComboFx. The rest is laid over the finished picture for the one who does it: the bones seen through the skin
@@ -72,8 +72,8 @@ public final class SrPunishFx {
     private static final float[][] CURVES = {{0.5f, 1.25f, 1}, {-0.5f, 1.2f, 1}, {1.2f, 1.3f, -1}, {0.1f, 1.45f, 1}, {-1.0f, 1.2f, -1}, {0.7f, 1.3f, 1}, {-0.3f, 1.4f, -1}, {0.3f, 1.25f, 1}};
     private static final int P_FLAME = 0, P_SPIKES = 1, P_CLAWS = 2, P_FIRECLAW = 3, P_SPLASH = 4, P_SWIRL = 5, P_RING = 6, P_BLOT = 7, P_PAPER = 8, P_RUSH = 9, P_ROAD = 10, P_SCRATCH = 11, P_XRAY = 12, P_GLYPH = 13,
             P_LIGHT = 14, P_NIGHT = 15, P_FLAT = 16;
-    private static final ResourceLocation RAY = SeiranFx.tex("sr_ray"), WHITEINK = SeiranFx.tex("sr_whiteink"), CRATER = SeiranFx.tex("sr_crater"), GLINT = SeiranFx.tex("sr_star8"),
-            HEAD_RAYS = SeiranFx.tex("sr_xray_head"), CHEST_RAYS = SeiranFx.tex("sr_xray_chest"), GLYPHS = SeiranFx.tex("sr_glyphs");
+    private static final ResourceLocation RAY = AkazaFx.tex("sr_ray"), WHITEINK = AkazaFx.tex("sr_whiteink"), CRATER = AkazaFx.tex("sr_crater"), GLINT = AkazaFx.tex("sr_star8"),
+            HEAD_RAYS = AkazaFx.tex("sr_xray_head"), CHEST_RAYS = AkazaFx.tex("sr_xray_chest"), GLYPHS = AkazaFx.tex("sr_glyphs");
     private static final Vec3 X = new Vec3(1, 0, 0), Z = new Vec3(0, 0, 1), UP = new Vec3(0, 1, 0);
     private static final float[] ONE = {1, 1, 1}, BLUE = {0.10f, 0.30f, 1f}, CYAN = {0.05f, 0.55f, 1f};
     private static ShaderInstance shader;
@@ -128,14 +128,14 @@ public final class SrPunishFx {
         if (!(level.getEntity(owner) instanceof LivingEntity a)) return;
         Minecraft mc = Minecraft.getInstance();
         Entity v = target < 0 ? null : level.getEntity(target);
-        Vec3 fwd = SeiranFx.fwd(a);
+        Vec3 fwd = AkazaFx.fwd(a);
         double d0 = 1.2;
         if (v != null) {
             Vec3 d = v.position().subtract(a.position()).multiply(1, 0, 1);
             d0 = d.length();
             if (d0 > 0.03) fwd = d.normalize();
         }
-        Run run = new Run(owner, target, a.position(), fwd, d0, SeiranFx.groundAt(level, a.position()));
+        Run run = new Run(owner, target, a.position(), fwd, d0, AkazaFx.groundAt(level, a.position()));
         if (v != null) run.baseY = v.getY();
         ALL.put(owner, run);
         if (target >= 0 && ready() && SrUltFx.ready() && a == mc.player && CombatConfig.get().cinematicCamera)
@@ -401,7 +401,7 @@ public final class SrPunishFx {
         while (it.hasNext()) {
             Run run = it.next();
             int t = ++run.t;
-            SeiranFx.heat(run.owner);
+            AkazaFx.heat(run.owner);
             boolean miss = run.target < 0;
             if (!(mc.level.getEntity(run.owner) instanceof LivingEntity a) || !a.isAlive() || t > (miss ? MISS_LEN : LEN) + 4) {
                 it.remove();
@@ -515,9 +515,9 @@ public final class SrPunishFx {
         SrCompassFx.lumps(c.ground, g, 16, 0.10f, 0.30f, 0.16, 0.40, 0.045, 18, r);
         grit(level, c, g, UP, 30);
         Distortion.add(g.add(0, 0.5, 0), UP, 1.0f, 6f, now(), 12, 0.9f);
-        SeiranFx.sound(level, g, SoundEvents.GENERIC_EXPLODE, 0.9f, 1.1f);
-        SeiranFx.sound(level, g, SoundEvents.TRIDENT_RIPTIDE_2, 1.0f, 1.3f);
-        SeiranFx.sound(level, g, SoundEvents.PLAYER_ATTACK_SWEEP, 1.2f, 0.5f);
+        AkazaFx.sound(level, g, SoundEvents.GENERIC_EXPLODE, 0.9f, 1.1f);
+        AkazaFx.sound(level, g, SoundEvents.TRIDENT_RIPTIDE_2, 1.0f, 1.3f);
+        AkazaFx.sound(level, g, SoundEvents.PLAYER_ATTACK_SWEEP, 1.2f, 0.5f);
     }
 
     /** What happens in the world at every tick, and all the sounds. */
@@ -529,19 +529,19 @@ public final class SrPunishFx {
         Vec3 right = c.dir(0.72, 0, 0.69);
         if (t < LEAP) {
             for (int i = 1; i <= 3; i += 2) {
-                Vec3 f = SeiranFx.limb(a, i, 1f);
+                Vec3 f = AkazaFx.limb(a, i, 1f);
                 if (f != null) card(f, 0.5f, 0.9f, GLOW, 0f, 2.4f, 0.9f, CYAN, 0, 0, true);
             }
         }
         // the hands leave light behind whenever a claw is on its way
         if (t >= 14 && t < 27 || t >= BACK && t < 63 || t > 208 && t < 296) {
-            Vec3 f = SeiranFx.limb(a, t % 2 == 0 ? 1 : 3, 1f);
+            Vec3 f = AkazaFx.limb(a, t % 2 == 0 ? 1 : 3, 1f);
             if (f != null) card(f, 0.28f, 0.5f, GLOW, 0f, 2.5f, 0.7f, BLUE, 0, 0, true);
         }
         switch (t) {
             case 1 -> {
-                SeiranFx.sound(level, o, SoundEvents.WARDEN_SONIC_CHARGE, 0.7f, 1.6f);
-                SeiranFx.sound(level, o, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0f, 0.6f);
+                AkazaFx.sound(level, o, SoundEvents.WARDEN_SONIC_CHARGE, 0.7f, 1.6f);
+                AkazaFx.sound(level, o, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0f, 0.6f);
             }
             case LEAP -> {
                 // the bell of white smoke, the ground in slabs, a black star
@@ -558,11 +558,11 @@ public final class SrPunishFx {
                 DustFx.burst(level, g, UP, c.ground, 8);
                 stars(g, 1.6, 4, r);
                 blow(level, a, 1.1f, 0.8f, true);
-                SeiranFx.sound(level, o, SoundEvents.TRIDENT_RIPTIDE_3, 1.0f, 1.0f);
+                AkazaFx.sound(level, o, SoundEvents.TRIDENT_RIPTIDE_3, 1.0f, 1.0f);
             }
             case 8, 11, 14 -> {
                 ARCS.add(wind(at(c, a, 0, 2.6, 0), X, Z, 0.7f, 1.9f, 4.6f, 0.30f, 0.3f, PLAIN, 0.9f, 0f, 7f, r));
-                SeiranFx.sound(level, o, SoundEvents.PLAYER_ATTACK_SWEEP, 0.8f, 0.8f + 0.03f * t);
+                AkazaFx.sound(level, o, SoundEvents.PLAYER_ATTACK_SWEEP, 0.8f, 0.8f + 0.03f * t);
             }
             case SLASH1 -> {
                 slashed(level, c, c.ground(0), 0.95, 1f, 92, r);
@@ -571,7 +571,7 @@ public final class SrPunishFx {
             case SLASH2 -> {
                 slashed(level, c, c.ground(0), -0.95, 1f, 85, r);
                 blow(level, a, 1.6f, 0.65f, true);
-                SeiranFx.sound(level, o, SoundEvents.WARDEN_SONIC_BOOM, 0.4f, 1.6f);
+                AkazaFx.sound(level, o, SoundEvents.WARDEN_SONIC_BOOM, 0.4f, 1.6f);
                 // what is left of the ground in the middle of the cross
                 SrCompassFx.lumps(c.ground, c.ground(0), 18, 0.22f, 0.46f, 0.05, 0.12, 0.030, 78, r);
                 DISCS.add(new Disc(c.ground(0).add(0, 0.03, 0), X, Z, 1.6f, 2.1f, CRATER, PLAIN, 1f, 0.7f, 0f, now(), 84f));
@@ -591,19 +591,19 @@ public final class SrPunishFx {
             }
             case BACKED -> {
                 DustFx.burst(level, o, c.fwd.scale(-1).add(0, 0.3, 0), c.ground, 8);
-                SeiranFx.sound(level, o, SoundEvents.PLAYER_BIG_FALL, 0.8f, 1.0f);
+                AkazaFx.sound(level, o, SoundEvents.PLAYER_BIG_FALL, 0.8f, 1.0f);
             }
-            case 46 -> SeiranFx.sound(level, o, SoundEvents.WARDEN_HEARTBEAT, 1.2f, 0.8f);
+            case 46 -> AkazaFx.sound(level, o, SoundEvents.WARDEN_HEARTBEAT, 1.2f, 0.8f);
             case DASH -> {
                 Vec3 g = at(c, a, 0, 0.05, 2.2);
                 flat(P_CLAWS, g, c.dir(0, 0, 2.9), c.dir(0.8, 0, 0), 3, 17, 1f, 50, CLOCK);
                 for (int i = 0; i < 4; i++) BOLTS.add(new Bolt(at(c, a, 0.4 * i - 0.6, 0.5 + 0.3 * i, -0.8), at(c, a, 0.4 * i - 0.6, 0.7 + 0.3 * i, 4.2), 0.6f, i % 2 == 0 ? RUSH : RAY, now() + 0.2f * i, 5f));
                 for (int i = 0; i < 5; i++) fan(at(c, a, 0, 0.1, -0.2), c.dir(r.nextGaussian() * 0.5, 0.5, -1), 1.8f, 0.8f, 0.1f * i, 5f, WHITEINK);
-                SeiranFx.sound(level, o, SoundEvents.TRIDENT_RIPTIDE_3, 1.0f, 1.4f);
+                AkazaFx.sound(level, o, SoundEvents.TRIDENT_RIPTIDE_3, 1.0f, 1.4f);
                 blow(level, a, 0.8f, 1.2f, true);
             }
             case 56 -> {
-                SeiranFx.sound(level, o, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.0f, 0.8f);
+                AkazaFx.sound(level, o, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.0f, 0.8f);
                 EffectsManager.shakeOnly(o, 0.6f, 6);
             }
             case CLAW -> {
@@ -616,31 +616,31 @@ public final class SrPunishFx {
                 SrCompassFx.lumps(c.ground, at(c, a, 0, 0, d), 12, 0.14f, 0.34f, 0.18, 0.38, 0.045, 18, r);
                 Distortion.add(p, c.fwd, 1.2f, 6f, now(), 12, 1f);
                 blow(level, a, 1.5f, 0.75f, true);
-                SeiranFx.sound(level, p, SoundEvents.TRIDENT_RIPTIDE_2, 1.0f, 1.2f);
+                AkazaFx.sound(level, p, SoundEvents.TRIDENT_RIPTIDE_2, 1.0f, 1.2f);
             }
-            case 73 -> SeiranFx.sound(level, o, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.6f);
+            case 73 -> AkazaFx.sound(level, o, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.6f);
             case KICK -> {
                 Vec3 p = at(c, a, -0.05, 1.5, d - 0.2);
                 struck(level, c, p, 0.75f, r);
                 for (int i = 0; i < 3; i++) ARCS.add(wind(p, right, UP, 0.5f + 0.3f * i, 1.3f + 0.4f * i, 5.0f, 0.2f, 0.3f, PLAIN, 0.85f, 0.4f * i, 9f, r));
                 blow(level, a, 1.2f, 0.7f, true);
-                SeiranFx.sound(level, p, SoundEvents.ZOMBIE_ATTACK_IRON_DOOR, 0.5f, 0.7f);
+                AkazaFx.sound(level, p, SoundEvents.ZOMBIE_ATTACK_IRON_DOOR, 0.5f, 0.7f);
             }
             case 80 -> {
                 mark(P_SPIKES, at(c, a, -0.1, 1.5, d - 0.15), 0.8f, 1.6f, 0, 1.1f, 0, 1f, 0, 5f, CLOCK);
-                SeiranFx.sound(level, o, SoundEvents.PLAYER_ATTACK_CRIT, 1.0f, 0.6f);
+                AkazaFx.sound(level, o, SoundEvents.PLAYER_ATTACK_CRIT, 1.0f, 0.6f);
                 EffectsManager.shakeOnly(o, 0.8f, 6);
             }
             case 88 -> {
-                SeiranFx.sound(level, o, SoundEvents.WARDEN_SONIC_BOOM, 0.6f, 1.2f);
-                SeiranFx.sound(level, o, SoundEvents.BEACON_DEACTIVATE, 1.0f, 0.7f);
+                AkazaFx.sound(level, o, SoundEvents.WARDEN_SONIC_BOOM, 0.6f, 1.2f);
+                AkazaFx.sound(level, o, SoundEvents.BEACON_DEACTIVATE, 1.0f, 0.7f);
             }
             case 91 -> {
-                SeiranFx.sound(level, o, SoundEvents.SKELETON_HURT, 1.2f, 0.5f);
-                SeiranFx.sound(level, o, SoundEvents.TURTLE_EGG_CRACK, 1.4f, 0.5f);
-                SeiranFx.sound(level, o, SoundEvents.ANVIL_LAND, 0.35f, 0.6f);
+                AkazaFx.sound(level, o, SoundEvents.SKELETON_HURT, 1.2f, 0.5f);
+                AkazaFx.sound(level, o, SoundEvents.TURTLE_EGG_CRACK, 1.4f, 0.5f);
+                AkazaFx.sound(level, o, SoundEvents.ANVIL_LAND, 0.35f, 0.6f);
             }
-            case 97, 102 -> SeiranFx.sound(level, o, SoundEvents.TURTLE_EGG_CRACK, 1.0f, 0.7f);
+            case 97, 102 -> AkazaFx.sound(level, o, SoundEvents.TURTLE_EGG_CRACK, 1.0f, 0.7f);
             case LET -> {
                 // off it goes; the wheel of ink behind him
                 Vec3 p = at(c, a, 0, 1.2, 0.4);
@@ -652,7 +652,7 @@ public final class SrPunishFx {
                 DustFx.burst(level, o, UP, c.ground, 8);
                 Distortion.add(p, c.fwd, 1.2f, 6f, now(), 12, 1f);
                 blow(level, a, 1.7f, 0.6f, true);
-                SeiranFx.sound(level, p, SoundEvents.TRIDENT_RIPTIDE_3, 1.0f, 0.9f);
+                AkazaFx.sound(level, p, SoundEvents.TRIDENT_RIPTIDE_3, 1.0f, 0.9f);
             }
             case 114 -> {
                 Vec3 p = at(c, a, 0, 0.3, d);
@@ -660,18 +660,18 @@ public final class SrPunishFx {
                 flat(P_SWIRL, p.add(0, -0.2, 0), X.scale(2.4), Z.scale(2.4), 2f, 0, 0.9f, 12, SPAN);
                 SrCompassFx.lumps(c.ground, p, 10, 0.10f, 0.26f, 0.16, 0.34, 0.045, 16, r);
                 grit(level, c, p, c.fwd, 16);
-                SeiranFx.sound(level, p, SoundEvents.GENERIC_EXPLODE, 0.7f, 1.2f);
+                AkazaFx.sound(level, p, SoundEvents.GENERIC_EXPLODE, 0.7f, 1.2f);
             }
-            case 125 -> SeiranFx.sound(level, o, SoundEvents.ARMOR_EQUIP_LEATHER, 1.0f, 0.7f);
+            case 125 -> AkazaFx.sound(level, o, SoundEvents.ARMOR_EQUIP_LEATHER, 1.0f, 0.7f);
             case HAND -> {
-                Vec3 f = SeiranFx.limb(a, 1, 1f);
+                Vec3 f = AkazaFx.limb(a, 1, 1f);
                 if (f == null) f = at(c, a, 0.4, 1.2, 0.4);
                 mark(P_RING, f, 0.4f, 3.4f, 0, 0.86f, 0, 1f, 0, 9f, CLOCK);
                 mark(P_RING, f, 0.2f, 1.9f, 0, 0.86f, 0, 0.8f, 1.5f, 9f, CLOCK);
                 card(f, 3.4f, 0.5f, GLOW, 0f, 8f, 1f, CYAN, 0, 0, true);
                 stars(f, 0.5, 5, r);
-                SeiranFx.sound(level, o, SoundEvents.BEACON_ACTIVATE, 1.2f, 1.8f);
-                SeiranFx.sound(level, o, SoundEvents.AMETHYST_BLOCK_CHIME, 1.4f, 0.7f);
+                AkazaFx.sound(level, o, SoundEvents.BEACON_ACTIVATE, 1.2f, 1.8f);
+                AkazaFx.sound(level, o, SoundEvents.AMETHYST_BLOCK_CHIME, 1.4f, 0.7f);
             }
             case BURST -> {
                 Vec3 p = at(c, a, 0, 1.0, 0);
@@ -684,12 +684,12 @@ public final class SrPunishFx {
                 EffectsManager.groundFractureDark(level, o, 1.6, false);
                 Distortion.add(p, UP, 1.0f, 5f, now(), 14, 1f);
                 blow(level, a, 1.3f, 0.8f, true);
-                SeiranFx.sound(level, o, SoundEvents.FIRECHARGE_USE, 1.2f, 0.5f);
-                SeiranFx.sound(level, o, SoundEvents.BLAZE_SHOOT, 1.2f, 0.5f);
+                AkazaFx.sound(level, o, SoundEvents.FIRECHARGE_USE, 1.2f, 0.5f);
+                AkazaFx.sound(level, o, SoundEvents.BLAZE_SHOOT, 1.2f, 0.5f);
             }
             case 177 -> {
                 DustFx.burst(level, o, c.fwd.add(0, 0.3, 0), c.ground, 8);
-                SeiranFx.sound(level, o, SoundEvents.TRIDENT_RIPTIDE_1, 0.8f, 1.5f);
+                AkazaFx.sound(level, o, SoundEvents.TRIDENT_RIPTIDE_1, 0.8f, 1.5f);
             }
             case 183, 197, 207 -> {
                 // its fist on his arm
@@ -698,7 +698,7 @@ public final class SrPunishFx {
                 card(p, 1.2f, 0.4f, GLOW, 0f, 5f, 1f, CYAN, 0, 0, true);
                 ARCS.add(wind(p, right, UP, 0.25f, 0.9f, 5.4f, 0.12f, 0.2f, PLAIN, 0.9f, 0f, 7f, r));
                 blow(level, a, 0.5f, 1.4f, false);
-                SeiranFx.sound(level, p, SoundEvents.SHIELD_BLOCK, 0.9f, 1.3f);
+                AkazaFx.sound(level, p, SoundEvents.SHIELD_BLOCK, 0.9f, 1.3f);
             }
             case 191, 203 -> {
                 Vec3 p = at(c, a, 0, 1.2, d - 0.25);
@@ -708,7 +708,7 @@ public final class SrPunishFx {
             }
             case 209 -> {
                 MARKS.add(new Mark(P_RUSH, at(c, a, -0.25, 1.4, d - 0.2), c.dir(0, 0, 1.2), UP.scale(0.45), 1, 1, 0, 4, 0, ONE, 1f, now(), 4f, SPAN));
-                SeiranFx.sound(level, o, SoundEvents.PLAYER_ATTACK_SWEEP, 1.1f, 0.7f);
+                AkazaFx.sound(level, o, SoundEvents.PLAYER_ATTACK_SWEEP, 1.1f, 0.7f);
             }
             case FACE -> {
                 Vec3 p = at(c, a, 0, 1.48, d - 0.2);
@@ -734,13 +734,13 @@ public final class SrPunishFx {
                 for (int i = 0; i < 2; i++) flat(P_SWIRL, at(c, a, 0, 0.06 + 0.3 * i, 0.6), X.scale(2.8 + i), Z.scale(2.8 + i), 2f, 0, 0.9f, 12, SPAN);
                 Distortion.add(p, c.fwd, 1.2f, 6f, now(), 12, 1f);
                 blow(level, a, 1.7f, 0.6f, true);
-                SeiranFx.sound(level, p, SoundEvents.WARDEN_SONIC_BOOM, 0.7f, 1.2f);
+                AkazaFx.sound(level, p, SoundEvents.WARDEN_SONIC_BOOM, 0.7f, 1.2f);
             }
             case 278 -> DustFx.burst(level, o, c.fwd.add(0, 0.3, 0), c.ground, 8);
             case PALMS -> {
                 Vec3 p = at(c, a, 0, 1.15, d - 0.25);
                 for (int i = 0; i < 3; i++) ARCS.add(wind(p, right, UP, 0.3f + 0.15f * i, 1.0f + 0.3f * i, 4.8f, 0.14f, 0.2f, PLAIN, 0.8f, 0.6f * i, 9f, r));
-                SeiranFx.sound(level, o, SoundEvents.PLAYER_ATTACK_STRONG, 1.0f, 0.7f);
+                AkazaFx.sound(level, o, SoundEvents.PLAYER_ATTACK_STRONG, 1.0f, 0.7f);
                 EffectsManager.shakeOnly(o, 0.5f, 5);
             }
             case FREE -> {
@@ -750,26 +750,26 @@ public final class SrPunishFx {
             case WHEEL -> {
                 Vec3 p = at(c, a, 0, 1.4, 0);
                 mark(P_RING, p, 0.4f, 3.0f, 0, 0.86f, 0, 1f, 0, 12f, CLOCK);
-                SeiranFx.sound(level, o, SoundEvents.BEACON_ACTIVATE, 1.2f, 1.2f);
-                SeiranFx.sound(level, o, SoundEvents.WARDEN_SONIC_CHARGE, 0.9f, 1.0f);
+                AkazaFx.sound(level, o, SoundEvents.BEACON_ACTIVATE, 1.2f, 1.2f);
+                AkazaFx.sound(level, o, SoundEvents.WARDEN_SONIC_CHARGE, 0.9f, 1.0f);
             }
-            case 299, 301, 304 -> SeiranFx.sound(level, o, SoundEvents.PLAYER_ATTACK_SWEEP, 0.9f, 0.6f);
-            case 308 -> SeiranFx.sound(level, o, SoundEvents.RESPAWN_ANCHOR_CHARGE, 1.2f, 0.7f);
+            case 299, 301, 304 -> AkazaFx.sound(level, o, SoundEvents.PLAYER_ATTACK_SWEEP, 0.9f, 0.6f);
+            case 308 -> AkazaFx.sound(level, o, SoundEvents.RESPAWN_ANCHOR_CHARGE, 1.2f, 0.7f);
             case 315 -> {
-                SeiranFx.sound(level, o, SoundEvents.WARDEN_SONIC_BOOM, 0.5f, 1.4f);
-                SeiranFx.sound(level, o, SoundEvents.BEACON_DEACTIVATE, 1.0f, 0.7f);
+                AkazaFx.sound(level, o, SoundEvents.WARDEN_SONIC_BOOM, 0.5f, 1.4f);
+                AkazaFx.sound(level, o, SoundEvents.BEACON_DEACTIVATE, 1.0f, 0.7f);
             }
             case 319 -> {
-                SeiranFx.sound(level, o, SoundEvents.SKELETON_HURT, 1.2f, 0.5f);
-                SeiranFx.sound(level, o, SoundEvents.TURTLE_EGG_CRACK, 1.4f, 0.5f);
+                AkazaFx.sound(level, o, SoundEvents.SKELETON_HURT, 1.2f, 0.5f);
+                AkazaFx.sound(level, o, SoundEvents.TURTLE_EGG_CRACK, 1.4f, 0.5f);
             }
             case BLOW -> {
                 push(level, c, a, d, 1.25f, r);
                 flat(P_SCRATCH, at(c, a, 0, 0.05, 0.3), X.scale(4.5), Z.scale(4.5), 3, 0, 0.9f, 40, CLOCK);
                 blow(level, a, 1.8f, 0.55f, true);
-                SeiranFx.sound(level, o, SoundEvents.WARDEN_SONIC_BOOM, 0.9f, 0.9f);
+                AkazaFx.sound(level, o, SoundEvents.WARDEN_SONIC_BOOM, 0.9f, 0.9f);
             }
-            case 336, 348, 360 -> SeiranFx.sound(level, o, SoundEvents.WARDEN_HEARTBEAT, 1.3f, 0.7f);
+            case 336, 348, 360 -> AkazaFx.sound(level, o, SoundEvents.WARDEN_HEARTBEAT, 1.3f, 0.7f);
             case BLAST -> {
                 // the road torn through the ground, from far behind him to the horizon
                 Vec3 g = at(c, a, 0, 0.06, 0);
@@ -790,9 +790,9 @@ public final class SrPunishFx {
                 stars(p, 3.0, 8, r);
                 PhotonFx.lightBurst(g);
                 blow(level, a, 2.2f, 0.45f, true);
-                SeiranFx.sound(level, g, SoundEvents.DRAGON_FIREBALL_EXPLODE, 1.2f, 0.6f);
-                SeiranFx.sound(level, g, SoundEvents.GENERIC_EXPLODE, 1.5f, 0.5f);
-                SeiranFx.sound(level, g, SoundEvents.LIGHTNING_BOLT_THUNDER, 0.6f, 0.8f);
+                AkazaFx.sound(level, g, SoundEvents.DRAGON_FIREBALL_EXPLODE, 1.2f, 0.6f);
+                AkazaFx.sound(level, g, SoundEvents.GENERIC_EXPLODE, 1.5f, 0.5f);
+                AkazaFx.sound(level, g, SoundEvents.LIGHTNING_BOLT_THUNDER, 0.6f, 0.8f);
             }
             case 373, 376, 379 -> {
                 for (int i = 0; i < 4; i++) {
@@ -808,13 +808,13 @@ public final class SrPunishFx {
                 card(p, 7f, 9f, GLOW, 0f, 6f, 0.9f, BLUE, 0, 0, true);
                 stars(p, 2.2, 4, r);
                 EffectsManager.shakeOnly(o, 1.0f, 6);
-                SeiranFx.sound(level, o, SoundEvents.GENERIC_EXPLODE, 0.9f, t == SIGN_A ? 1.0f : 0.85f);
-                SeiranFx.sound(level, o, SoundEvents.BELL_BLOCK, 1.2f, t == SIGN_A ? 0.8f : 0.65f);
+                AkazaFx.sound(level, o, SoundEvents.GENERIC_EXPLODE, 0.9f, t == SIGN_A ? 1.0f : 0.85f);
+                AkazaFx.sound(level, o, SoundEvents.BELL_BLOCK, 1.2f, t == SIGN_A ? 0.8f : 0.65f);
             }
             case LAND -> {
                 if (v != null) {
                     DustFx.burst(level, v.position().add(0, 0.1, 0), UP, c.ground, 6);
-                    SeiranFx.sound(level, v.position(), SoundEvents.PLAYER_BIG_FALL, 1.0f, 0.7f);
+                    AkazaFx.sound(level, v.position(), SoundEvents.PLAYER_BIG_FALL, 1.0f, 0.7f);
                 }
             }
             case SIGN_C -> {
@@ -829,9 +829,9 @@ public final class SrPunishFx {
                 darts(r, p, UP, 30, 3.0);
                 for (int i = 0; i < 2; i++) ARCS.add(wind(p, right, UP, 2.4f, 4.4f + i, 4.8f, 0.4f, 0.2f, PLAIN, 0.8f, 1f * i, 16f, r));
                 EffectsManager.shakeOnly(o, 1.6f, 10);
-                SeiranFx.sound(level, o, SoundEvents.GENERIC_EXPLODE, 1.3f, 0.6f);
-                SeiranFx.sound(level, o, SoundEvents.BELL_BLOCK, 1.5f, 0.5f);
-                SeiranFx.sound(level, o, SoundEvents.FIRECHARGE_USE, 1.2f, 0.5f);
+                AkazaFx.sound(level, o, SoundEvents.GENERIC_EXPLODE, 1.3f, 0.6f);
+                AkazaFx.sound(level, o, SoundEvents.BELL_BLOCK, 1.5f, 0.5f);
+                AkazaFx.sound(level, o, SoundEvents.FIRECHARGE_USE, 1.2f, 0.5f);
             }
             default -> {
             }
@@ -846,8 +846,8 @@ public final class SrPunishFx {
                 struck(level, c, at(c, a, 0, 1.1, d - 0.1), 0.7f, r);
             }
             blow(level, a, 0.9f, 0.9f + 0.05f * i, false);
-            SeiranFx.sound(level, o, SoundEvents.PLAYER_ATTACK_SWEEP, 1.1f, 0.6f + 0.07f * i);
-            SeiranFx.sound(level, o, SoundEvents.FIRECHARGE_USE, 0.6f, 1.3f);
+            AkazaFx.sound(level, o, SoundEvents.PLAYER_ATTACK_SWEEP, 1.1f, 0.6f + 0.07f * i);
+            AkazaFx.sound(level, o, SoundEvents.FIRECHARGE_USE, 0.6f, 1.3f);
         }
         // the two blows he is seen giving between them
         if (t == 250 || t == 260) {
@@ -858,16 +858,16 @@ public final class SrPunishFx {
             // the fire round him: threads of it, the ring of it
             if (t % 2 == 0) ARCS.add(new Arc(at(c, a, 0, 1.0, 0), right.add(c.dir(0, 0, 0.5)).normalize(), UP, 1.25f, 1.7f, r.nextFloat() * 6.28f, 2.4f, 0.13f, 0.2f, RUSH, PLAIN, 0.9f, now(), 5f, false));
             if (t % 3 == 0) PhotonFx.blueEmbers(at(c, a, r.nextGaussian() * 0.6, 0.8 + r.nextDouble(), r.nextGaussian() * 0.6), 0.8f);
-            SeiranFx.fleck(r, at(c, a, r.nextGaussian(), r.nextDouble() * 2, r.nextGaussian()));
+            AkazaFx.fleck(r, at(c, a, r.nextGaussian(), r.nextDouble() * 2, r.nextGaussian()));
         }
         if (t > BLOW && t < BLAST) {
             // while everything stands still: threads of wind about the two
             if (t % 5 == 0) ARCS.add(wind(at(c, a, 0, 0.3 + 1.4 * r.nextDouble(), d * 0.5 * r.nextDouble()), X, Z, 1.0f, 1.9f, 2.6f, 0.10f, 0.4f, PLAIN, 0.55f, 0f, 14f, r));
-            SeiranFx.fleck(r, at(c, a, r.nextGaussian() * 1.6, r.nextDouble() * 2.2, 1 + r.nextGaussian() * 1.6));
+            AkazaFx.fleck(r, at(c, a, r.nextGaussian() * 1.6, r.nextDouble() * 2.2, 1 + r.nextGaussian() * 1.6));
         }
-        if (t > BLAST && t < SIGN_C + 22) for (int i = 0; i < 4; i++) SeiranFx.fleck(r, at(c, a, r.nextGaussian() * 4, r.nextDouble() * 4, 2 + r.nextGaussian() * 4));
+        if (t > BLAST && t < SIGN_C + 22) for (int i = 0; i < 4; i++) AkazaFx.fleck(r, at(c, a, r.nextGaussian() * 4, r.nextDouble() * 4, 2 + r.nextGaussian() * 4));
         if (!film && t > WHEEL && t < THRUST) for (int i = 1; i <= 3; i += 2) {
-            Vec3 f = SeiranFx.limb(a, i, 1f);
+            Vec3 f = AkazaFx.limb(a, i, 1f);
             if (f != null) card(f, 0.7f, 0.4f, GLOW, 0f, 3f, 0.9f, CYAN, 0, 0, true);
         }
     }
@@ -894,7 +894,7 @@ public final class SrPunishFx {
         SrCompassFx.lumps(c.ground, at(c, a, 0, 0, 0.6), 10, 0.10f, 0.26f, 0.16, 0.34, 0.045, 18, r);
         darts(r, p, c.dir(0, 0.2, 1), 24, 1.6);
         Distortion.add(p, c.fwd, 1.2f * k, 6f, now(), 12, 1f);
-        SeiranFx.sound(level, p, SoundEvents.TRIDENT_RIPTIDE_2, 1.0f, 1.0f);
+        AkazaFx.sound(level, p, SoundEvents.TRIDENT_RIPTIDE_2, 1.0f, 1.0f);
     }
 
     // ================================================================== drawing

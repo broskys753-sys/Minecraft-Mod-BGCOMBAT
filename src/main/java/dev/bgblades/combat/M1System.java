@@ -76,10 +76,10 @@ public final class M1System {
             return;
         }
         int t = s.stateTicks;
-        boolean seiran = SeiranM1.is(def.action());
-        if (seiran) SeiranM1.hold(attacker, def.action(), t);
-        if (def.action() == CombatAction.NULL_M1_4 && t == SeiranM1.FLING) SeiranM1.fling(attacker);
-        if (def.action() == CombatAction.SR_M1_4 && t >= SeiranM1.SR_FLING) SeiranM1.fling(attacker);
+        boolean akaza = AkazaM1.is(def.action());
+        if (akaza) AkazaM1.hold(attacker, def.action(), t);
+        if (def.action() == CombatAction.GOJO_M1_4 && t == AkazaM1.FLING) AkazaM1.fling(attacker);
+        if (def.action() == CombatAction.SR_M1_4 && t >= AkazaM1.SR_FLING) AkazaM1.fling(attacker);
         AttackDefinition.HitWindow[] hits = def.hits();
         for (int w = 0; w < hits.length; w++) {
             AttackDefinition.HitWindow hit = hits[w];
@@ -89,7 +89,7 @@ public final class M1System {
                 dev.bgblades.BGBlades.LOGGER.info("[autotest] server window {} t={} attacker={} box={} targets={}", def.action(), t,
                         attacker.position(), box.broadPhase(), HitboxSystem.findTargets(attacker, def).size());
             }
-            for (LivingEntity target : seiran ? SeiranM1.targets(attacker, def.action(), w) : HitboxSystem.findTargets(attacker, def)) {
+            for (LivingEntity target : akaza ? AkazaM1.targets(attacker, def.action(), w) : HitboxSystem.findTargets(attacker, def)) {
                 // once per target PER WINDOW: the two punches of the 3rd M1 each land separately
                 if (s.hitThisAttack.add(target.getId() * 16 + w)) CombatSystem.applyHit(attacker, target, def, hit.damage(), w);
             }

@@ -1,4 +1,4 @@
-"""Textures of Seiran's M1s (client/fx/SrM1Fx.java, 0.67), drawn here from scratch after the look of the user's second
+"""Textures of Akaza's M1s (client/fx/SrM1Fx.java, 0.67), drawn here from scratch after the look of the user's second
 reference video: white-hot bursts of cyan crystal that open into a hollow corona, thin brushed rings, white ink.
 Run: python tools/srm1gen.py   (needs numpy and pillow)
 """

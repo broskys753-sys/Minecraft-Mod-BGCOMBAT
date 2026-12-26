@@ -32,7 +32,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * 0.72: the ultimate (Seiran's, for now). A bar fills with the blows that land - the first three M1s ultM1Percent, the
+ * 0.72: the ultimate (Akaza's, for now). A bar fills with the blows that land - the first three M1s ultM1Percent, the
  * fourth ultM1FinisherPercent, every ability its own percentage (ultAbilityPercent). 0.73: the percentage of a move is split
  * between its blows (BLOWS_OF / the windows of the M1) and runs into the bar little by little (FLOW a tick). Full, the
  * ultimate key calls it up: the clip sr_ult and its film (client/fx/SrUltFx), LEN ticks in which nothing can touch him and
@@ -56,7 +56,7 @@ public final class SrUltimateSystem {
         /** The film: its tick, -1 = not running; where he stands in it. */
         int film = -1;
         Vec3 at;
-        /** 0.131: it is Null's (NullHonoredSystem): how high he can rise; he was given leave to hang in the air for it. */
+        /** 0.131: it is Gojo's (GojoHonoredSystem): how high he can rise; he was given leave to hang in the air for it. */
         boolean honored, flew;
         double top;
         /** The move under way that counts (an AttackDefinition, or the number of the ability), what it has given so far out
@@ -82,13 +82,13 @@ public final class SrUltimateSystem {
     /** In the film: he does nothing else and nothing reaches him. */
     public static boolean isBusy(LivingEntity e) {
         Ult u = e instanceof Player ? ULTS.get(e.getUUID()) : null;
-        return u != null && u.film >= 0 || NullVoidSystem.isBusy(e); // (0.146: nor in the film of Null's domain)
+        return u != null && u.film >= 0 || GojoVoidSystem.isBusy(e); // (0.146: nor in the film of Gojo's domain)
     }
 
-    /** Nothing reaches him. (As isBusy, but Null can be struck while the strip of his domain is on the screens.) */
+    /** Nothing reaches him. (As isBusy, but Gojo can be struck while the strip of his domain is on the screens.) */
     public static boolean safe(LivingEntity e) {
         Ult u = e instanceof Player ? ULTS.get(e.getUUID()) : null;
-        return u != null && u.film >= 0 || NullVoidSystem.safe(e);
+        return u != null && u.film >= 0 || GojoVoidSystem.safe(e);
     }
 
     /** The ultimate is running (its abilities, when there are any). */
@@ -141,7 +141,7 @@ public final class SrUltimateSystem {
     // ================================================================== the bar
     /** Which ability of his is under way (-1 = none). */
     private static int ability(LivingEntity e) {
-        return SrBarrageSystem.isBusy(e) ? 0 : SrRushSystem.isBusy(e) ? 1 : SrCompassSystem.isBusy(e) || NullShotSystem.isBusy(e) ? 2 : NullComboSystem.isBusy(e) ? 0 : NullPullSystem.isBusy(e) ? 1 : SrDragonSystem.isBusy(e) || SrAirSystem.isBusy(e) || NullCounterSystem.isBusy(e) ? 3 : -1;
+        return SrBarrageSystem.isBusy(e) ? 0 : SrRushSystem.isBusy(e) ? 1 : SrCompassSystem.isBusy(e) || GojoShotSystem.isBusy(e) ? 2 : GojoComboSystem.isBusy(e) ? 0 : GojoPullSystem.isBusy(e) ? 1 : SrDragonSystem.isBusy(e) || SrAirSystem.isBusy(e) || GojoCounterSystem.isBusy(e) ? 3 : -1;
     }
 
     /** Any move of the mod under way, his ultimate's film included. */
@@ -153,7 +153,7 @@ public final class SrUltimateSystem {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onDamage(LivingDamageEvent event) {
         if (!(event.getSource().getEntity() instanceof ServerPlayer p) || event.getEntity() == p || event.getAmount() <= 0f
-                || !ModDamageTypes.isPunch(event.getSource()) || CharacterSystem.of(p) != CharacterType.SEIRAN && CharacterSystem.of(p) != CharacterType.NULL) return;
+                || !ModDamageTypes.isPunch(event.getSource()) || CharacterSystem.of(p) != CharacterType.AKAZA && CharacterSystem.of(p) != CharacterType.GOJO) return;
         Ult u = of(p);
         if (u.left > 0 || u.film >= 0 || u.charge >= 100f || u.drain) return;
         CombatState vs = CombatStates.getOrNull(event.getEntity());
@@ -174,7 +174,7 @@ public final class SrUltimateSystem {
         }
         if (u.last == now) return; // (the same blow on somebody else)
         u.last = now;
-        give(u, u.whole / (a == 0 && NullComboSystem.isBusy(p) ? NullComboSystem.ALL_BLOWS : a == 1 && NullPullSystem.isBusy(p) ? NullPullSystem.ALL_BLOWS : a == 2 && NullShotSystem.isBusy(p) ? NullShotSystem.ALL_BLOWS : a == 3 && NullCounterSystem.isBusy(p) ? NullCounterSystem.ALL_BLOWS : a == 3 && SrAirSystem.isBusy(p) ? SrAirSystem.blows(p) : a >= 0 ? BLOWS_OF[a] : Math.max(1, s.attack.hits().length)));
+        give(u, u.whole / (a == 0 && GojoComboSystem.isBusy(p) ? GojoComboSystem.ALL_BLOWS : a == 1 && GojoPullSystem.isBusy(p) ? GojoPullSystem.ALL_BLOWS : a == 2 && GojoShotSystem.isBusy(p) ? GojoShotSystem.ALL_BLOWS : a == 3 && GojoCounterSystem.isBusy(p) ? GojoCounterSystem.ALL_BLOWS : a == 3 && SrAirSystem.isBusy(p) ? SrAirSystem.blows(p) : a >= 0 ? BLOWS_OF[a] : Math.max(1, s.attack.hits().length)));
     }
 
     private static void give(Ult u, float percent) {
@@ -193,12 +193,12 @@ public final class SrUltimateSystem {
     public static void request(ServerPlayer player, int seq) {
         CombatState s = CombatStates.get(player);
         Ult u = of(player);
-        if (CharacterSystem.of(player) == CharacterType.NULL) {
+        if (CharacterSystem.of(player) == CharacterType.GOJO) {
             honored(player, s, u, seq);
             return;
         }
         if (!s.combatMode || !CombatSystem.canUseCombat(player, s) || u.charge < 100f || u.drain || u.left > 0 || u.film >= 0 || ability(player) >= 0 || SrPunishSystem.isBusy(player) || SrRuinSystem.isBusy(player) || SrLegsSystem.isBusy(player) || SrNovaSystem.isBusy(player) || !player.onGround()
-                || player.isPassenger() || CharacterSystem.of(player) != CharacterType.SEIRAN || !(s.is(CombatStateType.IDLE) || s.is(CombatStateType.ENDLAG))) {
+                || player.isPassenger() || CharacterSystem.of(player) != CharacterType.AKAZA || !(s.is(CombatStateType.IDLE) || s.is(CombatStateType.ENDLAG))) {
             NetworkManager.sendReject(player, seq);
             s.selfDirty = true;
             u.dirty = true;
@@ -215,7 +215,7 @@ public final class SrUltimateSystem {
         NetworkManager.sendSrBarrage(player, START, 0, -1);
     }
 
-    /** 0.131: Null's ultimate, THE HONORED ONE: his own film (NullHonoredSystem), then it runs like Seiran's. */
+    /** 0.131: Gojo's ultimate, THE HONORED ONE: his own film (GojoHonoredSystem), then it runs like Akaza's. */
     private static void honored(ServerPlayer player, CombatState s, Ult u, int seq) {
         if (!s.combatMode || !CombatSystem.canUseCombat(player, s) || u.charge < 100f || u.drain || u.film >= 0 || u.left > 0 || ability(player) >= 0 || !player.onGround() || player.isPassenger()
                 || !(s.is(CombatStateType.IDLE) || s.is(CombatStateType.ENDLAG))) {
@@ -231,12 +231,12 @@ public final class SrUltimateSystem {
         u.film = 0;
         u.honored = true;
         u.at = player.position();
-        u.top = NullHonoredSystem.room(player, u.at);
-        u.flew = NullCounterSystem.aloft(player, true);
+        u.top = GojoHonoredSystem.room(player, u.at);
+        u.flew = GojoCounterSystem.aloft(player, true);
         u.dirty = true;
         player.setYBodyRot(player.getYRot());
         for (Mob m : player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(24), m -> m.getTarget() == player)) m.setTarget(null);
-        NullHonoredSystem.start(player, u.at, u.top);
+        GojoHonoredSystem.start(player, u.at, u.top);
         push(player);
         // 0.136 (the user's wish): healed whole as the key goes down, without a sound
         player.setHealth(player.getMaxHealth());
@@ -245,10 +245,10 @@ public final class SrUltimateSystem {
     /** Pushed away by push() and not yet down again: since when. */
     private static final Map<LivingEntity, Long> PUSHED = new java.util.WeakHashMap<>();
 
-    /** 0.135 (the user's wish): as Null calls up his ultimate, everybody within three blocks is pushed away: no harm done, not even by the fall. */
+    /** 0.135 (the user's wish): as Gojo calls up his ultimate, everybody within three blocks is pushed away: no harm done, not even by the fall. */
     public static void push(LivingEntity p) {
         CombatConfig cfg = CombatConfig.get();
-        double r = cfg.nullUltPushRadius;
+        double r = cfg.gojoUltPushRadius;
         for (LivingEntity v : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(r),
                 v -> v != p && v.isAlive() && !v.isSpectator() && !(v instanceof Player q && q.isCreative() && q.getAbilities().flying) && !safe(v))) {
             Vec3 d = v.position().subtract(p.position()).multiply(1, 0, 1);
@@ -258,7 +258,7 @@ public final class SrUltimateSystem {
             if (v.isPassenger()) v.stopRiding();
             v.fallDistance = 0;
             PUSHED.put(v, p.level().getGameTime());
-            CombatSystem.setVelocity(v, new Vec3(out.x * cfg.nullUltPush, 0.42, out.z * cfg.nullUltPush));
+            CombatSystem.setVelocity(v, new Vec3(out.x * cfg.gojoUltPush, 0.42, out.z * cfg.gojoUltPush));
         }
     }
 
@@ -298,9 +298,9 @@ public final class SrUltimateSystem {
             } else u.flow = 0;
         }
         if (u.film >= 0) film(p, u);
-        else if (u.left > 0 && NullVoidSystem.isBusy(p)) {
+        else if (u.left > 0 && GojoVoidSystem.isBusy(p)) {
             // 0.146 (the user's wish): slower while his domain unfolds; his own clock is told again every time
-            if (p.level().getGameTime() % NullVoidSystem.SLOW == 0 && u.left > 1) u.left--;
+            if (p.level().getGameTime() % GojoVoidSystem.SLOW == 0 && u.left > 1) u.left--;
             if (p.level().getGameTime() % 2 == 0) NetworkManager.sendUltimate(p, u.charge, u.left, CombatConfig.get().ultDurationTicks);
             if (p.level().getGameTime() % 40 == 0) u.dirty = true;
         }
@@ -345,9 +345,9 @@ public final class SrUltimateSystem {
         if (t >= STOMP) repel(p, t == STOMP);
     }
 
-    /** 0.131: the same for Null's; the seconds begin to run a little before he can move again. */
+    /** 0.131: the same for Gojo's; the seconds begin to run a little before he can move again. */
     private static void honored(ServerPlayer p, Ult u, int t) {
-        if (!p.isAlive() || t >= NullHonoredSystem.LEN) {
+        if (!p.isAlive() || t >= GojoHonoredSystem.LEN) {
             grounded(p, u);
             u.film = -1;
             if (!p.isAlive()) u.left = 0;
@@ -359,15 +359,15 @@ public final class SrUltimateSystem {
         s.invulnerableUntil = p.level().getGameTime() + 3;
         if (s.type().isIncapacitated()) s.setType(CombatStateType.IDLE, -1);
         p.clearFire();
-        NullHonoredSystem.tick(p, u.at, u.top, t);
-        if (t == NullHonoredSystem.RUN) {
+        GojoHonoredSystem.tick(p, u.at, u.top, t);
+        if (t == GojoHonoredSystem.RUN) {
             u.left = CombatConfig.get().ultDurationTicks;
             u.dirty = true;
-        } else if (t > NullHonoredSystem.RUN) u.left--;
+        } else if (t > GojoHonoredSystem.RUN) u.left--;
     }
 
     private static void grounded(Player p, Ult u) {
-        if (u.flew) NullCounterSystem.aloft(p, false);
+        if (u.flew) GojoCounterSystem.aloft(p, false);
         u.flew = u.honored = false;
         p.fallDistance = 0;
     }
@@ -389,7 +389,7 @@ public final class SrUltimateSystem {
             if (v instanceof Mob m && m.getTarget() == p) m.setTarget(null);
             Vec3 out = dist < 0.05 ? Vec3.directionFromRotation(0, p.getYRot()).multiply(1, 0, 1).normalize() : d.scale(1 / dist);
             if (blast) {
-                SeiranM1.release(v);
+                AkazaM1.release(v);
                 SrRushSystem.falling(v);
                 CombatSystem.setVelocity(v, new Vec3(out.x * cfg.ultRepelPush, 0.62, out.z * cfg.ultRepelPush));
                 CombatSystem.playAbilityReaction(v, CombatAction.BLAST_FLYING);
@@ -439,7 +439,7 @@ public final class SrUltimateSystem {
         if (u.film >= 0) u.left = CombatConfig.get().ultDurationTicks;
         if (u.honored) {
             // (saved on the ground, not up there)
-            if (u.film < NullHonoredSystem.DOWN) event.getEntity().setPos(u.at);
+            if (u.film < GojoHonoredSystem.DOWN) event.getEntity().setPos(u.at);
             grounded(event.getEntity(), u);
         }
         u.film = -1;

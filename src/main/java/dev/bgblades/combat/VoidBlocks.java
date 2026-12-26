@@ -39,7 +39,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 0.146: the blocks the domain of Null (NullVoidSystem) takes away for a while. All of them are written down before the first one goes, in the world's own
+ * 0.146: the blocks the domain of Gojo (GojoVoidSystem) takes away for a while. All of them are written down before the first one goes, in the world's own
  * file (data/bgblades_void.dat, saved at once): whatever happens to the game meanwhile, the next time the world is opened they are put back.
  * They are changed in the chunk itself, without a word to their neighbours nor to the blocks: nothing drops, falls, flows, opens or empties itself.
  */

@@ -54,7 +54,7 @@ import static dev.bgblades.client.fx.SrComboFx.*;
 import static dev.bgblades.combat.SrNovaSystem.*;
 
 /**
- * The third ability of Seiran's ultimate on the client (SrNovaSystem). 0.104: the user's "Video Project 19" copied shot by shot (tick = 2 + frame / 1.5):
+ * The third ability of Akaza's ultimate on the client (SrNovaSystem). 0.104: the user's "Video Project 19" copied shot by shot (tick = 2 + frame / 1.5):
  * the foot over a red floor; his face; his bust among pillars of light; the crystal seen from before him, columns of red and cyan energy standing
  * on its hexagons (0.105) in the room of blue fog, out of which come the red copies of him; the hand that opens and closes, the eye; the blows into the air without a rest in a storm of balls of light,
  * splinters, great rings and beams (0.105); the seal with their black shapes; the white; from behind and above him, the target
@@ -65,7 +65,7 @@ import static dev.bgblades.combat.SrNovaSystem.*;
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
 public final class SrNovaFx {
-    private static final ResourceLocation FOG = SeiranFx.tex("sr_nova_fog"), FLOOR = SeiranFx.tex("sr_nova_floor");
+    private static final ResourceLocation FOG = AkazaFx.tex("sr_nova_fog"), FLOOR = AkazaFx.tex("sr_nova_floor");
     private static final float[] BLUE = {0.10f, 0.35f, 1f}, CYAN = {0.30f, 0.85f, 1f}, BLOOD = {0.55f, 0.02f, 0.05f}, EMBER = {1f, 0.10f, 0.12f};
     private static final Vec3 X = new Vec3(1, 0, 0), Z = new Vec3(0, 0, 1), UP = new Vec3(0, 1, 0);
     private static final float DIM = 0.38f, WALL_R = 18f, WALL_H = 15f, COLUMN_LIFE = 9f;
@@ -159,14 +159,14 @@ public final class SrNovaFx {
         if (!(level.getEntity(owner) instanceof LivingEntity a)) return;
         Minecraft mc = Minecraft.getInstance();
         Entity v = target < 0 ? null : level.getEntity(target);
-        Vec3 fwd = SeiranFx.fwd(a);
+        Vec3 fwd = AkazaFx.fwd(a);
         double d0 = OUT;
         if (v != null) {
             Vec3 d = v.position().subtract(a.position()).multiply(1, 0, 1);
             d0 = d.length();
             if (d0 > 0.03) fwd = d.normalize();
         }
-        Run run = new Run(owner, target, a.position(), fwd, d0, SeiranFx.groundAt(level, a.position()));
+        Run run = new Run(owner, target, a.position(), fwd, d0, AkazaFx.groundAt(level, a.position()));
         run.baseY = v != null ? v.getY() : a.getY();
         ALL.put(owner, run);
         if (target >= 0 && (a == mc.player || v == mc.player) && CombatConfig.get().cinematicCamera)
@@ -414,10 +414,10 @@ public final class SrNovaFx {
     private static void follow(Run c, LivingEntity a, float t, float time, float partial) {
         if (t < STAMP + 1 || c.target >= 0 && t >= PART3) return;
         Vec3 feet = a.getPosition(partial);
-        boolean many = c.target >= 0 && t >= FIRST - 1 && t < WHITE, hot = SeiranFx.hot(c.owner);
+        boolean many = c.target >= 0 && t >= FIRST - 1 && t < WHITE, hot = AkazaFx.hot(c.owner);
         for (int k = 0; k < 4; k++) {
             List<double[]> way = c.ways.get(k);
-            Vec3 p = k < 2 ? SeiranFx.limb(a, 2 * k + 1, partial) : sole(a, k == 2, partial);
+            Vec3 p = k < 2 ? AkazaFx.limb(a, 2 * k + 1, partial) : sole(a, k == 2, partial);
             if (p == null || p.distanceToSqr(feet) > 16) continue;
             p = p.subtract(feet);
             if (way.isEmpty() || time > way.get(way.size() - 1)[3] + 0.02) way.add(new double[]{p.x, p.y, p.z, time});
@@ -654,23 +654,23 @@ public final class SrNovaFx {
             double g0 = Math.PI * 2 * i / n, g1 = Math.PI * 2 * (i + 1) / n;
             Vec3 a = o.add(Math.cos(g0) * WALL_R, -0.6, Math.sin(g0) * WALL_R), b = o.add(Math.cos(g1) * WALL_R, -0.6, Math.sin(g1) * WALL_R);
             float u0 = 2f * i / n + drift, u1 = 2f * (i + 1) / n + drift;
-            SeiranFx.v(vc, pose.pose(), pose.normal(), a, u0, 0.995f, dim, dim, dim * 1.25f, al);
-            SeiranFx.v(vc, pose.pose(), pose.normal(), b, u1, 0.995f, dim, dim, dim * 1.25f, al);
-            SeiranFx.v(vc, pose.pose(), pose.normal(), b.add(up), u1, 0.005f, dim, dim, dim * 1.25f, al);
-            SeiranFx.v(vc, pose.pose(), pose.normal(), a.add(up), u0, 0.005f, dim, dim, dim * 1.25f, al);
-            SeiranFx.v(vc, pose.pose(), pose.normal(), a.add(up), 0.5f, 0.005f, dim, dim, dim * 1.25f, al);
-            SeiranFx.v(vc, pose.pose(), pose.normal(), b.add(up), 0.5f, 0.005f, dim, dim, dim * 1.25f, al);
-            SeiranFx.v(vc, pose.pose(), pose.normal(), top, 0.5f, 0.005f, dim, dim, dim * 1.25f, al);
-            SeiranFx.v(vc, pose.pose(), pose.normal(), top, 0.5f, 0.005f, dim, dim, dim * 1.25f, al);
+            AkazaFx.v(vc, pose.pose(), pose.normal(), a, u0, 0.995f, dim, dim, dim * 1.25f, al);
+            AkazaFx.v(vc, pose.pose(), pose.normal(), b, u1, 0.995f, dim, dim, dim * 1.25f, al);
+            AkazaFx.v(vc, pose.pose(), pose.normal(), b.add(up), u1, 0.005f, dim, dim, dim * 1.25f, al);
+            AkazaFx.v(vc, pose.pose(), pose.normal(), a.add(up), u0, 0.005f, dim, dim, dim * 1.25f, al);
+            AkazaFx.v(vc, pose.pose(), pose.normal(), a.add(up), 0.5f, 0.005f, dim, dim, dim * 1.25f, al);
+            AkazaFx.v(vc, pose.pose(), pose.normal(), b.add(up), 0.5f, 0.005f, dim, dim, dim * 1.25f, al);
+            AkazaFx.v(vc, pose.pose(), pose.normal(), top, 0.5f, 0.005f, dim, dim, dim * 1.25f, al);
+            AkazaFx.v(vc, pose.pose(), pose.normal(), top, 0.5f, 0.005f, dim, dim, dim * 1.25f, al);
         }
         buffers.endBatch(wall);
         RenderType floor = RenderType.entityTranslucentEmissive(FLOOR);
         vc = buffers.getBuffer(floor);
         Vec3 f = o.add(0, 0.03, 0), dx = c.dir(WALL_R, 0, 0), dz = c.dir(0, 0, WALL_R);
-        SeiranFx.v(vc, pose.pose(), pose.normal(), f.subtract(dx).subtract(dz), 0f, 1f, dim, dim, dim * 1.25f, al);
-        SeiranFx.v(vc, pose.pose(), pose.normal(), f.subtract(dx).add(dz), 0f, 0f, dim, dim, dim * 1.25f, al);
-        SeiranFx.v(vc, pose.pose(), pose.normal(), f.add(dx).add(dz), 1f, 0f, dim, dim, dim * 1.25f, al);
-        SeiranFx.v(vc, pose.pose(), pose.normal(), f.add(dx).subtract(dz), 1f, 1f, dim, dim, dim * 1.25f, al);
+        AkazaFx.v(vc, pose.pose(), pose.normal(), f.subtract(dx).subtract(dz), 0f, 1f, dim, dim, dim * 1.25f, al);
+        AkazaFx.v(vc, pose.pose(), pose.normal(), f.subtract(dx).add(dz), 0f, 0f, dim, dim, dim * 1.25f, al);
+        AkazaFx.v(vc, pose.pose(), pose.normal(), f.add(dx).add(dz), 1f, 0f, dim, dim, dim * 1.25f, al);
+        AkazaFx.v(vc, pose.pose(), pose.normal(), f.add(dx).subtract(dz), 1f, 1f, dim, dim, dim * 1.25f, al);
         buffers.endBatch(floor);
     }
 
@@ -741,7 +741,7 @@ public final class SrNovaFx {
                 if (!miss && mc.player != null && (mc.player.getId() == run.owner || mc.player.getId() == run.target)) CamLock.stop(mc);
                 continue;
             }
-            SeiranFx.heat(run.owner);
+            AkazaFx.heat(run.owner);
             LivingEntity v = !miss && mc.level.getEntity(run.target) instanceof LivingEntity le ? le : null;
             if (!miss) place(mc, run, v, t);
             if (!miss && t == 2) SrFilmSound.start(dev.bgblades.registry.ModSounds.SR_NOVA.get(), run.owner, run.target);
@@ -790,16 +790,16 @@ public final class SrNovaFx {
         if (by.horizontalDistanceSqr() < 16 && mc.level.noCollision(v, v.getBoundingBox().move(by).deflate(1e-3))) v.setPos(to.x, t >= WHITE - 1 ? c.baseY + now[2] : v.getY(), to.z);
     }
 
-    /** Where a fist of his is now (right = 1, left = 3 in SeiranFx.limb), moved to where copy i stands (i < 0 = his own). */
+    /** Where a fist of his is now (right = 1, left = 3 in AkazaFx.limb), moved to where copy i stands (i < 0 = his own). */
     private static Vec3 fist(Run c, LivingEntity a, boolean right, int i) {
-        Vec3 f = SeiranFx.limb(a, right ? 1 : 3, 1f);
+        Vec3 f = AkazaFx.limb(a, right ? 1 : 3, 1f);
         if (f == null || f.distanceToSqr(a.position()) > 9) f = a.position().add(c.dir(right ? 0.3 : -0.3, 1.3, 0.5));
         return i < 0 ? f : f.add(c.dir(HEX_X[i], 0, HEX_Z[i]));
     }
 
-    /** 0.106: the sole of a foot. (SeiranFx.limb 5 and 7 lie the other way from the knee, up along the thigh: right only for a leg that stands straight.) */
+    /** 0.106: the sole of a foot. (AkazaFx.limb 5 and 7 lie the other way from the knee, up along the thigh: right only for a leg that stands straight.) */
     private static Vec3 sole(LivingEntity a, boolean right, float partial) {
-        Vec3 knee = SeiranFx.limb(a, right ? 4 : 6, partial), up = SeiranFx.limb(a, right ? 5 : 7, partial);
+        Vec3 knee = AkazaFx.limb(a, right ? 4 : 6, partial), up = AkazaFx.limb(a, right ? 5 : 7, partial);
         return knee == null || up == null ? null : knee.subtract(up.subtract(knee).scale(0.5));
     }
 
@@ -840,12 +840,12 @@ public final class SrNovaFx {
         if (r.nextFloat() < 0.4f) mark(GLARE, p, 1.4, 2.6, 0.5f, 6, r.nextFloat(), 0.9f);
         if (!loud) return;
         SrComboFx.blow(level, a, 0.45f, 1.0f + 0.25f * r.nextFloat(), size > 1.2);
-        SeiranFx.sound(level, p, r.nextBoolean() ? SoundEvents.FIREWORK_ROCKET_BLAST : SoundEvents.FIREWORK_ROCKET_TWINKLE, 0.7f, 0.8f + 0.4f * r.nextFloat());
+        AkazaFx.sound(level, p, r.nextBoolean() ? SoundEvents.FIREWORK_ROCKET_BLAST : SoundEvents.FIREWORK_ROCKET_TWINKLE, 0.7f, 0.8f + 0.4f * r.nextFloat());
     }
 
     /** Which way his forearm drives the fist. */
     private static Vec3 driven(Run c, LivingEntity a, boolean right) {
-        Vec3 e = SeiranFx.limb(a, right ? 0 : 2, 1f), f = SeiranFx.limb(a, right ? 1 : 3, 1f);
+        Vec3 e = AkazaFx.limb(a, right ? 0 : 2, 1f), f = AkazaFx.limb(a, right ? 1 : 3, 1f);
         Vec3 d = e == null || f == null ? c.fwd : f.subtract(e);
         return d.lengthSqr() < 1e-4 ? c.fwd : d.normalize().add(c.fwd.scale(0.35)).normalize();
     }
@@ -871,10 +871,10 @@ public final class SrNovaFx {
         double d = pl[1];
         Vec3 chest = v != null ? v.position().add(0, v.getBbHeight() * 0.55, 0) : c.at(0, 1.1 + pl[2], d);
         if (t == STAMP) stamp(level, c, a, foot(c, a, true), r);
-        if (t == 9 || t == 13) SeiranFx.sound(level, a.position(), SoundEvents.BEACON_POWER_SELECT, 0.9f, t == 9 ? 0.8f : 1.3f);
+        if (t == 9 || t == 13) AkazaFx.sound(level, a.position(), SoundEvents.BEACON_POWER_SELECT, 0.9f, t == 9 ? 0.8f : 1.3f);
         // ---- the room: the curtains go up, light rains, the copies come up in their smoke
         if (t == ROOM) {
-            SeiranFx.sound(level, a.position(), SoundEvents.WARDEN_SONIC_CHARGE, 0.7f, 0.6f);
+            AkazaFx.sound(level, a.position(), SoundEvents.WARDEN_SONIC_CHARGE, 0.7f, 0.6f);
         }
         final int lit = Math.round(WHITE_AT);
         if (t >= lit && t < PALM - 1) {
@@ -893,7 +893,7 @@ public final class SrNovaFx {
             Vec3 o = c.at(HEX_X[i], 0.1, HEX_Z[i]);
             card(o.add(0, 0.4, 0), 1.0f, 2.6f, GLOW, 0f, 6f, 0.9f, CYAN, 0, 0, true);
             MARKS.add(new Mark(RING, o, X, Z, 0.9f, 2.4f, clock, 9, 0.3f, 1f));
-            SeiranFx.sound(level, o, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 0.6f, 0.6f + 0.05f * i);
+            AkazaFx.sound(level, o, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 0.6f, 0.6f + 0.05f * i);
         }
         if (t >= lit && t < PALM + 8) for (int i = 0; i < 3; i++) {
             // a splinter of light falling, or rising off the lines of the crystal
@@ -916,7 +916,7 @@ public final class SrNovaFx {
         if (t == 44) {
             Vec3 f = fist(c, a, true, -1);
             card(f.add(c.dir(0, 0, -0.7)), 0.4f, 1.1f, GLOW, 0f, 5f, 0.5f, CYAN, 0, 0, true);
-            SeiranFx.sound(level, f, SoundEvents.FIRECHARGE_USE, 0.8f, 0.7f);
+            AkazaFx.sound(level, f, SoundEvents.FIRECHARGE_USE, 0.8f, 0.7f);
         }
         if (t >= 44 && t < 53) {
             for (int i = 0; i < 2; i++) SrFlame.tuft(c.at(r.nextGaussian() * 0.9, 0.9 + 1.1 * r.nextDouble(), -0.6 - 0.5 * r.nextDouble()), new Vec3(0, 0.08, 0), 0.8f, 0, 8, r);
@@ -928,13 +928,13 @@ public final class SrNovaFx {
             // threads of light drawn into it
             Vec3 e = h.add(c.dir(0.12, 0, 0)), from = e.add(c.dir(0.5 + 0.5 * r.nextDouble(), r.nextGaussian() * 0.5, 0.1));
             shard(from, e, 0.05f, 3f);
-            if (t == EYE) SeiranFx.sound(level, h, SoundEvents.ENDER_EYE_DEATH, 0.8f, 1.5f);
+            if (t == EYE) AkazaFx.sound(level, h, SoundEvents.ENDER_EYE_DEATH, 0.8f, 1.5f);
         }
         if (t >= FIRST && t < WHITE) blows(level, c, a, t, r);
         // ---- the seal, the white, the burst
         if (t == SEAL) {
-            SeiranFx.sound(level, a.position(), SoundEvents.WARDEN_SONIC_CHARGE, 0.9f, 1.3f);
-            SeiranFx.sound(level, a.position(), SoundEvents.BELL_RESONATE, 0.8f, 1.6f);
+            AkazaFx.sound(level, a.position(), SoundEvents.WARDEN_SONIC_CHARGE, 0.9f, 1.3f);
+            AkazaFx.sound(level, a.position(), SoundEvents.BELL_RESONATE, 0.8f, 1.6f);
         }
         if (t == BURST) {
             Vec3 f = fist(c, a, true, -1);
@@ -942,8 +942,8 @@ public final class SrNovaFx {
             for (int i = 0; i < 5; i++) ring(f.lerp(chest, 0.15 + 0.17 * i), 1.0 + 0.35 * i, r, 0.6f * i, 16);
             PhotonFx.lightBurst(f);
             SrComboFx.blow(level, a, 1.6f, 0.6f, true);
-            SeiranFx.sound(level, f, SoundEvents.WARDEN_SONIC_BOOM, 0.8f, 1.1f);
-            SeiranFx.sound(level, f, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 1.0f, 0.7f);
+            AkazaFx.sound(level, f, SoundEvents.WARDEN_SONIC_BOOM, 0.8f, 1.1f);
+            AkazaFx.sound(level, f, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 1.0f, 0.7f);
             // the fireworks that go on hanging there: one of rose to the left, a white one to the right, others lower down
             double[][] q = {{-4.6, 3.6, 7.5, 2.4, 0.2}, {4.4, 5.2, 7.0, 3.0, 0.6}, {-4.8, 0.9, 5.0, 2.2, 0.9}, {2.2, 7.8, 9.0, 2.4, 0.5}, {-3.0, 7.0, 9.5, 2.6, 0.8}, {0.6, 0.8, 5.5, 1.7, 0.6}, {6.5, 3.0, 8.5, 2.6, 0.85}};
             for (double[] e : q) mark(FIREWORK, c.at(e[0], e[1], e[2]), e[3] * 0.85, e[3], 0, 30 + 4 * r.nextFloat(), (float) e[4], 0.95f);
@@ -952,7 +952,7 @@ public final class SrNovaFx {
             if (t % 6 == 0) {
                 Vec3 p = c.at(r.nextGaussian() * 4.5, 3.5 + 2.6 * r.nextGaussian(), d * (0.5 + 0.4 * r.nextDouble()));
                 mark(FIREWORK, p, 0.8, 1.8 + r.nextFloat(), 0, 15, r.nextFloat(), 0.9f);
-                SeiranFx.sound(level, p, SoundEvents.FIREWORK_ROCKET_TWINKLE_FAR, 0.8f, 0.8f + 0.4f * r.nextFloat());
+                AkazaFx.sound(level, p, SoundEvents.FIREWORK_ROCKET_TWINKLE_FAR, 0.8f, 0.8f + 0.4f * r.nextFloat());
             }
             for (int i = 0; i < 3; i++) {
                 Vec3 p = c.at(r.nextGaussian() * 3.5, 3 + 2.2 * r.nextGaussian(), 1 + d * r.nextDouble()), way = p.subtract(chest).normalize();
@@ -966,25 +966,25 @@ public final class SrNovaFx {
             mark(FIREWORK, c.at(4.2, 5.8, 8.5), 2.2, 3.2, 0, 16, 0.2f, 1f);
             mark(FIREWORK, c.at(-4.8, 6.2, 9.0), 2.2, 3.4, 0, 16, 0.9f, 1f);
             SrComboFx.blow(level, a, 1.3f, 0.7f, true);
-            SeiranFx.sound(level, a.position(), SoundEvents.WARDEN_SONIC_BOOM, 0.7f, 1.4f);
+            AkazaFx.sound(level, a.position(), SoundEvents.WARDEN_SONIC_BOOM, 0.7f, 1.4f);
         }
         for (int i = 0; i < HITS.length; i++) if (t == HITS[i] - 1) shotOfLight(c, chest, t, i, r);
         for (int i = 0; i < HITS.length; i++) if (t == HITS[i]) struck(level, a, chest, i, r);
         // ---- his face; the glitter in the air, the glow he kneels in; the target comes down
-        if (t == SMILE) SeiranFx.sound(level, a.position(), SoundEvents.AMETHYST_BLOCK_CHIME, 1.0f, 0.6f);
+        if (t == SMILE) AkazaFx.sound(level, a.position(), SoundEvents.AMETHYST_BLOCK_CHIME, 1.0f, 0.6f);
         if (t == FALL) {
             // 0.106: the light left in it bursts and flings it away
             Vec3 p = chest.subtract(c.fwd.scale(0.5));
-            SrPunchFx.outline(SeiranFx.hot(c.owner), c.origin.y);
+            SrPunchFx.outline(AkazaFx.hot(c.owner), c.origin.y);
             SrPunchFx.impact(p, 7.0, c.dir(0, 0.35, 1), 40, 0f);
             SrPunchFx.outline(false, -1e9);
             mark(BALL, p, 1.3, 2.0, 0, 8, r.nextFloat(), 1f);
             for (int i = 0; i < 3; i++) MARKS.add(new Mark(RING, p.add(c.fwd.scale(0.9 * i)), c.dir(1, 0, 0), UP, 0.6f, 2.8f - 0.6f * i, clock + 0.8f * i, 10, 0.3f * i, 1f));
             SrComboFx.blow(level, a, 1.5f, 0.7f, true);
-            SeiranFx.sound(level, p, SoundEvents.WARDEN_SONIC_BOOM, 0.8f, 1.2f);
+            AkazaFx.sound(level, p, SoundEvents.WARDEN_SONIC_BOOM, 0.8f, 1.2f);
             EffectsManager.shakeOnly(a.position(), 0.6f, 7);
         }
-        if (t > LAND && t < LEN && v != null) DustFx.burst(level, v.position().add(0, 0.1, 0), c.dir(0.5 * r.nextGaussian(), 0.4, -0.6), SeiranFx.groundAt(level, v.position()), 6);
+        if (t > LAND && t < LEN && v != null) DustFx.burst(level, v.position().add(0, 0.1, 0), c.dir(0.5 * r.nextGaussian(), 0.4, -0.6), AkazaFx.groundAt(level, v.position()), 6);
         if (t == FALL - 1) for (int i = 0; i < 170; i++) glitter(c, d, r, 6 + 14 * r.nextFloat());
         if (t >= FALL && t < LAND) for (int i = 0; i < 16; i++) glitter(c, d, r, 8);
         if (t >= FALL - 1 && t < FALL + 6) {
@@ -997,13 +997,13 @@ public final class SrNovaFx {
             }
         }
         if (t == LAND && v != null) {
-            BlockState under = SeiranFx.groundAt(level, v.position());
+            BlockState under = AkazaFx.groundAt(level, v.position());
             for (int i = 0; i < 8; i++) {
                 double w = Math.PI * 2 * i / 8;
                 DustFx.burst(level, v.position().add(Math.cos(w) * 0.6, 0.1, Math.sin(w) * 0.6), new Vec3(Math.cos(w), 0.3, Math.sin(w)), under, 2);
             }
             EffectsManager.shakeOnly(v.position(), 0.5f, 6);
-            SeiranFx.sound(level, v.position(), SoundEvents.PLAYER_BIG_FALL, 1.0f, 0.7f);
+            AkazaFx.sound(level, v.position(), SoundEvents.PLAYER_BIG_FALL, 1.0f, 0.7f);
         }
     }
 
@@ -1024,13 +1024,13 @@ public final class SrNovaFx {
         if (t == FIRST) {
             mark(FIREWORK, c.at(0, 1.35, -0.7), 1.6, 2.3, 0, 6, 0.6f, 1f);
             SrComboFx.blow(level, a, 1.0f, 0.8f, true);
-            SeiranFx.sound(level, a.position(), SoundEvents.WARDEN_SONIC_BOOM, 0.5f, 1.6f);
+            AkazaFx.sound(level, a.position(), SoundEvents.WARDEN_SONIC_BOOM, 0.5f, 1.6f);
         }
         float storm = Mth.clamp((t - FIRST) / 30f, 0f, 1f);
-        SrPunchFx.outline(SeiranFx.hot(c.owner), c.origin.y);
+        SrPunchFx.outline(AkazaFx.hot(c.owner), c.origin.y);
         for (int q = 0; q < KICKS.length; q++) if (t == KICKS[q] + 1) {
             // a kick among the punches, the copies' too: a stroke on out of the foot along the leg, the burst on it
-            Vec3 knee = SeiranFx.limb(a, q == 0 ? 6 : 4, 1f), foot = foot(c, a, q != 0), way = knee == null ? c.fwd : foot.subtract(knee);
+            Vec3 knee = AkazaFx.limb(a, q == 0 ? 6 : 4, 1f), foot = foot(c, a, q != 0), way = knee == null ? c.fwd : foot.subtract(knee);
             way = way.lengthSqr() < 1e-4 ? c.fwd : way.normalize();
             for (int i = 5; i >= -1; i--) {
                 Vec3 f = foot.add(i < 0 ? Vec3.ZERO : c.dir(HEX_X[i], 0, HEX_Z[i])), p = f.add(way.scale(0.9));
@@ -1039,8 +1039,8 @@ public final class SrNovaFx {
                 SrPunchFx.impact(p, i < 0 ? 4.4 : 3.0, way, i < 0 ? 22 : 7, 0.3f);
                 if (i < 0) land(level, a, p.add(way.scale(0.5)), way, 1.3, r, true);
             }
-            SeiranFx.sound(level, foot, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.0f, 0.7f);
-            SeiranFx.sound(level, foot, SoundEvents.WARDEN_SONIC_BOOM, 0.35f, 1.8f);
+            AkazaFx.sound(level, foot, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.0f, 0.7f);
+            AkazaFx.sound(level, foot, SoundEvents.WARDEN_SONIC_BOOM, 0.35f, 1.8f);
         }
         boolean kicking = false;
         for (int k : KICKS) kicking |= Math.abs(t - 1 - k) <= 1;
@@ -1060,7 +1060,7 @@ public final class SrNovaFx {
                 SrPunchFx.impact(f.add(way.scale(0.15)), 0.9, way, 9, 0f);
                 SrComboFx.blow(level, a, 0.45f, 1.0f + 0.25f * r.nextFloat(), true);
             }
-            if (n % 2 == 0) SeiranFx.sound(level, f, SoundEvents.PLAYER_ATTACK_SWEEP, 0.9f, 0.8f + 0.4f * r.nextFloat());
+            if (n % 2 == 0) AkazaFx.sound(level, f, SoundEvents.PLAYER_ATTACK_SWEEP, 0.9f, 0.8f + 0.4f * r.nextFloat());
             // the copies strike with him
             for (int k = 0; k < (storm < 0.4f ? 3 : 4); k++) {
                 int i = (n + k * 2 + k / 3) % 6;
@@ -1092,7 +1092,7 @@ public final class SrNovaFx {
                 Vec3 f = foot(c, a, true).add(i < 0 ? Vec3.ZERO : c.dir(HEX_X[i], 0, HEX_Z[i]));
                 if (!hides(c, f, 0.8)) SrPunchFx.impact(f, i < 0 ? 3.4 : 2.6, c.dir(0, 0.6, 1), i < 0 ? 18 : 6, 0f);
             }
-            SeiranFx.sound(level, a.position(), SoundEvents.WARDEN_SONIC_BOOM, 0.5f, 1.5f);
+            AkazaFx.sound(level, a.position(), SoundEvents.WARDEN_SONIC_BOOM, 0.5f, 1.5f);
         }
         SrPunchFx.outline(false, -1e9);
     }
@@ -1134,11 +1134,11 @@ public final class SrNovaFx {
         mark(GLARE, p, 0.6, 1.1, 0, 5, r.nextFloat(), 1f);
         mark(FIREWORK, p, 0.7, 1.5, 0, 6, 0.6f, 0.8f);
         for (int k = 0; k < 6; k++) {
-            Vec3 w = SeiranFx.sph(r, 1);
+            Vec3 w = AkazaFx.sph(r, 1);
             shard(p.add(w.scale(0.25)), p.add(w.scale(0.7 + 0.5 * r.nextDouble())), 0.10f, 4f);
         }
         SrComboFx.blow(level, a, 0.35f, 1.0f + 0.02f * i, false);
-        if (i < 12 || i % 2 == 0) SeiranFx.sound(level, p, SoundEvents.FIREWORK_ROCKET_BLAST, 0.8f, 0.9f + 0.4f * r.nextFloat());
+        if (i < 12 || i % 2 == 0) AkazaFx.sound(level, p, SoundEvents.FIREWORK_ROCKET_BLAST, 0.8f, 0.9f + 0.4f * r.nextFloat());
     }
 
     /** Nobody in reach: the stamp and the crystal for a moment, two blows into the air. */
@@ -1152,8 +1152,8 @@ public final class SrNovaFx {
 
     /** 5: the foot comes down in red fire: the floor splits, the red bursts out under it. */
     private static void stamp(ClientLevel level, Run c, LivingEntity a, Vec3 foot, RandomSource r) {
-        SeiranFx.sound(level, foot, SoundEvents.PLAYER_BIG_FALL, 1.0f, 0.5f);
-        SeiranFx.sound(level, foot, SoundEvents.GENERIC_EXPLODE, 0.6f, 0.7f);
+        AkazaFx.sound(level, foot, SoundEvents.PLAYER_BIG_FALL, 1.0f, 0.5f);
+        AkazaFx.sound(level, foot, SoundEvents.GENERIC_EXPLODE, 0.6f, 0.7f);
         // (in the film the next picture is his face: nothing may be left hanging in front of it)
         if (film() == c) return;
         SrFlame.red = true;
@@ -1174,8 +1174,8 @@ public final class SrNovaFx {
     /** A copy comes up out of its hexagon: red fire and smoke, the hexagon flashing. */
     private static void rise(ClientLevel level, Run c, Vec3 o, RandomSource r) {
         card(o.add(0, 0.2, 0), 0.8f, 2.4f, GLOW, 0f, 5f, 0.8f, EMBER, 0, 0, true);
-        SeiranFx.sound(level, o, SoundEvents.FIRECHARGE_USE, 0.5f, 0.6f);
-        SeiranFx.sound(level, o, SoundEvents.SOUL_ESCAPE, 0.9f, 0.8f);
+        AkazaFx.sound(level, o, SoundEvents.FIRECHARGE_USE, 0.5f, 0.6f);
+        AkazaFx.sound(level, o, SoundEvents.SOUL_ESCAPE, 0.9f, 0.8f);
     }
 
     /** The red smoke round a copy (round it and behind it: it stays seen through it), and its red fire. */

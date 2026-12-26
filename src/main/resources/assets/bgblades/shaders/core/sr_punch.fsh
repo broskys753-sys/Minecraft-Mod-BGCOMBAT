@@ -2,7 +2,7 @@
 
 #moj_import <bgblades:sr_light.glsl>
 
-// 0.103: the energy of Seiran's Z (client/fx/SrPunchFx), after the user's picture: a wide brush stroke of light, thin at its tail and white at its head,
+// 0.103: the energy of Akaza's Z (client/fx/SrPunchFx), after the user's picture: a wide brush stroke of light, thin at its tail and white at its head,
 // in flat tones with clean edges, and where it lands a jagged burst with thin blue and violet rays. No pictures: worked out for the moment of the frame.
 // colour = (seed, life 0..1, kind / 16, strength); kind + 0.5: the ultimate runs, the outline is red; + 0.75: red all through; uv.x along the piece, uv.y = v + 0.5 + 2 * (length / width * 8). Ult.x = the time in ticks.
 // Colours go out premultiplied: alpha 0 = pure light.

@@ -48,7 +48,7 @@ import java.util.Map;
 import java.util.Random;
 
 /**
- * 0.72: Seiran's ultimate called up, after the user's reference film (tick = frame / 1.5). For the one who does it the
+ * 0.72: Akaza's ultimate called up, after the user's reference film (tick = frame / 1.5). For the one who does it the
  * whole film is shot in a dark room of its own: once the world is drawn the screen is wiped and the ground, the crystal,
  * the light and he himself are drawn again with nothing else there (so it is the same on any ground, in any place). The
  * cuts: the hand, the foot coming down and the violet torn up round it, from straight above the flash and the red crystal
@@ -256,38 +256,38 @@ public final class SrUltFx {
         Vec3 o = run.origin;
         boolean film = run == filming();
         switch (t) {
-            case 1 -> SeiranFx.sound(level, o, SoundEvents.WARDEN_SONIC_CHARGE, 0.5f, 0.7f);
+            case 1 -> AkazaFx.sound(level, o, SoundEvents.WARDEN_SONIC_CHARGE, 0.5f, 0.7f);
             case SrUltimateSystem.STOMP -> {
-                SeiranFx.sound(level, o, SoundEvents.GENERIC_EXPLODE, 1.0f, 0.75f);
-                SeiranFx.sound(level, o, SoundEvents.ANVIL_LAND, 0.35f, 0.5f);
-                SrCompassFx.lumps(SeiranFx.groundAt(level, o), o, 22, 0.10f, 0.30f, 0.22, 0.46, 0.030, 34, level.random);
+                AkazaFx.sound(level, o, SoundEvents.GENERIC_EXPLODE, 1.0f, 0.75f);
+                AkazaFx.sound(level, o, SoundEvents.ANVIL_LAND, 0.35f, 0.5f);
+                SrCompassFx.lumps(AkazaFx.groundAt(level, o), o, 22, 0.10f, 0.30f, 0.22, 0.46, 0.030, 34, level.random);
                 Distortion.add(o.add(0, 0.5, 0), new Vec3(0, 1, 0), 1.5f, 24f, SrComboFx.now(), 14, 1f);
                 if (!film) EffectsManager.shakeOnly(o, 1.2f, 10);
             }
             case 17 -> {
-                SeiranFx.sound(level, o, SoundEvents.FIRECHARGE_USE, 0.9f, 0.6f);
-                SeiranFx.sound(level, o, SoundEvents.RESPAWN_ANCHOR_CHARGE, 1.0f, 0.6f);
+                AkazaFx.sound(level, o, SoundEvents.FIRECHARGE_USE, 0.9f, 0.6f);
+                AkazaFx.sound(level, o, SoundEvents.RESPAWN_ANCHOR_CHARGE, 1.0f, 0.6f);
             }
             case 25 -> {
-                SeiranFx.sound(level, o, SoundEvents.BEACON_ACTIVATE, 1.2f, 1.7f);
-                SeiranFx.sound(level, o, SoundEvents.WARDEN_SONIC_BOOM, 0.5f, 1.5f);
+                AkazaFx.sound(level, o, SoundEvents.BEACON_ACTIVATE, 1.2f, 1.7f);
+                AkazaFx.sound(level, o, SoundEvents.WARDEN_SONIC_BOOM, 0.5f, 1.5f);
             }
-            case 35 -> SeiranFx.sound(level, o, SoundEvents.BLAZE_SHOOT, 0.9f, 0.5f);
-            case 50, 51, 52, 53, 54, 56, 57, 58 -> SeiranFx.sound(level, o, SoundEvents.AMETHYST_CLUSTER_HIT, 1.0f, 0.6f + (t - 50) * 0.09f);
-            case 60 -> SeiranFx.sound(level, o, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.2f, 0.6f);
-            case 80 -> SeiranFx.sound(level, o, SoundEvents.WARDEN_HEARTBEAT, 1.2f, 0.7f);
-            case 94 -> SeiranFx.sound(level, o, SoundEvents.TRIDENT_RIPTIDE_3, 0.8f, 0.7f);
+            case 35 -> AkazaFx.sound(level, o, SoundEvents.BLAZE_SHOOT, 0.9f, 0.5f);
+            case 50, 51, 52, 53, 54, 56, 57, 58 -> AkazaFx.sound(level, o, SoundEvents.AMETHYST_CLUSTER_HIT, 1.0f, 0.6f + (t - 50) * 0.09f);
+            case 60 -> AkazaFx.sound(level, o, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.2f, 0.6f);
+            case 80 -> AkazaFx.sound(level, o, SoundEvents.WARDEN_HEARTBEAT, 1.2f, 0.7f);
+            case 94 -> AkazaFx.sound(level, o, SoundEvents.TRIDENT_RIPTIDE_3, 0.8f, 0.7f);
             case 98 -> {
-                SeiranFx.sound(level, o, SoundEvents.GENERIC_EXPLODE, 1.0f, 0.9f);
-                SeiranFx.sound(level, o, SoundEvents.TRIDENT_THUNDER, 0.8f, 1.3f);
-                SeiranFx.sound(level, o, SoundEvents.BEACON_POWER_SELECT, 1.2f, 0.8f);
+                AkazaFx.sound(level, o, SoundEvents.GENERIC_EXPLODE, 1.0f, 0.9f);
+                AkazaFx.sound(level, o, SoundEvents.TRIDENT_THUNDER, 0.8f, 1.3f);
+                AkazaFx.sound(level, o, SoundEvents.BEACON_POWER_SELECT, 1.2f, 0.8f);
             }
-            case 120, 190, 250, 320 -> SeiranFx.sound(level, o, SoundEvents.BEACON_AMBIENT, 1.2f, 0.8f);
-            case 148, 180, 197, 226, 242, 286 -> SeiranFx.sound(level, o, SoundEvents.AMETHYST_BLOCK_CHIME, 0.8f, 0.6f);
-            case 329, 352, 375 -> SeiranFx.sound(level, o, SoundEvents.WARDEN_HEARTBEAT, 1.2f, 0.8f);
+            case 120, 190, 250, 320 -> AkazaFx.sound(level, o, SoundEvents.BEACON_AMBIENT, 1.2f, 0.8f);
+            case 148, 180, 197, 226, 242, 286 -> AkazaFx.sound(level, o, SoundEvents.AMETHYST_BLOCK_CHIME, 0.8f, 0.6f);
+            case 329, 352, 375 -> AkazaFx.sound(level, o, SoundEvents.WARDEN_HEARTBEAT, 1.2f, 0.8f);
             case 403 -> {
-                SeiranFx.sound(level, o, SoundEvents.BEACON_POWER_SELECT, 1.0f, 1.4f);
-                SeiranFx.sound(level, o, SoundEvents.TRIDENT_RIPTIDE_2, 0.6f, 1.1f);
+                AkazaFx.sound(level, o, SoundEvents.BEACON_POWER_SELECT, 1.0f, 1.4f);
+                AkazaFx.sound(level, o, SoundEvents.TRIDENT_RIPTIDE_2, 0.6f, 1.1f);
             }
             default -> {
             }
@@ -299,7 +299,7 @@ public final class SrUltFx {
         if (t == 99) PhotonFx.lightBurst(o.add(0, 0.2, 0));
         if (t > 98 && t < 410 && t % 2 == 0) {
             double g = r.nextDouble() * Math.PI * 2, q = 0.8 + r.nextDouble() * 6;
-            SeiranFx.fleck(r, o.add(Math.cos(g) * q, 0.1 + r.nextDouble() * 1.2, Math.sin(g) * q));
+            AkazaFx.fleck(r, o.add(Math.cos(g) * q, 0.1 + r.nextDouble() * 1.2, Math.sin(g) * q));
         }
     }
 

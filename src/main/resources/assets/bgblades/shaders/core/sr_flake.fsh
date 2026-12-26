@@ -2,7 +2,7 @@
 
 #moj_import <bgblades:sr_light.glsl>
 
-// 0.113: Seiran's snow crystal (client/fx/SrFlakeFx), its shape after the user's picture, its birth after their "Video Project 28", frame by frame
+// 0.113: Akaza's snow crystal (client/fx/SrFlakeFx), its shape after the user's picture, its birth after their "Video Project 28", frame by frame
 // (Ult.y = the frame of the video, 30 a second): a violet flash with a flare across it (0-1), a white and red one (2-4), red smoke thrown open as a star (2-5)
 // that comes apart from the middle (5-15), the crimson lines left behind it (5-17), the hexagons lit, the inner ones, then the outer ones (12-14), their signs
 // (17-20), red light welling up (20-25), the lines torn white (26), then all of it blue, splinters of light hanging over it (28-).

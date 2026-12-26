@@ -29,7 +29,7 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * 0.113: Seiran's snow crystal on the ground, the same in all his moves that open it (C and G, his own and the ultimate's). The shape is the user's picture:
+ * 0.113: Akaza's snow crystal on the ground, the same in all his moves that open it (C and G, his own and the ultimate's). The shape is the user's picture:
  * six long arms and six short ones, a hexagon with a sign in it and a ring at the end of each. It is born as in their "Video Project 28" (30 frames a second:
  * 'speed' 1.5 frames a tick is the video's own): violet flash, red smoke in a star, crimson lines, hexagons lit, red light, torn white, blue. Everything is worked
  * out by the shader sr_flake for the frame it is; here are only the pieces it is drawn on: the ground, the flash, the light, the splinters and prisms.
@@ -41,7 +41,7 @@ public final class SrFlakeFx {
     /** Where the hexagons of the short arms, and the rings at their tips, are (1 = the tips of the long ones). */
     static final double INNER = 0.461, INNER_TIP = 0.660;
     private static final int GROUND = 0, FLASH = 1, FLARE = 2, LIGHT = 3, SPLINTER = 4, PRISM = 5;
-    private static final ResourceLocation SIGNS = SeiranFx.tex("sr_flake_signs");
+    private static final ResourceLocation SIGNS = AkazaFx.tex("sr_flake_signs");
 
     private static final class Flake {
         final int owner;
@@ -107,14 +107,14 @@ public final class SrFlakeFx {
     }
 
     private static void sounds(ClientLevel level, Flake f, float was, float now) {
-        if (f.t == 1) SeiranFx.sound(level, f.p, SoundEvents.WARDEN_SONIC_CHARGE, 0.5f, 1.7f);
-        if (was < 3 && now >= 3) SeiranFx.sound(level, f.p, SoundEvents.FIRECHARGE_USE, 0.7f, 0.5f);
-        if (was < 12 && now >= 12) SeiranFx.sound(level, f.p, SoundEvents.AMETHYST_BLOCK_CHIME, 1.0f, 0.6f);
-        if (was < 13.5f && now >= 13.5f) SeiranFx.sound(level, f.p, SoundEvents.AMETHYST_BLOCK_CHIME, 1.0f, 0.8f);
-        if (was < 21 && now >= 21) SeiranFx.sound(level, f.p, SoundEvents.BEACON_POWER_SELECT, 0.5f, 0.7f);
+        if (f.t == 1) AkazaFx.sound(level, f.p, SoundEvents.WARDEN_SONIC_CHARGE, 0.5f, 1.7f);
+        if (was < 3 && now >= 3) AkazaFx.sound(level, f.p, SoundEvents.FIRECHARGE_USE, 0.7f, 0.5f);
+        if (was < 12 && now >= 12) AkazaFx.sound(level, f.p, SoundEvents.AMETHYST_BLOCK_CHIME, 1.0f, 0.6f);
+        if (was < 13.5f && now >= 13.5f) AkazaFx.sound(level, f.p, SoundEvents.AMETHYST_BLOCK_CHIME, 1.0f, 0.8f);
+        if (was < 21 && now >= 21) AkazaFx.sound(level, f.p, SoundEvents.BEACON_POWER_SELECT, 0.5f, 0.7f);
         if (was < WHITE && now >= WHITE) {
-            SeiranFx.sound(level, f.p, SoundEvents.AMETHYST_CLUSTER_BREAK, 1.0f, 0.6f);
-            SeiranFx.sound(level, f.p, SoundEvents.BEACON_ACTIVATE, 0.8f, 1.6f);
+            AkazaFx.sound(level, f.p, SoundEvents.AMETHYST_CLUSTER_BREAK, 1.0f, 0.6f);
+            AkazaFx.sound(level, f.p, SoundEvents.BEACON_ACTIVATE, 0.8f, 1.6f);
             EffectsManager.shakeOnly(f.p, 0.35f, 5);
         }
     }

@@ -18,8 +18,8 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * Seiran's ability 3 (key C) - 0.69: the move of the user's fourth reference video. The ticks are those of the clips sr_s3 /
- * sr_s3_victim (tools/efanim/anims_seiran_compass.py): on one leg, the foot stamped down (STOMP) - a circle of light opens
+ * Akaza's ability 3 (key C) - 0.69: the move of the user's fourth reference video. The ticks are those of the clips sr_s3 /
+ * sr_s3_victim (tools/efanim/anims_akaza_compass.py): on one leg, the foot stamped down (STOMP) - a circle of light opens
  * on the ground and its blast reaches the target three blocks away -, sunk low, the dash (DASH), over it, the heel driven
  * down on its back (HIT): the target is flattened there and stays there till GETUP, long after he has
  * flipped away backwards and is on guard again (LEN).
@@ -78,7 +78,7 @@ public final class SrCompassSystem {
         CombatState s = CombatStates.get(player);
         CombatConfig cfg = CombatConfig.get();
         if (!s.combatMode || !CombatSystem.canUseCombat(player, s) || ACTIVE.containsKey(player) || cooldownLeft(player) > 0 || SrBarrageSystem.isBusy(player)
-                || SrRushSystem.isBusy(player) || SrDragonSystem.isBusy(player) || SrAirSystem.isBusy(player) || SrNovaSystem.isBusy(player) || SrLegsSystem.isBusy(player) || SrRuinSystem.isBusy(player) || SrPunishSystem.isBusy(player) || !player.onGround() || CharacterSystem.of(player) != CharacterType.SEIRAN
+                || SrRushSystem.isBusy(player) || SrDragonSystem.isBusy(player) || SrAirSystem.isBusy(player) || SrNovaSystem.isBusy(player) || SrLegsSystem.isBusy(player) || SrRuinSystem.isBusy(player) || SrPunishSystem.isBusy(player) || !player.onGround() || CharacterSystem.of(player) != CharacterType.AKAZA
                 || !(s.is(CombatStateType.IDLE) || s.is(CombatStateType.ENDLAG))) {
             NetworkManager.sendReject(player, seq);
             s.selfDirty = true;
@@ -108,7 +108,7 @@ public final class SrCompassSystem {
         player.setYHeadRot(yaw);
         c.d0 = d.length();
         c.share = t.getMaxHealth() * cfg.srS3DamagePercent / 100f;
-        SeiranM1.release(t);
+        AkazaM1.release(t);
         SrRushSystem.face(t, player);
         SrRushSystem.stun(t, LEN);
         NetworkManager.sendAction(player, CombatAction.SR_S3, -1);

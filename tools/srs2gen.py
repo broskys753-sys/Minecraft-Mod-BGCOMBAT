@@ -1,4 +1,4 @@
-"""Textures of Seiran's ability 2 (client/fx/SrRushFx.java, 0.68), drawn here from scratch after the look of the user's
+"""Textures of Akaza's ability 2 (client/fx/SrRushFx.java, 0.68), drawn here from scratch after the look of the user's
 third reference video: small blue-rimmed flashes, great pale feathered bursts, a tunnel of torn air, the inked rays and
 the blur of the close ups.
 Run: python tools/srs2gen.py   (needs numpy and pillow)

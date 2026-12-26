@@ -2,7 +2,7 @@
 
 #moj_import <bgblades:sr_light.glsl>
 
-// 0.143: the energy of what comes after Seiran's Z (client/fx/SrSurgeFx), after the user's video: the blue that charges on his
+// 0.143: the energy of what comes after Akaza's Z (client/fx/SrSurgeFx), after the user's video: the blue that charges on his
 // fist, the thin line of light behind the target with the torn water-like sheet beside it.
 // colour = (seed, life 0..1, kind / 16, strength). Ult.x = the time in ticks. Colours go out premultiplied: alpha 0 = pure light.
 // kinds: 0 the charge round the fist, 1 the flame along the forearm, 2 the line, 3 the sheet beside it, 4 a fleck, 5 the light it throws, 6 the curtain

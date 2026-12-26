@@ -67,7 +67,7 @@ public final class Distortion {
         WAVES.clear();
     }
 
-    /** Draws the waves; pose = the level's pose matrix, cam = the camera, time = SeiranFx's clock. */
+    /** Draws the waves; pose = the level's pose matrix, cam = the camera, time = AkazaFx's clock. */
     public static void render(Matrix4f pose, Vec3 cam, float time) {
         Iterator<Wave> it = WAVES.iterator();
         while (it.hasNext()) {

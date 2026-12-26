@@ -14,9 +14,9 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * 0.142: what Seiran's ability 1 goes on with when its key is pressed again at its end (SrBarrageSystem.more): the user's
+ * 0.142: what Akaza's ability 1 goes on with when its key is pressed again at its end (SrBarrageSystem.more): the user's
  * "Video Project 29" (tick = frame / 1.5). The ticks are those of the clips sr_s6 / sr_s6_victim
- * (tools/efanim/anims_seiran_after.py): the fire drawn onto the right fist, the dash, the fist into the belly (HIT) and held
+ * (tools/efanim/anims_akaza_after.py): the fire drawn onto the right fist, the dash, the fist into the belly (HIT) and held
  * there, the target thrown up and far away (THROW, LAND) while he leaps back over himself (DOWN) and rises.
  * Where the two are (plan) is the same for the server and for the clients (client/fx/SrAfterFx). Damage: srS1MorePercent of
  * the target's life bar on top of the first ability's own; only the landing can kill. While it runs SrBarrageSystem.isBusy is true.
@@ -85,7 +85,7 @@ public final class SrAfterSystem {
     /** Whether he can still go on with that target. */
     static boolean can(LivingEntity a, LivingEntity v) {
         return v != null && v.isAlive() && !v.isRemoved() && v.level() == a.level() && Math.abs(v.getY() - a.getY()) < 2 && v.distanceTo(a) < REACH
-                && a.isAlive() && !LimbSystem.isDowned(a) && !NullCounterSystem.filmed(v) && !SrUltimateSystem.safe(v);
+                && a.isAlive() && !LimbSystem.isDowned(a) && !GojoCounterSystem.filmed(v) && !SrUltimateSystem.safe(v);
     }
 
     /** For the test run: whoever it is, on that target. */
@@ -109,7 +109,7 @@ public final class SrAfterSystem {
         for (int k = 0; k <= LAND; k++) total += weight(k);
         c.share = v.getMaxHealth() * CombatConfig.get().srS1MorePercent / 100f / total;
         ACTIVE.put(a, c);
-        SeiranM1.release(v);
+        AkazaM1.release(v);
         SrRushSystem.face(v, a);
         SrRushSystem.stun(v, LEN);
         NetworkManager.sendAction(a, CombatAction.SR_S6, -1);

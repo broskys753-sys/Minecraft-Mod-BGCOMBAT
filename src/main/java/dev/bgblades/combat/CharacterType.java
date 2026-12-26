@@ -1,11 +1,11 @@
 package dev.bgblades.combat;
 
-/** The playable characters of the mod. (0.157: Seiran is now called Akaza, Null Gojo: only what the players read; in the code, the saved data and the files they keep the old names.) The ordinal goes over the network and into the player's saved data. */
+/** The playable characters of the mod. (Akaza was called Seiran and Gojo Null until 0.156: the old names are still read, from saved worlds and typed commands.) The ordinal goes over the network and into the player's saved data. */
 public enum CharacterType {
     /** Bare hands, blue strikes, his own ultimate. */
-    SEIRAN("Akaza"),
+    AKAZA("Akaza"),
     /** 0.83: the second character: for now his own parry, his forward dash ending in a punch, his ultimate (THE HONORED ONE: full health at once). */
-    NULL("Gojo"),
+    GOJO("Gojo"),
     /** 0.85: nobody: the player as Minecraft has him - hotbar, items, vanilla blows. Whoever has not chosen yet is this. */
     DEFAULT("Default"),
     /** 0.144: the red knight: for now only his looks (armour, cape, plume; 0.145: his greatsword and his own way of standing, walking and running): he walks, jumps and dashes; 0.147: his four M1s, nothing else yet. */
@@ -29,7 +29,7 @@ public enum CharacterType {
 
     /** Has a parry, a blow at the end of the dash, abilities and an ultimate of his own. */
     public boolean moves() {
-        return this == SEIRAN || this == NULL;
+        return this == AKAZA || this == GOJO;
     }
 
     public static CharacterType byId(int id) {
@@ -39,6 +39,8 @@ public enum CharacterType {
 
     /** By the name players see, or by the one in the code (saved data; what was typed before 0.157). */
     public static CharacterType byName(String name) {
+        if ("seiran".equalsIgnoreCase(name)) return AKAZA;
+        if ("null".equalsIgnoreCase(name)) return GOJO;
         for (CharacterType c : values()) if (c.displayName.equalsIgnoreCase(name) || c.name().equalsIgnoreCase(name)) return c;
         return null;
     }

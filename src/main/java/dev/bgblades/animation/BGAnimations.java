@@ -55,26 +55,26 @@ public final class BGAnimations {
                 BY_ACTION.put(action, byName.get(action.animation));
                 continue;
             }
-            boolean repeat = action == CombatAction.BLOCK_HOLD || action == CombatAction.NULL_BLOCK_HOLD || action == CombatAction.NULL_S3_HOLD || action == CombatAction.NULL_U1_BOWED || action == CombatAction.COMBAT_STANCE || action == CombatAction.DOWNED;
+            boolean repeat = action == CombatAction.BLOCK_HOLD || action == CombatAction.GOJO_BLOCK_HOLD || action == CombatAction.GOJO_S3_HOLD || action == CombatAction.GOJO_U1_BOWED || action == CombatAction.COMBAT_STANCE || action == CombatAction.DOWNED;
             float transition = transitionFor(action);
             AnimationAccessor<StaticAnimation> accessor = builder.nextAccessor("combat/" + action.animation,
                     acc -> {
                         StaticAnimation a = new StaticAnimation(transition, repeat, acc, Armatures.BIPED);
                         // 0.76: he throws where he looks: the chest and the arms lean with his eyes, the head stays on the target
                         if (action == CombatAction.SR_S5 || action == CombatAction.SR_S5_AIR || action == CombatAction.SR_U4 || action == CombatAction.SR_U4_AIR) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, BGAnimations::aim);
-                        if (action == CombatAction.NULL_S3_CHARGE || action == CombatAction.NULL_S3_HOLD || action == CombatAction.NULL_S3) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, BGAnimations::aimSideOn);
+                        if (action == CombatAction.GOJO_S3_CHARGE || action == CombatAction.GOJO_S3_HOLD || action == CombatAction.GOJO_S3) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, BGAnimations::aimSideOn);
                         // 0.154: the head as the clip has it, wherever they were looking when it began (Epic Fight adds the way they look to it)
-                        if (action == CombatAction.NULL_U1 || action == CombatAction.NULL_U1_BOWED || action == CombatAction.NULL_U1_WAKE) a.addProperty(StaticAnimationProperty.FIXED_HEAD_ROTATION, true);
-                        if (action == CombatAction.NULL_U1_WAKE) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, BGAnimations::wake);
+                        if (action == CombatAction.GOJO_U1 || action == CombatAction.GOJO_U1_BOWED || action == CombatAction.GOJO_U1_WAKE) a.addProperty(StaticAnimationProperty.FIXED_HEAD_ROTATION, true);
+                        if (action == CombatAction.GOJO_U1_WAKE) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, BGAnimations::wake);
                         // 0.151: in the strip across the screen he moves in his own way
-                        if (action == CombatAction.NULL_U1) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, (self, pose, patch, time, partial) -> {
-                            if (patch.isLogicalClient()) dev.bgblades.client.fx.NullVoidFx.stripPose(pose);
+                        if (action == CombatAction.GOJO_U1) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, (self, pose, patch, time, partial) -> {
+                            if (patch.isLogicalClient()) dev.bgblades.client.fx.GojoVoidFx.stripPose(pose);
                         });
-                        // 0.136: from the pull on Null's second goes faster for everybody but him
-                        if (action == CombatAction.NULL_S2 || action == CombatAction.NULL_S2_VICTIM || action == CombatAction.NULL_S2_RED || action == CombatAction.NULL_S2_RED_VICTIM) {
-                            boolean red = action == CombatAction.NULL_S2_RED || action == CombatAction.NULL_S2_RED_VICTIM;
+                        // 0.136: from the pull on Gojo's second goes faster for everybody but him
+                        if (action == CombatAction.GOJO_S2 || action == CombatAction.GOJO_S2_VICTIM || action == CombatAction.GOJO_S2_RED || action == CombatAction.GOJO_S2_RED_VICTIM) {
+                            boolean red = action == CombatAction.GOJO_S2_RED || action == CombatAction.GOJO_S2_RED_VICTIM;
                             a.addProperty(StaticAnimationProperty.PLAY_SPEED_MODIFIER, (self, patch, speed, before, now) ->
-                                    patch.isLogicalClient() ? speed * dev.bgblades.client.fx.NullPullFx.clipPace(patch.getOriginal(), red, now * 20f) : speed);
+                                    patch.isLogicalClient() ? speed * dev.bgblades.client.fx.GojoPullFx.clipPace(patch.getOriginal(), red, now * 20f) : speed);
                         }
                         return a;
                     });
@@ -92,7 +92,7 @@ public final class BGAnimations {
     /** 0.154: from the clip's pose little by little into the one below it (their own idle, the head following the eyes again): at its end there is nothing left to jump. */
     private static void wake(DynamicAnimation self, Pose pose, LivingEntityPatch<?> patch, float time, float partial) {
         if (!patch.isLogicalClient() || patch.getClientAnimator() == null) return;
-        float w = dev.bgblades.combat.NullVoidSystem.woken(time * 20 + 2);
+        float w = dev.bgblades.combat.GojoVoidSystem.woken(time * 20 + 2);
         Pose below = patch.getClientAnimator().getComposedLayerPoseBelow(yesman.epicfight.api.client.animation.Layer.Priority.HIGHEST, partial);
         for (String joint : new java.util.ArrayList<>(pose.getJointTransformData().keySet()))
             if (below.hasTransform(joint)) pose.putJointData(joint, yesman.epicfight.api.animation.JointTransform.interpolate(pose.get(joint), below.get(joint), w));
@@ -107,8 +107,8 @@ public final class BGAnimations {
         pose.get("Chest").rotation().mul(turn);
     }
 
-    /** 0.126, Null's third: the same for one who stands side on. (The rotation read from the armature is the inverse of the chest's: near enough
-     *  for Seiran, who faces his way, but upside down for a chest turned by 80 degrees.) */
+    /** 0.126, Gojo's third: the same for one who stands side on. (The rotation read from the armature is the inverse of the chest's: near enough
+     *  for Akaza, who faces his way, but upside down for a chest turned by 80 degrees.) */
     private static void aimSideOn(DynamicAnimation self, Pose pose, LivingEntityPatch<?> patch, float time, float partial) {
         if (!(patch.getArmature() instanceof HumanoidArmature am) || !pose.hasTransform("Chest")) return;
         float pitch = Mth.clamp(patch.getOriginal().getViewXRot(partial), -70f, 70f) * 0.85f;
@@ -127,21 +127,21 @@ public final class BGAnimations {
             case COMBAT_STANCE -> 0.2f;
             case BLAST_FLYING -> 0.03f;
             case STUN_HEAD_R, STUN_HEAD_L, STUN_BODY, STUN_GUT, STUN_DAZED -> 0.03f;
-            case SR_DASH_PUNCH, NULL_DASH_PUNCH -> 0.04f;
-            case NULL_DASH -> 0.05f;
-            case NULL_TRANSFORM -> 0.1f;
-            case NULL_M1_1, NULL_M1_2, NULL_M1_3, NULL_M1_4, NULL_M1_4_AIR -> 0.05f;
-            case NULL_M1_V1, NULL_M1_V2, NULL_M1_V3, NULL_M1_V4, NULL_M1_V5 -> 0.03f;
-            case NULL_S1, NULL_S1_MISS, NULL_S1_VICTIM, NULL_S2, NULL_S2_MISS, NULL_S2_VICTIM, NULL_S3_CHARGE, NULL_S3_HOLD, NULL_S3, NULL_S4, NULL_ULT, NULL_ULT_SELF, NULL_U1 -> 0.05f;
+            case SR_DASH_PUNCH, GOJO_DASH_PUNCH -> 0.04f;
+            case GOJO_DASH -> 0.05f;
+            case GOJO_TRANSFORM -> 0.1f;
+            case GOJO_M1_1, GOJO_M1_2, GOJO_M1_3, GOJO_M1_4, GOJO_M1_4_AIR -> 0.05f;
+            case GOJO_M1_V1, GOJO_M1_V2, GOJO_M1_V3, GOJO_M1_V4, GOJO_M1_V5 -> 0.03f;
+            case GOJO_S1, GOJO_S1_MISS, GOJO_S1_VICTIM, GOJO_S2, GOJO_S2_MISS, GOJO_S2_VICTIM, GOJO_S3_CHARGE, GOJO_S3_HOLD, GOJO_S3, GOJO_S4, GOJO_ULT, GOJO_ULT_SELF, GOJO_U1 -> 0.05f;
             case IGRIS_M1_1, IGRIS_M1_2, IGRIS_M1_3, IGRIS_M1_4 -> 0.05f;
             case IGRIS_M1_V1, IGRIS_M1_V2, IGRIS_M1_V3, IGRIS_M1_V4 -> 0.03f;
-            case NULL_U1_BOWED, NULL_U1_STRIP -> 0.0f; // (behind a black or a white picture)
-            case NULL_U1_WAKE -> 0.1f;
-            case NULL_S2_RED, NULL_S2_RED_VICTIM -> 0.01f; // (another picture begins; with 0 the first one has no bodies)
-            case NULL_S1_DEAD, NULL_S2_DEAD, NULL_S4_DEAD, NULL_S4_HIT, NULL_S4_VICTIM -> 0.0f; // (0.92: the film begins in the dark)
-            case NULL_BLOCK_START -> 0.08f;
-            case NULL_BLOCK_HOLD -> 0.05f;
-            case NULL_BLOCK_IMPACT -> 0.04f;
+            case GOJO_U1_BOWED, GOJO_U1_STRIP -> 0.0f; // (behind a black or a white picture)
+            case GOJO_U1_WAKE -> 0.1f;
+            case GOJO_S2_RED, GOJO_S2_RED_VICTIM -> 0.01f; // (another picture begins; with 0 the first one has no bodies)
+            case GOJO_S1_DEAD, GOJO_S2_DEAD, GOJO_S4_DEAD, GOJO_S4_HIT, GOJO_S4_VICTIM -> 0.0f; // (0.92: the film begins in the dark)
+            case GOJO_BLOCK_START -> 0.08f;
+            case GOJO_BLOCK_HOLD -> 0.05f;
+            case GOJO_BLOCK_IMPACT -> 0.04f;
             case SR_TRANSFORM -> 0.1f;
             case SR_M1_1, SR_M1_2, SR_M1_3, SR_M1_4 -> 0.04f;
             case SR_S1, SR_S6, SR_S1_MISS, SR_S2, SR_S2_MISS, SR_S3, SR_S3_MISS, SR_S4, SR_S4_MISS, SR_S5, SR_S5_AIR, SR_U4, SR_U4_AIR, SR_ULT, SR_U1, SR_U1_MISS, SR_U2, SR_U3, SR_U3_MISS, SR_U5, SR_U5_MISS -> 0.05f;

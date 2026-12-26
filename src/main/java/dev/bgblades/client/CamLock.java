@@ -40,7 +40,7 @@ public final class CamLock {
     private static int shotTicks;
     private static boolean shotOnly;
 
-    /** 0.65: Seiran's abilities: the camera goes round him as the shot says (CineCam), round a point that follows him
+    /** 0.65: Akaza's abilities: the camera goes round him as the shot says (CineCam), round a point that follows him
      *  softly; its yaw eases to orbitYaw (toward the target). */
     private static boolean orbit;
     private static float orbitYaw;

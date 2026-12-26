@@ -87,7 +87,7 @@ public final class EffectsManager {
 
     /** smoke = false: the broken ground alone, without Epic Fight's cloud over it. */
     public static void groundFractureDark(ClientLevel level, Vec3 feet, double radius, boolean smoke) {
-        if (NullVoidFx.onWater(feet)) return;
+        if (GojoVoidFx.onWater(feet)) return;
         try {
             yesman.epicfight.api.utils.LevelUtil.circleSlamFracture(null, level, new Vec3(feet.x, feet.y - 0.5, feet.z), radius, false, !smoke);
         } catch (Throwable t) {
@@ -123,7 +123,7 @@ public final class EffectsManager {
         cancelPending(entity);
         if (action.isAttack()) {
             // the front foot driven into the ground with each blow
-            if (!action.isNulls()) for (int tick : action.isDashPunch() ? new int[]{4} : new int[0]) laterOwned(entity, tick, () -> {
+            if (!action.isGojos()) for (int tick : action.isDashPunch() ? new int[]{4} : new int[0]) laterOwned(entity, tick, () -> {
                 ClientLevel lv = level();
                 if (lv != null && !entity.isRemoved() && entity.onGround()) DustFx.step(lv, entity, forward(entity.getYRot()), 4);
             });
@@ -136,9 +136,9 @@ public final class EffectsManager {
             };
             sound(pos, ModSounds.DASH.get(), 0.8f, 0.95f + level.random.nextFloat() * 0.1f);
             Vec3 d = dir.vector(entity.getYRot());
-            if (dev.bgblades.client.ClientCharacters.of(entity) == dev.bgblades.combat.CharacterType.NULL) {
-                // 0.84: a big shock wave as he goes, nothing trailing behind him (0.90: the small one is on the fist, NullFx.fistWave)
-                NullFx.dash(level, entity, d);
+            if (dev.bgblades.client.ClientCharacters.of(entity) == dev.bgblades.combat.CharacterType.GOJO) {
+                // 0.84: a big shock wave as he goes, nothing trailing behind him (0.90: the small one is on the fist, GojoFx.fistWave)
+                GojoFx.dash(level, entity, d);
                 return;
             }
             if (dir == DashDirection.LEFT || dir == DashDirection.RIGHT || !dev.bgblades.client.ClientCharacters.of(entity).moves()) { // (0.144: Igris: dust alone)
@@ -178,7 +178,7 @@ public final class EffectsManager {
             // 0.65: every blow is felt by the two of them, and a body thrown away drags the air and the dust after it
             Entity me = Minecraft.getInstance().player;
             if (me != null && (attacker == me || target == me)) shakeOnly(pos, target == me ? 0.4f : 0.24f, 4);
-            if (kind == HitKind.FINISHER && target != null && !dev.bgblades.combat.SeiranM1.is(action)) thrownWake(target);
+            if (kind == HitKind.FINISHER && target != null && !dev.bgblades.combat.AkazaM1.is(action)) thrownWake(target);
             return;
         }
         switch (kind) {
@@ -241,7 +241,7 @@ public final class EffectsManager {
      */
     static void groundFracture(ClientLevel level, Entity target) {
         Vec3 c = target.position();
-        if (NullVoidFx.onWater(c)) return;
+        if (GojoVoidFx.onWater(c)) return;
         // the block under the feet (the slam starts from the ground block, not from the air above it)
         Vec3 ground = new Vec3(c.x, c.y - 0.5, c.z);
         try {

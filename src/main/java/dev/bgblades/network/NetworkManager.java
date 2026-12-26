@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "32";
+    private static final String VERSION = "33";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGBlades.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -175,28 +175,28 @@ public final class NetworkManager {
         static void handle(AbilityMsg m, Supplier<NetworkEvent.Context> ctx) {
             ServerPlayer p = ctx.get().getSender();
             if (p == null) return;
-            // 0.98: Null: all four
-            if (dev.bgblades.combat.CharacterSystem.of(p) == dev.bgblades.combat.CharacterType.NULL && m.ability < 4) {
+            // 0.98: Gojo: all four
+            if (dev.bgblades.combat.CharacterSystem.of(p) == dev.bgblades.combat.CharacterType.GOJO && m.ability < 4) {
                 if (m.ability == 0) {
                     // 0.146: the same key while the ultimate runs: the domain
-                    if (dev.bgblades.combat.SrUltimateSystem.isActive(p)) dev.bgblades.combat.NullVoidSystem.request(p, m.seq);
-                    else dev.bgblades.combat.NullComboSystem.request(p, m.seq);
+                    if (dev.bgblades.combat.SrUltimateSystem.isActive(p)) dev.bgblades.combat.GojoVoidSystem.request(p, m.seq);
+                    else dev.bgblades.combat.GojoComboSystem.request(p, m.seq);
                 }
-                else if (m.ability == 1) dev.bgblades.combat.NullPullSystem.request(p, m.seq);
-                else if (m.ability == 2) dev.bgblades.combat.NullShotSystem.request(p, m.seq);
-                else dev.bgblades.combat.NullCounterSystem.request(p, m.seq);
+                else if (m.ability == 1) dev.bgblades.combat.GojoPullSystem.request(p, m.seq);
+                else if (m.ability == 2) dev.bgblades.combat.GojoShotSystem.request(p, m.seq);
+                else dev.bgblades.combat.GojoCounterSystem.request(p, m.seq);
                 return;
             }
-            if (m.ability == dev.bgblades.combat.NullRedSystem.ASK) { // 0.136: the same key during his second
-                dev.bgblades.combat.NullRedSystem.request(p);
+            if (m.ability == dev.bgblades.combat.GojoRedSystem.ASK) { // 0.136: the same key during his second
+                dev.bgblades.combat.GojoRedSystem.request(p);
                 return;
             }
-            if (m.ability == dev.bgblades.combat.SrBarrageSystem.MORE) { // 0.142: the key of Seiran's first again, at its end
+            if (m.ability == dev.bgblades.combat.SrBarrageSystem.MORE) { // 0.142: the key of Akaza's first again, at its end
                 dev.bgblades.combat.SrBarrageSystem.more(p);
                 return;
             }
-            if (m.ability == dev.bgblades.combat.NullShotSystem.RELEASE) { // 0.126: the key of Null's third has come up
-                dev.bgblades.combat.NullShotSystem.release(p);
+            if (m.ability == dev.bgblades.combat.GojoShotSystem.RELEASE) { // 0.126: the key of Gojo's third has come up
+                dev.bgblades.combat.GojoShotSystem.release(p);
                 return;
             }
             switch (m.ability) {
@@ -231,7 +231,7 @@ public final class NetworkManager {
         }
     }
 
-    /** Seiran's ability 1 - the barrage: phase (SrBarrageSystem.*: START / END / MISS), the cooldown left, its target. */
+    /** Akaza's ability 1 - the barrage: phase (SrBarrageSystem.*: START / END / MISS), the cooldown left, its target. */
     public record SrBarrageMsg(int ownerId, int phase, int cooldown, int target) {
         static void encode(SrBarrageMsg m, FriendlyByteBuf b) {
             b.writeVarInt(m.ownerId); b.writeByte(m.phase); b.writeVarInt(m.cooldown); b.writeVarInt(m.target);
@@ -240,7 +240,7 @@ public final class NetworkManager {
             return new SrBarrageMsg(b.readVarInt(), b.readByte(), b.readVarInt(), b.readVarInt());
         }
         static void handle(SrBarrageMsg m, Supplier<NetworkEvent.Context> ctx) {
-            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.fx.SeiranFx.onBarrage(m.ownerId(), m.phase(), m.cooldown(), m.target()));
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.fx.AkazaFx.onBarrage(m.ownerId(), m.phase(), m.cooldown(), m.target()));
         }
     }
 
@@ -253,7 +253,7 @@ public final class NetworkManager {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> to), new SrBarrageMsg(owner.getId(), phase, cooldown, -1));
     }
 
-    /** 0.76: a sphere of Seiran's ability 4. what: 0-15 a big one leaves (its number), 16-31 a small one; -1 it has turned;
+    /** 0.76: a sphere of Akaza's ability 4. what: 0-15 a big one leaves (its number), 16-31 a small one; -1 it has turned;
      *  -2 it bursts on a block (dir = the face), -3 it dies out, 256 + id = it bursts on that entity. */
     public record SrOrbMsg(int owner, int id, int what, Vec3 pos, Vec3 dir) {
         static void encode(SrOrbMsg m, FriendlyByteBuf b) {
@@ -273,7 +273,7 @@ public final class NetworkManager {
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> owner), new SrOrbMsg(owner.getId(), id, what, pos, dir));
     }
 
-    /** 0.126: the red sphere of Null's third ability (NullShotSystem): it leaves (LEAVES), bursts on a block (WALL, dir = the face), dies out
+    /** 0.126: the red sphere of Gojo's third ability (GojoShotSystem): it leaves (LEAVES), bursts on a block (WALL, dir = the face), dies out
      *  (OUT), or the id of whoever it struck. */
     public record ShotMsg(int owner, int id, int what, Vec3 pos, Vec3 dir) {
         static void encode(ShotMsg m, FriendlyByteBuf b) {
@@ -285,7 +285,7 @@ public final class NetworkManager {
             return new ShotMsg(b.readVarInt(), b.readVarInt(), b.readVarInt() - 3, new Vec3(b.readDouble(), b.readDouble(), b.readDouble()), new Vec3(b.readFloat(), b.readFloat(), b.readFloat()));
         }
         static void handle(ShotMsg m, Supplier<NetworkEvent.Context> ctx) {
-            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.fx.NullShotFx.onShot(m.owner(), m.id(), m.what(), m.pos(), m.dir()));
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.fx.GojoShotFx.onShot(m.owner(), m.id(), m.what(), m.pos(), m.dir()));
         }
     }
 
@@ -293,8 +293,8 @@ public final class NetworkManager {
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> owner), new ShotMsg(owner.getId(), id, what, pos, dir));
     }
 
-    /** 0.136: the red variant of Null's second ability begins; where it is played. */
-    public record RedMsg(int owner, int target, dev.bgblades.combat.NullRedSystem.Frame frame) {
+    /** 0.136: the red variant of Gojo's second ability begins; where it is played. */
+    public record RedMsg(int owner, int target, dev.bgblades.combat.GojoRedSystem.Frame frame) {
         static void encode(RedMsg m, FriendlyByteBuf b) {
             var f = m.frame;
             b.writeVarInt(m.owner); b.writeVarInt(m.target);
@@ -302,39 +302,39 @@ public final class NetworkManager {
             b.writeFloat(f.yaw()); b.writeFloat(f.gap()); b.writeDouble(f.itsY()); b.writeFloat(f.back()); b.writeDouble(f.backY());
         }
         static RedMsg decode(FriendlyByteBuf b) {
-            return new RedMsg(b.readVarInt(), b.readVarInt(), new dev.bgblades.combat.NullRedSystem.Frame(b.readDouble(), b.readDouble(), b.readDouble(),
+            return new RedMsg(b.readVarInt(), b.readVarInt(), new dev.bgblades.combat.GojoRedSystem.Frame(b.readDouble(), b.readDouble(), b.readDouble(),
                     b.readFloat(), b.readFloat(), b.readDouble(), b.readFloat(), b.readDouble()));
         }
         static void handle(RedMsg m, Supplier<NetworkEvent.Context> ctx) {
-            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.fx.SeiranFx.onRed(m.owner(), m.target(), m.frame()));
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.fx.AkazaFx.onRed(m.owner(), m.target(), m.frame()));
         }
     }
 
-    public static void sendRedTo(ServerPlayer to, LivingEntity owner, LivingEntity target, dev.bgblades.combat.NullRedSystem.Frame frame) {
+    public static void sendRedTo(ServerPlayer to, LivingEntity owner, LivingEntity target, dev.bgblades.combat.GojoRedSystem.Frame frame) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> to), new RedMsg(owner.getId(), target.getId(), frame));
     }
 
-    /** 0.92: Null's counter: somebody has struck him; where the film of it is played (NullCounterSystem.Frame). */
-    public record CounterMsg(int owner, int target, int cooldown, dev.bgblades.combat.NullCounterSystem.Frame frame) {
+    /** 0.92: Gojo's counter: somebody has struck him; where the film of it is played (GojoCounterSystem.Frame). */
+    public record CounterMsg(int owner, int target, int cooldown, dev.bgblades.combat.GojoCounterSystem.Frame frame) {
         static void encode(CounterMsg m, FriendlyByteBuf b) {
             b.writeVarInt(m.owner); b.writeVarInt(m.target); b.writeVarInt(m.cooldown);
             b.writeDouble(m.frame.x()); b.writeDouble(m.frame.y()); b.writeDouble(m.frame.z());
             for (float f : new float[]{m.frame.yaw(), m.frame.low(), m.frame.wide(), m.frame.far(), m.frame.floor(), m.frame.own()}) b.writeFloat(f);
         }
         static CounterMsg decode(FriendlyByteBuf b) {
-            return new CounterMsg(b.readVarInt(), b.readVarInt(), b.readVarInt(), new dev.bgblades.combat.NullCounterSystem.Frame(b.readDouble(), b.readDouble(), b.readDouble(),
+            return new CounterMsg(b.readVarInt(), b.readVarInt(), b.readVarInt(), new dev.bgblades.combat.GojoCounterSystem.Frame(b.readDouble(), b.readDouble(), b.readDouble(),
                     b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat()));
         }
         static void handle(CounterMsg m, Supplier<NetworkEvent.Context> ctx) {
-            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.fx.SeiranFx.onCounter(m.owner(), m.target(), m.cooldown(), m.frame()));
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.fx.AkazaFx.onCounter(m.owner(), m.target(), m.cooldown(), m.frame()));
         }
     }
 
-    public static void sendCounter(LivingEntity owner, LivingEntity target, int cooldown, dev.bgblades.combat.NullCounterSystem.Frame frame) {
+    public static void sendCounter(LivingEntity owner, LivingEntity target, int cooldown, dev.bgblades.combat.GojoCounterSystem.Frame frame) {
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> owner), new CounterMsg(owner.getId(), target.getId(), cooldown, frame));
     }
 
-    /** 0.131: Null's ultimate begins (NullHonoredSystem): where he stands, which way he faces, how high he can rise there. */
+    /** 0.131: Gojo's ultimate begins (GojoHonoredSystem): where he stands, which way he faces, how high he can rise there. */
     public record HonoredMsg(int owner, Vec3 at, float yaw, float top) {
         static void encode(HonoredMsg m, FriendlyByteBuf b) {
             b.writeVarInt(m.owner); b.writeDouble(m.at.x); b.writeDouble(m.at.y); b.writeDouble(m.at.z); b.writeFloat(m.yaw); b.writeFloat(m.top);
@@ -343,7 +343,7 @@ public final class NetworkManager {
             return new HonoredMsg(b.readVarInt(), new Vec3(b.readDouble(), b.readDouble(), b.readDouble()), b.readFloat(), b.readFloat());
         }
         static void handle(HonoredMsg m, Supplier<NetworkEvent.Context> ctx) {
-            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.fx.SeiranFx.onHonored(m.owner(), m.at(), m.yaw(), m.top()));
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.fx.AkazaFx.onHonored(m.owner(), m.at(), m.yaw(), m.top()));
         }
     }
 
@@ -351,7 +351,7 @@ public final class NetworkManager {
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> owner), new HonoredMsg(owner.getId(), at, yaw, top));
     }
 
-    /** 0.146: Null's domain (NullVoidSystem): what = START (t = its tick), INSIDE (ids: the one he sees in the film or -1, then
+    /** 0.146: Gojo's domain (GojoVoidSystem): what = START (t = its tick), INSIDE (ids: the one he sees in the film or -1, then
      *  everybody who is in there), BREAK, CRACK (at = where). */
     public record VoidMsg(int owner, int what, Vec3 at, float yaw, int t, int[] ids) {
         static void encode(VoidMsg m, FriendlyByteBuf b) {
@@ -362,7 +362,7 @@ public final class NetworkManager {
             return new VoidMsg(b.readVarInt(), b.readByte(), new Vec3(b.readDouble(), b.readDouble(), b.readDouble()), b.readFloat(), b.readVarInt(), b.readVarIntArray());
         }
         static void handle(VoidMsg m, Supplier<NetworkEvent.Context> ctx) {
-            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.fx.NullVoidFx.onMessage(m));
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.fx.GojoVoidFx.onMessage(m));
         }
     }
 

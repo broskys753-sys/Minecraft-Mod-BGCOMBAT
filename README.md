@@ -132,8 +132,8 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
      scaraventa via.
 
   Alla fine la telecamera **torna piano e in modo lineare** alla visuale di prima (prima persona, terza da dietro o da davanti).
-  Danno totale 30 % della vita massima (`nullS1DamagePercent`); se basta a ucciderlo, muore quando ricade. Ricarica 15 s
-  (`nullS1CooldownTicks`), 3 s a vuoto (`nullS1MissCooldownTicks`: solo il primo pugno). Con `cinematicCamera = false` la
+  Danno totale 30 % della vita massima (`gojoS1DamagePercent`); se basta a ucciderlo, muore quando ricade. Ricarica 15 s
+  (`gojoS1CooldownTicks`), 3 s a vuoto (`gojoS1MissCooldownTicks`: solo il primo pugno). Con `cinematicCamera = false` la
   visuale resta quella normale.
 - **X – seconda mossa (0.88)**, da terra, con un bersaglio entro circa 4 blocchi (quasi 10 secondi in tutto):
   1. **gancio destro** e poi **gancio sinistro** alla testa: danno e stordimento;
@@ -150,8 +150,8 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
      l'avversario di circa 7 blocchi, sempre in piedi; cade in ginocchio e resta stordito circa 1 secondo.
 
   Alla fine la telecamera torna alla visuale di prima come nella Z. Danno totale 35 % della vita massima
-  (`nullS2DamagePercent`); se basta a ucciderlo, muore quando si inginocchia alla fine. Ricarica 18 s (`nullS2CooldownTicks`),
-  3 s a vuoto (`nullS2MissCooldownTicks`: solo il primo gancio). Un muro alle sue spalle lo ferma prima.
+  (`gojoS2DamagePercent`); se basta a ucciderlo, muore quando si inginocchia alla fine. Ricarica 18 s (`gojoS2CooldownTicks`),
+  3 s a vuoto (`gojoS2MissCooldownTicks`: solo il primo gancio). Un muro alle sue spalle lo ferma prima.
 - **X + C – variante rossa (0.136)**, solo con l'ultimate **non** attiva e la C pronta: durante la X premi **C** tra il pugno e
   l'esplosione azzurra. Quando l'avversario esce dall'inquadratura:
   1. di fianco: Gojo **si teletrasporta** nell'inquadratura, **a testa in giù a mezzo blocco da terra**, con la mano destra davanti alla parte bassa del viso, mentre l'avversario
@@ -165,7 +165,7 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
 - **X + C, 0.137**: alla fine l'avversario resta immobilizzato in ginocchio un secondo oltre la fine della cinematica. Per lui e per chi guarda, Gojo
   si teletrasporta appena si preme C, senza la lunga attesa dopo l'esplosione azzurra.
 
-  Al danno della X si aggiunge quello della C (`nullS3DamagePercent`); alla fine **X e C vanno tutte e due in ricarica**.
+  Al danno della X si aggiunge quello della C (`gojoS3DamagePercent`); alla fine **X e C vanno tutte e due in ricarica**.
 - **C – la sfera rossa (rifatta da capo nella 0.126)**, da terra. Si **tiene premuto C** e si **rilascia per lanciare**:
   1. **carica**: Gojo si mette di lato e stende il braccio destro; in poco più di mezzo secondo sul palmo si forma una sfera di
      energia grande poco meno del palmo: la **stessa sfera tridimensionale della X + C** (0.138), con il cuore bianco sfrangiato che
@@ -180,8 +180,8 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   4. esplode sul primo avversario o blocco che incontra: chi è colpito in pieno viene scaraventato via, chi è vicino all'esplosione
      (circa 2 blocchi) prende metà danno.
 
-  Si può parare. Danno 35 % della vita massima (`nullS3DamagePercent`). Ricarica 18 s dal lancio (`nullS3CooldownTicks`), 3 s se viene
-  interrotto (`nullS3MissCooldownTicks`). Gli sfondi rossi li vede solo chi lancia e si spengono con `cinematicCamera`.
+  Si può parare. Danno 35 % della vita massima (`gojoS3DamagePercent`). Ricarica 18 s dal lancio (`gojoS3CooldownTicks`), 3 s se viene
+  interrotto (`gojoS3MissCooldownTicks`). Gli sfondi rossi li vede solo chi lancia e si spengono con `cinematicCamera`.
 - **G – contrattacco (rifatto nella 0.94, ritoccato nella 0.96)**, da terra. Gojo porta indietro la gamba destra e alza il braccio
   destro, tutti e due come nella parata, ma senza contorno bianco. Resta in guardia mezzo secondo:
   - **nessuno lo attacca**: torna in idle e per altri 0,2 secondi non può fare niente, scoperto;
@@ -195,8 +195,8 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
     5. Gojo **scatta giù in verticale** e atterra a ginocchia piegate, con le mani ai lati rivolte verso l'alto; mezzo secondo
        dopo torna in idle e la telecamera torna piano alla visuale di prima, a ciascuno la sua.
 
-  Danno totale 35 % della vita massima (`nullS4DamagePercent`); se basta a ucciderlo, muore quando si schianta. Ricarica 20 s
-  (`nullS4CooldownTicks`), 5 s se nessuno attacca (`nullS4MissCooldownTicks`). Un muro sulla traiettoria lo ferma prima.
+  Danno totale 35 % della vita massima (`gojoS4DamagePercent`); se basta a ucciderlo, muore quando si schianta. Ricarica 20 s
+  (`gojoS4CooldownTicks`), 5 s se nessuno attacca (`gojoS4MissCooldownTicks`). Un muro sulla traiettoria lo ferma prima.
 - **M1**, rapide e concatenabili in una combo completa:
   1. **gancio destro** – danno e stordimento;
   2. **gancio sinistro** – danno e stordimento;

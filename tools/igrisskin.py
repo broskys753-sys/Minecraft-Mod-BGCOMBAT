@@ -480,7 +480,7 @@ if __name__ == "__main__":
     skin.save(T + "igris_skin.png"); parts.save(T + "igris_parts.png"); cape().save(T + "igris_cape.png"); plume().save(T + "igris_plume.png")
 
     def src(im): b = io.BytesIO(); im.save(b, "PNG"); return "data:image/png;base64," + base64.b64encode(b.getvalue()).decode()
-    base = [e for e in json.load(open(OUT + "skins/null.bbmodel"))["elements"] if e["name"].startswith("base_")]  # (the plain body: only to look at)
+    base = [e for e in json.load(open(OUT + "skins/gojo.bbmodel"))["elements"] if e["name"].startswith("base_")]  # (the plain body: only to look at)
     out = [{"name": g, "origin": [0, 0, 0], "uuid": str(uuid.uuid5(uuid.NAMESPACE_OID, "igris-g-" + g)), "export": True, "isOpen": False, "children": c} for g, c in groups.items()]
     out.append({"name": "base", "origin": [0, 0, 0], "uuid": str(uuid.uuid5(uuid.NAMESPACE_OID, "igris-g-base")), "export": True, "isOpen": False, "children": [e["uuid"] for e in base]})
     tex = [{"name": n, "id": str(i), "width": im.width, "height": im.height, "uv_width": S, "uv_height": S, "visible": True, "render_mode": "default", "uuid": str(uuid.uuid5(uuid.NAMESPACE_OID, n)), "source": src(im)}
@@ -490,7 +490,7 @@ if __name__ == "__main__":
     print(len(elements), "pieces,", sum(len(e["faces"]) for e in elements), "sides, picture used to", shelf[1] + shelf[2], "of", S)
     # the icon of the wheel: his helmet, on dark red
     os.environ["BGWHO"] = "igris"
-    import seiranpreview as sp
+    import akazapreview as sp
     face = np.array(sp.render(24, -4, "stand", 25, 31.5, 512, 512)).astype(float)
     y, x = np.mgrid[0:512, 0:512] / 255.5 - 1; r = np.hypot(x, y)
     bg = (np.abs(face - (45, 25, 45)).max(-1) < 1)[..., None]

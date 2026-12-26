@@ -1,4 +1,4 @@
-"""0.122: Seiran's blue, a little lighter: the same numbers as in shaders/include/sr_light.glsl and SeiranFx.v (change them together).
+"""0.122: Akaza's blue, a little lighter: the same numbers as in shaders/include/sr_light.glsl and AkazaFx.v (change them together).
 The generators of his textures (srcombogen.save, srs4gen) pass their colours through here before saving.
 """
 import numpy as np

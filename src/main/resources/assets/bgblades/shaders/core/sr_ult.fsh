@@ -1,6 +1,6 @@
 #version 150
 
-// 0.72: everything Seiran's ultimate draws (client/fx/SrUltFx). Colours go out premultiplied: alpha 0 = pure light.
+// 0.72: everything Akaza's ultimate draws (client/fx/SrUltFx). Colours go out premultiplied: alpha 0 = pure light.
 // Ult = (what to draw, the tick of the film, two knobs); the vertex colour is a tint, its alpha the strength.
 in vec2 texCoord0;
 in vec4 vertexColor;

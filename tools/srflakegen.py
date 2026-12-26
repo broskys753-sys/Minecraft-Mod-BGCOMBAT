@@ -1,4 +1,4 @@
-"""The twelve signs in the hexagons of Seiran's snow crystal (0.113, client/fx/SrFlakeFx.java, shader sr_flake), after the user's picture: the old
+"""The twelve signs in the hexagons of Akaza's snow crystal (0.113, client/fx/SrFlakeFx.java, shader sr_flake), after the user's picture: the old
 numerals 1..12 set round it like the hours of a clock. Each is stored as the distance to its edge (0.5 = the edge), so the shader can draw it thin or
 thick and always sharp: 4 x 3 cells, 1 first. The crystal itself is worked out in the shader.
 Run: python tools/srflakegen.py   (needs numpy and pillow, and a Japanese font of Windows)

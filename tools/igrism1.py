@@ -1,6 +1,6 @@
 """Igris' M1s without the game: python tools/igrism1.py <biped.json> out.png clip yaw,pitch,zoom,height tick tick ...   (clip = 1..4; as tools/igrispose.py)"""
 import sys
-import igrispose as ip, seiranpreview as sp, anims_igris_m1 as m1, author as A
+import igrispose as ip, akazapreview as sp, anims_igris_m1 as m1, author as A
 import numpy as np
 from PIL import Image, ImageDraw
 c = getattr(m1, "ig_m1_" + sys.argv[3])(); c.bind_ground(ip.rig); ip.CLIPS["x"] = c

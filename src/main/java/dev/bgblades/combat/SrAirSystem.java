@@ -33,7 +33,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * Seiran's ability 4 (G, 0.76), after the user's videos "Video Project 15" and "16": spheres of energy thrown off his fists
+ * Akaza's ability 4 (G, 0.76), after the user's videos "Video Project 15" and "16": spheres of energy thrown off his fists
  * along his eyes. On the ground five heavy ones, one a blow (tick = (frame - 3) / 1.5); in the air (jump + G) he is at once
  * RISE blocks up and throws ten small ones in a flurry (tick = (frame - 4) / 1.5), then comes down.
  * The aim is read again for every sphere: he is free to look about, only his feet are held. A sphere flies at most REACH
@@ -130,7 +130,7 @@ public final class SrAirSystem {
         boolean ult = SrUltimateSystem.isActive(player);
         if (!s.combatMode || !CombatSystem.canUseCombat(player, s) || isBusy(player) || cooldownLeft(player, ult) > 0 || SrBarrageSystem.isBusy(player) || SrRushSystem.isBusy(player)
                 || SrCompassSystem.isBusy(player) || SrDragonSystem.isBusy(player) || SrPunishSystem.isBusy(player) || SrRuinSystem.isBusy(player) || SrLegsSystem.isBusy(player) || SrNovaSystem.isBusy(player) || player.isPassenger() || player.isFallFlying()
-                || CharacterSystem.of(player) != CharacterType.SEIRAN || !(s.is(CombatStateType.IDLE) || s.is(CombatStateType.ENDLAG))) {
+                || CharacterSystem.of(player) != CharacterType.AKAZA || !(s.is(CombatStateType.IDLE) || s.is(CombatStateType.ENDLAG))) {
             NetworkManager.sendReject(player, seq);
             s.selfDirty = true;
             return;
@@ -304,7 +304,7 @@ public final class SrAirSystem {
         BlockHitResult wall = level.clip(new ClipContext(o.pos, next, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, o.owner));
         boolean block = wall.getType() != HitResult.Type.MISS;
         Vec3 end = block ? wall.getLocation() : next;
-        if (block) NullVoidSystem.struck(level, wall.getBlockPos(), end);
+        if (block) GojoVoidSystem.struck(level, wall.getBlockPos(), end);
         LivingEntity hit = null;
         double first = 1e9;
         for (LivingEntity v : level.getEntitiesOfClass(LivingEntity.class, new AABB(o.pos, end).inflate(size + 0.5), v -> prey(v, o.owner))) {

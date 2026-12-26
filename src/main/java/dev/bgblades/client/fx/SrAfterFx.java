@@ -39,7 +39,7 @@ import static dev.bgblades.client.fx.SrComboFx.*;
 import static dev.bgblades.combat.SrAfterSystem.*;
 
 /**
- * 0.142: what comes after Seiran's first ability (SrAfterSystem) on the client, after the user's "Video Project 29": where the
+ * 0.142: what comes after Akaza's first ability (SrAfterSystem) on the client, after the user's "Video Project 29": where the
  * two stand every tick, the shots (for the one who does the move: close on him while the fire grows, low at their side on the
  * fist, then wide as the target flies and he comes over), the white of the blow, the energy
  * (SrSurgeFx), the pale dome where the target comes down.
@@ -95,7 +95,7 @@ public final class SrAfterFx {
     static void start(ClientLevel level, int owner, int target) {
         if (!(level.getEntity(owner) instanceof LivingEntity a)) return;
         Entity v = level.getEntity(target);
-        Vec3 fwd = SeiranFx.fwd(a);
+        Vec3 fwd = AkazaFx.fwd(a);
         double d0 = NEAR;
         if (v != null) {
             Vec3 d = v.position().subtract(a.position()).multiply(1, 0, 1);
@@ -223,7 +223,7 @@ public final class SrAfterFx {
         while (it.hasNext()) {
             Run run = it.next();
             int t = ++run.t;
-            SeiranFx.heat(run.owner);
+            AkazaFx.heat(run.owner);
             if (!(mc.level.getEntity(run.owner) instanceof LivingEntity a) || !a.isAlive() || t > LEN) {
                 it.remove();
                 continue;
@@ -283,38 +283,38 @@ public final class SrAfterFx {
         RandomSource r = level.random;
         double z = SrAfterSystem.plan(c.d0, t)[1] - in(c.d0);
         // flakes of light off the fist, then in the air round the two (the rest of the energy: onRender)
-        Vec3 fist = SeiranFx.limb(a, 1, 1f);
+        Vec3 fist = AkazaFx.limb(a, 1, 1f);
         if (fist != null && t < CUT) SrSurgeFx.flecks(r, fist, 0.35, 0.035, 5);
         if (t == HIT) SrSurgeFx.flecks(r, c.at(0, 1.4, z + 0.9), 0.35, 0.16, 70);
         if (t > HIT && t < THROW + 8) SrSurgeFx.flecks(r, c.at(0, 1.9, z + 2.2), 1.0, 0.02, 9);
         switch (t) {
             case 1 -> {
-                SeiranFx.sound(level, a.position(), SoundEvents.WARDEN_SONIC_CHARGE, 0.8f, 1.7f);
-                SeiranFx.sound(level, a.position(), SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0f, 0.6f);
+                AkazaFx.sound(level, a.position(), SoundEvents.WARDEN_SONIC_CHARGE, 0.8f, 1.7f);
+                AkazaFx.sound(level, a.position(), SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0f, 0.6f);
             }
-            case 5 -> SeiranFx.sound(level, a.position(), SoundEvents.BLAZE_SHOOT, 0.6f, 0.6f);
+            case 5 -> AkazaFx.sound(level, a.position(), SoundEvents.BLAZE_SHOOT, 0.6f, 0.6f);
             case DASH + 1 -> {
                 DustFx.step(level, a, c.fwd.scale(-1), 14);
                 ground(level, a.position(), c.fwd.scale(-1), 14);
-                SeiranFx.sound(level, a.position(), SoundEvents.TRIDENT_RIPTIDE_2, 0.7f, 1.2f);
+                AkazaFx.sound(level, a.position(), SoundEvents.TRIDENT_RIPTIDE_2, 0.7f, 1.2f);
             }
-            case HIT - 1 -> SeiranFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.5f);
+            case HIT - 1 -> AkazaFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.5f);
             case HIT -> {
                 Vec3 p = c.at(0, 1.1, z + 0.3);
                 ground(level, c.at(0, 0, 0.4), new Vec3(0, 1, 0), 30);
-                DustFx.burst(level, c.at(0, 0.3, z + 0.8), c.fwd, SeiranFx.groundAt(level, a.position()), 10);
+                DustFx.burst(level, c.at(0, 0.3, z + 0.8), c.fwd, AkazaFx.groundAt(level, a.position()), 10);
                 blow(level, a, 1.7f, 0.6f, true);
                 Distortion.add(p, c.fwd, 1.6f, 7f, now(), 18, 1f);
-                SeiranFx.sound(level, p, SoundEvents.WARDEN_SONIC_BOOM, 0.7f, 1.4f);
-                SeiranFx.sound(level, p, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.5f, 1.1f);
+                AkazaFx.sound(level, p, SoundEvents.WARDEN_SONIC_BOOM, 0.7f, 1.4f);
+                AkazaFx.sound(level, p, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.5f, 1.1f);
             }
             case HIT + 5 -> Distortion.add(c.at(0, 1.5, z + 1.2), c.fwd, 2.5f, 6f, now(), 14, 0.7f);
             case THROW -> {
                 blow(level, a, 0.9f, 0.9f, true);
-                SeiranFx.sound(level, a.position(), SoundEvents.TRIDENT_RIPTIDE_3, 0.6f, 1.1f);
+                AkazaFx.sound(level, a.position(), SoundEvents.TRIDENT_RIPTIDE_3, 0.6f, 1.1f);
             }
             case 30 -> {
-                SeiranFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.7f, 1.1f);
+                AkazaFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.7f, 1.1f);
                 DustFx.step(level, a, c.fwd, 10);
             }
             case LAND -> {
@@ -323,15 +323,15 @@ public final class SrAfterFx {
                     p = level.clip(new ClipContext(p, p.add(0, -4, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, v)).getLocation();
                     DOMES.add(new Dome(p, clock));
                     ground(level, p, new Vec3(0, 1, 0), 34);
-                    DustFx.burst(level, p.add(0, 0.3, 0), new Vec3(0, 1, 0), SeiranFx.groundAt(level, p), 12);
+                    DustFx.burst(level, p.add(0, 0.3, 0), new Vec3(0, 1, 0), AkazaFx.groundAt(level, p), 12);
                     EffectsManager.shakeOnly(p, 0.8f, 7);
-                    SeiranFx.sound(level, p, SoundEvents.GENERIC_EXPLODE, 0.6f, 1.2f);
+                    AkazaFx.sound(level, p, SoundEvents.GENERIC_EXPLODE, 0.6f, 1.2f);
                 }
             }
             case DOWN -> {
                 DustFx.step(level, a, c.fwd, 12);
                 ground(level, a.position(), new Vec3(0, 1, 0), 10);
-                SeiranFx.sound(level, a.position(), SoundEvents.PLAYER_BIG_FALL, 0.6f, 1.0f);
+                AkazaFx.sound(level, a.position(), SoundEvents.PLAYER_BIG_FALL, 0.6f, 1.0f);
             }
             default -> {}
         }

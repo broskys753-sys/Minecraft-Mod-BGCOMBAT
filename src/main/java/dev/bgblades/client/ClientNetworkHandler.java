@@ -75,8 +75,8 @@ public final class ClientNetworkHandler {
         if (target != null && m.reaction() == CombatAction.STUN_DAZED.ordinal()) EffectsManager.dazed(target, CombatConfig.get().dashSlashStunTicks);
         // Reaction animations are ours for players; Epic Fight plays its own hit animations on mobs (and the
         // flying-kick knockdown of humanoid mobs is played by the server through Epic Fight, see CombatSystem).
-        // (a later blow of one of Seiran's M1s: the target's clip for the whole M1 is already running)
-        boolean running = landed != null && dev.bgblades.combat.SeiranM1.is(landed) && m.reaction() < 0 && (kind == HitKind.HIT || kind == HitKind.FINISHER);
+        // (a later blow of one of Akaza's M1s: the target's clip for the whole M1 is already running)
+        boolean running = landed != null && dev.bgblades.combat.AkazaM1.is(landed) && m.reaction() < 0 && (kind == HitKind.HIT || kind == HitKind.FINISHER);
         if (target instanceof Player player && kind != HitKind.GROUND_SLAM && !running) {
             CombatAction reaction = switch (kind) {
                 case HIT -> m.reaction() >= 0 && CombatAction.byId(m.reaction()) != null

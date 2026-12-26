@@ -10,7 +10,7 @@ import net.minecraft.util.Mth;
 import java.io.InputStream;
 
 /**
- * 0.156: Default's icon in the wheel: Steve, head and shoulders, seen as the others are (tools/seiranpreview.py: the same camera and light). Drawn once,
+ * 0.156: Default's icon in the wheel: Steve, head and shoulders, seen as the others are (tools/akazapreview.py: the same camera and light). Drawn once,
  * a ray for each point against the boxes of the player's model, from the skin the game itself has: none of it is in the mod.
  */
 final class SteveIcon {

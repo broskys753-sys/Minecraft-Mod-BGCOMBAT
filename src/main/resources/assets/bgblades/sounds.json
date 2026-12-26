@@ -122,47 +122,47 @@
       }
     ]
   },
-  "null_domain": {
-    "subtitle": "subtitles.bgblades.null_domain",
+  "gojo_domain": {
+    "subtitle": "subtitles.bgblades.gojo_domain",
     "sounds": [
       {
-        "name": "bgblades:null_domain",
+        "name": "bgblades:gojo_domain",
         "preload": true
       }
     ]
   },
-  "null_void": {
-    "subtitle": "subtitles.bgblades.null_void",
+  "gojo_void": {
+    "subtitle": "subtitles.bgblades.gojo_void",
     "sounds": [
       {
-        "name": "bgblades:null_void",
+        "name": "bgblades:gojo_void",
         "preload": true
       }
     ]
   },
-  "null_void_film": {
-    "subtitle": "subtitles.bgblades.null_void_film",
+  "gojo_void_film": {
+    "subtitle": "subtitles.bgblades.gojo_void_film",
     "sounds": [
       {
-        "name": "bgblades:null_void_film",
+        "name": "bgblades:gojo_void_film",
         "preload": true
       }
     ]
   },
-  "null_void_music": {
-    "subtitle": "subtitles.bgblades.null_void_music",
+  "gojo_void_music": {
+    "subtitle": "subtitles.bgblades.gojo_void_music",
     "sounds": [
       {
-        "name": "bgblades:null_void_music",
+        "name": "bgblades:gojo_void_music",
         "stream": true
       }
     ]
   },
-  "null_honored": {
-    "subtitle": "subtitles.bgblades.null_honored",
+  "gojo_honored": {
+    "subtitle": "subtitles.bgblades.gojo_honored",
     "sounds": [
       {
-        "name": "bgblades:null_honored",
+        "name": "bgblades:gojo_honored",
         "preload": true
       }
     ]

@@ -26,7 +26,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * The third ability of Seiran's ultimate (C while it runs). 0.104: after the user's "Video Project 19", copied to the letter (tick = 2 + frame / 1.5).
+ * The third ability of Akaza's ultimate (C while it runs). 0.104: after the user's "Video Project 19", copied to the letter (tick = 2 + frame / 1.5).
  * The stamp (STAMP); his bust among the pillars of light; the crystal on the floor, the red copies of him (ROOM); the hand that opens and
  * closes, the eye (PALM, EYE); the blows into the air, one every 2 ticks without a rest (FIRST to PUNCH_END); the axe kick; the seal (SEAL) and the white; the target,
  * up in the air ahead of him, among the fireworks (BURST), struck once more (LAST) and then by shots of light from every side (HITS) till all is white;
@@ -108,7 +108,7 @@ public final class SrNovaSystem {
         CombatConfig cfg = CombatConfig.get();
         if (!s.combatMode || !CombatSystem.canUseCombat(player, s) || ACTIVE.containsKey(player) || cooldownLeft(player) > 0 || SrBarrageSystem.isBusy(player)
                 || SrRushSystem.isBusy(player) || SrCompassSystem.isBusy(player) || SrDragonSystem.isBusy(player) || SrAirSystem.isBusy(player) || SrPunishSystem.isBusy(player) || SrRuinSystem.isBusy(player) || SrLegsSystem.isBusy(player) || !player.onGround() || player.isPassenger()
-                || CharacterSystem.of(player) != CharacterType.SEIRAN || !SrUltimateSystem.isActive(player)
+                || CharacterSystem.of(player) != CharacterType.AKAZA || !SrUltimateSystem.isActive(player)
                 || !(s.is(CombatStateType.IDLE) || s.is(CombatStateType.ENDLAG))) {
             NetworkManager.sendReject(player, seq);
             s.selfDirty = true;
@@ -156,10 +156,10 @@ public final class SrNovaSystem {
         float total = 0;
         for (int k = 0; k <= LEN; k++) total += weight(k);
         c.share = t.getMaxHealth() * cfg.srU3DamagePercent / 100f / total;
-        SeiranM1.release(t);
+        AkazaM1.release(t);
         SrRushSystem.face(t, player);
         SrRushSystem.stun(t, LEN);
-        c.flew = NullCounterSystem.aloft(t, true);
+        c.flew = GojoCounterSystem.aloft(t, true);
         for (Mob m : player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(24), m -> m.getTarget() == player)) m.setTarget(null);
         NetworkManager.sendAction(player, CombatAction.SR_U5, -1);
         CombatSystem.playAbilityReaction(t, CombatAction.SR_U5_VICTIM);
@@ -249,7 +249,7 @@ public final class SrNovaSystem {
     }
 
     private static void grounded(Nova c) {
-        if (c.flew) NullCounterSystem.aloft(c.target, false);
+        if (c.flew) GojoCounterSystem.aloft(c.target, false);
         c.flew = false;
     }
 

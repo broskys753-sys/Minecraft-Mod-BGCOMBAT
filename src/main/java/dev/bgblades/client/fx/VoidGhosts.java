@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.function.Predicate;
 
 /**
- * 0.151: what Null's domain takes away is gone (combat/VoidBlocks, on the server), but in the film those inside still see it behind him (the user's wish):
+ * 0.151: what Gojo's domain takes away is gone (combat/VoidBlocks, on the server), but in the film those inside still see it behind him (the user's wish):
  * this client writes down what stood there as the move begins, puts it back in its own world while the picture is black, and takes it away again
  * once the ink of the film covers everything. Nobody else sees it and the server knows nothing of it.
  */

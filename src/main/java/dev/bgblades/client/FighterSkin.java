@@ -9,8 +9,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.bgblades.BGBlades;
 import dev.bgblades.client.fx.GuardFx;
-import dev.bgblades.client.fx.NullHonoredFx;
-import dev.bgblades.client.fx.NullRedFx;
+import dev.bgblades.client.fx.GojoHonoredFx;
+import dev.bgblades.client.fx.GojoRedFx;
 import dev.bgblades.combat.CharacterType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -55,11 +55,11 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * The looks of the fighters: Seiran's (0.114), Null's (0.125), Igris' (0.144; tools/igrisskin.py: his pieces are meshes, his cape and plume are in IgrisCloth). Whoever plays one wears a painted body - a common player skin,
+ * The looks of the fighters: Akaza's (0.114), Gojo's (0.125), Igris' (0.144; tools/igrisskin.py: his pieces are meshes, his cape and plume are in IgrisCloth). Whoever plays one wears a painted body - a common player skin,
  * put in the place of his own for as long as he plays that character, so that everything that draws him shows it: the body, the bare hands, a limb cut off - and over it
  * the parts in relief (hair, jacket, trousers, cord, beads), boxes that follow the joints of Epic Fight's body.
- * Seiran's come from tools/seiranskin.py, Null's from Blockbench (tools/nullmodel.js, then tools/nullexport.py); the boxes are
- * read from the Blockbench files themselves (skins/seiran.bbmodel, skins/null.bbmodel).
+ * Akaza's come from tools/akazaskin.py, Gojo's from Blockbench (tools/gojomodel.js, then tools/gojoexport.py); the boxes are
+ * read from the Blockbench files themselves (skins/akaza.bbmodel, skins/gojo.bbmodel).
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
 public final class FighterSkin {
@@ -77,16 +77,16 @@ public final class FighterSkin {
         }
     }
 
-    private static final Look SEIRAN = new Look("seiran"), NULL = new Look("null"), IGRIS = new Look("igris"), SWORD = new Look("igris_sword");
+    private static final Look AKAZA = new Look("akaza"), GOJO = new Look("gojo"), IGRIS = new Look("igris"), SWORD = new Look("igris_sword");
 
     /** null = he keeps his own looks. */
     private static Look look(LivingEntity e) {
         CharacterType c = ClientCharacters.of(e);
-        return c == CharacterType.SEIRAN ? SEIRAN : c == CharacterType.NULL ? NULL : c == CharacterType.IGRIS ? IGRIS : null;
+        return c == CharacterType.AKAZA ? AKAZA : c == CharacterType.GOJO ? GOJO : c == CharacterType.IGRIS ? IGRIS : null;
     }
 
     private static boolean ours(ResourceLocation skin) {
-        return SEIRAN.skin.equals(skin) || NULL.skin.equals(skin) || IGRIS.skin.equals(skin);
+        return AKAZA.skin.equals(skin) || GOJO.skin.equals(skin) || IGRIS.skin.equals(skin);
     }
 
     /** 0.145: Igris' greatsword (IgrisSword draws it). */
@@ -260,7 +260,7 @@ public final class FighterSkin {
         Vector3f mid = new Vector3f(from).add(to).mul(0.5f);
         // (lock_<name>_<n>, fringe_<x>_<n>: the pieces of one lock from the root to the tip, each with its tip end at +z)
         String[] piece = e.get("name").getAsString().split("_");
-        boolean loose = look == NULL && (piece[0].equals("lock") || piece[0].equals("fringe")) && piece[piece.length - 1].matches("\\d+");
+        boolean loose = look == GOJO && (piece[0].equals("lock") || piece[0].equals("fringe")) && piece[piece.length - 1].matches("\\d+");
         int nth = loose ? Integer.parseInt(piece[piece.length - 1]) : 0;
         float seed = loose ? (e.get("name").getAsString().replaceAll("_\\d+$", "").hashCode() & 1023) / 1023f * 6.28f : 0;
         boolean right = group.endsWith("_R");
@@ -311,10 +311,10 @@ public final class FighterSkin {
 
     /**
      * 0.121: slimmer than a common player - smaller head, narrow trunk with a narrower waist, thin arms close to it. Moves a
-     * point at rest (pixels); the painted body and the parts in relief go through here alike (and tools/seiranpreview.py: change both).
+     * point at rest (pixels); the painted body and the parts in relief go through here alike (and tools/akazapreview.py: change both).
      */
     private static Vector3f shape(Look look, int build, Vector3f p) {
-        if (look == NULL) return shapeNull(build, p);
+        if (look == GOJO) return shapeGojo(build, p);
         if (look == IGRIS) return shapeIgris(build, p);
         switch (build) {
             case HEAD -> p.set(p.x * 0.82f, 24 + (p.y - 24) * 0.82f, p.z * 0.82f);
@@ -332,7 +332,7 @@ public final class FighterSkin {
         return p;
     }
 
-    /** 0.144: Igris: a narrow helmet, broad plates over a narrow waist (also in tools/seiranpreview.py: change both). */
+    /** 0.144: Igris: a narrow helmet, broad plates over a narrow waist (also in tools/akazapreview.py: change both). */
     private static Vector3f shapeIgris(int build, Vector3f p) {
         switch (build) {
             case HEAD -> p.set(p.x * 0.73f, 25 + (p.y - 24) * 0.82f, p.z * 0.80f);
@@ -360,8 +360,8 @@ public final class FighterSkin {
         };
     }
 
-    /** 0.125: Null's build: slim shoulders and arms (0.127, the user's wish) over a narrow waist (also in tools/seiranpreview.py: change both). */
-    private static Vector3f shapeNull(int build, Vector3f p) {
+    /** 0.125: Gojo's build: slim shoulders and arms (0.127, the user's wish) over a narrow waist (also in tools/akazapreview.py: change both). */
+    private static Vector3f shapeGojo(int build, Vector3f p) {
         switch (build) {
             case HEAD -> p.set(p.x * 0.84f, 24 + (p.y - 24) * 0.84f, p.z * 0.84f);
             case TRUNK -> {
@@ -512,13 +512,13 @@ public final class FighterSkin {
         int shine = LightTexture.pack(lit.x, lit.y), overlay = OverlayTexture.pack(over.x, over.y);
         Matrix4f m = ps.pose();
         Matrix3f nm = ps.normal();
-        // 0.131: the film of Null's ultimate: a black shape before the light, other eyes, the wind in his hair
-        float wind = look == NULL ? NullHonoredFx.wind(e, partial) : 0, time = (e.level().getGameTime() % 100000L) + partial;
-        ResourceLocation eyes = look == NULL ? NullHonoredFx.eyes(e, partial) : null;
-        if (look == NULL && NullHonoredFx.black(e)) tint.set(0, 0, 0, 1);
-        if (look == NULL && dev.bgblades.client.fx.NullVoidFx.pale(e)) tint.set(0.60f, 0.76f, 0.90f, 1); // (0.146: in the light of the void)
+        // 0.131: the film of Gojo's ultimate: a black shape before the light, other eyes, the wind in his hair
+        float wind = look == GOJO ? GojoHonoredFx.wind(e, partial) : 0, time = (e.level().getGameTime() % 100000L) + partial;
+        ResourceLocation eyes = look == GOJO ? GojoHonoredFx.eyes(e, partial) : null;
+        if (look == GOJO && GojoHonoredFx.black(e)) tint.set(0, 0, 0, 1);
+        if (look == GOJO && dev.bgblades.client.fx.GojoVoidFx.pale(e)) tint.set(0.60f, 0.76f, 0.90f, 1); // (0.146: in the light of the void)
         // 0.136: his face fills the picture: only the head and the right hand, in full light (the eyes his own: the user's wish)
-        boolean face = look == NULL && NullRedFx.close(e);
+        boolean face = look == GOJO && GojoRedFx.close(e);
         if (face) {
             shine = LightTexture.FULL_BRIGHT;
             BODY.keySet().removeIf(part -> part != bodyMesh.head && part != bodyMesh.rightArm);

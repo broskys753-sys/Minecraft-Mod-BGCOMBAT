@@ -27,7 +27,7 @@ import static dev.bgblades.client.fx.SrComboFx.*;
 import static dev.bgblades.combat.SrAirSystem.*;
 
 /**
- * Seiran's ability 4 (G, 0.76) on the client, after the user's videos "Video Project 15" and "16": the spheres (their places
+ * Akaza's ability 4 (G, 0.76) on the client, after the user's videos "Video Project 15" and "16": the spheres (their places
  * come from the server, SrOrbMsg; here they are carried on between two messages), the bubble and the drop of energy the heavy
  * ones leave him in, the fire his body burns with in the air, the stars on his fists, the white the air is torn into, the
  * walls of blue fire where a sphere meets the ground. Everything is drawn by SrFlame's shader (kinds 8-15).
@@ -115,7 +115,7 @@ public final class SrAirFx {
     static void start(ClientLevel level, int owner, boolean air, boolean ult) {
         if (level.getEntity(owner) instanceof LivingEntity a) {
             RUNS.put(owner, new Run(owner, air, ult, a.position()));
-            SrFlakeFx.open(owner, air ? under(level, a) : a.position(), SeiranFx.fwd(a), FLAKE, SrFlakeFx.REAL);
+            SrFlakeFx.open(owner, air ? under(level, a) : a.position(), AkazaFx.fwd(a), FLAKE, SrFlakeFx.REAL);
         }
     }
 
@@ -134,22 +134,22 @@ public final class SrAirFx {
         Minecraft mc = Minecraft.getInstance();
         if (c == null || c.landed >= 0 || mc.level == null || !(mc.level.getEntity(owner) instanceof LivingEntity a)) return;
         c.landed = c.t;
-        SeiranFx.heat(owner);
+        AkazaFx.heat(owner);
         ClientLevel level = mc.level;
         RandomSource r = level.random;
         ground(level, a.position(), UP_, 18);
-        DustFx.step(level, a, SeiranFx.fwd(a), 9);
+        DustFx.step(level, a, AkazaFx.fwd(a), 9);
         piece(SrFlame.HOOP, a.position().add(0, 0.06, 0), UP_, 1.2f, 4.2f, r, 0, 7, 0.9f, -1);
         SrFlame.tufts(r, a.position().add(0, 0.4, 0), UP_, 6, 0.6f);
         EffectsManager.shakeOnly(a.position(), 0.5f, 6);
-        SeiranFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_KNOCKBACK, 0.8f, 0.7f);
+        AkazaFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_KNOCKBACK, 0.8f, 0.7f);
     }
 
     // ================================================================== the spheres (SrOrbMsg)
     public static void onOrb(int owner, int id, int what, Vec3 pos, Vec3 dir) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
-        SeiranFx.heat(owner);
+        AkazaFx.heat(owner);
         Ball b = BALLS.get(id);
         // (0.79: everything a red one throws about is red)
         SrFlame.red = b != null ? b.red : what >= 64 && what < 256;
@@ -211,11 +211,11 @@ public final class SrAirFx {
             card(p.add(f.scale(0.2)), 2.4f, 3.4f, GLOW, 0f, 5f, 0.55f, light(), 0, 0, true);
             Vec3 behind = new Vec3(-f.x, 0.3, -f.z);
             ground(level, a.position(), behind, 14);
-            DustFx.burst(level, a.position().add(0, 0.1, 0), behind, SeiranFx.groundAt(level, a.position()), 5);
+            DustFx.burst(level, a.position().add(0, 0.1, 0), behind, AkazaFx.groundAt(level, a.position()), 5);
             EffectsManager.shakeOnly(a.position(), i == shots(false, SrFlame.red).length - 1 ? 0.95f : 0.6f, 6);
-            SeiranFx.sound(level, p, SoundEvents.PLAYER_ATTACK_STRONG, 0.9f, 0.8f);
-            SeiranFx.sound(level, p, SoundEvents.FIRECHARGE_USE, 0.7f, 1.2f);
-            SeiranFx.sound(level, p, SoundEvents.TRIDENT_RIPTIDE_1, 0.45f, 1.35f);
+            AkazaFx.sound(level, p, SoundEvents.PLAYER_ATTACK_STRONG, 0.9f, 0.8f);
+            AkazaFx.sound(level, p, SoundEvents.FIRECHARGE_USE, 0.7f, 1.2f);
+            AkazaFx.sound(level, p, SoundEvents.TRIDENT_RIPTIDE_1, 0.45f, 1.35f);
             return;
         }
         star(p, 0.75f, 1.35f, STAR, 2.8f, r);
@@ -230,8 +230,8 @@ public final class SrAirFx {
         darts(r, p, f, 4, 1.4);
         if (i % 2 == 0) gale(p.add(f.scale(0.5)), side, up, 0.75f, 1.25f, r, 2.3f, 0.2f, 0.3f, 7);
         EffectsManager.shakeOnly(a.position(), 0.35f, 4);
-        SeiranFx.sound(level, p, SoundEvents.PLAYER_ATTACK_STRONG, 0.7f, 1.15f + 0.1f * r.nextFloat());
-        SeiranFx.sound(level, p, SoundEvents.FIRECHARGE_USE, 0.45f, 1.5f + 0.2f * r.nextFloat());
+        AkazaFx.sound(level, p, SoundEvents.PLAYER_ATTACK_STRONG, 0.7f, 1.15f + 0.1f * r.nextFloat());
+        AkazaFx.sound(level, p, SoundEvents.FIRECHARGE_USE, 0.45f, 1.5f + 0.2f * r.nextFloat());
     }
 
     /** On a body: the blinding star with its spikes, the air behind it thrown off grey, white rings. */
@@ -253,12 +253,12 @@ public final class SrAirFx {
         if (b.big) {
             gale(p.add(f.scale(0.2)), side, up, 1.0f, 1.8f, r, 2.6f, 0.24f, 1.5f, 10);
             gale(p.add(f.scale(0.7)), up, f, 1.2f, 1.9f, r, -2.2f, 0.22f, 2.0f, 11);
-            DustFx.burst(level, p.add(f.scale(0.5)), f, SeiranFx.groundAt(level, v == null ? p : v.position()), 4);
+            DustFx.burst(level, p.add(f.scale(0.5)), f, AkazaFx.groundAt(level, v == null ? p : v.position()), 4);
         }
         EffectsManager.shake(p, b.big ? 0.85f : 0.45f, b.big ? 7 : 4);
-        SeiranFx.sound(level, p, SoundEvents.PLAYER_ATTACK_CRIT, 0.9f, b.big ? 0.85f : 1.2f);
-        SeiranFx.sound(level, p, SoundEvents.GENERIC_EXPLODE, b.big ? 0.6f : 0.3f, b.big ? 1.3f : 1.7f);
-        SeiranFx.sound(level, p, SoundEvents.FIREWORK_ROCKET_BLAST, 0.6f, 1.2f);
+        AkazaFx.sound(level, p, SoundEvents.PLAYER_ATTACK_CRIT, 0.9f, b.big ? 0.85f : 1.2f);
+        AkazaFx.sound(level, p, SoundEvents.GENERIC_EXPLODE, b.big ? 0.6f : 0.3f, b.big ? 1.3f : 1.7f);
+        AkazaFx.sound(level, p, SoundEvents.FIREWORK_ROCKET_BLAST, 0.6f, 1.2f);
     }
 
     /** On the ground or on a wall: a flash, then a wall of blue fire that stands there and burns down, black earth at its foot. */
@@ -283,8 +283,8 @@ public final class SrAirFx {
         darts(r, c, n, 7, 1.3);
         ground(level, foot, n, b.big ? 26 : 14);
         EffectsManager.shake(p, b.big ? 0.7f : 0.45f, 5);
-        SeiranFx.sound(level, p, SoundEvents.GENERIC_EXPLODE, b.big ? 0.7f : 0.45f, 1.25f + 0.2f * r.nextFloat());
-        SeiranFx.sound(level, p, SoundEvents.FIRECHARGE_USE, 0.6f, 0.9f);
+        AkazaFx.sound(level, p, SoundEvents.GENERIC_EXPLODE, b.big ? 0.7f : 0.45f, 1.25f + 0.2f * r.nextFloat());
+        AkazaFx.sound(level, p, SoundEvents.FIRECHARGE_USE, 0.6f, 0.9f);
     }
 
     private static float[] light() {
@@ -328,15 +328,15 @@ public final class SrAirFx {
             }
             Vec3 f = b.vel.normalize();
             if (b.age > 1 && (b.age + (int) (b.seed * 7)) % (b.big ? 2 : 3) == 0)
-                piece(SrFlame.RING, b.was.add(SeiranFx.sph(r, 0.12)), null, (b.big ? 1.1f : 0.75f) * g, (b.big ? 1.9f : 1.25f) * g, r, 0, 8 + r.nextInt(4), 1f, -1);
-            for (int i = 0; i < (b.big ? 3 : 2); i++) SeiranFx.fleck(r, b.was.subtract(f.scale(0.6 * r.nextDouble())).add(SeiranFx.sph(r, (b.big ? 0.55 : 0.35) * g)));
+                piece(SrFlame.RING, b.was.add(AkazaFx.sph(r, 0.12)), null, (b.big ? 1.1f : 0.75f) * g, (b.big ? 1.9f : 1.25f) * g, r, 0, 8 + r.nextInt(4), 1f, -1);
+            for (int i = 0; i < (b.big ? 3 : 2); i++) AkazaFx.fleck(r, b.was.subtract(f.scale(0.6 * r.nextDouble())).add(AkazaFx.sph(r, (b.big ? 0.55 : 0.35) * g)));
             if (b.age % 2 == 0) SrFlame.tuft(b.was.subtract(f.scale(0.4)), f.scale(0.12), (b.big ? 0.65f : 0.42f) * g, 0, 6, r);
             SrFlame.red = false;
         }
         for (Iterator<Run> it = RUNS.values().iterator(); it.hasNext(); ) {
             Run c = it.next();
             int t = ++c.t;
-            SeiranFx.heat(c.owner);
+            AkazaFx.heat(c.owner);
             if (!(mc.level.getEntity(c.owner) instanceof LivingEntity a) || !a.isAlive() || t > AIR_MAX + LATER + 20) {
                 it.remove();
                 SrFlakeFx.close(c.owner, 12);
@@ -376,7 +376,7 @@ public final class SrAirFx {
     }
 
     private static void onGround(ClientLevel level, Run c, LivingEntity a, int t, RandomSource r) {
-        Vec3 p = a.position(), f = SeiranFx.fwd(a), side = new Vec3(-f.z, 0, f.x), heart = p.add(0, 1.05, 0);
+        Vec3 p = a.position(), f = AkazaFx.fwd(a), side = new Vec3(-f.z, 0, f.x), heart = p.add(0, 1.05, 0);
         if (t == 1) {
             // it bursts round him: fire turning about him, white strokes everywhere, light on the ground
             for (int i = 0; i < 3; i++) {
@@ -397,7 +397,7 @@ ARCS.add(new Arc(p.add(0, 0.7 + 0.35 * i, 0), x.normalize(), f.add(0, 0.2 - 0.2 
             SrFlame.tufts(r, heart, UP_, 6, 0.8f);
             ground(level, p, UP_, 26);
             blow(level, a, 0.7f, 0.8f, true);
-            SeiranFx.sound(level, p, SoundEvents.FIRECHARGE_USE, 0.9f, 0.7f);
+            AkazaFx.sound(level, p, SoundEvents.FIRECHARGE_USE, 0.9f, 0.7f);
         }
         // light streaming up off the ground while he gathers
         if (t >= 3 && t <= 8) {
@@ -405,13 +405,13 @@ ARCS.add(new Arc(p.add(0, 0.7 + 0.35 * i, 0), x.normalize(), f.add(0, 0.2 - 0.2 
                 double g = r.nextDouble() * Math.PI * 2, q = 0.35 + 0.5 * r.nextDouble();
                 SrFlame.tuft(p.add(Math.cos(g) * q, 0.3 + r.nextDouble() * 0.8, Math.sin(g) * q), new Vec3(0, 0.16 + 0.1 * r.nextDouble(), 0), 0.45f, 0, 9, r);
             }
-            for (int i = 0; i < 4; i++) SeiranFx.fleck(r, p.add(SeiranFx.sph(r, 1.3)).add(0, 1.0, 0));
+            for (int i = 0; i < 4; i++) AkazaFx.fleck(r, p.add(AkazaFx.sph(r, 1.3)).add(0, 1.0, 0));
         }
         // sparks at his fists, all along
         if (t >= 5 && t <= last(c) + 12 && !own(a)) for (int i = 1; i <= 3; i += 2) {
-            Vec3 h = SeiranFx.limb(a, i, 1f);
+            Vec3 h = AkazaFx.limb(a, i, 1f);
             SrFlame.red = c.ult; // (what he is about to throw)
-            SeiranFx.fleck(r, h.add(SeiranFx.sph(r, 0.22)));
+            AkazaFx.fleck(r, h.add(AkazaFx.sph(r, 0.22)));
             if (t % (c.ult ? 2 : 3) == 0) SrFlame.tuft(h, new Vec3(0, 0.03, 0), c.ult ? 0.5f : 0.3f, 0, 5, r);
             SrFlame.red = false;
         }
@@ -419,7 +419,7 @@ ARCS.add(new Arc(p.add(0, 0.7 + 0.35 * i, 0), x.normalize(), f.add(0, 0.2 - 0.2 
     }
 
     private static void inAir(ClientLevel level, Run c, LivingEntity a, int t, RandomSource r) {
-        Vec3 p = a.position(), f = SeiranFx.fwd(a), heart = p.add(0, 1.0, 0);
+        Vec3 p = a.position(), f = AkazaFx.fwd(a), heart = p.add(0, 1.0, 0);
         if (t == 1) {
             card(heart, 1.4f, 2.6f, STAR, 0f, 4f, 1f, PLAIN, 20, 0, false);
             card(heart, 3.5f, 5.5f, GLOW, 0f, 7f, 0.6f, LIGHT, 0, 0, true);
@@ -432,18 +432,18 @@ ARCS.add(new Arc(p.add(0, 0.7 + 0.35 * i, 0), x.normalize(), f.add(0, 0.2 - 0.2 
             Vec3 from = c.from.add(0, 0.9, 0), d = heart.subtract(from);
             SrFlame.tufts(r, from, UP_, 14, 1.0f);
             for (int i = 0; i < 12; i++)
-                SrFlame.tuft(from.add(d.scale(r.nextDouble())).add(SeiranFx.sph(r, 0.35)), new Vec3(0, 0.05, 0), 0.55f + 0.5f * r.nextFloat(), 0.5f * r.nextFloat(), 8 + r.nextInt(9), r);
+                SrFlame.tuft(from.add(d.scale(r.nextDouble())).add(AkazaFx.sph(r, 0.35)), new Vec3(0, 0.05, 0), 0.55f + 0.5f * r.nextFloat(), 0.5f * r.nextFloat(), 8 + r.nextInt(9), r);
             piece(SrFlame.WAKE, from, heart.add(0, -0.2, 0), 0.9f, 0.4f, r, 0, 6f, 1f, -1);
             piece(SrFlame.HOOP, c.from.add(0, 0.06, 0), UP_, 0.9f, 3.2f, r, 0, 8, 0.9f, -1);
             piece(SrFlame.HOOP, heart, null, 0.8f, 2.6f, r, 0, 6, 0.9f, -1);
             for (int i = 0; i < 4; i++) gale(heart, new Vec3(r.nextGaussian(), 0.4, r.nextGaussian()), new Vec3(r.nextGaussian(), 0.6, r.nextGaussian()), 1.0f, 1.7f, r, 1.9f, 0.2f, 0.3f * i, 7);
             ground(level, c.from, UP_, 14);
-            SeiranFx.sound(level, heart, SoundEvents.ENDERMAN_TELEPORT, 0.5f, 1.5f);
-            SeiranFx.sound(level, heart, SoundEvents.TRIDENT_RIPTIDE_1, 0.6f, 1.4f);
+            AkazaFx.sound(level, heart, SoundEvents.ENDERMAN_TELEPORT, 0.5f, 1.5f);
+            AkazaFx.sound(level, heart, SoundEvents.TRIDENT_RIPTIDE_1, 0.6f, 1.4f);
         }
         // puffs of it left hanging under him
-        if (t > UP && c.landed < 0 && t % 2 == 0) SrFlame.tuft(p.add(SeiranFx.sph(r, 0.35)).add(0, 0.1, 0), new Vec3(0, -0.02, 0).subtract(f.scale(0.02)), 0.45f, 0, 8, r);
-        if (t > drop(c.ult) && c.landed < 0) for (int i = 0; i < 2; i++) SrFlame.tuft(p.add(SeiranFx.sph(r, 0.4)).add(0, 1.2, 0), new Vec3(0, 0.1, 0), 0.5f, 0, 6, r);
+        if (t > UP && c.landed < 0 && t % 2 == 0) SrFlame.tuft(p.add(AkazaFx.sph(r, 0.35)).add(0, 0.1, 0), new Vec3(0, -0.02, 0).subtract(f.scale(0.02)), 0.45f, 0, 8, r);
+        if (t > drop(c.ult) && c.landed < 0) for (int i = 0; i < 2; i++) SrFlame.tuft(p.add(AkazaFx.sph(r, 0.4)).add(0, 1.2, 0), new Vec3(0, 0.1, 0), 0.5f, 0, 6, r);
     }
 
     // ================================================================== the pieces
@@ -553,9 +553,9 @@ ARCS.add(new Arc(p.add(0, 0.7 + 0.35 * i, 0), x.normalize(), f.add(0, 0.2 - 0.2 
     private static void aura(Vec3 cam, LivingEntity a, Run c, float partial) {
         float on = Mth.clamp((c.t + partial) / 2f, 0f, 1f) * (c.landed < 0 ? 1f : Mth.clamp(1f - (c.t - c.landed + partial) / 12f, 0f, 1f));
         if (on <= 0) return;
-        SrFlame.lit = SeiranFx.hot(a.getId());
+        SrFlame.lit = AkazaFx.hot(a.getId());
         Vec3[] j = new Vec3[10];
-        for (int i = 0; i < 10; i++) j[i] = SeiranFx.limb(a, i, partial);
+        for (int i = 0; i < 10; i++) j[i] = AkazaFx.limb(a, i, partial);
         Vec3 hip = a.getPosition(partial).add(0, 0.75, 0), neck = j[8].add(j[9]).scale(0.5);
         Vec3[][] parts = {{hip, neck}, {neck, neck.add(0, 0.5, 0)}, {j[8], j[0]}, {j[0], j[1]}, {j[9], j[2]}, {j[2], j[3]}, {hip, j[4]}, {j[4], j[5]}, {hip, j[6]}, {j[6], j[7]}};
         for (int i = 0; i < parts.length; i++) {

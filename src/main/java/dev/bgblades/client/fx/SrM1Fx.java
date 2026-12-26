@@ -3,7 +3,7 @@ package dev.bgblades.client.fx;
 import dev.bgblades.BGBlades;
 import dev.bgblades.client.animation.AnimationSystem;
 import dev.bgblades.combat.CombatAction;
-import dev.bgblades.combat.SeiranM1;
+import dev.bgblades.combat.AkazaM1;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.resources.ResourceLocation;
@@ -25,15 +25,15 @@ import java.util.Map;
 import static dev.bgblades.client.fx.SrComboFx.*;
 
 /**
- * Seiran's M1s on the client (0.67, after the user's second reference video): he walks up to the target and the target is
- * drawn at the distance of the tables of SeiranM1, and the effects: since 0.112 the brush strokes and bursts of his Z (SrPunchFx),
+ * Akaza's M1s on the client (0.67, after the user's second reference video): he walks up to the target and the target is
+ * drawn at the distance of the tables of AkazaM1, and the effects: since 0.112 the brush strokes and bursts of his Z (SrPunchFx),
  * with dust hanging behind him.
  * Positions are in the pair's frame: x = his right, y = up, z = forward (from his feet).
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
 public final class SrM1Fx {
-    private static final ResourceLocation BLAZE = SeiranFx.tex("sr_blaze"), BLAZE_B = SeiranFx.tex("sr_blaze_b"), CORONA = SeiranFx.tex("sr_corona"),
-            CORONA_B = SeiranFx.tex("sr_corona_b");
+    private static final ResourceLocation BLAZE = AkazaFx.tex("sr_blaze"), BLAZE_B = AkazaFx.tex("sr_blaze_b"), CORONA = AkazaFx.tex("sr_corona"),
+            CORONA_B = AkazaFx.tex("sr_corona_b");
     private static final float[] BLUE = {0.10f, 0.42f, 0.85f};
 
     private static final class Run {
@@ -65,9 +65,9 @@ public final class SrM1Fx {
 
     /** An M1 starts: whoever is in front of him is the one he goes for. */
     static void start(ClientLevel level, LivingEntity a, CombatAction action) {
-        Vec3 fwd = SeiranFx.fwd(a);
+        Vec3 fwd = AkazaFx.fwd(a);
         Run run = new Run(a.getId(), action, a.position(), fwd);
-        LivingEntity v = SeiranM1.find(a, fwd, action);
+        LivingEntity v = AkazaM1.find(a, fwd, action);
         run.target = -1;
         run.d0 = 1.1;
         if (v != null) {
@@ -106,8 +106,8 @@ public final class SrM1Fx {
         while (it.hasNext()) {
             Run run = it.next();
             int t = ++run.t;
-            SeiranFx.heat(run.owner);
-            if (!(mc.level.getEntity(run.owner) instanceof LivingEntity a) || !a.isAlive() || t > SeiranM1.total(run.action)
+            AkazaFx.heat(run.owner);
+            if (!(mc.level.getEntity(run.owner) instanceof LivingEntity a) || !a.isAlive() || t > AkazaM1.total(run.action)
                     || (t > 1 && AnimationSystem.current(a) != run.action)) {
                 it.remove();
                 continue;
@@ -123,16 +123,16 @@ public final class SrM1Fx {
         if (v == null) return;
         if (a == mc.player) {
             double along = a.position().subtract(run.origin).dot(run.fwd);
-            double step = Mth.clamp(SeiranM1.advance(run.action, run.d0, t + 1, v) - along, -0.2, 1.2);
-            double gap = v.position().subtract(a.position()).multiply(1, 0, 1).dot(run.fwd), want = SeiranM1.distance(run.action, t + 1, v);
+            double step = Mth.clamp(AkazaM1.advance(run.action, run.d0, t + 1, v) - along, -0.2, 1.2);
+            double gap = v.position().subtract(a.position()).multiply(1, 0, 1).dot(run.fwd), want = AkazaM1.distance(run.action, t + 1, v);
             // he never walks into it: before the blow it stands still, after it a wall may hold it
-            if (step > 0) step = Mth.clamp(gap - want + (run.landed && run.action != CombatAction.NULL_M1_4_AIR ? 0.45 : 0.02), 0, step);
+            if (step > 0) step = Mth.clamp(gap - want + (run.landed && run.action != CombatAction.GOJO_M1_4_AIR ? 0.45 : 0.02), 0, step);
             double rise = a.getDeltaMovement().y;
-            if (run.action == CombatAction.NULL_M1_4_AIR) {
+            if (run.action == CombatAction.GOJO_M1_4_AIR) {
                 // 0.87: over the target for the turn, a block above its feet as the heel comes down, then down himself
-                int end = t < 5 ? 5 : SeiranM1.HEEL;
-                if (t < SeiranM1.HEEL) rise = Mth.clamp((v.getY() + (t < 5 ? 1.35 : 1.0) - a.getY()) / (end - t), -0.45, 0.5);
-                else if (t < SeiranM1.HEEL + 2) rise = 0;
+                int end = t < 5 ? 5 : AkazaM1.HEEL;
+                if (t < AkazaM1.HEEL) rise = Mth.clamp((v.getY() + (t < 5 ? 1.35 : 1.0) - a.getY()) / (end - t), -0.45, 0.5);
+                else if (t < AkazaM1.HEEL + 2) rise = 0;
                 else rise = Math.min(rise, -0.3);
                 a.fallDistance = 0;
             }
@@ -145,11 +145,11 @@ public final class SrM1Fx {
             if (run.left != null && v != mc.player && v.position().subtract(run.left).horizontalDistanceSqr() < 4) v.setPos(run.left.x, v.getY(), run.left.z);
             return;
         }
-        // (0.84: Null's kick has let it go: it flies where the server says; 0.140: Seiran's last straight too)
-        if (run.action == CombatAction.SR_M1_4 && t > SeiranM1.SR_FLING || run.action == CombatAction.IGRIS_M1_4) return; // (0.147: it lies where it was beaten down)
-        if (run.action == CombatAction.NULL_M1_4 && t > SeiranM1.FLING || run.action == CombatAction.NULL_M1_4_AIR) return;
+        // (0.84: Gojo's kick has let it go: it flies where the server says; 0.140: Akaza's last straight too)
+        if (run.action == CombatAction.SR_M1_4 && t > AkazaM1.SR_FLING || run.action == CombatAction.IGRIS_M1_4) return; // (0.147: it lies where it was beaten down)
+        if (run.action == CombatAction.GOJO_M1_4 && t > AkazaM1.FLING || run.action == CombatAction.GOJO_M1_4_AIR) return;
         if (v != mc.player) {
-            Vec3 to = a.position().add(run.fwd.scale(SeiranM1.distance(run.action, t, v)));
+            Vec3 to = a.position().add(run.fwd.scale(AkazaM1.distance(run.action, t, v)));
             Vec3 by = new Vec3(to.x - v.getX(), 0, to.z - v.getZ());
             if (by.lengthSqr() < 6 && mc.level.noCollision(v, v.getBoundingBox().move(by).deflate(1e-3))) v.setPos(to.x, v.getY(), to.z);
         }
@@ -177,11 +177,11 @@ public final class SrM1Fx {
         SrRuinFx.unred(mc.level);
         SrLegsFx.unred(mc.level);
         SrNovaFx.unred(mc.level);
-        NullComboFx.unred(mc.level);
-        NullPullFx.unred(mc.level);
-        NullRedFx.unred(mc.level);
-        NullShotFx.face(mc.level);
-        NullCounterFx.unred(mc.level);
+        GojoComboFx.unred(mc.level);
+        GojoPullFx.unred(mc.level);
+        GojoRedFx.unred(mc.level);
+        GojoShotFx.face(mc.level);
+        GojoCounterFx.unred(mc.level);
         for (Run x : RUNS.values()) if (x.target >= 0 && mc.level.getEntity(x.target) instanceof LivingEntity v) v.hurtTime = 0;
         Run run = RUNS.get(mc.player.getId());
         if (run == null || run.target < 0) return;
@@ -203,7 +203,7 @@ public final class SrM1Fx {
 
     private static void play(ClientLevel level, Run c, LivingEntity a, LivingEntity v, int t) {
         RandomSource r = level.random;
-        double d = SeiranM1.distance(c.action, t, v);
+        double d = AkazaM1.distance(c.action, t, v);
         if (v == null) d = Math.min(d, 1.6);
         // in the first person the bursts are right before his eyes
         Minecraft mc = Minecraft.getInstance();
@@ -212,8 +212,8 @@ public final class SrM1Fx {
             IgrisFx.m1(level, a, v, c.fwd, d, c.action, t);
             return;
         }
-        if (c.action.isNullM1()) {
-            NullFx.m1(level, a, v, c.fwd, d, c.action, t);
+        if (c.action.isGojoM1()) {
+            GojoFx.m1(level, a, v, c.fwd, d, c.action, t);
             return;
         }
         double dist = d;
@@ -230,7 +230,7 @@ public final class SrM1Fx {
     private static void energy(Run c, LivingEntity a, LivingEntity v, double d, int t) {
         // (a stroke stays where it is made and he is still walking up: it is drawn round where he will strike from)
         int hit = c.action == CombatAction.SR_M1_1 || c.action == CombatAction.SR_M1_4 && t < 3 ? 3 : c.action == CombatAction.SR_M1_2 ? t < 3 ? 3 : 6 : c.action == CombatAction.SR_M1_3 ? 8 : 17;
-        double on = v == null || t >= hit ? 0 : Mth.clamp(SeiranM1.advance(c.action, c.d0, hit, v) - a.position().subtract(c.origin).dot(c.fwd), 0, 2.5);
+        double on = v == null || t >= hit ? 0 : Mth.clamp(AkazaM1.advance(c.action, c.d0, hit, v) - a.position().subtract(c.origin).dot(c.fwd), 0, 2.5);
         Vec3 up = dir(c, 0, 1, 0);
         switch (c.action) {
             case SR_M1_1 -> {
@@ -275,26 +275,26 @@ public final class SrM1Fx {
     // ---- what is heard and felt, and the earth
     private static void first(ClientLevel level, Run c, LivingEntity a, int t, RandomSource r) {
         if (t == 1) {
-            SeiranFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.6f, 1.3f);
+            AkazaFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.6f, 1.3f);
             DustFx.step(level, a, c.fwd.scale(-1), 6);
         }
         if (t == 3) {
             ground(level, at(c, a, 0, 0, 0.1), c.fwd.scale(-1), 9);
             blow(level, a, 0.5f, 1.15f, false);
         }
-        if (t == 5) SeiranFx.sound(level, a.position(), SoundEvents.TRIDENT_RIPTIDE_1, 0.35f, 1.5f);
+        if (t == 5) AkazaFx.sound(level, a.position(), SoundEvents.TRIDENT_RIPTIDE_1, 0.35f, 1.5f);
         if (t >= 3 && t <= 7) dust(c, a, r, 1);
     }
 
     private static void second(ClientLevel level, Run c, LivingEntity a, double d, int t, RandomSource r) {
-        if (t == 1) SeiranFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.7f, 0.9f);
+        if (t == 1) AkazaFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.7f, 0.9f);
         if (t == 3) {
             ground(level, at(c, a, 0, 0, d - 0.2), dir(c, 0, 1, 0), 14);
             blow(level, a, 0.55f, 1.1f, false);
         }
         if (t == 6) {
             ground(level, at(c, a, 0, 0, d), dir(c, 0, 1, 0), 22);
-            DustFx.burst(level, at(c, a, 0, 0.3, d), dir(c, 0, 0.5, 1), SeiranFx.groundAt(level, a.position()), 7);
+            DustFx.burst(level, at(c, a, 0, 0.3, d), dir(c, 0, 0.5, 1), AkazaFx.groundAt(level, a.position()), 7);
             blow(level, a, 0.9f, 0.95f, true);
         }
         if (t >= 2 && t <= 9) dust(c, a, r, 1);
@@ -302,10 +302,10 @@ public final class SrM1Fx {
 
     private static void third(ClientLevel level, Run c, LivingEntity a, int t, RandomSource r) {
         if (t == 2) {
-            SeiranFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.6f, 0.8f);
+            AkazaFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.6f, 0.8f);
             DustFx.step(level, a, c.fwd.scale(-1), 9);
         }
-        if (t == 5) SeiranFx.sound(level, at(c, a, 0.12, 1.55, 0.35), SoundEvents.PLAYER_ATTACK_SWEEP, 0.9f, 0.6f);
+        if (t == 5) AkazaFx.sound(level, at(c, a, 0.12, 1.55, 0.35), SoundEvents.PLAYER_ATTACK_SWEEP, 0.9f, 0.6f);
         if (t == 8) blow(level, a, 0.95f, 0.9f, true);
         if (t == 9) ground(level, at(c, a, 0, 0, 0.2), dir(c, 0, 1, 0), 16);
         if (t >= 2 && t <= 9) dust(c, a, r, 1);
@@ -313,23 +313,23 @@ public final class SrM1Fx {
 
     private static void fourth(ClientLevel level, Run c, LivingEntity a, double d, int t, RandomSource r) {
         switch (t) {
-            case 1 -> SeiranFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.7f, 0.8f);
+            case 1 -> AkazaFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.7f, 0.8f);
             case 3 -> {
                 ground(level, at(c, a, 0, 0, d), c.fwd, 9);
                 blow(level, a, 0.8f, 1.0f, true);
             }
-            case 8 -> SeiranFx.sound(level, a.position(), SoundEvents.AMETHYST_BLOCK_CHIME, 0.9f, 1.6f);
+            case 8 -> AkazaFx.sound(level, a.position(), SoundEvents.AMETHYST_BLOCK_CHIME, 0.9f, 1.6f);
             case 10, 12, 14 -> {
                 int i = (t - 10) / 2;
                 blow(level, a, 0.5f + 0.08f * i, 1.2f - 0.06f * i, false);
                 DustFx.step(level, a, c.fwd.scale(-1), 5);
             }
-            case 15 -> SeiranFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.8f, 0.6f);
+            case 15 -> AkazaFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.8f, 0.6f);
             case 17 -> {
                 ground(level, at(c, a, 0, 0, 0.5), dir(c, 0, 1, 0), 30);
-                DustFx.burst(level, at(c, a, 0, 0.4, 0), dir(c, 0, 0.2, -1), SeiranFx.groundAt(level, a.position()), 12);
+                DustFx.burst(level, at(c, a, 0, 0.4, 0), dir(c, 0, 0.2, -1), AkazaFx.groundAt(level, a.position()), 12);
                 blow(level, a, 1.4f, 0.75f, true);
-                SeiranFx.sound(level, at(c, a, 0, 1.15, d), SoundEvents.LIGHTNING_BOLT_IMPACT, 0.35f, 1.6f);
+                AkazaFx.sound(level, at(c, a, 0, 1.15, d), SoundEvents.LIGHTNING_BOLT_IMPACT, 0.35f, 1.6f);
             }
             default -> {}
         }

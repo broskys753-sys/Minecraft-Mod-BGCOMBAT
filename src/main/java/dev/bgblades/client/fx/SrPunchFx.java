@@ -25,7 +25,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 0.103: the energy of Seiran's Z (SrComboFx.energy), after the user's picture: wide brush strokes of light, a needle at the tail and white at the head,
+ * 0.103: the energy of Akaza's Z (SrComboFx.energy), after the user's picture: wide brush strokes of light, a needle at the tail and white at the head,
  * and where they land a jagged burst with thin rays and splinters. Nothing is a picture turned over: the shader sr_punch works every piece out for the
  * very moment of the frame, so all of it runs as smoothly as the game does. The clock is its own: the level's is put right by the server once a
  * second, which made everything jump.
@@ -36,7 +36,7 @@ final class SrPunchFx {
     private static final int STROKE = 0, BURST = 1, SMOKE = 2, SPLINTER = 3, LIGHT = 4;
 
     private static final float BLUE = 0.1f, HOT = 0.5f, RED = 0.8f;
-    /** How big Seiran's Z is drawn. */
+    /** How big Akaza's Z is drawn. */
     private static final double SIZE = 0.86;
     /** 0.110: 1, or a little less while the normal moves add their own (the user's request: slightly smaller effects there). */
     static double less = 1;

@@ -1,6 +1,6 @@
 #version 150
 
-// Seiran's energy wave: the picture behind it (Sampler0, a copy of the screen) seen through the wave, pushed about by
+// Akaza's energy wave: the picture behind it (Sampler0, a copy of the screen) seen through the wave, pushed about by
 // its refraction map (Sampler1: RG = the push, A = how strong), a faint blue tint where it bends the most.
 uniform sampler2D Sampler0;
 uniform sampler2D Sampler1;

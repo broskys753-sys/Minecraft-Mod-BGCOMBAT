@@ -64,7 +64,7 @@ public final class AutoTest {
     /** =u3, =u1: every sound that is really heard (0.123). */
     @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
     public void onSound(net.minecraftforge.client.event.sound.PlaySoundEvent event) {
-        if ((U3_ONLY || U1_ONLY || NULLULT_ONLY) && event.getSound() != null) BGBlades.LOGGER.info("film heard: {} {}", event.getSound().getLocation(), event.getSound().getSource());
+        if ((U3_ONLY || U1_ONLY || GOJOULT_ONLY) && event.getSound() != null) BGBlades.LOGGER.info("film heard: {} {}", event.getSound().getLocation(), event.getSound().getSource());
     }
 
     @SubscribeEvent
@@ -87,7 +87,7 @@ public final class AutoTest {
             ticksInWorld++;
             if (ticksInWorld == 0) {
                 buildScript(mc);
-                if (SKIN_ONLY || FLAKE_ONLY || ULT_ONLY || SRZ_ONLY || SRMORE_ONLY || SRDMG_ONLY || SRBASE_ONLY || U1_ONLY || U2_ONLY || U3_ONLY || U4_ONLY || G4_ONLY || NULL_ONLY || NULLZ_ONLY || NULLAIR_ONLY || NULLX_ONLY || NULLC_ONLY || SWAP_ONLY || NULLG_ONLY || NULLULT_ONLY || NULLVOID) onlySeiran();
+                if (SKIN_ONLY || FLAKE_ONLY || ULT_ONLY || SRZ_ONLY || SRMORE_ONLY || SRDMG_ONLY || SRBASE_ONLY || U1_ONLY || U2_ONLY || U3_ONLY || U4_ONLY || G4_ONLY || GOJO_ONLY || GOJOZ_ONLY || GOJOAIR_ONLY || GOJOX_ONLY || GOJOC_ONLY || SWAP_ONLY || GOJOG_ONLY || GOJOULT_ONLY || GOJOVOID) onlyAkaza();
                 steps.sort(java.util.Comparator.comparingInt(Step::at)); // stable: same-tick steps keep their order
             }
             tickDummyMovement(mc);
@@ -105,7 +105,7 @@ public final class AutoTest {
         steps.add(new Step(tick, r));
     }
 
-    private int seiranFrom, seiranTo;
+    private int akazaFrom, akazaTo;
     /** =ult: only the ultimate. */
     private static final boolean ULT_ONLY = "ult".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
     /** =g4: only the spheres (ability 4). */
@@ -113,9 +113,9 @@ public final class AutoTest {
     /** =u1: only the first ability of the ultimate. */
     private static final boolean U4_ONLY = "u4".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")); // (=u4: the red spheres)
     /** =flake: the snow crystal in the four moves that open it (0.113); BGCOMBAT_AUTOTEST_CASES = only some of them. */
-    /** =skin: Seiran's looks (0.114): from every side, fighting, in the inventory, in first person, and off again. */
-    /** =skin: how Seiran looks (0.114); =nullskin: how Null does (0.125). */
-    private static final boolean NULLSKIN = "nullskin".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")), IGRIS = "igris".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")), SKIN_ONLY = IGRIS || NULLSKIN || "skin".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
+    /** =skin: Akaza's looks (0.114): from every side, fighting, in the inventory, in first person, and off again. */
+    /** =skin: how Akaza looks (0.114); =gojoskin: how Gojo does (0.125). */
+    private static final boolean GOJOSKIN = "gojoskin".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")), IGRIS = "igris".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")), SKIN_ONLY = IGRIS || GOJOSKIN || "skin".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
     private static final boolean FLAKE_ONLY = "flake".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
     private static final boolean U3_ONLY = "u3".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")); // (=u3: the third)
     private static final boolean U2_ONLY = "u2".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")); // (=u2: the second)
@@ -127,32 +127,32 @@ public final class AutoTest {
     /** =srmore: the key of his first move again at its end (0.142): BGCOMBAT_AUTOTEST_CASES = film,side,first,late,once,struck,wall,kill. */
     private static final boolean SRMORE_ONLY = "srmore".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
     private static final boolean SRBASE_ONLY = "srbase".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
-    /** =null: only Null (0.83). */
-    private static final boolean NULL_ONLY = "null".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
+    /** =gojo: only Gojo (0.83). */
+    private static final boolean GOJO_ONLY = "gojo".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
 
-    /** =nullult: only his ultimate (0.131). */
-    private static final boolean NULLPUSH = "nullpush".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")), NULLULT_ONLY = NULLPUSH || "nullult".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
-    /** =nullvoid: only the domain of his ultimate (0.146): BGCOMBAT_AUTOTEST_CASES = film,struck,outside,escape. */
-    private static final boolean NULLVOID = "nullvoid".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
-    /** =nullg: only his counter (0.92). */
-    private static final boolean NULLG_ONLY = "nullg".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
-    /** =nullc: only his third ability (0.98). */
-    private static final boolean NULLC_ONLY = "nullc".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
-    /** =nullx: only his second ability (0.88). */
-    private static final boolean NULLX_ONLY = "nullx".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
-    /** =nullz: only his first ability (0.85). */
-    private static final boolean NULLZ_ONLY = "nullz".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
+    /** =gojoult: only his ultimate (0.131). */
+    private static final boolean GOJOPUSH = "gojopush".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")), GOJOULT_ONLY = GOJOPUSH || "gojoult".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
+    /** =gojovoid: only the domain of his ultimate (0.146): BGCOMBAT_AUTOTEST_CASES = film,struck,outside,escape. */
+    private static final boolean GOJOVOID = "gojovoid".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
+    /** =gojog: only his counter (0.92). */
+    private static final boolean GOJOG_ONLY = "gojog".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
+    /** =gojoc: only his third ability (0.98). */
+    private static final boolean GOJOC_ONLY = "gojoc".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
+    /** =gojox: only his second ability (0.88). */
+    private static final boolean GOJOX_ONLY = "gojox".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
+    /** =gojoz: only his first ability (0.85). */
+    private static final boolean GOJOZ_ONLY = "gojoz".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
 
-    /** BGCOMBAT_AUTOTEST_ONLY=seiran: the set-up, then straight to Seiran's part, then the end. */
-    private void onlySeiran() {
+    /** BGCOMBAT_AUTOTEST_ONLY=akaza: the set-up, then straight to Akaza's part, then the end. */
+    private void onlyAkaza() {
         int end = steps.stream().mapToInt(Step::at).max().orElse(0);
         List<Step> kept = new ArrayList<>();
         for (Step s : steps) {
             if (s.at <= 60) kept.add(s);
-            else if (SRZ_ONLY && s.at > seiranFrom + 56 && s.at < seiranFrom + 160) continue; // (his M1s)
-            else if (SRZ_ONLY && s.at >= seiranFrom + 160 && s.at < seiranTo) kept.add(new Step(s.at - seiranFrom - 20, s.run));
-            else if (s.at >= seiranFrom && s.at < seiranTo) kept.add(new Step(s.at - seiranFrom + 80, s.run));
-            else if (s.at == end) kept.add(new Step(seiranTo - seiranFrom + 90, s.run));
+            else if (SRZ_ONLY && s.at > akazaFrom + 56 && s.at < akazaFrom + 160) continue; // (his M1s)
+            else if (SRZ_ONLY && s.at >= akazaFrom + 160 && s.at < akazaTo) kept.add(new Step(s.at - akazaFrom - 20, s.run));
+            else if (s.at >= akazaFrom && s.at < akazaTo) kept.add(new Step(s.at - akazaFrom + 80, s.run));
+            else if (s.at == end) kept.add(new Step(akazaTo - akazaFrom + 90, s.run));
         }
         steps.clear();
         steps.addAll(kept);
@@ -180,13 +180,13 @@ public final class AutoTest {
             BGBlades.LOGGER.info("[autotest] camera at {}", base);
         });
         t += 20;
-        // ---------------------------------------------------------------- Seiran: the stance, the four M1s with their blue strikes
+        // ---------------------------------------------------------------- Akaza: the stance, the four M1s with their blue strikes
         final Vec3 sr = new Vec3(base.x + 12, base.y, base.z + 20);
         at(t, () -> {
             for (String c : new String[]{"difficulty easy", "gamerule doMobLoot false", "kill @e[type=minecraft:item]", "clear @s"})
                 mc.player.connection.sendCommand(c);
         });
-        seiranFrom = t;
+        akazaFrom = t;
         at(t, () -> {
             character(mc, "default");
         });
@@ -199,7 +199,7 @@ public final class AutoTest {
         at(t + 30, () -> {
             logLocal(mc, "sr character=" + ClientCharacters.of(mc.player) + " transformed=" + ClientCombatController.INSTANCE.isTransformed());
             camAt(mc, sr.add(2.4, 0.9, 3.2), sr.add(0, 1.0, 0));
-            character(mc, "seiran");
+            character(mc, "akaza");
         });
         for (int k : new int[]{5, 9, 10, 12, 16}) {
             final int kk = k;
@@ -228,7 +228,7 @@ public final class AutoTest {
                     .forEach(h -> logLocal(mc, String.format(java.util.Locale.ROOT, "sr m1 husk k=%d hp=%.1f distance=%.2f player=%.2f", k, h.getHealth(), h.getZ() - mc.player.getZ(), mc.player.getZ() - sr.z))));
         }
         t += 160;
-        // ---------------------------------------------------------------- Seiran's ability 1: the barrage
+        // ---------------------------------------------------------------- Akaza's ability 1: the barrage
         at(t, () -> {
             mc.player.connection.sendCommand("tp @e[type=minecraft:husk] ~ -40 ~-60"); // (out of the picture, its smoke too)
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
@@ -254,7 +254,7 @@ public final class AutoTest {
         at(t + 14 + 115, () -> mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(16))
                 .forEach(h -> logLocal(mc, String.format(java.util.Locale.ROOT, "sr s1 after kick husk hp=%.1f pos=%.2f,%.2f,%.2f", h.getHealth(), h.getX(), h.getY(), h.getZ()))));
         t += 140;
-        // ---------------------------------------------------------------- 0.63: Seiran's ability 2 (X): the 0.59 barrage
+        // ---------------------------------------------------------------- 0.63: Akaza's ability 2 (X): the 0.59 barrage
         at(t, () -> {
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", sr.x, sr.y, sr.z));
@@ -277,7 +277,7 @@ public final class AutoTest {
         at(t + 14 + 115, () -> mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(16))
                 .forEach(h -> logLocal(mc, String.format(java.util.Locale.ROOT, "sr s2 after kick husk hp=%.1f pos=%.2f,%.2f,%.2f", h.getHealth(), h.getX(), h.getY(), h.getZ()))));
         t += 140;
-        // ---------------------------------------------------------------- 0.69: Seiran's ability 3 (C): the circle, the fist
+        // ---------------------------------------------------------------- 0.69: Akaza's ability 3 (C): the circle, the fist
         at(t, () -> {
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", sr.x, sr.y, sr.z));
@@ -315,7 +315,7 @@ public final class AutoTest {
         }
         t += 60;
         final int srBaseTo = t;
-        // ---------------------------------------------------------------- 0.71: Seiran's ability 4 (G): the blows, the dragons
+        // ---------------------------------------------------------------- 0.71: Akaza's ability 4 (G): the blows, the dragons
         at(t, () -> dev.bgblades.config.CombatConfig.get().srDragonsOnG = true); // (0.76: put by, still tried here)
         at(t, () -> {
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
@@ -340,10 +340,10 @@ public final class AutoTest {
         }
         t += 230;
         // ---------------------------------------------------------------- 0.72: the bar of the ultimate, the film, the 75 seconds
-        if (ULT_ONLY) seiranFrom = t + 200;
+        if (ULT_ONLY) akazaFrom = t + 200;
         at(t + 300, () -> mc.player.connection.sendCommand("bgblades ultimate 0"));
         at(t + 305, () -> mc.player.connection.sendCommand("gamemode survival"));
-        t = cineScene(mc, t + 300, sr, "seiran", "ultm1", null, true, 70, new int[]{1, 20, 48, 60});
+        t = cineScene(mc, t + 300, sr, "akaza", "ultm1", null, true, 70, new int[]{1, 20, 48, 60});
         at(t, () -> mc.player.connection.sendCommand("bgblades ultimate 100"));
         at(t + 100, () -> {
             for (int[] d : new int[][]{{3, 3}, {-4, 2}, {0, -5}}) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
@@ -356,7 +356,7 @@ public final class AutoTest {
             at(t + 120 + k, () -> logLocal(mc, "sr g ult t" + kk + " hp=" + mc.player.getHealth() + " husks=" + mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class,
                     mc.player.getBoundingBox().inflate(60)).stream().map(h -> String.format(java.util.Locale.ROOT, "%.1f", h.distanceTo(mc.player))).toList()));
         }
-        t = cineScene(mc, t, sr, "seiran", "ult", KeybindManager.ULTIMATE, true, 470, new int[]{2, 3, 5, 8, 9, 10, 12, 16, 19, 21, 24, 25, 26, 27, 28, 29, 31, 33, 35, 36, 37, 38, 39, 40, 42, 44, 47, 51, 54, 56, 59, 62, 65, 68, 75, 92,
+        t = cineScene(mc, t, sr, "akaza", "ult", KeybindManager.ULTIMATE, true, 470, new int[]{2, 3, 5, 8, 9, 10, 12, 16, 19, 21, 24, 25, 26, 27, 28, 29, 31, 33, 35, 36, 37, 38, 39, 40, 42, 44, 47, 51, 54, 56, 59, 62, 65, 68, 75, 92,
                 96, 97, 98, 99, 100, 101, 102, 103, 104, 106, 109, 114, 125, 146, 150, 160, 170, 178, 182, 190, 198, 212, 224, 228, 238, 244, 255, 265, 275, 280, 284, 288, 296, 303, 308, 315, 322, 328, 331, 365, 400, 403, 405, 409, 414, 422, 440, 465});
         // the same without the film: what everybody else sees
         at(t, () -> {
@@ -364,14 +364,14 @@ public final class AutoTest {
             dev.bgblades.config.CombatConfig.get().cinematicCamera = false;
         });
         at(t + 1560, () -> mc.player.connection.sendCommand("bgblades ultimate 100"));
-        t = cineScene(mc, t + 1480, sr, "seiran", "ultw", KeybindManager.ULTIMATE, true, 450, new int[]{9, 26, 40, 60, 90, 100, 104, 130, 300, 410, 420});
+        t = cineScene(mc, t + 1480, sr, "akaza", "ultw", KeybindManager.ULTIMATE, true, 450, new int[]{9, 26, 40, 60, 90, 100, 104, 130, 300, 410, 420});
         at(t, () -> dev.bgblades.config.CombatConfig.get().cinematicCamera = true);
         final int ultTo = t + 5;
         // ---------------------------------------------------------------- 0.73: the first ability of the ultimate
-        if (U1_ONLY) seiranFrom = t;
+        if (U1_ONLY) akazaFrom = t;
         at(t, () -> dev.bgblades.config.CombatConfig.get().srU1CooldownTicks = 0);
         final boolean u1Film = "film".equals(System.getenv("BGCOMBAT_AUTOTEST_CASES")); // (only the film itself, ~1 min)
-        if (U1_ONLY && !u1Film) t = cineScene(mc, t, sr, "seiran", "z", KeybindManager.ABILITY_1, true, 100, new int[]{6, 20, 36, 46, 60, 72});
+        if (U1_ONLY && !u1Film) t = cineScene(mc, t, sr, "akaza", "z", KeybindManager.ABILITY_1, true, 100, new int[]{6, 20, 36, 46, 60, 72});
         t = u1Scene(mc, t, sr, "u1", true, 0, 225, new int[]{2, 5, 8, 12, 16, 21, 25, 29, 35, 38, 43, 48, 52, 56, 60, 64, 66, 67, 68, 70, 72, 74, 75, 76, 77, 78, 79, 80, 82, 84, 86, 88, 90, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 103, 106, 110, 114, 118, 122, 124, 125, 126, 127, 128, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 148, 150, 152, 154, 156, 158, 159, 161, 163, 166, 170, 175, 182, 190, 196});
         if (!u1Film) t = u1Scene(mc, t, sr, "u1miss", false, 0, 60, new int[]{8, 16, 22});
         final int killing = t;
@@ -389,7 +389,7 @@ public final class AutoTest {
         });
         final int u1To = t + 5;
         // ---------------------------------------------------------------- 0.78: the second: the nine kicks and the heel
-        if (U2_ONLY) seiranFrom = t;
+        if (U2_ONLY) akazaFrom = t;
         at(t, () -> dev.bgblades.config.CombatConfig.get().srU2CooldownTicks = 0);
         t = u1Scene(mc, t, sr, "u2", KeybindManager.ABILITY_2, true, 0, 110, java.util.stream.IntStream.rangeClosed(1, 66).toArray());
         t = u1Scene(mc, t, sr, "u2b", KeybindManager.ABILITY_2, true, 0, 110, java.util.stream.IntStream.rangeClosed(1, 66).toArray());
@@ -404,12 +404,12 @@ public final class AutoTest {
         final int u2To = t + 5;
         // ---------------------------------------------------------------- 0.113: the snow crystal, wherever he opens it
         if (SKIN_ONLY || FLAKE_ONLY) {
-            seiranFrom = t;
+            akazaFrom = t;
             t = IGRIS ? igrisScenes(mc, t, sr) : SKIN_ONLY ? skinScenes(mc, t, sr) : flakeScenes(mc, t, sr);
         }
         final int flakeTo = t;
         // ---------------------------------------------------------------- 0.80: the third: the dark room and the star
-        if (U3_ONLY) seiranFrom = t;
+        if (U3_ONLY) akazaFrom = t;
         at(t, () -> dev.bgblades.config.CombatConfig.get().srU3CooldownTicks = 0);
         // (0.104: tick = 2 + frame / 1.5 of "Video Project 19"; BGCOMBAT_AUTOTEST_CASES=film = only the film itself)
         final boolean u3Film = "film".equals(System.getenv("BGCOMBAT_AUTOTEST_CASES")), u3Struck = "struck".equals(System.getenv("BGCOMBAT_AUTOTEST_CASES"));
@@ -429,12 +429,12 @@ public final class AutoTest {
         }
         final int u3To = t + 5;
         // (0.123: its sound: played from the first frame to the last, and nothing else heard)
-        if (U3_ONLY || U1_ONLY) for (int k = seiranFrom; k < (U1_ONLY ? u1To : u3To); k += 5) at(k, () -> {
+        if (U3_ONLY || U1_ONLY) for (int k = akazaFrom; k < (U1_ONLY ? u1To : u3To); k += 5) at(k, () -> {
             String on = dev.bgblades.client.fx.SrFilmSound.state();
             if (!on.isEmpty()) BGBlades.LOGGER.info("film sound: {}", on);
         });
         // ---------------------------------------------------------------- 0.79: the fourth: the red spheres
-        if (U4_ONLY) seiranFrom = t;
+        if (U4_ONLY) akazaFrom = t;
         at(t, () -> dev.bgblades.config.CombatConfig.get().srU4CooldownTicks = 0);
         sphereLen = 100;
         int[] u4 = {1, 3, 6, 8, 9, 10, 11, 13, 15, 16, 18, 21, 22, 27, 28, 33, 39, 45, 51, 55, 57, 58, 59, 60, 62, 66, 80}, u4a = {1, 3, 4, 6, 10, 11, 12, 13, 14, 16, 18, 20, 22, 24, 27, 30, 33, 36, 38, 40, 42, 45, 48, 51, 55, 60};
@@ -453,7 +453,7 @@ public final class AutoTest {
         final int u4To = t + 5;
         t += 1200; // (the ultimate runs out: Z is the usual combo again)
         // ---------------------------------------------------------------- 0.76: the spheres, from the ground and from the air
-        if (G4_ONLY) seiranFrom = t;
+        if (G4_ONLY) akazaFrom = t;
         at(t, () -> {
             dev.bgblades.config.CombatConfig.get().srDragonsOnG = false;
             dev.bgblades.config.CombatConfig.get().srS5CooldownTicks = 0;
@@ -476,80 +476,80 @@ public final class AutoTest {
         at(t + 5, () -> dev.bgblades.config.CombatConfig.get().srDragonsOnG = true);
         t += 10;
         // ---------------------------------------------------------------- 0.65: the direction, seen as the player sees it
-        t = cineScene(mc, t, sr, "seiran", "m1", null, true, 70, new int[]{3, 5, 7, 12, 15, 24, 26, 28, 33, 40, 44, 47, 48, 50, 56});
-        t = cineScene(mc, t, sr, "seiran", "z", KeybindManager.ABILITY_1, true, 100, new int[]{3, 6, 10, 17, 20, 23, 29, 36, 41, 46, 50, 52, 58, 60, 62, 66, 72});
-        t = cineScene(mc, t, sr, "seiran", "x", KeybindManager.ABILITY_2, true, 80, new int[]{2, 4, 6, 8, 10, 11, 12, 13, 14, 15, 16, 18, 21, 25, 30, 35, 38, 41, 43, 45, 46, 47, 48, 50, 52, 55, 58, 60, 63, 67, 70});
-        t = cineScene(mc, t, sr, "seiran", "c", KeybindManager.ABILITY_3, true, 112, new int[]{3, 6, 7, 8, 9, 10, 12, 14, 17, 19, 21, 23, 24, 25, 27, 29, 31, 33, 35, 36, 37, 38, 39, 40, 41, 42, 43, 45, 48, 51, 54, 57, 61, 64, 68, 72, 84});
+        t = cineScene(mc, t, sr, "akaza", "m1", null, true, 70, new int[]{3, 5, 7, 12, 15, 24, 26, 28, 33, 40, 44, 47, 48, 50, 56});
+        t = cineScene(mc, t, sr, "akaza", "z", KeybindManager.ABILITY_1, true, 100, new int[]{3, 6, 10, 17, 20, 23, 29, 36, 41, 46, 50, 52, 58, 60, 62, 66, 72});
+        t = cineScene(mc, t, sr, "akaza", "x", KeybindManager.ABILITY_2, true, 80, new int[]{2, 4, 6, 8, 10, 11, 12, 13, 14, 15, 16, 18, 21, 25, 30, 35, 38, 41, 43, 45, 46, 47, 48, 50, 52, 55, 58, 60, 63, 67, 70});
+        t = cineScene(mc, t, sr, "akaza", "c", KeybindManager.ABILITY_3, true, 112, new int[]{3, 6, 7, 8, 9, 10, 12, 14, 17, 19, 21, 23, 24, 25, 27, 29, 31, 33, 35, 36, 37, 38, 39, 40, 41, 42, 43, 45, 48, 51, 54, 57, 61, 64, 68, 72, 84});
         t += 420; // (the cooldown)
-        t = cineScene(mc, t, sr, "seiran", "g", KeybindManager.ABILITY_4, true, 160, new int[]{4, 8, 9, 10, 17, 22, 26, 36, 39, 44, 53, 61, 67, 68, 72, 80, 88, 92, 94, 96, 98, 100, 103, 106, 109, 111, 112, 113, 114, 115, 117, 120, 126, 132, 138, 141, 146, 156});
+        t = cineScene(mc, t, sr, "akaza", "g", KeybindManager.ABILITY_4, true, 160, new int[]{4, 8, 9, 10, 17, 22, 26, 36, 39, 44, 53, 61, 67, 68, 72, 80, 88, 92, 94, 96, 98, 100, 103, 106, 109, 111, 112, 113, 114, 115, 117, 120, 126, 132, 138, 141, 146, 156});
         // the same on a target it kills: dead only where it lands
         t += 320; // (the cooldown)
         at(t + 111, () -> mc.player.connection.sendCommand("damage @e[type=minecraft:husk,limit=1] 170"));
         for (int k : new int[]{44, 50, 57, 60, 66, 76}) at(t + 120 + k, () -> logLocal(mc, "sr x kill t" + k + " husks=" + mc.level.getEntitiesOfClass(
                 net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(16)).stream().map(h -> h.getHealth() + "/" + h.isAlive()).toList()));
-        t = cineScene(mc, t, sr, "seiran", "xkill", KeybindManager.ABILITY_2, true, 80, new int[]{58, 64});
+        t = cineScene(mc, t, sr, "akaza", "xkill", KeybindManager.ABILITY_2, true, 80, new int[]{58, 64});
         t += 120;
         at(t + 111, () -> mc.player.connection.sendCommand("damage @e[type=minecraft:husk,limit=1] 170"));
-        t = cineScene(mc, t, sr, "seiran", "ckill", KeybindManager.ABILITY_3, true, 80, new int[]{42, 46, 50, 53, 56, 59, 62, 70});
+        t = cineScene(mc, t, sr, "akaza", "ckill", KeybindManager.ABILITY_3, true, 80, new int[]{42, 46, 50, 53, 56, 59, 62, 70});
         t += 320;
-        t = cineScene(mc, t, sr, "seiran", "cmiss", KeybindManager.ABILITY_3, false, 60, new int[]{4, 8, 14, 24});
-        t = cineScene(mc, t, sr, "seiran", "miss", KeybindManager.ABILITY_1, false, 60, new int[]{10, 24});
+        t = cineScene(mc, t, sr, "akaza", "cmiss", KeybindManager.ABILITY_3, false, 60, new int[]{4, 8, 14, 24});
+        t = cineScene(mc, t, sr, "akaza", "miss", KeybindManager.ABILITY_1, false, 60, new int[]{10, 24});
         at(t + 111, () -> mc.player.connection.sendCommand("damage @e[type=minecraft:husk,limit=1] 150"));
         for (int k : new int[]{66, 112, 136, 141, 150}) at(t + 120 + k, () -> logLocal(mc, "sr g kill t" + k + " husks=" + mc.level.getEntitiesOfClass(
                 net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(24)).stream().map(h -> h.getHealth() + "/" + h.isAlive()).toList()));
-        t = cineScene(mc, t, sr, "seiran", "gkill", KeybindManager.ABILITY_4, true, 160, new int[]{130, 140, 146});
+        t = cineScene(mc, t, sr, "akaza", "gkill", KeybindManager.ABILITY_4, true, 160, new int[]{130, 140, 146});
         t += 460;
-        t = cineScene(mc, t, sr, "seiran", "gmiss", KeybindManager.ABILITY_4, false, 60, new int[]{9, 17, 28});
-        // ---------------------------------------------------------------- 0.83: Null - the parry, the dash and its punch, THE HONORED ONE
-        final int nullFrom = t;
-        t = nullScene(mc, t, sr);
-        final int nullTo = t;
-        t = nullZScene(mc, t, sr);
+        t = cineScene(mc, t, sr, "akaza", "gmiss", KeybindManager.ABILITY_4, false, 60, new int[]{9, 17, 28});
+        // ---------------------------------------------------------------- 0.83: Gojo - the parry, the dash and its punch, THE HONORED ONE
+        final int gojoFrom = t;
+        t = gojoScene(mc, t, sr);
+        final int gojoTo = t;
+        t = gojoZScene(mc, t, sr);
         final int airFrom = t;
-        t = nullAirScene(mc, t, sr);
+        t = gojoAirScene(mc, t, sr);
         final int pullFrom = t;
-        t = nullXScene(mc, t, sr);
+        t = gojoXScene(mc, t, sr);
         final int shotFrom = t;
-        t = nullCScene(mc, t, sr);
+        t = gojoCScene(mc, t, sr);
         final int swapFrom = t;
         t = swapScene(mc, t, sr);
         final int counterFrom = t;
-        t = nullGScene(mc, t, sr);
+        t = gojoGScene(mc, t, sr);
         final int honoredFrom = t;
-        t = NULLPUSH ? nullPushScene(mc, t, sr) : nullUltScene(mc, t, sr);
-        if (NULLULT_ONLY) seiranFrom = honoredFrom;
-        if (NULLG_ONLY) seiranFrom = counterFrom;
-        if (NULLX_ONLY) seiranFrom = pullFrom;
-        if (NULLC_ONLY) seiranFrom = shotFrom;
-        if (SWAP_ONLY) seiranFrom = swapFrom;
-        if (NULL_ONLY) seiranFrom = nullFrom;
-        if (NULLZ_ONLY) seiranFrom = nullTo;
-        if (NULLAIR_ONLY) seiranFrom = airFrom;
+        t = GOJOPUSH ? gojoPushScene(mc, t, sr) : gojoUltScene(mc, t, sr);
+        if (GOJOULT_ONLY) akazaFrom = honoredFrom;
+        if (GOJOG_ONLY) akazaFrom = counterFrom;
+        if (GOJOX_ONLY) akazaFrom = pullFrom;
+        if (GOJOC_ONLY) akazaFrom = shotFrom;
+        if (SWAP_ONLY) akazaFrom = swapFrom;
+        if (GOJO_ONLY) akazaFrom = gojoFrom;
+        if (GOJOZ_ONLY) akazaFrom = gojoTo;
+        if (GOJOAIR_ONLY) akazaFrom = airFrom;
         if (SRMORE_ONLY) {
-            seiranFrom = t;
+            akazaFrom = t;
             t = moreScenes(mc, t, sr);
         }
-        if (NULLVOID) {
-            seiranFrom = t;
-            t = nullVoidScene(mc, t, sr);
+        if (GOJOVOID) {
+            akazaFrom = t;
+            t = gojoVoidScene(mc, t, sr);
         }
         if (SRDMG_ONLY) {
-            seiranFrom = t;
+            akazaFrom = t;
             t = damageScenes(mc, t, sr);
         }
-        seiranTo = SKIN_ONLY || FLAKE_ONLY ? flakeTo : SRZ_ONLY ? seiranFrom + 300 : SRBASE_ONLY ? srBaseTo : ULT_ONLY ? ultTo : G4_ONLY ? g4To : U1_ONLY ? u1To : U2_ONLY ? u2To : U3_ONLY ? u3To : U4_ONLY ? u4To : NULL_ONLY ? nullTo : NULLZ_ONLY ? airFrom : NULLAIR_ONLY ? pullFrom : NULLX_ONLY ? shotFrom : NULLC_ONLY ? swapFrom : SWAP_ONLY ? counterFrom : NULLG_ONLY ? honoredFrom : t;
+        akazaTo = SKIN_ONLY || FLAKE_ONLY ? flakeTo : SRZ_ONLY ? akazaFrom + 300 : SRBASE_ONLY ? srBaseTo : ULT_ONLY ? ultTo : G4_ONLY ? g4To : U1_ONLY ? u1To : U2_ONLY ? u2To : U3_ONLY ? u3To : U4_ONLY ? u4To : GOJO_ONLY ? gojoTo : GOJOZ_ONLY ? airFrom : GOJOAIR_ONLY ? pullFrom : GOJOX_ONLY ? shotFrom : GOJOC_ONLY ? swapFrom : SWAP_ONLY ? counterFrom : GOJOG_ONLY ? honoredFrom : t;
         at(t, () -> {
             BGBlades.LOGGER.info("[autotest] done, closing");
             mc.stop();
         });
     }
 
-    /** 0.131: Null's ultimate: the film from each of the three views (the camera must end where it was), by night, as the others see it from near and
+    /** 0.131: Gojo's ultimate: the film from each of the three views (the camera must end where it was), by night, as the others see it from near and
      *  from afar, under a ceiling; the seconds must run and nothing heal him. */
-    private int nullUltScene(Minecraft mc, int t, Vec3 at) {
+    private int gojoUltScene(Minecraft mc, int t, Vec3 at) {
         at(t, () -> {
             camReset(mc);
-            character(mc, "null");
+            character(mc, "gojo");
         });
         String[] names = {"back", "first", "front", "night", "outside", "far", "low", "end", "watch"}; // (watch: as another player sees it, for a film)
         final String some = System.getenv("BGCOMBAT_AUTOTEST_CASES");
@@ -604,9 +604,9 @@ public final class AutoTest {
                     if (kk % 12 != 0 || n == 7 && kk % 60 != 0) return;
                     net.minecraft.client.Camera c = mc.gameRenderer.getMainCamera();
                     logLocal(mc, String.format(java.util.Locale.ROOT, "honored %s k=%d action=%s film=%s busy=%s hud=%s hp=%.1f off=(%.2f,%.2f,%.2f yaw %.1f pitch %.1f) him=%.2f,%.2f,%.2f sound=%s [%s]", names[n], kk, AnimationSystem.current(mc.player), CamLock.filming(),
-                            dev.bgblades.client.fx.SeiranFx.isBusy(mc.player), dev.bgblades.client.hud.UltimateHud.running(), mc.player.getHealth(),
+                            dev.bgblades.client.fx.AkazaFx.isBusy(mc.player), dev.bgblades.client.hud.UltimateHud.running(), mc.player.getHealth(),
                             c.getPosition().x - mc.player.getX() - was[0], c.getPosition().y - mc.player.getY() - was[1], c.getPosition().z - mc.player.getZ() - was[2], Mth.wrapDegrees(c.getYRot() - was[3]), c.getXRot() - was[4],
-                            mc.player.getX() - at.x, mc.player.getY() - at.y, mc.player.getZ() - at.z, dev.bgblades.client.fx.SrFilmSound.state(), dev.bgblades.client.fx.NullHonoredFx.debug()));
+                            mc.player.getX() - at.x, mc.player.getY() - at.y, mc.player.getZ() - at.z, dev.bgblades.client.fx.SrFilmSound.state(), dev.bgblades.client.fx.GojoHonoredFx.debug()));
                 });
             }
             at(t + 34 + len, () -> {
@@ -631,13 +631,13 @@ public final class AutoTest {
 
     /** 0.146: the domain: the whole of it by him (a house with a chest, three husks), one who suffers it, one who looks on and strikes the wall, and
      *  whether somebody a block away gets out before the wall is over them. */
-    private int nullVoidScene(Minecraft mc, int t, Vec3 at) {
+    private int gojoVoidScene(Minecraft mc, int t, Vec3 at) {
         at(t, () -> {
             // (as large as somebody plays: BGCOMBAT_AUTOTEST_SIZE=1600x900)
             String size = System.getenv("BGCOMBAT_AUTOTEST_SIZE");
             if (size != null) mc.getWindow().setWindowed(Integer.parseInt(size.split("x")[0]), Integer.parseInt(size.split("x")[1]));
             camReset(mc);
-            character(mc, "null");
+            character(mc, "gojo");
         });
         final String some = System.getenv("BGCOMBAT_AUTOTEST_CASES");
         final List<String> want = java.util.Arrays.asList((some == null ? "film,struck,outside,escape" : some).split(","));
@@ -656,7 +656,7 @@ public final class AutoTest {
             mc.player.connection.sendCommand(String.format("fill %d %d %d %d %d %d minecraft:air", bx - 22, by, bz - 3, bx - 14, by + 8, bz + 3));
             mc.player.connection.sendCommand(String.format("fill %d %d %d %d %d %d minecraft:air", bx - 6, by, bz - 13, bx + 8, by + 6, bz + 3));
             serverRun(mc, server -> {
-                dev.bgblades.combat.NullVoidSystem.breakAll();
+                dev.bgblades.combat.GojoVoidSystem.breakAll();
                 dev.bgblades.combat.SrUltimateSystem.stop(server.getPlayerList().getPlayer(mc.player.getUUID()));
             });
         };
@@ -745,7 +745,7 @@ public final class AutoTest {
             at(t + 30, () -> {
                 mc.gui.getChat().clearMessages(false);
                 if (his) KeyMapping.click(KeybindManager.ABILITY_1.getKey());
-                else serverRun(mc, server -> server.overworld().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, new net.minecraft.world.phys.AABB(at, at).inflate(6), net.minecraft.world.entity.LivingEntity::isAlive).stream().findFirst().ifPresent(dev.bgblades.combat.NullVoidSystem::act));
+                else serverRun(mc, server -> server.overworld().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, new net.minecraft.world.phys.AABB(at, at).inflate(6), net.minecraft.world.entity.LivingEntity::isAlive).stream().findFirst().ifPresent(dev.bgblades.combat.GojoVoidSystem::act));
             });
             final int len = film ? 1010 : name.equals("strip") ? 38 : name.equals("hit") ? 100 : 470;
             for (int k = 0; k < len; k++) {
@@ -802,18 +802,18 @@ public final class AutoTest {
                     if (cut) shot(mc, String.format("void_%s_%03d", name, kk));
                     if (kk % 20 != 0) return;
                     logLocal(mc, String.format(java.util.Locale.ROOT, "void %s k=%d him=%.2f,%.2f,%.2f yaw=%.0f body=%.0f stuck=%s cooldown=%d screen=%s [%s]", name, kk, mc.player.getX() - at.x, mc.player.getY() - at.y, mc.player.getZ() - at.z, mc.player.getYRot(), mc.player.yBodyRot,
-                            dev.bgblades.client.fx.NullVoidFx.stuck(mc.player), dev.bgblades.client.fx.SeiranFx.cooldown(0), mc.screen, dev.bgblades.client.fx.NullVoidFx.debug() + " fps=" + mc.getFps() + " " + mc.getWindow().getWidth() + "x" + mc.getWindow().getHeight()));
-                    serverRun(mc, server -> BGBlades.LOGGER.info("void {} server k={} [{}] same={}", name, kk, dev.bgblades.combat.NullVoidSystem.debug(), voidHash(server.overworld(), mid) == was[0]));
+                            dev.bgblades.client.fx.GojoVoidFx.stuck(mc.player), dev.bgblades.client.fx.AkazaFx.cooldown(0), mc.screen, dev.bgblades.client.fx.GojoVoidFx.debug() + " fps=" + mc.getFps() + " " + mc.getWindow().getWidth() + "x" + mc.getWindow().getHeight()));
+                    serverRun(mc, server -> BGBlades.LOGGER.info("void {} server k={} [{}] same={}", name, kk, dev.bgblades.combat.GojoVoidSystem.debug(), voidHash(server.overworld(), mid) == was[0]));
                 });
             }
             if (!film) {
-                at(t + 32 + len, () -> serverRun(mc, server -> dev.bgblades.combat.NullVoidSystem.breakAll()));
+                at(t + 32 + len, () -> serverRun(mc, server -> dev.bgblades.combat.GojoVoidSystem.breakAll()));
                 for (int k : new int[]{36, 40, 46, 52, 58, 64, 70, 74, 80, 90}) at(t + k + len, () -> {
                     shot(mc, "void_" + name + "_x" + k);
-                    logLocal(mc, String.format(java.util.Locale.ROOT, "void %s broken+%d him=%.2f,%.2f,%.2f look=%.0f body=%.0f stuck=%s", name, k - 32, mc.player.getX() - at.x, mc.player.getY() - at.y, mc.player.getZ() - at.z, mc.player.getYRot(), mc.player.yBodyRot, dev.bgblades.client.fx.NullVoidFx.stuck(mc.player)));
+                    logLocal(mc, String.format(java.util.Locale.ROOT, "void %s broken+%d him=%.2f,%.2f,%.2f look=%.0f body=%.0f stuck=%s", name, k - 32, mc.player.getX() - at.x, mc.player.getY() - at.y, mc.player.getZ() - at.z, mc.player.getYRot(), mc.player.yBodyRot, dev.bgblades.client.fx.GojoVoidFx.stuck(mc.player)));
                     if (wake) serverRun(mc, server -> server.overworld().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, new net.minecraft.world.phys.AABB(at, at).inflate(20)).forEach(h -> BGBlades.LOGGER.info("void husk broken+{} {} {} noai={}", k - 32, String.format(java.util.Locale.ROOT, "%.2f", h.getX() - at.x), String.format(java.util.Locale.ROOT, "%.2f", h.getZ() - at.z), h.isNoAi())));
                 });
-                at(t + 150 + len, () -> serverRun(mc, server -> BGBlades.LOGGER.info("void {} server END [{}] same={}", name, dev.bgblades.combat.NullVoidSystem.debug(), voidHash(server.overworld(), mid) == was[0])));
+                at(t + 150 + len, () -> serverRun(mc, server -> BGBlades.LOGGER.info("void {} server END [{}] same={}", name, dev.bgblades.combat.GojoVoidSystem.debug(), voidHash(server.overworld(), mid) == was[0])));
             }
             t += len + (film ? 40 : 156);
         }
@@ -829,7 +829,7 @@ public final class AutoTest {
                     mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 90 0", at.x - 1, at.y, at.z));
                     mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.2f %.2f %.2f {PersistenceRequired:1b,NoAI:1b}", at.x, at.y, at.z));
                 });
-                at(t + 12, () -> serverRun(mc, server -> server.overworld().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, new net.minecraft.world.phys.AABB(at, at).inflate(3)).stream().findFirst().ifPresent(dev.bgblades.combat.NullVoidSystem::act)));
+                at(t + 12, () -> serverRun(mc, server -> server.overworld().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, new net.minecraft.world.phys.AABB(at, at).inflate(3)).stream().findFirst().ifPresent(dev.bgblades.combat.GojoVoidSystem::act)));
                 at(t + 12 + 39 + late, () -> {
                     mc.options.keyUp.setDown(true);
                     mc.options.keySprint.setDown(!how.equals("walk"));
@@ -838,7 +838,7 @@ public final class AutoTest {
                 });
                 // (as often as it answers)
                 if (how.equals("dash")) for (int k = 6; 39 + late + k < 118; k += 6) at(t + 12 + 39 + late + k, () -> KeyMapping.click(KeybindManager.DASH.getKey()));
-                at(t + 12 + 128, () -> BGBlades.LOGGER.info(String.format(java.util.Locale.ROOT, "ESCAPE %s after %d ticks: %.1f blocks away, %s [%s]", how, late, mc.player.position().distanceTo(at), dev.bgblades.client.fx.NullVoidFx.stuck(mc.player) ? "CAUGHT" : "FREE", dev.bgblades.client.fx.NullVoidFx.debug())));
+                at(t + 12 + 128, () -> BGBlades.LOGGER.info(String.format(java.util.Locale.ROOT, "ESCAPE %s after %d ticks: %.1f blocks away, %s [%s]", how, late, mc.player.position().distanceTo(at), dev.bgblades.client.fx.GojoVoidFx.stuck(mc.player) ? "CAUGHT" : "FREE", dev.bgblades.client.fx.GojoVoidFx.debug())));
                 at(t + 12 + 130, clean);
                 t += 245; // (all of it back, the dash ready again)
             }
@@ -846,12 +846,12 @@ public final class AutoTest {
         return t;
     }
 
-    /** 0.135 (=nullpush): the key pushes away whoever is within three blocks, without harm: on the flat (one stands farther off: he stays), off a
+    /** 0.135 (=gojopush): the key pushes away whoever is within three blocks, without harm: on the flat (one stands farther off: he stays), off a
      *  platform twelve blocks high, and the player himself pushed off it (by a husk, as another player would). */
-    private int nullPushScene(Minecraft mc, int t, Vec3 at) {
+    private int gojoPushScene(Minecraft mc, int t, Vec3 at) {
         at(t, () -> {
             camReset(mc);
-            character(mc, "null");
+            character(mc, "gojo");
         });
         final int bx = Mth.floor(at.x), by = Mth.floor(at.y), bz = Mth.floor(at.z);
         for (int i = 0; i < 3; i++) {
@@ -889,7 +889,7 @@ public final class AutoTest {
         return t + 4;
     }
 
-    /** Another player's head during it: up after him, to the ball in the sky, down the column, after him again. {tick, height he looks at (99 = Null)}. */
+    /** Another player's head during it: up after him, to the ball in the sky, down the column, after him again. {tick, height he looks at (99 = Gojo)}. */
     private static final double[][] LOOKS = {{0, 99}, {154, 99}, {166, 27}, {180, 27}, {192, 15}, {226, 13}, {250, 11}, {264, 99}, {440, 99}};
 
     private static void watch(Minecraft mc, Vec3 at, int k) {
@@ -898,7 +898,7 @@ public final class AutoTest {
         while (i < LOOKS.length - 2 && k >= LOOKS[i + 1][0]) i++;
         double him = mc.player.getY() - at.y + 1.2, a = LOOKS[i][1] == 99 ? him : LOOKS[i][1], b = LOOKS[i + 1][1] == 99 ? him : LOOKS[i + 1][1], u = Mth.clamp((k - LOOKS[i][0]) / (LOOKS[i + 1][0] - LOOKS[i][0]), 0, 1);
         double y = Mth.lerp(u * u * (3 - 2 * u), a, b);
-        // (he walks back while Null rises, and comes nearer again at the end)
+        // (he walks back while Gojo rises, and comes nearer again at the end)
         double go = Mth.clamp((k - 85) / 65.0, 0, 1) - Mth.clamp((k - 285) / 85.0, 0, 1), far = Mth.lerp(go * go * (3 - 2 * go), 8, 26);
         cam.xo = cam.xOld = cam.getX();
         cam.yo = cam.yOld = cam.getY();
@@ -910,14 +910,14 @@ public final class AutoTest {
         cam.setXRot(cam.getXRot() + 0.45f * (pitch - cam.getXRot()));
     }
 
-    /** 0.92: Null's counter: nobody strikes; struck, from behind, in first person, from the front; seen from outside, the one who struck dying of it; a low
+    /** 0.92: Gojo's counter: nobody strikes; struck, from behind, in first person, from the front; seen from outside, the one who struck dying of it; a low
      *  ceiling and a wall; struck after the window. */
-    private int nullGScene(Minecraft mc, int t, Vec3 at) {
+    private int gojoGScene(Minecraft mc, int t, Vec3 at) {
         at(t, () -> {
-            dev.bgblades.config.CombatConfig.get().nullS4CooldownTicks = 20;
-            dev.bgblades.config.CombatConfig.get().nullS4MissCooldownTicks = 20;
+            dev.bgblades.config.CombatConfig.get().gojoS4CooldownTicks = 20;
+            dev.bgblades.config.CombatConfig.get().gojoS4MissCooldownTicks = 20;
             camReset(mc);
-            character(mc, "null");
+            character(mc, "gojo");
         });
         String[] names = {"none", "back", "first", "front", "outside", "low", "late", "struck", "struck1"};
         final String some = System.getenv("BGCOMBAT_AUTOTEST_CASES"); // (e.g. "none,back": only those)
@@ -955,7 +955,7 @@ public final class AutoTest {
                 if (n < 7) KeyMapping.click(KeybindManager.ABILITY_4.getKey());
                 else serverRun(mc, server -> { // 0.96: he is the one it is done to: the husk counters him
                     var p = server.getPlayerList().getPlayer(mc.player.getUUID());
-                    for (var h : p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(8))) dev.bgblades.combat.NullCounterSystem.act(h, p);
+                    for (var h : p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(8))) dev.bgblades.combat.GojoCounterSystem.act(h, p);
                 });
             });
             if (n == 6) at(t + 26, () -> mc.player.connection.sendCommand("gamemode survival"));
@@ -967,11 +967,11 @@ public final class AutoTest {
                 at(t + 34 + k, () -> {
                     if (kk == 2) mc.gui.getChat().clearMessages(false);
                     boolean all = n == 1 && (kk < 38 || kk < 78 && kk % 4 == 0 || kk >= 78 && kk < 120 || kk % 3 == 0) || n == 0 && kk % 3 == 0;
-                    if (all || (n == 2 || n == 3) && kk > 122 && kk % 3 == 0 || n == 5 && kk % 12 == 0 || n == 7 && kk % 4 == 0 || n == 7 && kk > 76 && kk < 104 || n == 8 && kk > 112 && kk % 3 == 0 || n > 1 && kk % 10 == 5) shot(mc, "nullg_" + names[n] + "_t" + kk);
+                    if (all || (n == 2 || n == 3) && kk > 122 && kk % 3 == 0 || n == 5 && kk % 12 == 0 || n == 7 && kk % 4 == 0 || n == 7 && kk > 76 && kk < 104 || n == 8 && kk > 112 && kk % 3 == 0 || n > 1 && kk % 10 == 5) shot(mc, "gojog_" + names[n] + "_t" + kk);
                     if (kk % 6 != 0) return;
                     net.minecraft.client.Camera c = mc.gameRenderer.getMainCamera();
-                    logLocal(mc, String.format(java.util.Locale.ROOT, "nullg %s k=%d action=%s film=%s contour=%.2f busy=%s hp=%.1f off=(%.2f,%.2f,%.2f yaw %.1f pitch %.1f) him=%.2f,%.2f,%.2f husk=%s", names[n], kk, AnimationSystem.current(mc.player), CamLock.filming(),
-                            dev.bgblades.client.fx.GuardFx.shown(mc.player), dev.bgblades.client.fx.SeiranFx.isBusy(mc.player), mc.player.getHealth(),
+                    logLocal(mc, String.format(java.util.Locale.ROOT, "gojog %s k=%d action=%s film=%s contour=%.2f busy=%s hp=%.1f off=(%.2f,%.2f,%.2f yaw %.1f pitch %.1f) him=%.2f,%.2f,%.2f husk=%s", names[n], kk, AnimationSystem.current(mc.player), CamLock.filming(),
+                            dev.bgblades.client.fx.GuardFx.shown(mc.player), dev.bgblades.client.fx.AkazaFx.isBusy(mc.player), mc.player.getHealth(),
                             c.getPosition().x - mc.player.getX() - was[0], c.getPosition().y - mc.player.getY() - was[1], c.getPosition().z - mc.player.getZ() - was[2], Mth.wrapDegrees(c.getYRot() - was[3]), c.getXRot() - was[4],
                             mc.player.getX() - at.x, mc.player.getY() - at.y, mc.player.getZ() - at.z,
                             mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(16)).stream()
@@ -984,14 +984,14 @@ public final class AutoTest {
         return t;
     }
 
-    /** 0.85: Null's Z, from each of the three views (the camera must end where it was), seen by somebody else, one that kills, one at nobody. */
-    /** 0.88: Null's second ability: the film from behind, in first person; from outside, the target dying of it; a wall behind the target; nobody there. */
-    private int nullXScene(Minecraft mc, int t, Vec3 at) {
+    /** 0.85: Gojo's Z, from each of the three views (the camera must end where it was), seen by somebody else, one that kills, one at nobody. */
+    /** 0.88: Gojo's second ability: the film from behind, in first person; from outside, the target dying of it; a wall behind the target; nobody there. */
+    private int gojoXScene(Minecraft mc, int t, Vec3 at) {
         at(t, () -> {
-            dev.bgblades.config.CombatConfig.get().nullS2CooldownTicks = 20;
-            dev.bgblades.config.CombatConfig.get().nullS3CooldownTicks = 24;
+            dev.bgblades.config.CombatConfig.get().gojoS2CooldownTicks = 20;
+            dev.bgblades.config.CombatConfig.get().gojoS3CooldownTicks = 24;
             camReset(mc);
-            character(mc, "null");
+            character(mc, "gojo");
         });
         String[] names = {"back", "first", "outside", "wall", "miss", "struck", "red", "redfirst", "redfront", "redoutside", "redwall", "redkill", "redstruck", "redno", "watch", "redwatch"};
         final String some = System.getenv("BGCOMBAT_AUTOTEST_CASES");
@@ -1030,7 +1030,7 @@ public final class AutoTest {
                 if (n < 5) KeyMapping.click(KeybindManager.ABILITY_2.getKey());
                 else serverRun(mc, server -> { // 0.97: he is the one it is done to, by the husk
                     var p = server.getPlayerList().getPlayer(mc.player.getUUID());
-                    for (var h : p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(8))) dev.bgblades.combat.NullPullSystem.act(h, p);
+                    for (var h : p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(8))) dev.bgblades.combat.GojoPullSystem.act(h, p);
                 });
             });
             int len = n == 4 ? 34 : 222;
@@ -1038,12 +1038,12 @@ public final class AutoTest {
                 final int kk = k;
                 at(t + 34 + k, () -> {
                     boolean all = n == 0 && (kk < 58 ? kk % 2 == 0 : kk < 124 ? kk % 2 == 0 : kk < 152 ? kk % 4 == 0 : kk < 200);
-                    if (all || n == 1 && kk > 168 && kk < 200 && kk % 3 == 0 || n > 0 && kk % 10 == 5) shot(mc, "nullx_" + names[n] + "_t" + kk);
+                    if (all || n == 1 && kk > 168 && kk < 200 && kk % 3 == 0 || n > 0 && kk % 10 == 5) shot(mc, "gojox_" + names[n] + "_t" + kk);
                     if ((n == 0 || n == 5) && kk > 70 && kk < 116) mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(16)).stream().findFirst()
                             .ifPresent(h -> BGBlades.LOGGER.info(String.format(java.util.Locale.ROOT, "pull %s k=%d d=%.3f", names[n], kk, h.distanceTo(mc.player))));
                     if (kk % 6 != 0) return;
                     net.minecraft.client.Camera c = mc.gameRenderer.getMainCamera();
-                    logLocal(mc, String.format(java.util.Locale.ROOT, "nullx %s k=%d action=%s film=%s off=(%.2f,%.2f,%.2f yaw %.1f pitch %.1f) z=%.2f husk=%s", names[n], kk, AnimationSystem.current(mc.player), CamLock.filming(),
+                    logLocal(mc, String.format(java.util.Locale.ROOT, "gojox %s k=%d action=%s film=%s off=(%.2f,%.2f,%.2f yaw %.1f pitch %.1f) z=%.2f husk=%s", names[n], kk, AnimationSystem.current(mc.player), CamLock.filming(),
                             c.getPosition().x - mc.player.getX() - was[0], c.getPosition().y - mc.player.getY() - was[1], c.getPosition().z - mc.player.getZ() - was[2], Mth.wrapDegrees(c.getYRot() - was[3]), c.getXRot() - was[4], mc.player.getZ() - at.z,
                             mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(16)).stream()
                                     .map(h -> String.format(java.util.Locale.ROOT, "%.1f %.2f,%.2f,%.2f", h.getHealth(), h.getX() - at.x, h.getY() - at.y, h.getZ() - at.z)).toList()));
@@ -1059,7 +1059,7 @@ public final class AutoTest {
      *  done to the player; "redno" = the key too early: nothing more must come of it. */
     private int redScene(Minecraft mc, int t, Vec3 at, String name) {
         final double[] was = new double[5];
-        final int cut = dev.bgblades.combat.NullRedSystem.CUT, len = cut + dev.bgblades.combat.NullRedSystem.FREE + 20;
+        final int cut = dev.bgblades.combat.GojoRedSystem.CUT, len = cut + dev.bgblades.combat.GojoRedSystem.FREE + 20;
         final boolean outside = name.equals("redoutside"), struck = name.equals("redstruck"), wall = name.equals("redwall"), watch = name.endsWith("watch"); // (watch: a husk does it to another one, he looks on)
         at(t + 2, () -> {
             camReset(mc);
@@ -1090,19 +1090,19 @@ public final class AutoTest {
                 var p = server.getPlayerList().getPlayer(mc.player.getUUID());
                 var two = p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(16));
                 two.sort(java.util.Comparator.comparingDouble(net.minecraft.world.entity.Entity::getZ));
-                if (two.size() == 2) dev.bgblades.combat.NullPullSystem.act(two.get(0), two.get(1));
+                if (two.size() == 2) dev.bgblades.combat.GojoPullSystem.act(two.get(0), two.get(1));
             });
             else if (struck) serverRun(mc, server -> {
                 var p = server.getPlayerList().getPlayer(mc.player.getUUID());
-                for (var h : p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(8))) dev.bgblades.combat.NullPullSystem.act(h, p);
+                for (var h : p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(8))) dev.bgblades.combat.GojoPullSystem.act(h, p);
             });
             else if (outside) dev.bgblades.network.NetworkManager.sendToServer(new dev.bgblades.network.NetworkManager.AbilityMsg(1, 9100));
             else KeyMapping.click(KeybindManager.ABILITY_2.getKey());
         });
         at(t + 33 + (name.equals("redno") ? 120 : 160), () -> {
             if (name.equals("watch")) return;
-            if (struck || watch) serverRun(mc, server -> server.getAllLevels().forEach(l -> l.getEntities(net.minecraft.world.entity.EntityType.HUSK, h -> true).forEach(dev.bgblades.combat.NullRedSystem::act)));
-            else if (outside) dev.bgblades.network.NetworkManager.sendToServer(new dev.bgblades.network.NetworkManager.AbilityMsg(dev.bgblades.combat.NullRedSystem.ASK, 9101));
+            if (struck || watch) serverRun(mc, server -> server.getAllLevels().forEach(l -> l.getEntities(net.minecraft.world.entity.EntityType.HUSK, h -> true).forEach(dev.bgblades.combat.GojoRedSystem::act)));
+            else if (outside) dev.bgblades.network.NetworkManager.sendToServer(new dev.bgblades.network.NetworkManager.AbilityMsg(dev.bgblades.combat.GojoRedSystem.ASK, 9101));
             else KeyMapping.click(KeybindManager.ABILITY_3.getKey());
         });
         // (he tries to walk off: he must not get anywhere before FREE)
@@ -1117,7 +1117,7 @@ public final class AutoTest {
                 net.minecraft.client.Camera c = mc.gameRenderer.getMainCamera();
                 logLocal(mc, String.format(java.util.Locale.ROOT, "%s e=%d action=%s film=%s cam=%.2f/%.2f pitch %.1f/%.1f yaw=%.1f him=%.2f,%.2f,%.2f cdX=%d cdC=%d [%s] husk=%s", name, e, AnimationSystem.current(mc.player), CamLock.filming(),
                         c.getPosition().distanceTo(mc.player.getEyePosition()), was[0], c.getXRot(), was[1], Mth.wrapDegrees(mc.player.getYRot()), mc.player.getX() - at.x, mc.player.getY() - at.y, mc.player.getZ() - at.z,
-                        dev.bgblades.client.fx.SeiranFx.cooldown(1), dev.bgblades.client.fx.SeiranFx.cooldown(2), dev.bgblades.client.fx.NullRedFx.debug(),
+                        dev.bgblades.client.fx.AkazaFx.cooldown(1), dev.bgblades.client.fx.AkazaFx.cooldown(2), dev.bgblades.client.fx.GojoRedFx.debug(),
                         mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(24)).stream()
                                 .map(h -> String.format(java.util.Locale.ROOT, "%.1f %.2f,%.2f,%.2f", h.getHealth(), h.getX() - at.x, h.getY() - at.y, h.getZ() - at.z)).toList()));
             });
@@ -1127,14 +1127,14 @@ public final class AutoTest {
         return t + 60 + len;
     }
 
-    /** 0.126: Null's third ability: held and let go from behind, in first person, from outside (the target dying of it); against a wall; into
+    /** 0.126: Gojo's third ability: held and let go from behind, in first person, from outside (the target dying of it); against a wall; into
      *  the sky; a mere tap of the key; struck out of it; done to the player by a husk. */
-    private int nullCScene(Minecraft mc, int t, Vec3 at) {
+    private int gojoCScene(Minecraft mc, int t, Vec3 at) {
         at(t, () -> {
-            dev.bgblades.config.CombatConfig.get().nullS3CooldownTicks = 20;
-            dev.bgblades.config.CombatConfig.get().nullS3MissCooldownTicks = 10;
+            dev.bgblades.config.CombatConfig.get().gojoS3CooldownTicks = 20;
+            dev.bgblades.config.CombatConfig.get().gojoS3MissCooldownTicks = 10;
             camReset(mc);
-            character(mc, "null");
+            character(mc, "gojo");
         });
         String[] names = {"back", "first", "outside", "wall", "sky", "tap", "broken", "struck", "turn", "up", "down"};
         for (int i = 0; i < names.length; i++) {
@@ -1161,7 +1161,7 @@ public final class AutoTest {
                     KeyMapping.set(KeybindManager.ABILITY_3.getKey(), true);
                 } else serverRun(mc, server -> {
                     var p = server.getPlayerList().getPlayer(mc.player.getUUID());
-                    for (var h : p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(16))) dev.bgblades.combat.NullShotSystem.act(h, p);
+                    for (var h : p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(16))) dev.bgblades.combat.GojoShotSystem.act(h, p);
                 });
             });
             if (n == 7) {
@@ -1180,7 +1180,7 @@ public final class AutoTest {
                 if (n != 7) KeyMapping.set(KeybindManager.ABILITY_3.getKey(), false);
                 else serverRun(mc, server -> {
                     var p = server.getPlayerList().getPlayer(mc.player.getUUID());
-                    for (var h : p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(16))) dev.bgblades.combat.NullShotSystem.release(h);
+                    for (var h : p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(16))) dev.bgblades.combat.GojoShotSystem.release(h);
                 });
             });
             final int from = n == 5 ? 12 : up, len = from + 44;
@@ -1188,10 +1188,10 @@ public final class AutoTest {
                 final int kk = k;
                 at(t + 34 + k, () -> {
                     boolean shot = kk >= from && kk < from + 20;
-                    if (n < 3 ? shot || kk % (n == 1 ? 2 : 4) == 0 || n == 1 && kk > 60 && kk < 70 : shot && kk % 2 == 0 || kk % 10 == 5) shot(mc, "nullc_" + names[n] + "_t" + kk);
+                    if (n < 3 ? shot || kk % (n == 1 ? 2 : 4) == 0 || n == 1 && kk > 60 && kk < 70 : shot && kk % 2 == 0 || kk % 10 == 5) shot(mc, "gojoc_" + names[n] + "_t" + kk);
                     if (kk % 6 != 0 && !shot) return;
-                    logLocal(mc, String.format(java.util.Locale.ROOT, "nullc %s k=%d action=%s busy=%s fx=%s hp=%.1f husk=%s", names[n], kk, AnimationSystem.current(mc.player), dev.bgblades.client.fx.SeiranFx.isBusy(mc.player),
-                            dev.bgblades.client.fx.NullShotFx.debug(), mc.player.getHealth(),
+                    logLocal(mc, String.format(java.util.Locale.ROOT, "gojoc %s k=%d action=%s busy=%s fx=%s hp=%.1f husk=%s", names[n], kk, AnimationSystem.current(mc.player), dev.bgblades.client.fx.AkazaFx.isBusy(mc.player),
+                            dev.bgblades.client.fx.GojoShotFx.debug(), mc.player.getHealth(),
                             mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(40)).stream()
                                     .map(h -> String.format(java.util.Locale.ROOT, "%.1f %.2f,%.2f,%.2f", h.getHealth(), h.getX() - at.x, h.getY() - at.y, h.getZ() - at.z)).toList()));
                 });
@@ -1201,11 +1201,11 @@ public final class AutoTest {
         return t;
     }
 
-    private int nullZScene(Minecraft mc, int t, Vec3 at) {
+    private int gojoZScene(Minecraft mc, int t, Vec3 at) {
         at(t, () -> {
-            dev.bgblades.config.CombatConfig.get().nullS1CooldownTicks = 20;
+            dev.bgblades.config.CombatConfig.get().gojoS1CooldownTicks = 20;
             camReset(mc);
-            character(mc, "null");
+            character(mc, "gojo");
         });
         String[] names = {"back", "front", "first", "outside", "miss"};
         CameraType[] views = {CameraType.THIRD_PERSON_BACK, CameraType.THIRD_PERSON_FRONT, CameraType.FIRST_PERSON, CameraType.THIRD_PERSON_BACK, CameraType.THIRD_PERSON_BACK};
@@ -1241,10 +1241,10 @@ public final class AutoTest {
                 final int kk = k;
                 at(t + 40 + k, () -> {
                     boolean all = n == 0 && (kk < 30 && kk % 3 == 0 || kk >= 30 && kk < 124 && kk % 2 == 1 || kk >= 124 && kk < 160);
-                    if (all || n > 0 && n < 3 && kk > 130 && kk < 164 && kk % 3 == 0 || n > 0 && kk % 12 == 6) shot(mc, "nullz_" + names[n] + "_t" + kk);
+                    if (all || n > 0 && n < 3 && kk > 130 && kk < 164 && kk % 3 == 0 || n > 0 && kk % 12 == 6) shot(mc, "gojoz_" + names[n] + "_t" + kk);
                     if (kk % 6 != 0 && kk < 130) return;
                     net.minecraft.client.Camera c = mc.gameRenderer.getMainCamera();
-                    logLocal(mc, String.format(java.util.Locale.ROOT, "nullz %s k=%d action=%s film=%s off=(%.2f,%.2f,%.2f yaw %.1f pitch %.1f) yaw=%.1f husk=%s", names[n], kk, AnimationSystem.current(mc.player), CamLock.filming(),
+                    logLocal(mc, String.format(java.util.Locale.ROOT, "gojoz %s k=%d action=%s film=%s off=(%.2f,%.2f,%.2f yaw %.1f pitch %.1f) yaw=%.1f husk=%s", names[n], kk, AnimationSystem.current(mc.player), CamLock.filming(),
                             c.getPosition().x - mc.player.getX() - was[0], c.getPosition().y - mc.player.getY() - was[1], c.getPosition().z - mc.player.getZ() - was[2], Mth.wrapDegrees(c.getYRot() - was[3]), c.getXRot() - was[4], mc.player.getYRot(),
                             mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(12)).stream()
                                     .map(h -> String.format(java.util.Locale.ROOT, "%.1f %.2f,%.2f,%.2f", h.getHealth(), h.getX() - at.x, h.getY() - at.y, h.getZ() - at.z)).toList()));
@@ -1256,9 +1256,9 @@ public final class AutoTest {
         return t;
     }
 
-    /** 0.83: Null. His parry (seen from the front and from the side), his forward dash into nothing (the punch at its end), into a
+    /** 0.83: Gojo. His parry (seen from the front and from the side), his forward dash into nothing (the punch at its end), into a
      *  husk (the punch on reaching it), the bar and THE HONORED ONE (hurt, then full health at once). */
-    private int nullScene(Minecraft mc, int t, Vec3 at) {
+    private int gojoScene(Minecraft mc, int t, Vec3 at) {
         at(t, () -> {
             character(mc, "default");
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
@@ -1268,32 +1268,32 @@ public final class AutoTest {
             mc.options.hideGui = true;
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", at.x, at.y, at.z));
         });
-        nullPick(mc, t, at);
+        gojoPick(mc, t, at);
         // ---- the parry
         at(t + 64, () -> {
-            logLocal(mc, "null character=" + ClientCharacters.of(mc.player) + " transformed=" + ClientCombatController.INSTANCE.isTransformed());
+            logLocal(mc, "gojo character=" + ClientCharacters.of(mc.player) + " transformed=" + ClientCombatController.INSTANCE.isTransformed());
             camAt(mc, at.add(0.4, -0.2, 3.2), at.add(0, 1.1, 0));
             KeyMapping.set(KeybindManager.BLOCK.getKey(), true);
         });
         for (int k : new int[]{2, 6, 12}) at(t + 64 + k, () -> {
-            shot(mc, "null_block_front_t" + k);
-            logLocal(mc, "null block t" + k + " action=" + AnimationSystem.current(mc.player) + " blocking=" + ClientCombatController.INSTANCE.isBlockingVisual());
+            shot(mc, "gojo_block_front_t" + k);
+            logLocal(mc, "gojo block t" + k + " action=" + AnimationSystem.current(mc.player) + " blocking=" + ClientCombatController.INSTANCE.isBlockingVisual());
         });
         at(t + 77, () -> camAt(mc, at.add(-3.2, -0.2, 0.6), at.add(0, 1.1, 0.2)));
-        at(t + 80, () -> shot(mc, "null_block_side"));
+        at(t + 80, () -> shot(mc, "gojo_block_side"));
         at(t + 84, () -> camAt(mc, at.add(1.6, -0.2, 2.6), at.add(0, 1.1, 0.2)));
         at(t + 88, () -> {
-            shot(mc, "null_block_3q");
+            shot(mc, "gojo_block_3q");
             AnimationSystem.playAction(mc.player, CombatAction.BLOCK_IMPACT); // (only the picture of a blow taken)
         });
-        for (int k : new int[]{1, 2, 4}) at(t + 88 + k, () -> shot(mc, "null_block_impact_t" + k));
+        for (int k : new int[]{1, 2, 4}) at(t + 88 + k, () -> shot(mc, "gojo_block_impact_t" + k));
         at(t + 93, () -> {
             camReset(mc);
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
         });
-        at(t + 97, () -> shot(mc, "null_block_back"));
+        at(t + 97, () -> shot(mc, "gojo_block_back"));
         at(t + 98, () -> KeyMapping.set(KeybindManager.BLOCK.getKey(), false));
-        at(t + 105, () -> logLocal(mc, "null block over: contour=" + dev.bgblades.client.fx.GuardFx.shown(mc.player)));
+        at(t + 105, () -> logLocal(mc, "gojo block over: contour=" + dev.bgblades.client.fx.GuardFx.shown(mc.player)));
         // ---- the dash into nothing: the punch when it is over
         at(t + 110, () -> {
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", at.x, at.y, at.z));
@@ -1303,9 +1303,9 @@ public final class AutoTest {
         for (int k = 1; k < 36; k++) {
             final int kk = k;
             at(t + 120 + k, () -> {
-                logLocal(mc, String.format(java.util.Locale.ROOT, "null dash k=%d action=%s age=%d z=%.2f state=%s", kk, AnimationSystem.current(mc.player), AnimationSystem.age(mc.player),
+                logLocal(mc, String.format(java.util.Locale.ROOT, "gojo dash k=%d action=%s age=%d z=%.2f state=%s", kk, AnimationSystem.current(mc.player), AnimationSystem.age(mc.player),
                         mc.player.getZ() - at.z, ClientCombatController.INSTANCE.type()));
-                if (kk % 3 == 0 || kk >= 14 && kk <= 22) shot(mc, "null_dash_t" + kk);
+                if (kk % 3 == 0 || kk >= 14 && kk <= 22) shot(mc, "gojo_dash_t" + kk);
             });
         }
         // ---- the dash into a husk: the punch on reaching it
@@ -1319,10 +1319,10 @@ public final class AutoTest {
         for (int k = 1; k < 30; k++) {
             final int kk = k;
             at(t + 260 + k, () -> {
-                logLocal(mc, String.format(java.util.Locale.ROOT, "null dashhit k=%d action=%s z=%.2f husk=%s", kk, AnimationSystem.current(mc.player), mc.player.getZ() - at.z,
+                logLocal(mc, String.format(java.util.Locale.ROOT, "gojo dashhit k=%d action=%s z=%.2f husk=%s", kk, AnimationSystem.current(mc.player), mc.player.getZ() - at.z,
                         mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(12)).stream()
                                 .map(h -> String.format(java.util.Locale.ROOT, "%.0f@%.2f", h.getHealth(), h.getZ() - at.z)).toList()));
-                if (kk % 2 == 0) shot(mc, "null_dashhit_t" + kk);
+                if (kk % 2 == 0) shot(mc, "gojo_dashhit_t" + kk);
             });
         }
         // ---- THE HONORED ONE: hurt, the bar full, the key: full health at once
@@ -1336,29 +1336,29 @@ public final class AutoTest {
             mc.player.connection.sendCommand("bgblades ultimate 40");
         });
         at(t + 306, () -> mc.player.connection.sendCommand("damage @s 12"));
-        at(t + 316, () -> shot(mc, "null_bar_40"));
+        at(t + 316, () -> shot(mc, "gojo_bar_40"));
         at(t + 318, () -> mc.player.connection.sendCommand("bgblades ultimate 100"));
         at(t + 326, () -> {
-            shot(mc, "null_bar_full");
-            logLocal(mc, "null ult before hp=" + mc.player.getHealth() + "/" + mc.player.getMaxHealth() + " ready=" + dev.bgblades.client.hud.UltimateHud.ready());
-            mc.player.connection.sendCommand("bgblades ultimate 0"); // (0.131: called up in =nullult)
+            shot(mc, "gojo_bar_full");
+            logLocal(mc, "gojo ult before hp=" + mc.player.getHealth() + "/" + mc.player.getMaxHealth() + " ready=" + dev.bgblades.client.hud.UltimateHud.ready());
+            mc.player.connection.sendCommand("bgblades ultimate 0"); // (0.131: called up in =gojoult)
         });
         at(t + 345, () -> {
             mc.player.connection.sendCommand("gamemode creative");
             mc.options.hideGui = true;
         });
         // ---- 0.84: the four M1s in a row on a husk, seen from behind like the video, then from the side
-        t = nullDashes(mc, t + 350, at);
-        t = nullCombo(mc, t, at, "combo", new Vec3(0.9, 0.5, -3.6));
-        t = nullCombo(mc, t, at, "side", new Vec3(-4.6, 0.2, 1.6));
+        t = gojoDashes(mc, t + 350, at);
+        t = gojoCombo(mc, t, at, "combo", new Vec3(0.9, 0.5, -3.6));
+        t = gojoCombo(mc, t, at, "side", new Vec3(-4.6, 0.2, 1.6));
         // ---- 0.87: the fourth in the air: he jumps during the third; seen from the side, then with nobody there
-        t = nullAir(mc, t, at, "air", true);
-        t = nullAir(mc, t, at, "airmiss", false);
+        t = gojoAir(mc, t, at, "air", true);
+        t = gojoAir(mc, t, at, "airmiss", false);
         // ---- 0.86: out of the third M1 into everything but the kick, asked for before its blow is over
-        t = nullAfter(mc, t, at, "dash", KeybindManager.DASH);
-        t = nullAfter(mc, t, at, "block", KeybindManager.BLOCK);
-        t = nullAfter(mc, t, at, "z", KeybindManager.ABILITY_1);
-        // ---- 0.85: the wheel, held open: Default at the bottom (an item and an arrow at his feet are taken), then Null (they are not)
+        t = gojoAfter(mc, t, at, "dash", KeybindManager.DASH);
+        t = gojoAfter(mc, t, at, "block", KeybindManager.BLOCK);
+        t = gojoAfter(mc, t, at, "z", KeybindManager.ABILITY_1);
+        // ---- 0.85: the wheel, held open: Default at the bottom (an item and an arrow at his feet are taken), then Gojo (they are not)
         at(t, () -> {
             camReset(mc);
             mc.options.hideGui = false;
@@ -1374,15 +1374,15 @@ public final class AutoTest {
                 KeyMapping.set(KeybindManager.TRANSFORM.getKey(), true);
             });
             at(t0 + 4, () -> {
-                logLocal(mc, "null wheel open screen=" + mc.screen + " character=" + ClientCharacters.of(mc.player));
+                logLocal(mc, "gojo wheel open screen=" + mc.screen + " character=" + ClientCharacters.of(mc.player));
                 KeyMapping.set(KeybindManager.TRANSFORM.getKey(), false);
                 if (mc.screen instanceof dev.bgblades.client.hud.CharacterWheel w) w.point(slices[s][0], slices[s][1]);
             });
-            at(t0 + 11, () -> shot(mc, "null_wheel_" + s));
+            at(t0 + 11, () -> shot(mc, "gojo_wheel_" + s));
             at(t0 + 13, () -> {
                 if (mc.screen != null) mc.screen.keyReleased(KeybindManager.TRANSFORM.getKey().getValue(), 0, 0);
             });
-            at(t0 + 16, () -> logLocal(mc, "null wheel picked character=" + ClientCharacters.of(mc.player) + " fights=" + ClientCombatController.INSTANCE.isTransformed()
+            at(t0 + 16, () -> logLocal(mc, "gojo wheel picked character=" + ClientCharacters.of(mc.player) + " fights=" + ClientCombatController.INSTANCE.isTransformed()
                     + " action=" + AnimationSystem.current(mc.player) + " screen=" + mc.screen));
             if (s < 2) {
                 at(t0 + 30, () -> {
@@ -1391,8 +1391,8 @@ public final class AutoTest {
                     mc.player.connection.sendCommand("execute at @s run summon minecraft:arrow ~0.4 ~0.3 ~ {pickup:1b}");
                 });
                 at(t0 + 60, () -> {
-                    shot(mc, "null_pickup_" + s);
-                    logLocal(mc, "null pickup as " + ClientCharacters.of(mc.player) + " inventory=" + mc.player.getInventory().items.stream().filter(q -> !q.isEmpty()).toList());
+                    shot(mc, "gojo_pickup_" + s);
+                    logLocal(mc, "gojo pickup as " + ClientCharacters.of(mc.player) + " inventory=" + mc.player.getInventory().items.stream().filter(q -> !q.isEmpty()).toList());
                     mc.player.connection.sendCommand("kill @e[type=minecraft:item]");
                     mc.player.connection.sendCommand("kill @e[type=minecraft:arrow]");
                     mc.player.connection.sendCommand("clear @s");
@@ -1404,7 +1404,7 @@ public final class AutoTest {
     }
 
     /** Three M1s, then another key 2 ticks into the third: which tick of it the next action starts at. */
-    private int nullAfter(Minecraft mc, int t, Vec3 at, String name, KeyMapping key) {
+    private int gojoAfter(Minecraft mc, int t, Vec3 at, String name, KeyMapping key) {
         at(t, () -> {
             camReset(mc);
             mc.options.hideGui = true;
@@ -1421,15 +1421,15 @@ public final class AutoTest {
             final int kk = k - 40;
             at(t + k, () -> {
                 CombatAction now = AnimationSystem.current(mc.player);
-                if (now == CombatAction.NULL_M1_3 && third[0] < 0) third[0] = kk;
+                if (now == CombatAction.GOJO_M1_3 && third[0] < 0) third[0] = kk;
                 if (third[0] < 0) ClientCombatController.INSTANCE.interceptAttack();
                 else if (kk == third[0] + 2) {
                     if (key == KeybindManager.BLOCK) KeyMapping.set(key.getKey(), true);
                     else KeyMapping.click(key.getKey());
                 }
                 if (third[0] >= 0 && kk - third[0] <= 16) {
-                    logLocal(mc, "null after " + name + " t=" + (kk - third[0]) + " action=" + now + " state=" + ClientCombatController.INSTANCE.type());
-                    shot(mc, "null_after_" + name + "_t" + (kk - third[0]));
+                    logLocal(mc, "gojo after " + name + " t=" + (kk - third[0]) + " action=" + now + " state=" + ClientCombatController.INSTANCE.type());
+                    shot(mc, "gojo_after_" + name + "_t" + (kk - third[0]));
                 }
             });
         }
@@ -1439,10 +1439,10 @@ public final class AutoTest {
         return t + end;
     }
 
-    /** =nullair: only how he looks when he is chosen and his fourth M1 in the air (0.87). */
-    private static final boolean NULLAIR_ONLY = "nullair".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
+    /** =gojoair: only how he looks when he is chosen and his fourth M1 in the air (0.87). */
+    private static final boolean GOJOAIR_ONLY = "gojoair".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
 
-    private int nullAirScene(Minecraft mc, int t, Vec3 at) {
+    private int gojoAirScene(Minecraft mc, int t, Vec3 at) {
         at(t, () -> {
             character(mc, "default");
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
@@ -1452,14 +1452,14 @@ public final class AutoTest {
             mc.options.hideGui = true;
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", at.x, at.y, at.z));
         });
-        nullPick(mc, t, at);
-        t = nullDashes(mc, t + 65, at);
-        t = nullAir(mc, t, at, "air", true);
-        return nullAir(mc, t, at, "airmiss", false);
+        gojoPick(mc, t, at);
+        t = gojoDashes(mc, t + 65, at);
+        t = gojoAir(mc, t, at, "air", true);
+        return gojoAir(mc, t, at, "airmiss", false);
     }
 
     /** 0.90: his dashes, one way after the other: the small wave only on the fist of the forward one. */
-    private int nullDashes(Minecraft mc, int t, Vec3 at) {
+    private int gojoDashes(Minecraft mc, int t, Vec3 at) {
         String[] names = {"fwd", "left", "back", "right"};
         KeyMapping[] keys = {null, mc.options.keyLeft, mc.options.keyDown, mc.options.keyRight};
         for (int i = 0; i < names.length; i++) {
@@ -1476,8 +1476,8 @@ public final class AutoTest {
             for (int k = 2; k < 40; k++) {
                 final int kk = k;
                 at(t0 + 14 + k, () -> {
-                    logLocal(mc, "null dash " + names[n] + " k=" + kk + " action=" + AnimationSystem.current(mc.player) + " age=" + AnimationSystem.age(mc.player) + " " + dev.bgblades.client.fx.NullFx.debug());
-                    shot(mc, "null_way_" + names[n] + "_t" + kk);
+                    logLocal(mc, "gojo dash " + names[n] + " k=" + kk + " action=" + AnimationSystem.current(mc.player) + " age=" + AnimationSystem.age(mc.player) + " " + dev.bgblades.client.fx.GojoFx.debug());
+                    shot(mc, "gojo_way_" + names[n] + "_t" + kk);
                 });
             }
         }
@@ -1504,8 +1504,8 @@ public final class AutoTest {
     }
 
     private int swapScene(Minecraft mc, int t, Vec3 at) {
-        final var nul = dev.bgblades.combat.CharacterType.NULL;
-        final var sei = dev.bgblades.combat.CharacterType.SEIRAN;
+        final var nul = dev.bgblades.combat.CharacterType.GOJO;
+        final var sei = dev.bgblades.combat.CharacterType.AKAZA;
         final var def = dev.bgblades.combat.CharacterType.DEFAULT;
         at(t, () -> {
             camReset(mc);
@@ -1513,7 +1513,7 @@ public final class AutoTest {
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", at.x, at.y, at.z));
-            character(mc, "null");
+            character(mc, "gojo");
             mc.player.connection.sendCommand("bgblades ultimate 60");
         });
         at(t + 40, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Silent:1b,Rotation:[180f,0f],"
@@ -1524,7 +1524,7 @@ public final class AutoTest {
         pick(mc, t + 100, "hit_default", def, false);
         pick(mc, t + 240, "hit_default_still", def, false);
         pick(mc, t + 275, "later_default", def, true);
-        pick(mc, t + 305, "again_null", nul, true);
+        pick(mc, t + 305, "again_gojo", nul, true);
         // ---- another character: the bar runs down
         at(t + 320, () -> mc.player.connection.sendCommand("bgblades ultimate 80"));
         pick(mc, t + 350, "other", sei, true);
@@ -1558,18 +1558,18 @@ public final class AutoTest {
         return t + 940;
     }
 
-    private void nullPick(Minecraft mc, int t, Vec3 at) {
+    private void gojoPick(Minecraft mc, int t, Vec3 at) {
         // ---- 0.84: the transformation, from the front and from the side
         at(t + 29, () -> camAt(mc, at.add(0.3, -0.2, 3.4), at.add(0, 1.0, 0)));
-        at(t + 30, () -> character(mc, "null"));
+        at(t + 30, () -> character(mc, "gojo"));
         for (int k : new int[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 19, 23, 26, 29}) at(t + 30 + k, () -> {
-            shot(mc, "null_transform_t" + k);
-            logLocal(mc, "null transform t" + k + " action=" + AnimationSystem.current(mc.player) + " " + dev.bgblades.client.fx.NullFx.debug());
+            shot(mc, "gojo_transform_t" + k);
+            logLocal(mc, "gojo transform t" + k + " action=" + AnimationSystem.current(mc.player) + " " + dev.bgblades.client.fx.GojoFx.debug());
         });
     }
 
     /** Three M1s, a jump 4 ticks into the third, the fourth as soon as it chains. */
-    private int nullAir(Minecraft mc, int t, Vec3 at, String name, boolean target) {
+    private int gojoAir(Minecraft mc, int t, Vec3 at, String name, boolean target) {
         at(t, () -> {
             camReset(mc);
             mc.options.hideGui = true;
@@ -1588,28 +1588,28 @@ public final class AutoTest {
                 CombatAction now = AnimationSystem.current(mc.player);
                 if (fourth[0] < 0) {
                     ClientCombatController.INSTANCE.interceptAttack();
-                    if (now == CombatAction.NULL_M1_3 && AnimationSystem.age(mc.player) == 4) mc.player.jumpFromGround();
-                    if (kk > 8 && (now == CombatAction.NULL_M1_4 || now == CombatAction.NULL_M1_4_AIR) && AnimationSystem.age(mc.player) < 3) fourth[0] = kk;
+                    if (now == CombatAction.GOJO_M1_3 && AnimationSystem.age(mc.player) == 4) mc.player.jumpFromGround();
+                    if (kk > 8 && (now == CombatAction.GOJO_M1_4 || now == CombatAction.GOJO_M1_4_AIR) && AnimationSystem.age(mc.player) < 3) fourth[0] = kk;
                 }
                 int f = fourth[0] < 0 ? -1 : kk - fourth[0];
                 if (f < 0 || f > 24 && f % 6 != 0 || f > 62) return;
-                logLocal(mc, String.format(java.util.Locale.ROOT, "null %s t=%d action=%s state=%s y=%.2f husk=%s fx=%s", name, f, now, ClientCombatController.INSTANCE.type(), mc.player.getY() - at.y,
+                logLocal(mc, String.format(java.util.Locale.ROOT, "gojo %s t=%d action=%s state=%s y=%.2f husk=%s fx=%s", name, f, now, ClientCombatController.INSTANCE.type(), mc.player.getY() - at.y,
                         mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(12)).stream()
-                                .map(h -> String.format(java.util.Locale.ROOT, "%.1f d=%.2f y=%.2f", h.getHealth(), h.getZ() - mc.player.getZ(), h.getY() - at.y)).toList(), dev.bgblades.client.fx.NullFx.debug()));
-                shot(mc, "null_" + name + "_t" + f);
+                                .map(h -> String.format(java.util.Locale.ROOT, "%.1f d=%.2f y=%.2f", h.getHealth(), h.getZ() - mc.player.getZ(), h.getY() - at.y)).toList(), dev.bgblades.client.fx.GojoFx.debug()));
+                shot(mc, "gojo_" + name + "_t" + f);
             });
         }
         at(t + 136, () -> mc.player.connection.sendCommand("kill @e[type=minecraft:husk]"));
         return t + 140;
     }
 
-    /** Null's four M1s as fast as they chain. */
-    private int nullCombo(Minecraft mc, int t, Vec3 at, String name, Vec3 from) {
+    /** Gojo's four M1s as fast as they chain. */
+    private int gojoCombo(Minecraft mc, int t, Vec3 at, String name, Vec3 from) {
         at(t, () -> {
             camReset(mc);
             mc.options.hideGui = true;
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
-            character(mc, "null");
+            character(mc, "gojo");
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", at.x, at.y, at.z));
         });
         at(t + 25, () -> {
@@ -1621,10 +1621,10 @@ public final class AutoTest {
         for (int k = 40; k < 130; k++) {
             final int kk = k - 40;
             at(t + k, () -> {
-                logLocal(mc, String.format(java.util.Locale.ROOT, "null %s k=%d action=%s age=%d state=%s husk=%s fx=%s", name, kk, AnimationSystem.current(mc.player), AnimationSystem.age(mc.player),
+                logLocal(mc, String.format(java.util.Locale.ROOT, "gojo %s k=%d action=%s age=%d state=%s husk=%s fx=%s", name, kk, AnimationSystem.current(mc.player), AnimationSystem.age(mc.player),
                         ClientCombatController.INSTANCE.type(), mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(12)).stream()
-                                .map(h -> String.format(java.util.Locale.ROOT, "%.1f z=%.2f y=%.2f", h.getHealth(), h.getZ() - mc.player.getZ(), h.getY() - at.y)).toList(), dev.bgblades.client.fx.NullFx.debug()));
-                if (kk < 52 || kk % 5 == 0) shot(mc, "null_" + name + "_t" + kk);
+                                .map(h -> String.format(java.util.Locale.ROOT, "%.1f z=%.2f y=%.2f", h.getHealth(), h.getZ() - mc.player.getZ(), h.getY() - at.y)).toList(), dev.bgblades.client.fx.GojoFx.debug()));
+                if (kk < 52 || kk % 5 == 0) shot(mc, "gojo_" + name + "_t" + kk);
             });
         }
         at(t + 131, () -> mc.player.connection.sendCommand("kill @e[type=minecraft:husk]"));
@@ -1643,7 +1643,7 @@ public final class AutoTest {
             mc.options.hideGui = false;
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 8", at.x, at.y, at.z));
-            mc.player.connection.sendCommand("bgblades character seiran");
+            mc.player.connection.sendCommand("bgblades character akaza");
             mc.player.connection.sendCommand("gamemode survival"); // (hurt for real, and not allowed to fly)
         });
         at(t + 60, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f]}", at.x, at.y, at.z + 3.0)));
@@ -1712,7 +1712,7 @@ public final class AutoTest {
             cfg.srDragonsOnG = false;
             character(mc, "default");
         });
-        at(t + 10, () -> character(mc, "seiran"));
+        at(t + 10, () -> character(mc, "akaza"));
         t += 60;
         // {name, key (null: the four M1s), ultimate, off the ground, how far the target is, length}
         Object[][] all = {{"m1", null, false, false, 2.0, 130}, {"z", KeybindManager.ABILITY_1, false, false, 2.0, 95}, {"x", KeybindManager.ABILITY_2, false, false, 2.0, 95},
@@ -1767,7 +1767,7 @@ public final class AutoTest {
             character(mc, "default");
             mc.player.connection.sendCommand("gamerule limbLossPercentage 0");
         });
-        at(t + 10, () -> character(mc, "seiran"));
+        at(t + 10, () -> character(mc, "akaza"));
         t += 60;
         String only = System.getenv("BGCOMBAT_AUTOTEST_CASES");
         for (String name : new String[]{"film", "side", "first", "once", "struck", "wall", "kill", "late"}) {
@@ -2072,8 +2072,8 @@ public final class AutoTest {
             });
             at(t + 24, () -> logLocal(mc, "igris has no abilities: character=" + ClientCharacters.of(mc.player) + " action=" + AnimationSystem.current(mc.player)));
             at(t + 26, () -> shot(mc, "igris_hud"));
-            at(t + 27, () -> character(mc, "null"));
-            at(t + 70, () -> shot(mc, "igris_to_null"));
+            at(t + 27, () -> character(mc, "gojo"));
+            at(t + 70, () -> shot(mc, "igris_to_gojo"));
             at(t + 71, () -> character(mc, "igris"));
             at(t + 80, () -> {
                 shot(mc, "igris_again");
@@ -2095,7 +2095,7 @@ public final class AutoTest {
         wear.accept(t + 10, "default");
         at(t + 30, () -> camAt(mc, at.add(0.5, -0.2, 2.6), at.add(0, 1.0, 0)));
         at(t + 34, () -> shot(mc, "skin_default"));
-        wear.accept(t + 36, NULLSKIN ? "null" : "seiran");
+        wear.accept(t + 36, GOJOSKIN ? "gojo" : "akaza");
         for (int k : new int[]{4, 10, 16, 24}) at(t + 36 + k, () -> shot(mc, "skin_intro" + k));
         Object[][] views = {{"front", 0.0, 1.5, 2.2}, {"right", -2.2, 1.5, 0.3}, {"back", 0.6, 1.7, -2.2}, {"left", 1.6, 1.4, 1.5}, {"top", 0.8, 3.0, 1.2}, {"face", 0.25, 1.7, 1.25}, {"feet", 0.7, 0.8, 1.3}};
         int s = t + 90;
@@ -2130,7 +2130,7 @@ public final class AutoTest {
             final int kk = k;
             at(s + 20 + k, () -> shot(mc, "skin_m1_" + kk));
         }
-        wear.accept(s + 90, NULLSKIN ? "seiran" : "null"); // (from one to the other)
+        wear.accept(s + 90, GOJOSKIN ? "akaza" : "gojo"); // (from one to the other)
         at(s + 135, () -> shot(mc, "skin_other"));
         wear.accept(s + 136, "default");
         at(s + 150, () -> {
@@ -2151,16 +2151,16 @@ public final class AutoTest {
             c.srS3CooldownTicks = c.srS3MissCooldownTicks = c.srS5CooldownTicks = c.srU3CooldownTicks = c.srU4CooldownTicks = 0;
         });
         Vec3 above = at.add(0, 12, -5), side = at.add(-7, 3.2, 4);
-        if (on.test("fc")) t = cineScene(mc, t, at, "seiran", "fc", KeybindManager.ABILITY_3, true, 60, all.apply(46));
+        if (on.test("fc")) t = cineScene(mc, t, at, "akaza", "fc", KeybindManager.ABILITY_3, true, 60, all.apply(46));
         if (on.test("fctop")) {
             at(t + 112, () -> {
                 dev.bgblades.config.CombatConfig.get().cinematicCamera = false;
                 camAt(mc, above, at.add(0, 0, 0.5));
             });
-            t = cineScene(mc, t, at, "seiran", "fctop", KeybindManager.ABILITY_3, true, 60, all.apply(44));
+            t = cineScene(mc, t, at, "akaza", "fctop", KeybindManager.ABILITY_3, true, 60, all.apply(44));
             at(t, () -> dev.bgblades.config.CombatConfig.get().cinematicCamera = true);
         }
-        if (on.test("fcmiss")) t = cineScene(mc, t, at, "seiran", "fcmiss", KeybindManager.ABILITY_3, false, 45, new int[]{4, 12, 20, 24, 26, 30, 34, 38});
+        if (on.test("fcmiss")) t = cineScene(mc, t, at, "akaza", "fcmiss", KeybindManager.ABILITY_3, false, 45, new int[]{4, 12, 20, 24, 26, 30, 34, 38});
         int was = sphereLen;
         sphereLen = 75;
         int[] g = {1, 2, 3, 5, 7, 9, 12, 15, 17, 18, 20, 22, 26, 32, 40, 50, 57, 62, 70};
@@ -2205,7 +2205,7 @@ public final class AutoTest {
                                 .map(h -> String.format(java.util.Locale.ROOT, "%.0f@%.1f,%.1f", h.getHealth(), h.getY() - at.y, h.getZ() - at.z)).toList()));
             });
         }
-        return cineScene(mc, t, at, "seiran", name, KeybindManager.ABILITY_4, false, sphereLen, ticks);
+        return cineScene(mc, t, at, "akaza", name, KeybindManager.ABILITY_4, false, sphereLen, ticks);
     }
 
     /** The same with the ultimate running; hurt = damage done to the target just before. */
@@ -2226,7 +2226,7 @@ public final class AutoTest {
             at(t + 120 + k, () -> mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(24)).forEach(h -> logLocal(mc,
                     String.format(java.util.Locale.ROOT, "sr g u1 k=%d hp=%.1f ahead=%.2f up=%.2f him=%.2f,%.2f", kk, h.getHealth(), h.getZ() - mc.player.getZ(), h.getY() - mc.player.getY(), mc.player.getZ() - at.z, mc.player.getY() - at.y))));
         }
-        return cineScene(mc, t, at, "seiran", name, key, target, len, ticks);
+        return cineScene(mc, t, at, "akaza", name, key, target, len, ticks);
     }
 
     /** A free camera for the shots: looks from 'from' at 'at' (the player is drawn like any other entity). */

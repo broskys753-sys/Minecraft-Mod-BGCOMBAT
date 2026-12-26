@@ -1,4 +1,4 @@
-"""Textures of Seiran's ability 4 (client/fx/SrDragonFx.java, 0.71), drawn here from scratch in the inked blue of his other
+"""Textures of Akaza's ability 4 (client/fx/SrDragonFx.java, 0.71), drawn here from scratch in the inked blue of his other
 moves: the dragon of energy that circles the two of them (the whole length of it, head to the right), in two drawings -
 jaws wide open, jaws half closed.
 Run from the project's root: python tools/srs4gen.py   (needs numpy and pillow)

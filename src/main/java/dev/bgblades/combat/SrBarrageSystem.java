@@ -22,8 +22,8 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * Seiran's ability 1 (key Z) - 0.66: the combo of the user's reference video, blow by blow and at its speed. The ticks
- * are those of the clips sr_s1 / sr_s1_victim (tools/efanim/anims_seiran_combo.py); how far apart the two stand at every
+ * Akaza's ability 1 (key Z) - 0.66: the combo of the user's reference video, blow by blow and at its speed. The ticks
+ * are those of the clips sr_s1 / sr_s1_victim (tools/efanim/anims_akaza_combo.py); how far apart the two stand at every
  * moment (DIST) is measured on the video, and they travel forward together (ADVANCE). The client moves the player and
  * draws the target by the same tables (client/fx/SrComboFx), so both are smooth.
  * Nothing in reach: the first two blows into the air (sr_s1_miss) and a short cooldown. Damage: srS1DamagePercent of the
@@ -95,7 +95,7 @@ public final class SrBarrageSystem {
         CombatState s = CombatStates.get(player);
         CombatConfig cfg = CombatConfig.get();
         if (!s.combatMode || !CombatSystem.canUseCombat(player, s) || isBusy(player) || cooldownLeft(player) > 0 || SrRushSystem.isBusy(player) || SrCompassSystem.isBusy(player) || SrDragonSystem.isBusy(player) || SrAirSystem.isBusy(player)
-                || CharacterSystem.of(player) != CharacterType.SEIRAN || !(s.is(CombatStateType.IDLE) || s.is(CombatStateType.ENDLAG))) {
+                || CharacterSystem.of(player) != CharacterType.AKAZA || !(s.is(CombatStateType.IDLE) || s.is(CombatStateType.ENDLAG))) {
             NetworkManager.sendReject(player, seq);
             s.selfDirty = true;
             return;
@@ -127,7 +127,7 @@ public final class SrBarrageSystem {
         float total = 0;
         for (int k = 0; k <= FIN; k++) total += weight(k);
         b.share = t.getMaxHealth() * cfg.srS1DamagePercent / 100f / total;
-        SeiranM1.release(t);
+        AkazaM1.release(t);
         face(t, player);
         stun(t, LEN);
         NetworkManager.sendAction(player, CombatAction.SR_S1, -1);
@@ -151,7 +151,7 @@ public final class SrBarrageSystem {
         Last q = LAST.remove(player);
         CombatState s = CombatStates.get(player);
         if (q == null || player.level().getGameTime() > q.until || isBusy(player) || !s.combatMode || !CombatSystem.canUseCombat(player, s) || SrUltimateSystem.busyWithMove(player)
-                || CharacterSystem.of(player) != CharacterType.SEIRAN || !(s.is(CombatStateType.IDLE) || s.is(CombatStateType.ENDLAG))) return;
+                || CharacterSystem.of(player) != CharacterType.AKAZA || !(s.is(CombatStateType.IDLE) || s.is(CombatStateType.ENDLAG))) return;
         LivingEntity v = q.target.get();
         if (!SrAfterSystem.can(player, v)) return;
         s.blockHeld = false;
@@ -175,7 +175,7 @@ public final class SrBarrageSystem {
         LivingEntity best = null;
         double bestD = 1e9;
         for (LivingEntity v : a.level().getEntitiesOfClass(LivingEntity.class, new AABB(a.blockPosition()).inflate(REACH + 1),
-                v -> v != a && v.isAlive() && !v.isSpectator() && !NullCounterSystem.filmed(v))) {
+                v -> v != a && v.isAlive() && !v.isSpectator() && !GojoCounterSystem.filmed(v))) {
             Vec3 d = v.position().subtract(a.position()).multiply(1, 0, 1);
             double dist = d.length();
             if (dist > REACH || Math.abs(v.getY() - a.getY()) > 2) continue;
@@ -185,7 +185,7 @@ public final class SrBarrageSystem {
                 best = v;
             }
         }
-        return best != null && NullCounterSystem.caught(best, a) ? null : best; // (0.92)
+        return best != null && GojoCounterSystem.caught(best, a) ? null : best; // (0.92)
     }
 
     /** Turns e to look at the one punching it. */

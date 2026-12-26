@@ -18,7 +18,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * The films of Seiran's ultimate with a sound of their own, given by the user: the Supernova (0.123: sounds/sr_nova.ogg, 11.36 s, ticks 2-229)
+ * The films of Akaza's ultimate with a sound of their own, given by the user: the Supernova (0.123: sounds/sr_nova.ogg, 11.36 s, ticks 2-229)
  * and the second half of the two fists (0.124: sounds/sr_ruin.ogg, 5.23 s, ticks 66-171).
  * It is the only sound of the film: those of the effects and of the blows on the target are left out while it plays. It is in stereo, which
  * the game does not fade with the distance: that is done here. Full for the two of the film; it stops if the move is broken off.

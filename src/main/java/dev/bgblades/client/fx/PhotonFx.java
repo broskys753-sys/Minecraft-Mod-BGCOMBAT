@@ -57,13 +57,13 @@ public final class PhotonFx {
 
     // ================================================================== building blocks
     /** A colour gradient over the life of a particle, evenly spaced, ARGB. */
-    /** Seiran's colours, their blue a little lighter (0.122, see SeiranFx.v). */
+    /** Akaza's colours, their blue a little lighter (0.122, see AkazaFx.v). */
     private static int[] cold(int... argb) {
         int[] out = new int[argb.length];
         for (int i = 0; i < out.length; i++) {
             int c = argb[i], r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255, d = Math.max(b - Math.max(r, g), 0);
-            out[i] = c & 0xFF000000 | Math.min(255, Math.round(r + SeiranFx.LIGHTER_R * d)) << 16
-                    | Math.min(255, Math.round(g + SeiranFx.LIGHTER_G * d)) << 8 | Math.min(255, Math.round(b + SeiranFx.LIGHTER_B * d));
+            out[i] = c & 0xFF000000 | Math.min(255, Math.round(r + AkazaFx.LIGHTER_R * d)) << 16
+                    | Math.min(255, Math.round(g + AkazaFx.LIGHTER_G * d)) << 8 | Math.min(255, Math.round(b + AkazaFx.LIGHTER_B * d));
         }
         return out;
     }
@@ -553,7 +553,7 @@ public final class PhotonFx {
     });
 
     /**
-     * Seiran's cold fire: a few tongues of blue flame licking up off a point (white-cyan at the root, deep blue, gone),
+     * Akaza's cold fire: a few tongues of blue flame licking up off a point (white-cyan at the root, deep blue, gone),
      * rising and shrinking, with a soft blue glow under them. Played on his fists while he strikes.
      */
     private static final Lazy COLD_FLAME = new Lazy(() -> {
@@ -583,7 +583,7 @@ public final class PhotonFx {
     });
 
     /**
-     * 0.60: Seiran's blue fire, the same cold flame as on his fists but bigger: a handful of tongues rising off a
+     * 0.60: Akaza's blue fire, the same cold flame as on his fists but bigger: a handful of tongues rising off a
      * point, white-cyan at the root, deep blue, gone, over a soft glow.
      */
     private static final Lazy BLUE_FIRE = new Lazy(() -> {
@@ -675,7 +675,7 @@ public final class PhotonFx {
         return fx(e);
     });
 
-    // ---- 0.69: Seiran's circle: light standing up off the ground
+    // ---- 0.69: Akaza's circle: light standing up off the ground
     /** n sheets of light standing on a circle of radius r, w wide, h high, rising a little as they fade. */
     private static ParticleEmitter sheets(int n, float r, float w0, float w1, float h0, float h1, float life0, float life1, int... argb) {
         ParticleEmitter e = burst(n, GLOW, true, false);
@@ -764,7 +764,7 @@ public final class PhotonFx {
         play(LIGHT_BURST, at, null, 1f);
     }
 
-    /** 0.60: Seiran's blue fire licking up off a point ('scale' its size). */
+    /** 0.60: Akaza's blue fire licking up off a point ('scale' its size). */
     public static void blueFire(Vec3 at, float scale) {
         play(BLUE_FIRE, at, null, scale);
     }
@@ -779,7 +779,7 @@ public final class PhotonFx {
         play(BLUE_EMBERS, at, null, scale);
     }
 
-    /** Seiran's cold fire bursting up off a point ('scale' its size). */
+    /** Akaza's cold fire bursting up off a point ('scale' its size). */
     public static void coldFlame(Vec3 at, float scale) {
         play(COLD_FLAME, at, null, scale);
     }

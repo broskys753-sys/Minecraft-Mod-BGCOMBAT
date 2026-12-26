@@ -38,7 +38,7 @@ import static dev.bgblades.combat.SrLegsSystem.LEN;
 import static dev.bgblades.combat.SrLegsSystem.MISS_LEN;
 
 /**
- * 0.78: the second ability of Seiran's ultimate on the client (SrLegsSystem), after the user's "Video Project 18": the aura
+ * 0.78: the second ability of Akaza's ultimate on the client (SrLegsSystem), after the user's "Video Project 18": the aura
  * that bursts round him, the cloud of blue fire of the nine kicks with the grey wind round it, the heel driven up behind
  * him (the beam across the picture, black ink, spikes of dust, the second burst beyond the target), the blue rings and the
  * veils that climb after it. Everything is in the world; the one who does it sees it from his right, as in the video.
@@ -46,7 +46,7 @@ import static dev.bgblades.combat.SrLegsSystem.MISS_LEN;
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
 public final class SrLegsFx {
-    private static final ResourceLocation RAY = SeiranFx.tex("sr_ray"), WHITEINK = SeiranFx.tex("sr_whiteink"), CRATER = SeiranFx.tex("sr_crater"), CORONA = SeiranFx.tex("sr_corona"), BLAZE = SeiranFx.tex("sr_blaze");
+    private static final ResourceLocation RAY = AkazaFx.tex("sr_ray"), WHITEINK = AkazaFx.tex("sr_whiteink"), CRATER = AkazaFx.tex("sr_crater"), CORONA = AkazaFx.tex("sr_corona"), BLAZE = AkazaFx.tex("sr_blaze");
     private static final float[] BLUE = {0.10f, 0.35f, 1f}, DEEP = {0.16f, 0.30f, 1f}, WHITE = {1f, 1f, 1f}, DUSTY = {0.62f, 0.55f, 0.50f};
     private static final Vec3 X = new Vec3(1, 0, 0), Z = new Vec3(0, 0, 1), UP = new Vec3(0, 1, 0);
     /** Where each of the nine lands (height; the video's). */
@@ -92,14 +92,14 @@ public final class SrLegsFx {
         if (!(level.getEntity(owner) instanceof LivingEntity a)) return;
         Minecraft mc = Minecraft.getInstance();
         Entity v = target < 0 ? null : level.getEntity(target);
-        Vec3 fwd = SeiranFx.fwd(a);
+        Vec3 fwd = AkazaFx.fwd(a);
         double d0 = 1.2;
         if (v != null) {
             Vec3 d = v.position().subtract(a.position()).multiply(1, 0, 1);
             d0 = d.length();
             if (d0 > 0.03) fwd = d.normalize();
         }
-        Run run = new Run(owner, target, a.position(), fwd, d0, SeiranFx.groundAt(level, a.position()));
+        Run run = new Run(owner, target, a.position(), fwd, d0, AkazaFx.groundAt(level, a.position()));
         run.baseY = v != null ? v.getY() : a.getY();
         ALL.put(owner, run);
         if (target >= 0 && a == mc.player && CombatConfig.get().cinematicCamera)
@@ -183,7 +183,7 @@ public final class SrLegsFx {
                 }
                 continue;
             }
-            SeiranFx.heat(run.owner);
+            AkazaFx.heat(run.owner);
             LivingEntity v = !miss && mc.level.getEntity(run.target) instanceof LivingEntity le ? le : null;
             if (!miss) place(mc, run, a, v, t);
             SrPunchFx.brush(() -> play(mc.level, run, a, v, t, miss));
@@ -236,10 +236,10 @@ public final class SrLegsFx {
         }
         if (t == KICKS[0] - 2) {
             slash(at(c, a, 0.1, 0.95, 0.2), c.dir(0, 0, 1), UP, 1.05f, -150, 235, 0.8f, 18, 0f, 4.5f);
-            SeiranFx.sound(level, a.position(), SoundEvents.TRIDENT_RIPTIDE_1, 0.8f, 1.3f);
+            AkazaFx.sound(level, a.position(), SoundEvents.TRIDENT_RIPTIDE_1, 0.8f, 1.3f);
         }
         for (int i = 0; i < KICKS.length && (!miss || i < 4); i++) {
-            if (t == KICKS[i] - 1) SeiranFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.7f, 1.0f + 0.4f * r.nextFloat());
+            if (t == KICKS[i] - 1) AkazaFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.7f, 1.0f + 0.4f * r.nextFloat());
             if (t == KICKS[i]) kick(level, c, a, d, i, miss, r);
         }
         if (miss) return;
@@ -252,28 +252,28 @@ public final class SrLegsFx {
             // he draws it all in under him
             Vec3 o = at(c, a, 0, 0.6, 0);
             for (int i = 0; i < 3; i++) {
-                Vec3 from = o.add(SeiranFx.sph(r, 1.5 + r.nextDouble()));
+                Vec3 from = o.add(AkazaFx.sph(r, 1.5 + r.nextDouble()));
                 BOLTS.add(new Bolt(from, o.add(from.subtract(o).scale(0.25)), 0.14f, RAY, now(), 4f));
             }
             card(o, 1.0f + 0.35f * (t - 25), 1.4f, GLOW, 0f, 2f, 0.35f + 0.12f * (t - 25), BLUE, 0, 0, true);
-            if (t == 26) SeiranFx.sound(level, o, SoundEvents.WARDEN_SONIC_CHARGE, 0.7f, 1.8f);
+            if (t == 26) AkazaFx.sound(level, o, SoundEvents.WARDEN_SONIC_CHARGE, 0.7f, 1.8f);
         }
         if (t == HIT) heel(level, c, a, d, r);
         if (t == HIT + 2) beyond(level, c, a, d, r);
         if (t > HIT && t < 48) after(level, c, a, v, t, r);
         if (t == 47) {
             DustFx.step(level, a, c.fwd.scale(-1), 8);
-            SeiranFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_STRONG, 0.5f, 0.6f);
+            AkazaFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_STRONG, 0.5f, 0.6f);
         }
         if (t == LAND && v != null) {
-            BlockState under = SeiranFx.groundAt(level, v.position());
+            BlockState under = AkazaFx.groundAt(level, v.position());
             for (int i = 0; i < 8; i++) {
                 double w = Math.PI * 2 * i / 8;
                 DustFx.burst(level, v.position().add(Math.cos(w) * 0.6, 0.1, Math.sin(w) * 0.6), new Vec3(Math.cos(w), 0.3, Math.sin(w)), under, 2);
             }
             EffectsManager.shakeOnly(v.position(), 0.6f, 6);
-            SeiranFx.sound(level, v.position(), SoundEvents.PLAYER_BIG_FALL, 1.0f, 0.7f);
-            SeiranFx.sound(level, v.position(), SoundEvents.GENERIC_EXPLODE, 0.3f, 1.4f);
+            AkazaFx.sound(level, v.position(), SoundEvents.PLAYER_BIG_FALL, 1.0f, 0.7f);
+            AkazaFx.sound(level, v.position(), SoundEvents.GENERIC_EXPLODE, 0.3f, 1.4f);
         }
     }
 
@@ -294,8 +294,8 @@ public final class SrLegsFx {
         ground(level, a.position(), UP, 14);
         Distortion.add(o, UP, 0.8f, 3.6f, now(), 9, 0.6f);
         blow(level, a, 0.7f, 1.3f, false);
-        SeiranFx.sound(level, o, SoundEvents.FIRECHARGE_USE, 0.9f, 0.7f);
-        SeiranFx.sound(level, o, SoundEvents.WARDEN_SONIC_CHARGE, 0.4f, 2.0f);
+        AkazaFx.sound(level, o, SoundEvents.FIRECHARGE_USE, 0.9f, 0.7f);
+        AkazaFx.sound(level, o, SoundEvents.WARDEN_SONIC_CHARGE, 0.4f, 2.0f);
     }
 
     /** One of the nine: the star where it lands, the lumps of fire it drags behind the target, the white of the leg, the wind. */
@@ -329,7 +329,7 @@ public final class SrLegsFx {
                 level.addParticle(grit, g.x, g.y, g.z, r.nextGaussian() * 0.1, 0.25 + r.nextDouble() * 0.3, r.nextGaussian() * 0.1);
             }
         }
-        for (int q = 0; q < 3; q++) SeiranFx.fleck(r, at(c, a, r.nextGaussian() * 0.8, 0.3 + r.nextDouble() * 1.8, 0.6 + r.nextGaussian() * 1.1));
+        for (int q = 0; q < 3; q++) AkazaFx.fleck(r, at(c, a, r.nextGaussian() * 0.8, 0.3 + r.nextDouble() * 1.8, 0.6 + r.nextGaussian() * 1.1));
         if (miss) return;
         if (i % 3 == 0) PhotonFx.blueImpact(p, 0.45f);
         blow(level, a, i == 8 ? 0.7f : 0.42f, 1.15f + 0.03f * i + 0.1f * r.nextFloat(), i == 8);
@@ -363,9 +363,9 @@ public final class SrLegsFx {
         PhotonFx.blueImpact(p, 1.5f);
         Distortion.add(p, c.fwd, 1.4f, 6.5f, now(), 14, 1f);
         blow(level, a, 1.8f, 0.55f, true);
-        SeiranFx.sound(level, p, SoundEvents.WARDEN_SONIC_BOOM, 0.7f, 1.3f);
-        SeiranFx.sound(level, p, SoundEvents.DRAGON_FIREBALL_EXPLODE, 0.9f, 0.9f);
-        SeiranFx.sound(level, p, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.6f, 1.0f);
+        AkazaFx.sound(level, p, SoundEvents.WARDEN_SONIC_BOOM, 0.7f, 1.3f);
+        AkazaFx.sound(level, p, SoundEvents.DRAGON_FIREBALL_EXPLODE, 0.9f, 0.9f);
+        AkazaFx.sound(level, p, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.6f, 1.0f);
     }
 
     /** Tall splinters of dust out of the ground behind him. */
@@ -388,7 +388,7 @@ public final class SrLegsFx {
         for (int i = 0; i < 3; i++)
             ARCS.add(new Arc(at(c, a, 0.1, 1.1, 0.7), c.dir(0, 0, 1), UP, 1.9f + 0.4f * i, 3.6f + 0.7f * i, (float) Math.toRadians(-40 - 12 * i), (float) Math.toRadians(235), 0.28f, 0.1f, WISP, PLAIN, 1f, now() + 0.8f * i, 17f + 2 * i, false));
         EffectsManager.shakeOnly(p, 0.8f, 6);
-        SeiranFx.sound(level, p, SoundEvents.GENERIC_EXPLODE, 0.6f, 1.3f);
+        AkazaFx.sound(level, p, SoundEvents.GENERIC_EXPLODE, 0.6f, 1.3f);
     }
 
     /** The veils that climb round the leg after the target, the white wind along the ground, the dust; then it thins out. */
@@ -418,7 +418,7 @@ public final class SrLegsFx {
             PhotonFx.blueEmbers(at(c, a, r.nextGaussian() * 0.8, 0.4 + r.nextDouble() * 1.8, 0.3 + r.nextGaussian()), 0.7f * k + 0.1f);
             card(o.add(0, 0.6, 0), 2.4f, 3.0f, GLOW, 0f, 3f, 0.40f * k, DEEP, 0, 0, true);
         }
-        for (int i = 0; i < 2; i++) SeiranFx.fleck(r, at(c, a, r.nextGaussian() * 1.5, r.nextDouble() * 2.4, 0.5 + r.nextGaussian() * 1.6));
+        for (int i = 0; i < 2; i++) AkazaFx.fleck(r, at(c, a, r.nextGaussian() * 1.5, r.nextDouble() * 2.4, 0.5 + r.nextGaussian() * 1.6));
         if (v != null && t > 32 && t < LAND - 5 && t % 2 == 0) SrFlame.tuft(v.position().add(0, 0.9, 0), new Vec3(0, -0.02, 0), 0.4f, 0, 6, r);
     }
 }

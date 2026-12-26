@@ -30,8 +30,8 @@ public final class ClientCharacters {
         return BY_ID.getOrDefault(e.getId(), CharacterType.DEFAULT);
     }
 
-    public static boolean isSeiran(Entity e) {
-        return of(e) == CharacterType.SEIRAN;
+    public static boolean isAkaza(Entity e) {
+        return of(e) == CharacterType.AKAZA;
     }
 
     public static void clear() {

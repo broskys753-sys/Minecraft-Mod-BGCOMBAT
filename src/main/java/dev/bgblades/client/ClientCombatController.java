@@ -48,12 +48,12 @@ public final class ClientCombatController {
     private int predictedSeq = -1;
     private CombatAction predictedAction;
     private int m1BufferAge = -1;
-    /** 0.86: asked for during Null's third M1, before its blow was over: 0 the dash, 1 the first ability; -1 nothing. */
-    private int nullNext = -1;
+    /** 0.86: asked for during Gojo's third M1, before its blow was over: 0 the dash, 1 the first ability; -1 nothing. */
+    private int gojoNext = -1;
     private boolean sentBlockHeld;
     private int stepTicks;
-    /** 0.83: Null's forward dash just ended: his straight right follows. */
-    private boolean nullPunchDue;
+    /** 0.83: Gojo's forward dash just ended: his straight right follows. */
+    private boolean gojoPunchDue;
     private Vec3 stepVector = Vec3.ZERO;
 
     private ClientCombatController() {}
@@ -106,8 +106,8 @@ public final class ClientCombatController {
         m1BufferAge = -1;
         sentBlockHeld = false;
         stepTicks = 0;
-        nullPunchDue = false;
-        nullNext = -1;
+        gojoPunchDue = false;
+        gojoNext = -1;
     }
 
     /** The vanilla attack key was pressed while combat mode is active. */
@@ -127,12 +127,12 @@ public final class ClientCombatController {
         // 0.72: the ultimate (the server has the last word: bar full, on his feet, nothing under way)
         while (KeybindManager.ULTIMATE.consumeClick()) {
             if (inGui || !active || !moves || !dev.bgblades.client.hud.UltimateHud.ready() || !player.onGround()
-                    || type != CombatStateType.IDLE && type != CombatStateType.ENDLAG || dev.bgblades.client.fx.SeiranFx.isBusy(player)) continue;
+                    || type != CombatStateType.IDLE && type != CombatStateType.ENDLAG || dev.bgblades.client.fx.AkazaFx.isBusy(player)) continue;
             seq++;
             NetworkManager.sendToServer(new NetworkManager.AbilityMsg(4, seq));
         }
         while (KeybindManager.TRANSFORM.consumeClick()) {
-            if (dev.bgblades.client.fx.SrUltFx.playing(player) || dev.bgblades.client.fx.NullHonoredFx.playing(player) || dev.bgblades.client.fx.SrPunishFx.playing(player) || dev.bgblades.client.fx.SrRuinFx.playing(player) || dev.bgblades.client.fx.SrLegsFx.playing(player) || dev.bgblades.client.fx.SrNovaFx.playing(player) || dev.bgblades.client.fx.NullComboFx.playing(player) || dev.bgblades.client.fx.NullPullFx.playing(player) || dev.bgblades.client.fx.NullRedFx.playing(player) || dev.bgblades.client.fx.NullCounterFx.playing(player) || dev.bgblades.client.fx.NullVoidFx.stuck(player)) continue;
+            if (dev.bgblades.client.fx.SrUltFx.playing(player) || dev.bgblades.client.fx.GojoHonoredFx.playing(player) || dev.bgblades.client.fx.SrPunishFx.playing(player) || dev.bgblades.client.fx.SrRuinFx.playing(player) || dev.bgblades.client.fx.SrLegsFx.playing(player) || dev.bgblades.client.fx.SrNovaFx.playing(player) || dev.bgblades.client.fx.GojoComboFx.playing(player) || dev.bgblades.client.fx.GojoPullFx.playing(player) || dev.bgblades.client.fx.GojoRedFx.playing(player) || dev.bgblades.client.fx.GojoCounterFx.playing(player) || dev.bgblades.client.fx.GojoVoidFx.stuck(player)) continue;
             if (inGui) continue;
             // 0.85: there is no stance to go in and out of any more: the key is the wheel of the characters, up while it is held
             if (KeybindManager.TRANSFORM.isDown() && player.isAlive() && !player.isSpectator()) mc.setScreen(new dev.bgblades.client.hud.CharacterWheel());
@@ -167,9 +167,9 @@ public final class ClientCombatController {
             }
             case DASHING, HITSTUN, BLOCK_STAGGER, GUARD_BROKEN, KNOCKDOWN, ENDLAG -> {
                 if (stateDuration >= 0 && stateTicks >= stateDuration) {
-                    // 0.83: Null's forward dash always ends in a straight right, target or not
+                    // 0.83: Gojo's forward dash always ends in a straight right, target or not
                     if (type == CombatStateType.DASHING && dashDir == DashDirection.FORWARD && cfg.dashSlashEnabled
-                            && ClientCharacters.of(player) == dev.bgblades.combat.CharacterType.NULL) nullPunchDue = true;
+                            && ClientCharacters.of(player) == dev.bgblades.combat.CharacterType.GOJO) gojoPunchDue = true;
                     setType(type == CombatStateType.BLOCK_STAGGER && sentBlockHeld ? CombatStateType.BLOCKING : CombatStateType.IDLE, -1);
                 }
             }
@@ -195,19 +195,19 @@ public final class ClientCombatController {
         // block key F also swaps hands in vanilla: swallow the swap while in combat mode
         while (mc.options.keySwapOffhand.consumeClick()) { }
 
-        // 0.126: Null's third stays on his hand till the key comes up
-        if (dev.bgblades.client.fx.NullShotFx.letGo(player, !inGui && KeybindManager.ABILITY_3.isDown()))
-            NetworkManager.sendToServer(new NetworkManager.AbilityMsg(dev.bgblades.combat.NullShotSystem.RELEASE, ++seq));
+        // 0.126: Gojo's third stays on his hand till the key comes up
+        if (dev.bgblades.client.fx.GojoShotFx.letGo(player, !inGui && KeybindManager.ABILITY_3.isDown()))
+            NetworkManager.sendToServer(new NetworkManager.AbilityMsg(dev.bgblades.combat.GojoShotSystem.RELEASE, ++seq));
 
         // in the middle of an ability: nothing else
-        if (dev.bgblades.client.fx.SeiranFx.isBusy(player) || dev.bgblades.client.fx.NullVoidFx.stuck(player)) {
-            // 0.136: but the key of the third during Null's second, between the fist and the blast: it goes on in red
+        if (dev.bgblades.client.fx.AkazaFx.isBusy(player) || dev.bgblades.client.fx.GojoVoidFx.stuck(player)) {
+            // 0.136: but the key of the third during Gojo's second, between the fist and the blast: it goes on in red
             while (KeybindManager.ABILITY_3.consumeClick()) {
-                if (!inGui && dev.bgblades.client.fx.NullPullFx.canTurnRed(player) && !dev.bgblades.client.hud.UltimateHud.running() && dev.bgblades.client.fx.SeiranFx.cooldown(2) <= 0)
-                    NetworkManager.sendToServer(new NetworkManager.AbilityMsg(dev.bgblades.combat.NullRedSystem.ASK, ++seq));
+                if (!inGui && dev.bgblades.client.fx.GojoPullFx.canTurnRed(player) && !dev.bgblades.client.hud.UltimateHud.running() && dev.bgblades.client.fx.AkazaFx.cooldown(2) <= 0)
+                    NetworkManager.sendToServer(new NetworkManager.AbilityMsg(dev.bgblades.combat.GojoRedSystem.ASK, ++seq));
             }
             while (KeybindManager.DASH.consumeClick()) { }
-            // 0.142: and the key of Seiran's first again at its end: there is more of it
+            // 0.142: and the key of Akaza's first again at its end: there is more of it
             while (KeybindManager.ABILITY_1.consumeClick()) if (!inGui) askMore(player);
             while (KeybindManager.ABILITY_2.consumeClick()) { }
             while (KeybindManager.ABILITY_3.consumeClick()) { }
@@ -230,11 +230,11 @@ public final class ClientCombatController {
             if (!inGui) tryAbility(player, 3);
         }
 
-        // 0.86: what was asked for during Null's third M1 comes as soon as its blow is over
-        if (nullNext >= 0 && !(PlayerStateManager.isNullThird(type, attack) && stateTicks < attack.cancelTick())) {
-            int next = nullNext;
-            nullNext = -1;
-            if (PlayerStateManager.isNullThird(type, attack)) {
+        // 0.86: what was asked for during Gojo's third M1 comes as soon as its blow is over
+        if (gojoNext >= 0 && !(PlayerStateManager.isGojoThird(type, attack) && stateTicks < attack.cancelTick())) {
+            int next = gojoNext;
+            gojoNext = -1;
+            if (PlayerStateManager.isGojoThird(type, attack)) {
                 if (next > 0) tryAbility(player, next - 1);
                 else tryDash(player, cfg);
             }
@@ -258,8 +258,8 @@ public final class ClientCombatController {
                 && dashSlashTarget(mc, player, cfg) != null) {
             startDashSlash(player);
         }
-        if (nullPunchDue) {
-            nullPunchDue = false;
+        if (gojoPunchDue) {
+            gojoPunchDue = false;
             if (type == CombatStateType.IDLE) startDashSlash(player);
         }
 
@@ -310,7 +310,7 @@ public final class ClientCombatController {
 
         float rad = player.getYRot() * Mth.DEG_TO_RAD;
         Vec3 forward = new Vec3(-Mth.sin(rad), 0, Mth.cos(rad));
-        if (action == CombatAction.NULL_M1_4_AIR) {
+        if (action == CombatAction.GOJO_M1_4_AIR) {
             // 0.87: up a little for the turn (over a target SrM1Fx takes him where the heel needs him)
             Vec3 v = player.getDeltaMovement();
             player.setDeltaMovement(v.x + forward.x * 0.12, Math.max(v.y, 0.34), v.z + forward.z * 0.12);
@@ -318,7 +318,7 @@ public final class ClientCombatController {
             stepTicks = 0;
         } else if (airborne) {
             hoverTicks = Math.max(hoverTicks, cfg.airHoverTicks / 2);
-        } else if (dev.bgblades.combat.SeiranM1.is(action) && dev.bgblades.combat.SeiranM1.find(player, forward, action) != null) {
+        } else if (dev.bgblades.combat.AkazaM1.is(action) && dev.bgblades.combat.AkazaM1.find(player, forward, action) != null) {
             stepTicks = 0; // SrM1Fx walks him up to the target
         } else {
             stepVector = forward.scale(cfg.m1StepForward * (action.isFinisher() ? 1.6 : 1.0));
@@ -331,7 +331,7 @@ public final class ClientCombatController {
     /** 0.84: a character picked in the wheel: asked to the server, which answers with becomes(). */
     public void pick(LocalPlayer player, dev.bgblades.combat.CharacterType c) {
         if (c == null || c == ClientCharacters.of(player) && c.fights() == combatModeEnabled) return;
-        if (dev.bgblades.client.fx.SrUltFx.playing(player) || dev.bgblades.client.fx.SeiranFx.isBusy(player) || dev.bgblades.client.hud.UltimateHud.running()
+        if (dev.bgblades.client.fx.SrUltFx.playing(player) || dev.bgblades.client.fx.AkazaFx.isBusy(player) || dev.bgblades.client.hud.UltimateHud.running()
                 || type.isIncapacitated() || !player.isAlive()) {
             player.displayClientMessage(Component.translatable("message.bgblades.character_ultimate"), true);
             return;
@@ -349,7 +349,7 @@ public final class ClientCombatController {
         nextComboIndex = 0;
         m1BufferAge = -1;
         predictedSeq = -1;
-        nullPunchDue = false;
+        gojoPunchDue = false;
         stepTicks = 0;
         if (!combatModeEnabled) {
             if (!type.isIncapacitated()) setType(CombatStateType.IDLE, -1);
@@ -378,7 +378,7 @@ public final class ClientCombatController {
 
     private void tryDash(LocalPlayer player, CombatConfig cfg) {
         if (!PlayerStateManager.canStartDash(type, stateTicks, attack)) {
-            if (PlayerStateManager.isNullThird(type, attack)) nullNext = 0;
+            if (PlayerStateManager.isGojoThird(type, attack)) gojoNext = 0;
             return;
         }
         if (player.isFallFlying() || player.isPassenger()) return;
@@ -429,8 +429,8 @@ public final class ClientCombatController {
     }
 
     private void startDashSlash(LocalPlayer player) {
-        nullPunchDue = false;
-        CombatAction action = ClientCharacters.of(player) == dev.bgblades.combat.CharacterType.NULL ? CombatAction.NULL_DASH_PUNCH : CombatAction.SR_DASH_PUNCH;
+        gojoPunchDue = false;
+        CombatAction action = ClientCharacters.of(player) == dev.bgblades.combat.CharacterType.GOJO ? CombatAction.GOJO_DASH_PUNCH : CombatAction.SR_DASH_PUNCH;
         AttackDefinition def = AttackDefinition.of(action);
         setType(CombatStateType.ATTACKING, def.totalTicks());
         attack = def;
@@ -456,14 +456,14 @@ public final class ClientCombatController {
 
     /** Abilities 1-4 (Z, X, C, G): asked to the server, which finds the target and runs the whole move. */
     private void tryAbility(LocalPlayer player, int ability) {
-        boolean nul = ClientCharacters.of(player) == dev.bgblades.combat.CharacterType.NULL;
-        if (!(ClientCharacters.isSeiran(player) || nul)) return;
+        boolean nul = ClientCharacters.of(player) == dev.bgblades.combat.CharacterType.GOJO;
+        if (!(ClientCharacters.isAkaza(player) || nul)) return;
         if (!PlayerStateManager.canStartAbility(type, stateTicks, attack)) {
-            if (PlayerStateManager.isNullThird(type, attack)) nullNext = ability + 1;
+            if (PlayerStateManager.isGojoThird(type, attack)) gojoNext = ability + 1;
             return;
         }
         if ((nul || ability == 2 || ability == 3 && dev.bgblades.config.CombatConfig.get().srDragonsOnG && !dev.bgblades.client.hud.UltimateHud.running() || ability > 3 || ability <= 1 && dev.bgblades.client.hud.UltimateHud.running()) && !player.onGround()) return;
-        if (dev.bgblades.client.fx.SeiranFx.cooldown(ability) > 0 || dev.bgblades.client.fx.SeiranFx.isBusy(player)) return;
+        if (dev.bgblades.client.fx.AkazaFx.cooldown(ability) > 0 || dev.bgblades.client.fx.AkazaFx.isBusy(player)) return;
         seq++;
         NetworkManager.sendToServer(new NetworkManager.AbilityMsg(ability, seq));
     }

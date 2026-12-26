@@ -117,7 +117,7 @@ public final class CombatSystem {
         Player player = event.getEntity();
         if (player.level().isClientSide) return;
         CombatState s = CombatStates.getOrNull(player);
-        if (s != null && (s.type().isIncapacitated() || canUseCombat(player, s) || SrUltimateSystem.isBusy(player) || SrPunishSystem.isBusy(player) || SrRuinSystem.isBusy(player) || SrLegsSystem.isBusy(player) || SrNovaSystem.isBusy(player) || (NullComboSystem.isBusy(player) || NullPullSystem.isBusy(player) || NullShotSystem.isBusy(player) || NullCounterSystem.isBusy(player)))) event.setCanceled(true);
+        if (s != null && (s.type().isIncapacitated() || canUseCombat(player, s) || SrUltimateSystem.isBusy(player) || SrPunishSystem.isBusy(player) || SrRuinSystem.isBusy(player) || SrLegsSystem.isBusy(player) || SrNovaSystem.isBusy(player) || (GojoComboSystem.isBusy(player) || GojoPullSystem.isBusy(player) || GojoShotSystem.isBusy(player) || GojoCounterSystem.isBusy(player)))) event.setCanceled(true);
     }
 
     /** Vanilla damage: stunned mobs can't hit, dash invulnerability, frontal blocking of non-M1 damage. */
@@ -163,7 +163,7 @@ public final class CombatSystem {
         if (!s.combatMode || !player.isAlive() || player.isSpectator() || player.isSleeping()) return false;
         if (CombatHooks.isEpicFightBattleMode(player)) return false;
         if (armsNeeded ? LimbSystem.cannotFight(player) : LimbSystem.isDowned(player)) return false; // down, or no arms left
-        if (SrUltimateSystem.isBusy(player) || SrPunishSystem.isBusy(player) || SrRuinSystem.isBusy(player) || SrLegsSystem.isBusy(player) || SrNovaSystem.isBusy(player) || (NullComboSystem.isBusy(player) || NullPullSystem.isBusy(player) || NullShotSystem.isBusy(player) || NullCounterSystem.isBusy(player))) return false;   // or of the ultimate being called up, or of its film
+        if (SrUltimateSystem.isBusy(player) || SrPunishSystem.isBusy(player) || SrRuinSystem.isBusy(player) || SrLegsSystem.isBusy(player) || SrNovaSystem.isBusy(player) || (GojoComboSystem.isBusy(player) || GojoPullSystem.isBusy(player) || GojoShotSystem.isBusy(player) || GojoCounterSystem.isBusy(player))) return false;   // or of the ultimate being called up, or of its film
         return !CombatConfig.get().requireEmptyHand || player.getMainHandItem().isEmpty();
     }
 
@@ -344,27 +344,27 @@ public final class CombatSystem {
         HitKind kind;
         CombatAction reaction = null;
         switch (action) {
-            case SR_M1_1, SR_M1_2, SR_M1_3, SR_M1_4, NULL_M1_1, NULL_M1_2, NULL_M1_3, NULL_M1_4, NULL_M1_4_AIR, IGRIS_M1_1, IGRIS_M1_2, IGRIS_M1_3, IGRIS_M1_4 -> {
-                // 0.67: the one he has hold of goes where the video has it (SeiranM1.hold), one clip for the whole M1; the
+            case SR_M1_1, SR_M1_2, SR_M1_3, SR_M1_4, GOJO_M1_1, GOJO_M1_2, GOJO_M1_3, GOJO_M1_4, GOJO_M1_4_AIR, IGRIS_M1_1, IGRIS_M1_2, IGRIS_M1_3, IGRIS_M1_4 -> {
+                // 0.67: the one he has hold of goes where the video has it (AkazaM1.hold), one clip for the whole M1; the
                 // others caught by the blow are stunned and pushed
-                boolean last = SeiranM1.isLast(action, window), had = SeiranM1.holds(attacker, target, action);
-                boolean held = SeiranM1.take(attacker, target, action);
-                if (action == CombatAction.NULL_M1_4 || action == CombatAction.SR_M1_4 && last) SeiranM1.caught(attacker, target);
+                boolean last = AkazaM1.isLast(action, window), had = AkazaM1.holds(attacker, target, action);
+                boolean held = AkazaM1.take(attacker, target, action);
+                if (action == CombatAction.GOJO_M1_4 || action == CombatAction.SR_M1_4 && last) AkazaM1.caught(attacker, target);
                 kind = last ? HitKind.FINISHER : HitKind.HIT;
-                ts.setType(CombatStateType.HITSTUN, last ? SeiranM1.LAST_STUN : action == CombatAction.IGRIS_M1_3 ? cfg.m1Hitstun + 4 : cfg.m1Hitstun); // (0.147: his fourth comes later)
+                ts.setType(CombatStateType.HITSTUN, last ? AkazaM1.LAST_STUN : action == CombatAction.IGRIS_M1_3 ? cfg.m1Hitstun + 4 : cfg.m1Hitstun); // (0.147: his fourth comes later)
                 ts.blockHeld = false;
-                if (action == CombatAction.NULL_M1_4_AIR || action == CombatAction.IGRIS_M1_4) {
+                if (action == CombatAction.GOJO_M1_4_AIR || action == CombatAction.IGRIS_M1_4) {
                     // 0.87: everyone under the heel goes down (but what nothing can move)
-                    reaction = SeiranM1.reaction(action);
-                    if (kbScale > 0.1) SeiranM1.smash(target, action == CombatAction.IGRIS_M1_4 ? SeiranM1.DOWN : SeiranM1.HEEL_DOWN);
+                    reaction = AkazaM1.reaction(action);
+                    if (kbScale > 0.1) AkazaM1.smash(target, action == CombatAction.IGRIS_M1_4 ? AkazaM1.DOWN : AkazaM1.HEEL_DOWN);
                 }
-                // 0.140: Seiran's last straight throws all it hits, a moment later (SeiranM1.fling)
+                // 0.140: Akaza's last straight throws all it hits, a moment later (AkazaM1.fling)
                 else if (action == CombatAction.SR_M1_4 && last) reaction = CombatAction.SR_M1_V5;
-                else if (held) reaction = window == 0 ? SeiranM1.reaction(action) : had ? null : action.stunReaction(window);
+                else if (held) reaction = window == 0 ? AkazaM1.reaction(action) : had ? null : action.stunReaction(window);
                 else {
-                    reaction = action == CombatAction.NULL_M1_4 ? SeiranM1.reaction(action) : action.stunReaction(window);
-                    // (0.84: Null's kick throws all it catches, a moment later: SeiranM1.fling)
-                    if (action != CombatAction.NULL_M1_4) pushAway(attacker, target, (last ? 0.9 : action == CombatAction.IGRIS_M1_3 ? 0.5 : cfg.m1SmallPush) * kbScale, 0.0);
+                    reaction = action == CombatAction.GOJO_M1_4 ? AkazaM1.reaction(action) : action.stunReaction(window);
+                    // (0.84: Gojo's kick throws all it catches, a moment later: AkazaM1.fling)
+                    if (action != CombatAction.GOJO_M1_4) pushAway(attacker, target, (last ? 0.9 : action == CombatAction.IGRIS_M1_3 ? 0.5 : cfg.m1SmallPush) * kbScale, 0.0);
                 }
                 playReaction(target, reaction);
             }
@@ -474,7 +474,7 @@ public final class CombatSystem {
      * cancel it, and a mob with no AI does not move by itself).
      */
     static void setVelocity(LivingEntity target, Vec3 v) {
-        SeiranM1.release(target);
+        AkazaM1.release(target);
         if (target instanceof Mob mob) {
             MobControl.launch(mob, v);
         } else {

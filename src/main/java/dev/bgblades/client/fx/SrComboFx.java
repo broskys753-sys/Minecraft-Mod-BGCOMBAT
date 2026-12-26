@@ -35,7 +35,7 @@ import java.util.Map;
 import static dev.bgblades.combat.SrBarrageSystem.*;
 
 /**
- * Seiran's combo (ability 1, 0.66) on the client: where the two stand (the tables of SrBarrageSystem, applied every tick
+ * Akaza's combo (ability 1, 0.66) on the client: where the two stand (the tables of SrBarrageSystem, applied every tick
  * here so that nothing jerks) and all its effects, after the user's reference video - flat inked cyan shapes with a blue
  * rim and an indigo outline: brush strokes swept round the two of them that fray into violet threads, ragged stars with
  * thin violet rays, fans of splinters, sheaves of dashes for the flurry, black blots behind the heavy blows, and the pale
@@ -44,11 +44,11 @@ import static dev.bgblades.combat.SrBarrageSystem.*;
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
 public final class SrComboFx {
-    static final ResourceLocation SLASH = SeiranFx.tex("sr_slash"), SLASH_B = SeiranFx.tex("sr_slash_b"), WISP = SeiranFx.tex("sr_wisp"),
-            RUSH = SeiranFx.tex("sr_rush"), RUSH_B = SeiranFx.tex("sr_rush_b"), STAR = SeiranFx.tex("sr_star"), STAR_B = SeiranFx.tex("sr_star_b"),
-            NOVA = SeiranFx.tex("sr_nova"), NOVA_B = SeiranFx.tex("sr_nova_b"), NEEDLES = SeiranFx.tex("sr_needles"), SHARDS = SeiranFx.tex("sr_shards"),
-            SHARDS_B = SeiranFx.tex("sr_shards_b"), INK = SeiranFx.tex("sr_inkblot"), HALO = SeiranFx.tex("sr_halo"), CROWN = SeiranFx.tex("sr_crown"),
-            GUST = SeiranFx.tex("sr_brush"), GLOW = SeiranFx.tex("sr_glow"), CLOUD = SeiranFx.tex("sr_cloud");
+    static final ResourceLocation SLASH = AkazaFx.tex("sr_slash"), SLASH_B = AkazaFx.tex("sr_slash_b"), WISP = AkazaFx.tex("sr_wisp"),
+            RUSH = AkazaFx.tex("sr_rush"), RUSH_B = AkazaFx.tex("sr_rush_b"), STAR = AkazaFx.tex("sr_star"), STAR_B = AkazaFx.tex("sr_star_b"),
+            NOVA = AkazaFx.tex("sr_nova"), NOVA_B = AkazaFx.tex("sr_nova_b"), NEEDLES = AkazaFx.tex("sr_needles"), SHARDS = AkazaFx.tex("sr_shards"),
+            SHARDS_B = AkazaFx.tex("sr_shards_b"), INK = AkazaFx.tex("sr_inkblot"), HALO = AkazaFx.tex("sr_halo"), CROWN = AkazaFx.tex("sr_crown"),
+            GUST = AkazaFx.tex("sr_brush"), GLOW = AkazaFx.tex("sr_glow"), CLOUD = AkazaFx.tex("sr_cloud");
     static final float[] RED = {0.95f, 0.02f, 0.08f}, PLAIN = {1f, 1f, 1f}, GREY = {0.78f, 0.78f, 0.82f};
 
     private SrComboFx() {}
@@ -86,7 +86,7 @@ public final class SrComboFx {
     static void start(ClientLevel level, int owner, int target) {
         if (!(level.getEntity(owner) instanceof LivingEntity a)) return;
         Entity v = target < 0 ? null : level.getEntity(target);
-        Vec3 fwd = SeiranFx.fwd(a);
+        Vec3 fwd = AkazaFx.fwd(a);
         double d0 = 1.0;
         if (v != null) {
             Vec3 d = v.position().subtract(a.position()).multiply(1, 0, 1);
@@ -111,14 +111,14 @@ public final class SrComboFx {
             plainTarget(false);
             return;
         }
-        plainTarget(mc.player != null && (NullVoidFx.shown() || COMBOS.containsKey(mc.player.getId()) || SrM1Fx.busy(mc.player.getId()) || SrRushFx.busy(mc.player.getId())
-                || SrAfterFx.busy(mc.player.getId()) || SrCompassFx.busy(mc.player.getId()) || SrDragonFx.busy(mc.player.getId()) || SrAirFx.busy(mc.player.getId()) || SrPunishFx.busy(mc.player.getId()) || SrRuinFx.busy(mc.player.getId()) || SrLegsFx.busy(mc.player.getId()) || SrNovaFx.busy(mc.player.getId()) || NullComboFx.busy(mc.player.getId()) || NullPullFx.busy(mc.player.getId()) || NullRedFx.busy(mc.player.getId()) || NullShotFx.busy(mc.player.getId()) || NullCounterFx.busy(mc.player.getId())));
+        plainTarget(mc.player != null && (GojoVoidFx.shown() || COMBOS.containsKey(mc.player.getId()) || SrM1Fx.busy(mc.player.getId()) || SrRushFx.busy(mc.player.getId())
+                || SrAfterFx.busy(mc.player.getId()) || SrCompassFx.busy(mc.player.getId()) || SrDragonFx.busy(mc.player.getId()) || SrAirFx.busy(mc.player.getId()) || SrPunishFx.busy(mc.player.getId()) || SrRuinFx.busy(mc.player.getId()) || SrLegsFx.busy(mc.player.getId()) || SrNovaFx.busy(mc.player.getId()) || GojoComboFx.busy(mc.player.getId()) || GojoPullFx.busy(mc.player.getId()) || GojoRedFx.busy(mc.player.getId()) || GojoShotFx.busy(mc.player.getId()) || GojoCounterFx.busy(mc.player.getId())));
         Iterator<Combo> it = COMBOS.values().iterator();
         while (it.hasNext()) {
             Combo c = it.next();
             int t = ++c.t;
             boolean miss = c.target < 0;
-            SeiranFx.heat(c.owner);
+            AkazaFx.heat(c.owner);
             if (!(mc.level.getEntity(c.owner) instanceof LivingEntity a) || !a.isAlive() || t > (miss ? MISS_LEN : LEN)) {
                 it.remove();
                 continue;
@@ -191,7 +191,7 @@ public final class SrComboFx {
     private static void play(ClientLevel level, Combo c, LivingEntity a, LivingEntity v, int t, boolean miss) {
         RandomSource r = level.random;
         double d = miss ? 1.0 : SrBarrageSystem.plan(c.d0, t)[1];
-        if (t == 2 || t == 14 || t == 33 || t == 38 || t == 47 || t == 57) SeiranFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.6f, t == 57 ? 0.6f : 1.1f);
+        if (t == 2 || t == 14 || t == 33 || t == 38 || t == 47 || t == 57) AkazaFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.6f, t == 57 ? 0.6f : 1.1f);
         if (t == 2 || t == 15 || t == 34 || t == 57) DustFx.step(level, a, c.fwd.scale(-1), 7);
         if (!miss && t > FIN + 2 && t <= FIN + 12) {
             // skidding away on its heels
@@ -225,20 +225,20 @@ public final class SrComboFx {
             case FIN -> {
                 Vec3 g = at(c, a, 0, 0.02, 0.35);
                 ground(level, at(c, a, 0, 0, 0.6), dir(c, 0, 1, 0), 25);
-                BlockState under = SeiranFx.groundAt(level, a.position());
+                BlockState under = AkazaFx.groundAt(level, a.position());
                 for (int i = 0; i < 5; i++) {
                     double q = Math.PI * 2 * i / 5;
                     Vec3 out = new Vec3(Math.cos(q), 0.25, Math.sin(q));
                     DustFx.burst(level, g.add(out.scale(1.3)), out, under, 2);
                 }
                 blow(level, a, 1.5f, 0.7f, true);
-                SeiranFx.sound(level, g, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.35f, 1.5f);
+                AkazaFx.sound(level, g, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.35f, 1.5f);
             }
             default -> {
                 if (t >= RUSH0 && t <= RUSH1 && !miss) {
                     EffectsManager.shakeOnly(a.position(), 0.35f, 4);
-                    SeiranFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_STRONG, 0.7f, 1.1f + 0.1f * r.nextFloat());
-                    SeiranFx.sound(level, a.position(), SoundEvents.FIREWORK_ROCKET_BLAST, 0.35f, 1.5f);
+                    AkazaFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_STRONG, 0.7f, 1.1f + 0.1f * r.nextFloat());
+                    AkazaFx.sound(level, a.position(), SoundEvents.FIREWORK_ROCKET_BLAST, 0.35f, 1.5f);
                 }
             }
         }
@@ -325,16 +325,16 @@ public final class SrComboFx {
         Vec3 p = a.position().add(0, 1, 0);
         // (the wave of bent air comes with the heavy ones: EffectsManager.shake)
         EffectsManager.shake(p, k, heavy ? 8 : 5);
-        SeiranFx.sound(level, p, SoundEvents.PLAYER_ATTACK_CRIT, 0.9f, pitch);
-        SeiranFx.sound(level, p, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 0.8f, pitch);
-        SeiranFx.sound(level, p, SoundEvents.TRIDENT_RIPTIDE_1, 0.3f, pitch * 1.3f);
-        if (heavy) SeiranFx.sound(level, p, SoundEvents.GENERIC_EXPLODE, 0.35f + 0.25f * k, pitch * 1.25f);
+        AkazaFx.sound(level, p, SoundEvents.PLAYER_ATTACK_CRIT, 0.9f, pitch);
+        AkazaFx.sound(level, p, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 0.8f, pitch);
+        AkazaFx.sound(level, p, SoundEvents.TRIDENT_RIPTIDE_1, 0.3f, pitch * 1.3f);
+        if (heavy) AkazaFx.sound(level, p, SoundEvents.GENERIC_EXPLODE, 0.35f + 0.25f * k, pitch * 1.25f);
     }
 
     /** Earth and grit knocked up. */
     static void ground(ClientLevel level, Vec3 at, Vec3 dir, int n) {
         RandomSource r = level.random;
-        BlockState under = SeiranFx.groundAt(level, at.add(0, 0.2, 0));
+        BlockState under = AkazaFx.groundAt(level, at.add(0, 0.2, 0));
         if (under.isAir()) return;
         DustFx.burst(level, at.add(0, 0.2, 0), dir.add(0, 0.6, 0), under, Math.max(3, n / 3));
         BlockParticleOption bits = new BlockParticleOption(ParticleTypes.BLOCK, under);
@@ -665,10 +665,10 @@ public final class SrComboFx {
     private static void strip(VertexConsumer vc, PoseStack.Pose ps, Vec3 a0, Vec3 b0, Vec3 a1, Vec3 b1, float u0, float u1, float[] c, float al) {
         var m = ps.pose();
         var n = ps.normal();
-        SeiranFx.v(vc, m, n, a0, u0, 0f, c[0], c[1], c[2], al);
-        SeiranFx.v(vc, m, n, b0, u0, 1f, c[0], c[1], c[2], al);
-        SeiranFx.v(vc, m, n, b1, u1, 1f, c[0], c[1], c[2], al);
-        SeiranFx.v(vc, m, n, a1, u1, 0f, c[0], c[1], c[2], al);
+        AkazaFx.v(vc, m, n, a0, u0, 0f, c[0], c[1], c[2], al);
+        AkazaFx.v(vc, m, n, b0, u0, 1f, c[0], c[1], c[2], al);
+        AkazaFx.v(vc, m, n, b1, u1, 1f, c[0], c[1], c[2], al);
+        AkazaFx.v(vc, m, n, a1, u1, 0f, c[0], c[1], c[2], al);
     }
 
     private static void draw(MultiBufferSource buffers, PoseStack.Pose ps, Vec3 cam, Card c, float time) {
@@ -689,10 +689,10 @@ public final class SrComboFx {
             q = q.add(c.dir.scale(size * 0.35f * Math.max(0, k - 0.4f)));
             var m = ps.pose();
             var n = ps.normal();
-            SeiranFx.v(vc, m, n, q.subtract(side), 0f, 1f, col[0], col[1], col[2], al);
-            SeiranFx.v(vc, m, n, q.add(side), 1f, 1f, col[0], col[1], col[2], al);
-            SeiranFx.v(vc, m, n, tip.add(side), 1f, 0f, col[0], col[1], col[2], al);
-            SeiranFx.v(vc, m, n, tip.subtract(side), 0f, 0f, col[0], col[1], col[2], al);
+            AkazaFx.v(vc, m, n, q.subtract(side), 0f, 1f, col[0], col[1], col[2], al);
+            AkazaFx.v(vc, m, n, q.add(side), 1f, 1f, col[0], col[1], col[2], al);
+            AkazaFx.v(vc, m, n, tip.add(side), 1f, 0f, col[0], col[1], col[2], al);
+            AkazaFx.v(vc, m, n, tip.subtract(side), 0f, 0f, col[0], col[1], col[2], al);
             return;
         }
         Vec3 ax = Math.abs(view.y) < 0.95 ? view.cross(new Vec3(0, 1, 0)).normalize() : view.cross(new Vec3(1, 0, 0)).normalize(), ay = view.cross(ax).normalize();

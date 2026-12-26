@@ -26,7 +26,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * 0.78: the second ability of Seiran's ultimate (X while it runs), after the user's "Video Project 18" (30 frames a second,
+ * 0.78: the second ability of Akaza's ultimate (X while it runs), after the user's "Video Project 18" (30 frames a second,
  * tick = (frame - 3) / 1.5): his aura bursts (BURST), he goes up on one leg and kicks nine times with the other (KICKS), turns
  * his back to the target, curls up, and drives his heel up behind him (HIT): the target folds over it, is thrown up in the
  * air and comes down on its back (LAND), where it lies till GETUP. Where the two stand is in plan, read by the client too
@@ -105,7 +105,7 @@ public final class SrLegsSystem {
         CombatConfig cfg = CombatConfig.get();
         if (!s.combatMode || !CombatSystem.canUseCombat(player, s) || ACTIVE.containsKey(player) || cooldownLeft(player) > 0 || SrBarrageSystem.isBusy(player)
                 || SrRushSystem.isBusy(player) || SrCompassSystem.isBusy(player) || SrDragonSystem.isBusy(player) || SrAirSystem.isBusy(player) || SrPunishSystem.isBusy(player) || SrRuinSystem.isBusy(player) || SrNovaSystem.isBusy(player) || !player.onGround() || player.isPassenger()
-                || CharacterSystem.of(player) != CharacterType.SEIRAN || !SrUltimateSystem.isActive(player)
+                || CharacterSystem.of(player) != CharacterType.AKAZA || !SrUltimateSystem.isActive(player)
                 || !(s.is(CombatStateType.IDLE) || s.is(CombatStateType.ENDLAG))) {
             NetworkManager.sendReject(player, seq);
             s.selfDirty = true;
@@ -139,7 +139,7 @@ public final class SrLegsSystem {
         float total = 0;
         for (int k = 0; k <= LEN; k++) total += weight(k);
         c.share = t.getMaxHealth() * cfg.srU2DamagePercent / 100f / total;
-        SeiranM1.release(t);
+        AkazaM1.release(t);
         SrRushSystem.face(t, player);
         SrRushSystem.stun(t, LEN);
         for (Mob m : player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(24), m -> m.getTarget() == player)) m.setTarget(null);

@@ -2,6 +2,7 @@ package dev.bgblades.config;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.annotations.SerializedName;
 import dev.bgblades.BGBlades;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraftforge.fml.loading.FMLPaths;
@@ -105,7 +106,7 @@ public final class CombatConfig {
     public double healthRegenPercent = 1.0;
     public int limbRegenDelayTicks = 300;
 
-    /** 0.65: the direction of the moves (CineCam): zoom, tilt, the camera going round Seiran's abilities, the lines of
+    /** 0.65: the direction of the moves (CineCam): zoom, tilt, the camera going round Akaza's abilities, the lines of
      *  speed; how strong (0..2, 1 = as made); the black bars during the abilities. */
     public boolean cinematicCamera = true;
     public float cinematicStrength = 1.0f;
@@ -114,25 +115,25 @@ public final class CombatConfig {
     /** The effects made with Photon (bloom flashes, shockwaves, impacts, sparks, blood); false: the old particles. */
     public boolean photonFx = true;
 
-    /** Seiran: into his stance / out of it (ticks; the clips sr_transform / sr_sheathe). */
+    /** Akaza: into his stance / out of it (ticks; the clips sr_transform / sr_sheathe). */
     public int srTransformTicks = 18;
-    /** 0.85: Null's ability 1: % of the target's life bar for all of it, cooldowns (ticks). */
-    public float nullS1DamagePercent = 30f;
-    public int nullS1CooldownTicks = 300;
-    public int nullS1MissCooldownTicks = 60;
-    /** 0.88: Null's ability 2, the same. */
-    public float nullS2DamagePercent = 35f;
-    public int nullS2CooldownTicks = 360;
-    public int nullS2MissCooldownTicks = 60;
-    /** 0.98: Null's ability 3, the same. */
-    public float nullS3DamagePercent = 35f;
-    public int nullS3CooldownTicks = 360;
-    public int nullS3MissCooldownTicks = 60;
-    /** 0.92: Null's ability 4, the counter: the same (nobody struck him: the second cooldown). */
-    public float nullS4DamagePercent = 35f;
-    public int nullS4CooldownTicks = 400;
-    public int nullS4MissCooldownTicks = 100;
-    /** Seiran's ability 1 - the barrage: % of the target's life bar for all of it, cooldowns (ticks), the kick's throw. */
+    /** 0.85: Gojo's ability 1: % of the target's life bar for all of it, cooldowns (ticks). */
+    @SerializedName(value = "gojoS1DamagePercent", alternate = "nullS1DamagePercent") public float gojoS1DamagePercent = 30f;
+    @SerializedName(value = "gojoS1CooldownTicks", alternate = "nullS1CooldownTicks") public int gojoS1CooldownTicks = 300;
+    @SerializedName(value = "gojoS1MissCooldownTicks", alternate = "nullS1MissCooldownTicks") public int gojoS1MissCooldownTicks = 60;
+    /** 0.88: Gojo's ability 2, the same. */
+    @SerializedName(value = "gojoS2DamagePercent", alternate = "nullS2DamagePercent") public float gojoS2DamagePercent = 35f;
+    @SerializedName(value = "gojoS2CooldownTicks", alternate = "nullS2CooldownTicks") public int gojoS2CooldownTicks = 360;
+    @SerializedName(value = "gojoS2MissCooldownTicks", alternate = "nullS2MissCooldownTicks") public int gojoS2MissCooldownTicks = 60;
+    /** 0.98: Gojo's ability 3, the same. */
+    @SerializedName(value = "gojoS3DamagePercent", alternate = "nullS3DamagePercent") public float gojoS3DamagePercent = 35f;
+    @SerializedName(value = "gojoS3CooldownTicks", alternate = "nullS3CooldownTicks") public int gojoS3CooldownTicks = 360;
+    @SerializedName(value = "gojoS3MissCooldownTicks", alternate = "nullS3MissCooldownTicks") public int gojoS3MissCooldownTicks = 60;
+    /** 0.92: Gojo's ability 4, the counter: the same (nobody struck him: the second cooldown). */
+    @SerializedName(value = "gojoS4DamagePercent", alternate = "nullS4DamagePercent") public float gojoS4DamagePercent = 35f;
+    @SerializedName(value = "gojoS4CooldownTicks", alternate = "nullS4CooldownTicks") public int gojoS4CooldownTicks = 400;
+    @SerializedName(value = "gojoS4MissCooldownTicks", alternate = "nullS4MissCooldownTicks") public int gojoS4MissCooldownTicks = 100;
+    /** Akaza's ability 1 - the barrage: % of the target's life bar for all of it, cooldowns (ticks), the kick's throw. */
     public float srS1DamagePercent = 17f;
     /** 0.142: on top of it when the key is pressed again at the end (SrAfterSystem). */
     public float srS1MorePercent = 8f;
@@ -162,8 +163,9 @@ public final class CombatConfig {
     /** 0.91: how long after a blow given or taken, or after the ultimate, the character cannot be changed. */
     public int characterLockTicks = 200;
     public double ultRepelRadius = 14, ultRepelPush = 2.1;
-    /** 0.135: Null's: whom the key itself pushes away (blocks round him), how hard; it hurts nobody. */
-    public double nullUltPushRadius = 3, nullUltPush = 1.1;
+    /** 0.135: Gojo's: whom the key itself pushes away (blocks round him), how hard; it hurts nobody. */
+    @SerializedName(value = "gojoUltPushRadius", alternate = "nullUltPushRadius") public double gojoUltPushRadius = 3;
+    @SerializedName(value = "gojoUltPush", alternate = "nullUltPush") public double gojoUltPush = 1.1;
     /** 0.73: the first ability of the ultimate (Z while it runs): the whole film. */
     public float srU1DamagePercent = 35f;
     public int srU1CooldownTicks = 600;
@@ -250,7 +252,7 @@ public final class CombatConfig {
             healthRegenPercent = d.healthRegenPercent;
         }
         if (configVersion < 23) {
-            // 0.140: Seiran's moves hurt less (the user's numbers)
+            // 0.140: Akaza's moves hurt less (the user's numbers)
             srS1DamagePercent = d.srS1DamagePercent;
             srS2DamagePercent = d.srS2DamagePercent;
             srS3DamagePercent = d.srS3DamagePercent;

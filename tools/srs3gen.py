@@ -1,4 +1,4 @@
-"""Textures of Seiran's ability 3 (client/fx/SrCompassFx.java, 0.69), drawn here from scratch after the look of the user's
+"""Textures of Akaza's ability 3 (client/fx/SrCompassFx.java, 0.69), drawn here from scratch after the look of the user's
 fourth reference video: the night round the crystal (0.113: the crystal itself is the shader sr_flake, tools/srflakegen.py), the glowing hole the fist leaves, the rays
 that fill the screen, the violet feathers of the burst, a thread of gold.
 Run: python tools/srs3gen.py   (needs numpy and pillow)

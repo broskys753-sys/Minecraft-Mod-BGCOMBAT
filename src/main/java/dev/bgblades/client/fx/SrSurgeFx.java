@@ -24,7 +24,7 @@ import java.util.List;
 import static dev.bgblades.combat.SrAfterSystem.*;
 
 /**
- * 0.143: the energy of what comes after Seiran's Z (SrAfterFx), after the user's "Video Project 29": the blue that charges on
+ * 0.143: the energy of what comes after Akaza's Z (SrAfterFx), after the user's "Video Project 29": the blue that charges on
  * his right fist, the flame left along his forearm, and behind the target a thin straight line of light with a torn sheet like
  * water beside it. Everything is worked out in the shader sr_surge for the moment of the frame, and hangs on the drawn arm.
  */
@@ -183,7 +183,7 @@ final class SrSurgeFx {
     /** What is on his arm. k = smaller for his own eyes. */
     static void arm(BufferBuilder out, PoseStack.Pose ps, Camera camera, LivingEntity a, float t, float partial, float k) {
         if (t >= THROW) return;
-        Vec3 cam = camera.getPosition(), fist = SeiranFx.limb(a, 1, partial), elbow = SeiranFx.limb(a, 0, partial);
+        Vec3 cam = camera.getPosition(), fist = AkazaFx.limb(a, 1, partial), elbow = AkazaFx.limb(a, 0, partial);
         if (fist == null || elbow == null) return;
         Vec3 along = fist.subtract(elbow);
         if (along.lengthSqr() < 1e-4) return;

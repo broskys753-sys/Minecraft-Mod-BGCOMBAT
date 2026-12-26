@@ -8,20 +8,20 @@ placed a little before the active tick and the fist lands on it.
 from author import Pose, J, Clip
 import anims_m1
 import anims_limbs
-import anims_seiran
-import anims_seiran_combo
-import anims_seiran_after
-import anims_seiran_m1
-import anims_seiran_rush
-import anims_seiran_dragon
-import anims_seiran_air
-import anims_seiran_ult
-import anims_seiran_claws
-import anims_seiran_ruin
-import anims_seiran_legs
-import anims_seiran_nova
-import anims_seiran_compass
-import anims_null
+import anims_akaza
+import anims_akaza_combo
+import anims_akaza_after
+import anims_akaza_m1
+import anims_akaza_rush
+import anims_akaza_dragon
+import anims_akaza_air
+import anims_akaza_ult
+import anims_akaza_claws
+import anims_akaza_ruin
+import anims_akaza_legs
+import anims_akaza_nova
+import anims_akaza_compass
+import anims_gojo
 import anims_igris
 import anims_igris_m1
 from anims_base import GUARD, GUARD_UPPER
@@ -134,8 +134,8 @@ def combat_stance():
     return Clip("combat_stance", 2.4, keys, loop=True, grounded=False)
 
 
-ALL = (anims_seiran.SEIRAN + anims_seiran_combo.COMBO + anims_seiran_after.AFTER + anims_seiran_m1.M1S + anims_seiran_rush.RUSH2 + anims_seiran_compass.COMPASS
-       + anims_seiran_dragon.DRAGON + anims_seiran_air.AIR + anims_seiran_ult.ULT + anims_seiran_claws.CLAWS + anims_seiran_ruin.RUIN + anims_seiran_legs.LEGS + anims_seiran_nova.NOVA_CLIPS + anims_limbs.LIMBS + anims_m1.DASHES + [anims_m1.blast_flying] + anims_m1.STUNS + anims_null.NULL + anims_igris_m1.M1S) + [
+ALL = (anims_akaza.AKAZA + anims_akaza_combo.COMBO + anims_akaza_after.AFTER + anims_akaza_m1.M1S + anims_akaza_rush.RUSH2 + anims_akaza_compass.COMPASS
+       + anims_akaza_dragon.DRAGON + anims_akaza_air.AIR + anims_akaza_ult.ULT + anims_akaza_claws.CLAWS + anims_akaza_ruin.RUIN + anims_akaza_legs.LEGS + anims_akaza_nova.NOVA_CLIPS + anims_limbs.LIMBS + anims_m1.DASHES + [anims_m1.blast_flying] + anims_m1.STUNS + anims_gojo.GOJO + anims_igris_m1.M1S) + [
        block_start, block_hold, block_impact, guard_break,  # block: the v0.3.0 one (anims.py), as asked
        hit_react_1, hit_react_2, knockback, knockdown_getup, combat_stance]
 

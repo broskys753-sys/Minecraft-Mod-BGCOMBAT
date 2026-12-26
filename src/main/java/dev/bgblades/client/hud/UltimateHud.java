@@ -55,13 +55,13 @@ public final class UltimateHud {
     public static void render(ForgeGui gui, GuiGraphics g, float partialTick, int width, int height) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || mc.options.hideGui || !ClientCombatController.INSTANCE.isTransformed()
-                || ClientCharacters.of(mc.player) != dev.bgblades.combat.CharacterType.SEIRAN && ClientCharacters.of(mc.player) != dev.bgblades.combat.CharacterType.NULL
+                || ClientCharacters.of(mc.player) != dev.bgblades.combat.CharacterType.AKAZA && ClientCharacters.of(mc.player) != dev.bgblades.combat.CharacterType.GOJO
                 || mc.player.isSpectator() || CamLock.filming()) return;
         long now = net.minecraft.Util.getMillis();
         float dt = Math.min(0.1f, (now - lastFrame) / 1000f);
         lastFrame = now;
         float left = until == 0 ? 0 : Math.max(0, until - mc.level.getGameTime() - partialTick);
-        boolean on = left > 0, film = SrUltFx.playing(mc.player) || dev.bgblades.client.fx.NullHonoredFx.playing(mc.player);
+        boolean on = left > 0, film = SrUltFx.playing(mc.player) || dev.bgblades.client.fx.GojoHonoredFx.playing(mc.player);
         float want = on ? left / total : film ? 1f : charge / 100f;
         // (eases up to what was gained; the rest at once)
         if (want >= shown || on || film) draining = false;
@@ -70,8 +70,8 @@ public final class UltimateHud {
         int x = width / 2 - W / 2, y = height - 19;
         boolean ready = ready();
         float beat = 0.5f + 0.5f * Mth.sin(now / 190f);
-        // 0.155: Null's in the light blue of the fire on his fists (the tones of shaders/core/null_flame.fsh; the user's wish)
-        boolean azure = ClientCharacters.of(mc.player) == dev.bgblades.combat.CharacterType.NULL;
+        // 0.155: Gojo's in the light blue of the fire on his fists (the tones of shaders/core/gojo_flame.fsh; the user's wish)
+        boolean azure = ClientCharacters.of(mc.player) == dev.bgblades.combat.CharacterType.GOJO;
         int low = azure ? 0xFF1FA8FF : 0xFF0B3CB4, high = azure ? 0xFF61E0FF : 0xFF28C8FF, rim = azure ? 0xFF1FA8FF : 0xFF1C78D8;
         int frame = ready ? mix(azure ? 0xFF61E0FF : 0xFF1E9CFF, 0xFFE4FBFF, beat) : on ? rim : 0xFF000000;
         g.fill(x - 1, y - 1, x + W + 1, y + H + 1, frame);
@@ -104,8 +104,8 @@ public final class UltimateHud {
             g.fill(cx - kw / 2, y + H - 1, cx - kw / 2 + kw, y + H + 1, rim);
             g.drawString(font, key, cx - font.width(key) / 2, ty, 0xFFFFFFFF, true);
         } else if (!film) {
-            // (0.83: Null's is THE HONORED ONE)
-            g.drawString(font, Component.translatable(ClientCharacters.of(mc.player) == dev.bgblades.combat.CharacterType.NULL ? "hud.bgblades.ultimate_null" : "hud.bgblades.ultimate"), x + 4, ty, azure ? 0xFFFFFFFF : 0xFFBFDFFF, true);
+            // (0.83: Gojo's is THE HONORED ONE)
+            g.drawString(font, Component.translatable(ClientCharacters.of(mc.player) == dev.bgblades.combat.CharacterType.GOJO ? "hud.bgblades.ultimate_gojo" : "hud.bgblades.ultimate"), x + 4, ty, azure ? 0xFFFFFFFF : 0xFFBFDFFF, true);
             // (a decimal, so that every blow is seen going in)
             float c = draining ? Math.round(shown * 100f) : Math.round(Math.min(charge, shown * 100f + 0.05f) * 10f) / 10f;
             String s = (c == (int) c ? String.valueOf((int) c) : String.format(java.util.Locale.ROOT, "%.1f", c)) + "%";

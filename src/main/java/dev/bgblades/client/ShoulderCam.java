@@ -1,7 +1,7 @@
 package dev.bgblades.client;
 
 import dev.bgblades.BGBlades;
-import dev.bgblades.client.fx.NullShotFx;
+import dev.bgblades.client.fx.GojoShotFx;
 import dev.bgblades.client.fx.SrAirFx;
 import dev.bgblades.config.CombatConfig;
 import net.minecraft.client.Camera;
@@ -23,7 +23,7 @@ import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 import java.lang.reflect.Method;
 
 /**
- * 0.76: while Seiran throws his spheres (ability 4) the view from behind goes over his right shoulder, so that he does not
+ * 0.76: while Akaza throws his spheres (ability 4) the view from behind goes over his right shoulder, so that he does not
  * hide what he aims at. It is turned just enough for the cross to stay on the very point his own eyes are on. Third person
  * from behind only, with cinematicCamera; he keeps his mouse all the time.
  */
@@ -34,7 +34,7 @@ public final class ShoulderCam {
     private static boolean broken;
     private static float on;
     private static double far = 10;
-    /** 0.126: for Null's third it also goes near, to see what he has on his hand. */
+    /** 0.126: for Gojo's third it also goes near, to see what he has on his hand. */
     private static boolean near;
     private static long last;
 
@@ -48,14 +48,14 @@ public final class ShoulderCam {
         float dt = Math.min(0.1f, (now - last) / 1e9f);
         last = now;
         if (p == null || broken) return;
-        boolean wanted = (SrAirFx.aiming(p) || NullShotFx.aiming(p)) && mc.options.getCameraType() == CameraType.THIRD_PERSON_BACK && mc.getCameraEntity() == p && CombatConfig.get().cinematicCamera;
-        if (wanted) near = NullShotFx.aiming(p);
+        boolean wanted = (SrAirFx.aiming(p) || GojoShotFx.aiming(p)) && mc.options.getCameraType() == CameraType.THIRD_PERSON_BACK && mc.getCameraEntity() == p && CombatConfig.get().cinematicCamera;
+        if (wanted) near = GojoShotFx.aiming(p);
         on = Mth.clamp(on + (wanted ? dt / 0.25f : -dt / 0.4f), 0f, 1f);
         if (on <= 0f || mc.options.getCameraType() != CameraType.THIRD_PERSON_BACK || mc.getCameraEntity() != p) return;
         float partial = (float) event.getPartialTick(), w = on * on * (3 - 2 * on);
         Vec3 eye = p.getEyePosition(partial), look = p.getViewVector(partial);
         // how far off the point he looks at is: followed softly, so that the view does not jump from one thing to the next
-        double reach = NullShotFx.aiming(p) ? LONG : REACH, d = reach;
+        double reach = GojoShotFx.aiming(p) ? LONG : REACH, d = reach;
         HitResult wall = p.level().clip(new ClipContext(eye, eye.add(look.scale(reach)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
         if (wall.getType() != HitResult.Type.MISS) d = wall.getLocation().distanceTo(eye);
         for (LivingEntity v : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().expandTowards(look.scale(d)).inflate(1), v -> v != p && v.isAlive())) {

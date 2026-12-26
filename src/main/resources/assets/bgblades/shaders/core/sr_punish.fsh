@@ -2,7 +2,7 @@
 
 #moj_import <bgblades:sr_light.glsl>
 
-// 0.74: the pictures of the first ability of Seiran's ultimate (client/fx/SrPunishFx). Colours go out premultiplied:
+// 0.74: the pictures of the first ability of Akaza's ultimate (client/fx/SrPunishFx). Colours go out premultiplied:
 // alpha 0 = pure light. Ult = (which picture, the tick, two knobs); the vertex colour is a tint, its alpha the strength.
 // Pictures over the whole screen: uv from the middle of what is going on, y one = half the screen.
 in vec2 texCoord0;

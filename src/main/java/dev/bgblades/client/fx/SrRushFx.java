@@ -31,14 +31,14 @@ import static dev.bgblades.client.fx.SrComboFx.*;
 import static dev.bgblades.combat.SrRushSystem.*;
 
 /**
- * Seiran's ability 2 (X, 0.68) on the client, after the user's third reference video: where the two stand (the tables of
+ * Akaza's ability 2 (X, 0.68) on the client, after the user's third reference video: where the two stand (the tables of
  * SrRushSystem, every tick), the two close ups (his face, his fist - for the one who does the move), the blur of the dash,
  * and since 0.112 the brush strokes and bursts of the Z (SrPunchFx) for the barrage and the last blow. Textures: tools/srs2gen.py.
  * Positions are in the pair's frame: x = his right, y = up, z = forward (from his feet).
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
 public final class SrRushFx {
-    private static final ResourceLocation INKRAYS = SeiranFx.tex("sr_inkrays"), BLUR = SeiranFx.tex("sr_rushblur");
+    private static final ResourceLocation INKRAYS = AkazaFx.tex("sr_inkrays"), BLUR = AkazaFx.tex("sr_rushblur");
     private static final float[] BLUE = {0.10f, 0.35f, 1f}, SMOKE = {0.86f, 0.90f, 0.96f};
     /** The close ups last this long; then the camera goes back to their side (under the blur). */
     private static final int FILM = 14;
@@ -71,7 +71,7 @@ public final class SrRushFx {
     static void start(ClientLevel level, int owner, int target) {
         if (!(level.getEntity(owner) instanceof LivingEntity a)) return;
         Entity v = target < 0 ? null : level.getEntity(target);
-        Vec3 fwd = SeiranFx.fwd(a);
+        Vec3 fwd = AkazaFx.fwd(a);
         double d0 = 1.2;
         if (v != null) {
             Vec3 d = v.position().subtract(a.position()).multiply(1, 0, 1);
@@ -172,7 +172,7 @@ public final class SrRushFx {
         while (it.hasNext()) {
             Run run = it.next();
             int t = ++run.t;
-            SeiranFx.heat(run.owner);
+            AkazaFx.heat(run.owner);
             boolean miss = run.target < 0;
             if (!(mc.level.getEntity(run.owner) instanceof LivingEntity a) || !a.isAlive() || t > (miss ? MISS_LEN : LEN)) {
                 it.remove();
@@ -229,27 +229,27 @@ public final class SrRushFx {
         float k = a == mc.player && mc.getCameraEntity() == a && mc.options.getCameraType().isFirstPerson() ? 0.6f : 1f;
         SrPunchFx.normal(k, a.getY(), () -> energy(c, a, v, d, t, miss));
         if (miss) {
-            if (t >= 4 && t <= 13 && t % 3 != 2) SeiranFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_STRONG, 0.75f, 1.0f + 0.25f * r.nextFloat());
+            if (t >= 4 && t <= 13 && t % 3 != 2) AkazaFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_STRONG, 0.75f, 1.0f + 0.25f * r.nextFloat());
             return;
         }
         // the blue fire on the cocked fist, and on both when he lets it go
         if (t >= 2 && t <= THROW) fire(a, true, 1.3f);
         if (t >= RUSH0 && t < RUSH1) beat(level, c, a, d, t, r);
         switch (t) {
-            case 1 -> SeiranFx.sound(level, a.position(), SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0f, 0.6f);
-            case 3 -> SeiranFx.sound(level, a.position(), SoundEvents.WARDEN_SONIC_CHARGE, 0.45f, 1.7f);
+            case 1 -> AkazaFx.sound(level, a.position(), SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0f, 0.6f);
+            case 3 -> AkazaFx.sound(level, a.position(), SoundEvents.WARDEN_SONIC_CHARGE, 0.45f, 1.7f);
             case THROW -> {
-                SeiranFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.6f);
-                SeiranFx.sound(level, a.position(), SoundEvents.TRIDENT_RIPTIDE_2, 0.5f, 1.4f);
+                AkazaFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.6f);
+                AkazaFx.sound(level, a.position(), SoundEvents.TRIDENT_RIPTIDE_2, 0.5f, 1.4f);
             }
             case 12 -> {
                 DustFx.step(level, a, c.fwd.scale(-1), 12);
                 ground(level, at(c, a, 0, 0, 0), c.fwd.scale(-1), 14);
             }
-            case RUSH1 + 1 -> SeiranFx.sound(level, a.position(), SoundEvents.AMETHYST_BLOCK_CHIME, 1.0f, 0.7f);
-            case 41 -> SeiranFx.sound(level, a.position(), SoundEvents.WARDEN_SONIC_CHARGE, 0.5f, 1.8f);
+            case RUSH1 + 1 -> AkazaFx.sound(level, a.position(), SoundEvents.AMETHYST_BLOCK_CHIME, 1.0f, 0.7f);
+            case 41 -> AkazaFx.sound(level, a.position(), SoundEvents.WARDEN_SONIC_CHARGE, 0.5f, 1.8f);
             case 43 -> {
-                SeiranFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.9f, 0.5f);
+                AkazaFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.9f, 0.5f);
                 DustFx.step(level, a, c.fwd.scale(-1), 12);
             }
             case FIN -> finish(level, c, a, d);
@@ -257,14 +257,14 @@ public final class SrRushFx {
                 if (v != null) {
                     Vec3 p = v.position();
                     ground(level, p, new Vec3(0, 1, 0), 22);
-                    DustFx.burst(level, p.add(0, 0.3, 0), c.fwd, SeiranFx.groundAt(level, p), 8);
+                    DustFx.burst(level, p.add(0, 0.3, 0), c.fwd, AkazaFx.groundAt(level, p), 8);
                     EffectsManager.shakeOnly(p, 0.5f, 6);
                 }
             }
             case 66 -> {
                 Vec3 p = at(c, a, 0, 1.1, 0);
-                SeiranFx.sound(level, p, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0f, 0.9f);
-                SeiranFx.sound(level, p, SoundEvents.BLAZE_SHOOT, 0.5f, 0.7f);
+                AkazaFx.sound(level, p, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.0f, 0.9f);
+                AkazaFx.sound(level, p, SoundEvents.BLAZE_SHOOT, 0.5f, 0.7f);
             }
             default -> {}
         }
@@ -327,7 +327,7 @@ public final class SrRushFx {
 
     /** The blue fire on a fist, with its light. */
     private static void fire(LivingEntity a, boolean right, float k) {
-        Vec3 p = SeiranFx.limb(a, right ? 1 : 3, 1f);
+        Vec3 p = AkazaFx.limb(a, right ? 1 : 3, 1f);
         if (p == null) return;
         PhotonFx.coldFlame(p, k);
         card(p, 0.55f * k, 0.7f * k, GLOW, 0f, 1.6f, 0.9f, BLUE, 0, 0, true);
@@ -337,11 +337,11 @@ public final class SrRushFx {
     private static void beat(ClientLevel level, Run c, LivingEntity a, double d, int t, RandomSource r) {
         if (t % 3 == 2) return;
         Vec3 p = at(c, a, 0, 1.1, d);
-        SeiranFx.sound(level, p, SoundEvents.PLAYER_ATTACK_STRONG, 0.75f, 1.0f + 0.25f * r.nextFloat());
+        AkazaFx.sound(level, p, SoundEvents.PLAYER_ATTACK_STRONG, 0.75f, 1.0f + 0.25f * r.nextFloat());
         EffectsManager.shakeOnly(p, 0.3f, 4);
-        SeiranFx.sound(level, p, SoundEvents.FIREWORK_ROCKET_BLAST, 0.4f, 1.3f + 0.3f * r.nextFloat());
+        AkazaFx.sound(level, p, SoundEvents.FIREWORK_ROCKET_BLAST, 0.4f, 1.3f + 0.3f * r.nextFloat());
         if (t % 6 == 0) {
-            SeiranFx.sound(level, p, SoundEvents.GENERIC_EXPLODE, 0.22f, 1.8f);
+            AkazaFx.sound(level, p, SoundEvents.GENERIC_EXPLODE, 0.22f, 1.8f);
             ground(level, at(c, a, 0, 0, d), c.fwd, 6);
         }
     }
@@ -350,10 +350,10 @@ public final class SrRushFx {
     private static void finish(ClientLevel level, Run c, LivingEntity a, double d) {
         Vec3 p = at(c, a, 0.05, 1.2, d - 0.1);
         ground(level, at(c, a, 0, 0, 0.4), new Vec3(0, 1, 0), 40);
-        DustFx.burst(level, at(c, a, 0, 0.4, 1.6), c.fwd, SeiranFx.groundAt(level, a.position()), 12);
+        DustFx.burst(level, at(c, a, 0, 0.4, 1.6), c.fwd, AkazaFx.groundAt(level, a.position()), 12);
         blow(level, a, 1.7f, 0.6f, true);
         Distortion.add(p, c.fwd, 1.8f, 6.5f, now(), 16, 1f);
-        SeiranFx.sound(level, p, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.5f, 1.2f);
-        SeiranFx.sound(level, p, SoundEvents.WARDEN_SONIC_BOOM, 0.5f, 1.5f);
+        AkazaFx.sound(level, p, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.5f, 1.2f);
+        AkazaFx.sound(level, p, SoundEvents.WARDEN_SONIC_BOOM, 0.5f, 1.5f);
     }
 }

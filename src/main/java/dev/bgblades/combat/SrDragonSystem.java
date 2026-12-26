@@ -18,8 +18,8 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * Seiran's ability 4 (key G) - 0.71: the move of the user's three reference videos. The ticks are those of the clips sr_s4 /
- * sr_s4_victim (tools/efanim/anims_seiran_dragon.py): twelve quick blows (BLOWS) that walk the target nine blocks back, the
+ * Akaza's ability 4 (key G) - 0.71: the move of the user's three reference videos. The ticks are those of the clips sr_s4 /
+ * sr_s4_victim (tools/efanim/anims_akaza_dragon.py): twelve quick blows (BLOWS) that walk the target nine blocks back, the
  * thirteenth sunk into its belly and held there (HEAVY) while the light gathers, the drill in the air with the dragons
  * round the two of them (SPIN0 - SPIN1), the uppercut off the ground (UPPER) that sends it high up, the blast under it
  * (BLAST); it comes down on its back beside him (LAND) and lies there
@@ -92,7 +92,7 @@ public final class SrDragonSystem {
         CombatState s = CombatStates.get(player);
         CombatConfig cfg = CombatConfig.get();
         if (!s.combatMode || !CombatSystem.canUseCombat(player, s) || ACTIVE.containsKey(player) || cooldownLeft(player) > 0 || SrBarrageSystem.isBusy(player)
-                || SrRushSystem.isBusy(player) || SrCompassSystem.isBusy(player) || SrAirSystem.isBusy(player) || !player.onGround() || CharacterSystem.of(player) != CharacterType.SEIRAN
+                || SrRushSystem.isBusy(player) || SrCompassSystem.isBusy(player) || SrAirSystem.isBusy(player) || !player.onGround() || CharacterSystem.of(player) != CharacterType.AKAZA
                 || !(s.is(CombatStateType.IDLE) || s.is(CombatStateType.ENDLAG))) {
             NetworkManager.sendReject(player, seq);
             s.selfDirty = true;
@@ -125,7 +125,7 @@ public final class SrDragonSystem {
         float total = 0;
         for (int k = 0; k <= LEN; k++) total += weight(k);
         c.share = t.getMaxHealth() * cfg.srS4DamagePercent / 100f / total;
-        SeiranM1.release(t);
+        AkazaM1.release(t);
         SrRushSystem.face(t, player);
         SrRushSystem.stun(t, LEN);
         NetworkManager.sendAction(player, CombatAction.SR_S4, -1);

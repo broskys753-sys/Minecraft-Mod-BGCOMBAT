@@ -1,6 +1,6 @@
 """0.156: the icons of the character wheel, from the models themselves (as Igris' in igrisskin.py): head and shoulders on a glow of their colour.
-Run: python tools/wheelicons.py   (after seiranskin.py / nullexport.py have changed a model; needs numpy and pillow)
-  gui/character_seiran, gui/character_null.   Default's is Steve: client/hud/SteveIcon draws it in the game, from the game's own skin (no picture of it in the mod).
+Run: python tools/wheelicons.py   (after akazaskin.py / gojoexport.py have changed a model; needs numpy and pillow)
+  gui/character_akaza, gui/character_gojo.   Default's is Steve: client/hud/SteveIcon draws it in the game, from the game's own skin (no picture of it in the mod).
 """
 import os, subprocess, sys
 import numpy as np
@@ -9,11 +9,11 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "../src/main/resources/assets/bgblades/textures/gui/character_%s.png")
 #          yaw, pitch, zoom, height;     the glow, the dark round it
-LOOKS = dict(seiran=((24, -4, 27, 27.4), (40, 120, 215), (4, 10, 26)), null=((24, -4, 27, 28.4), (40, 150, 215), (3, 8, 20)))
+LOOKS = dict(akaza=((24, -4, 27, 27.4), (40, 120, 215), (4, 10, 26)), gojo=((24, -4, 27, 28.4), (40, 150, 215), (3, 8, 20)))
 
 
 def one(who):
-    import seiranpreview as sp
+    import akazapreview as sp
     (yaw, pitch, zoom, cy), glow, dark = LOOKS[who]
     face = np.array(sp.render(yaw, pitch, "stand", zoom, cy, 512, 512)).astype(float)
     y, x = np.mgrid[0:512, 0:512] / 255.5 - 1

@@ -22,8 +22,8 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * Seiran's ability 2 (key X) - 0.68: the move of the user's third reference video. The ticks are those of the clips sr_s2 /
- * sr_s2_victim (tools/efanim/anims_seiran_rush.py): a look (the close up, 0-10), the fist thrown out (THROW), the dash in,
+ * Akaza's ability 2 (key X) - 0.68: the move of the user's third reference video. The ticks are those of the clips sr_s2 /
+ * sr_s2_victim (tools/efanim/anims_akaza_rush.py): a look (the close up, 0-10), the fist thrown out (THROW), the dash in,
  * a barrage longer than the video's (RUSH0-RUSH1, two blows every three ticks), wound right round, the last left (FIN) that
  * shoots the target flat through the air to 8 blocks away (LAND), the aura.
  * Where the two stand at every moment is measured on the video (DIST, HIGH, ADVANCE); the client moves them by the same
@@ -91,7 +91,7 @@ public final class SrRushSystem {
         CombatState s = CombatStates.get(player);
         CombatConfig cfg = CombatConfig.get();
         if (!s.combatMode || !CombatSystem.canUseCombat(player, s) || ACTIVE.containsKey(player) || cooldownLeft(player) > 0 || SrBarrageSystem.isBusy(player) || SrCompassSystem.isBusy(player) || SrDragonSystem.isBusy(player) || SrAirSystem.isBusy(player)
-                || CharacterSystem.of(player) != CharacterType.SEIRAN || !(s.is(CombatStateType.IDLE) || s.is(CombatStateType.ENDLAG))) {
+                || CharacterSystem.of(player) != CharacterType.AKAZA || !(s.is(CombatStateType.IDLE) || s.is(CombatStateType.ENDLAG))) {
             NetworkManager.sendReject(player, seq);
             s.selfDirty = true;
             return;
@@ -124,7 +124,7 @@ public final class SrRushSystem {
         float total = 0;
         for (int k = 0; k <= FIN; k++) total += weight(k);
         b.share = t.getMaxHealth() * cfg.srS2DamagePercent / 100f / total;
-        SeiranM1.release(t);
+        AkazaM1.release(t);
         face(t, player);
         stun(t, LEN);
         NetworkManager.sendAction(player, CombatAction.SR_S2, -1);
@@ -142,7 +142,7 @@ public final class SrRushSystem {
         LivingEntity best = null;
         double bestD = 1e9;
         for (LivingEntity v : a.level().getEntitiesOfClass(LivingEntity.class, new AABB(a.blockPosition()).inflate(reach + 1),
-                v -> v != a && v.isAlive() && !v.isSpectator() && !NullCounterSystem.filmed(v))) {
+                v -> v != a && v.isAlive() && !v.isSpectator() && !GojoCounterSystem.filmed(v))) {
             Vec3 d = v.position().subtract(a.position()).multiply(1, 0, 1);
             double dist = d.length();
             if (dist > reach || Math.abs(v.getY() - a.getY()) > 2) continue;
@@ -152,8 +152,8 @@ public final class SrRushSystem {
                 best = v;
             }
         }
-        // 0.92: Null was waiting for just that: whoever would take hold of him takes hold of nobody
-        return best != null && NullCounterSystem.caught(best, a) ? null : best;
+        // 0.92: Gojo was waiting for just that: whoever would take hold of him takes hold of nobody
+        return best != null && GojoCounterSystem.caught(best, a) ? null : best;
     }
 
     /** Turns e to look at the one punching it. */

@@ -21,15 +21,15 @@ public final class ModSounds {
     public static final RegistryObject<SoundEvent> BLOCK_HIT = register("block_hit");
     public static final RegistryObject<SoundEvent> GUARD_BREAK = register("guard_break");
     public static final RegistryObject<SoundEvent> LAND_HEAVY = register("land_heavy");
-    /** 0.123: the Supernova of Seiran, a file given by the user (played by client/fx/SrFilmSound). */
+    /** 0.123: the Supernova of Akaza, a file given by the user (played by client/fx/SrFilmSound). */
     public static final RegistryObject<SoundEvent> SR_NOVA = register("sr_nova");
     /** 0.124: the same for the film of the two fists. */
     public static final RegistryObject<SoundEvent> SR_RUIN = register("sr_ruin");
-    /** 0.131: the voice of the user's video, in Null's ultimate. */
-    public static final RegistryObject<SoundEvent> NULL_HONORED = register("null_honored");
+    /** 0.131: the voice of the user's video, in Gojo's ultimate. */
+    public static final RegistryObject<SoundEvent> GOJO_HONORED = register("gojo_honored");
 
-    /** 0.146: Null's domain, all four given by the user: the strip, "Infinite Void", the film (with a passage where it cuts), the music inside. */
-    public static final RegistryObject<SoundEvent> NULL_DOMAIN = register("null_domain"), NULL_VOID = register("null_void"), NULL_VOID_FILM = register("null_void_film"), NULL_VOID_MUSIC = register("null_void_music");
+    /** 0.146: Gojo's domain, all four given by the user: the strip, "Infinite Void", the film (with a passage where it cuts), the music inside. */
+    public static final RegistryObject<SoundEvent> GOJO_DOMAIN = register("gojo_domain"), GOJO_VOID = register("gojo_void"), GOJO_VOID_FILM = register("gojo_void_film"), GOJO_VOID_MUSIC = register("gojo_void_music");
 
     private ModSounds() {}
 

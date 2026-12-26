@@ -36,7 +36,7 @@ import java.util.function.UnaryOperator;
  * for the last, whose blade burns red; there a short dark red arc of energy where it comes down and bits rising from the ground.
  * <p>
  * The trail is the real way of the blade: at every drawn frame the sword says where its fist and its point are (blade()), and a ribbon is laid
- * through those places. Textures: tools/igrisfxgen.py. The bits and dust are NullFx' pieces in his colours.
+ * through those places. Textures: tools/igrisfxgen.py. The bits and dust are GojoFx' pieces in his colours.
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
 public final class IgrisFx {
@@ -92,13 +92,13 @@ public final class IgrisFx {
     public static void blade(LivingEntity e, float partial, UnaryOperator<Vec3> to) {
         note(TRAILS.computeIfAbsent(e.getId(), k -> new ArrayList<>()), e, partial, to);
         Vec3 fist = to.apply(IgrisSword.along(FIST));
-        IgrisSmoke.at(e.getId(), fist, to.apply(IgrisSword.along(POINT)).subtract(fist), NullFx.real() + partial, heat(e, partial));
+        IgrisSmoke.at(e.getId(), fist, to.apply(IgrisSword.along(POINT)).subtract(fist), GojoFx.real() + partial, heat(e, partial));
     }
 
     private static void note(List<Place> l, LivingEntity e, float partial, UnaryOperator<Vec3> to) {
         CombatAction a = AnimationSystem.current(e);
         if (a == null || !a.isIgrisM1()) return;
-        float t = age(e, partial), time = NullFx.real() + partial;
+        float t = age(e, partial), time = GojoFx.real() + partial;
         float[] w = DRAWN[a.comboIndex()];
         if (t < w[0] || t > w[1]) return;
         Place last = l.isEmpty() ? null : l.get(l.size() - 1);
@@ -114,10 +114,10 @@ public final class IgrisFx {
         if (heat > 0.01f) {
             if (buffers instanceof MultiBufferSource.BufferSource b) b.endBatch(); // (the sword first: the smoke lies round it)
             Vec3 fist = to.apply(IgrisSword.along(FIST));
-            IgrisSmoke.first(fist, to.apply(IgrisSword.along(POINT)).subtract(fist), NullFx.real() + partial, heat);
+            IgrisSmoke.first(fist, to.apply(IgrisSword.along(POINT)).subtract(fist), GojoFx.real() + partial, heat);
         }
         note(FIRST, e, partial, to);
-        ribbon(FIRST, NullFx.real() + partial, FORE, new Matrix4f(), new Matrix3f(), buffers, 0.9f);
+        ribbon(FIRST, GojoFx.real() + partial, FORE, new Matrix4f(), new Matrix3f(), buffers, 0.9f);
     }
 
     private static void ribbon(List<Place> l, float time, Vec3 cam, Matrix4f m, Matrix3f n, MultiBufferSource buffers, float strength) {
@@ -149,8 +149,8 @@ public final class IgrisFx {
         Vec3 p = fist.add(way.scale(in)).subtract(cam), q = fist.add(way.scale(out)).subtract(cam);
         float[] col = pass == 0 ? BLACK : RED;
         float hot = pass == 0 ? 0 : 0.35f * (1 - k); // (brightest at the blade)
-        SeiranFx.raw(vc, m, n, back ? q : p, k, back ? 0 : 1, col[0] + hot, col[1] + hot * 0.5f, col[2] + hot * 0.35f, al);
-        SeiranFx.raw(vc, m, n, back ? p : q, k, back ? 1 : 0, col[0] + hot, col[1] + hot * 0.5f, col[2] + hot * 0.35f, al);
+        AkazaFx.raw(vc, m, n, back ? q : p, k, back ? 0 : 1, col[0] + hot, col[1] + hot * 0.5f, col[2] + hot * 0.35f, al);
+        AkazaFx.raw(vc, m, n, back ? p : q, k, back ? 1 : 0, col[0] + hot, col[1] + hot * 0.5f, col[2] + hot * 0.35f, al);
     }
 
     private static Vec3 spline(Vec3 a, Vec3 b, Vec3 c, Vec3 d, double u) {
@@ -170,19 +170,19 @@ public final class IgrisFx {
         RandomSource r = level.random;
         switch (action) {
             case IGRIS_M1_1 -> {
-                if (t == 4) NullFx.sound(level, o, ModSounds.SWING_HEAVY.get(), 0.8f, 1.05f);
-                if (t == 5) NullFx.stones(level, o.add(f.scale(0.35)), 5, 0.08); // (the weight onto the front foot)
+                if (t == 4) GojoFx.sound(level, o, ModSounds.SWING_HEAVY.get(), 0.8f, 1.05f);
+                if (t == 5) GojoFx.stones(level, o.add(f.scale(0.35)), 5, 0.08); // (the weight onto the front foot)
             }
             case IGRIS_M1_2 -> {
-                if (t == 3) NullFx.sound(level, o, ModSounds.SWING_HEAVY.get(), 0.8f, 1.2f);
+                if (t == 3) GojoFx.sound(level, o, ModSounds.SWING_HEAVY.get(), 0.8f, 1.2f);
             }
             case IGRIS_M1_3 -> {
-                if (t == 4) NullFx.sound(level, o, ModSounds.SWING_HEAVY.get(), 0.85f, 0.95f);
-                if (t == 5) NullFx.stones(level, o.add(f.scale(0.8)), 7, 0.10);
+                if (t == 4) GojoFx.sound(level, o, ModSounds.SWING_HEAVY.get(), 0.85f, 0.95f);
+                if (t == 5) GojoFx.stones(level, o.add(f.scale(0.8)), 7, 0.10);
             }
             default -> {
-                if (t == 2) NullFx.sound(level, o, SoundEvents.FIRECHARGE_USE, 0.35f, 0.7f); // (the blade takes fire)
-                if (t == 8) NullFx.sound(level, o, ModSounds.SWING_HEAVY.get(), 1.1f, 0.75f);
+                if (t == 2) GojoFx.sound(level, o, SoundEvents.FIRECHARGE_USE, 0.35f, 0.7f); // (the blade takes fire)
+                if (t == 8) GojoFx.sound(level, o, ModSounds.SWING_HEAVY.get(), 1.1f, 0.75f);
                 if (t == 9) down(level, a, v, o, f, r);
                 if (t > 9 && t <= 14) rise(r, o.add(f.scale(2.1)), 4, 1.3);
             }
@@ -193,17 +193,17 @@ public final class IgrisFx {
     private static void down(ClientLevel level, LivingEntity a, LivingEntity v, Vec3 o, Vec3 f, RandomSource r) {
         Vec3 g = o.add(f.scale(2.0));
         boolean ground = a.onGround() || !level.noCollision(a, a.getBoundingBox().move(0, -0.6, 0));
-        WAVES.add(new Wave(o.add(f.scale(0.75)).add(0, 0.06, 0), f, NullFx.real()));
-        NullFx.sound(level, g, SoundEvents.GENERIC_EXPLODE, v != null ? 0.45f : 0.3f, 1.1f);
+        WAVES.add(new Wave(o.add(f.scale(0.75)).add(0, 0.06, 0), f, GojoFx.real()));
+        GojoFx.sound(level, g, SoundEvents.GENERIC_EXPLODE, v != null ? 0.45f : 0.3f, 1.1f);
         EffectsManager.shakeOnly(g, v != null ? 0.85f : 0.45f, 7);
         rise(r, g, 18, 1.5);
         if (!ground) return;
-        NullFx.sound(level, g, ModSounds.LAND_HEAVY.get(), 0.9f, 0.9f);
-        NullFx.stones(level, g, 22, 0.20);
+        GojoFx.sound(level, g, ModSounds.LAND_HEAVY.get(), 0.9f, 0.9f);
+        GojoFx.stones(level, g, 22, 0.20);
         EffectsManager.groundFractureDark(level, g, 1.2, false);
         for (int i = 0; i < 8; i++) {
-            Vec3 w = NullFx.sph(r, 1).multiply(1, 0, 1).add(f.scale(0.2)).normalize();
-            NullFx.Piece p = NullFx.add(g.add(w.scale(0.5)).add(0, 0.12, 0), NullFx.PUFF, 0.45f, 1.2f, r.nextFloat(), 10 + r.nextInt(5), 0.40f, SOOT);
+            Vec3 w = GojoFx.sph(r, 1).multiply(1, 0, 1).add(f.scale(0.2)).normalize();
+            GojoFx.Piece p = GojoFx.add(g.add(w.scale(0.5)).add(0, 0.12, 0), GojoFx.PUFF, 0.45f, 1.2f, r.nextFloat(), 10 + r.nextInt(5), 0.40f, SOOT);
             p.vel = w.scale(0.10).add(0, 0.015, 0);
             p.hold = 0.15f;
         }
@@ -213,7 +213,7 @@ public final class IgrisFx {
     private static void rise(RandomSource r, Vec3 g, int n, double wide) {
         for (int i = 0; i < n; i++) {
             float s = 0.07f + 0.09f * r.nextFloat(), c = r.nextFloat();
-            NullFx.Piece p = NullFx.add(g.add((r.nextDouble() - 0.5) * 2 * wide, 0.05, (r.nextDouble() - 0.5) * 2 * wide), BIT, s, s * 0.35f, r.nextFloat() * 2, 14 + r.nextInt(12), 1f, c < 0.4f ? BLACK : c < 0.75f ? DARK : RED);
+            GojoFx.Piece p = GojoFx.add(g.add((r.nextDouble() - 0.5) * 2 * wide, 0.05, (r.nextDouble() - 0.5) * 2 * wide), BIT, s, s * 0.35f, r.nextFloat() * 2, 14 + r.nextInt(12), 1f, c < 0.4f ? BLACK : c < 0.75f ? DARK : RED);
             p.vel = new Vec3(r.nextGaussian() * 0.012, 0.07 + 0.10 * r.nextDouble(), r.nextGaussian() * 0.012);
             p.turn = (float) (r.nextGaussian() * 0.15);
             p.hold = 0.55f;
@@ -234,18 +234,18 @@ public final class IgrisFx {
         boolean last = a == CombatAction.IGRIS_M1_4;
         float k = last ? 1.35f : 1f;
         Vec3 p = at.subtract(f.scale(0.35));
-        NullFx.dart(p, way, CUT, 1.1f * k, 2.5f * k, 0.11f, 0, 3.2f, 1f).col = last ? DARK : BLACK;
-        NullFx.dart(p.subtract(f.scale(0.02)), way, CUT, 0.8f * k, 2.0f * k, 0.04f, 0, 2.6f, 1f).col = RED;
+        GojoFx.dart(p, way, CUT, 1.1f * k, 2.5f * k, 0.11f, 0, 3.2f, 1f).col = last ? DARK : BLACK;
+        GojoFx.dart(p.subtract(f.scale(0.02)), way, CUT, 0.8f * k, 2.0f * k, 0.04f, 0, 2.6f, 1f).col = RED;
         for (int i = 0; i < (last ? 12 : 8); i++) {
             float s = 0.05f + 0.06f * r.nextFloat();
-            NullFx.Piece b = NullFx.add(p.add(NullFx.sph(r, 0.4)), BIT, s, s * 0.3f, r.nextFloat(), 8 + r.nextInt(9), 1f, r.nextFloat() < 0.6f ? BLACK : RED);
-            b.vel = way.scale(0.10 + 0.12 * r.nextDouble()).add(NullFx.sph(r, 0.14));
+            GojoFx.Piece b = GojoFx.add(p.add(GojoFx.sph(r, 0.4)), BIT, s, s * 0.3f, r.nextFloat(), 8 + r.nextInt(9), 1f, r.nextFloat() < 0.6f ? BLACK : RED);
+            b.vel = way.scale(0.10 + 0.12 * r.nextDouble()).add(GojoFx.sph(r, 0.14));
             b.fall = 0.014f;
             b.hold = 0.6f;
         }
         EffectsManager.shakeOnly(at, last ? 0.5f : 0.35f, 4);
-        NullFx.sound(level, at, SoundEvents.PLAYER_ATTACK_STRONG, 0.9f, last ? 0.6f : 0.8f);
-        NullFx.sound(level, at, SoundEvents.PLAYER_ATTACK_CRIT, 0.45f, 0.7f);
+        GojoFx.sound(level, at, SoundEvents.PLAYER_ATTACK_STRONG, 0.9f, last ? 0.6f : 0.8f);
+        GojoFx.sound(level, at, SoundEvents.PLAYER_ATTACK_CRIT, 0.45f, 0.7f);
     }
 
     // ================================================================== drawing
@@ -258,7 +258,7 @@ public final class IgrisFx {
             return;
         }
         if (TRAILS.isEmpty() && WAVES.isEmpty() && IgrisSmoke.idle()) return;
-        float time = NullFx.real() + event.getPartialTick();
+        float time = GojoFx.real() + event.getPartialTick();
         Vec3 cam = event.getCamera().getPosition();
         PoseStack.Pose ps = event.getPoseStack().last();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
@@ -287,10 +287,10 @@ public final class IgrisFx {
         }
         for (int i = 0; i < n; i++) {
             float u0 = i / (float) n, u1 = (i + 1) / (float) n;
-            SeiranFx.raw(vc, ps.pose(), ps.normal(), in[i], u0, 1, 1, 1, 1, al);
-            SeiranFx.raw(vc, ps.pose(), ps.normal(), out[i], u0, 0, 1, 1, 1, al);
-            SeiranFx.raw(vc, ps.pose(), ps.normal(), out[i + 1], u1, 0, 1, 1, 1, al);
-            SeiranFx.raw(vc, ps.pose(), ps.normal(), in[i + 1], u1, 1, 1, 1, 1, al);
+            AkazaFx.raw(vc, ps.pose(), ps.normal(), in[i], u0, 1, 1, 1, 1, al);
+            AkazaFx.raw(vc, ps.pose(), ps.normal(), out[i], u0, 0, 1, 1, 1, al);
+            AkazaFx.raw(vc, ps.pose(), ps.normal(), out[i + 1], u1, 0, 1, 1, 1, al);
+            AkazaFx.raw(vc, ps.pose(), ps.normal(), in[i + 1], u1, 1, 1, 1, 1, al);
         }
     }
 

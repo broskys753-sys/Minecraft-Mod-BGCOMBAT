@@ -130,7 +130,7 @@ SETTLE_GAIN = {"Torso": 0.05, "Chest": 0.07, "Head": 0.09, "Shoulder_R": 0.08, "
                "Arm_R": 0.10, "Arm_L": 0.10, "Hand_R": 0.12, "Hand_L": 0.12}
 SETTLE_RATE, SETTLE_DECAY, SETTLE_MAX, SETTLE_GAP = 22.0, 9.0, 70.0, 0.099
 # only moves whose hands hold nothing but their own weapon: no grabs, no bodies carried, no blades in a wound
-SETTLES = ("null_m1_1", "null_m1_2", "null_m1_3", "m1_", "air_m1_", "oa_m1_", "mk_m1_", "mk_oa_m1_", "mk_dash_x", "dash_slash", "sr_", "stun_", "hit_react",
+SETTLES = ("gojo_m1_1", "gojo_m1_2", "gojo_m1_3", "m1_", "air_m1_", "oa_m1_", "mk_m1_", "mk_oa_m1_", "mk_dash_x", "dash_slash", "sr_", "stun_", "hit_react",
            "block_impact", "guard_break", "bl_transform", "leap_slam", "slash_after", "fl_finish")
 
 

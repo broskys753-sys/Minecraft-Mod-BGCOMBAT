@@ -66,7 +66,7 @@ public final class BladeClient {
     /** null = none yet (Igris). */
     static CombatAction intro(CharacterType c) {
         if (!c.moves()) return null;
-        return c == CharacterType.NULL ? CombatAction.NULL_TRANSFORM : CombatAction.SR_TRANSFORM;
+        return c == CharacterType.GOJO ? CombatAction.GOJO_TRANSFORM : CombatAction.SR_TRANSFORM;
     }
 
     /** Another player fights or not (flags from the server). */
@@ -115,7 +115,7 @@ public final class BladeClient {
                 continue;
             }
             long t = ticks - s.since;
-            if (ClientCharacters.isSeiran(e)) dev.bgblades.client.fx.SeiranFx.tickFx(level, e, s.on, (int) t);
+            if (ClientCharacters.isAkaza(e)) dev.bgblades.client.fx.AkazaFx.tickFx(level, e, s.on, (int) t);
         }
     }
 

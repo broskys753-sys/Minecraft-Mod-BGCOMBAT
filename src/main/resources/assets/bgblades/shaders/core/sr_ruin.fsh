@@ -2,7 +2,7 @@
 
 #moj_import <bgblades:sr_light.glsl>
 
-// 0.77: the pictures of the end of Seiran's ability "Ruin" (client/fx/SrRuinFx), after the user's "Video Project 17": the
+// 0.77: the pictures of the end of Akaza's ability "Ruin" (client/fx/SrRuinFx), after the user's "Video Project 17": the
 // violet room, the sphere between the hands, the threads of light, the eye, the ink, the two fists, the spiral, the star, the
 // dome, the column. His energy is blue with a red outline; what lies behind is violet and magenta as in the video.
 // Colours go out premultiplied. Ult = (which picture, its time in ticks, two knobs); the vertex colour is a tint, its alpha

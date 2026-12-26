@@ -2,7 +2,7 @@
 
 #moj_import <bgblades:sr_light.glsl>
 
-// 0.75: Seiran's blue fire (client/fx/SrFlame). Everything is one batch, so each piece carries what it is in its vertices:
+// 0.75: Akaza's blue fire (client/fx/SrFlame). Everything is one batch, so each piece carries what it is in its vertices:
 // colour = (seed, how far burnt 0..1, (kind + half if its outline is red) / 16, strength); uv.y = v + 0.5 + 2 * (length / width * 8).
 // Ult.x = the time in ticks. Colours go out premultiplied: alpha 0 = pure light.
 in vec2 texCoord0;

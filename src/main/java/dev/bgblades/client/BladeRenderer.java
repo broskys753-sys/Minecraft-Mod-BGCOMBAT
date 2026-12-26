@@ -23,7 +23,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 /**
  * A layer of Epic Fight's own player renderer: nothing is drawn, but the joints of the fighter are recorded exactly
- * as posed this frame, so that the effects follow his hands and feet (SeiranFx.recordJoints). Also hooks in the layer
+ * as posed this frame, so that the effects follow his hands and feet (AkazaFx.recordJoints). Also hooks in the layer
  * of the stumps and regrowing limbs (LimbLayer) and holds the joint helpers it uses.
  * Everything is in Epic Fight's model space (1 unit = 16 px; +Y up, +X the body's right, -Z forward).
  */
@@ -41,7 +41,7 @@ public final class BladeRenderer {
             PatchedEntityRenderer r = event.get(EntityType.PLAYER);
             if (r instanceof PatchedLivingEntityRenderer living) {
                 living.addCustomLayer(new Layer());
-                living.addCustomLayer(new FighterSkin.Layer()); // 0.114: the bodies of Seiran and Null (0.125) and their parts in relief
+                living.addCustomLayer(new FighterSkin.Layer()); // 0.114: the bodies of Akaza and Gojo (0.125) and their parts in relief
                 FighterSkin.host = living;
                 BGBlades.LOGGER.info("Fighter: layer attached to Epic Fight's player renderer");
             } else {
@@ -58,7 +58,7 @@ public final class BladeRenderer {
                 }
                 if (pr instanceof PatchedLivingEntityRenderer living) {
                     living.addCustomLayer(new LimbLayer());
-                    living.addCustomLayer(new dev.bgblades.client.fx.GuardFx.Layer()); // the contour: of Null's parry (0.86), of whoever he pulls (0.88)
+                    living.addCustomLayer(new dev.bgblades.client.fx.GuardFx.Layer()); // the contour: of Gojo's parry (0.86), of whoever he pulls (0.88)
                     n++;
                 }
             }
@@ -118,18 +118,18 @@ public final class BladeRenderer {
             if (m == null) return;
             pts[i] = toWorld(model, base, OpenMatrix4f.transform(m, i == 5 || i == 7 ? new Vec3(0, -0.72, 0) : Vec3.ZERO));
         }
-        dev.bgblades.client.fx.SeiranFx.recordJoints(e.getId(), pts);
+        dev.bgblades.client.fx.AkazaFx.recordJoints(e.getId(), pts);
         // 0.136: the middle of his face, for the camera of the red variant of the second ability
-        OpenMatrix4f face = dev.bgblades.client.fx.NullRedFx.playing(e) ? delta(am, poses, "Head") : null;
+        OpenMatrix4f face = dev.bgblades.client.fx.GojoRedFx.playing(e) ? delta(am, poses, "Head") : null;
         if (face != null) {
             Vec3 mid = toWorld(model, base, OpenMatrix4f.transform(face, new Vec3(0, 1.62, -0.21)));
-            dev.bgblades.client.fx.NullRedFx.face(e.getId(), mid, toWorld(model, base, OpenMatrix4f.transform(face, new Vec3(0, 1.62, -1.21))).subtract(mid).normalize());
+            dev.bgblades.client.fx.GojoRedFx.face(e.getId(), mid, toWorld(model, base, OpenMatrix4f.transform(face, new Vec3(0, 1.62, -1.21))).subtract(mid).normalize());
         }
-        // 0.96: his right eye, for the fire on it in Null's counter (model space: x = his right, -z = ahead; on his own head: FighterSkin.shape)
-        OpenMatrix4f head = dev.bgblades.client.fx.NullCounterFx.wantsFace(e.getId()) ? delta(am, poses, "Head") : null;
+        // 0.96: his right eye, for the fire on it in Gojo's counter (model space: x = his right, -z = ahead; on his own head: FighterSkin.shape)
+        OpenMatrix4f head = dev.bgblades.client.fx.GojoCounterFx.wantsFace(e.getId()) ? delta(am, poses, "Head") : null;
         if (head == null) return;
         Vec3 eye = toWorld(model, base, OpenMatrix4f.transform(head, new Vec3(0.085, 1.69, -0.21)));
-        dev.bgblades.client.fx.NullCounterFx.face(e.getId(), eye, toWorld(model, base, OpenMatrix4f.transform(head, new Vec3(0.085, 1.69, -1.21))).subtract(eye).normalize(),
+        dev.bgblades.client.fx.GojoCounterFx.face(e.getId(), eye, toWorld(model, base, OpenMatrix4f.transform(head, new Vec3(0.085, 1.69, -1.21))).subtract(eye).normalize(),
                 toWorld(model, base, OpenMatrix4f.transform(head, new Vec3(1.085, 1.69, -0.21))).subtract(eye).normalize());
     }
 

@@ -79,10 +79,10 @@ public final class AnimationSystem {
         return AGE.getOrDefault(entity, 0);
     }
 
-    /** 0.83: the clip of this action for whoever plays it (Null has his own parry and dash). */
+    /** 0.83: the clip of this action for whoever plays it (Gojo has his own parry and dash). */
     private static AssetAccessor<? extends StaticAnimation> resolve(LivingEntity entity, CombatAction action) {
         // 0.131: in the film of his ultimate he sees himself otherwise than the others do
-        if (action == CombatAction.NULL_ULT && entity == Minecraft.getInstance().player && CombatConfig.get().cinematicCamera) return resolve(CombatAction.NULL_ULT_SELF);
+        if (action == CombatAction.GOJO_ULT && entity == Minecraft.getInstance().player && CombatConfig.get().cinematicCamera) return resolve(CombatAction.GOJO_ULT_SELF);
         return resolve(action.shownBy(dev.bgblades.client.ClientCharacters.of(entity)));
     }
 
@@ -97,9 +97,9 @@ public final class AnimationSystem {
             if (prevAnim != null && (prev == CombatAction.BLOCK_HOLD)) animator.stopPlaying(prevAnim);
         }
         animator.playAnimation(anim, 0.0F);
-        if (action.isNulls()) dev.bgblades.client.fx.NullFx.onAction(entity, action); // 0.84: his own effects
+        if (action.isGojos()) dev.bgblades.client.fx.GojoFx.onAction(entity, action); // 0.84: his own effects
         else if (action.isIgrisM1()) dev.bgblades.client.fx.IgrisFx.onAction(entity, action); // 0.147
-        else if (dev.bgblades.combat.SeiranM1.is(action) || action == CombatAction.SR_TRANSFORM || action == CombatAction.SR_S1 || action == CombatAction.SR_S1_MISS || action == CombatAction.SR_DASH_PUNCH || action == CombatAction.SR_S2 || action == CombatAction.SR_S2_MISS || action == CombatAction.SR_S3 || action == CombatAction.SR_S3_MISS || action == CombatAction.SR_S4 || action == CombatAction.SR_S4_MISS) dev.bgblades.client.fx.SeiranFx.onAction(entity, action);
+        else if (dev.bgblades.combat.AkazaM1.is(action) || action == CombatAction.SR_TRANSFORM || action == CombatAction.SR_S1 || action == CombatAction.SR_S1_MISS || action == CombatAction.SR_DASH_PUNCH || action == CombatAction.SR_S2 || action == CombatAction.SR_S2_MISS || action == CombatAction.SR_S3 || action == CombatAction.SR_S3_MISS || action == CombatAction.SR_S4 || action == CombatAction.SR_S4_MISS) dev.bgblades.client.fx.AkazaFx.onAction(entity, action);
         CURRENT.put(entity, action);
         AGE.put(entity, 0);
     }
