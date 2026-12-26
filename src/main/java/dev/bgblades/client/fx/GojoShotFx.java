@@ -55,14 +55,12 @@ import static dev.bgblades.combat.GojoShotSystem.READY;
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
 public final class GojoShotFx {
-    static final int ORB = 0, STROKE = 1, GLASS = 2, PALE = 3, LIGHT = 4, AMBER = 5, SMOKE = 6, BEHIND = 7, BURST = 8, WAY = 9, FLECKS = 10, TWIN = 11, BLOT = 12, BLADE = 13, DRAWN = 14, SOLID = 15;
-    /** The sphere of the third ability: the solid ball (0.161), or DRAWN, the flat one of 0.160 (git tag sfera-C-piatta). */
-    private static final int SPHERE = SOLID;
+    static final int ORB = 0, STROKE = 1, GLASS = 2, PALE = 3, LIGHT = 4, AMBER = 5, SMOKE = 6, BEHIND = 7, BURST = 8, WAY = 9, FLECKS = 10, TWIN = 11, BLOT = 12, BLADE = 13, SOLID = 14;
     private static final float[] RED = {1f, 0.10f, 0.08f}, GOLD = {1f, 0.62f, 0.18f};
     private static final Vec3 UP = new Vec3(0, 1, 0);
     /** From the elbow to the end of the hand; between the hand and the sphere; how big the sphere is across (seen from behind a little less than his palm, which is nearer). */
     private static final double FOREARM = 0.35, GAP = 0.05, BALL = 0.31;
-    /** How much of its card the sphere takes, the rest is its glow (the same 0.34 in gojo_red: drawn, since 0.160 the sphere of the user's "Red.mp4"). */
+    /** How much of its card the sphere takes, the rest is its glow (the same 0.34 in gojo_red: ball, since 0.160 the sphere of the user's "Red.mp4"). */
     private static final double SHELL = 0.34;
     /** How long the red behind everybody lasts, the way it has flown, the burst. */
     static final float RUSH = 20, TRACE = 9, BLAST = 11;
@@ -525,7 +523,7 @@ public final class GojoShotFx {
         // last and drawn before the fist: it is what has to be seen (as big as where it really is)
         double near = eyes ? 0.02 : Math.min(0.40, away * 0.3);
         if (c.left < 0) threads(p, t, eyes ? 0.6 : 1, near);
-        if (c.left < 0) card(p, BALL / SHELL * (1 - near / away) * (0.12 + 0.88 * mix(1, READY, t)) * (eyes ? 0.6 : 1), near, SPHERE, 0.3f, 0f, 1f);
+        if (c.left < 0) card(p, BALL / SHELL * (1 - near / away) * (0.12 + 0.88 * mix(1, READY, t)) * (eyes ? 0.6 : 1), near, SOLID, 0.3f, 0f, 1f);
     }
 
     /** 0.128: crooked threads of pale flecks that run out of the ring of the sphere, fork, and come off it again; flat to the camera like the sphere. */
@@ -753,7 +751,7 @@ public final class GojoShotFx {
                 return;
             }
             card(p, 2.6, 0, LIGHT, 0, 0, 0.9f);
-            card(p, BALL / SHELL, 0.05, SPHERE, 0.3f, 0f, 1f);
+            card(p, BALL / SHELL, 0.05, SOLID, 0.3f, 0f, 1f);
             return;
         }
         float l = (time - b.over) / BLAST;

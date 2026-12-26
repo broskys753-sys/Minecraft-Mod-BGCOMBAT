@@ -146,9 +146,9 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 
 **Stato 0.160.0**: consegnata, codice su GitHub. Provata in gioco (`gojoc`, casi `back,first,close`, finestra normale): sfera nitida da vicino, da dietro e in prima persona, shader caricato. Provata anche la X + C (`gojox`, caso `red`): la sua sfera è come prima. File: `gojo_red.fsh`, `GojoShotFx`, `AutoTest` (caso `close`). I test non devono ingrandire la finestra (richiesta dell'utente). 
 
-0.161 (**Gojo, C**, richiesta dell'utente): sfera resa tridimensionale (tipo 15 `ball` di `gojo_red`, `GojoShotFx.SPHERE`), con rotazione a 3 giri al secondo; quella piatta della 0.160 salvata (tipo 14, tag `sfera-C-piatta`).
+0.161 (**Gojo, C**, richiesta dell'utente): sfera resa tridimensionale (tipo 14 `ball` di `gojo_red`), con rotazione a 3 giri al secondo; **scelta dall'utente** al posto di quella piatta della 0.160, tolta dal codice e salvata nel tag `sfera-C-piatta`.
 
-**Stato 0.161.0**: consegnata, codice su GitHub. Provata in gioco (`gojoc`, casi `back,first,close`, finestra normale). Prossimo passo: l'utente sceglie tra piatta e tridimensionale; poi togliere dallo shader quella scartata.
+**Stato 0.161.0**: consegnata, codice su GitHub. Provata in gioco (`gojoc`, casi `back,first,close`, finestra normale). Dopo la consegna solo pulizia del codice (piatta tolta, aspetto identico): nessuno zip nuovo. Prossimo passo: nessuno in sospeso sulla C.
 
 **Stato 0.159.0**: consegnata, codice su GitHub. Provata in gioco (`gojovoid`, casi `wake,struck`): scuriti husk, husk con armatura e spada, mucca (non disegnata da Epic Fight) e il giocatore immobilizzato; alla rottura tornano tutti normali; blocchi uguali (`same=true`). In `struck` chi fa la mossa è un husk al posto di Gojo e resta non scurito: è solo del test. **Non provata tra due giocatori veri**, né con Igris o Akaza dentro. Prossimo passo: osservazioni dell'utente.
 

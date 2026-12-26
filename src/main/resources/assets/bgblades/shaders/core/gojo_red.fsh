@@ -3,7 +3,7 @@
 // 0.126: everything red of Gojo's third ability (client/fx/GojoShotFx), after the user's picture. colour = (seed, l = how far it
 // has gone 0..1, kind / 16, strength); Ult = (time in ticks, the middle of the screen effect x, y, 0). Premultiplied.
 // 0 the sphere, 1 strokes of light, 2 red glass, 3 pale glass (the strands), 4 red light, 5 amber light, 6 smoke, 7 behind everybody,
-// 8 the burst, 9 the way it has flown, 10 the threads of flecks out of the sphere, 11 the sphere of the red variant's third part, 12 its blots, 13 its blades of light, 14 the sphere of the third ability, flat, 15 the same as a solid ball. Ribbons: uv.x = along (0 tail, 1 head), uv.y = across.
+// 8 the burst, 9 the way it has flown, 10 the threads of flecks out of the sphere, 11 the sphere of the red variant's third part, 12 its blots, 13 its blades of light, 14 the sphere of the third ability. Ribbons: uv.x = along (0 tail, 1 head), uv.y = across.
 in vec2 texCoord0;
 in vec4 vertexColor;
 
@@ -224,38 +224,10 @@ vec4 twin(vec2 s, float seed, float t) {
     return mix(o, vec4(min(c, vec3(1.0)), 1.0), smoothstep(1.03, 0.98, r));
 }
 
-// 0.160: the sphere of the third ability, copied from the user's "Red.mp4": a flat, perfectly round disc of coral red, dark red
-// patches crowding to its edge and heavier below, a thin dark line round it, and right outside a bright red glow. As there, it
-// does not turn: it is drawn anew 24 times a second. Every edge is one pixel wide however near it is (the user: never blurred)
-float leaning(vec2 p) {
-    vec2 i = floor(p), f = p - i, u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-    vec4 a = vec4(hash(i), hash(i + vec2(1, 0)), hash(i + vec2(0, 1)), hash(i + vec2(1, 1))) * 6.2831853, c = cos(a), n = sin(a);
-    return 1.5 * mix(mix(c.x * f.x + n.x * f.y, c.y * (f.x - 1.0) + n.y * f.y, u.x), mix(c.z * f.x + n.z * (f.y - 1.0), c.w * (f.x - 1.0) + n.w * (f.y - 1.0), u.x), u.y);
-}
-
-vec4 drawn(vec2 s, float seed, float t) {
-    vec2 q = s / 0.34;
-    float r = length(q), px = max(fwidth(r), 1e-4), out1 = max(0.0, r - 1.06) / 0.48;
-    float glow = mix(0.20, 0.95, exp(-out1 * out1)) * smoothstep(2.6, 1.4, r);
-    vec4 o = vec4(mix(vec3(0.86, 0.05, 0.14), vec3(0.90, 0.22, 0.28), smoothstep(1.5, 1.05, r)) * glow, glow * 0.78);
-    float n = mod(floor(t * 1.2), 61.0) + seed;
-    vec2 a = n * vec2(7.31, 3.77), b = a.yx, p = q / (0.70 + 0.30 * sqrt(max(0.0, 1.0 - r * r)));
-    p += vec2(leaning(p * vec2(1.6, 2.4) + a) * 0.34, leaning(p * vec2(1.6, 2.4) + b + vec2(9.0, 4.0)) * 0.20);
-    float f = leaning(p * vec2(1.7, 2.9) + a + vec2(11.0, 5.0)) * 0.62 + leaning(p * vec2(3.9, 6.6) + b + vec2(31.0, 17.0)) * 0.30
-            + leaning(p * vec2(8.5, 14.0) + a + vec2(3.0, 51.0)) * 0.15 + leaning(p * vec2(18.0, 28.0) + b) * 0.06;
-    float d = f - mix(-0.42, 0.16, smoothstep(0.10, 1.0, r)) + 0.14 * q.y / max(r, 0.001) * smoothstep(0.35, 0.8, r);
-    float w = 0.7 / max(fwidth(d), 0.004);
-    // four flat colours, as painted: the deep of a patch, its brim, the coral, its lighter middle
-    vec3 c = mix(vec3(0.43, 0.0, 0.04), vec3(0.62, 0.035, 0.085), clamp((d + 0.17) * w + 0.5, 0.0, 1.0));
-    c = mix(c, vec3(0.80, 0.135, 0.185), clamp(d * w + 0.5, 0.0, 1.0));
-    c = mix(c, vec3(0.905, 0.265, 0.285), clamp((d - 0.055) * w + 0.5, 0.0, 1.0));
-    c = mix(c, vec3(0.96, 0.36, 0.36), smoothstep(0.22, 0.60, d) * 0.55);
-    c = mix(c, vec3(0.40, 0.0, 0.035), clamp((r - 0.955) / px + 0.5, 0.0, 1.0));
-    return mix(o, vec4(c, 1.0), clamp((1.0 - r) / px + 0.5, 0.0, 1.0));
-}
-
-// 0.161: the same sphere as a solid ball: its patches lie on the round of it and go round with it (three times a second: an eighth of a turn for each drawing of the flat one, slowly
-// changing), a side to the light and a side in the shade, the red glow behind catching its dark edge. No glassy spot on it
+// 0.161: the sphere of the third ability, after the user's "Red.mp4", as a solid ball: coral red, dark red patches crowding to its
+// edge and heavier below, a thin dark line round it, right outside a bright red glow. The patches lie on the round of it and go
+// round with it (three times a second), slowly changing; a side to the light, a side in the shade, the glow behind catching its
+// dark edge. No glassy spot on it, and every edge is one pixel wide however near it is (the user: never blurred)
 vec3 slope(vec3 c) {
     c = fract(c * vec3(0.1031, 0.1030, 0.0973));
     c += dot(c, c.yzx + 33.33);
@@ -336,8 +308,7 @@ void main() {
     else if (kind == 11) o = twin(s, seed, t);
     else if (kind == 12) o = blot(texCoord0, seed);
     else if (kind == 13) o = blade(texCoord0);
-    else if (kind == 14) o = drawn(s, seed, t);
-    else if (kind == 15) o = ball(s, seed, t);
+    else if (kind == 14) o = ball(s, seed, t);
     else {
         // the way it has flown: a white hot line, red torn off it to both sides
         float v = abs(s.y), torn = fbm(vec2(texCoord0.x * 26.0 - t * 0.9, s.y * 2.5 + seed)), w = mix(0.95, 0.35, l);
