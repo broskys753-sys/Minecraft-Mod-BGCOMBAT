@@ -516,6 +516,7 @@ public final class FighterSkin {
         float wind = look == NULL ? NullHonoredFx.wind(e, partial) : 0, time = (e.level().getGameTime() % 100000L) + partial;
         ResourceLocation eyes = look == NULL ? NullHonoredFx.eyes(e, partial) : null;
         if (look == NULL && NullHonoredFx.black(e)) tint.set(0, 0, 0, 1);
+        if (look == NULL && dev.bgblades.client.fx.NullVoidFx.pale(e)) tint.set(0.60f, 0.76f, 0.90f, 1); // (0.146: in the light of the void)
         // 0.136: his face fills the picture: only the head and the right hand, in full light (the eyes his own: the user's wish)
         boolean face = look == NULL && NullRedFx.close(e);
         if (face) {

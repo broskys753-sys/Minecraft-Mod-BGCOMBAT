@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "28";
+    private static final String VERSION = "29";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGBlades.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -177,7 +177,11 @@ public final class NetworkManager {
             if (p == null) return;
             // 0.98: Null: all four
             if (dev.bgblades.combat.CharacterSystem.of(p) == dev.bgblades.combat.CharacterType.NULL && m.ability < 4) {
-                if (m.ability == 0) dev.bgblades.combat.NullComboSystem.request(p, m.seq);
+                if (m.ability == 0) {
+                    // 0.146: the same key while the ultimate runs: the domain
+                    if (dev.bgblades.combat.SrUltimateSystem.isActive(p)) dev.bgblades.combat.NullVoidSystem.request(p, m.seq);
+                    else dev.bgblades.combat.NullComboSystem.request(p, m.seq);
+                }
                 else if (m.ability == 1) dev.bgblades.combat.NullPullSystem.request(p, m.seq);
                 else if (m.ability == 2) dev.bgblades.combat.NullShotSystem.request(p, m.seq);
                 else dev.bgblades.combat.NullCounterSystem.request(p, m.seq);
@@ -347,6 +351,26 @@ public final class NetworkManager {
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> owner), new HonoredMsg(owner.getId(), at, yaw, top));
     }
 
+    /** 0.146: Null's domain (NullVoidSystem): what = START (t = its tick), INSIDE (ids: the one he sees in the film or -1, then
+     *  everybody who is in there), BREAK, CRACK (at = where). */
+    public record VoidMsg(int owner, int what, Vec3 at, float yaw, int t, int[] ids) {
+        static void encode(VoidMsg m, FriendlyByteBuf b) {
+            b.writeVarInt(m.owner); b.writeByte(m.what); b.writeDouble(m.at.x); b.writeDouble(m.at.y); b.writeDouble(m.at.z); b.writeFloat(m.yaw);
+            b.writeVarInt(m.t); b.writeVarIntArray(m.ids);
+        }
+        static VoidMsg decode(FriendlyByteBuf b) {
+            return new VoidMsg(b.readVarInt(), b.readByte(), new Vec3(b.readDouble(), b.readDouble(), b.readDouble()), b.readFloat(), b.readVarInt(), b.readVarIntArray());
+        }
+        static void handle(VoidMsg m, Supplier<NetworkEvent.Context> ctx) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.fx.NullVoidFx.onMessage(m));
+        }
+    }
+
+    /** To one player, or (null) to all of the dimension. */
+    public static void sendVoid(net.minecraft.server.level.ServerLevel level, ServerPlayer to, VoidMsg m) {
+        CHANNEL.send(to != null ? PacketDistributor.PLAYER.with(() -> to) : PacketDistributor.DIMENSION.with(level::dimension), m);
+    }
+
     /** The ultimate of the receiving player: how full the bar is (0-100), ticks left of it when it runs, out of how many. */
     public record UltimateMsg(float charge, int left, int total) {
         static void encode(UltimateMsg m, FriendlyByteBuf b) { b.writeFloat(m.charge); b.writeVarInt(m.left); b.writeVarInt(m.total); }
@@ -424,6 +448,7 @@ public final class NetworkManager {
         CHANNEL.messageBuilder(CounterMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(CounterMsg::encode).decoder(CounterMsg::decode).consumerMainThread(CounterMsg::handle).add();
         CHANNEL.messageBuilder(RedMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(RedMsg::encode).decoder(RedMsg::decode).consumerMainThread(RedMsg::handle).add();
         CHANNEL.messageBuilder(ShotMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(ShotMsg::encode).decoder(ShotMsg::decode).consumerMainThread(ShotMsg::handle).add();
+        CHANNEL.messageBuilder(VoidMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(VoidMsg::encode).decoder(VoidMsg::decode).consumerMainThread(VoidMsg::handle).add();
     }
 
     // ================================================================== senders

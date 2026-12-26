@@ -163,6 +163,33 @@ public final class SeiranFx {
         NullHonoredFx.start(mc.level, owner, at, yaw, top);
     }
 
+    /** 0.146: what cannot be done again: no number of ticks. */
+    public static final int USED = 1_000_000;
+
+    /** 0.146: Null's domain: he is in the middle of it, somebody is held in it, for a few ticks more. */
+    static void busy(int id, int ticks) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null) BUSY.merge(id, mc.level.getGameTime() + ticks, Math::max);
+    }
+
+    static void hold(int id, int ticks) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null) HELD.merge(id, mc.level.getGameTime() + ticks, Math::max);
+    }
+
+    static void free(int id) {
+        BUSY.remove(id);
+        HELD.remove(id);
+    }
+
+    /** This player's own eyes stay there (as long as he is busy or held). */
+    static void look(float yaw, float pitch) {
+        lockYaw = Mth.wrapDegrees(yaw);
+        lockPitch = pitch;
+        lockTurn = 0;
+        viewLocked = true;
+    }
+
     /** The one whose view is locked is turned (0.94: taken round on the leg), 'by' of it in this tick. */
     static void turnLocked(float yaw, float by) {
         if (!viewLocked) return;
@@ -558,7 +585,7 @@ public final class SeiranFx {
 
     /** Ticks left before ability 0..3 (Z, X, C, G) is ready. */
     public static int cooldown(int ability) {
-        if (dev.bgblades.client.ClientCharacters.of(Minecraft.getInstance().player) == dev.bgblades.combat.CharacterType.NULL) return ability == 0 ? nullLeft() : ability == 1 ? null2Left() : ability == 2 ? null3Left() : null4Left();
+        if (dev.bgblades.client.ClientCharacters.of(Minecraft.getInstance().player) == dev.bgblades.combat.CharacterType.NULL) return ability == 0 ? dev.bgblades.client.hud.UltimateHud.running() ? NullVoidFx.used() ? USED : 0 : nullLeft() : ability == 1 ? null2Left() : ability == 2 ? null3Left() : null4Left();
         return switch (ability) {
             case 0 -> dev.bgblades.client.hud.UltimateHud.running() ? punishLeft() : cooldownLeft();
             case 1 -> dev.bgblades.client.hud.UltimateHud.running() ? legsLeft() : cooldown2Left();

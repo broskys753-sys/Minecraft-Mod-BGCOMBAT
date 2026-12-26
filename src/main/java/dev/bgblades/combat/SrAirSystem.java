@@ -304,6 +304,7 @@ public final class SrAirSystem {
         BlockHitResult wall = level.clip(new ClipContext(o.pos, next, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, o.owner));
         boolean block = wall.getType() != HitResult.Type.MISS;
         Vec3 end = block ? wall.getLocation() : next;
+        if (block) NullVoidSystem.struck(level, wall.getBlockPos(), end);
         LivingEntity hit = null;
         double first = 1e9;
         for (LivingEntity v : level.getEntitiesOfClass(LivingEntity.class, new AABB(o.pos, end).inflate(size + 0.5), v -> prey(v, o.owner))) {

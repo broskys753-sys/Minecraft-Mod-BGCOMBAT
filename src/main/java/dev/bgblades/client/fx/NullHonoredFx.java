@@ -1060,6 +1060,15 @@ public final class NullHonoredFx {
         else out.end().release();
     }
 
+    /** 0.146: one glint of the kind his eyes give, anywhere (his domain: the left eye). */
+    static void glint(PoseStack.Pose by, Vec3 cam, Vec3 at, double size, float force, float time) {
+        if (!ready()) return;
+        pose = by;
+        begin();
+        card(cam, at, size, 6, force);
+        flush(time);
+    }
+
     /** Nothing seen, but whoever is behind the column stays behind it. */
     private static void wall(Run c, Vec3 cam, float w) {
         Vec3 q = c.at.subtract(cam), n = new Vec3(q.x, 0, q.z).normalize(), side = n.cross(UP3);
@@ -1082,7 +1091,7 @@ public final class NullHonoredFx {
     }
 
     /** All over the screen, over the ground and under everybody; far > 0: whatever is farther than that is hidden by it from then on. */
-    private static void sheet(Matrix4f projection, float[] low, float[] top, double far) {
+    static void sheet(Matrix4f projection, float[] low, float[] top, double far) {
         if (low[3] <= 0.004f) return;
         float z = far <= 0 ? 0 : (float) ((projection.m22() * -far + projection.m32()) / far);
         flat(b -> {
@@ -1094,7 +1103,7 @@ public final class NullHonoredFx {
     }
 
     /** Four corners in the screen's own terms (-1..1); texture < 0: only colours. */
-    private static void flat(java.util.function.Consumer<BufferBuilder> corners, boolean depth, int texture) {
+    static void flat(java.util.function.Consumer<BufferBuilder> corners, boolean depth, int texture) {
         Matrix4f was = RenderSystem.getProjectionMatrix();
         VertexSorting sort = RenderSystem.getVertexSorting();
         RenderSystem.setProjectionMatrix(new Matrix4f(), VertexSorting.ORTHOGRAPHIC_Z);

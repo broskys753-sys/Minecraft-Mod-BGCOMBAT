@@ -447,7 +447,7 @@ public final class NullCounterFx {
     /** Does his face have to be known now (BladeRenderer)? */
     public static boolean wantsFace(int id) {
         Run c = ALL.get(id);
-        return c != null && c.t < KICK || NullHonoredFx.wantsFace(id);
+        return c != null && c.t < KICK || NullHonoredFx.wantsFace(id) || NullVoidFx.wantsFace(id);
     }
 
     public static void face(int id, Vec3 eye, Vec3 out, Vec3 right) {

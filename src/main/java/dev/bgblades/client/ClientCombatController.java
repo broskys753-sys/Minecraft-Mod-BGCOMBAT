@@ -132,7 +132,7 @@ public final class ClientCombatController {
             NetworkManager.sendToServer(new NetworkManager.AbilityMsg(4, seq));
         }
         while (KeybindManager.TRANSFORM.consumeClick()) {
-            if (dev.bgblades.client.fx.SrUltFx.playing(player) || dev.bgblades.client.fx.NullHonoredFx.playing(player) || dev.bgblades.client.fx.SrPunishFx.playing(player) || dev.bgblades.client.fx.SrRuinFx.playing(player) || dev.bgblades.client.fx.SrLegsFx.playing(player) || dev.bgblades.client.fx.SrNovaFx.playing(player) || dev.bgblades.client.fx.NullComboFx.playing(player) || dev.bgblades.client.fx.NullPullFx.playing(player) || dev.bgblades.client.fx.NullRedFx.playing(player) || dev.bgblades.client.fx.NullCounterFx.playing(player)) continue;
+            if (dev.bgblades.client.fx.SrUltFx.playing(player) || dev.bgblades.client.fx.NullHonoredFx.playing(player) || dev.bgblades.client.fx.SrPunishFx.playing(player) || dev.bgblades.client.fx.SrRuinFx.playing(player) || dev.bgblades.client.fx.SrLegsFx.playing(player) || dev.bgblades.client.fx.SrNovaFx.playing(player) || dev.bgblades.client.fx.NullComboFx.playing(player) || dev.bgblades.client.fx.NullPullFx.playing(player) || dev.bgblades.client.fx.NullRedFx.playing(player) || dev.bgblades.client.fx.NullCounterFx.playing(player) || dev.bgblades.client.fx.NullVoidFx.stuck(player)) continue;
             if (inGui) continue;
             // 0.85: there is no stance to go in and out of any more: the key is the wheel of the characters, up while it is held
             if (KeybindManager.TRANSFORM.isDown() && player.isAlive() && !player.isSpectator()) mc.setScreen(new dev.bgblades.client.hud.CharacterWheel());
@@ -200,7 +200,7 @@ public final class ClientCombatController {
             NetworkManager.sendToServer(new NetworkManager.AbilityMsg(dev.bgblades.combat.NullShotSystem.RELEASE, ++seq));
 
         // in the middle of an ability: nothing else
-        if (dev.bgblades.client.fx.SeiranFx.isBusy(player)) {
+        if (dev.bgblades.client.fx.SeiranFx.isBusy(player) || dev.bgblades.client.fx.NullVoidFx.stuck(player)) {
             // 0.136: but the key of the third during Null's second, between the fist and the blast: it goes on in red
             while (KeybindManager.ABILITY_3.consumeClick()) {
                 if (!inGui && dev.bgblades.client.fx.NullPullFx.canTurnRed(player) && !dev.bgblades.client.hud.UltimateHud.running() && dev.bgblades.client.fx.SeiranFx.cooldown(2) <= 0)

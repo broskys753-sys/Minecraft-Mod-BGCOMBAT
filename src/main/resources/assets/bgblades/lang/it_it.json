@@ -10,6 +10,10 @@
   "death.attack.bgblades.punch.player": "%1$s è stato messo KO combattendo contro %2$s",
   "subtitles.bgblades.sr_nova": "Supernova",
   "subtitles.bgblades.sr_ruin": "Due pugni",
+  "subtitles.bgblades.null_domain": "Domain Expansion",
+  "subtitles.bgblades.null_void": "Infinite Void",
+  "subtitles.bgblades.null_void_film": "Il vuoto si apre",
+  "subtitles.bgblades.null_void_music": "Il vuoto",
   "subtitles.bgblades.null_honored": "The Honored One",
   "subtitles.bgblades.swing": "Colpo a vuoto",
   "subtitles.bgblades.hit": "Colpo a segno",
@@ -40,6 +44,7 @@
   "film.bgblades.sr_u3": "Arte della rovina: Supernova",
   "film.bgblades.sr_ult_1": "Espansione della tecnica...",
   "film.bgblades.sr_ult_2": "Bussola della rovina... Ago puntato!",
+  "film.bgblades.null_u1": "Infinite Void",
   "film.bgblades.null_ult": "\"Throughout Heaven and Earth, I alone am The Honored One\"",
   "hud.bgblades.ultimate": "ULTIMATE",
   "hud.bgblades.ultimate_null": "THE HONORED ONE"

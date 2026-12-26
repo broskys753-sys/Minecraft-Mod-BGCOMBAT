@@ -165,7 +165,11 @@ public enum CombatAction {
     NULL_S3("null_s3"),
     /** 0.131: Null's ultimate (NullHonoredSystem): as the others see it; as he sees himself (put in its place by his own client). */
     NULL_ULT("null_ult"),
-    NULL_ULT_SELF("null_ult_self");
+    NULL_ULT_SELF("null_ult_self"),
+    /** 0.146: the first ability of his ultimate, the domain (NullVoidSystem): he; whoever is in there, in the film and after it, till it breaks. */
+    NULL_U1("null_u1"),
+    NULL_U1_VICTIM("null_u1_victim"),
+    NULL_U1_BOWED("null_u1_bowed");
 
     private static final CombatAction[] VALUES = values();
 
@@ -203,7 +207,7 @@ public enum CombatAction {
 
     /** 0.84: one of Null's own (his effects are NullFx's, never Seiran's). */
     public boolean isNulls() {
-        return this == NULL_TRANSFORM || this == NULL_DASH_PUNCH || this == NULL_S1 || this == NULL_S1_MISS || this == NULL_S2 || this == NULL_S2_RED || this == NULL_S2_MISS || this == NULL_S3 || this == NULL_S3_CHARGE || this == NULL_S3_HOLD || this == NULL_S4 || this == NULL_S4_HIT || isNullM1();
+        return this == NULL_U1 || this == NULL_TRANSFORM || this == NULL_DASH_PUNCH || this == NULL_S1 || this == NULL_S1_MISS || this == NULL_S2 || this == NULL_S2_RED || this == NULL_S2_MISS || this == NULL_S3 || this == NULL_S3_CHARGE || this == NULL_S3_HOLD || this == NULL_S4 || this == NULL_S4_HIT || isNullM1();
     }
 
     public boolean isNullM1() {

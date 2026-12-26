@@ -122,6 +122,42 @@
       }
     ]
   },
+  "null_domain": {
+    "subtitle": "subtitles.bgblades.null_domain",
+    "sounds": [
+      {
+        "name": "bgblades:null_domain",
+        "preload": true
+      }
+    ]
+  },
+  "null_void": {
+    "subtitle": "subtitles.bgblades.null_void",
+    "sounds": [
+      {
+        "name": "bgblades:null_void",
+        "preload": true
+      }
+    ]
+  },
+  "null_void_film": {
+    "subtitle": "subtitles.bgblades.null_void_film",
+    "sounds": [
+      {
+        "name": "bgblades:null_void_film",
+        "preload": true
+      }
+    ]
+  },
+  "null_void_music": {
+    "subtitle": "subtitles.bgblades.null_void_music",
+    "sounds": [
+      {
+        "name": "bgblades:null_void_music",
+        "stream": true
+      }
+    ]
+  },
   "null_honored": {
     "subtitle": "subtitles.bgblades.null_honored",
     "sounds": [

@@ -28,6 +28,9 @@ public final class ModSounds {
     /** 0.131: the voice of the user's video, in Null's ultimate. */
     public static final RegistryObject<SoundEvent> NULL_HONORED = register("null_honored");
 
+    /** 0.146: Null's domain, all four given by the user: the strip, "Infinite Void", the film (with a passage where it cuts), the music inside. */
+    public static final RegistryObject<SoundEvent> NULL_DOMAIN = register("null_domain"), NULL_VOID = register("null_void"), NULL_VOID_FILM = register("null_void_film"), NULL_VOID_MUSIC = register("null_void_music");
+
     private ModSounds() {}
 
     private static RegistryObject<SoundEvent> register(String name) {

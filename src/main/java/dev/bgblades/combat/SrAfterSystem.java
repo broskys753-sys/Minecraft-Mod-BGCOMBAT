@@ -85,7 +85,7 @@ public final class SrAfterSystem {
     /** Whether he can still go on with that target. */
     static boolean can(LivingEntity a, LivingEntity v) {
         return v != null && v.isAlive() && !v.isRemoved() && v.level() == a.level() && Math.abs(v.getY() - a.getY()) < 2 && v.distanceTo(a) < REACH
-                && a.isAlive() && !LimbSystem.isDowned(a) && !NullCounterSystem.filmed(v) && !SrUltimateSystem.isBusy(v);
+                && a.isAlive() && !LimbSystem.isDowned(a) && !NullCounterSystem.filmed(v) && !SrUltimateSystem.safe(v);
     }
 
     /** For the test run: whoever it is, on that target. */

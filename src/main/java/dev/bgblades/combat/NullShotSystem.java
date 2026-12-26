@@ -232,6 +232,7 @@ public final class NullShotSystem {
             return true;
         }
         if (block) {
+            NullVoidSystem.struck(level, wall.getBlockPos(), end);
             NetworkManager.sendShot(b.owner, b.id, WALL, end, Vec3.atLowerCornerOf(wall.getDirection().getNormal()));
             burst(level, b, end, null);
             return true;

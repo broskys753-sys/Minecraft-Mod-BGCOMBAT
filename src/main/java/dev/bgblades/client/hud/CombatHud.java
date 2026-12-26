@@ -67,7 +67,10 @@ public final class CombatHud {
                 int bx = ax + k * (asz + 6);
                 String key = k == 0 ? "Z" : k == 1 ? "X" : k == 2 ? "C" : "G";
                 g.fill(bx - 1, ay - 1, bx + asz + 1, ay + asz + 1, BACK);
-                if (left > 0) {
+                if (left >= dev.bgblades.client.fx.SeiranFx.USED) { // (0.146: once in an ultimate)
+                    g.fill(bx, ay, bx + asz, ay + asz, 0xFF26262A);
+                    g.drawString(font, "-", bx + asz / 2 - font.width("-") / 2, ay + 4, 0xFF8A8A90, true);
+                } else if (left > 0) {
                     int fh = Math.round(asz * (1f - left / full));
                     if (fh > 0) g.fill(bx, ay + asz - fh, bx + asz, ay + asz, CHARGING);
                     String sz = String.valueOf((left + 19) / 20);
@@ -76,7 +79,7 @@ public final class CombatHud {
                     g.fill(bx, ay, bx + asz, ay + asz, 0xFF0A1A2C);
                     g.fill(bx, ay, bx + asz, ay + 1, 0xFF40C0FF);
                     // 0.73: this key has another ability while the ultimate runs
-                    if (!nul && UltimateHud.running()) { // (0.131: Null's keys stay the same)
+                    if ((!nul || k == 0) && UltimateHud.running()) { // (0.131: Null's keys stay the same; 0.146: but the first)
                         g.fill(bx, ay, bx + asz, ay + asz, 0xFF4A0A66);
                         g.renderOutline(bx - 1, ay - 1, asz + 2, asz + 2, 0xFFE060FF);
                     }

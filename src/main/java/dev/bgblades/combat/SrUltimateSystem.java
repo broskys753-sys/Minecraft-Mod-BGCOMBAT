@@ -82,7 +82,13 @@ public final class SrUltimateSystem {
     /** In the film: he does nothing else and nothing reaches him. */
     public static boolean isBusy(LivingEntity e) {
         Ult u = e instanceof Player ? ULTS.get(e.getUUID()) : null;
-        return u != null && u.film >= 0;
+        return u != null && u.film >= 0 || NullVoidSystem.isBusy(e); // (0.146: nor in the film of Null's domain)
+    }
+
+    /** Nothing reaches him. (As isBusy, but Null can be struck while the strip of his domain is on the screens.) */
+    public static boolean safe(LivingEntity e) {
+        Ult u = e instanceof Player ? ULTS.get(e.getUUID()) : null;
+        return u != null && u.film >= 0 || NullVoidSystem.safe(e);
     }
 
     /** The ultimate is running (its abilities, when there are any). */
@@ -244,7 +250,7 @@ public final class SrUltimateSystem {
         CombatConfig cfg = CombatConfig.get();
         double r = cfg.nullUltPushRadius;
         for (LivingEntity v : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(r),
-                v -> v != p && v.isAlive() && !v.isSpectator() && !(v instanceof Player q && q.isCreative() && q.getAbilities().flying) && !isBusy(v))) {
+                v -> v != p && v.isAlive() && !v.isSpectator() && !(v instanceof Player q && q.isCreative() && q.getAbilities().flying) && !safe(v))) {
             Vec3 d = v.position().subtract(p.position()).multiply(1, 0, 1);
             double dist = d.length();
             if (dist > r) continue;
@@ -292,6 +298,12 @@ public final class SrUltimateSystem {
             } else u.flow = 0;
         }
         if (u.film >= 0) film(p, u);
+        else if (u.left > 0 && NullVoidSystem.isBusy(p)) {
+            // 0.146 (the user's wish): slower while his domain unfolds; his own clock is told again every time
+            if (p.level().getGameTime() % NullVoidSystem.SLOW == 0 && u.left > 1) u.left--;
+            if (p.level().getGameTime() % 2 == 0) NetworkManager.sendUltimate(p, u.charge, u.left, CombatConfig.get().ultDurationTicks);
+            if (p.level().getGameTime() % 40 == 0) u.dirty = true;
+        }
         else if (u.left > 0 && --u.left == 0) u.dirty = true;
         if (u.hot != u.left > 0 || u.dirty && u.left > 0) {
             u.hot = u.left > 0;
@@ -370,7 +382,7 @@ public final class SrUltimateSystem {
     public static void repel(LivingEntity p, double r, boolean blast, LivingEntity spare) {
         CombatConfig cfg = CombatConfig.get();
         for (LivingEntity v : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(r, 6, r),
-                v -> v != p && v != spare && v.isAlive() && !v.isSpectator() && !(v instanceof Player q && q.isCreative() && q.getAbilities().flying) && !isBusy(v))) {
+                v -> v != p && v != spare && v.isAlive() && !v.isSpectator() && !(v instanceof Player q && q.isCreative() && q.getAbilities().flying) && !safe(v))) {
             Vec3 d = v.position().subtract(p.position()).multiply(1, 0, 1);
             double dist = d.length();
             if (dist > r) continue;
@@ -390,18 +402,18 @@ public final class SrUltimateSystem {
     // ================================================================== nothing reaches him
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onAttacked(LivingAttackEvent event) {
-        if (isBusy(event.getEntity()) && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) event.setCanceled(true);
+        if (safe(event.getEntity()) && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) event.setCanceled(true);
     }
 
     @SubscribeEvent
     public static void onTargeted(LivingChangeTargetEvent event) {
-        if (event.getNewTarget() != null && isBusy(event.getNewTarget())) event.setCanceled(true);
+        if (event.getNewTarget() != null && safe(event.getNewTarget())) event.setCanceled(true);
     }
 
     @SubscribeEvent
     public static void onEffect(MobEffectEvent.Applicable event) {
         MobEffect e = event.getEffectInstance().getEffect();
-        if (isBusy(event.getEntity()) && !e.isBeneficial()) event.setResult(Event.Result.DENY);
+        if (safe(event.getEntity()) && !e.isBeneficial()) event.setResult(Event.Result.DENY);
     }
 
     // ================================================================== who comes and goes
