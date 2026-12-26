@@ -602,7 +602,7 @@ def null_ult_self():
 
 
 # ============================================================================ 0.146: his ultimate's Z, the domain, ticks = combat/NullVoidSystem.java
-D_BLACK, D_VOICE, D_FILM, D_BOW, D_WHITE, D_OPEN, D_LEN = 118, 132, 179, 353, 380, 394, 400
+D_BLACK, D_VOICE, D_FILM, D_BOW, D_WHITE, D_OPEN, D_LEN = 118, 132, 179, 359, 386, 400, 406
 
 
 def null_u1():
@@ -620,8 +620,8 @@ def null_u1_victim():
 
 
 def null_u1_bowed():
-    """In the void: idle, the head hanging by forty-five degrees."""
-    p = lambda b: RELAXED().merged(Pose(Root=J(pos=(0, 0, -0.025 - 0.004 * b)), Torso=J(pitch=-3 - b), Chest=J(pitch=-2 - b), Head=J(pitch=-45 + b)))
+    """In the void: idle, the head hanging by thirty degrees (torso and chest with it)."""
+    p = lambda b: RELAXED().merged(Pose(Root=J(pos=(0, 0, -0.025 - 0.004 * b)), Torso=J(pitch=-2 - b), Chest=J(pitch=-2 - b), Head=J(pitch=-26 + 2 * b)))
     return Clip("null_u1_bowed", s(60), [(0.0, p(0), None), (s(30), p(1), None), (s(60), p(0), None)], loop=True)
 
 

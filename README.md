@@ -235,15 +235,15 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   sparisce nella colonna; quando questa finisce, l'esplosione azzurra **scaglia via tutti i detriti** (0.133), che volano fino a terra e si
   sgretolano all'impatto. Anche per loro tutto si scurisce come in una tempesta (non di notte, e sempre meno oltre i 70 blocchi); lo
   schermo trema, più forte quanto più sono vicini. Con `cinematicCamera = false` la telecamera resta quella normale.
-- **Dominio – Infinite Void (Z durante l'ultimate, 0.146)**: si può usare **una volta sola** per ogni ultimate, da terra.
+- **Dominio – Infinite Void (Z durante l'ultimate, 0.146, immagini rifatte nella 0.150)**: si può usare **una volta sola** per ogni ultimate, da terra.
   1. Null alza la mano destra e sullo schermo suo e di chi è entro 20 blocchi passa la striscia **DOMAIN EXPANSION**. Resta fermo, ma può girare la
      visuale. **Se viene colpito adesso la mossa si annulla e per quell'ultimate è persa.**
-  2. Una semisfera bianca larga 40 blocchi cresce in 4 secondi e fa sparire tutto quello che incontra. Da qui alla fine della cinematica Null è intoccabile.
-     Chi parte subito riesce a scappare; chi aspetta anche solo un quarto di secondo resta dentro.
+  2. Una semisfera bianca larga 40 blocchi, con il pavimento bianco, cresce in 4 secondi e fa sparire tutto quello che incontra. Da qui alla fine della cinematica Null è intoccabile.
+     Chi è a un blocco scappa solo se corre o fa un dash nell'istante in cui la barriera nasce (o prima); chi cammina, o aspetta anche solo un quarto di secondo, resta dentro.
   3. Schermo nero, poi primo piano di Null con la scintilla nell'occhio: "Infinite Void". 4. Il viaggio nel vuoto fino al buco nero: Null vede un avversario a
-     caso, ogni avversario vede se stesso. 5. Di nuovo Null, con dietro il suo dominio, che china la testa; lampo bianco.
+     caso, ogni avversario vede se stesso. 5. Di nuovo Null, con dietro il suo dominio, che china la testa mentre la telecamera si avvicina piano; lampo bianco.
   - **Dentro**: buio, cascate di luce e un pavimento d'acqua con anelli sotto i passi e i salti. Tutti tranne Null sono **immobilizzati** a testa china, con un
-    cono di equazioni che gli entra nella testa, finché dura la musica (circa 24 secondi). Poi la barriera va in pezzi e i blocchi ricompaiono poco alla volta.
+    cono di equazioni bianche che gli entra nella testa, finché dura la musica (circa 24 secondi). Poi la barriera va in pezzi e i blocchi ricompaiono poco alla volta.
   - **Da fuori** la barriera non si attraversa; se la colpisci si apre in crepe, ogni volta diverse, che poi si richiudono.
   - Durante le cinque fasi il tempo dell'ultimate scorre più lento.
 

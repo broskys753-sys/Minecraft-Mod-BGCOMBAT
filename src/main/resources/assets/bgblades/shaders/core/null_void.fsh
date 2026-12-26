@@ -1,11 +1,14 @@
 #version 150
 
-// 0.146: the inside of Null's domain (client/fx/NullVoidFx), after the user's third video: a black hole on the horizon, white clouds torn towards the zenith, stars, black water
-// that mirrors it all. The whole screen: DirO + x DirX + y DirY = the way each point looks (as long as one block of depth); Eye = the camera from the middle, over the floor;
-// Ult = time in ticks, the way the hole lies (radians), radius, how much of it there is.
+// 0.150: the inside of Null's domain (client/fx/NullVoidFx), made anew after the user's third video: a great black hole low over the horizon in a swirl of torn light, white
+// clouds that lie along the horizon and are drawn out towards the zenith, blots and slivers of light in them, falling stars, black water that mirrors it all.
+// The whole screen: DirO + x DirX + y DirY = the way each point looks (as long as one block of depth); Eye = the camera from the middle, over the floor;
+// Ult = time in ticks, the way the hole lies (radians), radius, what is drawn: 1 = all but the stars (into a picture half as large: it is dear), 2 = that picture (Sampler0),
+// the stars over it and the depth, 3 = both at once.
 in vec2 texCoord0;
 in vec4 vertexColor;
 
+uniform sampler2D Sampler0;
 uniform vec4 Lens;
 uniform vec4 Ult;
 uniform vec3 DirO;
@@ -34,63 +37,107 @@ float noise(vec3 p) {
                mix(mix(hash3(i + vec3(0, 0, 1)), hash3(i + vec3(1, 0, 1)), f.x), mix(hash3(i + vec3(0, 1, 1)), hash3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
 
-float fbm(vec3 p) {
+float fbm(vec3 p, int n) {
     float s = 0.0, a = 0.5;
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < n; i++) {
         s += a * noise(p);
-        p = p * 2.07 + 3.1;
+        p = vec3(0.8 * p.x - 0.6 * p.z, p.y, 0.6 * p.x + 0.8 * p.z) * 2.03 + 3.1;
         a *= 0.5;
     }
-    return s;
+    return s / (1.0 - 2.0 * a) * 0.97; // (as bright with few as with many)
 }
 
-vec3 sky(vec3 d, float t) {
-    float up = clamp(d.y, 0.0, 1.0), el = asin(up);
-    vec2 az = normalize(d.xz + 1e-5);
-    // clouds: rough round the horizon, drawn out long towards the zenith
-    vec3 q = vec3(az * 3.4, el * 1.5 - t * 0.0012);
-    float warp = fbm(q * 0.8 + 5.0), n = fbm(q + warp * 1.3), fine = fbm(vec3(az * 15.0, el * 4.6) + warp * 3.0), hair = noise(vec3(az * 74.0, el * 13.0) + warp * 6.0);
-    float where = smoothstep(0.36, 0.62, noise(vec3(az * 1.25, 4.0))), low = smoothstep(1.15, 0.10, el);
-    float body = n * 0.80 + (fine - 0.47) * 0.95 + (hair - 0.5) * 0.10 + 0.30 * (where - 0.5) + 0.30 * low - 0.10 - 0.25 * (1.0 - low);
-    float white = smoothstep(0.60, 0.645, body) * smoothstep(0.0, 0.2, low), grey = smoothstep(0.30, 0.66, body);
-    vec3 col = vec3(0.006, 0.010, 0.014) + vec3(0.115, 0.155, 0.185) * smoothstep(0.12, 0.62, body) * (0.15 + 1.3 * fine) + vec3(0.17, 0.25, 0.31) * smoothstep(0.50, 0.61, body) * low * (0.3 + hair);
-    col = mix(col, vec3(0.93, 0.98, 1.0), white * (0.30 + 0.70 * smoothstep(0.62, 0.74, body + 0.08 * (hair - 0.5))));
-    // stars, and short strokes that fall away from the zenith
-    vec3 g = d * 62.0, c = floor(g);
-    float h = hash3(c);
-    if (h > 0.985) col += vec3(0.8, 0.92, 1.0) * smoothstep(0.16, 0.03, length(g - c - 0.5)) * (0.5 + 0.5 * sin(t * 0.13 + h * 900.0));
-    float lane = atan(d.z, d.x) * 28.0, id = floor(lane), run = fract(el * 1.1 + t * 0.010 * (0.5 + hash(vec2(id, 2.0))) + hash(vec2(id, 5.0)));
-    col += vec3(0.6, 0.85, 1.0) * step(0.62, hash(vec2(id, 8.0))) * smoothstep(0.10, 0.02, abs(lane - id - 0.5)) * smoothstep(0.0, 0.01, run) * smoothstep(0.045, 0.02, run) * smoothstep(1.35, 1.0, el) * 0.7;
-    // the hole: far off, but not so far that it does not shift as one walks
-    vec3 to = vec3(cos(Ult.y) * 62.0, 9.5, sin(Ult.y) * 62.0) - Eye, w = normalize(to), sx = normalize(cross(w, vec3(0, 1, 0))), sy = cross(sx, w);
+const float SIZE = 4.3; // blocks from the hole's middle to its rim
+
+vec3 sky(vec3 d, float t, out float bright) {
+    float flat_ = max(1e-3, length(d.xz)), up = max(0.0, d.y);
+    vec2 az = d.xz / flat_;
+    // a drum round the eye: what is on it is drawn out more and more towards the zenith
+    float h = min(up / flat_, 9.0), hh = log(1.0 + h * 1.6), turn = t * 0.0006, side = atan(d.z, d.x) - Ult.y;
+    // everything leans up and away from the hole, to both sides
+    float lean = 0.5 - 0.5 * cos(side), off = sqrt(lean);
+    float y = hh - 0.62 * off * smoothstep(0.0, 0.25, lean) * (1.0 - 0.55 * lean);
+    vec3 q = vec3(az * 1.45, y * 1.55 - turn);
+    float w1 = fbm(q * 1.4 + 7.0, 2), w2 = fbm(q * 1.4 + vec3(19.0, 3.0, 11.0), 2);
+    vec3 e = q + vec3((w1 - 0.5) * 1.5, (w2 - 0.5) * 1.5, (w1 - w2) * 0.9);
+    float big = fbm(e * 1.25 + 1.7, 3), mid = fbm(e * vec3(3.8, 3.8, 5.2) + 5.0, 4), fine = fbm(vec3(az * 12.0, y * 10.0) + (w1 - 0.5) * 6.0, 3);
+    float bank = exp(-pow(abs(y - 0.02) / (0.16 + 0.22 * off), 2.0)), low = exp(-hh * 1.1);
+    float body = big * 0.80 + (mid - 0.47) * 0.80 + 0.40 * bank * (0.55 + 0.9 * noise(vec3(az * 1.3, 2.0))) - 0.17 - 0.30 * smoothstep(0.75, 1.5, hh) + 0.07 * smoothstep(0.1, 0.5, lean) * low;
+    // smoke, everywhere a little of it
+    vec3 col = vec3(0.010, 0.016, 0.021) + vec3(0.085, 0.120, 0.146) * smoothstep(0.25, 0.75, mid) * (0.4 + 1.2 * fine) * (0.35 + 0.65 * low);
+    col += vec3(0.20, 0.265, 0.31) * smoothstep(0.24, 0.80, body) * (0.10 + 1.45 * fine * fine * 1.6) * (0.30 + 0.70 * low);
+    col += vec3(0.075, 0.11, 0.135) * smoothstep(0.38, 0.75, fbm(vec3(az * 4.0, hh * 0.8 + 3.0), 3)) * smoothstep(0.3, 1.6, hh) * smoothstep(8.5, 3.0, h);
+    // light behind it that burns through: hard edged, with a blue grey rim
+    float thin = body + (fine - 0.47) * 0.50;
+    float white = smoothstep(0.585, 0.665, thin) * smoothstep(1.9, 0.9, hh);
+    col += vec3(0.19, 0.27, 0.32) * smoothstep(0.45, 0.60, thin) * (1.0 - white) * (0.3 + 1.2 * fine);
+    col = mix(col, vec3(0.94, 0.985, 1.0) * (0.70 + 0.55 * mid), white);
+    // slivers and blots, crowded in some parts of the bank, small near the hole, long along the horizon: grey to white
+    float small = mix(1.55, 0.95, off);
+    vec3 s = vec3(az * 17.0 * small, y * 34.0 * small) + vec3(w1, w2, w1) * 6.0;
+    float where = smoothstep(0.44, 0.60, noise(vec3(az * 1.9, 9.0)) + 0.16 * bank), blot = noise(s) * 0.68 + noise(s * 2.2 + 4.0) * 0.32, in_ = smoothstep(0.03, 0.30, bank) * smoothstep(1.4, 0.7, hh);
+    float bits = smoothstep(0.565, 0.625, blot) * where * in_;
+    col = mix(col, vec3(0.66, 0.76, 0.81) * clamp(0.12 + 1.5 * (mid - 0.25) * (0.35 + bank) + 0.4 * (blot - 0.55), 0.06, 1.0), bits * (1.0 - white) * 0.9);
+    col = mix(col, vec3(0.045, 0.065, 0.08) * (0.5 + 1.5 * fine), smoothstep(0.60, 0.74, noise(s * vec3(0.6, 0.6, 1.1) + 21.0) * 0.55 + 0.75 * fine) * where * smoothstep(0.03, 0.12, hh) * white * 0.80);
+    bright = white;
+    // the hole: near enough to grow as one walks up to it
+    vec3 to = vec3(cos(Ult.y) * 44.0, 7.3, sin(Ult.y) * 44.0) - Eye, w = normalize(to), sx = normalize(cross(w, vec3(0, 1, 0))), sy = cross(sx, w);
     float ahead = dot(d, w);
-    if (ahead > 0.0) {
-        vec2 m = vec2(dot(d, sx), dot(d, sy)) / ahead * length(to) / 6.6;
+    if (ahead > 0.05) {
+        vec2 m = vec2(dot(d, sx), dot(d, sy)) / ahead * length(to) / SIZE;
         float r = length(m), an = atan(m.y, m.x);
-        vec3 rq = vec3(cos(an + 0.7 / (r + 0.2)) * 3.0, sin(an + 0.7 / (r + 0.2)) * 3.0, r * 1.7 - t * 0.012);
-        float tu = fbm(rq), sp = fbm(rq * vec3(3.2, 3.2, 0.9));
-        float band = smoothstep(1.0, 1.12, r) * smoothstep(2.05, 1.30, r + 1.1 * (tu - 0.5));
-        vec3 ring = mix(vec3(0.05, 0.08, 0.11), vec3(0.95, 0.99, 1.0), smoothstep(0.44, 0.56, tu * 0.45 + sp * 0.60 + 0.10 * smoothstep(1.6, 1.0, r)));
-        col = mix(col, ring, band);
-        col += vec3(0.55, 0.80, 1.0) * exp(-pow((r - 1.10) / 0.055, 2.0)) * 0.8;
-        // the thin blue circle round it, not quite round
-        float R = 2.72 + 0.05 * sin(an * 7.0 + t * 0.03) + 0.10 * (noise(vec3(an * 4.0, t * 0.01, 2.0)) - 0.5);
-        col += vec3(0.42, 0.72, 0.95) * (exp(-pow((r - R) / 0.045, 2.0)) * 0.75 + exp(-pow((r - R) / 0.25, 2.0)) * 0.12);
-        col += vec3(0.10, 0.17, 0.22) * exp(-r * 0.55) * smoothstep(1.0, 1.3, r);
-        col *= smoothstep(0.985, 1.03, r);
+        if (r < 5.5) {
+            // light wound round it; it streams off to the right, along the horizon
+            float spin = an + 1.5 / (r + 0.35) - t * 0.0035;
+            vec2 o = vec2(cos(spin), sin(spin));
+            float tu = fbm(vec3(o * 1.7, r * 2.6), 3), hair = fbm(vec3(o * 2.2, r * 12.0), 3), tear = fbm(vec3(o * 4.2, r * 8.0 + 4.0), 4);
+            float right = max(0.0, cos(an + 0.35)), out_ = 1.62 + 0.75 * right * right + 0.55 * (tu - 0.5);
+            float disc = smoothstep(out_ + 0.55, out_ - 0.15, r);
+            float burn = 0.42 + 0.9 * hair + 0.85 * (tu - 0.45) + 0.5 * smoothstep(1.45, 1.0, r) + 0.25 * right;
+            vec3 light = mix(vec3(0.10, 0.15, 0.19), vec3(0.97, 1.0, 1.0), smoothstep(0.55, 1.05, burn));
+            light = mix(light, vec3(0.03, 0.05, 0.065), smoothstep(0.54, 0.62, tear + 0.10 * (tu - 0.5) - 0.10 * right) * smoothstep(1.15, 1.4, r) * 0.85);
+            col = mix(col, light, disc * 0.96);
+            // haze, and the thin blue rings: one whole, one farther out that is open below and wavers
+            col += vec3(0.21, 0.29, 0.34) * exp(-max(0.0, r - 1.5) * 0.95) * (0.1 + 1.2 * hair) * (1.0 - disc);
+            float a1 = 2.32 + 0.05 * sin(an * 3.0 + t * 0.012) + 0.10 * (noise(vec3(o * 1.6, 3.0)) - 0.5), a2 = 3.35 + 0.16 * sin(an * 2.0 - t * 0.009) + 0.35 * (noise(vec3(cos(an) * 1.3, sin(an) * 1.3, t * 0.006)) - 0.5);
+            float l1 = exp(-pow((r - a1) / 0.050, 2.0)) + 0.35 * exp(-pow((r - a1 + 0.17) / 0.035, 2.0)) + 0.22 * exp(-pow((r - a1) / 0.28, 2.0));
+            float l2 = exp(-pow((r - a2) / 0.050, 2.0)) * smoothstep(-0.65, 0.35, sin(an)) + 0.12 * exp(-pow((r - a2) / 0.35, 2.0));
+            col += vec3(0.40, 0.56, 0.66) * (l1 * (0.55 + 0.7 * tu) + l2 * (0.25 + 0.7 * noise(vec3(an * 2.0, 5.0, 1.0))));
+            col += vec3(0.85, 0.95, 1.0) * exp(-pow((r - 1.035) / 0.030, 2.0)) * 0.9;
+            col *= smoothstep(0.985, 1.015, r);
+            bright = max(bright, max(disc, step(r, 1.02)));
+        }
     }
     return col;
 }
 
-// small pale blue lozenges adrift in the air
-vec3 lozenges(vec3 d, float t) {
+vec3 stars(vec3 d, float t) {
     vec3 col = vec3(0.0);
-    for (int i = 0; i < 16; i++) {
-        float k = float(i), a = k * 2.399 + t * 0.0016 * (1.0 + hash(vec2(k, 1.0))), e = 0.05 + 0.85 * hash(vec2(k, 3.0)) + 0.03 * sin(t * 0.02 + k);
-        vec3 c = vec3(cos(a) * cos(e), sin(e), sin(a) * cos(e)), sx = normalize(cross(c, vec3(0, 1, 0))), sy = cross(sx, c);
-        if (dot(d, c) < 0.95) continue;
-        vec2 q = vec2(dot(d, sx), dot(d, sy)) / (0.0045 + 0.006 * hash(vec2(k, 6.0)));
-        col += mix(vec3(0.45, 0.75, 1.0), vec3(1.0), 0.4 * hash(vec2(k, 9.0))) * smoothstep(1.0, 0.75, abs(q.x) + abs(q.y)) * 0.9;
+    // stars; short strokes that fall
+    vec3 g = d * 60.0, c = floor(g);
+    float k = hash3(c + 0.5);
+    col += vec3(0.80, 0.92, 1.0) * step(0.972, k) * smoothstep(0.05 + 0.13 * fract(k * 977.0), 0.02, length(g - c - 0.5)) * (0.55 + 0.45 * sin(t * 0.13 + k * 900.0));
+    float el = asin(clamp(d.y, 0.0, 1.0));
+    for (int i = 0; i < 2; i++) {
+        // (each layer aslant its own way)
+        float lane = (atan(d.z, d.x) + el * (i == 0 ? 0.35 : -0.22)) * (i == 0 ? 26.0 : 43.0), id = floor(lane), row = el * 2.6 + t * 0.012 * (0.5 + hash(vec2(id, 2.0))) + hash(vec2(id, 5.0 + float(i))), run = fract(row);
+        float long_ = 0.03 + 0.09 * hash(vec2(id, floor(row)));
+        col += vec3(0.60, 0.76, 0.86) * step(0.66, hash(vec2(id + 0.5, floor(row) + 8.0 * float(i)))) * smoothstep(0.036, 0.010, abs(lane - id - 0.5) * cos(el)) * smoothstep(0.0, 0.010, run) * smoothstep(long_, 0.01, run) * smoothstep(0.08, 0.3, el) * smoothstep(1.4, 1.1, el) * 0.65;
+    }
+    return col;
+}
+
+// specks adrift in the air: small lozenges and round ones
+vec3 specks(vec3 d, float t) {
+    vec3 col = vec3(0.0);
+    for (int i = 0; i < 22; i++) {
+        float k = float(i), a = k * 2.399 + t * 0.0018 * (0.6 + hash(vec2(k, 1.0))), e = -0.25 + 1.25 * hash(vec2(k, 3.0)) + 0.04 * sin(t * 0.02 + k);
+        vec3 c = vec3(cos(a) * cos(e), sin(e), sin(a) * cos(e));
+        if (dot(d, c) < 0.99) continue;
+        vec3 sx = normalize(cross(c, vec3(0, 1, 0))), sy = cross(sx, c);
+        vec2 q = vec2(dot(d, sx), dot(d, sy)) / (0.0035 + 0.0060 * pow(hash(vec2(k, 6.0)), 2.0));
+        float r = i % 2 == 0 ? abs(q.x) + abs(q.y) : length(q);
+        col += vec3(0.72, 0.88, 1.0) * smoothstep(1.0, 0.7, r) * 0.95;
     }
     return col;
 }
@@ -98,20 +145,42 @@ vec3 lozenges(vec3 d, float t) {
 void main() {
     vec3 ray = DirO + DirX * texCoord0.x + DirY * texCoord0.y, d = normalize(ray);
     float t = Ult.x, depth = 46.0;
-    vec3 col;
+    int what = int(Ult.w + 0.5);
+    vec3 col = vec3(0.0);
+    float bright = 0.0;
     if (d.y < 0.0) {
-        float s = Eye.y / max(1e-5, -ray.y);
+        float s = Eye.y / max(1e-5, -ray.y), steep = clamp(-d.y, 0.0, 1.0);
         depth = min(depth, s);
-        vec2 at = Eye.xz + ray.xz * s;
-        float near = exp(-s * 0.035);
-        // the water hardly moves: long slow swells and a tremble that breaks the picture in it
-        vec2 bend = vec2(noise(vec3(at * 0.55, t * 0.022)) - 0.5, noise(vec3(at * 0.55 + 9.0, t * 0.022)) - 0.5) * 0.10 * near
-                  + vec2(0.0, 1.0) * (noise(vec3(at * vec2(2.2, 2.2), t * 0.04)) - 0.5) * 0.035;
-        vec3 r = normalize(vec3(d.x + bend.x, -d.y + abs(bend.y) + 0.004, d.z + bend.x));
-        float steep = clamp(-d.y, 0.0, 1.0);
-        col = sky(r, t) * mix(0.80, 0.16, pow(steep, 0.55)) + vec3(0.004, 0.007, 0.010);
-        col *= smoothstep(-0.0005, -0.012, d.y) * 0.75 + 0.25;
-    } else col = sky(d, t) + lozenges(d, t);
+        if (what != 2) {
+        vec2 at = Eye.xz + ray.xz * s, x = d.xz / max(1e-3, length(d.xz));
+        // a mirror that trembles: in level strokes far off, in slow swells near by
+        float far = smoothstep(4.0, 30.0, s), u = dot(at, x), v = dot(at, vec2(-x.y, x.x));
+        float level = (noise(vec3(u * 1.3 / (1.0 + s * 0.12), v * 0.16, t * 0.05)) - 0.5) * smoothstep(0.0, 0.05, steep), swell = noise(vec3(at * 0.42, t * 0.02)) - 0.5, swell2 = noise(vec3(at * 0.42 + 9.0, t * 0.02)) - 0.5;
+        vec3 r = normalize(vec3(d.x + swell * 0.035, abs(-d.y + level * mix(0.030, 0.050, far) + swell2 * 0.03) + 0.002, d.z + swell2 * 0.035));
+        col = sky(r, t, bright) * mix(0.88, 0.10, pow(steep, 0.60)) + vec3(0.004, 0.007, 0.010);
+        // the shore: a dark line
+        col *= 0.45 + 0.55 * smoothstep(0.0, 0.022, steep);
+        // old rings, hardly to be seen, that go on widening by themselves
+        for (int i = 0; i < 5; i++) {
+            float k = float(i), age = fract(t * 0.0022 + k * 0.2), id = floor(t * 0.0022 + k * 0.2) * 7.0 + k;
+            vec2 c = (vec2(hash(vec2(id, 1.0)), hash(vec2(id, 2.0))) - 0.5) * 24.0, m = at - c;
+            float a = atan(m.y, m.x), R = 1.0 + 11.0 * age, wob = 0.05 * sin(a * 2.0 + id) + 0.035 * sin(a * 5.0 + id * 2.0) + 0.018 * sin(a * 9.0 - id), w = 0.035 + 0.0045 * s;
+            col += vec3(0.24, 0.36, 0.42) * exp(-pow((length(m) - R * (1.0 + wob)) / w, 2.0)) * sin(age * 3.14159) * 0.42 * exp(-s * 0.05);
+        }
+        }
+    } else if (what != 2) col = sky(d, t, bright);
+    if (what == 1) { // (alpha: where no star shows)
+        fragColor = vec4(clamp(col, 0.0, 1.0), clamp(bright, 0.0, 1.0));
+        gl_FragDepth = 0.0;
+        return;
+    }
+    if (what == 2) {
+        vec4 was = texture(Sampler0, texCoord0 * 0.5 + 0.5);
+        col = was.rgb;
+        bright = was.a;
+    }
+    if (d.y > 0.0) col += stars(d, t) * (1.0 - bright);
+    col += specks(d, t);
     fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
     gl_FragDepth = clamp(0.5 + 0.5 * (Lens.x * -depth + Lens.y) / depth, 0.0, 1.0);
 }

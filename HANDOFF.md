@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.149.0 (branch `blades`)
+# HANDOFF – bgblades 0.150.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -122,7 +122,11 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 
 0.149 (**Igris**, richieste dell'utente): terza M1 = fendente da in alto a destra a in basso a sinistra (il montante è stato tolto); corretta la spada che alla fine delle M1 si girava all'indietro per qualche decimo di secondo (`LayerOffAnimation` in `IgrisSword.own`).
 
-**Stato 0.149.0**: consegnata, codice su GitHub. Provata in gioco (`igris`, caso `m1`, viste `side,front,first,one,three`): i quattro colpi arrivano, la terza spinge ancora il bersaglio di circa un blocco, spada mai fuori posto alla fine (nessuna riga `SWORD ASTRAY`). **Non provata tra due giocatori veri.** Prossimo passo: osservazioni dell'utente.
+0.150 (**Null, Z dell'ultimate**, richiesta dell'utente: rifare il dominio da capo, tutto uguale ai suoi sei file): il confronto fotogramma per fotogramma ha mostrato che regole e suoni della 0.146 corrispondevano, le immagini no. **Riscritti da zero** gli shader della fase 4 (`null_film`) e dell'interno (`null_void`). Aggiunti: scossoni misurati sul video, taglio da dietro al fotogramma 136, 0,3 s in più alla fine della fase 4 con l'ultima immagine ferma (richiesta successiva), zoom lento nella fase 5, pavimento bianco della barriera, equazioni tutte bianche, testa degli immobilizzati a 30° invece di 45°, scritte della striscia che sfumano prima. Corretto: chi era immobilizzato veniva spostato da urti e contraccolpi. **Tenuti** dalla 0.146: `NullVoidSystem` (regole), `VoidBlocks`, crepe, schegge, striscia, suoni (correlazione con i file dell'utente 0,99-1). Le equazioni restano a **cono corto con la punta sulla testa**: l'utente ha riscritto "tipo una colonna corta", ma nella 0.146 aveva rifiutato la colonna; se la vuole dritta si cambia `r` in `formulas`.
+
+**Stato 0.150.0**: consegnata, codice su GitHub. Provata in gioco (`nullvoid`, tutti i casi: `strip,film,outside,hit,struck,first,escape`): blocchi tornati tutti uguali, colpo in fase 1 = mossa annullata e consumata, crepe diverse a ogni colpo, chi la subisce fermo nello stesso punto. Fuga da un blocco: libero chi corre, corre saltando o fa il dash al tick 0 della barriera o durante la striscia (25,6 / 31,2 / 33,2 blocchi); preso chi cammina (18,2) o parte dopo 5 tick o più. **Non provata tra due giocatori veri** e senza sentire l'audio; fps non misurati nel gioco (nel visore l'interno costa circa 4 ms a mezza risoluzione).
+
+**Stato precedente 0.149.0**: consegnata, codice su GitHub. Provata in gioco (`igris`, caso `m1`, viste `side,front,first,one,three`): i quattro colpi arrivano, la terza spinge ancora il bersaglio di circa un blocco, spada mai fuori posto alla fine (nessuna riga `SWORD ASTRAY`). **Non provata tra due giocatori veri.** Prossimo passo: osservazioni dell'utente.
 
 **Ultima sessione (26/12/2026)**: 0.149.0 scaricata da GitHub su questo PC (era alla 0.146.0), ricompilata senza errori e avviata per la prova dell'utente, ma il gioco è stato chiuso dal menu senza aprire un mondo: mosse non provate in questa sessione. Nessuna modifica alla mod. Si aspettano le sue osservazioni.
 
@@ -137,6 +141,8 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 **Stato precedente**: 0.145.0 consegnata, codice su GitHub. Provata in gioco (`igris`, casi `still,sword,move,world,rest`): spada e tre pose, salto, dash, acquattato, prima persona, inventario, muro, temporale, teletrasporto; punta del cimiero ferma entro circa 6 cm in tre secondi da fermo (soffio di vento), stoffa mai dentro i blocchi, allungamento massimo 11 %, 60 fps. `nullskin` eseguito senza errori prima dell'ultima riduzione, che tocca solo `IgrisCloth`. Non provati: due giocatori veri, molti Igris insieme, mantello in acqua, mosse altrui che lo buttano a terra. Limiti noti: passando da fermo a corsa la punta della spada può entrare un istante nel terreno; contro i muri la lama li attraversa (è solo grafica); nell'inventario la spada esce un po' dal riquadro. Prossimo passo: osservazioni dell'utente, poi i colpi con la spada quando li chiede.
 
 ## 2. File modificati e perché
+
+**0.149.0 → 0.150.0**: shader `null_film.fsh`, `null_void.fsh/.json` (riscritti), `NullVoidFx` (`CUT`, `JOLT`, `shaken`, `LAST`, `HIM`, `floor`, `half`, `pin`, zoom, colori), `NullVoidSystem` (tempi da `BOW` in poi +6 tick, `onPush` anche per chi è immobilizzato), `anims_null.py` (`D_*`, `null_u1_bowed`) e le clip `null_u1`, `null_u1_bowed`.
 
 **0.148.0 → 0.149.0**: `anims_igris_m1.py` (clip `ig_m1_3`, `ig_m1_4`, `ig_m1_v3`), `IgrisSword` (`own`, `FIRST`), `IgrisFx.landed`, `AutoTest` (viste `one`, `three`).
 
@@ -280,7 +286,7 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
-00. **Dominio di Null (0.146)**: correzioni dell'utente dopo averlo visto; prova tra due giocatori veri (blocchi che tornano, film per chi è dentro, crepe per chi è fuori). X, C e G dell'ultimate di Null: quando le chiede.
+00. **Dominio di Null (0.150)**: correzioni dell'utente dopo averlo visto; prova tra due giocatori veri (blocchi che tornano, film per chi è dentro, crepe per chi è fuori). X, C e G dell'ultimate di Null: quando le chiede.
 0. **Igris**: correzioni dell'utente su spada e fumo (0.148) e sulle M1 (0.149) dopo averle provate; poi, quando li chiede, parata, colpo del dash, ingresso, abilità e ultimate.
 1. **Provare la G tra due giocatori veri** (finora solo contro mob): server + 2 client con l'ultima versione, uno preme G e l'altro lo colpisce entro 0,5 s. Il lato di chi viene colpito è provato solo in un client (casi `struck`): con la latenza vera controllare che nel film si muova fluido durante il calcio e il volo, e che la telecamera torni alla sua visuale. Se qualcosa non va: `SeiranFx.onCounter` e `NullCounterFx`.
 2. Applicare le eventuali correzioni dell'utente alla C e alla G di Null, e alla Z di Seiran. (Lo stile della Z è già sulle altre mosse dalla 0.112, tranne le due G.) Il film di attivazione dell'ultimate tiene il fiocco vecchio: deciso dall'utente, non riproporlo.

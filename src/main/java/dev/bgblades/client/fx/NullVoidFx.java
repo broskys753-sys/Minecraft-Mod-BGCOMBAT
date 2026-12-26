@@ -65,7 +65,7 @@ import java.util.Set;
 import static dev.bgblades.combat.NullVoidSystem.*;
 
 /**
- * 0.146: the pictures and the sounds of Null's domain (combat/NullVoidSystem: the ticks), after the user's three videos.
+ * 0.146, the pictures made anew in 0.150: the pictures and the sounds of Null's domain (combat/NullVoidSystem: the ticks), after the user's three videos.
  * <ul>
  * <li>the strip across the screen of whoever is near (shader null_strip, Null himself drawn into it);</li>
  * <li>the white half sphere (null_domain), its cracks where it is struck, its pieces when it breaks;</li>
@@ -99,6 +99,8 @@ public final class NullVoidFx {
         final List<double[]> rings = new ArrayList<>();
         final Map<Integer, double[]> steps = new HashMap<>();
         boolean voidSeen;
+        /** Where this player is held. */
+        Vec3 pin;
 
         Run(int owner, Vec3 at, float yaw, int t) {
             this.owner = owner;
@@ -301,9 +303,9 @@ public final class NullVoidFx {
     }
 
     /** The video's shots of the two: frame, where the head is in the picture (across, down: 0..1), how many blocks the picture is high. */
-    private static final float[][] HIM = {{0, .5f, .43f, 1.32f}, {12, .5f, .43f, 1.38f}, {18, .5f, .43f, 1.55f}, {23, .5f, .42f, 1.95f}, {28, .495f, .44f, 2.4f}, {32, .475f, .46f, 2.95f}, {36, .39f, .47f, 3.5f}, {40, .265f, .49f, 3.8f}, {47, -.12f, .50f, 4.3f}};
+    private static final float[][] HIM = {{0, .5f, .43f, 1.32f}, {12, .5f, .43f, 1.38f}, {18, .5f, .43f, 1.55f}, {23, .5f, .42f, 1.95f}, {28, .495f, .44f, 2.4f}, {32, .475f, .46f, 3.1f}, {36, .37f, .47f, 4.2f}, {40, .265f, .49f, 5.2f}, {43, .175f, .52f, 6.2f}, {47, .02f, .53f, 7.4f}, {50, -.15f, .53f, 8.2f}};
     private static final float[][] FOE = {{79, 1.12f, .44f, 8.6f}, {82, 1.0f, .43f, 8.4f}, {86, .94f, .41f, 8.0f}, {91, .868f, .375f, 6.9f}, {98, .735f, .355f, 5.9f}, {104, .682f, .35f, 5.6f}, {116, .68f, .34f, 5.0f}, {137, .665f, .32f, 4.8f}};
-    private static final float[][] BACK_ = {{137, .82f, .13f, 1.45f}, {142, .78f, .15f, 1.55f}, {158, .66f, .27f, 1.95f}, {170, .605f, .34f, 2.35f}, {175, .575f, .37f, 2.65f}, {178, .51f, .42f, 3.5f}, {180, .495f, .42f, 3.6f}};
+    private static final float[][] BACK_ = {{136, .82f, .13f, 1.45f}, {142, .78f, .15f, 1.55f}, {158, .66f, .27f, 1.95f}, {170, .605f, .34f, 2.35f}, {175, .575f, .37f, 2.65f}, {178, .51f, .42f, 3.5f}, {180, .495f, .42f, 3.6f}};
 
     private static float[] key(float[][] k, float f) {
         if (f <= k[0][0]) return k[0];
@@ -324,20 +326,49 @@ public final class NullVoidFx {
         return new Vec3[]{at, at.add(look.scale(4))};
     }
 
+    /** The frame where it cuts to behind the other one. */
+    private static final int CUT = 136;
+    /** The jolt as the hole breaks out of the white: measured in the video, frames 180...195, in 640ths of the picture's width (right, down). */
+    private static final float[][] JOLT = {{7.5f, -2}, {7.5f, -2}, {-7.5f, -12}, {-5, -4.5f}, {0, -2.5f}, {1.5f, -4}, {1.5f, -4}, {-6.5f, 2.5f}, {1, 3.5f}, {-5.5f, -4}, {.5f, -4.5f}, {.5f, -4.5f}, {5, -.5f}, {2.5f, 3.5f}, {2, -.5f}, {.5f, 0}};
+
+    /** How far the picture is shaken at a frame (right, down; 1 = its width, its height): the shot from behind trembles all through, a new place every two frames. */
+    private static float[] shaken(float f) {
+        float x = 0, y = 0;
+        if (f >= 180 && f < 196) {
+            float[] k = JOLT[(int) f - 180];
+            x = k[0];
+            y = k[1];
+        } else if (f >= CUT && f < 180) {
+            int n = (int) (f / 2);
+            float hard = f >= 175 ? 1.8f : 1;
+            x = (Mth.frac((float) Math.sin(n * 12.9898) * 4375.85f) - 0.5f) * 8 * hard;
+            y = (Mth.frac((float) Math.sin(n * 78.233 + 3) * 2347.13f) - 0.5f) * 7 * hard;
+        }
+        return new float[]{x / 640, y / 360};
+    }
+
+    /** The video's last frame: it stays till BOW. */
+    private static final float LAST = 259;
+
     private static float frameOf(float t) {
-        return (t - FILM) * 1.5f;
+        return Math.min((t - FILM) * 1.5f, LAST);
     }
 
     private static Vec3[] camera(Minecraft mc, Run c, float partial) {
         float t = c.t + partial, f = frameOf(t);
         if (t >= FILM && t < BOW && f >= 57 && mc.level.getEntity(c.chosen) instanceof LivingEntity v) {
             float yaw = c.faces.getOrDefault(c.chosen, v.yBodyRot), size = v.getBbHeight() / 1.8f;
-            Vec3 way = Vec3.directionFromRotation(0, yaw + (f < 137 ? 8 : 0));
-            float[] k = key(f < 137 ? FOE : BACK_, f).clone();
+            Vec3 way = Vec3.directionFromRotation(0, yaw + (f < CUT ? 8 : 0));
+            float[] k = key(f < CUT ? FOE : BACK_, f).clone(), j = shaken(f);
+            k[1] += j[0];
+            k[2] += j[1];
             k[3] *= size;
-            return frame(v.getPosition(partial).add(0, 1.44 * size, 0), f < 137 ? way : way.scale(-1), k);
+            return frame(v.getPosition(partial).add(0, 1.44 * size, 0), f < CUT ? way : way.scale(-1), k);
         }
-        return frame(c.at.add(0, 1.62, 0), c.fwd, key(HIM, t < FILM || t >= BOW ? 0 : f));
+        float[] k = key(HIM, t < FILM || t >= BOW ? 0 : f).clone();
+        // (the last part: slowly nearer to him, all the time)
+        if (t >= BOW) k[3] *= 1.10f - 0.32f * line(BOW, OPEN, t);
+        return frame(c.at.add(0, 1.62, 0), c.fwd, k);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -451,6 +482,17 @@ public final class NullVoidFx {
                     v.yHeadRotO = yaw;
                 }
             }
+        }
+        // held: nobody moves them by walking into them (a blow of his does: that has its own reaction)
+        if (t >= BLACK && me != c.owner && c.victims.contains(me)) {
+            var now = dev.bgblades.client.animation.AnimationSystem.current(mc.player);
+            if (now == dev.bgblades.combat.CombatAction.NULL_U1_BOWED || now == dev.bgblades.combat.CombatAction.NULL_U1_VICTIM) {
+                var p = mc.player;
+                // (farther than that: something has really carried them off, there they stay)
+                if (c.pin == null || Math.hypot(p.getX() - c.pin.x, p.getZ() - c.pin.z) > 0.6) c.pin = p.position();
+                else p.setPos(c.pin.x, p.getY(), c.pin.z);
+                p.setDeltaMovement(0, Math.min(0, p.getDeltaMovement().y), 0);
+            } else c.pin = null;
         }
         if (CamLock.filming() && c.inside) {
             var p = mc.player;
@@ -637,20 +679,21 @@ public final class NullVoidFx {
             if (before && t >= BOW && Shade.VOID.ready()) inside(event, film, t, cam);
             if (blocks && t >= FILM && t < BOW && f > 21 && Shade.FILM_.ready()) {
                 float aspect = mc.getWindow().getWidth() / (float) Math.max(1, mc.getWindow().getHeight());
-                Shade.FILM_.made.safeGetUniform("Ult").set(f, aspect, 0f, 0f);
+                float[] j = shaken(f);
+                Shade.FILM_.made.safeGetUniform("Ult").set(f, aspect, j[0] * 2 * aspect, -j[1] * 2);
                 // (after all the world's things; till the ink is everywhere the world stays behind it. Then the one of the two who is in it, over it)
                 Matrix4f m = event.getProjectionMatrix();
                 float far = 90, z = (m.m22() * -far + m.m32()) / far;
                 whole(Shade.FILM_, z, -aspect, -1, aspect, 1);
                 if (f <= 48 && mc.level.getEntity(film.owner) instanceof LivingEntity a) someone(mc, event.getPoseStack(), a, cam, partial, 1, 1, 1);
                 if (f >= 78 && mc.level.getEntity(film.chosen) instanceof LivingEntity v) {
-                    // red in the dark, white in the flash, grey-blue before the hole
-                    float w = mix(176.3f, 179.5f, f) * (1 - mix(181, 189, f)), b = f >= 180 ? 1 : 0;
-                    float[] c = f < 137 ? new float[]{0.92f, 0.80f, 0.92f} : new float[]{Mth.lerp(b, 1.0f, 0.86f), Mth.lerp(b, 0.50f, 1.0f), Mth.lerp(b, 0.46f, 1.16f)};
+                    // red in the dark, pink as the light breaks out, nothing but white, then burnt out and at last grey-blue before the hole
+                    float w = f < 180 ? mix(177.0f, 178.8f, f) : 0.90f * (1 - mix(180, 185.5f, f)), hot = mix(174.6f, 176, f), late = 1 - mix(181, 190, f);
+                    float[] c = f < CUT ? new float[]{0.92f, 0.80f, 0.92f} : f < 180 ? new float[]{1.0f + 0.9f * hot, 0.50f + 0.30f * hot, 0.46f + 0.95f * hot} : new float[]{0.62f + 1.0f * late, 0.82f + 0.95f * late, 1.30f + 0.9f * late};
                     someone(mc, event.getPoseStack(), v, cam, partial, c[0], c[1], c[2]);
                     if (w > 0.02f) NullHonoredFx.flat(q -> {
-                        float a = w * (f > 179.2f && f < 181.5f ? 1 : 0.62f);
-                        for (int[] k : new int[][]{{-1, -1}, {1, -1}, {1, 1}, {-1, 1}}) q.vertex(k[0], k[1], 0).color(1f, 0.96f, 0.99f, a).endVertex();
+                        float a = w;
+                        for (int[] k : new int[][]{{-1, -1}, {1, -1}, {1, 1}, {-1, 1}}) q.vertex(k[0], k[1], 0).color(1f, 0.985f, 1f, a).endVertex();
                     }, false, -1);
                 }
                 if (f > 46) { // (water, clouds, rain: none of them in front of it)
@@ -696,14 +739,18 @@ public final class NullVoidFx {
             double R = radius(t);
             if (t < GROW || R < 0.05) continue;
             begin();
-            if (before) dome(c, R, cam);
-            else {
+            if (before) {
+                dome(c, R, cam);
+                if (cam.distanceTo(c.at) < R + 1) floor(c, R, cam);
+            } else {
                 for (Crack k : c.cracks) crack(c, k, t, cam, R + 0.06, false);
                 if (t < BLACK) foot(c, R, cam);
             }
             flush(Shade.DOMAIN, before);
         }
     }
+
+    private static RenderTarget half;
 
     /** What the camera sees of the void: the way of every point of the screen, from the game's own matrices. */
     private static void inside(RenderLevelStageEvent event, Run c, float t, Vec3 cam) {
@@ -723,7 +770,25 @@ public final class NullVoidFx {
         s.safeGetUniform("DirY").set((float) (d[2].x - d[0].x), (float) (d[2].y - d[0].y), (float) (d[2].z - d[0].z));
         s.safeGetUniform("Eye").set((float) (cam.x - c.at.x), (float) Math.max(0.05, cam.y - c.at.y), (float) (cam.z - c.at.z));
         s.safeGetUniform("Lens").set(p.m22(), p.m32(), 0f, 0f);
-        s.safeGetUniform("Ult").set(t, (float) Math.atan2(c.fwd.z, c.fwd.x) + 0.35f, (float) RADIUS, 1f);
+        // (all but the stars goes into a picture half as large, that into the whole one)
+        RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
+        int w = Math.max(1, main.width / 2), h = Math.max(1, main.height / 2);
+        if (half == null || half.width != w || half.height != h) {
+            if (half != null) half.destroyBuffers();
+            half = new TextureTarget(w, h, false, Minecraft.ON_OSX);
+            half.setFilterMode(GL11.GL_LINEAR);
+        }
+        float hole = (float) Math.atan2(c.fwd.z, c.fwd.x) + 0.22f;
+        half.setClearColor(0, 0, 0, 0);
+        half.clear(Minecraft.ON_OSX);
+        half.bindWrite(true);
+        RenderSystem.setShaderTexture(0, 0);
+        s.safeGetUniform("Ult").set(t, hole, (float) RADIUS, 1f);
+        whole(Shade.VOID, 0, -1, -1, 1, 1);
+        main.bindWrite(true);
+        s.setSampler("Sampler0", half.getColorTextureId());
+        RenderSystem.setShaderTexture(0, half.getColorTextureId());
+        s.safeGetUniform("Ult").set(t, hole, (float) RADIUS, 2f);
         whole(Shade.VOID, 0, -1, -1, 1, 1);
     }
 
@@ -739,6 +804,17 @@ public final class NullVoidFx {
                 Vec3 o = ball(k[0], k[1]), q = c.at.add(o.scale(R)).subtract(cam);
                 vertex(q.add(0, k[1] == 0 ? -0.6 : 0, 0), k[0], k[1], 0, 0, (float) Math.abs(q.normalize().dot(o)), 1);
             }
+        }
+    }
+
+    /** The floor of it, as white as the wall: laid over the ground as far as it has come. */
+    private static void floor(Run c, double R, Vec3 cam) {
+        int n = 64, m = 10;
+        Vec3 o = c.at.subtract(cam).add(0, 0.03, 0);
+        for (int i = 0; i < n; i++) for (int j = 0; j < m; j++) for (int[] k : new int[][]{{0, 0}, {1, 0}, {1, 1}, {0, 1}}) {
+            double g = (i + k[0]) * Math.PI * 2 / n, r = R * (j + k[1]) / m;
+            // (a little shade towards the wall, or nobody could tell where it begins)
+            vertex(o.add(Math.cos(g) * r, 0, Math.sin(g) * r), g, 1.2, 0, 0, (float) (0.92 - 0.42 * Math.pow(r / RADIUS, 2)), 1);
         }
     }
 
@@ -933,7 +1009,7 @@ public final class NullVoidFx {
                 ps.translate(p.x, p.y, p.z);
                 ps.mulPose(view.rotation());
                 ps.scale(-scale, -scale, scale);
-                int col = i % 5 == 0 ? 0xFFFFFF : i % 3 == 0 ? 0x7FC8FF : 0xC4E8FF;
+                int col = 0xFFFFFF;
                 font.drawInBatch(s, -font.width(s) / 2f, -4, (int) (a * 255) << 24 | col, false, ps.last().pose(), buffers, Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
                 ps.popPose();
             }
@@ -1048,7 +1124,7 @@ public final class NullVoidFx {
         RenderSystem.setShaderTexture(0, stage.getColorTextureId());
         whole(Shade.STRIP, 0, 0, 0, 1, 1);
         // the two words: side by side in the strip at first, then one over it, one under it
-        float f = t * 1.5f, apart = mix(2.5f, 9, f), alpha = 1 - line(48, 52, f);
+        float f = t * 1.5f, apart = mix(2.5f, 9, f), alpha = 1 - line(28, 50, f);
         if (alpha > 0.02f) {
             word(g, 0, w, h, Mth.lerp(apart, 0.35f, 0.34f), Mth.lerp(apart, 0.462f, 0.175f), alpha);
             word(g, 256, w, h, Mth.lerp(apart, 0.65f, 0.66f), Mth.lerp(apart, 0.452f, 0.478f), alpha);

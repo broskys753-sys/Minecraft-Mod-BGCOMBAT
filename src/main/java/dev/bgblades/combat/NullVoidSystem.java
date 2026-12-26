@@ -46,14 +46,14 @@ import java.util.WeakHashMap;
  * 0.146: the first ability of Null while his ultimate runs (in place of NullComboSystem): the domain. Ticks: the hand comes up and the
  * strip crosses the screens round him (0...GROW, as long as the user's first sound); a white half sphere grows from him to RADIUS blocks and what
  * is in its way goes (GROW...BLACK); all black for those inside (BLACK), the arm comes down, the glint in the left eye, the second sound (VOICE);
- * the user's second video (FILM, 30 frames a second, tick = FILM + frame / 1.5); both arms down, the head bows (BOW), white (WHITE...OPEN); then
+ * the user's second video (FILM, 30 frames a second, tick = FILM + frame / 1.5), its last picture held for 0.3 s more; both arms down, the head bows (BOW), white (WHITE...OPEN); then
  * the inside is the void of his third video for as long as its music lasts (OPEN...END), whoever is in there but Null nailed to the spot; it breaks,
  * and what was there comes back little by little (BACK ticks). The blocks: VoidBlocks. The pictures: client/fx/NullVoidFx.
  * Till OPEN nothing touches him (SrUltimateSystem asks isBusy) and his ultimate runs SLOW times slower.
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID)
 public final class NullVoidSystem {
-    public static final int GROW = 38, BLACK = 118, CLEAR = 122, VOICE = 132, FILM = 179, BOW = 353, WHITE = 380, OPEN = 394, END = 879, BACK = 100;
+    public static final int GROW = 38, BLACK = 118, CLEAR = 122, VOICE = 132, FILM = 179, BOW = 359, WHITE = 386, OPEN = 400, END = 885, BACK = 100;
     /** Blocks from him to the wall; how near one must be to see the strip; how much slower his ultimate runs. */
     public static final double RADIUS = 20, SEEN = 20;
     public static final int SLOW = 4;
@@ -389,6 +389,8 @@ public final class NullVoidSystem {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onPush(LivingKnockBackEvent event) {
         if (safe(event.getEntity())) event.setCanceled(true);
+        // (nor does an ordinary blow move those held; his moves have their own way of flinging)
+        for (Domain d : ALL) if (d.stands() && d.victims.contains(event.getEntity())) event.setCanceled(true);
     }
 
     @SubscribeEvent
