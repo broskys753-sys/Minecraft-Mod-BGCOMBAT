@@ -124,6 +124,8 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 
 **Stato 0.149.0**: consegnata, codice su GitHub. Provata in gioco (`igris`, caso `m1`, viste `side,front,first,one,three`): i quattro colpi arrivano, la terza spinge ancora il bersaglio di circa un blocco, spada mai fuori posto alla fine (nessuna riga `SWORD ASTRAY`). **Non provata tra due giocatori veri.** Prossimo passo: osservazioni dell'utente.
 
+**Ultima sessione (26/12/2026)**: 0.149.0 scaricata da GitHub su questo PC (era alla 0.146.0), ricompilata senza errori e avviata per la prova dell'utente, ma il gioco è stato chiuso dal menu senza aprire un mondo: mosse non provate in questa sessione. Nessuna modifica alla mod. Si aspettano le sue osservazioni.
+
 **Stato precedente 0.148.0**: consegnata, codice su GitHub. Provata in gioco (`igris`, casi `m1` e `sword`: fermo, camminata, corsa, salto, prima persona; quarta M1 da fianco, davanti e in prima persona). Dopo l'ultima correzione (attacco della lama nello shader) rivista solo la prima persona. **Non provata tra due giocatori veri.** Prossimo passo: osservazioni dell'utente.
 
 **Stato precedente 0.147.0**: consegnata, codice su GitHub. Provata in gioco (`igris`, casi `m1` da fianco, dietro, davanti, prima persona e a vuoto, e `rest`): tutti e quattro i colpi arrivano al bersaglio, concatenati (colpi ai tick 5, 14, 24 e 38 circa), il terzo lo porta da 1,9 a 2,8 blocchi, il quarto lo lascia a terra; nessuna abilità parte. `null` rieseguito perché il motore delle M1 è lo stesso. Dopo l'ultima prova è stata solo scurita la texture dell'arco (`ig_arc.png`). **Non provata tra due giocatori veri**, né con Igris mancino in prima persona, né con un muro dietro al bersaglio. Prossimo passo: osservazioni dell'utente.
