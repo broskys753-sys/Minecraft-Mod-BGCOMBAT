@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.164.0 (branch `blades`)
+# HANDOFF – bgblades 0.165.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -165,6 +165,10 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 **Stato 0.164.0**: consegnata, codice su GitHub. File: `SrUltimateSystem`, `GojoVoidSystem`, `UltimateHud`, `GojoVoidFx`, `NetworkManager` (protocollo 36), `AutoTest` (caso `late`). Provata in gioco in terza persona (`gojovoid`, `late`): tempo scaduto al tick 420 della prova, C dell'ultimate tenuta e lanciata al 660-735, ultimate spenta alla rottura; fuori dalla barriera finisce normalmente; X e C con il nero dentro. **Non provata tra due giocatori veri.** Prossimo passo: osservazioni dell'utente.
 
 **Sessione successiva (26/12/2026)**: nessuna modifica alla mod. 0.161.0 ricompilata (`gradlew.bat build` riuscito) e avviata con `runClient` per la prova dell'utente: arriva alla schermata iniziale senza crash. Osservazioni dell'utente da aspettare.
+
+0.165 (**Gojo, C dell'ultimate**, richiesta dell'utente): piccola esplosione di energia rossa quando la sfera compare nella fase 2 (`GojoShotFx.birth`, mezzo secondo, con un suono breve scelto da Claude).
+
+**Stato 0.165.0**: consegnata insieme alla 0.164 (il cui zip non è stato mandato a parte), codice su GitHub. File: `GojoShotFx`. Provata in gioco (`gojoc`, ultimate, caso `back`). Prossimo passo: osservazioni dell'utente.
 
 **Stato 0.159.0**: consegnata, codice su GitHub. Provata in gioco (`gojovoid`, casi `wake,struck`): scuriti husk, husk con armatura e spada, mucca (non disegnata da Epic Fight) e il giocatore immobilizzato; alla rottura tornano tutti normali; blocchi uguali (`same=true`). In `struck` chi fa la mossa è un husk al posto di Gojo e resta non scurito: è solo del test. **Non provata tra due giocatori veri**, né con Igris o Akaza dentro. Prossimo passo: osservazioni dell'utente.
 

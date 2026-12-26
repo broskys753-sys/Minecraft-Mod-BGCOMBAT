@@ -572,6 +572,7 @@ public final class GojoShotFx {
         // 0.162: whole and held: he and those by him feel it
         if (c.ult && t >= FULL && c.let < 0 && mc.player != null && mc.player.distanceToSqr(a) <= QUAKE * QUAKE) EffectsManager.rumble(TREMBLE);
         if (c.ult && t == SPHERE) {
+            GojoFx.sound(mc.level, p, SoundEvents.FIREWORK_ROCKET_BLAST, 0.5f, 1.5f);
             GojoFx.sound(mc.level, p, SoundEvents.RESPAWN_ANCHOR_CHARGE, 0.6f, 1.3f);
         }
         if (c.ult && t == AIM - 6) GojoFx.sound(mc.level, p, SoundEvents.WARDEN_SONIC_CHARGE, 0.4f, 1.6f);
@@ -805,8 +806,32 @@ public final class GojoShotFx {
             p = p.lerp(a.getEyePosition(partial).add(look.scale(0.85)).add(side.scale(0.34)).add(side.cross(look).normalize().scale(-0.24)), w);
             s *= 1 - 0.4 * w;
         }
+        birth(p, t - SPHERE, BALL * SMALL * TINY * 0.5, 0.31f + 0.07f * (c.owner % 9));
         card(p, 1.1 * grown * s, 0, LIGHT, 0, 0, 0.45f);
         card(p, BALL / SHELL * (1 - 0.02 / Math.max(0.2, p.distanceTo(cam))) * SMALL * grown * s, 0.02, SOLID, 0.3f, 0f, 1f);
+    }
+
+    /** 0.165 (the user's wish): as the little sphere comes a little burst of red energy leaves it, BIRTH ticks long, measured by the sphere ('rad' = half its width). */
+    private static final float BIRTH = 10;
+
+    private static void birth(Vec3 p, float t, double rad, float seed) {
+        float h = t / BIRTH;
+        if (h <= 0 || h >= 1) return;
+        float left = 1 - h, far = 1 - left * left * left;
+        card(p, rad * (10 + 16 * far), 0, LIGHT, 0, 0, left * left);
+        card(p, rad * (4 + 10 * far), 0, BURST, seed, h, left);
+        Vec3 to = p.subtract(cam).normalize();
+        for (int i = 0; i < 20; i++) {
+            Random r = chance(11, i, (int) (seed * 1000));
+            // (flat to the eye, more or less: from there one that comes at it would only be a dot)
+            Vec3 o = unit(r);
+            o = o.subtract(to.scale(o.dot(to) * 0.7)).normalize();
+            boolean blade = i < 12;
+            double speed = (blade ? 7.5 : 9.5) * (0.6 + 0.6 * r.nextDouble()), from = rad * (0.6 + speed * far), len = rad * (blade ? 4.2 : 1.3) * (0.6 + 0.6 * r.nextDouble()) * left, wide = rad * (blade ? 0.42 : 0.55) * left;
+            List<Vec3> q = new ArrayList<>();
+            for (int j = 0; j <= 6; j++) q.add(p.add(o.scale(from + len * j / 6)));
+            ribbon(q, u -> wide, blade ? STROKE : BLOT, r.nextFloat(), 0, Math.min(1f, left * 1.8f));
+        }
     }
 
     /** 0.128: crooked threads of pale flecks that run out of the ring of the sphere, fork, and come off it again; flat to the camera like the sphere. */
