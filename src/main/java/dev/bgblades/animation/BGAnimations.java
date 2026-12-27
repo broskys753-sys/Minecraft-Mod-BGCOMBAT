@@ -84,7 +84,7 @@ public final class BGAnimations {
                         });
                         // 0.190: the purple sphere: his arm goes where he looks as soon as it is out
                         if (action == CombatAction.GOJO_U4) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, (self, pose, patch, time, partial) ->
-                                aimSideOn(pose, patch, partial, soft((time * 20f - dev.bgblades.combat.GojoPurpleSystem.MOVE) / (dev.bgblades.combat.GojoPurpleSystem.MEET - dev.bgblades.combat.GojoPurpleSystem.MOVE)), 20));
+                                aimSideOn(pose, patch, partial, (float) dev.bgblades.combat.GojoPurpleSystem.nearing(time * 20f), 20));
                         if (action == CombatAction.GOJO_U4_HOLD) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, (self, pose, patch, time, partial) -> aimSideOn(pose, patch, partial, 1, 20));
                         if (action == CombatAction.GOJO_U4_END) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, (self, pose, patch, time, partial) -> {
                             aimSideOn(pose, patch, partial, 1 - soft((time * 20f - 6) / 9), 20);

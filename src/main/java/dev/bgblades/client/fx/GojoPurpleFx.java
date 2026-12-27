@@ -382,10 +382,9 @@ public final class GojoPurpleFx {
     }
 
     // ------------------------------------------------------------------ the two
-    /** Where they are: 1 = as far apart as they begin, 0 = they touch: slowly at first, faster and faster the nearer they are (0.193). */
+    /** Where they are: 1 = as far apart as they begin, 0 = they touch. */
     private static double apart(float t) {
-        double u = Mth.clamp((t - MOVE) / (MEET - MOVE), 0, 1);
-        return 1 - u * (0.15 + 0.85 * u * u);
+        return 1 - GojoPurpleSystem.nearing(t);
     }
 
     private static void pair(LivingEntity a, Vec3 mid, float t, float time, float partial) {
@@ -420,16 +419,18 @@ public final class GojoPurpleFx {
     /** One of the two with all that is its own; 'away' = from the other one. */
     private static void one(Vec3 p, Vec3 away, double rad, float l, float t, float time, double force) {
         float seed = l == RED ? 0.23f : 0.71f;
+        // (0.194: whatever looks like movement only while they are gathering speed)
+        float rush = mix(MOVE, MOVE + 8, t);
         begin();
         // the haze it trails, longer and longer as it runs
-        double run = SIDE * (1 - apart(t)), len = rad * (2.6 + 0.8 * mix(0, 7, t)) + run * 2.2;
+        double run = SIDE * (1 - apart(t)), len = rad * (1.0 + 2.4 * rush) + run * 2.2;
         for (int k = 0; k < 2; k++) {
             List<Vec3> q = new ArrayList<>();
             for (int i = 0; i <= 14; i++) {
                 double u = i / 14.0;
                 q.add(p.add(away.scale(rad * 0.2 + len * u * (k == 0 ? 1 : 0.7))).add(0, rad * 0.35 * u * Math.sin(u * 3 + seed * 9 + k * 2.6), 0));
             }
-            band(q, rad * 2.4, rad * (k == 0 ? 3.2 : 2.3), HAZE, seed + 0.2f * k, l, 0.85 * force * mix(1.5f, 5.5f, t));
+            band(q, rad * 2.4, rad * (k == 0 ? 3.2 : 2.3), HAZE, seed + 0.2f * k, l, 0.85 * force * rush);
         }
         card(p, rad * 5.2, LIGHT, 0, l == RED ? 0 : 0.33f, 0.40 * force);
         ground(p, rad * 5, l == RED ? 0 : 0.33f, 0.40 * force);
@@ -437,6 +438,8 @@ public final class GojoPurpleFx {
         begin();
         orb(p, rad, TWIN, seed, l, force);
         flush(time, 0);
+        if (rush <= 0) return;
+        force *= rush;
         begin();
         // the needles, a little fanned out, running off outwards
         Vec3 deep = away.cross(UP).normalize();

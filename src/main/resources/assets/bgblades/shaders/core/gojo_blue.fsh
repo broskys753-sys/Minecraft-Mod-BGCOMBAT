@@ -55,98 +55,55 @@ vec4 over(vec4 a, vec3 c, float k) {
     return mix(a, vec4(c, 1.0), k);
 }
 
-// 0.188 (the user: "the sphere must be three-dimensional", then "the white core and the azure must both be plain to see, with a Fresnel shader"):
-// no drawing on a card: the line of sight is followed through it. A full white core; a clear azure ball round it, see-through in the middle and
-// lighting up towards its outline (Fresnel); torn bands on shells one inside the other, each turning by itself, near side and far side.
-const int SHELLS = 4;
-const vec3 LAMP = vec3(0.42, 0.80, 0.43);
-const vec3 AXIS = vec3(0.30, 0.93, -0.21);
-
-float shellSize(int i) {
-    return i == 0 ? 0.985 : i == 1 ? 0.90 : i == 2 ? 0.80 : 0.70;
+float cloud(vec3 p) {
+    return solid(p) * 0.52 + solid(p * 2.1 + 7.3) * 0.28 + solid(p * 4.3 + 3.1) * 0.20;
 }
 
-// how far the shell is there in this direction: above 0 = it is
-float torn(vec3 n, int i, float seed, float t) {
-    float k = float(i), high = dot(n, AXIS), g = 1.9 * high * (1.0 + 0.2 * k) - t * (0.10 + 0.035 * k) + k * 2.1;
-    vec3 u = normalize(cross(AXIS, vec3(0.0, 0.0, 1.0))), w = cross(AXIS, u);
-    float x = dot(n, u), z = dot(n, w), c = cos(g), s = sin(g);
-    // long along the way it turns, narrow across it
-    vec3 q = vec3((x * c - z * s) * 1.7, high * 4.2, (x * s + z * c) * 1.7) + seed + k * 13.0;
-    float f = solid(q) * 0.66 + solid(q * 2.3 + t * 0.03) * 0.34;
-    return f - (i == 0 ? 0.62 : i == 1 ? 0.56 : i == 2 ? 0.56 : 0.60);
+vec3 turned(vec3 n, float a) {
+    float c = cos(a), s = sin(a);
+    return vec3(n.x * c - n.z * s, n.y, n.x * s + n.z * c);
 }
 
-vec4 shell(vec3 o, vec3 d, float at, int i, bool near, float seed, float t, float px) {
-    float size = shellSize(i);
-    vec3 n = (o + d * at) / size;
-    float f = torn(n, i, seed, t), slant = abs(dot(n, d)), soft = 0.012 + px * 3.0 / (0.15 + slant);
-    float a = smoothstep(-soft, soft, f) * smoothstep(0.0, 0.10, slant);
-    if (a < 0.004) return vec4(0.0);
-    vec3 c = i == 0 ? vec3(0.02, 0.24, 1.0) : i == 1 ? vec3(0.04, 0.44, 1.0) : i == 2 ? vec3(0.10, 0.70, 1.0) : vec3(0.50, 0.95, 1.0);
-    if (near) {
-        float lit = dot(n, LAMP) * 0.5 + 0.5, shade = 1.0;
-        // the shadow of the shell above it
-        if (i > 0) shade = 1.0 - 0.25 * smoothstep(-0.02, 0.05, torn(normalize(n * size + LAMP * 0.20), i - 1, seed, t));
-        c *= mix((0.55 + 0.60 * lit * lit) * shade * (0.75 + 0.25 * slant), 1.0, i == 0 ? 0.0 : 0.16 * float(i));
-        // lit through from within, most where the core is right behind it
-        c += vec3(0.02, 0.30, 0.42) * pow(slant, 5.0) * (0.35 + 0.35 * float(i));
-        // the thickness of its torn edge catches the light of the core
-        c = mix(c, mix(CYAN, WHITE, 0.35 + 0.2 * float(i)), (1.0 - smoothstep(0.012, 0.045, f)) * 0.75);
-    } else c = mix(c * 0.55, CYAN * 0.8, 0.25 * float(i) / 3.0);
-    return vec4(c, 1.0) * a * (near ? 0.97 : 0.85);
-}
+// 0.194 (the user: the purple sphere in place of the blue one, as big as that was, its white core larger, in the blue one's colours, not see-through):
+// gojo_purple.fsh's "purple" in azure. The one before it: git tag sfera-blu-prima.
+const float CORE = 0.44;
 
 vec4 sphere(float seed, float t) {
-    vec3 o = Eye.xyz, d = normalize(sight);
-    float b = dot(o, d), oo = dot(o, o), least = sqrt(max(oo - b * b, 0.0)), px = fwidth(least), inside = 1.0 - Eye.w;
-    if (b > 0.0) least = length(o);
-    // the bands draw aside before the core, so that it is always plain to see
-    float r = 0.50, aside = mix(0.16, 1.0, smoothstep(r - 0.12, r + 0.16, least)) * smoothstep(0.99, 0.86, least);
-    vec4 sum = vec4(0.0);
-    // Fresnel, on the ball's own surface: nothing where one looks straight at it, all where one looks along it
-    float hs = b * b - oo + 1.0;
-    vec3 rim = vec3(0.0);
-    if (hs > 0.0) {
-        float at = -b - sqrt(hs);
-        if (at <= 0.0) at = -b + sqrt(hs);
-        vec3 n = o + d * at;
-        float f = pow(1.0 - clamp(abs(dot(n, d)), 0.0, 1.0), 1.6), up = 0.80 + 0.30 * dot(n, LAMP);
-        rim = mix(vec3(0.04, 0.55, 1.0), vec3(0.85, 1.0, 1.0), f * f) * f * up * 1.25;
-        sum = vec4(rim, f * 0.70) * smoothstep(0.0, px * 3.0 + 0.001, 1.0 - least) * Eye.w;
+    vec3 d = normalize(sight);
+    float b = dot(Eye.xyz, d), oo = dot(Eye.xyz, Eye.xyz), h = b * b - oo + 1.0, least = b > 0.0 ? length(Eye.xyz) : sqrt(max(oo - b * b, 0.0));
+    float at = max(-b - sqrt(max(h, 0.0)), 0.0), px = max(fwidth(least), 1e-4);
+    // its light on the air
+    float glow = pow(clamp(1.0 - (least - 0.98) / 0.80, 0.0, 1.0), 2.4) * step(0.98, least);
+    vec4 o = vec4(mix(vec3(0.0, 0.35, 1.0), CYAN, glow * 0.6) * glow * 0.80, glow * 0.35);
+    if (h > 0.0 && b < 0.0 || oo < 1.0) {
+        vec3 n = Eye.xyz + d * at, m = Eye.xyz + d * (-b - 0.5 * sqrt(max(1.0 - least * least, 0.0)));
+        float c1 = cloud(turned(n, t * 0.030) * 1.9 + seed * 9.0), c2 = cloud(turned(m, -t * 0.045) * 2.7 + seed * 23.0), c3 = cloud(turned(n, t * 0.018) * 1.6 + 31.0);
+        // (its layers are not quite round: the clouds push them about)
+        float r = least + (c2 - 0.5) * 0.22 * smoothstep(0.1, 0.5, least);
+        vec3 c = mix(vec3(0.12, 0.68, 1.0), vec3(0.09, 0.58, 1.0), smoothstep(0.50, 0.78, r));
+        c = mix(c, vec3(0.06, 0.45, 1.0), smoothstep(0.74, 0.98, r));
+        // the clouds near the outline
+        float out1 = smoothstep(0.52, 0.82, least);
+        c = mix(c, vec3(0.03, 0.27, 0.92), smoothstep(0.56, 0.74, c1) * out1 * 0.65);
+        c = mix(c, vec3(0.20, 0.86, 1.0), smoothstep(0.55, 0.72, c3) * out1 * 0.55);
+        c *= 1.0 - 0.22 * smoothstep(0.46, 0.28, c2) * smoothstep(0.45, 0.72, least);
+        c += vec3(0.08, 0.24, 0.14) * smoothstep(0.55, 0.75, c2) * 0.6;
+        c *= 0.93 + 0.14 * n.y;
+        // the light from its heart
+        c = mix(c, vec3(0.36, 0.90, 1.0), pow(clamp(1.0 - (r - CORE) / 0.42, 0.0, 1.0), 1.5) * 0.92);
+        c = mix(c, vec3(1.0), smoothstep(CORE + 0.14, CORE - 0.03, r));
+        // the stars
+        for (int i = 0; i < 2; i++) {
+            vec3 q = turned(i == 0 ? n : m, t * (i == 0 ? 0.030 : -0.02)) * (i == 0 ? 13.0 : 17.0), g = floor(q);
+            float k = hash3(g + 5.0 * float(i)), far = length(fract(q) - 0.5 - 0.25 * (vec3(k, fract(k * 7.0), fract(k * 13.0)) - 0.5));
+            c += vec3(0.85, 1.0, 1.0) * step(0.955, k) * smoothstep(0.26, 0.05, far) * (0.6 + 0.4 * sin(t * 0.5 + k * 90.0));
+        }
+        float edge = 1.2 * exp(-pow((least - 0.968) / 0.022, 2.0)) + 0.40 * pow(smoothstep(0.84, 0.985, least), 2.0);
+        c = mix(c, vec3(0.62, 0.96, 1.0), clamp(edge, 0.0, 1.0));
+        o = mix(o, vec4(min(c, vec3(1.0)), 1.0), smoothstep(0.0, px * 1.5, 1.0 - least));
     }
-    for (int i = 0; i < SHELLS; i++) {
-        float h = b * b - oo + shellSize(i) * shellSize(i);
-        if (h <= 0.0) continue;
-        float at = -b - sqrt(h);
-        if (at > 0.05) sum += shell(o, d, at, i, true, seed, t, px) * aside * (1.0 - sum.a);
-    }
-    // the azure in between: the thicker the longer the way through it, brighter towards the core
-    float hc = b * b - oo + r * r;
-    bool core = hc > 0.0 && -b - sqrt(max(hc, 0.0)) > 0.0;
-    float way = hs <= 0.0 ? 0.0 : (core ? -b - sqrt(hc) : -b + sqrt(hs)) - max(0.0, -b - sqrt(hs));
-    float thick = 1.0 - exp(-max(way, 0.0) * mix(core ? 0.35 : 1.5, 0.0, inside)), warm = pow(clamp(1.0 - (least - r) / 0.50, 0.0, 1.0), 1.4);
-    sum += vec4(mix(vec3(0.02, 0.36, 1.0), vec3(0.45, 0.95, 1.0), warm), 1.0) * thick * (1.0 - sum.a);
-    if (core) {
-        vec3 n = (o + d * (-b - sqrt(hc))) / r;
-        float slant = -dot(n, d), curl = solid(n * 3.0 + vec3(0.0, t * 0.05, t * 0.08) + seed);
-        // white, a ball as well: azure only at its very edge
-        vec3 c = mix(vec3(0.42, 0.90, 1.0), vec3(1.0), smoothstep(0.05, 0.50, slant + 0.25 * (curl - 0.5)));
-        sum += vec4(c, 1.0) * smoothstep(0.0, 0.10, slant) * (1.0 - sum.a);
-    }
-    for (int i = SHELLS - 1; i >= 0; i--) {
-        float h = b * b - oo + shellSize(i) * shellSize(i);
-        if (h <= 0.0) continue;
-        float at = -b + sqrt(h);
-        if (at > 0.05) sum += shell(o, d, at, i, false, seed, t, px) * (1.0 - sum.a);
-    }
-    // the core outshines what lies before it, and the air round the ball
-    float heart = pow(clamp(1.0 - least / 0.72, 0.0, 1.0), 0.8) * Eye.w;
-    sum.rgb = mix(sum.rgb, vec3(sum.a), heart * 0.75);
-    float glow = pow(clamp(1.0 - (least - 0.85) / 0.95, 0.0, 1.0), 2.4) * Eye.w;
-    sum += vec4(mix(vec3(0.0, 0.35, 1.0), CYAN, glow * 0.6) * glow * 0.80, glow * 0.35) * (1.0 - sum.a);
-    sum = mix(sum, vec4(WHITE, 1.0) * sum.a, clamp(Ult.y, 0.0, 1.0));
-    return sum * mix(0.16, 1.0, Eye.w);
+    o = mix(o, vec4(WHITE, 1.0) * o.a, clamp(Ult.y, 0.0, 1.0));
+    return o * mix(0.16, 1.0, Eye.w);
 }
 
 // 0.188 (the user: "the azure and black ones look too much like Akaza's"): no torn flat strokes for these two. Azure = a stream of light, fine

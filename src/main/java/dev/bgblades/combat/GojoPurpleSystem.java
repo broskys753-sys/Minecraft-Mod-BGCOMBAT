@@ -57,7 +57,7 @@ public final class GojoPurpleSystem {
     /** AbilityMsg: the key again. */
     public static final int AGAIN = 16;
     /** The two are there, they set off, they touch, the purple one has all its size, how long he may hold it, what follows. MOVE, MEET, FULL, AFTER as in anims_gojo.py (PURPLE_*). */
-    public static final int THERE = 4, MOVE = 8, MEET = 24, FULL = 39, HOLD = 20, AFTER = 18;
+    public static final int THERE = 4, MOVE = 8, MEET = 24, FULL = 44, HOLD = 20, AFTER = 18;
     /** The two: how far before him, how far to either side, how big; the purple one: how far before his eyes, how big. */
     public static final double NEAR = 2, SIDE = 3, SMALL = 1.1, AHEAD = 6.2, GREAT = 3.6;
     /** Blocks a tick; so far it goes as it is; so many more till nothing of it is left. */
@@ -137,6 +137,12 @@ public final class GojoPurpleSystem {
     public static double grown(double t) {
         double u = 1 - Mth.clamp((t - MEET) / (FULL - MEET), 0, 1);
         return 1 - u * u;
+    }
+
+    /** How much of their way the two have come: slowly at first, faster and faster the nearer they are (0.193); his arms keep the same pace (0.194; _Paced in anims_gojo.py). */
+    public static double nearing(double t) {
+        double u = Mth.clamp((t - MOVE) / (MEET - MOVE), 0, 1);
+        return u * (0.15 + 0.85 * u * u);
     }
 
     /** How far before his eyes the middle of it all is. */
