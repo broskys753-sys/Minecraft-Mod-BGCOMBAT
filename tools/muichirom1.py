@@ -1,4 +1,4 @@
-"""Muichiro's M1s without the game: python tools/muichirom1.py <biped.json> out.png clip yaw,pitch,zoom,height tick tick ...   (clip = 1..4; yaw 180 = from behind, 90 = from his right)
+"""Muichiro's M1s without the game: python tools/muichirom1.py <biped.json> out.png clip yaw,pitch,zoom,height tick tick ...   (clip = 1..4 his M1s, 9 the cut of the dash, 10-12 the parry; yaw 180 = from behind, 90 = from his right)
 python tools/muichirom1.py <biped.json> --write   -> skins/muichiro_blade.json: fist and point of the katana at every frame of the clip (three a tick), for the trails and the cuts in the ground (client/fx/MuichiroFx)"""
 import json, os, sys
 import numpy as np
@@ -41,8 +41,8 @@ def joints(c, t):
 def main():
     if sys.argv[2] == "--write":
         out = {}
-        for i in range(4):
-            c = m1.M1S[i](); c.bind_ground(rig); out[c.name] = [c.way(rig, k / 3) for k in range(0, 3 * 17 + 1)]
+        for f, n in m1.WAYS:
+            c = f(); c.bind_ground(rig); out[c.name] = [c.way(rig, k / 3) for k in range(0, int(3 * n + .5) + 1)]
         json.dump(out, open(sp.A + "skins/muichiro_blade.json", "w"), separators=(",", ":")); print("written"); return
     REST = rest(); HIP = np.array(m1.HIP).reshape(3, 4); c = m1.M1S[int(sys.argv[3]) - 1](); c.bind_ground(rig); v = [float(x) for x in sys.argv[4].split(",")]; ims = []
     if hasattr(c, "miss"): print(c.name, "length %g; hands off the hilt by (blocks): right %.3f left %.3f" % (c.length * 20, *c.miss))

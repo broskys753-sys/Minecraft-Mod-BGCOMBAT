@@ -162,9 +162,62 @@ def mu_m1_v3():
 
 
 def mu_m1_v4():
-    """The great cut: held in it for the moment the video holds, sent back upright, then folded over the wound."""
-    return _hit("mu_m1_v4", 29, [(0, reel(14, head=12, knees=.4, arms=(34, 40, 50), step=22), None), (.7, reel(-26, side=8, head=-30, knees=.75, arms=(30, 54, 16), step=22), "snap"), (3.4, reel(-30, side=8, head=-32, knees=.8, arms=(28, 56, 16), step=22), None), (5.4, reel(16, turn=-10, head=20, knees=.35, arms=(46, 50, 26), step=30), None), (9, reel(6, turn=-14, head=6, knees=.45, arms=(40, 34, 60), step=26), None),
-                                 (12.5, reel(-40, turn=-8, head=-20, knees=.85, arms=(56, 4, 96), step=20), "slow"), (20, reel(-44, turn=-6, head=-22, knees=.9, arms=(58, 2, 100), step=20), None)])
+    """The great cut: held in it for the moment the video holds, then (0.174, the user's wish) thrown off backwards through the air (AkazaM1.U_FLING, 3 ticks after the blow);
+    the fall is Epic Fight's / KNOCKDOWN_FALL where it lands."""
+    fold = reel(-30, side=8, head=-32, knees=.8, arms=(28, 56, 16), step=22)
+    out = reel(-46, turn=-8, side=4, head=-24, knees=.3, arms=(84, 26, 10), step=6).merged(Pose(Thigh_R=J(pitch=62, roll=-8), Leg_R=J(flex=22), Thigh_L=J(pitch=50, roll=8), Leg_L=J(flex=34)))
+    air = out.merged(Pose(Root=dict(out["Root"], pitch=32, lift=.13)))
+    back = reel(12, head=14, knees=.2, arms=(100, 52, 20), step=4).merged(Pose(Root=J(pitch=74, lift=.10), Thigh_R=J(pitch=24, roll=-10), Leg_R=J(flex=48), Thigh_L=J(pitch=40, roll=10), Leg_L=J(flex=28)))
+    return Clip("mu_m1_v4", s(27), [(s(t), p, e) for t, p, e in [(0, reel(14, head=12, knees=.4, arms=(34, 40, 50), step=22), None), (.7, reel(-26, side=8, head=-30, knees=.75, arms=(30, 54, 16), step=22), "snap"), (2.8, fold, None),
+                                    (4.2, out, "snap"), (5.6, air, None), (8.2, back, None), (27, back, None)]])
 
 
-M1S = [mu_m1_1, mu_m1_2, mu_m1_3, mu_m1_4, mu_m1_v1, mu_m1_v2, mu_m1_v3, mu_m1_v4]
+# ---------------------------------------------------------------- 0.174: the end of the forward dash, the parry
+DASH_IN = 9  # when the katana begins to go home after the cut of the dash
+
+
+def mu_dash_slash():
+    """The forward dash has reached somebody: straight out of the scabbard across them, from his left hip up to his right (4: CombatConfig.dashSlashStartup); never near the ground."""
+    draw = body(8, 26, 66, side=-4, look=-50, front=(62, 56), back=(-38, 24), left=(10, -20, 10, 60), arm=(60, 60, 0, 90), pos=(0, .08, 0))
+    hit = body(-4, 20, 4, side=2, look=0, front=(66, 58), back=(-42, 20), left=(-20, 6, 26, 50), arm=(80, 10, -10, 20), pos=(0, .12, 0))
+    end = body(-26, 12, -34, side=4, look=48, front=(60, 54), back=(-38, 22), left=(-36, 10, 30, 40), arm=(110, -50, -50, 30), pos=(0, .10, 0))
+    h = R_(-.30, .50, -.42), D(-.1, -.95, -.28), D(0, -.28, .95)
+    last = (R_(.50, .10, .22), D(.66, .10, .74), D(-.74, 0, .66))
+    n = V(-.42, 0, .90); up = lambda a: edge(-n, V(*a))
+    S = [(0, *h, 0), (1.0, *h, 0), (2.2, R_(-.22, .52, -.26), D(-.82, -.52, -.30), D(-.4, .8, 0), 0), (3.0, R_(-.10, .54, -.16), D(-.88, .42, -.22), D(.45, .88, .1), 0), (3.8, R_(.12, .56, -.02), D(-.10, .99, .04), D(.94, .10, .3), 0),
+         (4.6, R_(.36, .42, .10), D(.72, .60, .34), D(.55, -.8, .25), 0), (5.6, R_(.48, .18, .20), D(.80, .16, .58), D(.2, -.95, .2), 0), (7, *last[:2], D(.1, -.98, .1), 0)]
+    return _clip("mu_dash_slash", [(0, draw, None), (1.6, draw, None), (3.8, hit, None), (5.8, end, None)], S, DASH_IN, end, (last[0], last[1], D(.1, -.98, .1)), [(0, 1, 0), (.4, 1, 0), (1.6, 1, .7), (2.1, 0, .8)])
+
+
+# the user's third picture (0.174; the two before it were given up by the user): upright, feet wide apart, the right one ahead, both fists on the hilt before the belly, the right one above,
+# elbows out, the blade up across him past his left shoulder
+def _guard(push=0.0, breath=0.0):
+    p = body(-4 - 4 * push, 2 - 12 * push + breath, 4, side=0, look=0, front=(30 - 4 * push, 34 + 14 * push), back=(-12 - 8 * push, 26 + 12 * push), left=(40, 0, 10, 80), arm=(40, 0, 0, 80), pos=(0, -.09 * push, 0))
+    return p.merged(Pose(Thigh_R=dict(p["Thigh_R"], roll=-15, yaw=0), Thigh_L=dict(p["Thigh_L"], roll=17, yaw=0)))
+
+
+def _sword(push=0.0, breath=0.0):
+    return R_(-.06, .37 - .11 * push, -.25 + .01 * breath + .05 * push), D(-.52 - .1 * push, .30 - .15 * push, .80), D(-.25, .90, -.35), 1
+
+
+def mu_block_start():
+    """The katana out of its scabbard and up before him in a fifth of a second."""
+    h = R_(-.30, .50, -.42), D(-.1, -.95, -.28), D(0, -.28, .95)
+    S = [(0, *h, 0), (.4, *h, 0), (1.5, R_(-.10, .54, -.20), D(-.86, .30, -.20), D(.2, .4, -.9), 0), (3.0, *_sword()), (4.6, *_sword())]
+    return Blade("mu_block_start", 4.6, [(0, body(4, 10, 50, look=-34, front=(24, 28), back=(-14, 22), left=(40, 0, 10, 70), arm=(60, 60, 0, 90)), None), (1.0, body(6, 8, 34, look=-26, front=(24, 28), back=(-14, 22), left=(80, 0, 10, 80), arm=(80, 40, 0, 90)), None), (3.0, _guard(), None), (4.6, _guard(), None)],
+                 S, [(0, 1, 0), (.3, 1, 0), (1.1, 1, .6), (1.7, 0, .8)])
+
+
+def mu_block_hold():
+    c = Blade("mu_block_hold", 24, [(0, _guard(), None), (12, _guard(.05, 1.5), None), (24, _guard(), None)], [(0, *_sword()), (12, *_sword(.05, 1)), (24, *_sword())])
+    c.loop = True; return c
+
+
+def mu_block_impact():
+    """A blow taken on the blade: driven back into his arms, the knees give, up again."""
+    return Blade("mu_block_impact", 7, [(0, _guard(), None), (1.2, _guard(1), None), (3.4, _guard(.6), None), (7, _guard(), None)], [(0, *_sword()), (1.2, *_sword(1)), (3.4, *_sword(.6)), (7, *_sword())])
+
+
+M1S = [mu_m1_1, mu_m1_2, mu_m1_3, mu_m1_4, mu_m1_v1, mu_m1_v2, mu_m1_v3, mu_m1_v4, mu_dash_slash, mu_block_start, mu_block_hold, mu_block_impact]
+#: those with the katana, as client/MuichiroBlade.java has them (CLIPS): how many ticks of their way it needs
+WAYS = [(mu_m1_1, 17), (mu_m1_2, 17), (mu_m1_3, 17), (mu_m1_4, 17), (mu_dash_slash, 17), (mu_block_start, 4.6), (mu_block_hold, 24), (mu_block_impact, 7)]

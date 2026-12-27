@@ -58,13 +58,13 @@ public final class DashSystem {
         long now = player.level().getGameTime();
         boolean dashing = s.dashDirection == DashDirection.FORWARD
                 && (s.is(CombatStateType.DASHING) || (s.is(CombatStateType.IDLE) && now - s.dashStartedAt <= cfg.dashForwardDurationTicks + 6));
-        if (!cfg.dashSlashEnabled || !CharacterSystem.of(player).moves() || !CombatSystem.canUseCombat(player, s) || !dashing) {
+        if (!cfg.dashSlashEnabled || !CharacterSystem.of(player).parries() || !CombatSystem.canUseCombat(player, s) || !dashing) {
             NetworkManager.sendReject(player, seq);
             s.selfDirty = true;
             return;
         }
         // 0.83: Gojo ends every forward dash with his own straight right
-        CombatAction action = CharacterSystem.of(player) == CharacterType.GOJO ? CombatAction.GOJO_DASH_PUNCH : CombatAction.SR_DASH_PUNCH;
+        CombatAction action = CombatAction.dashBlow(CharacterSystem.of(player));
         AttackDefinition def = AttackDefinition.of(action);
         s.setType(CombatStateType.ATTACKING, def.totalTicks());
         s.attack = def;

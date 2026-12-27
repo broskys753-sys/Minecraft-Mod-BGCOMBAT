@@ -207,6 +207,7 @@ public final class EffectsManager {
         }
         switch (kind) {
             case GROUND_SLAM -> {
+                if (target != null && MuichiroFx.fell(level, target)) return; // (0.174: dust and earth only, no blood, no glowing cracks)
                 if (target != null) BladeFx.groundSlam(level, target);
                 if (target != null) groundFracture(level, target);
                 sound(pos, ModSounds.LAND_HEAVY.get(), 1.0f, 0.75f);

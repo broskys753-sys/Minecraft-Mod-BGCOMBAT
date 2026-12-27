@@ -122,7 +122,7 @@ public final class ClientCombatController {
         if (player == null || mc.level == null || mc.isPaused()) return;
         clientTicks++;
         CombatConfig cfg = CombatConfig.get();
-        boolean inGui = mc.screen != null, moves = ClientCharacters.of(player).moves(); // (Igris: only his M1s for now)
+        boolean inGui = mc.screen != null, moves = ClientCharacters.of(player).moves(), parries = ClientCharacters.of(player).parries(); // (Igris: only his M1s for now; 0.174: Muichiro parries too)
 
         // 0.72: the ultimate (the server has the last word: bar full, on his feet, nothing under way)
         while (KeybindManager.ULTIMATE.consumeClick()) {
@@ -240,7 +240,7 @@ public final class ClientCombatController {
             }
         }
 
-        boolean blockDown = !inGui && moves && KeybindManager.BLOCK.isDown();
+        boolean blockDown = !inGui && parries && KeybindManager.BLOCK.isDown();
         sendBlock(blockDown);
         if (blockDown && clientTicks >= blockAllowedAt
                 && (type == CombatStateType.IDLE || type == CombatStateType.ATTACKING)
@@ -254,7 +254,7 @@ public final class ClientCombatController {
             if (!inGui) tryDash(player, cfg);
         }
         // forward dash into a target: the dash ends in a straight right (validated by the server)
-        if (type == CombatStateType.DASHING && dashDir == DashDirection.FORWARD && cfg.dashSlashEnabled && moves && stateTicks >= 1
+        if (type == CombatStateType.DASHING && dashDir == DashDirection.FORWARD && cfg.dashSlashEnabled && parries && stateTicks >= 1
                 && dashSlashTarget(mc, player, cfg) != null) {
             startDashSlash(player);
         }
@@ -430,7 +430,7 @@ public final class ClientCombatController {
 
     private void startDashSlash(LocalPlayer player) {
         gojoPunchDue = false;
-        CombatAction action = ClientCharacters.of(player) == dev.bgblades.combat.CharacterType.GOJO ? CombatAction.GOJO_DASH_PUNCH : CombatAction.SR_DASH_PUNCH;
+        CombatAction action = CombatAction.dashBlow(ClientCharacters.of(player));
         AttackDefinition def = AttackDefinition.of(action);
         setType(CombatStateType.ATTACKING, def.totalTicks());
         attack = def;

@@ -38,9 +38,8 @@ import java.util.Map;
 import java.util.function.UnaryOperator;
 
 /**
- * 0.173: the effects of Muichiro's four M1s, copied from the user's "Video Project 30.mp4": green strokes of a brush with a hot heart and black fibres along
- * the way of the blade, their grey after-image, the orange star of a blow with yellow lines shooting up that turn to embers, the great crossed flash of the
- * fourth, and the cuts the katana leaves in the ground (the user's picture: a thin dark slit glowing green at its far end, green motes and white dashes
+ * 0.173, 0.174: the effects of Muichiro's four M1s, copied from the user's "Video Project 30.mp4": green strokes of a brush with a hot heart and black fibres along
+ * the way of the blade, their grey after-image, and the cuts the katana leaves in the ground (the user's picture: a thin dark slit glowing green at its far end, green motes and white dashes
  * rising from it): in every M1 but the second, which never touches the ground.
  * <p>
  * Nothing is a picture: all is worked out in the shader core/mu_slash. Trails and cuts follow MuichiroBlade (the way his clips have the sword), at the
@@ -50,13 +49,13 @@ import java.util.function.UnaryOperator;
 public final class MuichiroFx {
     private MuichiroFx() {}
 
-    private static final int STROKE = 0, GHOST = 1, STAR = 2, CROSS = 3, LINE = 4, EMBER = 5, MOTE = 6, DASH = 7, CUT = 8, GLOW = 9, MIST = 10;
+    private static final int STROKE = 0, GHOST = 1, STAR = 2, LINE = 4, EMBER = 5, MOTE = 6, DASH = 7, CUT = 8, GLOW = 9, MIST = 10;
     private static final Vec3 UP = new Vec3(0, 1, 0);
 
-    /** The cuts of the blade through the air: which M1, from which tick of its clip to which. */
+    /** The cuts of the blade through the air: which M1 (4 = the end of the dash), from which tick of its clip to which. */
     private record Swing(int m1, float from, float to) {}
 
-    private static final Swing[] SWINGS = {new Swing(0, 3.7f, 5.8f), new Swing(1, 2.5f, 5.3f), new Swing(2, 1.7f, 3.7f), new Swing(2, 5.0f, 6.6f), new Swing(2, 10.0f, 12.3f), new Swing(3, 5.4f, 8.2f)};
+    private static final Swing[] SWINGS = {new Swing(0, 3.7f, 5.8f), new Swing(1, 2.5f, 5.3f), new Swing(2, 1.7f, 3.7f), new Swing(2, 5.0f, 6.6f), new Swing(2, 10.0f, 12.3f), new Swing(3, 5.4f, 8.2f), new Swing(4, 2.6f, 5.4f)};
     /** Each is several strokes, one over the other: {begins, ends (parts of the swing), inner, outer edge (1 = the point of the blade), after-image}. */
     private static final float[][] LAYERS = {{-0.10f, 1.00f, 0.30f, 1.22f, 1}, {0.00f, 1.00f, 0.52f, 1.16f, 0}, {0.22f, 0.97f, 0.74f, 1.27f, 0}, {0.40f, 0.90f, 0.36f, 0.92f, 0}};
     /** How long a stretch of green, of grey, a cut in the ground stay (ticks). */
@@ -121,7 +120,8 @@ public final class MuichiroFx {
     /** One of his M1s begins (AnimationSystem.playAction). */
     public static void onAction(LivingEntity e, CombatAction a) {
         if (!(e.level() instanceof ClientLevel level)) return;
-        SrM1Fx.start(level, e, a);
+        if (a.isMuichiroM1()) SrM1Fx.start(level, e, a);
+        else GojoFx.sound(level, e.position(), SoundEvents.ARMOR_EQUIP_IRON, 0.5f, 1.7f); // (0.174: the dash: out of the scabbard)
         Run r = new Run();
         r.action = a;
         RUNS.put(e.getId(), r);
@@ -187,30 +187,58 @@ public final class MuichiroFx {
         }
     }
 
-    /** A blow of his landed (HitMsg): the star, the lines of light, the embers; for the last the crossed flash. */
+    /** Whom he has struck, until when no red of the hurt is drawn on it (0.174, the user's wish: nothing red, nothing orange). */
+    private static final Map<Integer, Float> STRUCK = new HashMap<>();
+
+    /** Whom his fourth has thrown, until when its fall is his: see fell. */
+    private static final Map<Integer, Float> THROWN = new HashMap<>();
+
+    /** A body comes down: if his fourth threw it, dust and crumbs of the ground (the common crash has blood and glowing cracks: red and orange). */
+    static boolean fell(ClientLevel level, Entity v) {
+        Float till = THROWN.remove(v.getId());
+        if (till == null || till < time(0) || till > time(0) + 100) return false;
+        RandomSource r = level.random;
+        Vec3 c = v.position();
+        for (int i = 0; i < 18; i++) {
+            double g = (i + r.nextDouble()) * Math.PI * 2 / 18;
+            Vec3 o = new Vec3(Math.cos(g), 0, Math.sin(g));
+            GojoFx.puff(r, c.add(o.scale(0.5)).add(0, 0.12, 0), o.scale(0.13).add(0, 0.015, 0), 0.6f, 10 + r.nextInt(6), 0.5f);
+        }
+        GojoFx.stones(level, c, 22, 0.20);
+        GojoFx.sound(level, c, ModSounds.LAND_HEAVY.get(), 0.9f, 0.85f);
+        EffectsManager.shakeOnly(c, 0.4f, 5);
+        return true;
+    }
+
+    static void unred(ClientLevel level) {
+        if (STRUCK.isEmpty()) return;
+        STRUCK.values().removeIf(t -> t < time(0) || t > time(0) + 40);
+        for (int id : STRUCK.keySet()) if (level.getEntity(id) instanceof LivingEntity v) v.hurtTime = 0;
+    }
+
+    /** A blow of his landed (HitMsg): 0.174 (the user's wish, in place of the orange star, the long lines and the crossed flash): a small yellow spark, a few short lines and crumbs of light. */
     static void landed(ClientLevel level, Entity attacker, Entity target, Vec3 at, CombatAction a) {
         RandomSource r = level.random;
         Vec3 f = (target == null ? at : target.position()).subtract(attacker == null ? at : attacker.position()).multiply(1, 0, 1);
         f = f.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : f.normalize();
         boolean last = a == CombatAction.MUICHIRO_M1_4;
+        if (target != null) STRUCK.put(target.getId(), time(0) + 12);
+        if (target != null && last) THROWN.put(target.getId(), time(0) + 60);
         Vec3 rt = new Vec3(-f.z, 0, f.x), p = target == null ? at : target.position().add(0, target.getBbHeight() * 0.56, 0).subtract(f.scale(target.getBbWidth() * 0.5 + 0.08));
-        // (before his own eyes the burst would fill the picture)
+        // (before his own eyes it would be too big)
         Minecraft mc = Minecraft.getInstance();
         boolean own = attacker != null && attacker == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson();
-        if (last) bit(CROSS, p.add(0, 0.12, 0), own ? 0.42f : 1, 7f).strength = own ? 0.8f : 1;
-        Bit star = bit(STAR, own ? p.add(f.scale(0.2)) : p, (own ? 0.5f : 1) * (last ? 1.05f : 0.72f), last ? 6.5f : 5.5f);
-        star.strength = 1;
-        // the lines go up, away from him; after the first they lean ahead
-        Vec3 lean = a == CombatAction.MUICHIRO_M1_1 ? UP.add(f.scale(0.08)) : last ? UP.scale(0.75).add(f.scale(0.75)) : a == CombatAction.MUICHIRO_M1_2 ? UP.scale(0.9).add(f.scale(0.35)).add(rt.scale(0.45)) : UP.add(f.scale(0.38));
-        for (int i = 0; i < (last ? 13 : 10); i++) {
-            Vec3 d = lean.add(rt.scale(r.nextGaussian() * (last ? 0.24 : 0.16))).add(f.scale(r.nextGaussian() * 0.14)).normalize();
-            Bit l = bit(LINE, p.add(rt.scale(r.nextGaussian() * 0.12)), 2.3f + 2.2f * r.nextFloat(), 6 + r.nextInt(5));
+        float s = own ? 0.6f : 1;
+        bit(STAR, own ? p.add(f.scale(0.2)) : p, s * (last ? 0.42f : 0.30f), last ? 5f : 4f);
+        for (int i = 0; i < (last ? 7 : 4); i++) {
+            Vec3 d = rt.scale(r.nextGaussian()).add(0, r.nextGaussian() * 0.8 + 0.3, 0).add(f.scale(0.3 * r.nextGaussian())).normalize();
+            Bit l = bit(LINE, p.add(d.scale(0.12)), s * (0.35f + 0.35f * r.nextFloat()), 3.5f + 2 * r.nextFloat());
             l.dir = d;
-            l.wide = (0.020f + 0.022f * r.nextFloat()) * (own ? 0.5f : 1);
+            l.wide = s * (0.010f + 0.008f * r.nextFloat());
         }
-        for (int i = 0; i < (last ? 70 : 42); i++) {
-            Bit e = bit(EMBER, p.add(lean.scale(r.nextDouble() * 0.9)), (0.014f + 0.022f * r.nextFloat()) * (own ? 0.5f : 1), 8 + r.nextInt(13));
-            e.vel = lean.scale(0.10 + 0.26 * r.nextDouble()).add(GojoFx.sph(r, last ? 0.40 : 0.26));
+        for (int i = 0; i < (last ? 16 : 9); i++) {
+            Bit e = bit(EMBER, p, s * (0.010f + 0.012f * r.nextFloat()), 6 + r.nextInt(7));
+            e.vel = GojoFx.sph(r, last ? 0.20 : 0.14).add(0, 0.05, 0);
             e.drag = 0.86f;
             e.fall = 0.006f;
         }
@@ -225,7 +253,6 @@ public final class MuichiroFx {
         EffectsManager.shakeOnly(at, last ? 0.65f : 0.32f, last ? 6 : 4);
         GojoFx.sound(level, at, SoundEvents.PLAYER_ATTACK_STRONG, 0.9f, last ? 0.75f : 1.05f);
         GojoFx.sound(level, at, SoundEvents.PLAYER_ATTACK_CRIT, 0.5f, last ? 0.7f : 1.0f);
-        if (last) GojoFx.sound(level, at, SoundEvents.FIREWORK_ROCKET_BLAST, 0.7f, 0.8f);
     }
 
     private static Bit bit(int kind, Vec3 at, float size, float life) {
@@ -267,7 +294,7 @@ public final class MuichiroFx {
     }
 
     private static CombatAction M1(int i) {
-        return i == 0 ? CombatAction.MUICHIRO_M1_1 : i == 1 ? CombatAction.MUICHIRO_M1_2 : i == 2 ? CombatAction.MUICHIRO_M1_3 : CombatAction.MUICHIRO_M1_4;
+        return i == 0 ? CombatAction.MUICHIRO_M1_1 : i == 1 ? CombatAction.MUICHIRO_M1_2 : i == 2 ? CombatAction.MUICHIRO_M1_3 : i == 3 ? CombatAction.MUICHIRO_M1_4 : CombatAction.MUICHIRO_DASH_SLASH;
     }
 
     /** (the after-image begins a little before the green) */
@@ -281,7 +308,7 @@ public final class MuichiroFx {
         if (frame == null || now.t() < r.t) return;
         Vec3 base = frame.apply(Vec3.ZERO);
         float before = r.t, t = now.t();
-        int m1 = r.action.comboIndex();
+        int m1 = MuichiroBlade.index(r.action);
         for (int i = 0; i < SWINGS.length; i++) {
             Swing s = SWINGS[i];
             if (s.m1 != m1 || t < start(s) || r.trails[i] != null && r.trails[i].done >= s.to) continue;
@@ -290,6 +317,7 @@ public final class MuichiroFx {
                 w = r.trails[i] = trail(s, e);
                 if (w == null) return;
                 TRAILS.add(w);
+                if (m1 == 4) GojoFx.sound(level, e.position(), ModSounds.SWING_LIGHT.get(), 0.95f, 1.1f);
                 w.done -= 0.07f;
             }
             for (float x = w.done + 0.07f; x <= Math.min(t, s.to) + 1e-3f; x += 0.07f) {
@@ -299,7 +327,7 @@ public final class MuichiroFx {
                 Vec3 fist = frame.apply(at.fist()), way = frame.apply(at.fist().add(at.way())).subtract(fist);
                 float u = Mth.clamp((x - start(s)) / (s.to - start(s)), 0, 1) * (w.sums.length - 1);
                 int k = Math.min((int) u, w.sums.length - 2);
-                w.at.add(new Place(fist.add(off), way, frame.apply(new Vec3(m1 == 3 ? 1 : -1, 0, 0)).subtract(base), Mth.lerp(u - k, w.sums[k], w.sums[k + 1]), time - (t - x)));
+                w.at.add(new Place(fist.add(off), way, frame.apply(new Vec3(m1 >= 3 ? 1 : -1, 0, 0)).subtract(base), Mth.lerp(u - k, w.sums[k], w.sums[k + 1]), time - (t - x)));
                 w.done = x;
             }
             if (w.done + 0.07f > s.to) w.done = s.to;
@@ -400,7 +428,7 @@ public final class MuichiroFx {
         for (int k : new int[]{GLOW, MIST}) for (Bit b : BITS) if (b.kind == k) draw(out, m, cam, b, time);
         for (Trail t : TRAILS) stroke(out, m, cam, t, 0, time);
         for (Trail t : TRAILS) for (int i = 1; i < LAYERS.length; i++) stroke(out, m, cam, t, i, time);
-        for (int k : new int[]{DASH, MOTE, LINE, EMBER, STAR, CROSS}) for (Bit b : BITS) if (b.kind == k) draw(out, m, cam, b, time);
+        for (int k : new int[]{DASH, MOTE, LINE, EMBER, STAR}) for (Bit b : BITS) if (b.kind == k) draw(out, m, cam, b, time);
         RenderSystem.enableBlend();
         RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
         RenderSystem.enableDepthTest();
@@ -518,12 +546,6 @@ public final class MuichiroFx {
             return;
         }
         Vec3 x = Math.abs(view.y) < 0.98 ? view.cross(UP).normalize() : new Vec3(1, 0, 0), y = x.cross(view).normalize();
-        if (b.kind == CROSS) {
-            // (upright, whoever looks; a little towards the eye: the target stands in it)
-            p = p.subtract(view.scale(0.35));
-            quad(out, m, p, x.scale(1.5 * b.size), UP.scale(2.8 * b.size), 1.5f, 2.8f, b, k, al);
-            return;
-        }
         if (b.kind == STAR) p = p.subtract(view.scale(0.30));
         double s = b.kind == MIST ? b.size * (0.8 + 0.7 * k) : b.size;
         quad(out, m, p, x.scale(s), y.scale(s), 1, 1, b, k, al);
@@ -541,6 +563,8 @@ public final class MuichiroFx {
         TRAILS.clear();
         SCARS.clear();
         BITS.clear();
+        STRUCK.clear();
+        THROWN.clear();
     }
 
     /** For the test run's log. */

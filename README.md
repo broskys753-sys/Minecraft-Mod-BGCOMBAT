@@ -71,7 +71,7 @@ strappata alla cintura. Si sceglie dalla ruota (**V**, spicchio a destra) o con 
 - **Fumo della spada (0.148)**: nella quarta M1, mentre la lama è rossa, nuvole strappate rosse e fumo nero la avvolgono e restano indietro quando la cala.
 - Può camminare, correre, saltare e fare lo scatto. **Non ha ancora parata, pugno dello scatto, abilità né ultimate.**
 
-## Muichiro (aspetto 0.172, M1 0.173)
+## Muichiro (aspetto 0.172, M1 0.173, parata e spadata del dash 0.174)
 Uno spadaccino dai capelli lunghi, con la katana al fianco. Si sceglie dalla ruota (**V**, spicchio a sinistra) o con `/bgblades character muichiro`.
 
 - **Testa** a cubo, con occhi chiarissimi, bocca e niente naso; cicatrici sul viso e sul petto, che si vede dalla giacca nera aperta.
@@ -85,10 +85,13 @@ Uno spadaccino dai capelli lunghi, con la katana al fianco. Si sceglie dalla ruo
   1. **Fendente** dall'alto fino a terra: taglio sul terreno.
   2. **Taglio orizzontale** da sinistra a destra: è l'unico che non tocca terra.
   3. **Tre tagli di fila**; quelli che arrivano a terra lasciano il segno.
-  4. **Gran fendente** dall'alto: due lame di luce incrociate, un'esplosione arancione e il nemico spinto indietro (resta in piedi).
-- **Effetti della katana**: scie verdi e bianche a pennellate, scintille gialle e arancioni, polvere e luce verde a terra. I **tagli sul terreno**
+  4. **Gran fendente** dall'alto: il nemico viene lanciato via e finisce a terra (0.174).
+- **Effetti della katana**: scie verdi e bianche a pennellate, una piccola scintilla gialla quando colpisce (0.174: niente più arancione né rosso), polvere e luce verde a terra. I **tagli sul terreno**
   sono lunghi e sottili, scuri a un capo e verdi accesi all'altro, con puntini verdi che salgono; spariscono dopo circa cinque secondi.
-- Può camminare, correre, saltare e fare lo scatto. **Non ha ancora parata, abilità né ultimate.**
+- **Spadata del dash (0.174)**: se lo scatto in avanti arriva addosso a un nemico, sfodera e lo taglia dal basso a sinistra verso l'alto a destra;
+  il nemico resta stordito. Se non tocca nessuno, scatta e basta.
+- **Parata (0.174)**: dritto, gambe larghe, le due mani sull'impugnatura davanti alla pancia e la lama in alto di traverso, oltre la spalla sinistra.
+- Può camminare, correre, saltare e fare lo scatto. **Non ha ancora abilità né ultimate.**
 
 ## Il fiocco di neve (0.113)
 

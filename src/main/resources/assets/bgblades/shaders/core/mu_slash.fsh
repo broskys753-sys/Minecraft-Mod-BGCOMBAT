@@ -1,9 +1,9 @@
 #version 150
 
 // 0.173: Muichiro's M1s (client/fx/MuichiroFx), after the user's "Video Project 30.mp4": green strokes of a brush with a hot heart and black fibres,
-// their grey after-image, the orange star of a blow, the great crossed flash of the last one, lines of light and embers, the cut in the ground.
+// their grey after-image, the small yellow spark of a blow (0.174), the cut in the ground.
 // colour = (seed, life 0..1, kind / 16, strength). Colours go out premultiplied: alpha 0 = pure light. Ult.x = the time in ticks.
-// kinds: 0 stroke, 1 after-image (uv.x along it 0 tail .. 1 head, uv.y = across 0..1 + 2 * (length * 4)), 2 star, 3 crossed flash (uv = blocks from the middle),
+// kinds: 0 stroke, 1 after-image (uv.x along it 0 tail .. 1 head, uv.y = across 0..1 + 2 * (length * 4)), 2 star, (3: none any more),
 // 4 line of light, 5 ember, 6 green mote, 7 white dash, 8 cut in the ground (uv.x = blocks along it, uv.y across, strength = how far along 0..1), 9 light on the ground, 10 mist
 in vec2 texCoord0;
 in vec4 vertexColor;
@@ -61,12 +61,11 @@ vec4 ghost(float u, float v, float len, float seed, float k) {
     return vec4(vec3(0.86, 0.90, 0.88) * a, a);
 }
 
-// yellow at the heart, orange, red at the rim
+// 0.174: yellow, white at the heart (nothing orange, nothing red: the user's wish)
 vec4 fire(float h, float aa) {
     float e = clamp(aa, 0.01, 0.12);
-    vec3 c = mix(vec3(0.78, 0.13, 0.03), vec3(1.0, 0.42, 0.07), ss(-e, e, h - 0.10));
-    c = mix(c, vec3(1.0, 0.75, 0.22), ss(-e, e, h - 0.24));
-    c = mix(c, vec3(1.0, 0.95, 0.62), ss(-e, e, h - 0.42));
+    vec3 c = mix(vec3(0.96, 0.78, 0.12), vec3(1.0, 0.88, 0.26), ss(-e, e, h - 0.10));
+    c = mix(c, vec3(1.0, 0.96, 0.60), ss(-e, e, h - 0.30));
     c = mix(c, vec3(1.0, 1.0, 0.95), ss(-e, e, h - 0.60));
     float a = ss(-e, e, h);
     return vec4(c * a, a * 0.95);
@@ -97,33 +96,18 @@ void main() {
         vec2 p = uv / grow;
         float r = length(p), h = max(0.62 - r * 1.75, spikes(p, seed, 13, 0.30, 0.98, 0.20) * 0.8) - (1.0 - left) * 0.25 * grain(uv * 9.0 + seed * 40.0);
         o = fire(h, fwidth(h));
-        o.rgb += vec3(0.60, 0.17, 0.04) * pow(max(0.0, 1.0 - length(uv)), 2.0) * 0.55 * left;
-    } else if (kind == 3) {
-        // two blades of light crossed nearly upright, a red halo, spikes to the sides
-        float grow = ss(0.0, 0.10, k), thin = 1.0 - 0.92 * ss(0.52, 0.86, k), left = 1.0 - ss(0.86, 1.0, k), h = -1.0, halo = 0.0;
-        for (int i = 0; i < 2; i++) {
-            vec2 d = normalize(vec2(i == 0 ? 0.155 : -0.135, 1.0));
-            float on = dot(uv, d) / (2.75 * (0.4 + 0.6 * grow)), off = abs(dot(uv, vec2(-d.y, d.x)));
-            float w = 0.215 * thin * (0.04 + 0.96 * pow(max(0.0, 1.0 - abs(on)), 0.62)) + 0.05 * thin * exp(-abs(on) * 6.0);
-            if (abs(on) < 1.0) h = max(h, min(1.0 - off / w, (1.0 - abs(on)) * 5.0));
-            halo += exp(-off * 3.6) * max(0.0, 1.0 - on * on);
-        }
-        float s = spikes(uv / (0.7 + 0.6 * grow), seed, 15, 0.35, 1.35, 0.13) - (1.0 - thin) * 1.1;
-        h = max(h, max(s, (0.58 * thin - length(uv)) * 1.3)) - 0.5 * (1.0 - left);
-        o = fire(h * mix(0.35, 1.0, thin), fwidth(h));
-        o.rgb += vec3(0.85, 0.10, 0.05) * halo * 0.42 * thin * left * ss(1.4, 0.5, abs(uv.x));
+        o.rgb += vec3(0.42, 0.34, 0.06) * pow(max(0.0, 1.0 - length(uv)), 2.0) * 0.55 * left;
     } else if (kind == 4) {
-        // yellow, then orange, then red; it comes apart into beads
+        // yellow; it comes apart into beads
         float off = abs(uv.y * 2.0 - 1.0), body = ss(1.0, 0.25, off) * ss(0.0, 0.10, uv.x) * ss(1.0, 0.90, uv.x);
         body *= 1.0 - ss(0.45, 0.95, k) * ss(0.35, 0.60, grain(vec2(uv.x * 34.0, seed * 60.0)));
-        vec3 c = mix(vec3(1.0, 0.86, 0.36), vec3(1.0, 0.45, 0.10), ss(0.25, 0.60, k));
-        c = mix(c, vec3(0.95, 0.13, 0.05), ss(0.60, 1.0, k));
+        vec3 c = vec3(1.0, 0.88, 0.30);
         c = mix(c, vec3(1.0, 0.97, 0.66), ss(0.35, 0.0, off) * (1.0 - ss(0.2, 0.6, k)));
         float a = body * (1.0 - ss(0.85, 1.0, k));
         o = vec4(c * a, a * 0.88);
     } else if (kind == 5 || kind == 6) {
         float r = length(uv), a = ss(1.0, 0.55, r);
-        vec3 c = kind == 5 ? mix(vec3(1.0, 0.72, 0.25), vec3(0.95, 0.20, 0.05), ss(0.1, 0.7, k)) : mix(vec3(0.35, 1.0, 0.45), vec3(0.10, 0.75, 0.32), seed);
+        vec3 c = kind == 5 ? mix(vec3(1.0, 0.95, 0.55), vec3(1.0, 0.84, 0.22), ss(0.1, 0.7, k)) : mix(vec3(0.35, 1.0, 0.45), vec3(0.10, 0.75, 0.32), seed);
         a *= (1.0 - ss(0.6, 1.0, k)) * (kind == 6 ? 0.55 + 0.45 * sin(Ult.x * 0.9 + seed * 60.0) : 1.0) * ss(0.0, 0.05, k);
         o = vec4(c * a, a * 0.80);
     } else if (kind == 7) {

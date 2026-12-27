@@ -160,7 +160,7 @@ public final class BGAnimations {
             case COMBAT_STANCE -> 0.2f;
             case BLAST_FLYING -> 0.03f;
             case STUN_HEAD_R, STUN_HEAD_L, STUN_BODY, STUN_GUT, STUN_DAZED -> 0.03f;
-            case SR_DASH_PUNCH, GOJO_DASH_PUNCH -> 0.04f;
+            case SR_DASH_PUNCH, GOJO_DASH_PUNCH, MUICHIRO_DASH_SLASH -> 0.04f;
             case GOJO_DASH -> 0.05f;
             case GOJO_TRANSFORM -> 0.1f;
             case GOJO_U3_FACE -> 0.05f; // (0.168: how the hand comes up: flow)
@@ -174,6 +174,8 @@ public final class BGAnimations {
             case GOJO_S2_RED, GOJO_S2_RED_VICTIM -> 0.01f; // (another picture begins; with 0 the first one has no bodies)
             case GOJO_S1_DEAD, GOJO_S2_DEAD, GOJO_S4_DEAD, GOJO_S4_HIT, GOJO_S4_VICTIM -> 0.0f; // (0.92: the film begins in the dark)
             case GOJO_BLOCK_START -> 0.08f;
+            case MUICHIRO_BLOCK_START, MUICHIRO_BLOCK_HOLD -> 0.05f;
+            case MUICHIRO_BLOCK_IMPACT -> 0.04f;
             case GOJO_BLOCK_HOLD -> 0.05f;
             case GOJO_BLOCK_IMPACT -> 0.04f;
             case SR_TRANSFORM -> 0.1f;

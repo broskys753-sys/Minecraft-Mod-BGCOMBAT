@@ -38,7 +38,7 @@ import java.util.WeakHashMap;
  * left (4), up from under (5: the target is driven back), down with both hands (9: into the ground). The blade is long: he strikes from about two blocks.
  * <p>
  * 0.173: Muichiro's, with the katana (mu_m1_1..4 in tools/efanim/anims_muichiro_m1.py, after the user's "Video Project 30.mp4"): down across from the scabbard (5),
- * level from left to right (4; the user's own, for the kick of the video), three cuts (3, 6, 11), the great turn of the blade (7), whose target reels back on its feet.
+ * level from left to right (4; the user's own, for the kick of the video), three cuts (3, 6, 11), the great turn of the blade (7), whose target is thrown to the ground (0.174).
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID)
 public final class AkazaM1 {
@@ -98,9 +98,12 @@ public final class AkazaM1 {
     private static final W[] U_1 = {new W(5, 7, 0, 1.8, 1.1, 1.8, 1f)}, U_2 = {new W(4, 6, 0, 1.7, 1.1, 2.0, 1f)},
             U_3 = {new W(3, 5, 0, 1.7, 1.2, 1.9, 0.4f), new W(6, 8, 0, 1.8, 1.0, 1.7, 0.4f), new W(11, 13, 0, 1.8, 1.0, 1.8, 0.5f)}, U_4 = {new W(7, 9, 0, 1.8, 1.0, 1.9, 1.6f)};
     private static final float[][][] U_DIST = {
-            {{5, 1.5f}, {8, 1.6f}}, {{4, 1.55f}, {7, 1.7f}}, {{3, 1.5f}, {6, 1.5f}, {10, 1.6f}, {13, 1.95f}, {16, 2.3f}}, {{7, 1.6f}, {10, 1.65f}, {16, 2.6f}}};
+            {{5, 1.5f}, {8, 1.6f}}, {{4, 1.55f}, {7, 1.7f}}, {{3, 1.5f}, {6, 1.5f}, {10, 1.6f}, {13, 1.95f}, {16, 2.3f}}, {{7, 1.6f}, {10, 1.65f}}};
     private static final float[][][] U_ADVANCE = {
             {{0, 0}, {2, 0}, {5, 0.35f}}, {{0, 0}, {4, 0.25f}}, {{0, 0}, {3, 0.15f}, {6, 0.35f}, {9, 0.35f}, {11, 0.6f}}, {{0, 0}, {4, 0}, {7, 0.55f}}};
+
+    /** 0.174 (the user's request): the one struck by his fourth is thrown away and falls, this many ticks into it. */
+    public static final int U_FLING = 10;
 
     /** How far in front of him a target is looked for. */
     private static final double REACH = 3.2, SWORD_REACH = 4.2;

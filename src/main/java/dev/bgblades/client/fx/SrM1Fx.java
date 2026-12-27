@@ -146,7 +146,7 @@ public final class SrM1Fx {
             return;
         }
         // (0.84: Gojo's kick has let it go: it flies where the server says; 0.140: Akaza's last straight too)
-        if (run.action == CombatAction.SR_M1_4 && t > AkazaM1.SR_FLING || run.action == CombatAction.IGRIS_M1_4) return; // (0.147: it lies where it was beaten down)
+        if (run.action == CombatAction.SR_M1_4 && t > AkazaM1.SR_FLING || run.action == CombatAction.MUICHIRO_M1_4 && t > AkazaM1.U_FLING || run.action == CombatAction.IGRIS_M1_4) return; // (0.147: it lies where it was beaten down)
         if (run.action == CombatAction.GOJO_M1_4 && t > AkazaM1.FLING || run.action == CombatAction.GOJO_M1_4_AIR) return;
         if (v != mc.player) {
             Vec3 to = a.position().add(run.fwd.scale(AkazaM1.distance(run.action, t, v)));
@@ -182,8 +182,8 @@ public final class SrM1Fx {
         GojoRedFx.unred(mc.level);
         GojoShotFx.face(mc.level);
         GojoCounterFx.unred(mc.level);
-        for (Run x : RUNS.values()) if (x.target >= 0 && !x.action.isMuichiroM1() && // (0.173: red in the light of the blow, as in his video)
-                mc.level.getEntity(x.target) instanceof LivingEntity v) v.hurtTime = 0;
+        for (Run x : RUNS.values()) if (x.target >= 0 && mc.level.getEntity(x.target) instanceof LivingEntity v) v.hurtTime = 0;
+        MuichiroFx.unred(mc.level);
         Run run = RUNS.get(mc.player.getId());
         if (run == null || run.target < 0) return;
         float want = (float) (Mth.atan2(run.fwd.z, run.fwd.x) * Mth.RAD_TO_DEG) - 90f, off = Mth.wrapDegrees(want - mc.player.getYRot());

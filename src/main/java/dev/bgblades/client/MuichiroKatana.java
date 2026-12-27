@@ -32,7 +32,7 @@ import java.util.function.UnaryOperator;
 
 /**
  * 0.171: Muichiro's katana (skins/muichiro_katana.bbmodel, made by tools/muichirokatana.py), sheathed at his left hip: the scabbard follows his
- * pelvis, the sword is in it. They are two pieces of one model: in his M1s (0.173) the sword alone goes to his hand and comes back (place).
+ * pelvis, the sword is in it. They are two pieces of one model: in his M1s (0.173), the cut of his dash and his parry (0.174) the sword alone goes to his hand and comes back (place).
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
 public final class MuichiroKatana {
@@ -65,8 +65,10 @@ public final class MuichiroKatana {
         MuichiroBlade.Now n = MuichiroBlade.now(patch, partial);
         if (n != null) {
             float[] s = MuichiroBlade.sheathed(n);
-            h.hip = s[0];
-            h.out = s[1];
+            // (0.174: it is out already: the parry does not begin in the scabbard again; and it never jumps back there)
+            double to = n.action() == dev.bgblades.combat.CombatAction.MUICHIRO_BLOCK_START ? Math.min(h.hip, s[0]) : s[0];
+            h.out = to > h.hip + dt * 14 ? h.out : s[1];
+            h.hip = Math.min(to, h.hip + dt * 14);
         } else {
             h.hip = Math.min(1, h.hip + dt / HOME);
             h.out *= (float) (1 - h.hip);
@@ -116,10 +118,11 @@ public final class MuichiroKatana {
             return new Vec3(-o.dot(cam.getLeftVector()), o.dot(cam.getUpVector()), -o.dot(cam.getLookVector()));
         };
         Vec3 fist = view.apply(w.fist()), way = view.apply(w.fist().add(w.way())).subtract(fist), before = view.apply(a.fist().add(a.way()));
-        // (a little lower and further off than it is: there it would be cut by the eye)
-        fist = fist.add(0, -0.10, -0.22);
+        // (a little lower and further off than it is: there it would be cut by the eye; the parry: his fists are before the belly, up into sight)
+        Vec3 off = MuichiroBlade.parry(n.action()) ? new Vec3(0.06, 0.18, -0.35) : new Vec3(0, -0.10, -0.22);
+        fist = fist.add(off);
         if (fist.z > -0.25) return;
-        Vec3 d = way.normalize(), edge = fist.add(way).subtract(before.add(0, -0.10, -0.22));
+        Vec3 d = way.normalize(), edge = fist.add(way).subtract(before.add(off));
         edge = edge.subtract(d.scale(edge.dot(d)));
         edge = edge.lengthSqr() < 1e-6 ? new Vec3(0, -1, 0).subtract(d.scale(-d.y)) : edge;
         Vec3 z = d.scale(-1), y = edge.normalize().scale(-1), x = y.cross(z); // (the edge leads)

@@ -195,7 +195,12 @@ public enum CombatAction {
     MUICHIRO_M1_V1("mu_m1_v1"),
     MUICHIRO_M1_V2("mu_m1_v2"),
     MUICHIRO_M1_V3("mu_m1_v3"),
-    MUICHIRO_M1_V4("mu_m1_v4");
+    MUICHIRO_M1_V4("mu_m1_v4"),
+    /** 0.174: his forward dash run into a target: a cut straight out of the scabbard; his parry (shown in place of BLOCK_START / BLOCK_HOLD / BLOCK_IMPACT). */
+    MUICHIRO_DASH_SLASH("mu_dash_slash"),
+    MUICHIRO_BLOCK_START("mu_block_start"),
+    MUICHIRO_BLOCK_HOLD("mu_block_hold"),
+    MUICHIRO_BLOCK_IMPACT("mu_block_impact");
 
     private static final CombatAction[] VALUES = values();
 
@@ -209,13 +214,24 @@ public enum CombatAction {
         return isDashPunch() || AkazaM1.is(this);
     }
 
-    /** The forward dash ended in a blow: Akaza's or Gojo's. */
+    /** The forward dash ended in a blow: Akaza's, Gojo's or (0.174) Muichiro's. */
     public boolean isDashPunch() {
-        return this == SR_DASH_PUNCH || this == GOJO_DASH_PUNCH;
+        return this == SR_DASH_PUNCH || this == GOJO_DASH_PUNCH || this == MUICHIRO_DASH_SLASH;
+    }
+
+    /** 0.174: the blow at the end of that character's forward dash. */
+    public static CombatAction dashBlow(CharacterType c) {
+        return c == CharacterType.GOJO ? GOJO_DASH_PUNCH : c == CharacterType.MUICHIRO ? MUICHIRO_DASH_SLASH : SR_DASH_PUNCH;
     }
 
     /** 0.83: the clip that shows this action for that character (Gojo has his own parry and forward dash). */
     public CombatAction shownBy(CharacterType c) {
+        if (c == CharacterType.MUICHIRO) return switch (this) { // (0.174)
+            case BLOCK_START -> MUICHIRO_BLOCK_START;
+            case BLOCK_HOLD -> MUICHIRO_BLOCK_HOLD;
+            case BLOCK_IMPACT -> MUICHIRO_BLOCK_IMPACT;
+            default -> this;
+        };
         if (c != CharacterType.GOJO) return this;
         return switch (this) {
             case BLOCK_START -> GOJO_BLOCK_START;
@@ -263,7 +279,7 @@ public enum CombatAction {
             case MUICHIRO_M1_3 -> window == 0 ? STUN_HEAD_L : window == 1 ? STUN_BODY : STUN_HEAD_R;
             case GOJO_M1_1 -> STUN_HEAD_R;
             case GOJO_M1_2, IGRIS_M1_2, MUICHIRO_M1_2 -> STUN_HEAD_L;
-            case SR_DASH_PUNCH, GOJO_DASH_PUNCH -> STUN_DAZED;
+            case SR_DASH_PUNCH, GOJO_DASH_PUNCH, MUICHIRO_DASH_SLASH -> STUN_DAZED;
             default -> STUN_GUT;
         };
     }

@@ -23,7 +23,7 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import java.io.Reader;
 
 /**
- * 0.173: the way of Muichiro's katana through his four M1s, as his clips have it (skins/muichiro_blade.json, written by tools/muichirom1.py:
+ * 0.173: the way of Muichiro's katana through his four M1s (0.174: the cut of his dash and his parry too), as his clips have it (skins/muichiro_blade.json, written by tools/muichirom1.py:
  * fist and point at every one of their frames): the trails, the cuts in the ground and the sword before his own eyes follow it.
  */
 public final class MuichiroBlade {
@@ -32,23 +32,34 @@ public final class MuichiroBlade {
     /** Fist, and from there to the point; model space (x = his right, y = up, -z = ahead), blocks. */
     public record Way(Vec3 fist, Vec3 way) {}
 
-    /** Which M1 his clip is in, and at which of its ticks (its clip runs on after the M1 is over). */
+    /** Which of his clips he is in, and at which of its ticks (its clip runs on after the M1 is over). */
     public record Now(CombatAction action, float t) {}
 
-    private static final CombatAction[] M1 = {CombatAction.MUICHIRO_M1_1, CombatAction.MUICHIRO_M1_2, CombatAction.MUICHIRO_M1_3, CombatAction.MUICHIRO_M1_4};
+    private static final CombatAction[] CLIPS = {CombatAction.MUICHIRO_M1_1, CombatAction.MUICHIRO_M1_2, CombatAction.MUICHIRO_M1_3, CombatAction.MUICHIRO_M1_4,
+            CombatAction.MUICHIRO_DASH_SLASH, CombatAction.MUICHIRO_BLOCK_START, CombatAction.MUICHIRO_BLOCK_HOLD, CombatAction.MUICHIRO_BLOCK_IMPACT};
     /** When each clip begins to put the sword away (tools/efanim/anims_muichiro_m1.py: _away). */
-    private static final float[] AWAY = {11, 10, 17, 24};
+    private static final float[] AWAY = {11, 10, 17, 24, 9};
     private static Way[][] ways;
     private static boolean broken;
+
+    /** 0..3 = his M1s, 4 = the cut of the dash, 5..7 = the parry. */
+    public static int index(CombatAction a) {
+        for (int i = 0; i < CLIPS.length; i++) if (CLIPS[i] == a) return i;
+        return 0;
+    }
+
+    static boolean parry(CombatAction a) {
+        return index(a) >= 5;
+    }
 
     private static boolean load() {
         if (ways != null) return true;
         if (broken) return false;
         try (Reader in = Minecraft.getInstance().getResourceManager().openAsReader(new ResourceLocation(BGBlades.MOD_ID, "skins/muichiro_blade.json"))) {
             JsonObject all = JsonParser.parseReader(in).getAsJsonObject();
-            Way[][] out = new Way[4][];
-            for (int i = 0; i < 4; i++) {
-                JsonArray a = all.getAsJsonArray(M1[i].animation);
+            Way[][] out = new Way[CLIPS.length][];
+            for (int i = 0; i < CLIPS.length; i++) {
+                JsonArray a = all.getAsJsonArray(CLIPS[i].animation);
                 out[i] = new Way[a.size()];
                 int n = 0;
                 for (JsonElement e : a) {
@@ -73,7 +84,7 @@ public final class MuichiroBlade {
     /** Where it is at that tick of that M1; null = the file cannot be read. */
     public static Way at(CombatAction a, float t) {
         if (!load()) return null;
-        Way[] w = ways[a.comboIndex()];
+        Way[] w = ways[index(a)];
         float x = Mth.clamp(t * 3, 0, w.length - 1.001f);
         int i = (int) x;
         Way p = w[Math.max(0, i - 1)], q = w[i], r = w[i + 1], s = w[Math.min(w.length - 1, i + 2)];
@@ -86,7 +97,7 @@ public final class MuichiroBlade {
         if (a == null) return null;
         for (Layer l : a.getAllLayers()) {
             if (l.isOff() || l.animationPlayer.getAnimation().get() instanceof LayerOffAnimation) continue;
-            for (CombatAction m : M1) {
+            for (CombatAction m : CLIPS) {
                 if (l.animationPlayer.getRealAnimation() != BGAnimations.get(m)) continue;
                 boolean link = l.animationPlayer.getAnimation().get() instanceof LinkAnimation;
                 return new Now(m, link ? 0 : 20 * Mth.lerp(partial, l.animationPlayer.getPrevElapsedTime(), l.animationPlayer.getElapsedTime()));
@@ -114,7 +125,10 @@ public final class MuichiroBlade {
 
     /** {how much it is in its scabbard 0..1, how far out of it along itself, blocks} at that moment of the clip: the same numbers as in anims_muichiro_m1.py. */
     static float[] sheathed(Now n) {
-        float away = AWAY[n.action.comboIndex()], k, out;
+        if (n.action == CombatAction.MUICHIRO_BLOCK_HOLD || n.action == CombatAction.MUICHIRO_BLOCK_IMPACT) return new float[]{0, 0};
+        if (n.action == CombatAction.MUICHIRO_BLOCK_START) return drawn(n.t, 0.3f, 1.1f, 1.7f, 0.6f);
+        if (n.action == CombatAction.MUICHIRO_DASH_SLASH && n.t < 2.2f) return drawn(n.t, 0.4f, 1.6f, 2.1f, 0.7f);
+        float away = AWAY[index(n.action)], k, out;
         if (n.action == CombatAction.MUICHIRO_M1_1 && n.t < 2.2f) {
             k = 1 - Mth.clamp((n.t - 1.6f) / 0.6f, 0, 1);
             out = n.t < 0.7f ? 0 : n.t < 1.6f ? 0.7f * (n.t - 0.7f) / 0.9f : 0.7f + 0.1f * (n.t - 1.6f) / 0.6f;
@@ -123,6 +137,12 @@ public final class MuichiroBlade {
             out = 0.55f * (1 - Mth.clamp((n.t - away - 5) / 4, 0, 1));
         }
         return new float[]{k * k * (3 - 2 * k), out};
+    }
+
+    /** It slides out from tick a to b, and is in his hand at c. */
+    private static float[] drawn(float t, float a, float b, float c, float far) {
+        float k = 1 - Mth.clamp((t - b) / (c - b), 0, 1);
+        return new float[]{k * k * (3 - 2 * k), far * Mth.clamp((t - a) / (b - a), 0, 1) + (0.8f - far) * (1 - k)};
     }
 
     /** The point of the blade as the picture has it and as the file says (test run's log). */

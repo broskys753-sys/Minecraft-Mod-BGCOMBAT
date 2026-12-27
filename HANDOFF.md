@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.173.0 (branch `blades`)
+# HANDOFF – bgblades 0.174.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -200,7 +200,11 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 
 0.173 (**Muichiro**, richiesta dell'utente con "Video Project 30.mp4" e un'immagine): quattro M1 con la katana. Seconda = taglio orizzontale da sinistra a destra al posto del calcio; effetti copiati dal video; tagli per terra in tutte tranne la seconda. Scelte di Claude, da confermare: tempi della catena, danni per colpo, movimento con cui sfodera e rinfodera, la quarta che spinge senza buttare a terra (come nel video), effetti ridotti in prima persona (altrimenti riempivano lo schermo).
 
-**Stato 0.173.0**: consegnata, codice su GitHub. Provata in gioco (`muichiro`: `m1` di lato, da dietro, davanti, prima persona, a vuoto, una sola M1; `rest`). La catena arriva alla quarta, ogni colpo fa danno, il bersaglio va da circa 2,6 a 6,3 blocchi, la spada torna nel fodero. M1 di Igris riprovate di lato (motore in comune): regolari, clip invariate. **Non provate**: due giocatori veri, terreno irregolare (scale, acqua, dislivelli) per i tagli a terra.
+0.174 (**Muichiro**, richieste dell'utente, la guardia con tre foto una dopo l'altra: vale la terza): tolti tutti gli effetti arancioni e rossi, piccola scintilla gialla sul colpo; spadata alla fine del dash avanti se tocca qualcuno; parata; quarta M1 che butta a terra. Scelte di Claude, da confermare: direzione della spadata (dal basso a sinistra all'alto a destra), danno e stordimento uguali al pugno del dash degli altri, distanza del lancio (circa 6 blocchi), schianto di sola polvere.
+
+**Stato 0.174.0**: consegnata, codice su GitHub. Provata in gioco (`muichiro`: `m1` di lato e in prima persona, `guard` = parata, colpo parato, dash addosso a un husk e a vuoto). M1 di Igris e `gojoair` riprovati (codice in comune). **Non provate**: due giocatori veri, parata contro i colpi veri di un altro giocatore, lancio contro muri o dislivelli.
+
+**Stato precedente 0.173.0**: consegnata, codice su GitHub. Provata in gioco (`muichiro`: `m1` di lato, da dietro, davanti, prima persona, a vuoto, una sola M1; `rest`). La catena arriva alla quarta, ogni colpo fa danno, il bersaglio va da circa 2,6 a 6,3 blocchi, la spada torna nel fodero. M1 di Igris riprovate di lato (motore in comune): regolari, clip invariate. **Non provate**: due giocatori veri, terreno irregolare (scale, acqua, dislivelli) per i tagli a terra.
 
 **Stato precedente 0.172.0**: consegnata, codice su GitHub. Provata in gioco (`muichiro`, tutti i casi): 32 misure su 32 regolari. Restano validi i limiti della 0.171 (il fodero entra nei muri alle spalle; non provata tra due giocatori veri; lama sfoderata vista solo in anteprima). Prossimo passo: osservazioni dell'utente, poi le M1.
 
@@ -251,6 +255,8 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 **Stato precedente**: 0.145.0 consegnata, codice su GitHub. Provata in gioco (`igris`, casi `still,sword,move,world,rest`): spada e tre pose, salto, dash, acquattato, prima persona, inventario, muro, temporale, teletrasporto; punta del cimiero ferma entro circa 6 cm in tre secondi da fermo (soffio di vento), stoffa mai dentro i blocchi, allungamento massimo 11 %, 60 fps. `gojoskin` eseguito senza errori prima dell'ultima riduzione, che tocca solo `IgrisCloth`. Non provati: due giocatori veri, molti Igris insieme, mantello in acqua, mosse altrui che lo buttano a terra. Limiti noti: passando da fermo a corsa la punta della spada può entrare un istante nel terreno; contro i muri la lama li attraversa (è solo grafica); nell'inventario la spada esce un po' dal riquadro. Prossimo passo: osservazioni dell'utente, poi i colpi con la spada quando li chiede.
 
 ## 2. File modificati e perché
+
+**0.173.0 → 0.174.0**: `MuichiroFx`, shader `mu_slash`, `SrM1Fx`, `EffectsManager` (schianto), `BladeFx`; `CombatAction`, `CharacterType` (`parries`), `BlockSystem`, `DashSystem`, `ClientCombatController`, `AkazaM1` (`U_FLING`), `M1System`, `CombatSystem`, `NetworkManager` (39), `AnimationSystem`, `BGAnimations`, `MuichiroBlade`, `MuichiroKatana`; clip `mu_dash_slash`, `mu_block_*`, `mu_m1_v4`; `anims_muichiro_m1.py`, `build_anims.py`, `muichirom1.py`; `AutoTest` (caso `guard`).
 
 **0.172.0 → 0.173.0**: nuovi `client/MuichiroBlade`, `client/fx/MuichiroFx`, shader `mu_slash`, `skins/muichiro_blade.json`, clip `mu_m1_*`, `tools/efanim/anims_muichiro_m1.py`, `tools/muichirom1.py`; `CombatAction`, `CharacterType`, `AkazaM1` (tabelle `U_*`), `CombatSystem`, `BGAnimations`, `NetworkManager` (38), `AnimationSystem`, `BladeFx`, `SrM1Fx`, `CineCam`, `FighterSkin`, `MuichiroKatana` (fodero ↔ mano, prima persona), `IgrisSword` (`arm` visibile), `anims_igris_m1.py` (agganci per Muichiro, clip di Igris invariate), `AutoTest`.
 
@@ -412,12 +418,14 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 
 ## 4. Tentativi falliti: NON ripetere
 **Rifiutati dall'utente**
+- Muichiro: effetti arancioni e rossi (0.173); parata con la lama in basso davanti al viso e parata con la lama in avanti e la mano dietro la guardia (sostituite prima della consegna).
 - G: sfondo nella fase 2; avversario che fluttua; aura viola; Gojo più in alto nella fase 2 che nel calcio (stessa altezza, 0,62).
 - Dominio di Gojo: barriera a blocchi (rivuole quella bianca liscia); equazioni a colonna (cono con la punta sulla testa); crepe a raggiera regolare.
 - Z di Gojo: nuvole grigie e pavimento grigio a lastre.
 - Fiamme "realistiche" (fumo morbido).
 
 **Errori tecnici**
+- Test del dash con la telecamera staccata (`camAt`): il client non manda la posizione, il server crede il giocatore fermo e il colpo non trova nessuno.
 - Stoffa di Igris: coesione delle ciocche anche per il lungo = coda a zig-zag; uscita "verso l'alto" dai blocchi = il mantello sale sui muri; urti delle gambe a piena forza = mantello sopra la testa in corsa.
 - Dominio: profondità dell'acqua calcolata senza l'ondeggiamento della camminata, o solo con la matrice ma dall'occhio non spostato = cerchi tagliati o assenti.
 - `tilt` nel Root si applica dopo lo yaw: girando una posa si spostano anche le gambe. Usare `O()` e `author.turned`.
@@ -425,7 +433,7 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
-000. **Muichiro (0.173)**: correzioni dell'utente sulle M1 dopo averle provate; prova tra due giocatori veri e su terreno irregolare. Parata, pugno del dash, abilità e ultimate solo quando le chiede.
+000. **Muichiro (0.174)**: correzioni dell'utente su parata, spadata del dash, scintille e quarta M1 dopo averle provate; prova tra due giocatori veri e su terreno irregolare. Abilità e ultimate solo quando le chiede.
 000. **Dominio di Gojo (0.164)**: correzioni dell'utente su mosse a tempo scaduto e sfondo nero dentro.
 000. **C dell'ultimate di Gojo (0.163-0.168)**: correzioni dell'utente dopo averla provata; tra due giocatori veri: intoccabilità, tremito per chi è vicino e curva della sfera.
 00. **Dominio di Gojo (0.159)**: correzioni dell'utente dopo averlo visto; prova tra due giocatori veri (blocchi che tornano, film per chi è dentro, crepe per chi è fuori). X e G dell'ultimate di Gojo: quando le chiede (la C c'è dalla 0.162).

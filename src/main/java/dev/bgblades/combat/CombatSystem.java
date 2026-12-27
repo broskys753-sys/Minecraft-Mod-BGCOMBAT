@@ -349,7 +349,7 @@ public final class CombatSystem {
                 // others caught by the blow are stunned and pushed
                 boolean last = AkazaM1.isLast(action, window), had = AkazaM1.holds(attacker, target, action);
                 boolean held = AkazaM1.take(attacker, target, action);
-                if (action == CombatAction.GOJO_M1_4 || action == CombatAction.SR_M1_4 && last) AkazaM1.caught(attacker, target);
+                if (action == CombatAction.GOJO_M1_4 || action == CombatAction.MUICHIRO_M1_4 || action == CombatAction.SR_M1_4 && last) AkazaM1.caught(attacker, target);
                 kind = last ? HitKind.FINISHER : HitKind.HIT;
                 ts.setType(CombatStateType.HITSTUN, last ? AkazaM1.LAST_STUN : action == CombatAction.IGRIS_M1_3 ? cfg.m1Hitstun + 4 : cfg.m1Hitstun); // (0.147: his fourth comes later)
                 ts.blockHeld = false;
@@ -362,9 +362,9 @@ public final class CombatSystem {
                 else if (action == CombatAction.SR_M1_4 && last) reaction = CombatAction.SR_M1_V5;
                 else if (held) reaction = window == 0 ? AkazaM1.reaction(action) : had ? null : action.stunReaction(window);
                 else {
-                    reaction = action == CombatAction.GOJO_M1_4 ? AkazaM1.reaction(action) : action.stunReaction(window);
+                    reaction = action == CombatAction.GOJO_M1_4 || action == CombatAction.MUICHIRO_M1_4 ? AkazaM1.reaction(action) : action.stunReaction(window);
                     // (0.84: Gojo's kick throws all it catches, a moment later: AkazaM1.fling)
-                    if (action != CombatAction.GOJO_M1_4) pushAway(attacker, target, (last ? 0.9 : action == CombatAction.IGRIS_M1_3 ? 0.5 : cfg.m1SmallPush) * kbScale, 0.0);
+                    if (action != CombatAction.GOJO_M1_4 && action != CombatAction.MUICHIRO_M1_4) pushAway(attacker, target, (last ? 0.9 : action == CombatAction.IGRIS_M1_3 ? 0.5 : cfg.m1SmallPush) * kbScale, 0.0);
                 }
                 playReaction(target, reaction);
             }

@@ -2206,13 +2206,82 @@ public final class AutoTest {
             }
             t = s + 116;
         }
-        if (on.test("m1")) at(t, () -> {
+        // 0.174: the parry (from the front left, from his right with a blow taken from the husk, before his own eyes, let go), the forward dash into somebody and into nothing
+        if (on.test("guard")) {
+            String husk = "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],Attributes:[{Name:\"generic.max_health\",Base:400}],Health:400f}";
+            at(t, () -> {
+                camReset(mc);
+                mc.options.hideGui = true; // (no first person hand and sword in the pictures from outside)
+                mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+                mc.player.connection.sendCommand("gamemode survival");
+                home.run();
+            });
+            int s = t + 24;
+            at(s - 4, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, husk, at.x, at.y, at.z + 4.5)));
+            at(s - 1, () -> camAt(mc, at.add(0.9, -0.1, 3.4), at.add(0, 1.0, 0)));
+            at(s, () -> key.accept(KeybindManager.BLOCK, true));
+            for (int k : new int[]{1, 2, 3, 4, 5, 6, 8, 10, 12, 18, 24, 27, 28, 29, 30, 31, 33, 36, 40, 46, 52, 53, 54, 55, 56, 58, 62}) at(s + k, () -> {
+                shot(mc, String.format("mu_m1_guard_%02d", k));
+                BGBlades.LOGGER.info("[autotest] mu guard {}: {} {} blocking={} life={} {}", k, AnimationSystem.current(mc.player), AnimationSystem.age(mc.player), ClientCombatController.INSTANCE.isBlockingVisual(), mc.player.getHealth(), MuichiroKatana.report(mc.player));
+            });
+            at(s + 9, () -> camAt(mc, at.add(-3.0, -0.2, 0.7), at.add(0, 1.0, 0.4)));
+            at(s + 26, () -> {
+                var server = mc.getSingleplayerServer();
+                server.execute(() -> {
+                    var p = server.getPlayerList().getPlayer(mc.player.getUUID());
+                    var h = p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(6)).stream().findFirst().orElse(null);
+                    if (h != null) dev.bgblades.combat.CombatSystem.stunHit(h, p, 4, 10, new Vec3(0, 0, -1), 0.3, 0, CombatAction.STUN_BODY);
+                });
+            });
+            at(s + 38, () -> {
+                camReset(mc);
+                mc.options.hideGui = false;
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+            });
+            at(s + 51, () -> {
+                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                camAt(mc, at.add(-3.0, -0.2, 0.7), at.add(0, 1.0, 0.4));
+                key.accept(KeybindManager.BLOCK, false);
+            });
+            t = s + 66;
+            for (String view : new String[]{"dash", "dashfirst", "dashmiss"}) {
+                boolean first = view.equals("dashfirst"), miss = view.equals("dashmiss");
+                at(t, () -> {
+                    camReset(mc);
+                    mc.options.setCameraType(first ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK);
+                    mc.player.connection.sendCommand("gamemode creative");
+                    mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+                    mc.gui.getChat().clearMessages(true);
+                    home.run();
+                });
+                int d = t + (view.equals("dash") ? 30 : 70); // (the dash has five seconds to come back)
+                if (!miss) at(d - 6, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, husk, at.x, at.y, at.z + 6)));
+                // (his own camera: with another the client does not tell the server where he is, and the blow finds nobody)
+                if (view.equals("dash")) at(d + 4, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+                at(d, () -> {
+                    key.accept(mc.options.keyUp, true);
+                    KeyMapping.click(KeybindManager.DASH.getKey());
+                });
+                at(d + 2, () -> key.accept(mc.options.keyUp, false));
+                for (int k = 1; k < 40; k++) {
+                    final int kk = k;
+                    at(d + k, () -> {
+                        shot(mc, String.format("mu_m1_%s_%02d", view, kk));
+                        var h = mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(20)).stream().findFirst().orElse(null);
+                        BGBlades.LOGGER.info(String.format(java.util.Locale.ROOT, "[autotest] mu %s %d: %s %d his=%.2f target=%s %s", view, kk, AnimationSystem.current(mc.player), AnimationSystem.age(mc.player), mc.player.getZ() - at.z,
+                                h == null ? "-" : String.format(java.util.Locale.ROOT, "%.2f life=%.1f", h.getZ() - at.z, h.getHealth()), MuichiroKatana.report(mc.player)));
+                    });
+                }
+                t = d + 44;
+            }
+        }
+        if (on.test("m1") || on.test("guard")) at(t, () -> {
             camReset(mc);
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
             home.run();
         });
-        if (on.test("m1")) t += 5;
+        if (on.test("m1") || on.test("guard")) t += 5;
         if (on.test("move")) for (String view : new String[]{"back", "side", "front"}) {
             boolean back = view.equals("back"), side = view.equals("side");
             at(t, () -> {
