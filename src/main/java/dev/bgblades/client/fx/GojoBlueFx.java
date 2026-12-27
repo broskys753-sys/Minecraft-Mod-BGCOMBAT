@@ -14,6 +14,7 @@ import dev.bgblades.combat.CombatAction;
 import dev.bgblades.combat.GojoBlueSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -28,6 +29,7 @@ import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RenderGuiEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -47,6 +49,7 @@ import static dev.bgblades.combat.GojoBlueSystem.AHEAD;
 import static dev.bgblades.combat.GojoBlueSystem.LEAVE;
 import static dev.bgblades.combat.GojoBlueSystem.OPEN;
 import static dev.bgblades.combat.GojoBlueSystem.REACH;
+import static dev.bgblades.combat.GojoBlueSystem.REACH_VOID;
 import static dev.bgblades.combat.GojoBlueSystem.SHRINK;
 import static dev.bgblades.combat.GojoBlueSystem.WAVE;
 
@@ -55,7 +58,7 @@ import static dev.bgblades.combat.GojoBlueSystem.WAVE;
  * While his hands move ("HandsAnimation.mp4", second() = where in the video he is): pale torn bands swinging round him, the wakes of his
  * hands, white stars, then black strokes and claws round the small blue sphere that is born between them. It goes over to the right hand,
  * leaves it, grows: the sphere of "Blue.mp4", a whirl of azure and of black bands running into it, the blocks round about drawn in
- * (only to the eye). It shrinks and bursts: the wave. (An azure screen for whoever is near was taken out again at the user's wish.)
+ * (only to the eye). It shrinks and bursts: the wave. 0.189: the screen of whoever is within NEAR blocks of its surface turns azure, never his own.
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
 public final class GojoBlueFx {
@@ -69,7 +72,7 @@ public final class GojoBlueFx {
     /** It is born in this second of the video. */
     private static final float BORN = 1.5f;
     /** How many bands of each colour run into it, how many blocks. */
-    private static final int WHIRL = 26, BITS = 84;
+    private static final int WHIRL = 34, BITS = 84;
     /** How long the wave runs. */
     private static final float RUN = 15;
 
@@ -113,6 +116,9 @@ public final class GojoBlueFx {
     private static final Map<Integer, Run> ALL = new HashMap<>();
     private static final List<Burst> BURSTS = new ArrayList<>();
     private static int clock;
+    /** 0.189: how azure the screen is; how near the surface of a sphere one must be. */
+    private static float tint, tintO;
+    private static final double NEAR = 2;
     private static ShaderInstance shader;
     private static boolean broken;
 
@@ -171,9 +177,14 @@ public final class GojoBlueFx {
         for (Run c : ALL.values()) {
             if (c.owner == p.getId() || c.t() < OPEN - 2 || c.burst >= 0 || !(p.level().getEntity(c.owner) instanceof LivingEntity a)) continue;
             Vec3 mid = c.middle(a, 1);
-            if (mid.distanceTo(body) <= REACH + 2 && (best == null || mid.distanceTo(body) < best.distanceTo(body))) best = mid;
+            if (mid.distanceTo(body) <= reach(a) + 2 && (best == null || mid.distanceTo(body) < best.distanceTo(body))) best = mid;
         }
         return best == null ? null : GojoBlueSystem.pull(body, best);
+    }
+
+    /** From how far off it draws: farther inside a domain (0.189). */
+    private static double reach(LivingEntity a) {
+        return GojoVoidFx.holds(a.position()) ? REACH_VOID : REACH;
     }
 
     /** Every frame: his body is turned where he looks. */
@@ -214,10 +225,12 @@ public final class GojoBlueFx {
         if (mc.level == null || mc.player == null) {
             ALL.clear();
             BURSTS.clear();
+            tint = tintO = 0;
             return;
         }
         clock++;
         if (dev.bgblades.client.ClientCharacters.of(mc.player) == dev.bgblades.combat.CharacterType.GOJO) ready(); // (not at the first use: it would hold up a frame)
+        float want = 0;
         for (Iterator<Run> it = ALL.values().iterator(); it.hasNext(); ) {
             Run c = it.next();
             if (!(mc.level.getEntity(c.owner) instanceof LivingEntity a) || !a.isAlive()) {
@@ -225,7 +238,14 @@ public final class GojoBlueFx {
                 continue;
             }
             hold(mc, c, a, clock - (int) c.born);
+            if (a != mc.player && c.t() >= OPEN && c.burst < 0) {
+                double d = c.middle(a, 1).distanceTo(mc.player.getEyePosition()) - GREAT;
+                if (d <= NEAR) want = Math.max(want, (float) Mth.clamp(1 - 0.45 * d / NEAR, 0.55, 1));
+            }
         }
+        tintO = tint;
+        // (within some two and a half seconds; away again in less than one)
+        tint = want > tint ? Math.min(want, tint + 0.02f) : Math.max(want, tint - 0.06f);
         for (Iterator<Burst> it = BURSTS.iterator(); it.hasNext(); ) {
             Burst b = it.next();
             float age = clock - b.born;
@@ -280,6 +300,10 @@ public final class GojoBlueFx {
 
     // ================================================================== the blocks
     private static void bits(ClientLevel level, Run c, Vec3 mid, int t) {
+        if (level.getEntity(c.owner) instanceof LivingEntity a && GojoVoidFx.holds(a.position())) { // (0.189, the user: no blocks in the void)
+            c.bits = null;
+            return;
+        }
         if (t < LEAVE + 5 || c.burst >= 0) return;
         if (c.bits == null) c.bits = new Bit[BITS];
         Random r = new Random();
@@ -616,9 +640,9 @@ public final class GojoBlueFx {
         }
         double whirl = mix(LEAVE + 2, OPEN + 4, t);
         round = (float) rad;
-        if (whirl > 0) whirl(p, k, time, whirl, shrink, -1);
+        if (whirl > 0) whirl(p, reach(a), k, time, whirl, shrink, -1);
         ball(p, rad, seed);
-        if (whirl > 0) whirl(p, k, time, whirl, shrink, 1);
+        if (whirl > 0) whirl(p, reach(a), k, time, whirl, shrink, 1);
     }
 
     /**
@@ -670,24 +694,28 @@ public final class GojoBlueFx {
     }
 
     /** The whirl: as many black ones as azure ones, slimmer and a little shorter. */
-    private static void whirl(Vec3 p, double k, float time, double force, float shrink, int half) {
-        double reach = (REACH + 1.2) * (0.25 + 0.75 * Math.min(1, k * 1.1));
+    private static void whirl(Vec3 p, double from, double k, float time, double force, float shrink, int half) {
+        double reach = (from + 0.8) * (0.25 + 0.75 * Math.min(1, k * 1.1));
         for (int i = 0; i < WHIRL * 2; i++) {
             boolean black = i % 2 == 1;
-            float life = (15 + i % 9) * (1 - 0.4f * shrink), at = time + i * 3.7f;
-            int n = (int) (at / life);
+            // (0.189: each sets off when it likes: life = on its way, round = till the next)
+            float life = (15 + i % 9) * (0.6f + 0.055f * (float) from) * (1 - 0.4f * shrink), round = life * 1.45f, at = time + i * 23.7f;
+            int n = (int) (at / round);
             Random r = chance(4, i, n);
-            spiral(p, r, at / life - n, reach * (0.75 + 0.4 * r.nextDouble()), GREAT * 0.62 * k, (black ? 0.42 : 0.95) * (0.75 + 0.6 * r.nextDouble()) * Math.min(1, 0.3 + k), black ? BLACK : BLUE, force, half);
+            float h = (at - n * round - (round - life) * r.nextFloat()) / life;
+            if (h <= 0 || h >= 1) continue;
+            spiral(p, r, h, reach * (0.75 + 0.4 * r.nextDouble()), GREAT * 0.62 * k, (black ? 0.42 : 0.95) * (0.75 + 0.6 * r.nextDouble()) * Math.min(1, 0.3 + k), black ? BLACK : BLUE, force, half);
         }
     }
 
-    /** One band on its way in: faster and faster round, narrower and narrower, all of them turning the same way. */
+    /** One band on its way in, from anywhere at all (0.189, the user: from any direction, by chance): above, below, all round, turning any way. */
     private static void spiral(Vec3 p, Random r, float h, double reach, double heart, double wide, float l, double force, int half) {
-        double a0 = r.nextDouble() * Math.PI * 2, tilt = (r.nextDouble() - 0.5) * (r.nextInt(3) == 0 ? 2.6 : 1.1), dir = r.nextDouble() * Math.PI * 2, long1 = l == BLACK ? 0.26 : 0.36;
-        Vec3 x = new Vec3(Math.cos(dir), 0, Math.sin(dir)), z = new Vec3(-Math.sin(dir) * Math.cos(tilt), Math.sin(tilt), Math.cos(dir) * Math.cos(tilt));
+        double up = r.nextDouble() * 2 - 1, dir = r.nextDouble() * Math.PI * 2, way = r.nextDouble() * Math.PI * 2, turn = 0.5 + 0.9 * r.nextDouble(), flat = Math.sqrt(1 - up * up), long1 = l == BLACK ? 0.26 : 0.36;
+        // x = where it comes from (every direction as likely as any other), z = the side it bends to
+        Vec3 x = new Vec3(Math.cos(dir) * flat, up, Math.sin(dir) * flat), e = (Math.abs(up) < 0.9 ? x.cross(UP) : x.cross(new Vec3(1, 0, 0))).normalize(), z = e.scale(Math.cos(way)).add(x.cross(e).scale(Math.sin(way)));
         List<Vec3> q = new ArrayList<>();
         for (int j = 0; j <= 26; j++) {
-            double u = Mth.clamp(h * (1 + long1) - long1 * (1 - j / 26.0), 0, 1), d = heart + (reach - heart) * Math.pow(1 - u, 1.35), g = a0 + 1.9 * Math.log(reach / d) + 0.9 * u;
+            double u = Mth.clamp(h * (1 + long1) - long1 * (1 - j / 26.0), 0, 1), d = heart + (reach - heart) * Math.pow(1 - u, 1.35), g = turn * (1.5 * Math.log(reach / d) + 0.7 * u);
             q.add(p.add(x.scale(Math.cos(g) * d)).add(z.scale(Math.sin(g) * d)));
         }
         band(q, wide, r.nextFloat(), l, force * Mth.clamp(h * 5, 0, 1) * Mth.clamp((1 - h) * 6, 0, 1), p, half);
@@ -744,10 +772,40 @@ public final class GojoBlueFx {
         }
     }
 
+    // ================================================================== the screen
+    @SubscribeEvent
+    public static void onGui(RenderGuiEvent.Pre event) {
+        float k = Mth.lerp(event.getPartialTick(), tintO, tint);
+        if (k <= 0.004f) return;
+        float w = event.getWindow().getGuiScaledWidth(), h = event.getWindow().getGuiScaledHeight();
+        Matrix4f m = event.getGuiGraphics().pose().last().pose();
+        RenderSystem.enableBlend();
+        RenderSystem.disableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        // everything takes on its colour; then a little of its light over it
+        RenderSystem.blendFunc(GlStateManager.SourceFactor.DST_COLOR, GlStateManager.DestFactor.ZERO);
+        sheet(m, w, h, 1 - 0.72f * k, 1 - 0.28f * k, 1, 1);
+        RenderSystem.defaultBlendFunc();
+        sheet(m, w, h, 0.10f, 0.60f, 1, 0.24f * k);
+        RenderSystem.depthMask(true);
+        RenderSystem.enableDepthTest();
+    }
+
+    private static void sheet(Matrix4f m, float w, float h, float r, float g, float b, float a) {
+        BufferBuilder o = Tesselator.getInstance().getBuilder();
+        o.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        o.vertex(m, 0, h, 0).color(r, g, b, a).endVertex();
+        o.vertex(m, w, h, 0).color(r, g, b, a).endVertex();
+        o.vertex(m, w, 0, 0).color(r, g, b, a).endVertex();
+        o.vertex(m, 0, 0, 0).color(r, g, b, a).endVertex();
+        BufferUploader.drawWithShader(o.end());
+    }
+
     /** For the test run's log. */
     public static String debug() {
         StringBuilder s = new StringBuilder();
         for (Run c : ALL.values()) s.append(String.format(java.util.Locale.ROOT, "t=%.0f closing=%.0f off=%.2f,%.2f,%.2f(%.2f) ", c.t(), c.closing, c.off.x, c.off.y, c.off.z, c.off.length()));
-        return s + String.format(java.util.Locale.ROOT, "waves=%d shader=%s", BURSTS.size(), shader != null);
+        return s + String.format(java.util.Locale.ROOT, "tint=%.2f waves=%d shader=%s", tint, BURSTS.size(), shader != null);
     }
 }

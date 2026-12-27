@@ -154,6 +154,12 @@ public final class GojoVoidSystem {
         return d != null && d.level == e.level() && away(d, e) <= RADIUS + 1;
     }
 
+    /** 0.189: somebody is inside a domain that stands (anybody's; from when its wall is shut). */
+    public static boolean holds(LivingEntity e) {
+        for (Domain d : ALL) if (d.stands() && d.t >= BLACK && d.level == e.level() && away(d, e) <= RADIUS + 1) return true;
+        return false;
+    }
+
     private static Domain near(Level level, BlockPos p) {
         for (Domain d : ALL) if (d.level == level && d.site != null && d.site.holds(p)) return d;
         return null;
@@ -406,7 +412,7 @@ public final class GojoVoidSystem {
             SPARED.put(v, now);
             CombatState s = CombatStates.get(v);
             // (0.154: not at one bound: they come out of it slowly, and only then can they move. In a film of his other moves: that goes on)
-            if (s.is(CombatStateType.HITSTUN) && !GojoComboSystem.filmed(v) && !GojoPullSystem.filmed(v) && !GojoCounterSystem.filmed(v)) {
+            if (s.is(CombatStateType.HITSTUN) && !GojoBlueSystem.holds(v) && !GojoComboSystem.filmed(v) && !GojoPullSystem.filmed(v) && !GojoCounterSystem.filmed(v)) {
                 s.setType(CombatStateType.HITSTUN, WAKE);
                 CombatSystem.playAbilityReaction(v, CombatAction.GOJO_U1_WAKE);
             }

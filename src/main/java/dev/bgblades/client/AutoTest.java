@@ -1359,7 +1359,7 @@ public final class AutoTest {
             character(mc, "gojo");
             dev.bgblades.config.CombatConfig.get().gojoU2CooldownTicks = 20;
         });
-        String[] names = {"back", "front", "first", "outside", "struck", "broken", "hit"};
+        String[] names = {"back", "front", "first", "outside", "struck", "broken", "hit", "domain"};
         for (int i = 0; i < names.length; i++) {
             final int n = i;
             if (System.getenv("BGCOMBAT_AUTOTEST_CASES") != null && !java.util.Arrays.asList(System.getenv("BGCOMBAT_AUTOTEST_CASES").split(",")).contains(names[i])) continue;
@@ -1369,17 +1369,21 @@ public final class AutoTest {
                 mc.options.setCameraType(n == 2 || n == 4 ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK);
                 mc.player.connection.sendCommand("time set noon");
                 mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
-                mc.player.connection.sendCommand(n >= 4 ? "gamemode survival" : "gamemode creative");
+                mc.player.connection.sendCommand(n >= 4 && n < 7 ? "gamemode survival" : "gamemode creative");
                 mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 2", at.x, at.y, at.z));
             });
             at(t + 6, () -> serverRun(mc, server -> dev.bgblades.combat.SrUltimateSystem.run(server.getPlayerList().getPlayer(mc.player.getUUID()))));
             at(t + 20, () -> {
-                double[][] who = n == 4 ? new double[][]{{0, 6}} : n == 1 ? new double[][]{{2, 9}} : new double[][]{{0, 4}, {3, 7}, {-2, 11.5}};
+                double[][] who = n == 4 ? new double[][]{{0, 6}} : n == 1 ? new double[][]{{2, 9}} : n == 7 ? new double[][]{{0, 6}, {3, 15}, {0, -5}} : new double[][]{{0, 4}, {3, 13}, {-2, 15.5}}; // (the last one is out of its reach)
                 for (double[] w : who) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:%db,Rotation:[180f,0f],"
                         + "Attributes:[{Name:\"generic.max_health\",Base:200},{Name:\"generic.movement_speed\",Base:0}],Health:200f}", at.x + w[0], at.y, at.z + w[1], n == 4 ? 1 : 0));
                 if (n == 1) camAt(mc, at.add(-0.5, -0.35, 2.7), at.add(0, 1.15, 0));
                 if (n == 3) camAt(mc, at.add(-8, 1.2, 1.5), at.add(0, 1.9, 4));
             });
+            if (n == 7) { // (0.189: inside his domain: ten blocks, no stones)
+                at(t + 30, () -> KeyMapping.click(KeybindManager.ABILITY_1.getKey()));
+                t += 420;
+            }
             at(t + 30, () -> mc.gui.getChat().clearMessages(false));
             at(t + 33, () -> {
                 if (n == 4) serverRun(mc, server -> {
@@ -1394,9 +1398,9 @@ public final class AutoTest {
                 for (int k = 0; k < 15; k++) at(t + 33 + 125 + k, () -> mc.player.setXRot(mc.player.getXRot() - 4));
                 for (int k = 0; k < 15; k++) at(t + 33 + 160 + k, () -> mc.player.setXRot(mc.player.getXRot() + 8));
             }
-            final int again = n == 2 ? 120 : n == 1 ? 80 : n == 3 ? 110 : -1;
+            final int again = n == 7 ? 90 : n == 2 ? 120 : n == 1 ? 80 : n == 3 ? 110 : -1;
             if (again > 0) at(t + 33 + again, () -> {
-                if (n == 2) KeyMapping.click(KeybindManager.ABILITY_2.getKey());
+                if (n == 2 || n == 7) KeyMapping.click(KeybindManager.ABILITY_2.getKey());
                 else dev.bgblades.network.NetworkManager.sendToServer(new dev.bgblades.network.NetworkManager.AbilityMsg(dev.bgblades.combat.GojoBlueSystem.AGAIN, 9200 + n));
             });
             if (n == 5) at(t + 33 + 90, () -> serverRun(mc, server -> {

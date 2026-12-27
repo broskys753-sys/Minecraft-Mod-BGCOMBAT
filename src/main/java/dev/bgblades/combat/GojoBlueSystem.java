@@ -47,10 +47,21 @@ public final class GojoBlueSystem {
     public static final int AGAIN = 15;
     /** The sphere is off the hand, draws everybody in (he can be struck from here on), how long, how long it shrinks, what follows the burst. LEAVE as in anims_gojo.py (BLUE_LEAVE, BLUE_AFTER). */
     public static final int LEAVE = 40, OPEN = 50, LAST = 160, SHRINK = 10, AFTER = 16;
-    /** How far in front of his eyes; from how far off its middle it draws; how big its white heart is; how far the wave goes. */
-    public static final double AHEAD = 5, REACH = 5, CORE = 1.5, WAVE = 15;
+    /** How far in front of his eyes; from how far off its middle it draws, and inside a domain (0.189); how big its white heart is; how far the wave goes. */
+    public static final double AHEAD = 7, REACH = 7, REACH_VOID = 10, CORE = 1.5, WAVE = 15;
     /** The middle of it stays this high over the ground, however low he looks. */
     private static final double OVER = 2.5;
+    /** 0.189: from how far off it draws. */
+    private static double reach(LivingEntity a) {
+        return GojoVoidSystem.holds(a) ? REACH_VOID : REACH;
+    }
+
+    /** A sphere has them. */
+    public static boolean holds(LivingEntity v) {
+        for (Move c : ACTIVE.values()) if (c.prey.containsKey(v)) return true;
+        return false;
+    }
+
     /** The burst throws whoever it had: outwards, up. */
     private static final double OUT = 1.15, UP = 0.5;
 
@@ -201,19 +212,21 @@ public final class GojoBlueSystem {
     }
 
     private static boolean takes(LivingEntity a, LivingEntity v) {
-        return SrAirSystem.prey(v, a) && !SrUltimateSystem.safe(v) && !GojoCounterSystem.filmed(v) && !GojoPullSystem.filmed(v) && !GojoComboSystem.filmed(v);
+        // (0.189: not through the wall of a domain)
+        return SrAirSystem.prey(v, a) && GojoVoidSystem.holds(a) == GojoVoidSystem.holds(v) && !SrUltimateSystem.safe(v) && !GojoCounterSystem.filmed(v) && !GojoPullSystem.filmed(v) && !GojoComboSystem.filmed(v);
     }
 
     /** One tick of it: everybody near is drawn in and worn down. */
     private static void draw(LivingEntity a, Move c, Vec3 mid) {
+        double reach = reach(a);
         for (Iterator<Map.Entry<LivingEntity, Integer>> it = c.prey.entrySet().iterator(); it.hasNext(); ) {
             LivingEntity v = it.next().getKey();
-            if (v.isAlive() && !v.isRemoved() && v.level() == a.level() && takes(a, v) && middle(v).distanceTo(mid) <= REACH + 1) continue;
+            if (v.isAlive() && !v.isRemoved() && v.level() == a.level() && takes(a, v) && middle(v).distanceTo(mid) <= reach + 1) continue;
             it.remove();
             release(c, v);
         }
-        for (LivingEntity v : a.level().getEntitiesOfClass(LivingEntity.class, new AABB(mid, mid).inflate(REACH + 1), v -> !c.prey.containsKey(v) && takes(a, v)))
-            if (near(v, mid) <= REACH) {
+        for (LivingEntity v : a.level().getEntitiesOfClass(LivingEntity.class, new AABB(mid, mid).inflate(reach + 1), v -> !c.prey.containsKey(v) && takes(a, v)))
+            if (near(v, mid) <= reach) {
                 c.prey.put(v, 0);
                 AkazaM1.release(v);
                 CombatSystem.playAbilityReaction(v, CombatAction.GOJO_U2_VICTIM);

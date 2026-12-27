@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.188.0 (branch `blades`)
+# HANDOFF – bgblades 0.189.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -216,7 +216,11 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 
 0.188 (**X dell'ultimate di Gojo, Sfera blu**, richiesta dell'utente da due video e un'immagine): mani del video più veloci, piccola sfera tra le mani, passaggio fluido al braccio teso, sfera enorme a 5 blocchi che attira tutto, X di nuovo per farla esplodere. Correzioni dell'utente durante il lavoro: sfera **tridimensionale** (la prima era un disegno piatto), con **nucleo bianco e azzurro ben visibili e Fresnel** (una versione con gusci blu scuro copriva il nucleo: rifiutata), poi approvata; **tolto lo schermo azzurro** per chi è vicino; nastri azzurri e neri e onda d'urto **rifatti** perché somigliavano troppo a quelli di Akaza.
 
-**Stato 0.188.0**: consegnata, codice su GitHub. Provata in gioco (`gojoblue`, tutti i casi): distanza sempre 5,00 blocchi girando e guardando in su e in giù; 5 % al secondo nel nucleo, 10 % all'esplosione; giocatore attirato, tenuto e lanciato via (`struck`); X di nuovo dopo 80, 110 e 120 tick; colpi annullati al tick 15 e non all'80; stordimento = fine senza onda; circa 60 fps. **Non provati**: due giocatori veri, sfera contro un muro o al chiuso, tremito dello schermo (non misurato, solo negli scatti). L'ultima modifica ai nastri e all'onda è stata guardata nei casi `front,outside,first`, non da dentro la sfera.
+0.189 (**Sfera blu**, richieste dell'utente dopo averla provata): sfera a 7 blocchi e attrazione a 7 (10 dentro il dominio, senza blocchi che volano), nastri azzurri e neri da ogni direzione a caso, schermo azzurro solo per chi è entro 2 blocchi dalla superficie della sfera e mai per chi fa la mossa.
+
+**Stato 0.189.0**: consegnata, codice su GitHub. Provata in gioco (`gojoblue`, casi `first,outside,struck,domain`): distanza 7,00; fuori preso chi è a 7 blocchi e non chi è a 9; nel dominio preso anche chi è a 8,6 e non chi è a 12; tinta 0 per chi esegue, fino a 1 per il giocatore preso e di nuovo 0 dopo l'esplosione; nel dominio nessun blocco e onda regolare. Non provata: due giocatori veri, contro un muro, al chiuso; tinta di chi è vicino ma non preso (si vede solo dal codice).
+
+**Stato 0.188.0** (superato dalla 0.189): consegnata, codice su GitHub. Provata in gioco (`gojoblue`, tutti i casi): distanza sempre 5,00 blocchi girando e guardando in su e in giù; 5 % al secondo nel nucleo, 10 % all'esplosione; giocatore attirato, tenuto e lanciato via (`struck`); X di nuovo dopo 80, 110 e 120 tick; colpi annullati al tick 15 e non all'80; stordimento = fine senza onda; circa 60 fps. **Non provati**: due giocatori veri, sfera contro un muro o al chiuso, tremito dello schermo (non misurato, solo negli scatti). L'ultima modifica ai nastri e all'onda è stata guardata nei casi `front,outside,first`, non da dentro la sfera.
 
 **Stato precedente 0.187.0**: consegnata, codice su GitHub. Provata in gioco (`muichiro`, casi `still,move,world,rest,m1,guard`): 32 misure di stoffa e capelli su 32 regolari, al massimo 0,307 ms a passo, 60 fps, spada sempre a posto; la coda resta sotto la tesa. Non provata tra due giocatori veri. File: nuovi `tools/muichirohat.js`, `tools/muichiro_hat.bbmodel`; `tools/muichirohair.py` (`hat`, `under`), `tools/muichiroskin.py` (occhi), risorse generate.
 
@@ -321,6 +325,8 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 **Stato precedente**: 0.145.0 consegnata, codice su GitHub. Provata in gioco (`igris`, casi `still,sword,move,world,rest`): spada e tre pose, salto, dash, acquattato, prima persona, inventario, muro, temporale, teletrasporto; punta del cimiero ferma entro circa 6 cm in tre secondi da fermo (soffio di vento), stoffa mai dentro i blocchi, allungamento massimo 11 %, 60 fps. `gojoskin` eseguito senza errori prima dell'ultima riduzione, che tocca solo `IgrisCloth`. Non provati: due giocatori veri, molti Igris insieme, mantello in acqua, mosse altrui che lo buttano a terra. Limiti noti: passando da fermo a corsa la punta della spada può entrare un istante nel terreno; contro i muri la lama li attraversa (è solo grafica); nell'inventario la spada esce un po' dal riquadro. Prossimo passo: osservazioni dell'utente, poi i colpi con la spada quando li chiede.
 
 ## 2. File modificati e perché
+
+**0.188.0 → 0.189.0**: `GojoBlueSystem` (distanze, `reach`, `holds`), `GojoVoidSystem.holds` e `shatter` (chi è nella sfera ci resta se il dominio si rompe), `GojoVoidFx.holds`, `GojoBlueFx` (`whirl`, `spiral`, `bits`, `tint`/`onGui`), `AutoTest` (caso `domain`). Rete e config invariate.
 
 **0.187.0 → 0.188.0**: nuovi `combat/GojoBlueSystem`, `client/fx/GojoBlueFx`, shader `gojo_blue`, clip `gojo_u2*`; `gojo_ik.py`, `gojo_poses.py`, `anims_gojo.py` (pose e clip); `CombatAction`, `CombatConfig`, `CombatSystem`, `MobControl`, `SrUltimateSystem`, `SrBarrageSystem`, `SrRushSystem`, `NetworkManager` (regole, intoccabilità, protocollo 42); `ClientCombatController`, `CombatHud`, `AnimationSystem`, `BGAnimations`, `AkazaFx`, `SrM1Fx`, `SrComboFx` (collegamenti); `AutoTest` (`gojoBlueScene`).
 
@@ -516,7 +522,7 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
-0000. **X dell'ultimate di Gojo (0.188)**: osservazioni dell'utente su nastri e onda d'urto nuovi; prova tra due giocatori veri, contro un muro e al chiuso.
+0000. **X dell'ultimate di Gojo (0.189)**: osservazioni dell'utente su distanze, nastri da ogni direzione e schermo azzurro; prova tra due giocatori veri, contro un muro e al chiuso.
 0000. **Sull'altro PC**: cancellare il rifacimento di Muichiro non salvato (deciso dall'utente, istruzioni sotto "Attenzione, cartella di lavoro") e allineare la cartella a GitHub.
 000. **Gojo, testa (0.185-0.186)**: osservazioni dell'utente dopo la prova.
 000. **Gojo (0.181-0.184)**: osservazioni dell'utente su fase 4, ronzio della fase 5 e inquadratura della G.

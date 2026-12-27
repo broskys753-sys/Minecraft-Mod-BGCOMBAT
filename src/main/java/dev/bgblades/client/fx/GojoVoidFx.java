@@ -142,6 +142,12 @@ public final class GojoVoidFx {
         return null;
     }
 
+    /** 0.189: this place is inside a domain that stands (GojoVoidSystem.holds). */
+    static boolean holds(Vec3 p) {
+        for (Run c : ALL.values()) if (c.stands() && c.t >= BLACK && p.distanceTo(c.at) <= RADIUS + 1) return true;
+        return false;
+    }
+
     /** 0.151: under the water there is no ground for whoever sees the inside: no stones, no broken blocks, nothing in the colour of the grass that is hidden there. */
     static boolean onWater(Vec3 p) {
         if (ALL.isEmpty()) return false;
