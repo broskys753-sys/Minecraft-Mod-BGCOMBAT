@@ -3,8 +3,9 @@
 // 0.173: Muichiro's M1s (client/fx/MuichiroFx), after the user's "Video Project 30.mp4": green strokes of a brush with a hot heart and black fibres,
 // their grey after-image, the small yellow spark of a blow (0.174), the cut in the ground.
 // colour = (seed, life 0..1, kind / 16, strength). Colours go out premultiplied: alpha 0 = pure light. Ult.x = the time in ticks.
-// kinds: 0 stroke, 1 after-image (uv.x along it 0 tail .. 1 head, uv.y = across 0..1 + 2 * (length * 4)), 2 star, (3: none any more),
-// 4 line of light, 5 ember, 6 green mote, 7 white dash, 8 cut in the ground (uv.x = blocks along it, uv.y across, strength = how far along 0..1), 9 light on the ground, 10 mist
+// kinds: 0 stroke, 1 after-image (uv.x along it 0 tail .. 1 head, uv.y = across 0..1 + 2 * (length * 4)), 2 star, 3 stroke white-hot at first (0.175: the cut of the dash),
+// 4 line of light, 5 ember, 6 green mote, 7 white dash, 8 cut in the ground (uv.x = blocks along it, uv.y across, strength = how far along 0..1), 9 light on the ground, 10 mist,
+// 0.175: 11 blue ring and its light, 12 blue speck, 13 white stroke of a brush (uv as 0)
 in vec2 texCoord0;
 in vec4 vertexColor;
 
@@ -31,7 +32,7 @@ float ss(float a, float b, float x) {
     return t * t * (3.0 - 2.0 * t);
 }
 
-vec4 stroke(float u, float v, float len, float seed, float k) {
+vec4 stroke(float u, float v, float len, float seed, float k, float heat) {
     float x = u * len, s = seed * 37.0;
     // a crescent: a long pointed tail, a short pointed head, the outer edge clean and the inner one torn
     float wide = pow(ss(0.0, 0.62, u), 0.75) * pow(1.0 - ss(0.80, 1.0, u), 0.6);
@@ -43,14 +44,23 @@ vec4 stroke(float u, float v, float len, float seed, float k) {
     h -= 0.35 * (1.0 - ss(0.0, 0.05, u));
     float e = max(fwidth(h), 0.02), a = ss(-e, e, h);
     if (a <= 0.003) return vec4(0.0);
-    float hot = clamp(h * 0.95 + 0.50 * sin(3.14159 * clamp(u * 1.1, 0.0, 1.0)) * ss(0.25, 0.75, v) - 0.42 * (fibre - 0.25) - k * 0.8, 0.0, 1.3);
+    float hot = clamp(h * 0.95 + 0.50 * sin(3.14159 * clamp(u * 1.1, 0.0, 1.0)) * ss(0.25, 0.75, v) - 0.42 * (fibre - 0.25) - k * 0.8 + heat * (1.0 - ss(0.12, 0.50, k)), 0.0, 1.3);
     vec3 c = mix(vec3(0.03, 0.42, 0.09), vec3(0.20, 0.86, 0.20), ss(0.02, 0.22, hot));
     c = mix(c, vec3(0.52, 1.00, 0.36), ss(0.24, 0.48, hot));
     c = mix(c, vec3(0.90, 1.00, 0.62), ss(0.52, 0.80, hot));
     c = mix(c, vec3(1.00, 1.00, 0.93), ss(0.84, 1.08, hot));
     float ink = ss(0.66, 0.76, 0.75 * grain(vec2(x * 0.62 - s, v * 24.0 + s)) + 0.25 * grain(vec2(x * 2.1 + s, v * 70.0))) * ss(0.85, 0.45, v) * ss(0.0, 0.10, h);
-    c = mix(c, vec3(0.01, 0.06, 0.03), ink * 0.86);
+    c = mix(c, vec3(0.01, 0.06, 0.03), ink * 0.86 * (1.0 - 0.8 * min(1.0, heat) * (1.0 - ss(0.12, 0.45, k))));
     return vec4(c * a, a * 0.94);
+}
+
+// white, blue where it thins out; dry bristles, worn away from its beginning
+vec4 brush(float u, float v, float len, float seed, float k) {
+    float x = u * len, s = seed * 37.0, wide = pow(ss(0.0, 0.35, u), 0.7) * (0.45 + 0.55 * ss(1.0, 0.6, u));
+    float fibre = grain(vec2(x * 1.1 + s, v * 13.0 + s)) * 0.6 + grain(vec2(x * 2.6 - s, v * 34.0)) * 0.4;
+    float h = (wide * 0.5 - abs(v - 0.5)) * 2.4 - 0.22 * fibre - max(0.0, k - 0.15) * (0.4 + 1.3 * fibre + 0.6 * (1.0 - u));
+    float e = max(fwidth(h), 0.02), a = ss(-e, e, h);
+    return vec4(mix(vec3(0.45, 0.78, 1.0), vec3(1.0), ss(0.0, 0.16, h)) * a, a * 0.92);
 }
 
 vec4 ghost(float u, float v, float len, float seed, float k) {
@@ -87,9 +97,9 @@ void main() {
     float seed = vertexColor.r, k = vertexColor.g, al = vertexColor.a;
     int kind = int(vertexColor.b * 16.0 + 0.5);
     vec4 o = vec4(0.0);
-    if (kind <= 1) {
+    if (kind <= 1 || kind == 3 || kind == 13) {
         float n = floor(uv.y * 0.5), v = uv.y - 2.0 * n, len = n * 0.25;
-        o = kind == 0 ? stroke(uv.x, v, len, seed, k) : ghost(uv.x, v, len, seed, k);
+        o = kind == 13 ? brush(uv.x, v, len, seed, k) : kind == 1 ? ghost(uv.x, v, len, seed, k) : stroke(uv.x, v, len, seed, k, kind == 3 ? 0.9 : 0.0);
     } else if (kind == 2) {
         // the star of a blow: ragged, wider than high, gone in a few ticks
         float left = 1.0 - ss(0.40, 1.0, k), grow = (0.55 + 0.45 * ss(0.0, 0.18, k)) * (0.25 + 0.75 * left);
@@ -131,6 +141,17 @@ void main() {
         vec3 c = mix(vec3(0.16, 0.85, 0.25), vec3(0.86, 1.0, 0.80), ss(0.25, 0.75, h));
         o = vec4(c * a * al, a * al * 0.45);
         al = 1.0;
+    } else if (kind == 11) {
+        // two thin blue lines round a soft light, the ring open where it has faded
+        float r = length(uv), g = atan(uv.y, uv.x), left = 1.0 - ss(0.35, 1.0, k), px = fwidth(r);
+        float open = ss(0.25, 0.55, grain(vec2(g * 1.3 + seed * 20.0, 3.0)) + 0.55 * left - 0.2);
+        float ring = ss(0.018 + px, 0.0, abs(r - 0.93)) + 0.8 * ss(0.012 + px, 0.0, abs(r - 0.87)), halo = exp(-abs(r - 0.90) * 22.0) * 0.35;
+        float cloud = pow(max(0.0, 1.0 - r * 1.15), 1.6) * (0.55 + 0.6 * grain(uv * 3.0 + seed * 30.0)) * (1.0 - ss(0.0, 0.85, k));
+        vec3 c = (vec3(0.16, 0.42, 1.0) * halo + mix(vec3(0.16, 0.42, 1.0), vec3(0.75, 0.90, 1.0), 0.45) * ring) * open * left + mix(vec3(0.10, 0.42, 1.0), vec3(0.65, 0.92, 1.0), cloud) * cloud * 0.9;
+        o = vec4(c * ss(1.0, 0.985, r), (ring * open * left * 0.7 + cloud * 0.35) * ss(1.0, 0.985, r));
+    } else if (kind == 12) {
+        float a = ss(1.0, 0.45, length(uv)) * (1.0 - ss(0.5, 1.0, k));
+        o = vec4(mix(vec3(0.35, 0.70, 1.0), vec3(0.9, 0.97, 1.0), seed) * a, a * 0.6);
     } else {
         float r = length(uv), n = grain(uv * 2.2 + seed * 40.0) * 0.6 + grain(uv * 5.0 - seed * 20.0 + Ult.x * 0.02) * 0.4;
         float a = ss(0.0, 0.7, 1.0 - r - 0.45 * n) * 0.34 * ss(0.0, 0.15, k) * (1.0 - ss(0.3, 1.0, k));

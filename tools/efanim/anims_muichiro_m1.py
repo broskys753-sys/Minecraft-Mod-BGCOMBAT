@@ -173,20 +173,34 @@ def mu_m1_v4():
 
 
 # ---------------------------------------------------------------- 0.174: the end of the forward dash, the parry
-DASH_IN = 9  # when the katana begins to go home after the cut of the dash
+DASH_IN = 22  # when the katana begins to go home after the cut of the dash
 
 
 def mu_dash_slash():
-    """The forward dash has reached somebody: straight out of the scabbard across them, from his left hip up to his right (4: CombatConfig.dashSlashStartup); never near the ground."""
-    draw = body(8, 26, 66, side=-4, look=-50, front=(62, 56), back=(-38, 24), left=(10, -20, 10, 60), arm=(60, 60, 0, 90), pos=(0, .08, 0))
-    hit = body(-4, 20, 4, side=2, look=0, front=(66, 58), back=(-42, 20), left=(-20, 6, 26, 50), arm=(80, 10, -10, 20), pos=(0, .12, 0))
-    end = body(-26, 12, -34, side=4, look=48, front=(60, 54), back=(-38, 22), left=(-36, 10, 30, 40), arm=(110, -50, -50, 30), pos=(0, .10, 0))
+    """0.175, after the user's video of The Hinokami Chronicles 2 (60 frames a second; tick = 1.3 + frame / 3): the dash has reached somebody: he throws himself at them, flat in the air,
+    the blade over his left shoulder (frames 0-5), one great level turn of it (the blow: 4, frame 8), stays in it as long as the video does (to 10, frame 26), then the arm
+    whips up behind him and he stays low in the lunge (11.3-22)."""
+    fly = lambda pitch, lift, **k: (lambda b: b.merged(Pose(Root=dict(b["Root"], pitch=pitch, lift=lift))))(body(**k))
+    draw = fly(-34, .10, yaw=16, lean=14, turn=60, side=-4, look=-50, front=(30, 50), back=(-20, 40), left=(10, -20, 10, 60), arm=(60, 60, 0, 90))
+    dive = fly(-64, .34, yaw=30, lean=0, turn=40, side=0, look=-20, front=(8, 46), back=(-14, 22), left=(130, -20, 0, 70), arm=(130, 40, 0, 70)).merged(Pose(Head=J(pitch=40, yaw=-20)))
+    land = fly(-26, .06, yaw=24, lean=16, turn=36, side=-4, look=-44, front=(70, 74), back=(-34, 16), left=(110, -20, 0, 90), arm=(110, 40, 0, 90))
+    hit = body(2, 44, 6, side=-2, look=-6, front=(70, 64), back=(-48, 12), left=(40, -10, 20, 80), arm=(80, 10, -10, 20), pos=(0, .14, 0))
+    sunk = body(-4, 48, -2, side=0, look=2, front=(74, 70), back=(-50, 12), left=(36, -10, 20, 86), arm=(80, 10, -10, 20), pos=(0, .15, 0))
+    end = body(-20, 50, -34, side=2, look=46, front=(76, 78), back=(-52, 12), left=(44, -30, 0, 96), arm=(-40, -50, -50, 6), pos=(0, .08, 0))
+    end = end.merged(Pose(Root=dict(end["Root"], pitch=-20)))
     h = R_(-.30, .50, -.42), D(-.1, -.95, -.28), D(0, -.28, .95)
-    last = (R_(.50, .10, .22), D(.66, .10, .74), D(-.74, 0, .66))
-    n = V(-.42, 0, .90); up = lambda a: edge(-n, V(*a))
-    S = [(0, *h, 0), (1.0, *h, 0), (2.2, R_(-.22, .52, -.26), D(-.82, -.52, -.30), D(-.4, .8, 0), 0), (3.0, R_(-.10, .54, -.16), D(-.88, .42, -.22), D(.45, .88, .1), 0), (3.8, R_(.12, .56, -.02), D(-.10, .99, .04), D(.94, .10, .3), 0),
-         (4.6, R_(.36, .42, .10), D(.72, .60, .34), D(.55, -.8, .25), 0), (5.6, R_(.48, .18, .20), D(.80, .16, .58), D(.2, -.95, .2), 0), (7, *last[:2], D(.1, -.98, .1), 0)]
-    return _clip("mu_dash_slash", [(0, draw, None), (1.6, draw, None), (3.8, hit, None), (5.8, end, None)], S, DASH_IN, end, (last[0], last[1], D(.1, -.98, .1)), [(0, 1, 0), (.4, 1, 0), (1.6, 1, .7), (2.1, 0, .8)])
+    over = R_(-.30, .30, .30), D(-.50, -.62, .30), D(-.4, .1, .9)
+    last = (R_(.46, -.46, .20), D(.30, -.93, .16), D(.93, .30, 0))
+    S = [(0, *h, 0), (.7, *h, 0), (1.6, R_(-.24, .44, .10), D(-.80, -.40, .10), D(-.3, .4, .8), .6), (2.4, *over, 1), (3.0, R_(-.28, .36, .22), D(-.80, -.45, .34), D(-.4, .8, .2), 1), (3.5, R_(-.16, .52, .02), D(-.92, .36, .10), D(.36, .92, 0), .6),
+         (4.0, R_(.08, .58, -.12), D(-.05, .99, -.04), D(.99, .05, 0), 0), (4.5, R_(.26, .52, -.18), D(.52, .84, -.12), D(.84, -.52, 0), 0), (9.8, R_(.30, .48, -.20), D(.62, .77, -.12), D(.77, -.62, 0), 0), (10.5, R_(.54, .08, -.10), D(.96, -.25, -.02), D(-.25, -.96, 0), 0), (11.3, *last[:2], D(-.93, -.30, 0), 0)]
+    return _clip("mu_dash_slash", [(0, draw, None), (.8, draw, None), (1.9, dive, None), (2.5, dive, None), (3.2, land, None), (4.1, hit, None), (9.8, sunk, None), (11.3, end, None), (20, end, None)], S, DASH_IN, end, (last[0], last[1], D(-.93, -.30, 0)), [(0, 1, 0), (.2, 1, 0), (.9, 1, .7), (1.4, 0, .8)])
+
+
+def mu_dash_v():
+    """Whoever he lands on: folded over the blade and held there (0-6; frames 8-26), then flung back upright, bent backwards and turned away (frames 30-60), at last doubled up over the wound (76-)."""
+    fold = reel(-44, turn=10, head=-30, knees=.55, arms=(70, 30, 30), step=20); flung = reel(24, turn=-46, side=-8, head=22, look=-14, knees=.35, arms=(46, 60, 20), step=34)
+    return _hit("mu_dash_v", 30, [(0, reel(-8, head=-4, knees=.4, arms=(44, 24, 60), step=14), None), (.6, fold, "snap"), (6, reel(-48, turn=12, head=-32, knees=.6, arms=(64, 32, 30), step=22), None), (7.4, reel(2, turn=-24, side=-4, head=8, knees=.4, arms=(120, 50, 40), step=22), None),
+                                  (9.4, flung, None), (16, reel(14, turn=-36, side=-6, head=16, look=-10, knees=.45, arms=(40, 44, 40), step=30), None), (21.5, reel(-34, turn=-10, head=-14, knees=.8, arms=(40, 30, 80), step=26), None), (25, reel(-36, turn=-8, head=-12, knees=.85, arms=(40, 30, 84), step=26), None)])
 
 
 # the user's third picture (0.174; the two before it were given up by the user): upright, feet wide apart, the right one ahead, both fists on the hilt before the belly, the right one above,
@@ -218,6 +232,6 @@ def mu_block_impact():
     return Blade("mu_block_impact", 7, [(0, _guard(), None), (1.2, _guard(1), None), (3.4, _guard(.6), None), (7, _guard(), None)], [(0, *_sword()), (1.2, *_sword(1)), (3.4, *_sword(.6)), (7, *_sword())])
 
 
-M1S = [mu_m1_1, mu_m1_2, mu_m1_3, mu_m1_4, mu_m1_v1, mu_m1_v2, mu_m1_v3, mu_m1_v4, mu_dash_slash, mu_block_start, mu_block_hold, mu_block_impact]
+M1S = [mu_m1_1, mu_m1_2, mu_m1_3, mu_m1_4, mu_m1_v1, mu_m1_v2, mu_m1_v3, mu_m1_v4, mu_dash_slash, mu_block_start, mu_block_hold, mu_block_impact, mu_dash_v]
 #: those with the katana, as client/MuichiroBlade.java has them (CLIPS): how many ticks of their way it needs
-WAYS = [(mu_m1_1, 17), (mu_m1_2, 17), (mu_m1_3, 17), (mu_m1_4, 17), (mu_dash_slash, 17), (mu_block_start, 4.6), (mu_block_hold, 24), (mu_block_impact, 7)]
+WAYS = [(mu_m1_1, 17), (mu_m1_2, 17), (mu_m1_3, 17), (mu_m1_4, 17), (mu_dash_slash, 36), (mu_block_start, 4.6), (mu_block_hold, 24), (mu_block_impact, 7)]

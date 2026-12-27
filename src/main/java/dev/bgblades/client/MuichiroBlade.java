@@ -38,7 +38,7 @@ public final class MuichiroBlade {
     private static final CombatAction[] CLIPS = {CombatAction.MUICHIRO_M1_1, CombatAction.MUICHIRO_M1_2, CombatAction.MUICHIRO_M1_3, CombatAction.MUICHIRO_M1_4,
             CombatAction.MUICHIRO_DASH_SLASH, CombatAction.MUICHIRO_BLOCK_START, CombatAction.MUICHIRO_BLOCK_HOLD, CombatAction.MUICHIRO_BLOCK_IMPACT};
     /** When each clip begins to put the sword away (tools/efanim/anims_muichiro_m1.py: _away). */
-    private static final float[] AWAY = {11, 10, 17, 24, 9};
+    private static final float[] AWAY = {11, 10, 17, 24, 22};
     private static Way[][] ways;
     private static boolean broken;
 
@@ -127,7 +127,7 @@ public final class MuichiroBlade {
     static float[] sheathed(Now n) {
         if (n.action == CombatAction.MUICHIRO_BLOCK_HOLD || n.action == CombatAction.MUICHIRO_BLOCK_IMPACT) return new float[]{0, 0};
         if (n.action == CombatAction.MUICHIRO_BLOCK_START) return drawn(n.t, 0.3f, 1.1f, 1.7f, 0.6f);
-        if (n.action == CombatAction.MUICHIRO_DASH_SLASH && n.t < 2.2f) return drawn(n.t, 0.4f, 1.6f, 2.1f, 0.7f);
+        if (n.action == CombatAction.MUICHIRO_DASH_SLASH && n.t < 2.2f) return drawn(n.t, 0.2f, 0.9f, 1.4f, 0.7f);
         float away = AWAY[index(n.action)], k, out;
         if (n.action == CombatAction.MUICHIRO_M1_1 && n.t < 2.2f) {
             k = 1 - Mth.clamp((n.t - 1.6f) / 0.6f, 0, 1);

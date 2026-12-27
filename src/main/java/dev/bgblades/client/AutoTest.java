@@ -2250,6 +2250,7 @@ public final class AutoTest {
                     camReset(mc);
                     mc.options.setCameraType(first ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK);
                     mc.player.connection.sendCommand("gamemode creative");
+                    mc.player.connection.sendCommand("gamerule limbLossPercentage 0");
                     mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
                     mc.gui.getChat().clearMessages(true);
                     home.run();
@@ -2257,7 +2258,15 @@ public final class AutoTest {
                 int d = t + (view.equals("dash") ? 30 : 70); // (the dash has five seconds to come back)
                 if (!miss) at(d - 6, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, husk, at.x, at.y, at.z + 6)));
                 // (his own camera: with another the client does not tell the server where he is, and the blow finds nobody)
-                if (view.equals("dash")) at(d + 4, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+                // (unless it is told: from the side)
+                if (view.equals("dash")) {
+                    at(d - 2, () -> {
+                        mc.options.hideGui = true;
+                        camAt(mc, at.add(-5.2, 0.1, 4.6), at.add(0, 1.0, 4.6));
+                    });
+                    for (int k = 0; k < 40; k++) at(d + k, () -> mc.player.connection.send(new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.PosRot(mc.player.getX(), mc.player.getY(), mc.player.getZ(), mc.player.getYRot(), mc.player.getXRot(), mc.player.onGround())));
+                    at(d + 40, () -> mc.options.hideGui = false);
+                }
                 at(d, () -> {
                     key.accept(mc.options.keyUp, true);
                     KeyMapping.click(KeybindManager.DASH.getKey());

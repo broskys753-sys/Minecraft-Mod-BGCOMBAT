@@ -65,8 +65,8 @@ public final class MuichiroKatana {
         MuichiroBlade.Now n = MuichiroBlade.now(patch, partial);
         if (n != null) {
             float[] s = MuichiroBlade.sheathed(n);
-            // (0.174: it is out already: the parry does not begin in the scabbard again; and it never jumps back there)
-            double to = n.action() == dev.bgblades.combat.CombatAction.MUICHIRO_BLOCK_START ? Math.min(h.hip, s[0]) : s[0];
+            // (0.174: it is out already: nothing begins in the scabbard again; and it never jumps back there)
+            double to = n.t() < 2.2f ? Math.min(h.hip, s[0]) : s[0];
             h.out = to > h.hip + dt * 14 ? h.out : s[1];
             h.hip = Math.min(to, h.hip + dt * 14);
         } else {

@@ -49,17 +49,17 @@ import java.util.function.UnaryOperator;
 public final class MuichiroFx {
     private MuichiroFx() {}
 
-    private static final int STROKE = 0, GHOST = 1, STAR = 2, LINE = 4, EMBER = 5, MOTE = 6, DASH = 7, CUT = 8, GLOW = 9, MIST = 10;
+    private static final int STROKE = 0, GHOST = 1, STAR = 2, HOT = 3, LINE = 4, EMBER = 5, MOTE = 6, DASH = 7, CUT = 8, GLOW = 9, MIST = 10, HALO = 11, SPECK = 12, BRUSH = 13;
     private static final Vec3 UP = new Vec3(0, 1, 0);
 
     /** The cuts of the blade through the air: which M1 (4 = the end of the dash), from which tick of its clip to which. */
     private record Swing(int m1, float from, float to) {}
 
-    private static final Swing[] SWINGS = {new Swing(0, 3.7f, 5.8f), new Swing(1, 2.5f, 5.3f), new Swing(2, 1.7f, 3.7f), new Swing(2, 5.0f, 6.6f), new Swing(2, 10.0f, 12.3f), new Swing(3, 5.4f, 8.2f), new Swing(4, 2.6f, 5.4f)};
+    private static final Swing[] SWINGS = {new Swing(0, 3.7f, 5.8f), new Swing(1, 2.5f, 5.3f), new Swing(2, 1.7f, 3.7f), new Swing(2, 5.0f, 6.6f), new Swing(2, 10.0f, 12.3f), new Swing(3, 5.4f, 8.2f), new Swing(4, 3.5f, 5.7f)};
     /** Each is several strokes, one over the other: {begins, ends (parts of the swing), inner, outer edge (1 = the point of the blade), after-image}. */
     private static final float[][] LAYERS = {{-0.10f, 1.00f, 0.30f, 1.22f, 1}, {0.00f, 1.00f, 0.52f, 1.16f, 0}, {0.22f, 0.97f, 0.74f, 1.27f, 0}, {0.40f, 0.90f, 0.36f, 0.92f, 0}};
     /** How long a stretch of green, of grey, a cut in the ground stay (ticks). */
-    private static final float GREEN = 6.5f, GREY = 10f, STAYS = 110f;
+    private static final float GREEN = 6.5f, HELD = 9f, GREY = 10f, STAYS = 110f;
 
     /** Where the point goes through the ground: M1, when it begins and is through, from, to (his right, ahead; blocks). */
     private record Furrow(int m1, float from, float to, double x0, double z0, double x1, double z1) {}
@@ -74,6 +74,12 @@ public final class MuichiroFx {
         float len, done, seed, floor;
         float[] sums;
         final List<Place> at = new ArrayList<>();
+    }
+
+    /** 0.175: a white stroke of the brush standing in the air where he leapt off. */
+    private static final class Brush {
+        final List<Vec3> in = new ArrayList<>(), out = new ArrayList<>();
+        float born, life, seed, len;
     }
 
     private static final class Scar {
@@ -99,6 +105,7 @@ public final class MuichiroFx {
 
     private static final Map<Integer, Run> RUNS = new HashMap<>();
     private static final List<Trail> TRAILS = new ArrayList<>();
+    private static final List<Brush> BRUSHES = new ArrayList<>();
     private static final List<Scar> SCARS = new ArrayList<>();
     private static final List<Bit> BITS = new ArrayList<>();
     private static ShaderInstance shader;
@@ -122,9 +129,54 @@ public final class MuichiroFx {
         if (!(e.level() instanceof ClientLevel level)) return;
         if (a.isMuichiroM1()) SrM1Fx.start(level, e, a);
         else GojoFx.sound(level, e.position(), SoundEvents.ARMOR_EQUIP_IRON, 0.5f, 1.7f); // (0.174: the dash: out of the scabbard)
+        if (!a.isMuichiroM1()) leap(level, e);
         Run r = new Run();
         r.action = a;
         RUNS.put(e.getId(), r);
+    }
+
+    /** 0.175, the first frames of the user's video of the dash: behind him a blue ring and its light, blue specks, white strokes of the brush arching over from behind down to where he left the ground. */
+    private static void leap(ClientLevel level, LivingEntity e) {
+        RandomSource r = level.random;
+        float rad = e.getYRot() * Mth.DEG_TO_RAD;
+        Vec3 f = new Vec3(-Mth.sin(rad), 0, Mth.cos(rad)), rt = new Vec3(-f.z, 0, f.x), o = e.position();
+        bit(HALO, o.subtract(f.scale(0.9)).add(0, 1.05, 0), 2.0f, 6.5f);
+        for (int i = 0; i < 34; i++) {
+            Bit b = bit(SPECK, o.subtract(f.scale(r.nextDouble() * 2.4)).add(rt.scale(r.nextGaussian() * 0.5)).add(0, 0.1 + 1.8 * r.nextDouble(), 0), 0.014f + 0.020f * r.nextFloat(), 5 + r.nextInt(6));
+            b.vel = GojoFx.sph(r, 0.05).add(f.scale(0.04));
+        }
+        float now = time(Minecraft.getInstance().getFrameTime());
+        for (int i = 0; i < 5; i++) {
+            // {where it comes down, how long, how high}
+            double x1 = 0.25 - 0.42 * i + 0.1 * r.nextGaussian(), len = 1.1 + 0.45 * i, high = 1.7 + 0.25 * i + 0.2 * r.nextDouble(), side = (i % 2 == 0 ? 0.35 : -0.35) + 0.15 * r.nextGaussian(), wide = 0.10 + 0.05 * i;
+            Brush b = new Brush();
+            b.born = now + 0.15f * i;
+            b.life = 5f + 2f * r.nextFloat();
+            b.seed = r.nextFloat();
+            Vec3 last = null;
+            for (int j = 0; j <= 24; j++) {
+                double g = Math.PI * j / 24, c = -Math.cos(g), up = Math.pow(Math.sin(g), 0.75);
+                Vec3 p = o.add(f.scale(x1 - len * 0.5 + c * len * 0.5)).add(rt.scale(side + 0.12 * c)).add(0, 0.05 + high * up, 0);
+                Vec3 n = f.scale(c).add(0, 0.35 + up, 0).normalize().scale(wide);
+                b.in.add(p.subtract(n));
+                b.out.add(p.add(n));
+                if (last != null) b.len += (float) p.distanceTo(last);
+                last = p;
+            }
+            BRUSHES.add(b);
+        }
+    }
+
+    /** 0.175: the turn of the blade at the end of the dash is a whole one, as in the video: from behind him over his left, high, across the front, along the ground on his right and round behind again
+     * (his arm stays in the blow meanwhile); model space, x = how far through it. */
+    private static MuichiroBlade.Way round(double x) {
+        double g = Math.toRadians(-165 + 335 * x), a = Math.sin(g), b = -Math.cos(g);
+        Vec3 in = new Vec3(0.95 * a, 0.80 - 0.23 * a, 0.95 * b - 0.35), out = new Vec3(2.65 * a, 0.80 - 0.64 * a, 2.65 * b - 0.35);
+        return new MuichiroBlade.Way(in, out.subtract(in));
+    }
+
+    private static MuichiroBlade.Way way(Swing s, float t) {
+        return s.m1 == 4 ? round((t - start(s)) / (s.to - start(s))) : MuichiroBlade.at(M1(s.m1), t);
     }
 
     private static boolean grounded(LivingEntity a) {
@@ -221,7 +273,7 @@ public final class MuichiroFx {
         RandomSource r = level.random;
         Vec3 f = (target == null ? at : target.position()).subtract(attacker == null ? at : attacker.position()).multiply(1, 0, 1);
         f = f.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : f.normalize();
-        boolean last = a == CombatAction.MUICHIRO_M1_4;
+        boolean last = a == CombatAction.MUICHIRO_M1_4, dash = a == CombatAction.MUICHIRO_DASH_SLASH;
         if (target != null) STRUCK.put(target.getId(), time(0) + 12);
         if (target != null && last) THROWN.put(target.getId(), time(0) + 60);
         Vec3 rt = new Vec3(-f.z, 0, f.x), p = target == null ? at : target.position().add(0, target.getBbHeight() * 0.56, 0).subtract(f.scale(target.getBbWidth() * 0.5 + 0.08));
@@ -250,7 +302,7 @@ public final class MuichiroFx {
                 m.drag = 0.95f;
             }
         }
-        EffectsManager.shakeOnly(at, last ? 0.65f : 0.32f, last ? 6 : 4);
+        EffectsManager.shakeOnly(at, last || dash ? 0.65f : 0.32f, last ? 6 : 4);
         GojoFx.sound(level, at, SoundEvents.PLAYER_ATTACK_STRONG, 0.9f, last ? 0.75f : 1.05f);
         GojoFx.sound(level, at, SoundEvents.PLAYER_ATTACK_CRIT, 0.5f, last ? 0.7f : 1.0f);
     }
@@ -283,7 +335,7 @@ public final class MuichiroFx {
         t.sums = new float[n + 1];
         Vec3 last = null;
         for (int i = 0; i <= n; i++) {
-            MuichiroBlade.Way w = MuichiroBlade.at(M1(s.m1), Mth.lerp(i / (float) n, start(s), s.to));
+            MuichiroBlade.Way w = way(s, Mth.lerp(i / (float) n, start(s), s.to));
             if (w == null) return null;
             Vec3 p = w.fist().add(w.way());
             t.sums[i] = i == 0 ? 0 : t.sums[i - 1] + (float) p.distanceTo(last);
@@ -317,11 +369,24 @@ public final class MuichiroFx {
                 w = r.trails[i] = trail(s, e);
                 if (w == null) return;
                 TRAILS.add(w);
-                if (m1 == 4) GojoFx.sound(level, e.position(), ModSounds.SWING_LIGHT.get(), 0.95f, 1.1f);
+                if (m1 == 4) {
+                    // (stones and grey dust all round the two, the ground breaks up under the blow)
+                    GojoFx.sound(level, e.position(), ModSounds.SWING_HEAVY.get(), 1f, 1.1f);
+                    Vec3 g = floor(level, frame.apply(new Vec3(0, 0.3, -1.0)), 1, 2);
+                    if (g != null) {
+                        GojoFx.stones(level, g, 26, 0.17);
+                        GojoFx.stones(level, frame.apply(new Vec3(0.3, 0.05, 0.6)), 14, 0.12);
+                        GojoFx.sound(level, g, SoundEvents.STONE_BREAK, 0.8f, 0.8f);
+                        for (int j = 0; j < 9; j++) {
+                            Bit m = bit(MIST, g.add(level.random.nextGaussian() * 1.1, 0.2, level.random.nextGaussian() * 1.1), 0.6f + 0.5f * level.random.nextFloat(), 14 + level.random.nextInt(8));
+                            m.vel = new Vec3(level.random.nextGaussian() * 0.03, 0.008, level.random.nextGaussian() * 0.03);
+                        }
+                    }
+                }
                 w.done -= 0.07f;
             }
             for (float x = w.done + 0.07f; x <= Math.min(t, s.to) + 1e-3f; x += 0.07f) {
-                MuichiroBlade.Way at = MuichiroBlade.at(r.action, x);
+                MuichiroBlade.Way at = way(s, x);
                 // (he moves on between two pictures)
                 Vec3 off = r.base == null || t - before < 1e-3f ? Vec3.ZERO : r.base.subtract(base).scale(Mth.clamp((t - x) / (t - before), 0, 1));
                 Vec3 fist = frame.apply(at.fist()), way = frame.apply(at.fist().add(at.way())).subtract(fist);
@@ -337,6 +402,10 @@ public final class MuichiroFx {
             if (c.m1 != m1 || t < c.from || (r.cut & 1 << i) != 0) continue;
             r.cut |= 1 << i;
             if (t < c.to + 3 && grounded(e)) furrow(level, frame, c, time);
+        }
+        if (m1 == 4 && t >= 10 && (r.cut & 1 << 20) == 0) {
+            r.cut |= 1 << 20;
+            GojoFx.sound(level, e.position(), ModSounds.SWING_LIGHT.get(), 0.7f, 1.3f); // (the arm whips up behind him)
         }
         r.t = t;
         r.base = base;
@@ -401,6 +470,8 @@ public final class MuichiroFx {
             clear();
             return;
         }
+        // (0.175: read as soon as there is one of him about: at his first blow the picture stood still for a moment)
+        if (shader == null && !broken) for (var p : mc.level.players()) if (dev.bgblades.client.ClientCharacters.of(p) == dev.bgblades.combat.CharacterType.MUICHIRO && ready()) break;
         float partial = event.getPartialTick(), time = time(partial);
         Iterator<Map.Entry<Integer, Run>> it = RUNS.entrySet().iterator();
         while (it.hasNext()) {
@@ -409,13 +480,14 @@ public final class MuichiroFx {
             else it.remove();
         }
         SCARS.removeIf(s -> time - s.born > STAYS || s.born - time > 2);
+        BRUSHES.removeIf(b -> time - b.born > b.life || b.born - time > 3);
         BITS.removeIf(b -> time - b.born > b.life || b.born - time > 2);
         TRAILS.removeIf(t -> !t.at.isEmpty() && (time - t.at.get(t.at.size() - 1).time > GREY || t.at.get(0).time - time > 5));
         if (ticked != (long) GojoFx.real()) {
             ticked = (long) GojoFx.real();
             for (Scar s : SCARS) if (time - s.born > s.grow) rising(mc.level, s, time - s.born);
         }
-        if (TRAILS.isEmpty() && SCARS.isEmpty() && BITS.isEmpty()) return;
+        if (TRAILS.isEmpty() && SCARS.isEmpty() && BITS.isEmpty() && BRUSHES.isEmpty()) return;
         if (!ready()) {
             clear();
             return;
@@ -425,10 +497,11 @@ public final class MuichiroFx {
         BufferBuilder out = Tesselator.getInstance().getBuilder();
         out.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
         for (Scar s : SCARS) scar(out, m, cam, s, time);
-        for (int k : new int[]{GLOW, MIST}) for (Bit b : BITS) if (b.kind == k) draw(out, m, cam, b, time);
+        for (int k : new int[]{GLOW, MIST, HALO}) for (Bit b : BITS) if (b.kind == k) draw(out, m, cam, b, time);
+        for (Brush b : BRUSHES) brush(out, m, cam, b, time);
         for (Trail t : TRAILS) stroke(out, m, cam, t, 0, time);
         for (Trail t : TRAILS) for (int i = 1; i < LAYERS.length; i++) stroke(out, m, cam, t, i, time);
-        for (int k : new int[]{DASH, MOTE, LINE, EMBER, STAR}) for (Bit b : BITS) if (b.kind == k) draw(out, m, cam, b, time);
+        for (int k : new int[]{SPECK, DASH, MOTE, LINE, EMBER, STAR}) for (Bit b : BITS) if (b.kind == k) draw(out, m, cam, b, time);
         RenderSystem.enableBlend();
         RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
         RenderSystem.enableDepthTest();
@@ -453,10 +526,28 @@ public final class MuichiroFx {
         return (float) Mth.clamp((p.length() - 0.45) / 0.8, 0, 1);
     }
 
+    private static void brush(BufferBuilder out, Matrix4f m, Vec3 cam, Brush b, float time) {
+        float age = time - b.born, k = Mth.clamp(age / b.life, 0, 1), wrap = 2 * Math.max(1, Math.round(b.len * 4));
+        if (age < 0) return;
+        int n = b.in.size() - 1, shown = Math.min(n, 1 + (int) (n * age / 1.1f));
+        for (int i = 0; i < shown; i++) {
+            // (pointed at its head while it is still being drawn)
+            double g = shown == n ? 1 : Math.min(1, (shown - i) / 6.0), h = shown == n ? 1 : Math.min(1, (shown - i - 1) / 6.0);
+            Vec3 mid = b.in.get(i).lerp(b.out.get(i), 0.5), end = b.in.get(i + 1).lerp(b.out.get(i + 1), 0.5);
+            Vec3 a = mid.lerp(b.in.get(i), g).subtract(cam), c = mid.lerp(b.out.get(i), g).subtract(cam), d = end.lerp(b.out.get(i + 1), h).subtract(cam), e = end.lerp(b.in.get(i + 1), h).subtract(cam);
+            float u0 = i / (float) n, u1 = (i + 1) / (float) n;
+            corner(out, m, a, u0, wrap + 0.001f, b.seed, k, BRUSH, near(a));
+            corner(out, m, c, u0, wrap + 0.999f, b.seed, k, BRUSH, near(c));
+            corner(out, m, d, u1, wrap + 0.999f, b.seed, k, BRUSH, near(d));
+            corner(out, m, e, u1, wrap + 0.001f, b.seed, k, BRUSH, near(e));
+        }
+    }
+
     private static void stroke(BufferBuilder out, Matrix4f m, Vec3 cam, Trail t, int layer, float time) {
         float[] l = LAYERS[layer];
         Swing s = t.swing;
-        float span = s.to - start(s), life = l[4] > 0 ? GREY : GREEN;
+        float span = s.to - start(s), life = l[4] > 0 ? GREY : s.m1 == 4 ? HELD : GREEN;
+        int kind = layer == 0 ? GHOST : s.m1 == 4 ? HOT : STROKE;
         // where this stroke begins and ends along the way of the point
         float a = sum(t, (s.from + l[0] * (s.to - s.from) - start(s)) / span), b = sum(t, (s.from + l[1] * (s.to - s.from) - start(s)) / span), len = b - a;
         float wrap = 2 * Math.max(1, Math.round(len * 4)), seed = (t.seed + layer * 0.31f) % 1f;
@@ -471,10 +562,10 @@ public final class MuichiroFx {
             float k = Mth.clamp((time - p.time) / life, 0, 1);
             Vec3 in = above(p.fist.add(p.way.scale(l[2])), p.side, t.floor + 0.01f * layer).subtract(cam), ou = above(p.fist.add(p.way.scale(l[3])), p.side, t.floor + 0.01f * layer).subtract(cam);
             if (p0 != null && k0 < 1) {
-                corner(out, m, p0, u0, wrap + 0.001f, seed, k0, layer == 0 ? GHOST : STROKE, near(p0));
-                corner(out, m, q0, u0, wrap + 0.999f, seed, k0, layer == 0 ? GHOST : STROKE, near(q0));
-                corner(out, m, ou, u, wrap + 0.999f, seed, k, layer == 0 ? GHOST : STROKE, near(ou));
-                corner(out, m, in, u, wrap + 0.001f, seed, k, layer == 0 ? GHOST : STROKE, near(in));
+                corner(out, m, p0, u0, wrap + 0.001f, seed, k0, kind, near(p0));
+                corner(out, m, q0, u0, wrap + 0.999f, seed, k0, kind, near(q0));
+                corner(out, m, ou, u, wrap + 0.999f, seed, k, kind, near(ou));
+                corner(out, m, in, u, wrap + 0.001f, seed, k, kind, near(in));
             }
             p0 = in;
             q0 = ou;
@@ -563,6 +654,7 @@ public final class MuichiroFx {
         TRAILS.clear();
         SCARS.clear();
         BITS.clear();
+        BRUSHES.clear();
         STRUCK.clear();
         THROWN.clear();
     }

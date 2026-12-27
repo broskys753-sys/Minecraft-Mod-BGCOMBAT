@@ -200,7 +200,9 @@ public enum CombatAction {
     MUICHIRO_DASH_SLASH("mu_dash_slash"),
     MUICHIRO_BLOCK_START("mu_block_start"),
     MUICHIRO_BLOCK_HOLD("mu_block_hold"),
-    MUICHIRO_BLOCK_IMPACT("mu_block_impact");
+    MUICHIRO_BLOCK_IMPACT("mu_block_impact"),
+    /** 0.175: whoever the cut of his dash lands on: held folded over the blade, then flung back. */
+    MUICHIRO_DASH_V("mu_dash_v");
 
     private static final CombatAction[] VALUES = values();
 
@@ -279,7 +281,8 @@ public enum CombatAction {
             case MUICHIRO_M1_3 -> window == 0 ? STUN_HEAD_L : window == 1 ? STUN_BODY : STUN_HEAD_R;
             case GOJO_M1_1 -> STUN_HEAD_R;
             case GOJO_M1_2, IGRIS_M1_2, MUICHIRO_M1_2 -> STUN_HEAD_L;
-            case SR_DASH_PUNCH, GOJO_DASH_PUNCH, MUICHIRO_DASH_SLASH -> STUN_DAZED;
+            case SR_DASH_PUNCH, GOJO_DASH_PUNCH -> STUN_DAZED;
+            case MUICHIRO_DASH_SLASH -> MUICHIRO_DASH_V;
             default -> STUN_GUT;
         };
     }

@@ -52,6 +52,9 @@ public final class ClientCombatController {
     private int gojoNext = -1;
     private boolean sentBlockHeld;
     private int stepTicks;
+    /** 0.175: whom Muichiro throws himself at, at the end of his dash; how close he comes. */
+    private net.minecraft.world.entity.LivingEntity divedAt;
+    private static final double DIVE_TO = 1.15, DIVE_FROM = 1.0;
     /** 0.83: Gojo's forward dash just ended: his straight right follows. */
     private boolean gojoPunchDue;
     private Vec3 stepVector = Vec3.ZERO;
@@ -410,7 +413,8 @@ public final class ClientCombatController {
     private static net.minecraft.world.entity.LivingEntity dashSlashTarget(Minecraft mc, LocalPlayer player, CombatConfig cfg) {
         float rad = player.getYRot() * Mth.DEG_TO_RAD;
         Vec3 fwd = new Vec3(-Mth.sin(rad), 0, Mth.cos(rad));
-        net.minecraft.world.phys.AABB box = player.getBoundingBox().expandTowards(fwd.scale(cfg.dashSlashTriggerRange)).inflate(0.25, 0.1, 0.25);
+        net.minecraft.world.phys.AABB box = player.getBoundingBox().expandTowards(fwd.scale(cfg.dashSlashTriggerRange
+                + (ClientCharacters.of(player) == dev.bgblades.combat.CharacterType.MUICHIRO ? DIVE_FROM : 0))).inflate(0.25, 0.1, 0.25);
         net.minecraft.world.entity.LivingEntity best = null;
         double bestD = Double.MAX_VALUE;
         for (net.minecraft.world.entity.LivingEntity e : mc.level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, box,
@@ -431,6 +435,7 @@ public final class ClientCombatController {
     private void startDashSlash(LocalPlayer player) {
         gojoPunchDue = false;
         CombatAction action = CombatAction.dashBlow(ClientCharacters.of(player));
+        divedAt = action == CombatAction.MUICHIRO_DASH_SLASH ? dashSlashTarget(Minecraft.getInstance(), player, CombatConfig.get()) : null;
         AttackDefinition def = AttackDefinition.of(action);
         setType(CombatStateType.ATTACKING, def.totalTicks());
         attack = def;
@@ -502,6 +507,11 @@ public final class ClientCombatController {
             double y = player.onGround() ? v.y : Math.max(v.y * 0.6, -0.12);
             player.setDeltaMovement(dashVector.x * ease, y, dashVector.z * ease);
             player.fallDistance = 0;
+        } else if (type == CombatStateType.ATTACKING && attack != null && attack.action() == CombatAction.MUICHIRO_DASH_SLASH && stateTicks <= dev.bgblades.combat.DashSystem.LET_GO) {
+            // up to the target until the blow lands, then still in it with them
+            Vec3 to = divedAt == null || !divedAt.isAlive() ? Vec3.ZERO : divedAt.position().subtract(player.position()).multiply(1, 0, 1);
+            double d = to.length(), step = stateTicks > 4 || d < 1e-3 ? 0 : Mth.clamp((d - DIVE_TO) / Math.max(1, 4 - stateTicks), 0, 0.9);
+            player.setDeltaMovement(step == 0 ? 0 : to.x / d * step, Math.min(v.y, 0), step == 0 ? 0 : to.z / d * step);
         } else if (stepTicks > 0) {
             stepTicks--;
             player.setDeltaMovement(v.x + stepVector.x, v.y, v.z + stepVector.z);

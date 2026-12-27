@@ -375,7 +375,8 @@ public final class CombatSystem {
                 ts.setType(CombatStateType.HITSTUN, action.isDashPunch() ? cfg.dashSlashStunTicks : cfg.m1Hitstun);
                 ts.blockHeld = false;
                 boolean aerial = !target.onGround();
-                if (aerial) {
+                if (action == CombatAction.MUICHIRO_DASH_SLASH) setVelocity(target, Vec3.ZERO); // (0.175: it stays on the blade; thrown back later: DashSystem.muichiro)
+                else if (aerial) {
                     ts.hoverTicks = cfg.airHoverTicks;
                     ts.selfDirty = true;
                     Vec3 v = target.getDeltaMovement();
@@ -461,7 +462,7 @@ public final class CombatSystem {
         }
     }
 
-    private static void pushAway(LivingEntity attacker, LivingEntity target, double horizontal, double vertical) {
+    static void pushAway(LivingEntity attacker, LivingEntity target, double horizontal, double vertical) {
         float rad = (attacker instanceof Player ? attacker.getYRot() : attacker.getYHeadRot()) * Mth.DEG_TO_RAD;
         Vec3 dir = new Vec3(-Mth.sin(rad), 0, Mth.cos(rad));
         Vec3 v = target.getDeltaMovement();
