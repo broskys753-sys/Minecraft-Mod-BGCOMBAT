@@ -65,7 +65,7 @@ public final class GojoPurpleFx {
     private static final class Run {
         final int owner;
         final float born;
-        Vec3 at, off, offO;
+        Vec3 at, off, offO, met;
         boolean left;
 
         Run(int owner, float born) {
@@ -218,7 +218,11 @@ public final class GojoPurpleFx {
 
     private static void hold(Minecraft mc, Run c, LivingEntity a, int t) {
         c.offO = c.off;
-        c.off = GojoPurpleSystem.follow(c.off, GojoPurpleSystem.want(a, a.getLookAngle(), t));
+        c.off = GojoPurpleSystem.follow(c.off, GojoPurpleSystem.want(a, a.getLookAngle(), t), t);
+        if (t == MEET) {
+            c.met = a.getEyePosition().add(c.offO); // (where the two ran into each other)
+            c.offO = c.off;
+        }
         if (a == mc.player) {
             a.setDeltaMovement(0, Math.min(0, a.getDeltaMovement().y), 0);
             if (a.position().distanceToSqr(c.at) > 9) c.at = a.position();
@@ -360,6 +364,12 @@ public final class GojoPurpleFx {
             else {
                 double rad = GojoPurpleSystem.radius(t) * (1 - 0.12 * Math.exp(-(t - MEET) * 0.9));
                 great(mid, rad, t, time, 1, t - MEET);
+                float left = 1 - mix(0, 6, t - MEET);
+                if (left > 0 && c.met != null) { // the light where the two became one
+                    begin();
+                    card(c.met, 3.2 + 2.2 * (1 - left), LIGHT, 0, 1, left * left);
+                    flush(time, 0);
+                }
             }
         }
         for (Ball b : BALLS.values()) {
@@ -372,10 +382,9 @@ public final class GojoPurpleFx {
     }
 
     // ------------------------------------------------------------------ the two
-    /** Where they are: 1 = as far apart as they begin, 0 = they touch: fast at first, then slower and slower. */
+    /** Where they are: 1 = as far apart as they begin, 0 = they touch: at the same speed all the way (0.191). */
     private static double apart(float t) {
-        double u = Mth.clamp((t - MOVE) / (MEET - MOVE), 0, 1);
-        return Math.pow(1 - u, 2.2);
+        return 1 - Mth.clamp((t - MOVE) / (MEET - MOVE), 0, 1);
     }
 
     private static void pair(LivingEntity a, Vec3 mid, float t, float time, float partial) {
@@ -389,7 +398,7 @@ public final class GojoPurpleFx {
             one(isRed ? red : blue, isRed ? right : right.scale(-1), rad, isRed ? RED : BLUE, t, time, force);
         }
         // threads of light from the heart of each to the other
-        float on = mix(9, 18, t);
+        float on = mix(MOVE + 2, MEET - 1.5f, t);
         if (on > 0) {
             begin();
             for (int k = 0; k < 2; k++) for (int i = 0; i < 5; i++) {

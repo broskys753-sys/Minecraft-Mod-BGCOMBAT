@@ -57,11 +57,11 @@ public final class GojoPurpleSystem {
     /** AbilityMsg: the key again. */
     public static final int AGAIN = 16;
     /** The two are there, they set off, they touch, the purple one has all its size, how long he may hold it, what follows. MOVE, MEET, FULL, AFTER as in anims_gojo.py (PURPLE_*). */
-    public static final int THERE = 5, MOVE = 7, MEET = 21, FULL = 66, HOLD = 40, AFTER = 18;
+    public static final int THERE = 4, MOVE = 4, MEET = 14, FULL = 29, HOLD = 20, AFTER = 18;
     /** The two: how far before him, how far to either side, how big; the purple one: how far before his eyes, how big. */
     public static final double NEAR = 2, SIDE = 3, SMALL = 1.1, AHEAD = 6.2, GREAT = 3.6;
     /** Blocks a tick; so far it goes as it is; so many more till nothing of it is left. */
-    public static final double SPEED = 1.5, FAR = 35, FADE = 16, GONE = FAR + FADE;
+    public static final double SPEED = 1.5, FAR = 65, FADE = 16, GONE = FAR + FADE;
     /** The legs: on the ground, dead (LEGS_DOWN in anims_gojo.py). */
     public static final int DOWN = 34, DEAD = DOWN + 20;
     /** ShotMsg: it leaves, it is gone. */
@@ -133,17 +133,15 @@ public final class GojoPurpleSystem {
     }
 
     // ================================================================== where it is (the server and every client)
-    /** 0 as the two touch, 1 when it has all its size: slowly at first, slowly at the end. */
+    /** 0 as the two touch, 1 when it has all its size: at once, slower at the end. */
     public static double grown(double t) {
-        double u = Mth.clamp((t - MEET - 3) / (FULL - MEET - 3), 0, 1);
-        return u * u * (3 - 2 * u);
+        double u = 1 - Mth.clamp((t - MEET) / (FULL - MEET), 0, 1);
+        return 1 - u * u;
     }
 
     /** How far before his eyes the middle of it all is. */
     public static double ahead(double t) {
-        // (off from him while the flash of it still lasts: from then on one sees it grow)
-        double u = Mth.clamp((t - MEET) / 13, 0, 1);
-        return Mth.lerp(u * u * (3 - 2 * u), NEAR, AHEAD);
+        return t < MEET ? NEAR : AHEAD; // (the purple one is where it belongs from its first moment: 0.191, the user's wish)
     }
 
     public static double radius(double t) {
@@ -152,7 +150,7 @@ public final class GojoPurpleSystem {
 
     /** From his eyes to where the middle of it belongs: where he looks, but not into the ground. */
     public static Vec3 want(Entity a, Vec3 look, double t) {
-        double far = ahead(t), over = Mth.lerp(grown(t), OVER_SMALL, OVER);
+        double far = ahead(t), over = t < MEET ? OVER_SMALL : OVER;
         Vec3 eye = a.getEyePosition(), off = look.normalize().scale(far), flat = Vec3.directionFromRotation(0, a.getYRot());
         double y = Math.max(off.y, -far * 0.8), low = ground(a.level(), a, eye.add(level(y, off, flat, far)), eye.y + 0.5) + over - eye.y;
         return level(Mth.clamp(Math.max(y, low), -far, far * 0.98), off, flat, far);
@@ -174,7 +172,8 @@ public final class GojoPurpleSystem {
     }
 
     /** A tick later: it swings after his eyes, always as far off as it should be. */
-    public static Vec3 follow(Vec3 off, Vec3 want) {
+    public static Vec3 follow(Vec3 off, Vec3 want, int t) {
+        if (t == MEET) return want;
         Vec3 n = off.normalize().lerp(want.normalize(), 0.45);
         return n.lengthSqr() < 0.05 ? want : n.normalize().scale(want.length());
     }
@@ -250,7 +249,7 @@ public final class GojoPurpleSystem {
             if (t >= c.fired + AFTER) end(a, c);
             return;
         }
-        c.off = follow(c.off, want(a, a.getLookAngle(), t));
+        c.off = follow(c.off, want(a, a.getLookAngle(), t), t);
         if (t == FULL + 10) NetworkManager.sendAction(a, CombatAction.GOJO_U4_HOLD, -1);
         if (t >= FULL + HOLD || c.again && t >= FULL + 1) fire(a, c);
     }

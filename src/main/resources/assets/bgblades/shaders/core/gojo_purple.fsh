@@ -148,11 +148,12 @@ vec4 swirl(vec2 uv, float seed, float l, float t) {
     vec2 s = (uv * 2.0 - 1.0) * SWIRL;
     float r = length(s), a = atan(s.y, s.x) / TAU;
     if (r < 0.55 || r > SWIRL) return vec4(0.0);
-    float g = log(r), turn = t * 0.021;
+    // (1.5 times round a second)
+    float g = log(r), turn = fract(t * 0.075), turn2 = fract(t * 0.094), turn3 = fract(t * 0.083);
     // across the arcs, along them (each octave whole round it)
     float f1 = again(vec2(g * 13.0 + a * 13.0 + t * 0.02, (a + turn) * 5.0), vec2(13.0, 5.0), 3.0);
-    float f2 = again(vec2(g * 34.0 + a * 34.0, (a + turn * 1.25) * 7.0), vec2(34.0, 7.0), 11.0);
-    float f3 = again(vec2(g * 76.0 + a * 76.0, (a + turn * 1.1) * 9.0), vec2(76.0, 9.0), 29.0);
+    float f2 = again(vec2(g * 34.0 + a * 34.0, (a + turn2) * 7.0), vec2(34.0, 7.0), 11.0);
+    float f3 = again(vec2(g * 76.0 + a * 76.0, (a + turn3) * 9.0), vec2(76.0, 9.0), 29.0);
     float light = f1 * 0.38 + f2 * 0.44 + f3 * 0.18, there = again(vec2(g * 9.0 + a * 9.0, (a + turn) * 6.0), vec2(9.0, 6.0), 51.0) * 0.55 + f2 * 0.45;
     // thick at the ball, single arcs at last
     float far = (r - 1.0) / (SWIRL - 1.0) + 0.16 * (f1 - 0.5), need = mix(-0.15, 0.86, pow(clamp(far, 0.0, 1.0), 0.75)), k = smoothstep(need, need + 0.17, there) * smoothstep(1.0, 0.72, far);

@@ -1469,7 +1469,7 @@ public final class AutoTest {
             at(t + 6, () -> serverRun(mc, server -> dev.bgblades.combat.SrUltimateSystem.run(server.getPlayerList().getPlayer(mc.player.getUUID()))));
             at(t + 20, () -> {
                 // {x, z, life of 200}
-                double[][] who = n == 6 ? new double[][]{{0.4, 35, 200}, {-0.4, 45, 200}, {0.4, 49, 200}, {0, 54, 200}, {0, 62, 200}} : by ? new double[][]{{0, 14, 200}} : n == 5 ? new double[][]{{0.5, 15, 60}, {-1.6, 20, 200}} : new double[][]{{0.5, 16, 60}, {-1, 21, 200}, {1.5, 27, 200}};
+                double[][] who = n == 6 ? new double[][]{{0.4, 40, 200}, {-0.4, 68, 200}, {0.4, 75, 200}, {0, 80, 200}, {0, 84, 200}, {0, 91, 200}} : by ? new double[][]{{0, 14, 200}} : n == 5 ? new double[][]{{0.5, 15, 60}, {-1.6, 20, 200}} : new double[][]{{0.5, 16, 60}, {-1, 21, 200}, {1.5, 27, 200}};
                 for (double[] w : who) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:%db,Rotation:[180f,0f],"
                         + "Attributes:[{Name:\"generic.max_health\",Base:200},{Name:\"generic.movement_speed\",Base:0}],Health:%.0ff}", at.x + w[0], at.y, at.z + w[1], by ? 1 : 0, w[2]));
                 if (n == 5) for (String o : new String[]{"cow 2.4", "iron_golem -2.2"}) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:%s %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],Health:%s}",
@@ -1493,32 +1493,32 @@ public final class AutoTest {
                 else KeyMapping.click(KeybindManager.ABILITY_4.getKey());
             });
             if (n == 4) {
-                for (int k = 0; k < 9; k++) at(t + 33 + 68 + k, () -> mc.player.setYRot(mc.player.getYRot() + 10));
-                for (int k = 0; k < 8; k++) at(t + 33 + 78 + k, () -> mc.player.setXRot(mc.player.getXRot() + 9));
-                for (int k = 0; k < 10; k++) at(t + 33 + 91 + k, () -> mc.player.setXRot(mc.player.getXRot() - 11));
+                for (int k = 0; k < 6; k++) at(t + 33 + 24 + k, () -> mc.player.setYRot(mc.player.getYRot() + 15));
+                for (int k = 0; k < 6; k++) at(t + 33 + 31 + k, () -> mc.player.setXRot(mc.player.getXRot() + 12));
+                for (int k = 0; k < 6; k++) at(t + 33 + 40 + k, () -> mc.player.setXRot(mc.player.getXRot() - 18));
             }
-            final int again = n == 2 ? 80 : n == 5 || n == 6 || n >= 10 ? 68 : -1, fired = again > 0 ? again : 106;
+            final int again = n == 2 ? 38 : n == 5 || n == 6 || n >= 10 ? 32 : -1, fired = again > 0 ? again : 51;
             if (again > 0) at(t + 33 + again, () -> {
                 if (!free) KeyMapping.click(KeybindManager.ABILITY_4.getKey());
                 else dev.bgblades.network.NetworkManager.sendToServer(new dev.bgblades.network.NetworkManager.AbilityMsg(dev.bgblades.combat.GojoPurpleSystem.AGAIN, 9200 + n));
             });
-            if (n == 9) at(t + 33 + 80, () -> serverRun(mc, server -> {
+            if (n == 9) at(t + 33 + 36, () -> serverRun(mc, server -> {
                 var s = dev.bgblades.combat.state.CombatStates.get(server.getPlayerList().getPlayer(mc.player.getUUID()));
                 s.setType(dev.bgblades.combat.state.CombatStateType.HITSTUN, 12);
                 s.selfDirty = true;
             }));
-            final int len = n >= 10 ? 92 : n == 9 ? 110 : n == 5 || n == 8 ? fired + 85 : fired + 48;
+            final int len = n >= 10 ? 58 : n == 9 ? 60 : n == 5 || n == 8 ? fired + 85 : fired + 66;
             for (int k = 0; k < len; k++) {
                 final int kk = k;
                 at(t + 34 + k, () -> {
                     boolean end = kk >= fired;
-                    if (kk < 30 || n >= 10 && kk > 64 || end && kk % 3 == 0 || kk % 8 == 0) shot(mc, "purple_" + names[n] + "_" + String.format("%03d", kk));
+                    if (kk < 30 || n >= 10 || end && kk % 3 == 0 || kk % 8 == 0) shot(mc, "purple_" + names[n] + "_" + String.format("%03d", kk));
                     if (kk % 8 != 0 && !(end && kk % 2 == 0)) return;
                     serverRun(mc, server -> {
                         var p = server.getPlayerList().getPlayer(mc.player.getUUID());
                         BGBlades.LOGGER.info(String.format(java.util.Locale.ROOT, "[autotest] purple %s k=%d server %s hp=%.1f state=%s at=%.2f,%.2f,%.2f others=%s", names[n], kk, dev.bgblades.combat.GojoPurpleSystem.debug(p), p.getHealth(),
                                 dev.bgblades.combat.state.CombatStates.get(p).type(), p.getX() - at.x, p.getY() - at.y, p.getZ() - at.z,
-                                p.level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(80)).stream()
+                                p.level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(110)).stream()
                                         .map(h -> String.format(java.util.Locale.ROOT, "%.1f(%.1f,%.1f,%.1f)", h.getHealth(), h.getX() - at.x, h.getY() - at.y, h.getZ() - at.z)).toList()));
                     });
                     BGBlades.LOGGER.info(String.format(java.util.Locale.ROOT, "[autotest] purple %s k=%d client %s %s action=%s fps=%s", names[n], kk, dev.bgblades.client.fx.GojoPurpleFx.debug(), dev.bgblades.client.fx.LegsOnly.debug(),
