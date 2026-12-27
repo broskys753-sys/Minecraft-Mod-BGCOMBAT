@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.170.0 (branch `blades`)
+# HANDOFF – bgblades 0.171.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -194,7 +194,11 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 
 0.170 (**Muichiro**, richiesta dell'utente: "meno fisica realistica per i vestiti e capelli"): `MuichiroCloth` più calma: `CARRY` 0,78 / `LIFT` 0,92 (erano 0,45 / 0,75), vento e vortici a `WIND` 0,35, richiamo alla forma da fermo `SHAPE` 0,014 (haori) e `KEEP` 0,016 (capelli: radice con la testa, punte con la schiena), smorzamento `DAMP` 5. Con solo vento, trascinamento e smorzamento i capelli non cambiavano quasi: serve `KEEP`. Il test scrive anche `sway:` = distanza media dalla forma da fermo.
 
-**Stato 0.170.0**: consegnata, codice su GitHub. Provata in gioco (`muichiro`, tutti i casi) e confrontata con la 0.169. **Non provata tra due giocatori veri.** Prossimo passo: osservazioni dell'utente su Muichiro.
+0.171 (**Muichiro**, richiesta dell'utente con due sue immagini: la katana): spada e fodero come due pezzi separati, appesi al bacino sul **fianco sinistro** (prima aveva detto destra, poi ha corretto), spada **chiusa nel fodero**: la sfodererà con le M1, quando l'utente le chiederà. Poi: "spada più lunga e verde meno acceso", "ancora più lunga, e messa poco più in alto" (`LONG` 14,6 → 19,4 → 24; y 12,4 → 13,6). Il haori resta sotto il fodero (`strap`). Errori corretti: `hip` scritto a righe (il gioco non leggeva più haori e capelli: ora 12 numeri di fila); fodero dentro la scatola della coscia (il bordo del haori si arricciava).
+
+**Stato 0.171.0**: consegnata, codice su GitHub. Provata in gioco (`muichiro`, tutti i casi): 32 misure su 32 regolari, al massimo 0,275 ms a passo. A braccio fermo la mano sinistra sta appoggiata sul fodero. La lama sfoderata è stata vista solo nell'anteprima. Il fodero non urta i blocchi: con le spalle a un muro ci entra. **Non provata tra due giocatori veri.** Prossimo passo: osservazioni dell'utente, poi le M1.
+
+**Stato precedente 0.170.0**: consegnata, codice su GitHub. Provata in gioco (`muichiro`, tutti i casi) e confrontata con la 0.169. **Non provata tra due giocatori veri.** Prossimo passo: osservazioni dell'utente su Muichiro.
 
 **Stato precedente 0.169.0**: consegnata, codice su GitHub. Provata in gioco (`muichiro`, tutti i casi: fermo, corsa, salto, dash, muro, temporale, teletrasporto, inventario, prima persona, ruota): stoffa mai persa né dentro i blocchi, ~0,3 ms a passo, 60 fps. **Non provata tra due giocatori veri**; Akaza e Gojo non riprovati (non toccati, a parte la ruota). Prossimo passo: osservazioni dell'utente su Muichiro.
 
@@ -237,6 +241,8 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 **Stato precedente**: 0.145.0 consegnata, codice su GitHub. Provata in gioco (`igris`, casi `still,sword,move,world,rest`): spada e tre pose, salto, dash, acquattato, prima persona, inventario, muro, temporale, teletrasporto; punta del cimiero ferma entro circa 6 cm in tre secondi da fermo (soffio di vento), stoffa mai dentro i blocchi, allungamento massimo 11 %, 60 fps. `gojoskin` eseguito senza errori prima dell'ultima riduzione, che tocca solo `IgrisCloth`. Non provati: due giocatori veri, molti Igris insieme, mantello in acqua, mosse altrui che lo buttano a terra. Limiti noti: passando da fermo a corsa la punta della spada può entrare un istante nel terreno; contro i muri la lama li attraversa (è solo grafica); nell'inventario la spada esce un po' dal riquadro. Prossimo passo: osservazioni dell'utente, poi i colpi con la spada quando li chiede.
 
 ## 2. File modificati e perché
+
+**0.170.0 → 0.171.0**: nuovi `client/MuichiroKatana`, `tools/muichirokatana.py`, `skins/muichiro_katana.bbmodel`, `muichiro_katana_parts.png`; `FighterSkin` (`KATANA`), `MuichiroCloth` (`HIP`, `strap`), `tools/muichiroskin.py` (`hip`), `tools/akazapreview.py`.
 
 **0.169.0 → 0.170.0**: `MuichiroCloth` (valori, richiamo dei capelli, misura `sway`).
 
@@ -405,7 +411,7 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
-000. **Muichiro (0.169-0.170)**: correzioni dell'utente sull'aspetto; poi mosse (ed eventualmente l'arma) solo quando le chiede.
+000. **Muichiro (0.169-0.171)**: correzioni dell'utente su aspetto e katana; poi le M1 (sfodera la spada: `MuichiroKatana.draw(SWORD, ...)` con il posto nella mano) solo quando le chiede.
 000. **Dominio di Gojo (0.164)**: correzioni dell'utente su mosse a tempo scaduto e sfondo nero dentro.
 000. **C dell'ultimate di Gojo (0.163-0.168)**: correzioni dell'utente dopo averla provata; tra due giocatori veri: intoccabilità, tremito per chi è vicino e curva della sfera.
 00. **Dominio di Gojo (0.159)**: correzioni dell'utente dopo averlo visto; prova tra due giocatori veri (blocchi che tornano, film per chi è dentro, crepe per chi è fuori). X e G dell'ultimate di Gojo: quando le chiede (la C c'è dalla 0.162).

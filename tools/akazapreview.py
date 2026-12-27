@@ -85,7 +85,22 @@ def loose():
                 u = lambda i: (l["tint"] * .5 + i / 12) * RES; yield q, nn, [(u(c), k / (K - 1) * RES), (u(c + 1), k / (K - 1) * RES), (u(c + 1), (k + 1) / (K - 1) * RES), (u(c), (k + 1) / (K - 1) * RES)], 3
 
 
+def katana():
+    """0.171: Muichiro's sword in its scabbard at his left hip (BGSWORD=1: the sword alone, drawn, across the picture)."""
+    m = json.load(open(A + "skins/muichiro_katana.bbmodel")); H = np.array(json.load(open(A + "skins/muichiro_cloth.json"))["hip"]).reshape(3, 4)
+    if len(TEX) < 5: list(loose()); TEX.append(np.array(Image.open(A + "textures/entity/muichiro_katana_parts.png").convert("RGBA")).astype(float))
+    alone = os.environ.get("BGSWORD"); grp = {u: g["name"] for g in m["outliner"] for u in g["children"]}
+    for e in m["elements"]:
+        for f in e["faces"].values():
+            ids = f["vertices"]; ids = ids + ids[-1:] * (4 - len(ids)); p = np.array([e["vertices"][i] for i in ids], float)
+            if alone: p = np.stack([p[:, 2] + 4.5, p[:, 1] + (18.2 if grp[e["uuid"]] == "torso" else 15), p[:, 0]], 1) * [1, 1, -1]
+            else: p = p @ H[:, :3].T + H[:, 3]
+            n = np.cross(p[2] - p[0], p[3] - p[1]); yield p, n / max(1e-9, np.linalg.norm(n)), [f["uv"][i] for i in ids], 4
+
+
 def quads(pose):
+    if os.environ.get("BGSWORD"): yield from katana(); return
+    if WHO == "muichiro" and pose == "stand": yield from katana()
     P = POSES[pose]
     if WHO == "muichiro" and not P and not os.environ.get("BGBARE"): yield from loose()
     grp = {u: g["name"] for g in M["outliner"] for u in g["children"]}

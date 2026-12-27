@@ -77,7 +77,7 @@ public final class FighterSkin {
         }
     }
 
-    private static final Look AKAZA = new Look("akaza"), GOJO = new Look("gojo"), IGRIS = new Look("igris"), SWORD = new Look("igris_sword"),
+    private static final Look AKAZA = new Look("akaza"), GOJO = new Look("gojo"), IGRIS = new Look("igris"), SWORD = new Look("igris_sword"), KATANA = new Look("muichiro_katana"),
             MUICHIRO = new Look("muichiro"); // (0.169; tools/muichiroskin.py; his haori and long hair: MuichiroCloth)
 
     /** null = he keeps his own looks. */
@@ -93,6 +93,15 @@ public final class FighterSkin {
     /** 0.145: Igris' greatsword (IgrisSword draws it). */
     static List<Side> sword() {
         return sides(SWORD);
+    }
+
+    /** 0.171: Muichiro's katana and scabbard (MuichiroKatana draws them). */
+    static List<Side> katana() {
+        return sides(KATANA);
+    }
+
+    static RenderType katanaLook() {
+        return RenderType.entityCutoutNoCull(KATANA.parts);
     }
 
     static RenderType swordLook() {
@@ -247,7 +256,7 @@ public final class FighterSkin {
             for (int i = 0; i < 4; i++) {
                 String id = ids.get(Math.min(i, ids.size() - 1)).getAsString();
                 JsonArray uv = face.getAsJsonObject("uv").getAsJsonArray(id);
-                p[i] = new Vec3((look == SWORD ? new Vector3f(at.get(id)) : shape(look, build, new Vector3f(at.get(id)))).mul(1 / 16f));
+                p[i] = new Vec3((look == SWORD || look == KATANA ? new Vector3f(at.get(id)) : shape(look, build, new Vector3f(at.get(id)))).mul(1 / 16f));
                 u[i] = uv.get(0).getAsFloat() / res;
                 v[i] = uv.get(1).getAsFloat() / res;
             }
@@ -577,6 +586,13 @@ public final class FighterSkin {
             }
         }
         if (look == MUICHIRO) {
+            Matrix4f hip = MuichiroKatana.hip(d[1]);
+            if (hip != null) {
+                VertexConsumer vc = buffer.getBuffer(katanaLook());
+                if (trace) vc = GuardFx.trace(vc);
+                MuichiroKatana.draw(MuichiroKatana.SCABBARD, hip, ps, vc, tint, overlay, shine);
+                MuichiroKatana.draw(MuichiroKatana.SWORD, hip, ps, vc, tint, overlay, shine);
+            }
             MuichiroCloth.draw(e, patch, d, ps, c -> trace ? GuardFx.trace(c) : c, buffer, tint, overlay, shine, partial);
         }
         if (look != IGRIS) return;

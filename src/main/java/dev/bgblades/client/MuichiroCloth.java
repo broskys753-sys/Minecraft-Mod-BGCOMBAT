@@ -61,6 +61,13 @@ final class MuichiroCloth {
         return new ResourceLocation(BGBlades.MOD_ID, "textures/entity/" + name + ".png");
     }
 
+    /** 0.171: how the katana hangs at his hip (3 x 4, tools/muichirokatana.py: hip), blocks. */
+    private static double[] HIP;
+
+    static double[] hip() {
+        return load() ? HIP : null;
+    }
+
     // ================================================================== how he is dressed
     /** A piece of cloth: rows from the top down, columns round him; the first rows (pin) are sewn on. */
     private static final class Sheet {
@@ -91,6 +98,8 @@ final class MuichiroCloth {
         if (sheets != null || failed) return !failed;
         try (Reader in = Minecraft.getInstance().getResourceManager().openAsReader(new ResourceLocation(BGBlades.MOD_ID, "skins/muichiro_cloth.json"))) {
             JsonObject all = JsonParser.parseReader(in).getAsJsonObject();
+            HIP = numbers(all.getAsJsonArray("hip"), 1);
+            for (int i = 3; i < 12; i += 4) HIP[i] /= 16;
             List<Sheet> list = new ArrayList<>();
             List<double[]> at = new ArrayList<>();
             int off = 0;
@@ -457,6 +466,7 @@ final class MuichiroCloth {
         hair(h);
         lie();
         for (int i = 0; i < ALL; i++) if (!held(i) && (i < CLOTH || (i - CLOTH) % K > 1)) touch(i, h);
+        strap();
         // caught on something it gives way rather than stretch
         for (Sheet s : sheets) for (int r = s.pin; r < s.m; r++) for (int c = 0; c < s.n; c++) rein(s.at(r, c) * 3, s.at(r - 1, c) * 3, apart(s.at(r, c), s.at(r - 1, c)) * scale * 1.08);
         for (int i = 0; i < ALL * 3; i++) v[i] = Mth.clamp((x[i] - old[i]) / h, -45, 45);
@@ -466,6 +476,31 @@ final class MuichiroCloth {
         }
         rubs = 0;
         calm(h);
+    }
+
+    /** 0.171: the scabbard hangs outside the haori and holds it to his left hip: along it the cloth cannot come out past it. */
+    private void strap() {
+        double[] in = back[1], m = at[1];
+        if (in == null || HIP == null) return;
+        Sheet s = sheets.get(0);
+        // (HIP: its own -z is the way along the scabbard, the last column its mouth)
+        double dy = HIP[6] / HIP[10], dx = HIP[2] / HIP[10], px = 1 / 16.0;
+        for (int i = s.off + s.pin * s.n; i < s.off + s.n * s.m; i++) {
+            int q = i * 3;
+            double z = tz(in, x[q], x[q + 1], x[q + 2]), far = z - HIP[11];
+            if (far < -1.5 * px || z > 6.5 * px) continue;
+            double a = tx(in, x[q], x[q + 1], x[q + 2]), y = ty(in, x[q], x[q + 1], x[q + 2]);
+            if (a > -2 * px) continue;
+            double off = y - (HIP[7] + dy * far), most = HIP[3] + dx * far + 0.62 * px - Math.max(0, Math.abs(off) - 0.9 * px) * (off < 0 ? 0.4 : 1.1);
+            if (a >= most) continue;
+            double x0 = x[q], y0 = x[q + 1], z0 = x[q + 2];
+            x[q] = tx(m, most, y, z);
+            x[q + 1] = ty(m, most, y, z);
+            x[q + 2] = tz(m, most, y, z);
+            old[q] += x[q] - x0; // (held, not thrown inwards)
+            old[q + 1] += x[q + 1] - y0;
+            old[q + 2] += x[q + 2] - z0;
+        }
     }
 
     private void carry() {

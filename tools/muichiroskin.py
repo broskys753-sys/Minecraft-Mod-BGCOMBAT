@@ -498,10 +498,10 @@ def hair_picture():
 
 
 # ================================================================= writing it all
-def write(name, pics):
+def write(name, pics, body=True):
     def src(im): b = io.BytesIO(); im.save(b, "PNG"); return "data:image/png;base64," + base64.b64encode(b.getvalue()).decode()
     uid = lambda s: str(uuid.uuid5(uuid.NAMESPACE_OID, name + s))
-    base = [e for e in json.load(open(OUT + "skins/gojo.bbmodel"))["elements"] if e["name"].startswith("base_")]
+    base = [e for e in json.load(open(OUT + "skins/gojo.bbmodel"))["elements"] if body and e["name"].startswith("base_")]
     out = [{"name": g, "origin": [0, 0, 0], "uuid": uid("-g-" + g), "export": True, "isOpen": False, "children": c} for g, c in G.groups.items()]
     if base: out.append({"name": "base", "origin": [0, 0, 0], "uuid": uid("-g-base"), "export": True, "isOpen": False, "children": [e["uuid"] for e in base]})
     tex = [{"name": n, "id": str(i), "width": im.width, "height": im.height, "uv_width": G.S, "uv_height": G.S, "visible": True, "render_mode": "default", "uuid": uid(n), "source": src(im)} for i, (n, im) in enumerate(pics)]
@@ -515,10 +515,11 @@ def clean():
 
 if __name__ == "__main__":
     T = OUT + "textures/entity/"
+    import muichirokatana as katana
     clean(); head(); trunk(); arms(); waist(); legs()
     skin = paint_skin(); parts = Image.fromarray(G.atlas.copy()); skin.save(T + "muichiro_skin.png"); parts.save(T + "muichiro_parts.png"); fabric().save(T + "muichiro_haori.png"); hair_picture().save(T + "muichiro_hair.png")
     write("muichiro", [("muichiro_skin.png", skin), ("muichiro_parts.png", parts)])
-    json.dump(dict(k=K, sheets=[haori(), sleeve(1), sleeve(-1)], locks=locks()), open(OUT + "skins/muichiro_cloth.json", "w", newline="\n"), separators=(",", ":"))
+    json.dump(dict(k=K, sheets=[haori(), sleeve(1), sleeve(-1)], locks=locks(), hip=katana.hip()), open(OUT + "skins/muichiro_cloth.json", "w", newline="\n"), separators=(",", ":"))
     # the icon of the wheel, on the mist
     os.environ["BGWHO"] = "muichiro"
     import akazapreview as sp
