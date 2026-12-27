@@ -50,20 +50,13 @@ def face_picture():
     s = Sheet(8, 8, SKIN[2], 32, 4); ink = hx("0B0A10"); shade = SKIN[1] * .6 + SKIN[2] * .4
     s.poly([(0, 0), (8, 0), (8, 3.55), (6.9, 3.75), (5.6, 3.6), (4.5, 3.85), (4, 4.3), (3.5, 3.85), (2.4, 3.6), (1.1, 3.75), (0, 3.55)], shade)  # under the fringe
     s.poly([(0, 0), (8, 0), (8, 1.9), (7.5, 1.62), (7.1, 1.98), (6.75, 1.6), (6.35, 1.86), (6.0, 1.58), (5.55, 1.72), (5.1, 1.55), (4.75, 1.78), (4.3, 1.56), (3.9, 1.8), (3.4, 1.56), (2.8, 1.8), (2.2, 1.56), (1.5, 1.85), (.8, 1.56), (0, 1.9)], hair.HAIR[1])  # (the hair begins in points)
-    # the eyes, from the user's pictures (0.178): green, sharp, a heavy black lid that rises outwards, brows drawn down to the middle
-    for m in (1, -1):
-        q = lambda pts: [(4 - m * 2.05 + m * x, 4.44 + y) for x, y in pts]  # (x towards the nose, y down)
-        up = [(-1.10, -.30), (-.70, -.56), (-.15, -.60), (.40, -.34), (.98, .24)]; low = [(.98, .24), (.55, .46), (.05, .52), (-.50, .40), (-.88, .10), (-1.10, -.30)]
-        s.poly(q(up + low), hx("F2F5F4")); x, y = q([(-.08, -.05)])[0]
-        for r, c in ((.50, "0F3A29"), (.44, "2C8A5E"), (.36, "46AE7C")): s.disc(x, y, r, hx(c))
-        s.poly([(x + .36 * math.cos(g), y + .36 * math.sin(g)) for g in np.linspace(.35, math.pi - .35, 20)], hx("8FDDB4"))  # lighter below
-        s.poly([(x + .36 * math.cos(g), y + .36 * math.sin(g)) for g in np.linspace(math.pi + .25, 2 * math.pi - .25, 20)], hx("1F6B48"))
-        s.poly([(x + .11 * math.cos(g), y + .21 * math.sin(g)) for g in np.linspace(0, 2 * math.pi, 24)], hx("0A1F17")); s.disc(x - .16, y - .17, .075, hx("F4FFF9"))
-        s.poly(q([(-1.25, -.95), (1.1, -.95), (1.1, .18), (.98, .20), (.40, -.38), (-.15, -.64), (-.70, -.60), (-1.10, -.34)]), shade); s.poly(q([(.98, .27), (.55, .49), (.05, .55), (-.50, .43), (-.5, .62), (.6, .62), (1.1, .4)]), SKIN[2])  # (what of the iris is outside the lids)
-        s.poly(q([(-1.42, -.50), (-1.12, -.44), (-.72, -.72), (-.15, -.77), (.44, -.50), (.86, -.08), (1.08, .34), (.80, .14), (.37, -.24), (-.15, -.47), (-.64, -.44), (-.95, -.26), (-.86, .10), (-1.12, -.20)]), ink)
-        s.line(q([(-.86, .10), (-.50, .40), (.05, .52), (.55, .46), (1.02, .27)]), hx("33262B"), .06)
-        s.line(q([(-.85, -.92), (-.2, -.96), (.45, -.72)]), hx("9C8180"), .05)  # the fold of the lid
-        s.poly(q([(-1.25, -1.22), (-.35, -1.36), (.45, -1.12), (1.12, -.62), (.98, -.60), (.38, -.92), (-.35, -1.14)]), hx("121116"))  # the brow
+    # the eyes in the style of Gojo's (0.187, the user's wish): his very pixels (four to a unit), nearer to each other, in Muichiro's green
+    ROWS = ["...cccccc..............cccccc...", "....ccccccc..........ccccccc....", ".........ccdcc....ccdcc.........", "............dd....dd............", "....eee...bbb......bbb...eee....", "...e.eeeeeeee......eeeeeeee.e...",
+            "....effghhife......efghhiffe....", ".....ffjhhjf........fjhhjff.....", ".....bfkllkf........fkllkfb.....", "......mmmmm..........mmmmm......", ".......bbbb..........bbbb......."]
+    INK = dict(b=SKIN[1], c=hx("1B1A21"), d=hx("0D0D12"), e=hx("16151C"), f=hx("F3F6F5"), g=hx("1C6B48"), h=hx("0E3526"), i=hx("FFFFFF"), j=hx("6FD3A3"), k=hx("349A69"), l=hx("A9F0CC"), m=hx("7E5B58"))
+    for y, row in enumerate(ROWS):
+        for x, t in enumerate(row):
+            if t != ".": s.d.rectangle([round(x * s.o / 4), round((12 + y) * s.o / 4), round((x + 1) * s.o / 4) - 1, round((13 + y) * s.o / 4) - 1], fill=tuple(int(v) for v in INK[t]))
     # a thin torn scar across his nose, a star of a scar on his left cheek; on his right the old cuts over the brow (0.179, the user's pictures)
     line, soft = hx("5A3F3E"), SCAR * .55 + SKIN[1] * .45
     s.poly([(2.55, 5.34), (2.95, 5.22), (3.30, 5.28), (3.62, 5.13), (3.95, 5.20), (4.25, 5.12), (4.62, 5.24), (4.95, 5.24), (5.55, 5.44), (4.98, 5.36), (4.60, 5.38), (4.22, 5.27), (3.92, 5.36), (3.60, 5.28), (3.28, 5.42), (2.95, 5.35)], SCAR, line, .035)

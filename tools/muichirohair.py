@@ -4,6 +4,7 @@ the ears, all the long ends green. Used by muichiroskin.py, which writes it all;
 Every piece is a net of points with ONE picture laid over all of it (no seams between its sides); its name starts with "soft_": the game gives it rounded light
 (FighterSkin.mesh). Model space of the cube head, pixels: +Y up, +X HIS RIGHT, -Z ahead; FighterSkin.shapeMuichiro makes it smaller with the head.
 """
+import base64, io, json, os
 import math, uuid, zlib
 import numpy as np
 from PIL import Image, ImageDraw
@@ -44,9 +45,28 @@ def sample(A, h, w):
     return (g(0, 0) * (1 - b) + g(0, 1) * b) * (1 - a) + (g(1, 0) * (1 - b) + g(1, 1) * b) * a
 
 
+HAT = dict(mid=(0, 32.5, -.3), bow=math.radians(14), wide=10.6, high=5.5, sink=1.2)  # as in muichirohat.js: change both
+
+
+def under(P):
+    """The hair that would come through the hat lies pressed under it (0.187); all the rest stays as it was."""
+    c, s = math.cos(HAT["bow"]), math.sin(HAT["bow"]); q = P - HAT["mid"]; h = q[..., 1] * c - q[..., 2] * s; z = q[..., 1] * s + q[..., 2] * c; r = np.hypot(q[..., 0], z)
+    top = HAT["high"] * np.clip(1 - r / HAT["wide"], 0, 1) ** HAT["sink"] - .30
+    free = top - h; low = np.where(free < .55, .10 + .45 * np.exp(np.minimum(0, free - .55) / 2.5), free); out = P.copy(); d = low - free
+    out[..., 1] -= d * c; out[..., 2] += d * s; return out
+
+
+def hat():
+    """The hat made in Blockbench (tools/muichiro_hat.bbmodel, from muichirohat.js), on his head."""
+    m = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "muichiro_hat.bbmodel"), encoding="utf8")); im = Image.open(io.BytesIO(base64.b64decode(m["textures"][0]["source"].split(",")[1]))).convert("RGB")
+    patches.append(np.array(im)); n = len(patches) - 1
+    for e in m["elements"]:
+        o = np.array(e.get("origin", (0, 0, 0)), float); add("head", e["name"], {i: [round(float(t), 4) for t in np.array(v) + o] for i, v in e["vertices"].items()}, {k: dict(uv=f["uv"], vertices=f["vertices"], texture=1) for k, f in e["faces"].items()}, n)
+
+
 def net(group, name, P, paint, closed=True, k=20, flat=False, out=None):
     """P[row][column]; closed: round and back to the first column. paint(p, n, u, v) -> colours. out: a point (or line per row) it looks away from."""
-    P = np.array(P, float)
+    P = under(np.array(P, float))
     if closed: P = np.concatenate([P, P[:, :1]], 1)
     R, C = P.shape[:2]; F = np.cross(P[1:, 1:] - P[:-1, :-1], P[1:, :-1] - P[:-1, 1:])
     mid = (P[1:, 1:] + P[:-1, :-1] + P[1:, :-1] + P[:-1, 1:]) / 4; o = np.array(out, float) if out is not None else P[:, :-1].mean(1)[:-1, None] * .5 + P[:, :-1].mean(1)[1:, None] * .5
@@ -233,5 +253,5 @@ def hair_picture():
 
 
 def build():
-    elements.clear(); groups.clear(); patches.clear(); head()
+    elements.clear(); groups.clear(); patches.clear(); head(); hat()
     return pack()

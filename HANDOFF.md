@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.186.0 (branch `blades`)
+# HANDOFF – bgblades 0.187.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -212,7 +212,13 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 
 0.186 (**Gojo**, richiesta dell'utente dopo aver provato la 0.185): nella **parata** la testa segue di nuovo lo sguardo, come prima della 0.185. Il resto della 0.185 "va bene".
 
-**Stato 0.186.0**: consegnata, codice su GitHub. Provata in gioco (`gojohead`, caso `block`): parata tenuta guardando a livello e 60° in su e in giù, la testa segue; tutte le altre clip ferme come nella 0.185. La guardia della G è una mossa: lì la testa resta ferma. File: `CombatAction` (`keepsHead`), `BGAnimations`, `AutoTest`. Prossimo passo: osservazioni dell'utente.
+0.187 (**Muichiro**, richiesta dell'utente con tre foto): cappello di paglia nero a cono, fatto con Blockbench e inclinato in avanti come nelle foto; occhi un po' più vicini e nello stile di Gojo (quadretti), sempre verdi; capelli lasciati quelli della 0.180. Poi cappello **un po' più grande** (richiesta dell'utente, prima della consegna): `WIDE` 9,4 → 10,6, `HIGH` 4,9 → 5,5. Provata e scartata: cicatrice di traverso più in basso (sembrava una bocca).
+
+**Stato 0.187.0**: consegnata, codice su GitHub. Provata in gioco (`muichiro`, casi `still,move,world,rest,m1,guard`): 32 misure di stoffa e capelli su 32 regolari, al massimo 0,307 ms a passo, 60 fps, spada sempre a posto; la coda resta sotto la tesa. Non provata tra due giocatori veri. File: nuovi `tools/muichirohat.js`, `tools/muichiro_hat.bbmodel`; `tools/muichirohair.py` (`hat`, `under`), `tools/muichiroskin.py` (occhi), risorse generate.
+
+**Attenzione, cartella di lavoro sul PC dell'utente** (`Minecraft-Mod-BGCOMBAT`): è ferma alla 0.180.0 e contiene un altro rifacimento di Muichiro **non salvato su git** (corpo scolpito, capelli sciolti; `tools/muichirofigure.py`, `tools/muichiromodel.js`; file delle 17:40 del 27/12/2026, autore non trovato). Non è in nessuna versione. La 0.187 è stata fatta in una copia separata (`git worktree`) partendo dalla 0.186.0, per non toccarlo: prima di allineare la cartella l'utente deve dire se tenerlo.
+
+**Stato precedente 0.186.0**: consegnata, codice su GitHub. Provata in gioco (`gojohead`, caso `block`): parata tenuta guardando a livello e 60° in su e in giù, la testa segue; tutte le altre clip ferme come nella 0.185. La guardia della G è una mossa: lì la testa resta ferma. File: `CombatAction` (`keepsHead`), `BGAnimations`, `AutoTest`. Prossimo passo: osservazioni dell'utente.
 
 27/12/2026, nessuna modifica alla mod: 0.186.0 scaricata da GitHub su richiesta dell'utente (jar della CI di `77349480`, risorse uguali ai sorgenti); zip in `releases/`. Non avviata in questa sessione. La cartella di lavoro è rimasta alla 0.180.0 perché contiene modifiche non salvate su Muichiro (`muichiroskin.py`, `muichirofigure.py`, `muichiromodel.js`, `FighterSkin`, texture): vanno salvate con un commit prima di allinearla a GitHub.
 
@@ -307,6 +313,8 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 **Stato precedente**: 0.145.0 consegnata, codice su GitHub. Provata in gioco (`igris`, casi `still,sword,move,world,rest`): spada e tre pose, salto, dash, acquattato, prima persona, inventario, muro, temporale, teletrasporto; punta del cimiero ferma entro circa 6 cm in tre secondi da fermo (soffio di vento), stoffa mai dentro i blocchi, allungamento massimo 11 %, 60 fps. `gojoskin` eseguito senza errori prima dell'ultima riduzione, che tocca solo `IgrisCloth`. Non provati: due giocatori veri, molti Igris insieme, mantello in acqua, mosse altrui che lo buttano a terra. Limiti noti: passando da fermo a corsa la punta della spada può entrare un istante nel terreno; contro i muri la lama li attraversa (è solo grafica); nell'inventario la spada esce un po' dal riquadro. Prossimo passo: osservazioni dell'utente, poi i colpi con la spada quando li chiede.
 
 ## 2. File modificati e perché
+
+**0.186.0 → 0.187.0**: nuovi `tools/muichirohat.js`, `tools/muichiro_hat.bbmodel`; `tools/muichirohair.py`, `tools/muichiroskin.py`, `muichiro.bbmodel`, `muichiro_skin/parts.png`, `character_muichiro.png`.
 
 **0.185.0 → 0.186.0**: `CombatAction` (`keepsHead`), `BGAnimations`, `AutoTest` (`gojohead`, caso `block`).
 
@@ -500,7 +508,7 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 ## 5. Prossimo passo
 000. **Gojo, testa (0.185-0.186)**: osservazioni dell'utente dopo la prova.
 000. **Gojo (0.181-0.184)**: osservazioni dell'utente su fase 4, ronzio della fase 5 e inquadratura della G.
-000. **Muichiro (0.180)**: osservazioni dell'utente su viso e ciuffi nuovi; correzioni dell'utente sulla spadata del dash dopo averla provata; prova tra due giocatori veri e su terreno irregolare. Abilità e ultimate solo quando le chiede.
+000. **Muichiro (0.187)**: osservazioni dell'utente su cappello e occhi nuovi; correzioni dell'utente sulla spadata del dash dopo averla provata; prova tra due giocatori veri e su terreno irregolare. Abilità e ultimate solo quando le chiede.
 000. **Dominio di Gojo (0.164)**: correzioni dell'utente su mosse a tempo scaduto e sfondo nero dentro.
 000. **C dell'ultimate di Gojo (0.163-0.168)**: correzioni dell'utente dopo averla provata; tra due giocatori veri: intoccabilità, tremito per chi è vicino e curva della sfera.
 00. **Dominio di Gojo (0.159)**: correzioni dell'utente dopo averlo visto; prova tra due giocatori veri (blocchi che tornano, film per chi è dentro, crepe per chi è fuori). X e G dell'ultimate di Gojo: quando le chiede (la C c'è dalla 0.162).

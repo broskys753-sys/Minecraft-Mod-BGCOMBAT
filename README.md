@@ -71,10 +71,11 @@ strappata alla cintura. Si sceglie dalla ruota (**V**, spicchio a destra) o con 
 - **Fumo della spada (0.148)**: nella quarta M1, mentre la lama è rossa, nuvole strappate rosse e fumo nero la avvolgono e restano indietro quando la cala.
 - Può camminare, correre, saltare e fare lo scatto. **Non ha ancora parata, pugno dello scatto, abilità né ultimate.**
 
-## Muichiro (aspetto 0.180, M1 0.173, parata 0.174, spadata del dash 0.175)
+## Muichiro (aspetto 0.187, M1 0.173, parata 0.174, spadata del dash 0.175)
 Uno spadaccino dai capelli lunghi, con la katana al fianco. Si sceglie dalla ruota (**V**, spicchio a sinistra) o con `/bgblades character muichiro`.
 
-- **Testa** a cubo, con solo occhi verdi dal taglio deciso e cicatrici (0.180), senza naso né bocca. Cicatrici: una sottile di traverso in mezzo al viso,
+- **Cappello** (0.187): grande cono di paglia nera, inclinato in avanti fin quasi alle sopracciglia, con il cordino sotto il mento.
+- **Testa** a cubo, con solo occhi verdi nello stile di quelli di Gojo (0.187) e cicatrici (0.180), senza naso né bocca. Cicatrici: una sottile di traverso in mezzo al viso,
   una a stella sulla guancia sinistra, tagli sopra il sopracciglio destro; quelle sul petto si vedono dalla giacca nera aperta.
 - **Capelli** neri (0.178), tirati indietro in una lunga coda alta legata da un cordone, con grandi ciuffi curvi sulla fronte, altri ciuffi alzati tra fronte e coda (0.179) e due ciocche davanti alle orecchie.
   Le punte lunghe sono verdi. La coda si muove poco: segue corsa e salti con un'oscillazione breve e torna subito a posto.
