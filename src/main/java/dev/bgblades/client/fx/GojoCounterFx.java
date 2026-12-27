@@ -187,6 +187,9 @@ public final class GojoCounterFx {
     }
 
     /** Where the camera stands, what it looks at, a point it must be seen from: in the frame's terms. */
+    /** How far behind its head the camera is while it turns round (0.181, the user's wish: a little nearer; before 1.38). */
+    private static final double NEAR = 1.14;
+
     private static Vec3[] shot(Run c, float t) {
         double d = BEHIND + c.f.wide(), e = tall(c);
         if (t < TURN) {
@@ -199,7 +202,7 @@ public final class GojoCounterFx {
         if (t < KICK) {
             // from right behind it: its head, whole, in the middle, and no more than its shoulders
             double u = mix(TURN, KICK, t);
-            return new Vec3[]{new Vec3(0, 1.86 + e, d - 1.38 + 0.06 * u), new Vec3(0, 1.72 + e, d), new Vec3(0, 1.9 + e, d - 0.4)};
+            return new Vec3[]{new Vec3(0, 1.84 + e, d - NEAR + 0.06 * u), new Vec3(0, 1.72 + e, d), new Vec3(0, 1.9 + e, d - 0.4)};
         }
         // from his right side, the one he kicks to the right of the picture; as it is let go of, a little higher and round after
         // it; down with him (he is drawn a tick behind)

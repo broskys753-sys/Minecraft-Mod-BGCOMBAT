@@ -111,6 +111,7 @@ vec3 patch_(vec2 p, vec2 c, vec2 size, vec2 dir, float seed) {
     return glow + mix(vec3(0.98, 0.72, 1.0), vec3(1.0, 0.97, 1.0), smoothstep(0.03, 0.14, k)) * max(heart, spark);
 }
 
+// f goes on past the last frame: it never stops turning
 vec3 hole(vec2 p, float f) {
     vec2 c = at(0.28, 0.485), d = p - c;
     float r = length(d), an = atan(d.y, d.x), up = sin(an), right = cos(an);
@@ -158,7 +159,7 @@ vec3 hole(vec2 p, float f) {
 }
 
 void main() {
-    float f = Ult.x;
+    float f = min(Ult.x, 259.0); // (the video's last frame stays, 0.150)
     vec2 p = texCoord0 - Ult.zw;
     vec3 col;
     float a = 1.0;
@@ -168,12 +169,13 @@ void main() {
         vec2 v = mix(mix(at(0.485, 0.37), at(0.262, 0.485), u), at(0.02, 0.50), w);
         if (f > 50.0) v.x -= 0.022 * (f - 50.0) + pow(max(0.0, f - 57.0) / 4.6, 3.0);
         float dense = 0.10 + 0.12 * smoothstep(30.0, 42.0, f) + 0.62 * smoothstep(52.0, 68.0, f) - 0.25 * smoothstep(96.0, 112.0, f);
+        // 0.181: the camera swings over to the other one (GojoVoidFx.foe: the same times) and stays: from then on nothing goes by any more
+        float left_ = 1.0 - clamp((f - 74.0) / 25.0, 0.0, 1.0), swing = 1.0 - left_ * left_ * left_;
         if (f > 73.0) {
-            float b = clamp((f - 73.0) / 20.0, 0.0, 1.0);
             v = at(0.87, 0.42);
-            v.x += 60.0 * pow(1.0 - b, 2.4);
+            v.x += 60.0 * left_ * left_ * left_;
         }
-        col = clouds(p + vec2(f * 0.004, 0.0), f < 73.0 ? 2.0 : 6.0) * (f < 73.0 ? 1.0 : smoothstep(0.0, 1.0, length(p - v))) + dust(p, f) * (f < 73.0 ? 1.0 : 0.6);
+        col = clouds(p + vec2(min(f, 99.0) * 0.004, 0.0), f < 73.0 ? 2.0 : 6.0) * (f < 73.0 ? 1.0 : smoothstep(0.0, 1.0, length(p - v))) + dust(p, f) * (f < 73.0 ? 1.0 : 0.6);
         col += rays(p, v, f, dense, f < 73.0 ? 0 : 1);
         // the torn lights go by: out to the right as it turns from him, new ones once it has arrived
         float go = smoothstep(37.0, 58.0, f), here = smoothstep(24.0, 28.0, f);
@@ -183,7 +185,7 @@ void main() {
                 + patch_(p, at(mix(0.66, 0.92, go), mix(0.42, 0.30, go)), vec2(0.075, 0.034), high, 6.0) * 0.9 + patch_(p, at(mix(0.79, 0.62, go), mix(0.62, 0.74, go)), vec2(0.055, 0.025), flat_, 8.0) * 0.7
                 + patch_(p, at(0.33, mix(0.02, 0.22, go)), vec2(0.08, 0.030), high, 3.0) * 0.6);
         } else {
-            float slide = (f - 73.0) * 0.0030, big = smoothstep(100.0, 128.0, f);
+            float slide = 0.10 * swing, big = smoothstep(100.0, 128.0, f);
             col += patch_(p, at(0.43 - slide * 0.8, 0.27), vec2(0.13, 0.055), slant, 3.0) * 0.9 * (1.0 - 0.5 * big) + patch_(p, at(0.62 - slide * 1.9, 0.46 + slide * 0.25), vec2(0.10 + 0.08 * big, 0.035 + 0.035 * big), high, 5.0) * (0.8 + 0.4 * big)
                 + patch_(p, at(0.14 - slide * 0.3, 0.60), vec2(0.13, 0.035), high, 4.0) * (1.0 - smoothstep(88.0, 98.0, f)) + patch_(p, at(0.60 - slide * 0.3, 0.86), vec2(0.075, 0.032), flat_, 9.0) * (0.5 + 0.5 * big)
                 + patch_(p, at(0.03, 0.24), vec2(0.08, 0.05), high, 7.0) * 0.6 * big;
@@ -191,7 +193,7 @@ void main() {
         // the white the other one stands in, as long as it lasts: a new drawing of it every few frames, as in the video
         float g = smoothstep(71.0, 74.0, f) * (1.0 - smoothstep(93.0, 97.5, f)), n = floor((f - 71.0) / 2.5);
         if (g > 0.0) {
-            vec2 c = f < 74.5 ? vec2(0.88, 0.40) : f < 79.0 ? vec2(0.90, 0.46) : f < 81.5 ? vec2(0.92, 0.52) : f < 84.5 ? vec2(0.94, 0.42) : vec2(mix(0.885, 0.865, smoothstep(84.5, 91.0, f)), 0.44);
+            vec2 c = vec2(mix(1.15, 0.70, swing), 0.44);
             vec2 size = f < 74.5 ? vec2(0.95, 1.45) : f < 79.0 ? vec2(1.15, 1.50) : f < 81.5 ? vec2(0.78, 1.55) : f < 84.5 ? vec2(0.80, 1.35) : vec2(0.72, 1.05);
             vec2 e = (p - at(c.x, c.y)) / size / max(0.05, g);
             float torn = 0.56 - length(e) + 0.85 * (fbm(p * 2.6 + 3.0 + n * 5.3) - 0.5) + 0.10 * (noise(p * 17.0 + n) - 0.5) - 0.30 * smoothstep(0.02, 0.12, drops(p * 3.4 + n) - 0.36 + 0.5 * (fbm(p * 7.0 + n) - 0.5));
@@ -199,7 +201,7 @@ void main() {
             col = mix(col, vec3(1.0, 0.99, 1.0), smoothstep(0.0, 0.035, torn));
         }
         float dot_ = smoothstep(94.0, 97.0, f) * (1.0 - smoothstep(104.0, 108.0, f));
-        col = mix(col, vec3(1.0), dot_ * smoothstep(0.0, 0.03, 0.115 * dot_ - length((p - at(0.868, 0.435)) * vec2(1.0, 1.25)) + 0.12 * (fbm(p * 9.0) - 0.5)));
+        col = mix(col, vec3(1.0), dot_ * smoothstep(0.0, 0.03, 0.115 * dot_ - length((p - at(mix(1.15, 0.69, swing), 0.435)) * vec2(1.0, 1.25)) + 0.12 * (fbm(p * 9.0) - 0.5)));
         // the ink: a blot torn by a dry brush, outwards, that opens behind his head till it is everywhere
         if (f < 46.0) {
             float grow = f < 26.0 ? 0.80 * pow(clamp((f - 20.6) / 5.4, 0.0, 1.0), 0.4) : 0.80 + 0.55 * smoothstep(25.5, 33.0, f) + 2.4 * pow(max(0.0, f - 33.0) / 12.0, 1.7);
@@ -236,7 +238,7 @@ void main() {
             col = mix(mix(col, lit, fl), vec3(1.0), all);
         }
     } else {
-        col = hole(p, f);
+        col = hole(p, Ult.x);
         // (far too bright at first: all but the hole burnt out, then the dark comes back)
         float left = 1.0 - smoothstep(181.0, 191.0, f), hot = left * left;
         float disc = smoothstep(0.379, 0.397, length(p - at(0.28, 0.485)));

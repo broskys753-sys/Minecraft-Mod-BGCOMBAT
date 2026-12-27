@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.180.0 (branch `blades`)
+# HANDOFF – bgblades 0.181.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -210,9 +210,13 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 
 Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'utente aveva chiesto un modello più realistico, poi capelli corti bianchi a punte, occhi nuovi e niente bocca; dopo averli chiesti ha voluto prima il corpo e poi anche la testa "come prima". L'aspetto resta quindi quello della 0.177. Il lavoro è nel tag git locale `muichiro-testa-bianca` (testa: `tools/muichirosculpt.py`; corpo realistico: `tools/muichirosculpt_corpo.py`, mai portato nel gioco); riprenderlo solo se l'utente lo chiede.
 
+0.181 (**Gojo**, richieste dell'utente): dominio, fase 4: la telecamera arriva sull'avversario con un solo movimento, si ferma e trema appena (prima continuava a stringere e a scorrere piano: "modo ambiguo"; una prova con il cambio istantaneo è stata rifiutata: il passaggio deve rimanere); buco nero che gira anche nell'ultimo mezzo secondo; fase 5 con il ronzio del beacon di Minecraft. G: telecamera più vicina (1,14 invece di 1,38 blocchi) quando l'avversario visto da dietro si gira. Scelte di Claude, l'utente può volerle diverse: ampiezza del tremolio, posizione dell'avversario (un po' a destra), volume del ronzio, quanto è più vicina la G.
+
+**Stato 0.181.0**: consegnata, codice su GitHub. Provata in gioco: `gojovoid` caso `struck` (passaggio, avversario fermo, buco nero che gira fino all'ultimo tick, due tracce del beacon attive da `BOW` a poco dopo `OPEN`) e `gojog` caso `back`. Il ronzio è controllato dai volumi nel log, non ascoltato. Non provata tra due giocatori veri. File: `GojoVoidFx`, `gojo_film.fsh`, `GojoCounterFx`, `AutoTest`. Prossimo passo: osservazioni dell'utente.
+
 0.180 (**Muichiro**, richiesta dell'utente): sul viso restano **solo occhi e cicatrici**; tolti naso, bocca, segno verde, graffi e orecchio disegnato della 0.179 (rifiutati: non riproporli). Occhi un po' più distanti tra loro (centro a 2,05 dal mezzo del viso, prima 1,80). Rimesso il ciuffo interno a sinistra, che era stato tolto solo per il segno verde. I ciuffi `back_*` restano.
 
-**Stato 0.180.0**: consegnata, codice su GitHub. Scaricata da GitHub, compilata e avviata con `runClient` il 27/12/2026 perché l'utente la provi: attendere le sue osservazioni. Lo zip della 0.180.0 non è nella `releases/` di questo PC. Provata in gioco (`muichiro`, casi `still,move,world,rest,m1,guard`). Non provata tra due giocatori veri. File: `tools/muichiroskin.py`, `tools/muichirohair.py`, risorse generate.
+**Stato precedente 0.180.0**: consegnata, codice su GitHub. Scaricata da GitHub, compilata e avviata con `runClient` il 27/12/2026 perché l'utente la provi: attendere le sue osservazioni. Lo zip della 0.180.0 non è nella `releases/` di questo PC. Provata in gioco (`muichiro`, casi `still,move,world,rest,m1,guard`). Non provata tra due giocatori veri. File: `tools/muichiroskin.py`, `tools/muichirohair.py`, risorse generate.
 
 0.179 (**Muichiro**, richieste dell'utente): ciuffi in più tra la coda e quelli davanti (`back_*`), naso e bocca disegnati, e tutti i dettagli del viso delle sue immagini: segno verde su fronte e guancia sinistra, cicatrice di traverso sul naso, stella sulla guancia, graffi, tagli sul sopracciglio destro, orecchio disegnato. Tolte le due cicatrici grandi sulla guancia destra (erano della prima immagine, nelle nuove non ci sono) e il ciuffo interno a sinistra, che copriva il segno verde.
 
@@ -463,6 +467,7 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
+000. **Gojo (0.181)**: osservazioni dell'utente su fase 4, ronzio della fase 5 e inquadratura della G.
 000. **Muichiro (0.180)**: osservazioni dell'utente su viso e ciuffi nuovi; correzioni dell'utente sulla spadata del dash dopo averla provata; prova tra due giocatori veri e su terreno irregolare. Abilità e ultimate solo quando le chiede.
 000. **Dominio di Gojo (0.164)**: correzioni dell'utente su mosse a tempo scaduto e sfondo nero dentro.
 000. **C dell'ultimate di Gojo (0.163-0.168)**: correzioni dell'utente dopo averla provata; tra due giocatori veri: intoccabilità, tremito per chi è vicino e curva della sfera.

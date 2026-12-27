@@ -810,7 +810,7 @@ public final class AutoTest {
                     }
                     boolean cut = false;
                     for (int x : new int[]{1, 2, 4, 6, 10, 20, 34, 37, 45, 60, 80, 100, 117, 119, 126, 134, 142, 143, 144, 160, 184, 194, 197, 200, 206, 212, 222, 226, 230, 235, 240, 250, 262, 271, 276, 285, 293, 296, 298, 301, 305, 320, 334, 340, 346, 352, 354, 362, 379, 382, 396, 400, 420}) cut |= kk == x;
-                    if (film || struck || alone || wake) cut |= kk >= 176 && kk <= 194 || kk >= 96 && kk <= 160 && kk % 4 == 0 || kk >= 118 && kk <= 128 || kk >= 326 && kk < 396 && kk % 6 == 0;
+                    if (film || struck || alone || wake) cut |= kk >= 176 && kk <= 194 || kk >= 96 && kk <= 160 && kk % 4 == 0 || kk >= 118 && kk <= 128 || kk >= 326 && kk < 396 && kk % 6 == 0 || kk >= 206 && kk <= 250 && kk % 3 == 0 || kk >= 326 && kk <= 344;
                     if (film) cut |= kk > 652 && kk < 740 && kk % 3 == 0 || kk > 432 && kk < 470 && kk % 2 == 0 || kk >= 190 && kk <= 300 && kk % 4 == 0 || kk > 430 && kk % 15 == 0 && kk < 620 || kk > 835 && kk < 1000 && (kk < 880 ? kk % 4 == 0 : kk % 20 == 0);
                     else if (name.equals("strip") || name.equals("hit")) cut = kk % 3 == 2;
                     else if (late) cut = kk > 395 && (kk % 10 == 0 || kk >= 660 && kk < 760 && kk % 3 == 0);
@@ -818,7 +818,7 @@ public final class AutoTest {
                     else if (struck || alone) cut &= kk < 40 || kk > 110;
                     else cut = kk % 20 == 0 || kk > 160 && kk < 166 || kk > 40 && kk < 70 && kk % 8 == 0;
                     if (cut) shot(mc, String.format("void_%s_%03d", name, kk));
-                    if (kk % 20 != 0) return;
+                    if (kk % 20 != 0 && (kk < 340 || kk > 396 || kk % 4 != 0)) return;
                     logLocal(mc, String.format(java.util.Locale.ROOT, "void %s k=%d him=%.2f,%.2f,%.2f yaw=%.0f body=%.0f stuck=%s cooldown=%d screen=%s [%s]", name, kk, mc.player.getX() - at.x, mc.player.getY() - at.y, mc.player.getZ() - at.z, mc.player.getYRot(), mc.player.yBodyRot,
                             dev.bgblades.client.fx.GojoVoidFx.stuck(mc.player), dev.bgblades.client.fx.AkazaFx.cooldown(0), mc.screen, dev.bgblades.client.fx.GojoVoidFx.debug() + " fps=" + mc.getFps() + " " + mc.getWindow().getWidth() + "x" + mc.getWindow().getHeight()));
                     serverRun(mc, server -> BGBlades.LOGGER.info("void {} server k={} [{}] same={}", name, kk, dev.bgblades.combat.GojoVoidSystem.debug(), voidHash(server.overworld(), mid) == was[0]));
