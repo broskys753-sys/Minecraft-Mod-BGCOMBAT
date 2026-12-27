@@ -212,7 +212,7 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 
 0.180 (**Muichiro**, richiesta dell'utente): sul viso restano **solo occhi e cicatrici**; tolti naso, bocca, segno verde, graffi e orecchio disegnato della 0.179 (rifiutati: non riproporli). Occhi un po' più distanti tra loro (centro a 2,05 dal mezzo del viso, prima 1,80). Rimesso il ciuffo interno a sinistra, che era stato tolto solo per il segno verde. I ciuffi `back_*` restano.
 
-**Stato 0.180.0**: consegnata, codice su GitHub. Provata in gioco (`muichiro`, casi `still,move,world,rest,m1,guard`). Non provata tra due giocatori veri. File: `tools/muichiroskin.py`, `tools/muichirohair.py`, risorse generate.
+**Stato 0.180.0**: consegnata, codice su GitHub. Scaricata da GitHub, compilata e avviata con `runClient` il 27/12/2026 perché l'utente la provi: attendere le sue osservazioni. Lo zip della 0.180.0 non è nella `releases/` di questo PC. Provata in gioco (`muichiro`, casi `still,move,world,rest,m1,guard`). Non provata tra due giocatori veri. File: `tools/muichiroskin.py`, `tools/muichirohair.py`, risorse generate.
 
 0.179 (**Muichiro**, richieste dell'utente): ciuffi in più tra la coda e quelli davanti (`back_*`), naso e bocca disegnati, e tutti i dettagli del viso delle sue immagini: segno verde su fronte e guancia sinistra, cicatrice di traverso sul naso, stella sulla guancia, graffi, tagli sul sopracciglio destro, orecchio disegnato. Tolte le due cicatrici grandi sulla guancia destra (erano della prima immagine, nelle nuove non ci sono) e il ciuffo interno a sinistra, che copriva il segno verde.
 
