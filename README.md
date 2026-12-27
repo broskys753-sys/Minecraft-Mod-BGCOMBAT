@@ -139,7 +139,7 @@ luce e raggi viola, corone di fuoco attorno ai colpi forti.
 - **PvP**: i giocatori subiscono le mosse esattamente come i mob: stesse animazioni (stordito, colpito, lanciato via in volo), stessi effetti, e finché sono storditi o tenuti non possono
   muoversi né saltare.
 
-## Gojo (0.192)
+## Gojo (0.193)
 
 **Testa (0.185)**: durante le mosse e l'attivazione dell'ultimate la testa resta come nell'animazione, anche se prima si guardava in alto o in basso. Segue lo sguardo solo nella parata (0.186) e nella C, dove si mira.
 
@@ -254,9 +254,9 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   **onda d'urto azzurra** fino a 15 blocchi, che fa tremare forte lo schermo a tutti quelli che raggiunge e toglie il **10 %** a chi era nella sfera (`gojoU2BurstPercent`), scagliandolo via.
   A chi sta entro 2 blocchi dalla sfera, o dentro, lo **schermo diventa sempre più azzurro**; mai a chi ha fatto la mossa.
   Gojo è intoccabile finché la sfera non è uscita (2,5 secondi); dopo, uno stordimento la fa sparire senza onda. Ricarica 15 s dalla fine (`gojoU2CooldownTicks`).
-- **G dell'ultimate – Sfera viola (0.190-0.192)**. La telecamera resta sempre libera.
+- **G dell'ultimate – Sfera viola (0.190-0.193)**. La telecamera resta sempre libera.
   1. Gojo unisce di colpo le mani, con le braccia orizzontali; davanti a lui compaiono una **sfera blu** a sinistra e una **sfera rossa** a destra;
-  2. dopo 0,4 secondi le due sfere si avvicinano, prima piano e poi sempre più veloci, mentre lui alza il braccio sinistro con la mano verso l'alto, poi lo abbassa disteso in avanti e ci appoggia sopra la mano destra, circa a metà: si toccano nell'istante in cui la posa è completa;
+  2. dopo 0,4 secondi le due sfere si avvicinano, prima molto piano e poi sempre più veloci, fino a scontrarsi di colpo, mentre lui alza il braccio sinistro con la mano verso l'alto, poi lo abbassa disteso in avanti e ci appoggia sopra la mano destra, circa a metà: si toccano nell'istante in cui la posa è completa;
   3. si fondono in una gigantesca **sfera viola**, che appare subito al suo posto davanti a lui, cresce in meno di un secondo fino alla grandezza finale e lì fa tremare per un istante lo schermo.
   La sfera segue lo sguardo (non scende nel terreno). Parte in avanti **dopo 1 secondo**, o appena premi di nuovo **G** (se lo premi mentre cresce, parte quando è completa).
   Toglie l'**80 %** della vita massima (`gojoU4DamagePercent`) e spinge via chiunque incontra, una volta sola a testa. **Se il colpo è mortale restano solo le gambe**: ferme in piedi finché la sfera non è passata,

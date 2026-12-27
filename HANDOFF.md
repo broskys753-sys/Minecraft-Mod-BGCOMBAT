@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.192.0 (branch `blades`)
+# HANDOFF – bgblades 0.193.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -224,7 +224,11 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 
 0.192 (**Sfera viola**, richieste dell'utente): le due sfere partono dopo 0,4 s, più lente ma sempre più veloci avvicinandosi; transizione con il braccio sinistro che si alza (mano verso l'alto) e poi si abbassa disteso in avanti mentre la mano destra gli si appoggia a metà.
 
-**Stato 0.192.0**: consegnata, codice su GitHub. Provata in gioco (`gojopurple`, casi `pose,side,back,broken`): sfere a contatto e posa finale insieme (tick 24), sparo al 59, stordimento che annulla. Regole di danno e distanza invariate dalla 0.191. Non provati: due giocatori veri, parete del dominio, al chiuso.
+0.193 (**Sfera viola**, richiesta dell'utente): accelerazione più alta delle due sfere (da 0,4 a 6,5 blocchi al secondo; prima da 0,5 a 4,3), stessa durata.
+
+**Stato 0.193.0**: consegnata, codice su GitHub. Provata in gioco (`gojopurple`, casi `back,first`): partenza al tick 8, contatto sempre al 24 insieme alla posa. Il resto è quello della 0.192. Non provati: due giocatori veri, parete del dominio, al chiuso.
+
+**Stato 0.192.0** (superato dalla 0.193): consegnata, codice su GitHub. Provata in gioco (`gojopurple`, casi `pose,side,back,broken`): sfere a contatto e posa finale insieme (tick 24), sparo al 59, stordimento che annulla. Regole di danno e distanza invariate dalla 0.191. Non provati: due giocatori veri, parete del dominio, al chiuso.
 
 **Stato 0.191.0** (superato dalla 0.192): consegnata, codice su GitHub. Provata in gioco (`gojopurple`): contatto delle sfere e posa finale nello stesso istante, posizione della viola giusta dal primo tick, sparo da solo 20 tick dopo che è completa, danno 80 % a 40 e 68 blocchi, poi 75 / 45 / 25 % (a 75, 80 e 84), niente a 91; mira girando e guardando in alto e in basso, prima persona, colpo mortale, stordimento, giocatore colpito. Dopo l'ultimo ritocco (partenza a 0,2 s) riprovati `pose,side,back`. Non provati: due giocatori veri, parete del dominio, al chiuso.
 
@@ -339,6 +343,8 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 **Stato precedente**: 0.145.0 consegnata, codice su GitHub. Provata in gioco (`igris`, casi `still,sword,move,world,rest`): spada e tre pose, salto, dash, acquattato, prima persona, inventario, muro, temporale, teletrasporto; punta del cimiero ferma entro circa 6 cm in tre secondi da fermo (soffio di vento), stoffa mai dentro i blocchi, allungamento massimo 11 %, 60 fps. `gojoskin` eseguito senza errori prima dell'ultima riduzione, che tocca solo `IgrisCloth`. Non provati: due giocatori veri, molti Igris insieme, mantello in acqua, mosse altrui che lo buttano a terra. Limiti noti: passando da fermo a corsa la punta della spada può entrare un istante nel terreno; contro i muri la lama li attraversa (è solo grafica); nell'inventario la spada esce un po' dal riquadro. Prossimo passo: osservazioni dell'utente, poi i colpi con la spada quando li chiede.
 
 ## 2. File modificati e perché
+
+**0.192.0 → 0.193.0**: solo `GojoPurpleFx.apart`.
 
 **0.191.0 → 0.192.0**: `GojoPurpleSystem` (MOVE, MEET, FULL), `GojoPurpleFx.apart`, `gojo_ik.py` (pose `n_rise`, `n_up`, `n_fall` al posto di `n_mid`), `gojo_poses.py`, `anims_gojo.py`, clip `gojo_u4`, `AutoTest`.
 
@@ -542,7 +548,7 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
-0000. **G dell'ultimate di Gojo (0.192)**: osservazioni dell'utente su movimento delle sfere e transizione; prova tra due giocatori veri, contro la parete di un dominio e al chiuso.
+0000. **G dell'ultimate di Gojo (0.193)**: osservazioni dell'utente su movimento delle sfere e transizione; prova tra due giocatori veri, contro la parete di un dominio e al chiuso.
 0000. **X dell'ultimate di Gojo (0.189)**: osservazioni dell'utente su distanze, nastri da ogni direzione e schermo azzurro; prova tra due giocatori veri, contro un muro e al chiuso.
 0000. **Sull'altro PC**: cancellare il rifacimento di Muichiro non salvato (deciso dall'utente, istruzioni sotto "Attenzione, cartella di lavoro") e allineare la cartella a GitHub.
 000. **Gojo, testa (0.185-0.186)**: osservazioni dell'utente dopo la prova.
