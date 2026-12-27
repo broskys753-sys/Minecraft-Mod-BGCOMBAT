@@ -214,6 +214,8 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 
 **Stato 0.184.0**: consegnata, codice su GitHub. Provata in gioco (`gojovoid`, caso `struck`); non provata tra due giocatori veri. File: `gojo_film.fsh`, `GojoVoidFx`. Prossimo passo: osservazioni dell'utente.
 
+27/12/2026, nessuna modifica alla mod: 0.184.0 ricompilata (`gradlew.bat build` riuscito) e avviata con `runClient` per la prova dell'utente: arriva alla schermata iniziale senza crash. Osservazioni dell'utente da aspettare. Nota: su questo PC PowerShell usa il git di devkitPro (senza `autocrlf`) e segna come modificati 199 file che cambiano solo negli a capo; con Git Bash la cartella è pulita. Fare i commit da Git Bash.
+
 0.183 (**Gojo**, dominio, fase 4): rivisto il cambio di inquadratura originale, l'utente lo ha trovato ancora "troppo strano" e ha chiesto di migliorarlo. Ripresa la telecamera che gira in uno spazio unico: linee, luci, nuvole, macchia bianca e avversario si muovono insieme, senza il salto al fotogramma 73. Tremolio leggero poco dopo l'arrivo, forte da dietro fino al buco nero.
 
 **Stato precedente 0.183.0**: consegnata, codice su GitHub. Provata in gioco (`gojovoid`, caso `struck`): guardate le immagini fisse, non il movimento in tempo reale; non provata tra due giocatori veri. File: `gojo_film.fsh`, `GojoVoidFx`. Prossimo passo: sapere dall'utente se il passaggio ora va bene; se no, l'originale è nel commit `9b2aef83`.
