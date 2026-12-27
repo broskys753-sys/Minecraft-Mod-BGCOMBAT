@@ -244,31 +244,50 @@ float leaning3(vec3 p) {
     return 1.5 * mix(mix(m.x, m.y, u.x), mix(m.z, m.w, u.x), u.y);
 }
 
+float cloud(vec3 p) {
+    return 0.5 + 0.44 * leaning3(p) + 0.17 * leaning3(p * 2.1 + 7.3) + 0.07 * leaning3(p * 4.3 + 3.1);
+}
+
+// the leaning axis it turns about
+vec3 turned(vec3 n, float g) {
+    vec3 m = vec3(0.95 * n.x + 0.31 * n.y, 0.95 * n.y - 0.31 * n.x, n.z);
+    float c = cos(g), k = sin(g);
+    return vec3(c * m.x - k * m.z, m.y, k * m.x + c * m.z);
+}
+
+// 0.195 (the user: the purple sphere in place of the red one, as big as that was, without its white core, in the red one's colours):
+// gojo_purple.fsh's "purple" in red, turning as fast as the one before it (three times a second). That one: git tag sfera-rossa-prima.
 vec4 ball(vec2 s, float seed, float t) {
     vec2 q = s / 0.34;
     float r = length(q), px = max(fwidth(r), 1e-4), out1 = max(0.0, r - 1.06) / 0.48;
     float glow = mix(0.20, 0.95, exp(-out1 * out1)) * smoothstep(2.6, 1.4, r);
     vec4 o = vec4(mix(vec3(0.86, 0.05, 0.14), vec3(0.90, 0.22, 0.28), smoothstep(1.5, 1.05, r)) * glow, glow * 0.78);
-    vec3 n = vec3(q, sqrt(max(0.0, 1.0 - r * r)));
-    float g = t * 0.9424778, cg = cos(g), sg = sin(g);
-    vec3 m = vec3(0.95 * n.x + 0.31 * n.y, 0.95 * n.y - 0.31 * n.x, n.z), go = vec3(seed, seed + t * 0.05, 0.0);
-    m = vec3(cg * m.x - sg * m.z, m.y, sg * m.x + cg * m.z);
-    vec3 k = m * vec3(1.7, 2.4, 1.7) + go, p = m + 0.36 * vec3(leaning3(k + vec3(9.0, 4.0, 2.0)), 0.6 * leaning3(k + vec3(31.0, 14.0, 7.0)), leaning3(k + vec3(51.0, 44.0, 21.0)));
-    float f = leaning3(p * vec3(1.8, 3.0, 1.8) + go + vec3(11.0, 5.0, 3.0)) * 0.66 + leaning3(p * vec3(4.1, 6.8, 4.1) + vec3(31.0, 17.0, 9.0)) * 0.32
-            + leaning3(p * vec3(9.0, 14.0, 9.0) + vec3(3.0, 51.0, 5.0)) * 0.15 + leaning3(p * vec3(18.0, 28.0, 18.0)) * 0.06;
-    float d = f - mix(-0.32, 0.13, smoothstep(0.10, 1.0, r)) + 0.09 * q.y / max(r, 0.001) * smoothstep(0.35, 0.8, r);
-    float w = 0.7 / max(fwidth(d), 0.004), light = dot(n, vec3(-0.50, 0.62, 0.605)), pale = clamp(d * w + 0.5, 0.0, 1.0);
-    vec3 c = mix(vec3(0.43, 0.0, 0.04), vec3(0.62, 0.035, 0.085), clamp((d + 0.17) * w + 0.5, 0.0, 1.0));
-    c = mix(c, vec3(0.80, 0.135, 0.185), pale);
-    c = mix(c, vec3(0.905, 0.265, 0.285), clamp((d - 0.055) * w + 0.5, 0.0, 1.0));
-    c = mix(c, vec3(0.96, 0.36, 0.36), smoothstep(0.22, 0.60, d) * 0.55);
-    // the shade sinks into dark red; to the light only the coral grows paler, the patches stay dark
-    c *= mix(vec3(0.30, 0.09, 0.15), vec3(1.0), smoothstep(-0.55, 0.55, light));
-    c = mix(c, vec3(1.0, 0.60, 0.54), smoothstep(0.45, 1.0, light) * mix(0.06, 0.52, pale));
-    float brim = smoothstep(0.55, 1.0, r);
-    c += vec3(0.62, 0.10, 0.12) * brim * brim * smoothstep(0.0, -0.75, light);
-    c = mix(c, vec3(0.40, 0.0, 0.035), clamp((r - 0.972) / px + 0.5, 0.0, 1.0) * 0.9);
-    return mix(o, vec4(c, 1.0), clamp((1.0 - r) / px + 0.5, 0.0, 1.0));
+    float z = sqrt(max(0.0, 1.0 - r * r)), g = t * 0.9424778;
+    // on it, and half as deep within it (slower)
+    vec3 n = vec3(q, z), a = turned(n, g), m = turned(vec3(q, z * 0.5), g * 0.6);
+    float c1 = cloud(a * 1.9 + seed), c2 = cloud(m * 2.7 + seed * 2.3), c3 = cloud(a * 1.6 + 31.0);
+    float d = r + (c2 - 0.5) * 0.22 * smoothstep(0.1, 0.5, r), light = dot(n, vec3(-0.50, 0.62, 0.605));
+    vec3 c = mix(vec3(0.91, 0.33, 0.33), vec3(0.78, 0.17, 0.20), smoothstep(0.10, 0.66, d));
+    c = mix(c, vec3(0.55, 0.045, 0.085), smoothstep(0.66, 0.98, d));
+    // the clouds: dark red and coral, most near the outline
+    float rim = mix(0.30, 1.0, smoothstep(0.40, 0.82, r));
+    c = mix(c, vec3(0.42, 0.0, 0.04), smoothstep(0.52, 0.74, c1) * rim * 0.85);
+    c = mix(c, vec3(0.93, 0.36, 0.34), smoothstep(0.52, 0.72, c3) * rim * 0.60);
+    c *= 1.0 - 0.20 * smoothstep(0.48, 0.26, c2);
+    c += vec3(0.20, 0.09, 0.08) * smoothstep(0.54, 0.76, c2);
+    // a ball: its side to the light, its side in the shade
+    c *= mix(vec3(0.55, 0.42, 0.46), vec3(1.06), smoothstep(-0.60, 0.50, light));
+    // the stars
+    for (int i = 0; i < 2; i++) {
+        vec3 w = (i == 0 ? a : m) * (i == 0 ? 13.0 : 17.0), e = floor(w);
+        vec3 h = slope(e + 5.0 * float(i)) * 0.5 + 0.5;
+        float far = length(fract(w) - 0.5 - 0.25 * (h - 0.5));
+        c += vec3(1.0, 0.78, 0.70) * step(0.955, h.z) * smoothstep(0.26, 0.10, far) * (0.6 + 0.4 * sin(t * 0.5 + h.x * 90.0));
+    }
+    // the line of light round it
+    float edge = 1.2 * exp(-pow((r - 0.968) / 0.022, 2.0)) + 0.40 * pow(smoothstep(0.84, 0.985, r), 2.0);
+    c = mix(c, vec3(1.0, 0.62, 0.58), clamp(edge, 0.0, 1.0));
+    return mix(o, vec4(min(c, vec3(1.0)), 1.0), clamp((1.0 - r) / px + 0.5, 0.0, 1.0));
 }
 
 // a blot of red torn off it, pointed at the near end, with a red blur round it

@@ -139,7 +139,7 @@ luce e raggi viola, corone di fuoco attorno ai colpi forti.
 - **PvP**: i giocatori subiscono le mosse esattamente come i mob: stesse animazioni (stordito, colpito, lanciato via in volo), stessi effetti, e finché sono storditi o tenuti non possono
   muoversi né saltare.
 
-## Gojo (0.194)
+## Gojo (0.195)
 
 **Testa (0.185)**: durante le mosse e l'attivazione dell'ultimate la testa resta come nell'animazione, anche se prima si guardava in alto o in basso. Segue lo sguardo solo nella parata (0.186) e nella C, dove si mira.
 
@@ -194,7 +194,7 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   si teletrasporta appena si preme C, senza la lunga attesa dopo l'esplosione azzurra.
 
   Al danno della X si aggiunge quello della C (`gojoS3DamagePercent`); alla fine **X e C vanno tutte e due in ricarica**.
-- **C – la sfera rossa (due versioni dalla 0.162)**, da terra. Si preme C e **dopo un secondo parte da sola**:
+- **C – la sfera rossa (due versioni dalla 0.162)**, da terra. Dalla 0.195 la sfera ha il disegno di quella viola, in rosso e senza nucleo bianco. Si preme C e **dopo un secondo parte da sola**:
   1. **carica**: Gojo si mette di lato e stende il braccio destro; in poco più di mezzo secondo sul palmo si forma una sfera di
      energia tridimensionale rosso corallo con chiazze bordeaux addensate verso il bordo, un lato in luce e uno in ombra, una linea
      scura sottile attorno e un alone rosso acceso; gira su sé stessa veloce, la sua grandezza non cambia, e ne partono fili spezzati
