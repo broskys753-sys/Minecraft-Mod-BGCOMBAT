@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "41";
+    private static final String VERSION = "42";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGBlades.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -182,9 +182,17 @@ public final class NetworkManager {
                     if (dev.bgblades.combat.SrUltimateSystem.isActive(p)) dev.bgblades.combat.GojoVoidSystem.request(p, m.seq);
                     else dev.bgblades.combat.GojoComboSystem.request(p, m.seq);
                 }
-                else if (m.ability == 1) dev.bgblades.combat.GojoPullSystem.request(p, m.seq);
+                else if (m.ability == 1) {
+                    // 0.188: while the ultimate runs: the blue sphere
+                    if (dev.bgblades.combat.SrUltimateSystem.isActive(p)) dev.bgblades.combat.GojoBlueSystem.request(p, m.seq);
+                    else dev.bgblades.combat.GojoPullSystem.request(p, m.seq);
+                }
                 else if (m.ability == 2) dev.bgblades.combat.GojoShotSystem.request(p, m.seq);
                 else dev.bgblades.combat.GojoCounterSystem.request(p, m.seq);
+                return;
+            }
+            if (m.ability == dev.bgblades.combat.GojoBlueSystem.AGAIN) { // 0.188: the same key while the blue sphere is there
+                dev.bgblades.combat.GojoBlueSystem.again(p);
                 return;
             }
             if (m.ability == dev.bgblades.combat.GojoRedSystem.ASK) { // 0.136: the same key during his second

@@ -181,6 +181,7 @@ public final class SrM1Fx {
         GojoPullFx.unred(mc.level);
         GojoRedFx.unred(mc.level);
         GojoShotFx.face(mc.level);
+        GojoBlueFx.face(mc.level);
         GojoCounterFx.unred(mc.level);
         for (Run x : RUNS.values()) if (x.target >= 0 && mc.level.getEntity(x.target) instanceof LivingEntity v) v.hurtTime = 0;
         MuichiroFx.unred(mc.level);

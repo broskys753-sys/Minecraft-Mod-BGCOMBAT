@@ -203,7 +203,7 @@ public final class ClientCombatController {
             NetworkManager.sendToServer(new NetworkManager.AbilityMsg(dev.bgblades.combat.GojoShotSystem.RELEASE, ++seq));
 
         // in the middle of an ability: nothing else
-        if (dev.bgblades.client.fx.AkazaFx.isBusy(player) || dev.bgblades.client.fx.GojoVoidFx.stuck(player)) {
+        if (dev.bgblades.client.fx.AkazaFx.isBusy(player) || dev.bgblades.client.fx.GojoVoidFx.stuck(player) || dev.bgblades.client.fx.GojoBlueFx.pull(player) != null) {
             // 0.136: but the key of the third during Gojo's second, between the fist and the blast: it goes on in red
             while (KeybindManager.ABILITY_3.consumeClick()) {
                 if (!inGui && dev.bgblades.client.fx.GojoPullFx.canTurnRed(player) && !dev.bgblades.client.hud.UltimateHud.running() && dev.bgblades.client.fx.AkazaFx.cooldown(2) <= 0)
@@ -212,7 +212,9 @@ public final class ClientCombatController {
             while (KeybindManager.DASH.consumeClick()) { }
             // 0.142: and the key of Akaza's first again at its end: there is more of it
             while (KeybindManager.ABILITY_1.consumeClick()) if (!inGui) askMore(player);
-            while (KeybindManager.ABILITY_2.consumeClick()) { }
+            // 0.188: and the key of the blue sphere again: enough of it
+            while (KeybindManager.ABILITY_2.consumeClick())
+                if (!inGui && dev.bgblades.client.fx.GojoBlueFx.stays(player)) NetworkManager.sendToServer(new NetworkManager.AbilityMsg(dev.bgblades.combat.GojoBlueSystem.AGAIN, ++seq));
             while (KeybindManager.ABILITY_3.consumeClick()) { }
             while (KeybindManager.ABILITY_4.consumeClick()) { }
             m1BufferAge = -1;
@@ -485,6 +487,14 @@ public final class ClientCombatController {
     private Vec3 knockdownPin;
 
     private void applyMovement(LocalPlayer player, CombatConfig cfg) {
+        // 0.188: a blue sphere has him
+        Vec3 pull = dev.bgblades.client.fx.GojoBlueFx.pull(player);
+        if (pull != null) {
+            knockdownPin = null;
+            player.setDeltaMovement(pull);
+            player.fallDistance = 0;
+            return;
+        }
         if (type == CombatStateType.KNOCKDOWN) {
             // blown away (4th M1): fly first, the pin starts where we land
             // (still sliding = still being launched by the server: wait for it to stop)

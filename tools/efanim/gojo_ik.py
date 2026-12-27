@@ -256,6 +256,32 @@ POSES = {
     "d_low": (B(yaw=5, lean=0, down=.02, twist=4, head=0, look=-8), ((.72, .54, -.44), (-.34, .28, .90)), ((-.24, -.02, -.97), (-.12, .16, -.98)), ((.15, .02, -.99), (.06, -.06, -.99)), ((-.16, .08, -.98), (-.06, -.08, -.99))),
     "d_down": (B(yaw=0, lean=0, down=.02, head=0), ((.34, .00, -.94), (.24, .06, -.97)), ((-.34, .00, -.94), (-.24, .06, -.97)), ((.15, .04, -.99), (.06, -.08, -.99)), ((-.15, .04, -.99), (-.06, -.08, -.99))),
     "d_bow": (B(yaw=0, lean=0, down=.02, head=-10), ((.34, .00, -.94), (.24, .06, -.97)), ((-.34, .00, -.94), (-.24, .06, -.97)), ((.15, .04, -.99), (.06, -.08, -.99)), ((-.15, .04, -.99), (-.06, -.08, -.99))),
+    # ---- 0.188: the second ability of his ultimate, the blue (anims_gojo.gojo_u2): "HandsAnimation.mp4", second by second (his right hand is on the
+    # left of the picture): one hand high over the head, the other out to its side (0.0); that one in to the chest, palm up (0.3); one before the
+    # face, one at the belly (0.5); over to his right, the hands crossing round the head (0.7, 0.9, 1.1); bent forward, the left arm across the brow
+    # (1.3); down and in round what is born there (1.5, 1.7); held between them (2.0); the hands open to both sides of it, the head low (2.6)
+    "i_00": (B(yaw=6, lean=-2, tilt=-2, down=.03, twist=6, head=-4, look=-10), ((.62, .06, .78), (.10, .22, .97)), ((-.88, .30, -.36), (-.66, .64, .40)), ((.26, .10, -.96), (.10, -.10, -.99)), ((-.26, .10, -.96), (-.10, -.12, -.99))),
+    "i_03": (B(yaw=4, lean=0, tilt=-2, down=.04, twist=2, head=-6, look=-6), ((.58, .16, .80), (-.34, .20, .92)), ((-.62, .34, -.70), (-.10, .96, .24)), ((.26, .12, -.96), (.10, -.12, -.99)), ((-.26, .12, -.96), (-.10, -.14, -.99))),
+    "i_05": (B(yaw=0, lean=6, tilt=2, down=.06, twist=-6, head=-6, look=4), ((.10, .88, .42), (-.78, .26, .56)), ((-.40, .20, -.89), (.52, .84, -.10)), ((.26, .20, -.95), (.10, -.18, -.98)), ((-.26, .14, -.96), (-.10, -.18, -.98))),
+    "i_07": (B(yaw=-10, lean=10, tilt=12, down=.10, side=.06, twist=-16, head=-4, look=16), ((.34, .82, -.20), (-.56, .34, .75)), ((.05, .96, -.22), (.88, .36, .16)), ((.34, .30, -.89), (.12, -.26, -.96)), ((-.34, .06, -.94), (-.16, -.20, -.97))),
+    "i_09": (B(yaw=-6, lean=8, tilt=14, down=.11, side=.07, twist=-10, head=-2, look=8), ((.80, .42, -.42), (-.12, .40, .91)), ((-.16, .74, .66), (.84, .36, .36)), ((.36, .32, -.88), (.12, -.28, -.95)), ((-.34, .06, -.94), (-.16, -.22, -.96))),
+    "i_11": (B(yaw=2, lean=8, tilt=13, down=.12, side=.06, twist=4, head=-2, look=-4), ((.72, .52, -.46), (-.22, .90, .10)), ((-.52, .52, .64), (.76, .36, .48)), ((.36, .34, -.87), (.12, -.30, -.95)), ((-.34, .08, -.94), (-.16, -.24, -.96))),
+    "i_13": (B(yaw=8, lean=22, tilt=4, down=.16, twist=10, head=4, look=-12), ((.48, .46, -.75), (-.36, .92, -.14)), ((-.06, .86, .48), (.97, .20, .06)), ((.36, .42, -.83), (.12, -.36, -.93)), ((-.36, .14, -.92), (-.16, -.30, -.94))),
+    "i_15": (B(yaw=4, lean=26, tilt=-3, down=.18, twist=2, head=4, look=-4), ((.66, .54, -.52), (-.62, .74, .26)), ((-.62, .66, -.30), (.70, .68, -.16)), ((.38, .46, -.80), (.12, -.40, -.91)), ((-.38, .28, -.88), (-.16, -.38, -.91))),
+    "i_17": (B(yaw=0, lean=24, tilt=0, down=.18, twist=-4, head=6, look=2), ((.56, .42, -.71), (-.44, .88, .12)), ((-.62, .44, -.65), (.44, .88, .14)), ((.38, .46, -.80), (.12, -.40, -.91)), ((-.38, .34, -.86), (-.16, -.40, -.90))),
+    "i_20": (B(yaw=-4, lean=26, tilt=3, down=.20, twist=-8, head=8, look=6), ((.50, .28, -.82), (-.36, .90, -.10)), ((-.70, .44, -.56), (.36, .92, .06)), ((.38, .48, -.79), (.12, -.42, -.90)), ((-.38, .38, -.84), (-.16, -.44, -.88))),
+    "i_26": (B(yaw=0, lean=30, tilt=0, down=.22, twist=0, head=12, look=0), ((.66, .30, -.69), (-.14, .97, .06)), ((-.70, .32, -.64), (.14, .97, .12)), ((.40, .52, -.76), (.12, -.46, -.88)), ((-.40, .44, -.80), (-.16, -.50, -.85))),
+    # the hand under it, drawn back beside the hip, the weight behind; then the pose of the manga picture: legs wide, all of him thrown
+    # forward and turned into the arm, the right arm straight out, a little over the shoulder, the left one down and back
+    "i_draw": (B(yaw=-16, lean=12, tilt=2, down=.17, fwd=-.08, twist=-16, head=2, look=26), ((.62, -.18, -.76), (.02, .94, .10)), ((-.52, .58, -.62), (.04, .92, -.10)), ((.42, .20, -.88), (.18, -.48, -.86)), ((-.34, .56, -.75), (-.14, -.20, -.97))),
+    "i_out": (B(yaw=40, lean=20, tilt=-3, down=.21, fwd=.14, twist=26, head=0, look=-60), ((.24, .94, .22), (.14, .96, .25)), ((-.62, -.44, -.65), (-.50, -.52, -.69)), ((.30, .76, -.58), (.10, -.12, -.99)), ((-.38, -.42, -.82), (-.26, -.66, -.70))),
+    "i_hold": (B(yaw=38, lean=16, tilt=-3, down=.20, fwd=.10, twist=24, head=0, look=-56), ((.24, .95, .18), (.14, .96, .24)), ((-.60, -.36, -.71), (-.44, -.42, -.79)), ((.30, .72, -.62), (.10, -.12, -.99)), ((-.38, -.40, -.83), (-.26, -.64, -.72))),
+    "i_hold2": (B(yaw=39, lean=18, tilt=-3, down=.215, fwd=.11, twist=25, head=0, look=-58), ((.25, .95, .15), (.14, .95, .26)), ((-.62, -.40, -.68), (-.46, -.44, -.77)), ((.30, .74, -.60), (.10, -.14, -.98)), ((-.38, -.42, -.82), (-.26, -.66, -.70))),
+    # whoever it has: off the ground, bent backwards, arms and legs drawn after them
+    "i_v": (O(28, yaw=4, lean=-16, down=0, twist=8, head=16, look=8), ((.72, .40, .50), (.40, .62, .66)), ((-.80, .30, .30), (-.62, .70, .30)), ((.30, .62, -.72), (.12, -.30, -.94)), ((-.26, .86, -.42), (-.14, .20, -.97))),
+    "i_v2": (O(36, side=8, yaw=-6, lean=-20, down=0, twist=-8, head=20, look=-8), ((.80, .20, .36), (.62, .52, .54)), ((-.66, .46, .56), (-.36, .70, .60)), ((.26, .86, -.42), (.14, .10, -.98)), ((-.32, .56, -.76), (-.12, -.36, -.92))),
+    # it is let go of: the open hand closed and torn back, thrown back a little by the wave
+    "i_shut": (B(yaw=30, lean=4, tilt=-1, down=.17, fwd=-.02, twist=14, head=2, look=-40), ((.36, .70, -.62), (-.30, .52, .80)), ((-.56, -.24, -.79), (-.34, -.10, -.93)), ((.28, .52, -.81), (.10, -.10, -.99)), ((-.34, -.36, -.87), (-.22, -.54, -.81))),
 }
 
 
@@ -314,7 +340,7 @@ def main():
     for name, (body, ra, la, rl, ll) in POSES.items():
         if only and not name.startswith(only):
             continue
-        if name[0] in "zvxyw" or name in ("r_hang", "r_face0", "r_draw", "r_push") or name in ("t_pose", "q_gather", "p_face", "h1_load", "g_guard0", "g_loom", "g_run", "g_fall", "g_land", "d_go", "d_down", "s_down", "d_low"):
+        if name[0] in "zvxyw" or name in ("r_hang", "r_face0", "r_draw", "r_push") or name in ("t_pose", "q_gather", "p_face", "h1_load", "g_guard0", "g_loom", "g_run", "g_fall", "g_land", "d_go", "d_down", "s_down", "d_low", "i_00", "i_v"):
             last = {k: (20, 0, 0, 30) for k in LIMBS}
         p = Pose(**body)
         for limb, (up, low) in dict(ra=ra, la=la, rl=rl, ll=ll).items():

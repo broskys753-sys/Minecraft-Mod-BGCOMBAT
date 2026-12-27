@@ -96,7 +96,7 @@ public final class AnimationSystem {
             AssetAccessor<? extends StaticAnimation> prevAnim = resolve(entity, prev);
             if (prevAnim != null && (prev == CombatAction.BLOCK_HOLD)) animator.stopPlaying(prevAnim);
         }
-        if (action == CombatAction.GOJO_U3_FACE || action == CombatAction.GOJO_U3_DRAW) BGAnimations.leave(entity, animator.getPose(Minecraft.getInstance().getFrameTime())); // (0.168)
+        if (action == CombatAction.GOJO_U3_FACE || action == CombatAction.GOJO_U3_DRAW || action == CombatAction.GOJO_U2 || action == CombatAction.GOJO_U2_END) BGAnimations.leave(entity, animator.getPose(Minecraft.getInstance().getFrameTime())); // (0.168)
         animator.playAnimation(anim, 0.0F);
         if (action.isGojos()) dev.bgblades.client.fx.GojoFx.onAction(entity, action); // 0.84: his own effects
         else if (action.isMuichiroM1() || action == CombatAction.MUICHIRO_DASH_SLASH) dev.bgblades.client.fx.MuichiroFx.onAction(entity, action); // 0.173

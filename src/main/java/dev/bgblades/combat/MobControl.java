@@ -45,6 +45,13 @@ public final class MobControl {
         mob.hurtMarked = true;
     }
 
+    /** 0.188: something else moves it from tick to tick (GojoBlueSystem): off its own feet, out of the flight it was in. */
+    static void carry(Mob mob) {
+        hold(mob);
+        FLYING.remove(mob);
+        AIR.remove(mob);
+    }
+
     public static boolean isFlying(Mob mob) {
         return FLYING.containsKey(mob);
     }

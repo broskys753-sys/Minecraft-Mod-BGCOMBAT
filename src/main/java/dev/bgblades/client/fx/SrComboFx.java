@@ -111,7 +111,7 @@ public final class SrComboFx {
             plainTarget(false);
             return;
         }
-        plainTarget(mc.player != null && (GojoVoidFx.shown() || COMBOS.containsKey(mc.player.getId()) || SrM1Fx.busy(mc.player.getId()) || SrRushFx.busy(mc.player.getId())
+        plainTarget(mc.player != null && (GojoVoidFx.shown() || GojoBlueFx.shown() || COMBOS.containsKey(mc.player.getId()) || SrM1Fx.busy(mc.player.getId()) || SrRushFx.busy(mc.player.getId())
                 || SrAfterFx.busy(mc.player.getId()) || SrCompassFx.busy(mc.player.getId()) || SrDragonFx.busy(mc.player.getId()) || SrAirFx.busy(mc.player.getId()) || SrPunishFx.busy(mc.player.getId()) || SrRuinFx.busy(mc.player.getId()) || SrLegsFx.busy(mc.player.getId()) || SrNovaFx.busy(mc.player.getId()) || GojoComboFx.busy(mc.player.getId()) || GojoPullFx.busy(mc.player.getId()) || GojoRedFx.busy(mc.player.getId()) || GojoShotFx.busy(mc.player.getId()) || GojoCounterFx.busy(mc.player.getId())));
         Iterator<Combo> it = COMBOS.values().iterator();
         while (it.hasNext()) {

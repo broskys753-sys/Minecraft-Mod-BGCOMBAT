@@ -645,4 +645,31 @@ def gojo_u1_wake():
     return Clip("gojo_u1_wake", s(38), [(0.0, p, None), (s(38), p, None)])
 
 
-GOJO = [gojo_u3_face, gojo_u3_draw, gojo_u1, gojo_u1_strip, gojo_u1_bowed, gojo_u1_wake, gojo_block_start, gojo_block_hold, gojo_block_impact, gojo_dash, gojo_dash_punch, gojo_transform] + M1S + [gojo_s1, gojo_s1_miss, gojo_s1_victim, gojo_s1_dead, gojo_s2, gojo_s2_miss, gojo_s2_victim, gojo_s2_dead, gojo_s2_red, gojo_s2_red_victim, gojo_s3_charge, gojo_s3_hold, gojo_s3, gojo_s4, gojo_s4_hit, gojo_s4_victim, gojo_s4_dead, gojo_ult, gojo_ult_self]
+# ---- 0.188: the second ability of his ultimate, the blue (combat/GojoBlueSystem.java): the video from BLUE_FROM on, two times as fast as it is
+# (tick = BLUE_FROM + 10 * second), then without a stop into the pose of the user's picture; the sphere leaves the hand at BLUE_LEAVE
+BLUE_FROM, BLUE_LEAVE, BLUE_AFTER = 4, 40, 16
+
+
+def gojo_u2():
+    v = lambda sec: BLUE_FROM + 10 * sec
+    k = [(0, IDLE(), None), (v(0), "i_00", None), (v(.33), "i_03", None), (v(.5), "i_05", None), (v(.7), "i_07", None), (v(.9), "i_09", None), (v(1.12), "i_11", None), (v(1.32), "i_13", None),
+         (v(1.5), "i_15", None), (v(1.7), "i_17", None), (v(2.05), "i_20", None), (v(2.5), "i_26", None), (BLUE_LEAVE - 5, "i_draw", None), (BLUE_LEAVE, "i_out", None), (BLUE_LEAVE + 6, "i_hold", None), (56, "i_hold", None)]
+    return _keys("gojo_u2", 56, k)
+
+
+def gojo_u2_hold():
+    return Clip("gojo_u2_hold", s(44), [(0.0, _p("i_hold"), None), (s(22), _p("i_hold2"), None), (s(44), _p("i_hold"), None)], loop=True)
+
+
+def gojo_u2_end():
+    """The hand still out while the sphere shrinks (it is torn back as it bursts: BGAnimations.flow brings him here from wherever he was)."""
+    return _keys("gojo_u2_end", BLUE_AFTER, [(0, "i_hold", None), (4, "i_shut", None), (7, "i_shut", None), (BLUE_AFTER, IDLE(), None)])
+
+
+def gojo_u2_victim():
+    c = Clip("gojo_u2_victim", s(36), [(0.0, _p("i_v"), None), (s(18), _p("i_v2"), None), (s(36), _p("i_v"), None)], loop=True)
+    c.grounded = False
+    return c
+
+
+GOJO = [gojo_u2_victim, gojo_u2, gojo_u2_hold, gojo_u2_end, gojo_u3_face, gojo_u3_draw, gojo_u1, gojo_u1_strip, gojo_u1_bowed, gojo_u1_wake, gojo_block_start, gojo_block_hold, gojo_block_impact, gojo_dash, gojo_dash_punch, gojo_transform] + M1S + [gojo_s1, gojo_s1_miss, gojo_s1_victim, gojo_s1_dead, gojo_s2, gojo_s2_miss, gojo_s2_victim, gojo_s2_dead, gojo_s2_red, gojo_s2_red_victim, gojo_s3_charge, gojo_s3_hold, gojo_s3, gojo_s4, gojo_s4_hit, gojo_s4_victim, gojo_s4_dead, gojo_ult, gojo_ult_self]

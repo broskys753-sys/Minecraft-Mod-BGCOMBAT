@@ -10,6 +10,7 @@ import dev.bgblades.combat.SrAfterSystem;
 import dev.bgblades.combat.SrPunishSystem;
 import dev.bgblades.combat.GojoComboSystem;
 import dev.bgblades.combat.GojoPullSystem;
+import dev.bgblades.combat.GojoBlueSystem;
 import dev.bgblades.combat.GojoShotSystem;
 import dev.bgblades.combat.GojoCounterSystem;
 import dev.bgblades.combat.SrLegsSystem;
@@ -337,6 +338,16 @@ public final class AkazaFx {
             }
             return;
         }
+        // 0.188: the second ability of Gojo's ultimate: the blue sphere
+        if (phase >= GojoBlueSystem.START && phase <= GojoBlueSystem.END) {
+            if (phase == GojoBlueSystem.START) BUSY.put(owner, Long.MAX_VALUE); // (till the server says it is over)
+            if (phase == GojoBlueSystem.END) {
+                BUSY.remove(owner);
+                if (mc.player != null && mc.player.getId() == owner) blueUntil = now + cooldown;
+            }
+            GojoBlueFx.phase(mc.level, owner, phase);
+            return;
+        }
         // 0.77: the first ability of the ultimate: the series, the two fists
         if (phase >= SrRuinSystem.START && phase <= SrRuinSystem.MISS) {
             boolean mine = mc.player != null && mc.player.getId() == owner;
@@ -591,7 +602,7 @@ public final class AkazaFx {
 
     /** Ticks left before ability 0..3 (Z, X, C, G) is ready. */
     public static int cooldown(int ability) {
-        if (dev.bgblades.client.ClientCharacters.of(Minecraft.getInstance().player) == dev.bgblades.combat.CharacterType.GOJO) return ability == 0 ? dev.bgblades.client.hud.UltimateHud.running() ? GojoVoidFx.used() ? USED : 0 : gojoLeft() : ability == 1 ? gojo2Left() : ability == 2 ? gojo3Left() : gojo4Left();
+        if (dev.bgblades.client.ClientCharacters.of(Minecraft.getInstance().player) == dev.bgblades.combat.CharacterType.GOJO) return ability == 0 ? dev.bgblades.client.hud.UltimateHud.running() ? GojoVoidFx.used() ? USED : 0 : gojoLeft() : ability == 1 ? dev.bgblades.client.hud.UltimateHud.running() ? blueLeft() : gojo2Left() : ability == 2 ? gojo3Left() : gojo4Left();
         return switch (ability) {
             case 0 -> dev.bgblades.client.hud.UltimateHud.running() ? punishLeft() : cooldownLeft();
             case 1 -> dev.bgblades.client.hud.UltimateHud.running() ? legsLeft() : cooldown2Left();
@@ -600,7 +611,13 @@ public final class AkazaFx {
         };
     }
 
-    private static long punishUntil, legsUntil, redUntil, novaUntil, gojoUntil, gojo2Until, gojo3Until, gojo4Until;
+    private static long punishUntil, legsUntil, redUntil, novaUntil, gojoUntil, gojo2Until, gojo3Until, gojo4Until, blueUntil;
+
+    /** 0.188: the second of his ultimate. */
+    private static int blueLeft() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.level == null ? 0 : (int) Math.max(0, blueUntil - mc.level.getGameTime());
+    }
 
     /** 0.92: his fourth. */
     private static int gojo4Left() {

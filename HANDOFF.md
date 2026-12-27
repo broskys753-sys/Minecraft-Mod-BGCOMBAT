@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.187.0 (branch `blades`)
+# HANDOFF – bgblades 0.188.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -214,7 +214,11 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 
 0.187 (**Muichiro**, richiesta dell'utente con tre foto): cappello di paglia nero a cono, fatto con Blockbench e inclinato in avanti come nelle foto; occhi un po' più vicini e nello stile di Gojo (quadretti), sempre verdi; capelli lasciati quelli della 0.180. Poi cappello **un po' più grande** (richiesta dell'utente, prima della consegna): `WIDE` 9,4 → 10,6, `HIGH` 4,9 → 5,5. Provata e scartata: cicatrice di traverso più in basso (sembrava una bocca).
 
-**Stato 0.187.0**: consegnata, codice su GitHub. Provata in gioco (`muichiro`, casi `still,move,world,rest,m1,guard`): 32 misure di stoffa e capelli su 32 regolari, al massimo 0,307 ms a passo, 60 fps, spada sempre a posto; la coda resta sotto la tesa. Non provata tra due giocatori veri. File: nuovi `tools/muichirohat.js`, `tools/muichiro_hat.bbmodel`; `tools/muichirohair.py` (`hat`, `under`), `tools/muichiroskin.py` (occhi), risorse generate.
+0.188 (**X dell'ultimate di Gojo, Sfera blu**, richiesta dell'utente da due video e un'immagine): mani del video più veloci, piccola sfera tra le mani, passaggio fluido al braccio teso, sfera enorme a 5 blocchi che attira tutto, X di nuovo per farla esplodere. Correzioni dell'utente durante il lavoro: sfera **tridimensionale** (la prima era un disegno piatto), con **nucleo bianco e azzurro ben visibili e Fresnel** (una versione con gusci blu scuro copriva il nucleo: rifiutata), poi approvata; **tolto lo schermo azzurro** per chi è vicino; nastri azzurri e neri e onda d'urto **rifatti** perché somigliavano troppo a quelli di Akaza.
+
+**Stato 0.188.0**: consegnata, codice su GitHub. Provata in gioco (`gojoblue`, tutti i casi): distanza sempre 5,00 blocchi girando e guardando in su e in giù; 5 % al secondo nel nucleo, 10 % all'esplosione; giocatore attirato, tenuto e lanciato via (`struck`); X di nuovo dopo 80, 110 e 120 tick; colpi annullati al tick 15 e non all'80; stordimento = fine senza onda; circa 60 fps. **Non provati**: due giocatori veri, sfera contro un muro o al chiuso, tremito dello schermo (non misurato, solo negli scatti). L'ultima modifica ai nastri e all'onda è stata guardata nei casi `front,outside,first`, non da dentro la sfera.
+
+**Stato precedente 0.187.0**: consegnata, codice su GitHub. Provata in gioco (`muichiro`, casi `still,move,world,rest,m1,guard`): 32 misure di stoffa e capelli su 32 regolari, al massimo 0,307 ms a passo, 60 fps, spada sempre a posto; la coda resta sotto la tesa. Non provata tra due giocatori veri. File: nuovi `tools/muichirohat.js`, `tools/muichiro_hat.bbmodel`; `tools/muichirohair.py` (`hat`, `under`), `tools/muichiroskin.py` (occhi), risorse generate.
 
 27/12/2026, nessuna modifica alla mod: 0.187.0 scaricata da GitHub su un altro PC (cartella pulita, era alla 0.186.0) e compilata senza errori; zip in `releases/`, non avviata. L'utente ha chiesto di **cancellare il modello di Muichiro non utilizzato**: qui non c'è (cercato in Documenti, Desktop, Download, git e Blockbench) e tutti i file `muichiro*` del progetto sono usati, quindi non è stato cancellato niente. È il rifacimento descritto qui sotto, che sta solo sull'altro PC: **l'utente ha confermato che va cancellato**.
 
@@ -317,6 +321,8 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 **Stato precedente**: 0.145.0 consegnata, codice su GitHub. Provata in gioco (`igris`, casi `still,sword,move,world,rest`): spada e tre pose, salto, dash, acquattato, prima persona, inventario, muro, temporale, teletrasporto; punta del cimiero ferma entro circa 6 cm in tre secondi da fermo (soffio di vento), stoffa mai dentro i blocchi, allungamento massimo 11 %, 60 fps. `gojoskin` eseguito senza errori prima dell'ultima riduzione, che tocca solo `IgrisCloth`. Non provati: due giocatori veri, molti Igris insieme, mantello in acqua, mosse altrui che lo buttano a terra. Limiti noti: passando da fermo a corsa la punta della spada può entrare un istante nel terreno; contro i muri la lama li attraversa (è solo grafica); nell'inventario la spada esce un po' dal riquadro. Prossimo passo: osservazioni dell'utente, poi i colpi con la spada quando li chiede.
 
 ## 2. File modificati e perché
+
+**0.187.0 → 0.188.0**: nuovi `combat/GojoBlueSystem`, `client/fx/GojoBlueFx`, shader `gojo_blue`, clip `gojo_u2*`; `gojo_ik.py`, `gojo_poses.py`, `anims_gojo.py` (pose e clip); `CombatAction`, `CombatConfig`, `CombatSystem`, `MobControl`, `SrUltimateSystem`, `SrBarrageSystem`, `SrRushSystem`, `NetworkManager` (regole, intoccabilità, protocollo 42); `ClientCombatController`, `CombatHud`, `AnimationSystem`, `BGAnimations`, `AkazaFx`, `SrM1Fx`, `SrComboFx` (collegamenti); `AutoTest` (`gojoBlueScene`).
 
 **0.186.0 → 0.187.0**: nuovi `tools/muichirohat.js`, `tools/muichiro_hat.bbmodel`; `tools/muichirohair.py`, `tools/muichiroskin.py`, `muichiro.bbmodel`, `muichiro_skin/parts.png`, `character_muichiro.png`.
 
@@ -510,13 +516,14 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
+0000. **X dell'ultimate di Gojo (0.188)**: osservazioni dell'utente su nastri e onda d'urto nuovi; prova tra due giocatori veri, contro un muro e al chiuso.
 0000. **Sull'altro PC**: cancellare il rifacimento di Muichiro non salvato (deciso dall'utente, istruzioni sotto "Attenzione, cartella di lavoro") e allineare la cartella a GitHub.
 000. **Gojo, testa (0.185-0.186)**: osservazioni dell'utente dopo la prova.
 000. **Gojo (0.181-0.184)**: osservazioni dell'utente su fase 4, ronzio della fase 5 e inquadratura della G.
 000. **Muichiro (0.187)**: osservazioni dell'utente su cappello e occhi nuovi; correzioni dell'utente sulla spadata del dash dopo averla provata; prova tra due giocatori veri e su terreno irregolare. Abilità e ultimate solo quando le chiede.
 000. **Dominio di Gojo (0.164)**: correzioni dell'utente su mosse a tempo scaduto e sfondo nero dentro.
 000. **C dell'ultimate di Gojo (0.163-0.168)**: correzioni dell'utente dopo averla provata; tra due giocatori veri: intoccabilità, tremito per chi è vicino e curva della sfera.
-00. **Dominio di Gojo (0.159)**: correzioni dell'utente dopo averlo visto; prova tra due giocatori veri (blocchi che tornano, film per chi è dentro, crepe per chi è fuori). X e G dell'ultimate di Gojo: quando le chiede (la C c'è dalla 0.162).
+00. **Dominio di Gojo (0.159)**: correzioni dell'utente dopo averlo visto; prova tra due giocatori veri (blocchi che tornano, film per chi è dentro, crepe per chi è fuori). G dell'ultimate di Gojo: quando la chiede (C dalla 0.162, X dalla 0.188).
 0. **Igris**: correzioni dell'utente su spada e fumo (0.148) e sulle M1 (0.149) dopo averle provate; poi, quando li chiede, parata, colpo del dash, ingresso, abilità e ultimate.
 1. **Provare la G tra due giocatori veri** (finora solo contro mob): server + 2 client con l'ultima versione, uno preme G e l'altro lo colpisce entro 0,5 s. Il lato di chi viene colpito è provato solo in un client (casi `struck`): con la latenza vera controllare che nel film si muova fluido durante il calcio e il volo, e che la telecamera torni alla sua visuale. Se qualcosa non va: `AkazaFx.onCounter` e `GojoCounterFx`.
 2. Applicare le eventuali correzioni dell'utente alla C e alla G di Gojo, e alla Z di Akaza. (Lo stile della Z è già sulle altre mosse dalla 0.112, tranne le due G.) Il film di attivazione dell'ultimate tiene il fiocco vecchio: deciso dall'utente, non riproporlo.

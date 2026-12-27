@@ -87,7 +87,7 @@ public final class AutoTest {
             ticksInWorld++;
             if (ticksInWorld == 0) {
                 buildScript(mc);
-                if (SKIN_ONLY || FLAKE_ONLY || ULT_ONLY || SRZ_ONLY || SRMORE_ONLY || SRDMG_ONLY || SRBASE_ONLY || U1_ONLY || U2_ONLY || U3_ONLY || U4_ONLY || G4_ONLY || GOJO_ONLY || GOJOZ_ONLY || GOJOAIR_ONLY || GOJOX_ONLY || GOJOC_ONLY || SWAP_ONLY || GOJOG_ONLY || GOJOULT_ONLY || GOJOVOID || GOJOHEAD) onlyAkaza();
+                if (SKIN_ONLY || FLAKE_ONLY || ULT_ONLY || SRZ_ONLY || SRMORE_ONLY || SRDMG_ONLY || SRBASE_ONLY || U1_ONLY || U2_ONLY || U3_ONLY || U4_ONLY || G4_ONLY || GOJO_ONLY || GOJOZ_ONLY || GOJOAIR_ONLY || GOJOX_ONLY || GOJOC_ONLY || SWAP_ONLY || GOJOG_ONLY || GOJOULT_ONLY || GOJOVOID || GOJOHEAD || GOJOBLUE) onlyAkaza();
                 steps.sort(java.util.Comparator.comparingInt(Step::at)); // stable: same-tick steps keep their order
             }
             tickDummyMovement(mc);
@@ -134,6 +134,7 @@ public final class AutoTest {
     private static final boolean GOJOPUSH = "gojopush".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")), GOJOULT_ONLY = GOJOPUSH || "gojoult".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
     /** =gojovoid: only the domain of his ultimate (0.146): BGCOMBAT_AUTOTEST_CASES = film,struck,outside,escape. */
     private static final boolean GOJOHEAD = "gojohead".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")); // (0.185: his head, wherever he was looking)
+    private static final boolean GOJOBLUE = "gojoblue".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")); // (0.188: the X of his ultimate)
     private static final boolean GOJOVOID = "gojovoid".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
     /** =gojog: only his counter (0.92). */
     private static final boolean GOJOG_ONLY = "gojog".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
@@ -533,6 +534,10 @@ public final class AutoTest {
         if (GOJOVOID) {
             akazaFrom = t;
             t = gojoVoidScene(mc, t, sr);
+        }
+        if (GOJOBLUE) {
+            akazaFrom = t;
+            t = gojoBlueScene(mc, t, sr);
         }
         if (GOJOHEAD) {
             akazaFrom = t;
@@ -1341,6 +1346,90 @@ public final class AutoTest {
                 });
             }
             if (n == 11) at(t + 35 + len, () -> mc.options.fov().set(fov[0]));
+            t += 40 + len;
+        }
+        return t;
+    }
+
+    /** 0.188: the blue sphere. back: all its eight seconds, turned by a quarter, then up, then to the ground; front: his hands from before him, the key again;
+     *  first: his own eyes; outside: from the side; struck: a husk does it to the player; broken: stunned in the middle of it; hit: struck early and late. */
+    private int gojoBlueScene(Minecraft mc, int t, Vec3 at) {
+        at(t, () -> {
+            camReset(mc);
+            character(mc, "gojo");
+            dev.bgblades.config.CombatConfig.get().gojoU2CooldownTicks = 20;
+        });
+        String[] names = {"back", "front", "first", "outside", "struck", "broken", "hit"};
+        for (int i = 0; i < names.length; i++) {
+            final int n = i;
+            if (System.getenv("BGCOMBAT_AUTOTEST_CASES") != null && !java.util.Arrays.asList(System.getenv("BGCOMBAT_AUTOTEST_CASES").split(",")).contains(names[i])) continue;
+            at(t + 2, () -> {
+                camReset(mc);
+                mc.options.hideGui = n == 1 || n == 3;
+                mc.options.setCameraType(n == 2 || n == 4 ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK);
+                mc.player.connection.sendCommand("time set noon");
+                mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+                mc.player.connection.sendCommand(n >= 4 ? "gamemode survival" : "gamemode creative");
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 2", at.x, at.y, at.z));
+            });
+            at(t + 6, () -> serverRun(mc, server -> dev.bgblades.combat.SrUltimateSystem.run(server.getPlayerList().getPlayer(mc.player.getUUID()))));
+            at(t + 20, () -> {
+                double[][] who = n == 4 ? new double[][]{{0, 6}} : n == 1 ? new double[][]{{2, 9}} : new double[][]{{0, 4}, {3, 7}, {-2, 11.5}};
+                for (double[] w : who) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:%db,Rotation:[180f,0f],"
+                        + "Attributes:[{Name:\"generic.max_health\",Base:200},{Name:\"generic.movement_speed\",Base:0}],Health:200f}", at.x + w[0], at.y, at.z + w[1], n == 4 ? 1 : 0));
+                if (n == 1) camAt(mc, at.add(-0.5, -0.35, 2.7), at.add(0, 1.15, 0));
+                if (n == 3) camAt(mc, at.add(-8, 1.2, 1.5), at.add(0, 1.9, 4));
+            });
+            at(t + 30, () -> mc.gui.getChat().clearMessages(false));
+            at(t + 33, () -> {
+                if (n == 4) serverRun(mc, server -> {
+                    var p = server.getPlayerList().getPlayer(mc.player.getUUID());
+                    for (var h : p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(16))) dev.bgblades.combat.GojoBlueSystem.act(h);
+                });
+                else if (n == 1 || n == 3) dev.bgblades.network.NetworkManager.sendToServer(new dev.bgblades.network.NetworkManager.AbilityMsg(1, 9100 + n)); // (with a free camera the key is not heard)
+                else KeyMapping.click(KeybindManager.ABILITY_2.getKey());
+            });
+            if (n == 0) {
+                for (int k = 0; k < 18; k++) at(t + 33 + 90 + k, () -> mc.player.setYRot(mc.player.getYRot() + 5));
+                for (int k = 0; k < 15; k++) at(t + 33 + 125 + k, () -> mc.player.setXRot(mc.player.getXRot() - 4));
+                for (int k = 0; k < 15; k++) at(t + 33 + 160 + k, () -> mc.player.setXRot(mc.player.getXRot() + 8));
+            }
+            final int again = n == 2 ? 120 : n == 1 ? 80 : n == 3 ? 110 : -1;
+            if (again > 0) at(t + 33 + again, () -> {
+                if (n == 2) KeyMapping.click(KeybindManager.ABILITY_2.getKey());
+                else dev.bgblades.network.NetworkManager.sendToServer(new dev.bgblades.network.NetworkManager.AbilityMsg(dev.bgblades.combat.GojoBlueSystem.AGAIN, 9200 + n));
+            });
+            if (n == 5) at(t + 33 + 90, () -> serverRun(mc, server -> {
+                var s = dev.bgblades.combat.state.CombatStates.get(server.getPlayerList().getPlayer(mc.player.getUUID()));
+                s.setType(dev.bgblades.combat.state.CombatStateType.HITSTUN, 12);
+                s.selfDirty = true;
+            }));
+            if (n == 6) for (int k : new int[]{15, 80}) at(t + 33 + k, () -> serverRun(mc, server -> {
+                var p = server.getPlayerList().getPlayer(mc.player.getUUID());
+                p.removeAllEffects();
+                p.invulnerableTime = 0;
+                boolean hurt = p.hurt(p.damageSources().generic(), 1);
+                boolean blow = p.hurt(p.damageSources().mobAttack(p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(40)).get(0)), 4);
+                BGBlades.LOGGER.info("[autotest] gojoblue hit k={} got through={} {} busy={}", k, hurt, blow, dev.bgblades.combat.GojoBlueSystem.isBusy(p));
+            }));
+            final int len = again > 0 ? again + 45 : n >= 5 ? 125 : 255;
+            for (int k = 0; k < len; k++) {
+                final int kk = k;
+                at(t + 34 + k, () -> {
+                    boolean end = again > 0 ? kk >= again : n >= 5 ? kk >= 90 && kk < 100 : kk >= 208 && kk < 240;
+                    if (n == 1 ? kk < 62 || end && kk % 2 == 0 : end && kk % 2 == 0 || kk < 60 && kk % 3 == 0 || kk % 10 == 0) shot(mc, "blue_" + names[n] + "_" + String.format("%03d", kk));
+                    if (kk % 10 != 0 && !end) return;
+                    serverRun(mc, server -> {
+                        var p = server.getPlayerList().getPlayer(mc.player.getUUID());
+                        BGBlades.LOGGER.info(String.format(java.util.Locale.ROOT, "[autotest] gojoblue %s k=%d server %s hp=%.1f state=%s at=%.2f,%.2f,%.2f husks=%s", names[n], kk, dev.bgblades.combat.GojoBlueSystem.debug(p), p.getHealth(),
+                                dev.bgblades.combat.state.CombatStates.get(p).type(), p.getX() - at.x, p.getY() - at.y, p.getZ() - at.z,
+                                p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(40)).stream()
+                                        .map(h -> String.format(java.util.Locale.ROOT, "%.1f(%.1f,%.1f,%.1f)", h.getHealth(), h.getX() - at.x, h.getY() - at.y, h.getZ() - at.z)).toList()));
+                    });
+                    BGBlades.LOGGER.info(String.format(java.util.Locale.ROOT, "[autotest] gojoblue %s k=%d client %s action=%s at=%.2f,%.2f,%.2f fps=%s", names[n], kk, dev.bgblades.client.fx.GojoBlueFx.debug(), AnimationSystem.current(mc.player),
+                            mc.player.getX() - at.x, mc.player.getY() - at.y, mc.player.getZ() - at.z, mc.fpsString.split(" ")[0]));
+                });
+            }
             t += 40 + len;
         }
         return t;

@@ -55,7 +55,7 @@ public final class BGAnimations {
                 BY_ACTION.put(action, byName.get(action.animation));
                 continue;
             }
-            boolean repeat = action == CombatAction.BLOCK_HOLD || action == CombatAction.GOJO_BLOCK_HOLD || action == CombatAction.GOJO_S3_HOLD || action == CombatAction.GOJO_U1_BOWED || action == CombatAction.COMBAT_STANCE || action == CombatAction.DOWNED;
+            boolean repeat = action == CombatAction.BLOCK_HOLD || action == CombatAction.GOJO_BLOCK_HOLD || action == CombatAction.GOJO_S3_HOLD || action == CombatAction.GOJO_U1_BOWED || action == CombatAction.GOJO_U2_HOLD || action == CombatAction.GOJO_U2_VICTIM || action == CombatAction.COMBAT_STANCE || action == CombatAction.DOWNED;
             float transition = transitionFor(action);
             AnimationAccessor<StaticAnimation> accessor = builder.nextAccessor("combat/" + action.animation,
                     acc -> {
@@ -71,6 +71,16 @@ public final class BGAnimations {
                             float k = Mth.clamp(time * 20f / (dev.bgblades.combat.GojoShotSystem.AIM - dev.bgblades.combat.GojoShotSystem.DRAW - 1), 0f, 1f);
                             aimSideOn(pose, patch, partial, k * k * (3 - 2 * k));
                             flow(pose, patch, time * 20f, 12);
+                        });
+                        // 0.188: the blue sphere: the hand goes where he looks as soon as it is out; torn back as the sphere bursts
+                        if (action == CombatAction.GOJO_U2) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, (self, pose, patch, time, partial) -> {
+                            aimSideOn(pose, patch, partial, soft((time * 20f - 31) / 10), 20);
+                            flow(pose, patch, time * 20f, 6);
+                        });
+                        if (action == CombatAction.GOJO_U2_HOLD) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, (self, pose, patch, time, partial) -> aimSideOn(pose, patch, partial, 1, 20));
+                        if (action == CombatAction.GOJO_U2_END) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, (self, pose, patch, time, partial) -> {
+                            aimSideOn(pose, patch, partial, 1 - soft((time * 20f - 2) / 9), 20);
+                            flow(pose, patch, time * 20f, 4);
                         });
                         // 0.154, 0.185 for all of Gojo's but the parry (0.186): the head as the clip has it, wherever they were looking when it began (Epic Fight adds the way
                         // they look to it). In his third it still goes with the aim: the chest that carries it does (aimSideOn).
@@ -156,9 +166,19 @@ public final class BGAnimations {
         aimSideOn(pose, patch, partial, 1f);
     }
 
+    private static float soft(float u) {
+        u = Mth.clamp(u, 0f, 1f);
+        return u * u * (3 - 2 * u);
+    }
+
     private static void aimSideOn(Pose pose, LivingEntityPatch<?> patch, float partial, float k) {
+        aimSideOn(pose, patch, partial, k, 70);
+    }
+
+    /** low = no further down than that (degrees). */
+    private static void aimSideOn(Pose pose, LivingEntityPatch<?> patch, float partial, float k, float low) {
         if (!(patch.getArmature() instanceof HumanoidArmature am) || !pose.hasTransform("Chest")) return;
-        float pitch = Mth.clamp(patch.getOriginal().getViewXRot(partial), -70f, 70f) * 0.85f * k;
+        float pitch = Mth.clamp(patch.getOriginal().getViewXRot(partial), -70f, low) * 0.85f * k;
         Quaternionf w = OpenMatrix4f.exportToMojangMatrix(am.getBoundTransformFor(pose, am.chest)).getNormalizedRotation(new Quaternionf());
         pose.get("Chest").rotation().mul(new Quaternionf(w).mul(new Quaternionf().rotationX(-pitch * Mth.DEG_TO_RAD)).mul(new Quaternionf(w).conjugate()));
     }
@@ -177,7 +197,7 @@ public final class BGAnimations {
             case SR_DASH_PUNCH, GOJO_DASH_PUNCH, MUICHIRO_DASH_SLASH -> 0.04f;
             case GOJO_DASH -> 0.05f;
             case GOJO_TRANSFORM -> 0.1f;
-            case GOJO_U3_FACE -> 0.05f; // (0.168: how the hand comes up: flow)
+            case GOJO_U3_FACE, GOJO_U2, GOJO_U2_HOLD, GOJO_U2_END -> 0.05f; // (0.168: how the hand comes up: flow)
             case GOJO_M1_1, GOJO_M1_2, GOJO_M1_3, GOJO_M1_4, GOJO_M1_4_AIR -> 0.05f;
             case GOJO_M1_V1, GOJO_M1_V2, GOJO_M1_V3, GOJO_M1_V4, GOJO_M1_V5 -> 0.03f;
             case GOJO_S1, GOJO_S1_MISS, GOJO_S1_VICTIM, GOJO_S2, GOJO_S2_MISS, GOJO_S2_VICTIM, GOJO_S3_CHARGE, GOJO_S3_HOLD, GOJO_S3, GOJO_U3_DRAW, GOJO_S4, GOJO_ULT, GOJO_ULT_SELF, GOJO_U1 -> 0.05f;
@@ -186,6 +206,7 @@ public final class BGAnimations {
             case MUICHIRO_M1_V1, MUICHIRO_M1_V2, MUICHIRO_M1_V3, MUICHIRO_M1_V4, MUICHIRO_DASH_V -> 0.01f; // (0.176: at once, as the blade touches)
             case GOJO_U1_BOWED, GOJO_U1_STRIP -> 0.0f; // (behind a black or a white picture)
             case GOJO_U1_WAKE -> 0.1f;
+            case GOJO_U2_VICTIM -> 0.15f;
             case GOJO_S2_RED, GOJO_S2_RED_VICTIM -> 0.01f; // (another picture begins; with 0 the first one has no bodies)
             case GOJO_S1_DEAD, GOJO_S2_DEAD, GOJO_S4_DEAD, GOJO_S4_HIT, GOJO_S4_VICTIM -> 0.0f; // (0.92: the film begins in the dark)
             case GOJO_BLOCK_START -> 0.08f;
