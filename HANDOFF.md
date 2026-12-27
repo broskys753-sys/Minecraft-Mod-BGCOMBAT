@@ -200,6 +200,8 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 
 **Stato 0.172.0**: consegnata, codice su GitHub. Provata in gioco (`muichiro`, tutti i casi): 32 misure su 32 regolari. Restano validi i limiti della 0.171 (il fodero entra nei muri alle spalle; non provata tra due giocatori veri; lama sfoderata vista solo in anteprima). Prossimo passo: osservazioni dell'utente, poi le M1.
 
+27/12/2026, nessuna modifica alla mod: 0.172.0 ricompilata (`gradlew.bat build` riuscito) e avviata con `runClient` per la prova dell'utente: arriva alla schermata iniziale senza crash. Osservazioni dell'utente da aspettare.
+
 **Stato precedente 0.171.0**: consegnata, codice su GitHub. Provata in gioco (`muichiro`, tutti i casi): 32 misure su 32 regolari, al massimo 0,275 ms a passo. A braccio fermo la mano sinistra sta appoggiata sul fodero. La lama sfoderata è stata vista solo nell'anteprima. Il fodero non urta i blocchi: con le spalle a un muro ci entra. **Non provata tra due giocatori veri.** Prossimo passo: osservazioni dell'utente, poi le M1.
 
 **Stato precedente 0.170.0**: consegnata, codice su GitHub. Provata in gioco (`muichiro`, tutti i casi) e confrontata con la 0.169. **Non provata tra due giocatori veri.** Prossimo passo: osservazioni dell'utente su Muichiro.
