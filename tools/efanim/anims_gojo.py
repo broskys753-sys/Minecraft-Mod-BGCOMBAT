@@ -672,4 +672,51 @@ def gojo_u2_victim():
     return c
 
 
-GOJO = [gojo_u2_victim, gojo_u2, gojo_u2_hold, gojo_u2_end, gojo_u3_face, gojo_u3_draw, gojo_u1, gojo_u1_strip, gojo_u1_bowed, gojo_u1_wake, gojo_block_start, gojo_block_hold, gojo_block_impact, gojo_dash, gojo_dash_punch, gojo_transform] + M1S + [gojo_s1, gojo_s1_miss, gojo_s1_victim, gojo_s1_dead, gojo_s2, gojo_s2_miss, gojo_s2_victim, gojo_s2_dead, gojo_s2_red, gojo_s2_red_victim, gojo_s3_charge, gojo_s3_hold, gojo_s3, gojo_s4, gojo_s4_hit, gojo_s4_victim, gojo_s4_dead, gojo_ult, gojo_ult_self]
+# ---- 0.190: the last ability of his ultimate, the purple sphere (combat/GojoPurpleSystem.java): the hands joined at once; while the two spheres come
+# together the left arm goes out and the right hand is laid on it (there at PURPLE_MEET); held; the blow back as it leaves
+PURPLE_MOVE, PURPLE_MEET, PURPLE_FULL, PURPLE_AFTER = 7, 21, 66, 18
+LEGS_DOWN, LEGS_LEN = 34, 90
+
+
+def gojo_u4():
+    k = [(0, "n_join", None), (PURPLE_MOVE - 1, "n_join", None), (PURPLE_MOVE + 6, "n_mid", None), (PURPLE_MEET, "n_aim", None), (PURPLE_MEET + 3, "n_aim2", None), (PURPLE_MEET + 16, "n_aim", None), (PURPLE_FULL - 4, "n_aim", None),
+         (PURPLE_FULL, "n_aim2", None), (PURPLE_FULL + 12, "n_aim", None)]
+    return _keys("gojo_u4", PURPLE_FULL + 12, k)
+
+
+def gojo_u4_hold():
+    return Clip("gojo_u4_hold", s(40), [(0.0, _p("n_aim"), None), (s(20), _p("n_aim2"), None), (s(40), _p("n_aim"), None)], loop=True)
+
+
+def gojo_u4_end():
+    return _keys("gojo_u4_end", PURPLE_AFTER, [(0, "n_aim2", None), (2.5, "n_back", None), (7, "n_back", None), (PURPLE_AFTER, IDLE(), None)])
+
+
+def _legs(over, bend=0.0, slack=0.0):
+    """Only the legs of whoever it was: tipped over backwards about the heels by 'over' degrees; bend = the knees giving way."""
+    a = math.radians(over)
+    return RELAXED().merged(Pose(Root=J(pitch=over, pos=(0, -0.74 * math.sin(a), 0.74 * (math.cos(a) - 1) + 0.12 * math.sin(a) - 0.04 * bend)), Torso=J(), Chest=J(), Head=J(),
+                                 Thigh_R=J(pitch=16 * bend - 3 * slack, roll=-3 - 5 * slack), Leg_R=J(flex=34 * bend + 3), Thigh_L=J(pitch=11 * bend + 3 * slack, roll=3 + 8 * slack), Leg_L=J(flex=26 * bend + 3)))
+
+
+def gojo_u4_stand():
+    """The sphere is still over them: they stand."""
+    return Clip("gojo_u4_stand", s(40), [(0.0, _legs(0), None), (s(20), _legs(0.8), None), (s(40), _legs(0), None)], loop=True)
+
+
+def gojo_u4_legs():
+    """Slowly over backwards (on the ground at LEGS_DOWN), a little up again, still."""
+    k = [(0, _legs(0), None), (6, _legs(2, .25), None), (12, _legs(7, .45), None), (18, _legs(18, .5), None), (24, _legs(37, .42), None), (29, _legs(60, .28), None), (LEGS_DOWN, _legs(90, .05), None), (LEGS_DOWN + 3, _legs(86, .16, .4), None),
+         (LEGS_DOWN + 7, _legs(90, .02, 1), None), (LEGS_LEN, _legs(90, .02, 1), None)]
+    c = _keys("gojo_u4_legs", LEGS_LEN, k)
+    c.grounded = False
+    return c
+
+
+def gojo_u4_dead():
+    c = _keys("gojo_u4_dead", 60, [(0, _legs(90, .02, 1), None), (60, _legs(90, .02, 1), None)])
+    c.grounded = False
+    return c
+
+
+GOJO = [gojo_u4, gojo_u4_hold, gojo_u4_end, gojo_u4_stand, gojo_u4_legs, gojo_u4_dead, gojo_u2_victim, gojo_u2, gojo_u2_hold, gojo_u2_end, gojo_u3_face, gojo_u3_draw, gojo_u1, gojo_u1_strip, gojo_u1_bowed, gojo_u1_wake, gojo_block_start, gojo_block_hold, gojo_block_impact, gojo_dash, gojo_dash_punch, gojo_transform] + M1S + [gojo_s1, gojo_s1_miss, gojo_s1_victim, gojo_s1_dead, gojo_s2, gojo_s2_miss, gojo_s2_victim, gojo_s2_dead, gojo_s2_red, gojo_s2_red_victim, gojo_s3_charge, gojo_s3_hold, gojo_s3, gojo_s4, gojo_s4_hit, gojo_s4_victim, gojo_s4_dead, gojo_ult, gojo_ult_self]

@@ -216,7 +216,9 @@ public final class ClientCombatController {
             while (KeybindManager.ABILITY_2.consumeClick())
                 if (!inGui && dev.bgblades.client.fx.GojoBlueFx.stays(player)) NetworkManager.sendToServer(new NetworkManager.AbilityMsg(dev.bgblades.combat.GojoBlueSystem.AGAIN, ++seq));
             while (KeybindManager.ABILITY_3.consumeClick()) { }
-            while (KeybindManager.ABILITY_4.consumeClick()) { }
+            // 0.190: and the key of the purple sphere again: off with it
+            while (KeybindManager.ABILITY_4.consumeClick())
+                if (!inGui && dev.bgblades.client.fx.GojoPurpleFx.held(player)) NetworkManager.sendToServer(new NetworkManager.AbilityMsg(dev.bgblades.combat.GojoPurpleSystem.AGAIN, ++seq));
             m1BufferAge = -1;
             sendBlock(false);
             if (type == CombatStateType.BLOCKING) setType(CombatStateType.IDLE, -1);

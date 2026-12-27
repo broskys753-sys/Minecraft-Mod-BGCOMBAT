@@ -36,6 +36,10 @@ public final class LimbLayer extends PatchedLayer {
     protected void renderLayer(LivingEntityPatch patch, LivingEntity e, RenderLayer vanilla, PoseStack poseStack, MultiBufferSource buffer,
                                int light, OpenMatrix4f[] poses, float bob, float yRot, float xRot, float partial) {
         try {
+            if (dev.bgblades.client.fx.LegsOnly.of(e)) {
+                if (!e.isInvisible()) open(patch.getArmature(), poses, poseStack.last(), buffer, light);
+                return;
+            }
             ClientLimbs.View v = ClientLimbs.view(e);
             if (v == null || e.isInvisible()) return;
             OpenMatrix4f[] orig = ClientLimbs.originalPoses(e);
@@ -43,6 +47,18 @@ public final class LimbLayer extends PatchedLayer {
             draw(patch.getArmature(), orig, e, v, poseStack.last(), buffer, light, partial);
         } catch (Throwable t) {
             // never break the entity's rendering
+        }
+    }
+
+    /** 0.190: only the legs are left: the raw ends of the thighs. */
+    private static void open(Armature a, OpenMatrix4f[] poses, PoseStack.Pose ps, MultiBufferSource buffer, int light) {
+        VertexConsumer vc = buffer.getBuffer(RenderType.entityCutoutNoCull(CAP));
+        for (String leg : new String[]{"Thigh_R", "Thigh_L"}) {
+            OpenMatrix4f d = delta(a, poses, leg);
+            Joint j = a.searchJointByName(leg);
+            if (d == null || j == null) continue;
+            double x = Math.signum(OpenMatrix4f.transform(OpenMatrix4f.invert(j.getToOrigin(), null), Vec3.ZERO).x) * 0.12;
+            cap(vc, ps, pt(d, x, 0.755, 0), dir(d, 1, 0, 0).scale(0.115), dir(d, 0, 0, 1).scale(0.12), dir(d, 0, 1, 0), light);
         }
     }
 

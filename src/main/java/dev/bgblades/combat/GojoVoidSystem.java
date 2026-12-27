@@ -396,6 +396,15 @@ public final class GojoVoidSystem {
         NetworkManager.sendVoid(d.level, null, new NetworkManager.VoidMsg(d.id, CRACK, d.at.add(out.scale(RADIUS)), 0, d.t, new int[0]));
     }
 
+    /** 0.190: where the way from one point to the other goes through the wall of a domain that is closed (null = nowhere). */
+    static Vec3 wall(Level level, Vec3 from, Vec3 to) {
+        for (Domain d : ALL) {
+            if (!d.stands() || d.t < BLACK || d.level != level) continue;
+            if (d.at.distanceTo(from) <= RADIUS != d.at.distanceTo(to) <= RADIUS) return d.at.add(to.subtract(d.at).normalize().scale(RADIUS));
+        }
+        return null;
+    }
+
     /** A sphere of somebody's burst on a block there. */
     public static void struck(Level level, BlockPos block, Vec3 at) {
         if (ALL.isEmpty()) return;
@@ -412,7 +421,7 @@ public final class GojoVoidSystem {
             SPARED.put(v, now);
             CombatState s = CombatStates.get(v);
             // (0.154: not at one bound: they come out of it slowly, and only then can they move. In a film of his other moves: that goes on)
-            if (s.is(CombatStateType.HITSTUN) && !GojoBlueSystem.holds(v) && !GojoComboSystem.filmed(v) && !GojoPullSystem.filmed(v) && !GojoCounterSystem.filmed(v)) {
+            if (s.is(CombatStateType.HITSTUN) && !GojoBlueSystem.holds(v) && !GojoPurpleSystem.rests(v) && !GojoComboSystem.filmed(v) && !GojoPullSystem.filmed(v) && !GojoCounterSystem.filmed(v)) {
                 s.setType(CombatStateType.HITSTUN, WAKE);
                 CombatSystem.playAbilityReaction(v, CombatAction.GOJO_U1_WAKE);
             }

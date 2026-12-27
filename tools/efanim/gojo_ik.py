@@ -282,6 +282,12 @@ POSES = {
     "i_v2": (O(36, side=8, yaw=-6, lean=-20, down=0, twist=-8, head=20, look=-8), ((.80, .20, .36), (.62, .52, .54)), ((-.66, .46, .56), (-.36, .70, .60)), ((.26, .86, -.42), (.14, .10, -.98)), ((-.32, .56, -.76), (-.12, -.36, -.92))),
     # it is let go of: the open hand closed and torn back, thrown back a little by the wave
     "i_shut": (B(yaw=30, lean=4, tilt=-1, down=.17, fwd=-.02, twist=14, head=2, look=-40), ((.36, .70, -.62), (-.30, .52, .80)), ((-.56, -.24, -.79), (-.34, -.10, -.93)), ((.28, .52, -.81), (.10, -.10, -.99)), ((-.34, -.36, -.87), (-.22, -.54, -.81))),
+    # ---- 0.190: the last ability of his ultimate, the purple sphere: the hands joined before the chest; the left arm out, the right hand laid on it; the blow back as it goes; whoever only the legs are left of
+    "n_join": (B(yaw=0, lean=2, down=.05, head=2), ((-.10, .66, -.74), (-.76, .46, .46)), ((.10, .66, -.74), (.76, .46, .46)), ((.24, .06, -.97), (.12, -.10, -.99)), ((-.24, .06, -.97), (-.12, -.10, -.99))),
+    "n_mid": (B(yaw=-3, lean=6, down=.11, fwd=.02, twist=-4, head=2, look=6), ((-.34, .84, -.18), (-.90, .36, .22)), ((.16, .92, -.36), (.56, .80, .20)), ((.34, -.16, -.93), (.14, -.34, -.93)), ((-.26, .42, -.87), (-.12, -.16, -.98))),
+    "n_aim": (B(yaw=-5, lean=10, down=.19, fwd=.05, twist=-5, head=2, look=10), ((-.60, .74, .38), (-.95, .30, -.04)), ((.46, .89, -.04), (.40, .92, -.02)), ((.42, -.36, -.83), (.16, -.52, -.84)), ((-.30, .68, -.67), (-.12, -.16, -.98))),
+    "n_aim2": (B(yaw=-5, lean=12, down=.21, fwd=.05, twist=-6, head=2, look=11), ((-.60, .74, .36), (-.95, .30, -.05)), ((.46, .89, -.06), (.40, .92, -.03)), ((.43, -.38, -.82), (.16, -.55, -.82)), ((-.31, .71, -.64), (-.12, -.18, -.98))),
+    "n_back": (B(yaw=-10, lean=-4, down=.15, fwd=-.10, twist=-12, head=2, look=18), ((.34, .80, .30), (-.62, .40, .66)), ((.18, .92, .34), (.24, .86, .44)), ((.42, -.44, -.79), (.16, -.50, -.85)), ((-.26, .60, -.76), (-.12, -.02, -.99))),
 }
 
 
@@ -340,7 +346,7 @@ def main():
     for name, (body, ra, la, rl, ll) in POSES.items():
         if only and not name.startswith(only):
             continue
-        if name[0] in "zvxyw" or name in ("r_hang", "r_face0", "r_draw", "r_push") or name in ("t_pose", "q_gather", "p_face", "h1_load", "g_guard0", "g_loom", "g_run", "g_fall", "g_land", "d_go", "d_down", "s_down", "d_low", "i_00", "i_v"):
+        if name[0] in "zvxyw" or name in ("r_hang", "r_face0", "r_draw", "r_push") or name in ("t_pose", "q_gather", "p_face", "h1_load", "g_guard0", "g_loom", "g_run", "g_fall", "g_land", "d_go", "d_down", "s_down", "d_low", "i_00", "i_v", "n_join"):
             last = {k: (20, 0, 0, 30) for k in LIMBS}
         p = Pose(**body)
         for limb, (up, low) in dict(ra=ra, la=la, rl=rl, ll=ll).items():

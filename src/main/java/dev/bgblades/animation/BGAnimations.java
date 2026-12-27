@@ -55,7 +55,7 @@ public final class BGAnimations {
                 BY_ACTION.put(action, byName.get(action.animation));
                 continue;
             }
-            boolean repeat = action == CombatAction.BLOCK_HOLD || action == CombatAction.GOJO_BLOCK_HOLD || action == CombatAction.GOJO_S3_HOLD || action == CombatAction.GOJO_U1_BOWED || action == CombatAction.GOJO_U2_HOLD || action == CombatAction.GOJO_U2_VICTIM || action == CombatAction.COMBAT_STANCE || action == CombatAction.DOWNED;
+            boolean repeat = action == CombatAction.BLOCK_HOLD || action == CombatAction.GOJO_BLOCK_HOLD || action == CombatAction.GOJO_S3_HOLD || action == CombatAction.GOJO_U1_BOWED || action == CombatAction.GOJO_U2_HOLD || action == CombatAction.GOJO_U2_VICTIM || action == CombatAction.GOJO_U4_HOLD || action == CombatAction.GOJO_U4_STAND || action == CombatAction.COMBAT_STANCE || action == CombatAction.DOWNED;
             float transition = transitionFor(action);
             AnimationAccessor<StaticAnimation> accessor = builder.nextAccessor("combat/" + action.animation,
                     acc -> {
@@ -81,6 +81,14 @@ public final class BGAnimations {
                         if (action == CombatAction.GOJO_U2_END) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, (self, pose, patch, time, partial) -> {
                             aimSideOn(pose, patch, partial, 1 - soft((time * 20f - 2) / 9), 20);
                             flow(pose, patch, time * 20f, 4);
+                        });
+                        // 0.190: the purple sphere: his arm goes where he looks as soon as it is out
+                        if (action == CombatAction.GOJO_U4) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, (self, pose, patch, time, partial) ->
+                                aimSideOn(pose, patch, partial, soft((time * 20f - dev.bgblades.combat.GojoPurpleSystem.MOVE) / 14), 20));
+                        if (action == CombatAction.GOJO_U4_HOLD) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, (self, pose, patch, time, partial) -> aimSideOn(pose, patch, partial, 1, 20));
+                        if (action == CombatAction.GOJO_U4_END) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, (self, pose, patch, time, partial) -> {
+                            aimSideOn(pose, patch, partial, 1 - soft((time * 20f - 6) / 9), 20);
+                            flow(pose, patch, time * 20f, 2.5f);
                         });
                         // 0.154, 0.185 for all of Gojo's but the parry (0.186): the head as the clip has it, wherever they were looking when it began (Epic Fight adds the way
                         // they look to it). In his third it still goes with the aim: the chest that carries it does (aimSideOn).
@@ -207,6 +215,8 @@ public final class BGAnimations {
             case GOJO_U1_BOWED, GOJO_U1_STRIP -> 0.0f; // (behind a black or a white picture)
             case GOJO_U1_WAKE -> 0.1f;
             case GOJO_U2_VICTIM -> 0.15f;
+            case GOJO_U4, GOJO_U4_STAND, GOJO_U4_DEAD -> 0.01f; // (0.190: at once)
+            case GOJO_U4_HOLD, GOJO_U4_END, GOJO_U4_LEGS -> 0.05f;
             case GOJO_S2_RED, GOJO_S2_RED_VICTIM -> 0.01f; // (another picture begins; with 0 the first one has no bodies)
             case GOJO_S1_DEAD, GOJO_S2_DEAD, GOJO_S4_DEAD, GOJO_S4_HIT, GOJO_S4_VICTIM -> 0.0f; // (0.92: the film begins in the dark)
             case GOJO_BLOCK_START -> 0.08f;

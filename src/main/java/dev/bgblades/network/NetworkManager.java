@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "42";
+    private static final String VERSION = "43";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGBlades.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -188,11 +188,17 @@ public final class NetworkManager {
                     else dev.bgblades.combat.GojoPullSystem.request(p, m.seq);
                 }
                 else if (m.ability == 2) dev.bgblades.combat.GojoShotSystem.request(p, m.seq);
+                // 0.190: while the ultimate runs: the purple sphere
+                else if (dev.bgblades.combat.SrUltimateSystem.isActive(p)) dev.bgblades.combat.GojoPurpleSystem.request(p, m.seq);
                 else dev.bgblades.combat.GojoCounterSystem.request(p, m.seq);
                 return;
             }
             if (m.ability == dev.bgblades.combat.GojoBlueSystem.AGAIN) { // 0.188: the same key while the blue sphere is there
                 dev.bgblades.combat.GojoBlueSystem.again(p);
+                return;
+            }
+            if (m.ability == dev.bgblades.combat.GojoPurpleSystem.AGAIN) { // 0.190: the same key while he holds the purple one
+                dev.bgblades.combat.GojoPurpleSystem.again(p);
                 return;
             }
             if (m.ability == dev.bgblades.combat.GojoRedSystem.ASK) { // 0.136: the same key during his second
@@ -285,15 +291,18 @@ public final class NetworkManager {
      *  (OUT), or the id of whoever it struck. 0.162: BENDS = where it is after this tick, dir = its way; LEAVES_ULT = the one of the ultimate. */
     public record ShotMsg(int owner, int id, int what, Vec3 pos, Vec3 dir) {
         static void encode(ShotMsg m, FriendlyByteBuf b) {
-            b.writeVarInt(m.owner); b.writeVarInt(m.id); b.writeVarInt(m.what + 5);
+            b.writeVarInt(m.owner); b.writeVarInt(m.id); b.writeVarInt(m.what + 9);
             b.writeDouble(m.pos.x); b.writeDouble(m.pos.y); b.writeDouble(m.pos.z);
             b.writeFloat((float) m.dir.x); b.writeFloat((float) m.dir.y); b.writeFloat((float) m.dir.z);
         }
         static ShotMsg decode(FriendlyByteBuf b) {
-            return new ShotMsg(b.readVarInt(), b.readVarInt(), b.readVarInt() - 5, new Vec3(b.readDouble(), b.readDouble(), b.readDouble()), new Vec3(b.readFloat(), b.readFloat(), b.readFloat()));
+            return new ShotMsg(b.readVarInt(), b.readVarInt(), b.readVarInt() - 9, new Vec3(b.readDouble(), b.readDouble(), b.readDouble()), new Vec3(b.readFloat(), b.readFloat(), b.readFloat()));
         }
         static void handle(ShotMsg m, Supplier<NetworkEvent.Context> ctx) {
-            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.fx.GojoShotFx.onShot(m.owner(), m.id(), m.what(), m.pos(), m.dir()));
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
+                if (m.what() <= dev.bgblades.combat.GojoPurpleSystem.LEAVES) dev.bgblades.client.fx.GojoPurpleFx.onShot(m.owner(), m.id(), m.what(), m.pos(), m.dir()); // (0.190)
+                else dev.bgblades.client.fx.GojoShotFx.onShot(m.owner(), m.id(), m.what(), m.pos(), m.dir());
+            });
         }
     }
 

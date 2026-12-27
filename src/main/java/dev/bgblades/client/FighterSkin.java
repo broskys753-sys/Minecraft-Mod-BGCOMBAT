@@ -602,6 +602,7 @@ public final class FighterSkin {
                 }
             }
         }
+        if (dev.bgblades.client.fx.LegsOnly.of(e)) return; // (0.190: neither cloth nor blade)
         if (look == MUICHIRO) {
             Matrix4f hip = MuichiroKatana.hip(d[1]), sword = MuichiroKatana.place(e, patch, d[1], d[3], d[TOOL], hip, partial); // (0.173: in his hand while he strikes)
             if (hip != null) {

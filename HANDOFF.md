@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.189.0 (branch `blades`)
+# HANDOFF – bgblades 0.190.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -218,7 +218,11 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 
 0.189 (**Sfera blu**, richieste dell'utente dopo averla provata): sfera a 7 blocchi e attrazione a 7 (10 dentro il dominio, senza blocchi che volano), nastri azzurri e neri da ogni direzione a caso, schermo azzurro solo per chi è entro 2 blocchi dalla superficie della sfera e mai per chi fa la mossa.
 
-**Stato 0.189.0**: consegnata, codice su GitHub. Provata in gioco (`gojoblue`, casi `first,outside,struck,domain`): distanza 7,00; fuori preso chi è a 7 blocchi e non chi è a 9; nel dominio preso anche chi è a 8,6 e non chi è a 12; tinta 0 per chi esegue, fino a 1 per il giocatore preso e di nuovo 0 dopo l'esplosione; nel dominio nessun blocco e onda regolare. Non provata: due giocatori veri, contro un muro, al chiuso; tinta di chi è vicino ma non preso (si vede solo dal codice).
+0.190 (**G dell'ultimate di Gojo, Sfera viola**, richiesta dell'utente dal suo "Purple.mp4" in 3 fasi): mani unite, sfera blu a sinistra e rossa a destra che si avvicinano, fusione in una gigantesca sfera viola che lo segue, sparo (dopo 2 s o con G), 80 % di danno, gambe che restano se il colpo uccide. Corretti durante le prove: la mano destra non toccava il braccio sinistro; le gambe non morivano (l'ultimo colpo era annullato da `safe`); la sfera che si rimpicciolisce passava sopra le teste; nuvole disegnate sopra il vortice; taglio piatto sul golem.
+
+**Stato 0.190.0**: consegnata, codice su GitHub. Provata in gioco (`gojopurple`, tutti i casi): distanze sullo stesso bersaglio 80 % fino a 35 blocchi, poi 75 / 55 / 25 % (a 45, 49 e 54 blocchi), niente a 62; ognuno colpito una volta; husk, mucca, golem e giocatore ridotti alle gambe e poi morti; sfera che segue lo sguardo girando e guardando in su e in giù; stordimento che annulla. Dopo le ultime correzioni riprovati solo `far,kill,front`. Senza regressioni X dell'ultimate (`gojoblue`) e G normale (`gojog`). Scelte di Claude, non chieste: intoccabile fino a sfera completa, passa attraverso i blocchi senza romperli, si ferma sulla parete di un dominio, parata inutile, ricarica 30 s. L'armatura riduce il danno; un mob a difficoltà facile fa meno danno a un giocatore (nel test 45 % invece di 80). Non provati: due giocatori veri, parete del dominio, al chiuso.
+
+**Stato 0.189.0** (superato dalla 0.190): consegnata, codice su GitHub. Provata in gioco (`gojoblue`, casi `first,outside,struck,domain`): distanza 7,00; fuori preso chi è a 7 blocchi e non chi è a 9; nel dominio preso anche chi è a 8,6 e non chi è a 12; tinta 0 per chi esegue, fino a 1 per il giocatore preso e di nuovo 0 dopo l'esplosione; nel dominio nessun blocco e onda regolare. Non provata: due giocatori veri, contro un muro, al chiuso; tinta di chi è vicino ma non preso (si vede solo dal codice).
 
 27/12/2026, nessuna modifica alla mod: 0.189.0 ricompilata (`gradlew.bat build` riuscito) e avviata con `runClient` per la prova dell'utente: si avvia senza crash. `git status` pulito, rifacimento di Muichiro assente in questa cartella. Osservazioni dell'utente da aspettare.
 
@@ -327,6 +331,8 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 **Stato precedente**: 0.145.0 consegnata, codice su GitHub. Provata in gioco (`igris`, casi `still,sword,move,world,rest`): spada e tre pose, salto, dash, acquattato, prima persona, inventario, muro, temporale, teletrasporto; punta del cimiero ferma entro circa 6 cm in tre secondi da fermo (soffio di vento), stoffa mai dentro i blocchi, allungamento massimo 11 %, 60 fps. `gojoskin` eseguito senza errori prima dell'ultima riduzione, che tocca solo `IgrisCloth`. Non provati: due giocatori veri, molti Igris insieme, mantello in acqua, mosse altrui che lo buttano a terra. Limiti noti: passando da fermo a corsa la punta della spada può entrare un istante nel terreno; contro i muri la lama li attraversa (è solo grafica); nell'inventario la spada esce un po' dal riquadro. Prossimo passo: osservazioni dell'utente, poi i colpi con la spada quando li chiede.
 
 ## 2. File modificati e perché
+
+**0.189.0 → 0.190.0**: nuovi `combat/GojoPurpleSystem`, `client/fx/GojoPurpleFx`, `client/fx/LegsOnly`, shader `gojo_purple`, clip `gojo_u4*`; `gojo_ik.py`, `gojo_poses.py`, `anims_gojo.py`; `CombatAction`, `BGAnimations`, `AnimationSystem`, `ClientCombatController` (seconda G), `ClientLimbs`, `LimbLayer`, `FighterSkin` (solo gambe), `AkazaFx`, `SrComboFx`, `SrM1Fx`, `CombatHud`, `CombatSystem`, `GojoVoidSystem` (`wall`), `SrBarrageSystem`, `SrRushSystem`, `SrUltimateSystem`, `CombatConfig` (`gojoU4*`), `NetworkManager` (protocollo 43), `AutoTest` (`gojopurple`).
 
 **0.188.0 → 0.189.0**: `GojoBlueSystem` (distanze, `reach`, `holds`), `GojoVoidSystem.holds` e `shatter` (chi è nella sfera ci resta se il dominio si rompe), `GojoVoidFx.holds`, `GojoBlueFx` (`whirl`, `spiral`, `bits`, `tint`/`onGui`), `AutoTest` (caso `domain`). Rete e config invariate.
 
@@ -524,6 +530,7 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
+0000. **G dell'ultimate di Gojo (0.190)**: osservazioni dell'utente dopo la prova (gioco avviato per lui il 27/12/2026); prova tra due giocatori veri, contro la parete di un dominio e al chiuso.
 0000. **X dell'ultimate di Gojo (0.189)**: osservazioni dell'utente su distanze, nastri da ogni direzione e schermo azzurro; prova tra due giocatori veri, contro un muro e al chiuso.
 0000. **Sull'altro PC**: cancellare il rifacimento di Muichiro non salvato (deciso dall'utente, istruzioni sotto "Attenzione, cartella di lavoro") e allineare la cartella a GitHub.
 000. **Gojo, testa (0.185-0.186)**: osservazioni dell'utente dopo la prova.

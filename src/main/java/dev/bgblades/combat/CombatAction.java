@@ -171,6 +171,13 @@ public enum CombatAction {
     GOJO_U2_HOLD("gojo_u2_hold"),
     GOJO_U2_END("gojo_u2_end"),
     GOJO_U2_VICTIM("gojo_u2_victim"),
+    /** 0.190: the last ability of his ultimate, the purple sphere (GojoPurpleSystem): till it is whole; as long as he holds it; it leaves; whoever only the legs are left of: they stand, they fall, dead. */
+    GOJO_U4("gojo_u4"),
+    GOJO_U4_HOLD("gojo_u4_hold"),
+    GOJO_U4_END("gojo_u4_end"),
+    GOJO_U4_STAND("gojo_u4_stand"),
+    GOJO_U4_LEGS("gojo_u4_legs"),
+    GOJO_U4_DEAD("gojo_u4_dead"),
     /** 0.131: Gojo's ultimate (GojoHonoredSystem): as the others see it; as he sees himself (put in its place by his own client). */
     GOJO_ULT("gojo_ult"),
     GOJO_ULT_SELF("gojo_ult_self"),
@@ -256,7 +263,7 @@ public enum CombatAction {
 
     /** 0.84: one of Gojo's own (his effects are GojoFx's, never Akaza's). */
     public boolean isGojos() {
-        return this == GOJO_U1 || this == GOJO_U2 || this == GOJO_U2_HOLD || this == GOJO_U2_END || this == GOJO_TRANSFORM || this == GOJO_DASH_PUNCH || this == GOJO_S1 || this == GOJO_S1_MISS || this == GOJO_S2 || this == GOJO_S2_RED || this == GOJO_S2_MISS || this == GOJO_S3 || this == GOJO_S3_CHARGE || this == GOJO_S3_HOLD || this == GOJO_U3_FACE || this == GOJO_U3_DRAW || this == GOJO_S4 || this == GOJO_S4_HIT || isGojoM1();
+        return this == GOJO_U4 || this == GOJO_U4_HOLD || this == GOJO_U4_END || this == GOJO_U1 || this == GOJO_U2 || this == GOJO_U2_HOLD || this == GOJO_U2_END || this == GOJO_TRANSFORM || this == GOJO_DASH_PUNCH || this == GOJO_S1 || this == GOJO_S1_MISS || this == GOJO_S2 || this == GOJO_S2_RED || this == GOJO_S2_MISS || this == GOJO_S3 || this == GOJO_S3_CHARGE || this == GOJO_S3_HOLD || this == GOJO_U3_FACE || this == GOJO_U3_DRAW || this == GOJO_S4 || this == GOJO_S4_HIT || isGojoM1();
     }
 
     public boolean isGojoM1() {

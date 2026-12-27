@@ -136,6 +136,9 @@ public final class CombatConfig {
     public float gojoU2PullPercent = 1f;
     public float gojoU2BurstPercent = 10f;
     public int gojoU2CooldownTicks = 300;
+    /** 0.190: the purple sphere, the last ability of his ultimate: % of the life bar (beyond 35 blocks a sixteenth of it less with every block); its cooldown, from the shot on. */
+    public float gojoU4DamagePercent = 80f;
+    public int gojoU4CooldownTicks = 600;
     /** 0.92: Gojo's ability 4, the counter: the same (nobody struck him: the second cooldown). */
     @SerializedName(value = "gojoS4DamagePercent", alternate = "nullS4DamagePercent") public float gojoS4DamagePercent = 35f;
     @SerializedName(value = "gojoS4CooldownTicks", alternate = "nullS4CooldownTicks") public int gojoS4CooldownTicks = 400;

@@ -175,7 +175,7 @@ public final class SrBarrageSystem {
         LivingEntity best = null;
         double bestD = 1e9;
         for (LivingEntity v : a.level().getEntitiesOfClass(LivingEntity.class, new AABB(a.blockPosition()).inflate(REACH + 1),
-                v -> v != a && v.isAlive() && !v.isSpectator() && !GojoCounterSystem.filmed(v) && !GojoShotSystem.safe(v) && !GojoBlueSystem.safe(v))) {
+                v -> v != a && v.isAlive() && !v.isSpectator() && !GojoCounterSystem.filmed(v) && !GojoShotSystem.safe(v) && !GojoBlueSystem.safe(v) && !GojoPurpleSystem.safe(v))) {
             Vec3 d = v.position().subtract(a.position()).multiply(1, 0, 1);
             double dist = d.length();
             if (dist > REACH || Math.abs(v.getY() - a.getY()) > 2) continue;

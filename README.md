@@ -41,7 +41,7 @@ spegnere con `photonFx = false` nella config (tornano le particelle di prima).
 | Abilità 1 – combo (nell'ultimate: Due Pugni); Gojo: la sua prima mossa (nell'ultimate: il dominio, Infinite Void) | Z |
 | Abilità 2 – raffica (nell'ultimate: Raffica di calci); Gojo: l'attrazione (nell'ultimate: la Sfera blu, X di nuovo per farla esplodere) | X |
 | Abilità 3 – il cristallo; Gojo: la sfera rossa, parte da sola dopo un secondo (nell'ultimate: tieni premuto, rilascia per lanciarla) | C |
-| Abilità 4 – le sfere (nell'ultimate: Sfere Rosse); Gojo: il contrattacco | G |
+| Abilità 4 – le sfere (nell'ultimate: Sfere Rosse); Gojo: il contrattacco (nell'ultimate: la Sfera viola, G di nuovo per spararla) | G |
 | Abilità 4 dall'alto | salto + G |
 | Ultimate (quando la barra è piena) | B |
 
@@ -139,7 +139,7 @@ luce e raggi viola, corone di fuoco attorno ai colpi forti.
 - **PvP**: i giocatori subiscono le mosse esattamente come i mob: stesse animazioni (stordito, colpito, lanciato via in volo), stessi effetti, e finché sono storditi o tenuti non possono
   muoversi né saltare.
 
-## Gojo (0.189)
+## Gojo (0.190)
 
 **Testa (0.185)**: durante le mosse e l'attivazione dell'ultimate la testa resta come nell'animazione, anche se prima si guardava in alto o in basso. Segue lo sguardo solo nella parata (0.186) e nella C, dove si mira.
 
@@ -254,6 +254,16 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   **onda d'urto azzurra** fino a 15 blocchi, che fa tremare forte lo schermo a tutti quelli che raggiunge e toglie il **10 %** a chi era nella sfera (`gojoU2BurstPercent`), scagliandolo via.
   A chi sta entro 2 blocchi dalla sfera, o dentro, lo **schermo diventa sempre più azzurro**; mai a chi ha fatto la mossa.
   Gojo è intoccabile finché la sfera non è uscita (2,5 secondi); dopo, uno stordimento la fa sparire senza onda. Ricarica 15 s dalla fine (`gojoU2CooldownTicks`).
+- **G dell'ultimate – Sfera viola (0.190)**. La telecamera resta sempre libera.
+  1. Gojo unisce di colpo le mani; davanti a lui compaiono una **sfera blu** a sinistra e una **sfera rossa** a destra;
+  2. le due sfere si avvicinano mentre lui stende il braccio sinistro in avanti e ci appoggia sopra la mano destra: si toccano nell'istante in cui la posa è completa;
+  3. si fondono in una gigantesca **sfera viola**, che cresce piano fino alla sua grandezza finale e lì fa tremare per un istante lo schermo.
+  La sfera segue lo sguardo (non scende nel terreno). Parte in avanti **dopo 2 secondi**, o appena premi di nuovo **G** (se lo premi mentre cresce, parte quando è completa).
+  Toglie l'**80 %** della vita massima (`gojoU4DamagePercent`) e spinge via chiunque incontra, una volta sola a testa. **Se il colpo è mortale restano solo le gambe**: ferme in piedi finché la sfera non è passata,
+  poi cadono piano all'indietro con un grosso schizzo di sangue.
+  Dopo **35 blocchi** si rimpicciolisce fino a sparire a 51, con una piccolissima onda d'urto viola, e il danno cala del 5 % a ogni blocco.
+  Attraversa i blocchi senza romperli e segue il terreno; la ferma solo la parete di un dominio. La parata non la blocca.
+  Gojo è intoccabile finché la sfera non è completa (3,3 secondi); dopo, uno stordimento annulla la mossa. Ricarica 30 s dallo sparo (`gojoU4CooldownTicks`).
 - **Ultimate – THE HONORED ONE (B)** (rifatta nella 0.131, colonna 0.132): la barra, azzurra come le fiamme della sua X (0.155), si carica con i colpi come quella di Akaza, con la scritta
   **THE HONORED ONE**. Si attiva da terra. Appena si preme il tasto Gojo **si cura del tutto** (0.136, senza suoni). Parte una cinematica di circa 21 secondi, durante la quale Gojo è
   intoccabile, poi l'ultimate resta attiva **75 secondi** (`ultDurationTicks`), contati nella barra.

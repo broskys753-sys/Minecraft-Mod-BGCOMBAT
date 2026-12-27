@@ -240,6 +240,11 @@ public final class ClientLimbs {
             OpenMatrix4f[] ps = ar.getPoseMatrices();
             if (ps != null) collapse(ar, ps, "Head", new String[]{"Head"});
         }
+        if (dev.bgblades.client.fx.LegsOnly.of(e)) { // 0.190: the purple sphere has left only the legs
+            Armature ar = patch.getArmature();
+            OpenMatrix4f[] ps = ar.getPoseMatrices();
+            if (ps != null) collapse(ar, ps, "Torso", dev.bgblades.client.fx.LegsOnly.UPPER);
+        }
         View v = VIEWS.get(e.getId());
         if (v == null) {
             ORIGINAL.remove(e.getId());

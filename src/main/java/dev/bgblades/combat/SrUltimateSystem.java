@@ -90,7 +90,7 @@ public final class SrUltimateSystem {
     /** Nothing reaches him. (As isBusy, but Gojo can be struck while the strip of his domain is on the screens.) */
     public static boolean safe(LivingEntity e) {
         Ult u = e instanceof Player ? ULTS.get(e.getUUID()) : null;
-        return u != null && u.film >= 0 || GojoVoidSystem.safe(e) || GojoShotSystem.safe(e) || GojoBlueSystem.safe(e);
+        return u != null && u.film >= 0 || GojoVoidSystem.safe(e) || GojoShotSystem.safe(e) || GojoBlueSystem.safe(e) || GojoPurpleSystem.safe(e);
     }
 
     /** The ultimate is running (its abilities, when there are any). */
@@ -150,7 +150,7 @@ public final class SrUltimateSystem {
     // ================================================================== the bar
     /** Which ability of his is under way (-1 = none). */
     private static int ability(LivingEntity e) {
-        return SrBarrageSystem.isBusy(e) ? 0 : SrRushSystem.isBusy(e) ? 1 : SrCompassSystem.isBusy(e) || GojoShotSystem.isBusy(e) ? 2 : GojoComboSystem.isBusy(e) ? 0 : GojoPullSystem.isBusy(e) || GojoBlueSystem.isBusy(e) ? 1 : SrDragonSystem.isBusy(e) || SrAirSystem.isBusy(e) || GojoCounterSystem.isBusy(e) ? 3 : -1;
+        return SrBarrageSystem.isBusy(e) ? 0 : SrRushSystem.isBusy(e) ? 1 : SrCompassSystem.isBusy(e) || GojoShotSystem.isBusy(e) ? 2 : GojoComboSystem.isBusy(e) ? 0 : GojoPullSystem.isBusy(e) || GojoBlueSystem.isBusy(e) ? 1 : SrDragonSystem.isBusy(e) || SrAirSystem.isBusy(e) || GojoCounterSystem.isBusy(e) || GojoPurpleSystem.isBusy(e) ? 3 : -1;
     }
 
     /** Any move of the mod under way, his ultimate's film included. */
