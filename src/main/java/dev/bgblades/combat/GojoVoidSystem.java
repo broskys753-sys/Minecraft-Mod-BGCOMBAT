@@ -396,13 +396,17 @@ public final class GojoVoidSystem {
         NetworkManager.sendVoid(d.level, null, new NetworkManager.VoidMsg(d.id, CRACK, d.at.add(out.scale(RADIUS)), 0, d.t, new int[0]));
     }
 
-    /** 0.190: where the way from one point to the other goes through the wall of a domain that is closed (null = nowhere). */
-    static Vec3 wall(Level level, Vec3 from, Vec3 to) {
-        for (Domain d : ALL) {
-            if (!d.stands() || d.t < BLACK || d.level != level) continue;
-            if (d.at.distanceTo(from) <= RADIUS != d.at.distanceTo(to) <= RADIUS) return d.at.add(to.subtract(d.at).normalize().scale(RADIUS));
-        }
-        return null;
+    /** 0.197: a sphere (its middle p, its radius r) does not go through the wall of a domain round c: it stays on the side of 'from'. */
+    public static Vec3 keep(Vec3 c, Vec3 from, Vec3 p, double r) {
+        boolean in = from.distanceTo(c) <= RADIUS;
+        double far = p.distanceTo(c), most = in ? Math.max(0, RADIUS - 0.5 - r) : RADIUS + 0.5 + r;
+        return in ? far <= most ? p : c.add(p.subtract(c).normalize().scale(most)) : far >= most ? p : c.add(p.subtract(c).normalize().scale(most));
+    }
+
+    /** ... of any that stands there (GojoVoidFx.kept: the same for a client). */
+    static Vec3 kept(Level level, Vec3 from, Vec3 p, double r) {
+        for (Domain d : ALL) if (d.stands() && d.t >= BLACK && d.level == level) p = keep(d.at, from, p, r);
+        return p;
     }
 
     /** A sphere of somebody's burst on a block there. */

@@ -66,7 +66,7 @@ public final class GojoBlueFx {
     private static final float PALE = 0f, BLUE = 1 / 3f, BLACK = 2 / 3f, BRIGHT = 1f;
     private static final Vec3 UP = new Vec3(0, 1, 0);
     /** How big it is (to the edge of its body, not its light): between his hands, grown. */
-    private static final double SMALL = 0.20, GREAT = 2.6;
+    private static final double SMALL = 0.20, GREAT = GojoBlueSystem.GREAT;
     /** The tick of the video's first frame and how much of the video a tick is (anims_gojo.gojo_u2). */
     private static final float FROM = 4, SECOND = 10;
     /** It is born in this second of the video. */
@@ -98,7 +98,8 @@ public final class GojoBlueFx {
 
         Vec3 middle(LivingEntity a, float partial) {
             Vec3 o = offO.lerp(off, partial);
-            return a.getEyePosition(partial).add(o.lengthSqr() < 0.5 ? off : o.normalize().scale(AHEAD));
+            Vec3 eye = a.getEyePosition(partial);
+            return GojoVoidFx.kept(eye, eye.add(o.lengthSqr() < 0.5 ? off : o.normalize().scale(AHEAD)), GREAT);
         }
     }
 
@@ -522,7 +523,7 @@ public final class GojoBlueFx {
         float partial = event.getPartialTick(), time = clock + partial;
         cam = event.getCamera().getPosition();
         pose = event.getPoseStack().last();
-        for (Run c : ALL.values()) if (mc.level.getEntity(c.owner) instanceof LivingEntity a) {
+        for (Run c : ALL.values()) if (mc.level.getEntity(c.owner) instanceof LivingEntity a && !GojoVoidFx.parted(a.position())) {
             float t = time - c.born;
             if (solid) {
                 bits(mc, c, c.middle(a, partial), time, event.getPoseStack());

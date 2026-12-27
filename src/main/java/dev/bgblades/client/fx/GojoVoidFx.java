@@ -148,6 +148,18 @@ public final class GojoVoidFx {
         return false;
     }
 
+    /** 0.197: the wall of a domain holds back the spheres (GojoVoidSystem.kept). */
+    static Vec3 kept(Vec3 from, Vec3 p, double r) {
+        for (Run c : ALL.values()) if (c.stands() && c.t >= BLACK) p = dev.bgblades.combat.GojoVoidSystem.keep(c.at, from, p, r);
+        return p;
+    }
+
+    /** 0.197: the wall of a domain is between the player and this place: nothing of what is there can be seen. */
+    static boolean parted(Vec3 p) {
+        var me = Minecraft.getInstance().player;
+        return me != null && !ALL.isEmpty() && holds(me.getEyePosition()) != holds(p);
+    }
+
     /** 0.151: under the water there is no ground for whoever sees the inside: no stones, no broken blocks, nothing in the colour of the grass that is hidden there. */
     static boolean onWater(Vec3 p) {
         if (ALL.isEmpty()) return false;

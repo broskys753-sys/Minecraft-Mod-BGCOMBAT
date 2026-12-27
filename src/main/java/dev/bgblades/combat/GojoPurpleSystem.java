@@ -17,10 +17,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
@@ -66,8 +64,6 @@ public final class GojoPurpleSystem {
     public static final int DOWN = 34, DEAD = DOWN + 20;
     /** ShotMsg: it leaves, it is gone. */
     public static final int LEAVES = -8, OUT = -9;
-    /** How high over the ground the middle of it stays: the two, the purple one. */
-    private static final double OVER_SMALL = 1.15, OVER = 2.9;
 
     private static final class Move {
         int ticks, fired = -1;
@@ -154,27 +150,9 @@ public final class GojoPurpleSystem {
         return Mth.lerp(grown(t), SMALL * 1.26, GREAT);
     }
 
-    /** From his eyes to where the middle of it belongs: where he looks, but not into the ground. */
+    /** From his eyes to where the middle of it belongs: where he looks, whatever is there (0.197: through every block, which stays as it is). */
     public static Vec3 want(Entity a, Vec3 look, double t) {
-        double far = ahead(t), over = t < MEET ? OVER_SMALL : OVER;
-        Vec3 eye = a.getEyePosition(), off = look.normalize().scale(far), flat = Vec3.directionFromRotation(0, a.getYRot());
-        double y = Math.max(off.y, -far * 0.8), low = ground(a.level(), a, eye.add(level(y, off, flat, far)), eye.y + 0.5) + over - eye.y;
-        return level(Mth.clamp(Math.max(y, low), -far, far * 0.98), off, flat, far);
-    }
-
-    private static Vec3 level(double y, Vec3 off, Vec3 flat, double far) {
-        Vec3 on = off.multiply(1, 0, 1);
-        on = on.lengthSqr() < 1e-4 ? flat : on.normalize();
-        return on.scale(Math.sqrt(Math.max(0, far * far - y * y))).add(0, y, 0);
-    }
-
-    /** The ground under p, looked for from 'top' down; very low = none. */
-    private static double ground(Level level, Entity a, Vec3 p, double top) {
-        Vec3 from = new Vec3(p.x, Math.max(p.y, top), p.z);
-        BlockPos b = BlockPos.containing(from);
-        if (!level.getBlockState(b).getCollisionShape(level, b).isEmpty()) return -1e6;
-        var hit = level.clip(new ClipContext(from, from.add(0, -9, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, a));
-        return hit.getType() == HitResult.Type.MISS ? -1e6 : hit.getLocation().y;
+        return look.normalize().scale(ahead(t));
     }
 
     /** A tick later: it swings after his eyes, always as far off as it should be. */
@@ -184,13 +162,9 @@ public final class GojoPurpleSystem {
         return n.lengthSqr() < 0.05 ? want : n.normalize().scale(want.length());
     }
 
-    /** A tick of its way: straight on through everything, but over the ground, up and down with it. */
-    public static Vec3 step(Level level, Entity a, Vec3 pos, Vec3 dir, double gone) {
-        Vec3 p = pos.add(dir.scale(SPEED));
-        double floor = ground(level, a, p, p.y), low = floor + Mth.lerp(size(gone), 1.0, OVER);
-        if (p.y < low) return p.add(0, Math.min(low - p.y, 0.9), 0);
-        // (what is left of it sinks with its size, if it was running along the ground: or it would pass over the heads)
-        return gone > FAR && p.y < floor + OVER + 0.4 ? p.add(0, Math.max(low - p.y, -0.5), 0) : p;
+    /** A tick of its way: straight on through everything, the ground too (0.197). */
+    public static Vec3 step(Vec3 pos, Vec3 dir) {
+        return pos.add(dir.scale(SPEED));
     }
 
     /** What is left of its size after so many blocks: less and less from FAR on. */
@@ -270,10 +244,8 @@ public final class GojoPurpleSystem {
         b.id = ++nextId;
         b.level = level;
         b.owner = a;
-        b.pos = a.getEyePosition().add(c.off);
-        // where he looks; not into the ground it is already on
-        Vec3 look = a.getLookAngle(), flat = Vec3.directionFromRotation(0, a.getYRot());
-        b.dir = look.y < 0 && c.off.y > look.y * AHEAD + 0.05 ? flat : look;
+        b.pos = GojoVoidSystem.kept(level, a.getEyePosition(), a.getEyePosition().add(c.off), GREAT);
+        b.dir = a.getLookAngle();
         BALLS.add(b);
         NetworkManager.sendShot(a, b.id, LEAVES, b.pos, b.dir);
         strike(b, b.pos, b.pos);
@@ -299,14 +271,15 @@ public final class GojoPurpleSystem {
 
     private static boolean fly(Ball b) {
         Vec3 from = b.pos;
-        b.pos = step(b.level, b.owner, from, b.dir, b.gone);
+        Vec3 to = step(from, b.dir);
         b.gone += SPEED;
         if (b.gone >= GONE) return true;
         // the wall of a domain stops it, from either side
-        double front = GREAT * size(b.gone) * 0.7;
-        Vec3 wall = GojoVoidSystem.wall(b.level, from.add(b.dir.scale(front)), b.pos.add(b.dir.scale(front)));
+        double r = GREAT * size(b.gone);
+        b.pos = GojoVoidSystem.kept(b.level, from, to, r);
         strike(b, from, b.pos);
-        if (wall == null) return false;
+        if (b.pos.distanceTo(to) < 0.6) return false; // (it only grazes it)
+        Vec3 wall = b.pos.add(to.subtract(b.pos).normalize().scale(r + 0.5));
         GojoVoidSystem.struck(b.level, BlockPos.containing(wall), wall);
         return true;
     }

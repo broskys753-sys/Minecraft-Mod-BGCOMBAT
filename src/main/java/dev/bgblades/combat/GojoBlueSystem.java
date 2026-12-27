@@ -14,10 +14,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingKnockBackEvent;
@@ -47,10 +45,8 @@ public final class GojoBlueSystem {
     public static final int AGAIN = 15;
     /** The sphere is off the hand, draws everybody in (he can be struck from here on), how long, how long it shrinks, what follows the burst. LEAVE as in anims_gojo.py (BLUE_LEAVE, BLUE_AFTER). */
     public static final int LEAVE = 40, OPEN = 50, LAST = 160, SHRINK = 10, AFTER = 16;
-    /** How far in front of his eyes; from how far off its middle it draws, and inside a domain (0.189); how big its white heart is; how far the wave goes. */
-    public static final double AHEAD = 10, REACH = 10, REACH_VOID = 15, CORE = 1.5, WAVE = 15;
-    /** The middle of it stays this high over the ground, however low he looks. */
-    private static final double OVER = 2.5;
+    /** How far in front of his eyes; from how far off its middle it draws, and inside a domain (0.189); how big its white heart is; how far the wave goes; its own radius. */
+    public static final double AHEAD = 10, REACH = 10, REACH_VOID = 15, CORE = 1.5, WAVE = 15, GREAT = 2.6;
     /** 0.189: from how far off it draws. */
     private static double reach(LivingEntity a) {
         return GojoVoidSystem.holds(a) ? REACH_VOID : REACH;
@@ -104,29 +100,9 @@ public final class GojoBlueSystem {
     }
 
     // ================================================================== where it is, who is drawn (the server and every client)
-    /** From his eyes to where the middle of it belongs. */
+    /** From his eyes to where the middle of it belongs: where he looks, whatever is there (0.197: through every block, which stays as it is). */
     public static Vec3 want(Entity a, Vec3 look) {
-        Vec3 eye = a.getEyePosition(), off = look.normalize().scale(AHEAD);
-        // (straight up or down there is no way ahead: the one his head is turned)
-        Vec3 flat = Vec3.directionFromRotation(0, a.getYRot());
-        double y = Math.max(off.y, -AHEAD * 0.8), low = ground(a, eye.add(level(y, off, flat)), eye.y) + OVER - eye.y;
-        return level(Mth.clamp(Math.max(y, low), -AHEAD, AHEAD), off, flat);
-    }
-
-    /** AHEAD blocks away, y of them up. */
-    private static Vec3 level(double y, Vec3 off, Vec3 flat) {
-        Vec3 on = off.multiply(1, 0, 1);
-        on = on.lengthSqr() < 1e-4 ? flat : on.normalize();
-        return on.scale(Math.sqrt(Math.max(0, AHEAD * AHEAD - y * y))).add(0, y, 0);
-    }
-
-    private static double ground(Entity a, Vec3 p, double top) {
-        Level level = a.level();
-        Vec3 from = new Vec3(p.x, Math.max(p.y, top) + 0.5, p.z);
-        // (inside a wall there is none)
-        if (!level.getBlockState(net.minecraft.core.BlockPos.containing(from)).getCollisionShape(level, net.minecraft.core.BlockPos.containing(from)).isEmpty()) return -1e6;
-        var hit = level.clip(new ClipContext(from, from.add(0, -9, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, a));
-        return hit.getType() == HitResult.Type.MISS ? -1e6 : hit.getLocation().y;
+        return look.normalize().scale(AHEAD);
     }
 
     /** A tick later: it swings after his eyes, always as far off. */
@@ -146,6 +122,11 @@ public final class GojoBlueSystem {
 
     public static Vec3 middle(Entity e) {
         return e.position().add(0, e.getBbHeight() * 0.5, 0);
+    }
+
+    /** Where the middle of it is: the wall of a domain holds it back (0.197). */
+    private static Vec3 middle(LivingEntity a, Move c) {
+        return GojoVoidSystem.kept(a.level(), a.getEyePosition(), a.getEyePosition().add(c.off), GREAT);
     }
 
     // ================================================================== the key
@@ -205,9 +186,9 @@ public final class GojoBlueSystem {
         if (t < OPEN) return;
         if (c.closing < 0 && t >= OPEN + LAST) close(a, c);
         int gone = c.closing < 0 ? -1 : t - c.closing;
-        if (gone <= SHRINK) draw(a, c, a.getEyePosition().add(c.off));
+        if (gone <= SHRINK) draw(a, c, middle(a, c));
         if (gone == SHRINK - 2) NetworkManager.sendAction(a, CombatAction.GOJO_U2_END, -1);
-        if (gone == SHRINK) burst(a, c, a.getEyePosition().add(c.off));
+        if (gone == SHRINK) burst(a, c, middle(a, c));
         if (gone >= SHRINK + AFTER - 2) end(a, c);
     }
 
@@ -318,6 +299,6 @@ public final class GojoBlueSystem {
     /** For the test run's log. */
     public static String debug(LivingEntity a) {
         Move c = ACTIVE.get(a);
-        return c == null ? "-" : String.format(java.util.Locale.ROOT, "t=%d closing=%d off=%.2f,%.2f,%.2f prey=%d", c.ticks, c.closing, c.off.x, c.off.y, c.off.z, c.prey.size());
+        return c == null ? "-" : String.format(java.util.Locale.ROOT, "t=%d closing=%d off=%.2f,%.2f,%.2f mid=%.2f prey=%d", c.ticks, c.closing, c.off.x, c.off.y, c.off.z, middle(a, c).distanceTo(a.getEyePosition()), c.prey.size());
     }
 }

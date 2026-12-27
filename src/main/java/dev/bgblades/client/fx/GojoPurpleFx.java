@@ -61,9 +61,9 @@ public final class GojoPurpleFx {
     private static final double SWIRLS = 2.35;
     /** How long the flash of the two becoming one lasts; the little wave at the end; how often light runs out through the swirl. */
     private static final float FLASH = 7, WAVE = 9, PULSE = 34;
-    /** 0.196: on its way it makes the view of everybody tremble who is so near to it (blocks from its surface), the more the nearer; how much at most (degrees). */
+    /** 0.196: it makes the view of everybody tremble who is so near to it (blocks from its surface), the more the nearer; how much at most (degrees), how much of that he feels himself. */
     private static final double QUAKE = 10;
-    private static final float TREMBLE = 0.95f;
+    private static final float TREMBLE = 0.95f, OWN = 0.35f;
 
     private static final class Run {
         final int owner;
@@ -82,7 +82,8 @@ public final class GojoPurpleFx {
 
         Vec3 middle(LivingEntity a, float t, float partial) {
             Vec3 o = offO.lerp(off, partial);
-            return a.getEyePosition(partial).add((o.lengthSqr() < 0.5 ? off : o).normalize().scale(GojoPurpleSystem.ahead(t)));
+            Vec3 eye = a.getEyePosition(partial);
+            return GojoVoidFx.kept(eye, eye.add((o.lengthSqr() < 0.5 ? off : o).normalize().scale(GojoPurpleSystem.ahead(t))), t < MEET ? SMALL : GREAT);
         }
     }
 
@@ -208,17 +209,22 @@ public final class GojoPurpleFx {
         }
         for (Iterator<Ball> it = BALLS.values().iterator(); it.hasNext(); ) {
             Ball b = it.next();
-            Entity a = mc.level.getEntity(b.owner);
             b.old = b.pos;
             b.goneO = b.gone;
-            b.pos = GojoPurpleSystem.step(mc.level, a == null ? mc.player : a, b.pos, b.dir, b.gone);
+            b.pos = GojoPurpleSystem.step(b.pos, b.dir);
             b.gone += SPEED;
-            double off = Math.max(0, mc.player.getEyePosition().distanceTo(b.pos) - GREAT * GojoPurpleSystem.size(b.gone));
-            if (off < QUAKE && b.gone < GojoPurpleSystem.GONE) EffectsManager.rumble(TREMBLE * (float) (0.12 + 0.88 * Math.pow(1 - off / QUAKE, 1.4)));
+            b.pos = GojoVoidFx.kept(b.old, b.pos, GREAT * GojoPurpleSystem.size(b.gone)); // (at the wall of a domain it waits for the server to end it)
+            if (b.gone < GojoPurpleSystem.GONE) quake(mc, b.pos, GREAT * GojoPurpleSystem.size(b.gone), b.owner);
             if (b.gone > GojoPurpleSystem.GONE + 8) it.remove(); // (the server's word never came)
             else if (((int) (b.gone / SPEED)) % 6 == 0) GojoFx.sound(mc.level, b.pos, SoundEvents.WARDEN_SONIC_CHARGE, 1.6f, 0.6f);
         }
         WAVES.removeIf(w -> clock - w.born > WAVE + 1);
+    }
+
+    /** The view of whoever is near the purple one trembles, held (0.197) or on its way; his own far less. */
+    private static void quake(Minecraft mc, Vec3 p, double radius, int owner) {
+        double off = Math.max(0, mc.player.getEyePosition().distanceTo(p) - radius);
+        if (off < QUAKE) EffectsManager.rumble(TREMBLE * (mc.player.getId() == owner ? OWN : 1) * (float) (0.12 + 0.88 * Math.pow(1 - off / QUAKE, 1.4)));
     }
 
     private static void hold(Minecraft mc, Run c, LivingEntity a, int t) {
@@ -236,6 +242,7 @@ public final class GojoPurpleFx {
         if (c.left) return;
         Vec3 p = c.middle(a, t, 1);
         double far = mc.player.position().distanceTo(p);
+        if (t >= MEET) quake(mc, p, GojoPurpleSystem.radius(t), c.owner);
         if (t == MOVE) GojoFx.sound(mc.level, p, SoundEvents.WARDEN_SONIC_CHARGE, 1.5f, 1.2f);
         if (t == MEET) {
             GojoFx.sound(mc.level, p, SoundEvents.WARDEN_SONIC_BOOM, 1.6f, 0.9f);
@@ -362,7 +369,7 @@ public final class GojoPurpleFx {
         PoseStack own = new PoseStack();
         own.last().pose().set(new Matrix4f(RenderSystem.getModelViewMatrix()).invert().mul(event.getPoseStack().last().pose()));
         pose = own.last();
-        for (Run c : ALL.values()) if (!c.left && mc.level.getEntity(c.owner) instanceof LivingEntity a) {
+        for (Run c : ALL.values()) if (!c.left && mc.level.getEntity(c.owner) instanceof LivingEntity a && !GojoVoidFx.parted(a.position())) {
             float t = time - c.born;
             Vec3 mid = c.middle(a, t, partial);
             if (t < MEET) pair(a, mid, t, time, partial);
@@ -381,7 +388,7 @@ public final class GojoPurpleFx {
             double gone = Mth.lerp(partial, b.goneO, b.gone), size = GojoPurpleSystem.size(gone);
             float age = time - b.born;
             Vec3 p = b.old.lerp(b.pos, partial).add(b.shift.scale(1 - mix(0, 8, age)));
-            if (size > 0.01) great(p, GREAT * size, time - b.since, time, size, 1000);
+            if (size > 0.01 && !GojoVoidFx.parted(b.pos)) great(p, GREAT * size, time - b.since, time, size, 1000);
         }
         for (Wave w : WAVES) wave(w, time);
     }
@@ -396,7 +403,7 @@ public final class GojoPurpleFx {
         Vec3 right = Vec3.directionFromRotation(0, a.getViewYRot(partial) + 90);
         float in = mix(-1.2f, THERE, t);
         double rad = SMALL * (0.42 + 0.58 * (1 - (1 - in) * (1 - in))), far = Mth.lerp(apart(t), SMALL * 0.99, SIDE), force = mix(-0.6f, THERE - 1.5f, t);
-        Vec3 red = mid.add(right.scale(far)), blue = mid.add(right.scale(-far));
+        Vec3 eye = a.getEyePosition(partial), red = GojoVoidFx.kept(eye, mid.add(right.scale(far)), rad), blue = GojoVoidFx.kept(eye, mid.add(right.scale(-far)), rad);
         boolean first = red.distanceToSqr(cam) > blue.distanceToSqr(cam);
         for (int k = 0; k < 2; k++) {
             boolean isRed = first == (k == 0);

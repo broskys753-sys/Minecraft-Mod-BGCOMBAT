@@ -1356,6 +1356,37 @@ public final class AutoTest {
         return t;
     }
 
+    /** 0.197: the domain of somebody else (the first husk): the player stands before its wall, outside. */
+    private void othersDomain(Minecraft mc, int t, Vec3 to) {
+        at(t + 24, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 180 2", to.x, to.y, to.z)));
+        at(t + 32, () -> serverRun(mc, server -> {
+            var p = server.getPlayerList().getPlayer(mc.player.getUUID());
+            p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(50)).stream().min(java.util.Comparator.comparingDouble(net.minecraft.world.entity.Entity::getZ)).ifPresent(dev.bgblades.combat.GojoVoidSystem::act);
+        }));
+        at(t + 440, () -> serverRun(mc, server -> BGBlades.LOGGER.info("[autotest] others domain: {}", dev.bgblades.combat.GojoVoidSystem.debug())));
+    }
+
+    /** 0.197: a wall of stone for the spheres to go through (far = 0: none). */
+    private static void wall(Minecraft mc, Vec3 at, int far) {
+        String box = String.format(java.util.Locale.ROOT, "%d %d %d %d %d %d", (int) Math.floor(at.x) - 7, (int) Math.round(at.y), (int) Math.floor(at.z) + 8, (int) Math.floor(at.x) + 7, (int) Math.round(at.y) + 8, (int) Math.floor(at.z) + 11);
+        mc.player.connection.sendCommand("fill " + box + " air replace stone_bricks");
+        if (far > 0) mc.player.connection.sendCommand("fill " + box + " stone_bricks");
+    }
+
+    /** 0.197: ... and how many of its blocks (540) and of the ground round it (0 missing) are left. */
+    private static void stones(Minecraft mc, Vec3 at, String who) {
+        serverRun(mc, server -> {
+            var level = server.getPlayerList().getPlayer(mc.player.getUUID()).level();
+            int n = 0, holes = 0;
+            for (int x = -7; x <= 7; x++) for (int z = 0; z <= 25; z++) for (int y = -1; y <= 8; y++) {
+                var s = level.getBlockState(new net.minecraft.core.BlockPos((int) Math.floor(at.x) + x, (int) Math.round(at.y) + y, (int) Math.floor(at.z) + z));
+                if (s.is(net.minecraft.world.level.block.Blocks.STONE_BRICKS)) n++;
+                if (y < 0 && s.isAir()) holes++;
+            }
+            BGBlades.LOGGER.info("[autotest] {} through: wall {} of 540, holes {}", who, n, holes);
+        });
+    }
+
     /** 0.188: the blue sphere. back: all its eight seconds, turned by a quarter, then up, then to the ground; front: his hands from before him, the key again;
      *  first: his own eyes; outside: from the side; struck: a husk does it to the player; broken: stunned in the middle of it; hit: struck early and late. */
     private int gojoBlueScene(Minecraft mc, int t, Vec3 at) {
@@ -1364,13 +1395,14 @@ public final class AutoTest {
             character(mc, "gojo");
             dev.bgblades.config.CombatConfig.get().gojoU2CooldownTicks = 20;
         });
-        String[] names = {"back", "front", "first", "outside", "struck", "broken", "hit", "domain", "look"}; // (look: the sphere alone from close by, to set two of them side by side)
+        String[] names = {"back", "front", "first", "outside", "struck", "broken", "hit", "domain", "look", "through", "inwall", "outwall"}; // (look: the sphere alone from close by, to set two of them side by side)
         for (int i = 0; i < names.length; i++) {
             final int n = i;
             if (System.getenv("BGCOMBAT_AUTOTEST_CASES") != null && !java.util.Arrays.asList(System.getenv("BGCOMBAT_AUTOTEST_CASES").split(",")).contains(names[i])) continue;
             at(t + 2, () -> {
                 camReset(mc);
                 mc.options.hideGui = n == 1 || n == 3 || n == 8;
+                wall(mc, at, n == 9 ? 8 : 0);
                 mc.options.setCameraType(n == 2 || n == 4 ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK);
                 mc.player.connection.sendCommand("time set noon");
                 mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
@@ -1386,9 +1418,12 @@ public final class AutoTest {
                 if (n == 3) camAt(mc, at.add(-10, 1.2, 3), at.add(0, 1.9, 6));
                 if (n == 8) camAt(mc, at.add(-6.5, 1.2, 4.4), at.add(0, 2.6, 10));
             });
-            if (n == 7) { // (0.189: inside his domain: ten blocks, no stones)
-                at(t + 30, () -> KeyMapping.click(KeybindManager.ABILITY_1.getKey()));
+            if (n == 7 || n > 9) { // (0.189: inside his domain: ten blocks, no stones)
+                if (n == 11) othersDomain(mc, t, at.add(0, 0, 31));
+                else at(t + 30, () -> KeyMapping.click(KeybindManager.ABILITY_1.getKey()));
                 t += 420;
+                if (n == 10) // (0.197: right before the wall, from inside and from outside)
+                    at(t + 24, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f %d 2", at.x, at.y, at.z + 13, 0)));
             }
             at(t + 30, () -> mc.gui.getChat().clearMessages(false));
             at(t + 33, () -> {
@@ -1404,9 +1439,10 @@ public final class AutoTest {
                 for (int k = 0; k < 15; k++) at(t + 33 + 125 + k, () -> mc.player.setXRot(mc.player.getXRot() - 4));
                 for (int k = 0; k < 15; k++) at(t + 33 + 160 + k, () -> mc.player.setXRot(mc.player.getXRot() + 8));
             }
-            final int again = n == 7 ? 90 : n == 2 ? 120 : n == 1 ? 80 : n == 3 ? 110 : -1;
+            if (n == 9) at(t + 33 + 120, () -> stones(mc, at, "blue"));
+            final int again = n == 7 || n >= 9 ? 90 : n == 2 ? 120 : n == 1 ? 80 : n == 3 ? 110 : -1;
             if (again > 0) at(t + 33 + again, () -> {
-                if (n == 2 || n == 7) KeyMapping.click(KeybindManager.ABILITY_2.getKey());
+                if (n == 2 || n == 7 || n >= 9) KeyMapping.click(KeybindManager.ABILITY_2.getKey());
                 else dev.bgblades.network.NetworkManager.sendToServer(new dev.bgblades.network.NetworkManager.AbilityMsg(dev.bgblades.combat.GojoBlueSystem.AGAIN, 9200 + n));
             });
             if (n == 5) at(t + 33 + 90, () -> serverRun(mc, server -> {
@@ -1453,14 +1489,15 @@ public final class AutoTest {
             character(mc, "gojo");
             dev.bgblades.config.CombatConfig.get().gojoU4CooldownTicks = 20;
         });
-        String[] names = {"back", "front", "first", "outside", "turn", "kill", "far", "struck", "strucklow", "broken", "pose", "side"};
+        String[] names = {"back", "front", "first", "outside", "turn", "kill", "far", "struck", "strucklow", "broken", "pose", "side", "through", "inwall", "outwall"};
         for (int i = 0; i < names.length; i++) {
             final int n = i;
             if (System.getenv("BGCOMBAT_AUTOTEST_CASES") != null && !java.util.Arrays.asList(System.getenv("BGCOMBAT_AUTOTEST_CASES").split(",")).contains(names[i])) continue;
-            final boolean free = n == 1 || n == 3 || n == 5 || n >= 10, by = n == 7 || n == 8;
+            final boolean free = n == 1 || n == 3 || n == 5 || n / 2 == 5, by = n == 7 || n == 8;
             at(t + 2, () -> {
                 camReset(mc);
                 mc.options.hideGui = free;
+                wall(mc, at, n == 12 ? 9 : 0);
                 mc.options.setCameraType(n == 2 ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK);
                 mc.player.connection.sendCommand("time set noon");
                 mc.player.connection.sendCommand("kill @e[type=!minecraft:player]");
@@ -1476,13 +1513,19 @@ public final class AutoTest {
                 if (n == 5) for (String o : new String[]{"cow 2.4", "iron_golem -2.2"}) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:%s %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],Health:%s}",
                         o.split(" ")[0] + " " + String.format(java.util.Locale.ROOT, "%.3f", at.x + Double.parseDouble(o.split(" ")[1])), at.y, at.z + 15, o.startsWith("cow") ? "5f" : "20f"));
                 if (n == 1) camAt(mc, at.add(-5, 0.8, 13), at.add(0, 1.9, 3));
-                dev.bgblades.client.fx.GojoPurpleFx.hidden = n >= 10;
-                if (n >= 10) mc.options.fov().set(30);
+                dev.bgblades.client.fx.GojoPurpleFx.hidden = n / 2 == 5;
+                if (n / 2 == 5) mc.options.fov().set(30);
                 if (n == 10) camAt(mc, at.add(-1.2, -0.1, 3.1), at.add(0, 1.2, 0));
                 if (n == 11) camAt(mc, at.add(3.4, -0.1, 1.2), at.add(0, 1.2, 0.2));
                 if (n == 3) camAt(mc, at.add(-11, 1.6, 4), at.add(0, 1.6, 5));
                 if (n == 5) camAt(mc, at.add(-3.4, 0.1, 13.4), at.add(0.3, 0.5, 15));
             });
+            if (n > 12) { // (0.197: right before the wall of his domain, from inside and from outside)
+                if (n == 14) othersDomain(mc, t, at.add(0, 0, 45));
+                else at(t + 30, () -> KeyMapping.click(KeybindManager.ABILITY_1.getKey()));
+                t += 420;
+                if (n == 13) at(t + 24, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f %d 2", at.x, at.y, at.z + 13, 0)));
+            }
             at(t + 30, () -> mc.gui.getChat().clearMessages(false));
             at(t + 33, () -> {
                 if (by) serverRun(mc, server -> {
@@ -1498,7 +1541,8 @@ public final class AutoTest {
                 for (int k = 0; k < 6; k++) at(t + 33 + 41 + k, () -> mc.player.setXRot(mc.player.getXRot() + 12));
                 for (int k = 0; k < 6; k++) at(t + 33 + 50 + k, () -> mc.player.setXRot(mc.player.getXRot() - 18));
             }
-            final int again = n == 2 ? 48 : n == 5 || n == 6 || n >= 10 ? 42 : -1, fired = again > 0 ? again : 61;
+            if (n == 12) at(t + 33 + 100, () -> stones(mc, at, "purple"));
+            final int again = n == 2 ? 48 : n == 5 || n == 6 || n / 2 == 5 ? 42 : -1, fired = again > 0 ? again : 61;
             if (again > 0) at(t + 33 + again, () -> {
                 if (!free) KeyMapping.click(KeybindManager.ABILITY_4.getKey());
                 else dev.bgblades.network.NetworkManager.sendToServer(new dev.bgblades.network.NetworkManager.AbilityMsg(dev.bgblades.combat.GojoPurpleSystem.AGAIN, 9200 + n));
@@ -1508,12 +1552,12 @@ public final class AutoTest {
                 s.setType(dev.bgblades.combat.state.CombatStateType.HITSTUN, 12);
                 s.selfDirty = true;
             }));
-            final int len = n >= 10 ? 68 : n == 9 ? 70 : n == 5 || n == 8 ? fired + 85 : fired + 66;
+            final int len = n / 2 == 5 ? 68 : n == 9 ? 70 : n == 5 || n == 8 ? fired + 85 : fired + 66;
             for (int k = 0; k < len; k++) {
                 final int kk = k;
                 at(t + 34 + k, () -> {
                     boolean end = kk >= fired;
-                    if (kk < 30 || n >= 10 || end && kk % 3 == 0 || kk % 8 == 0) shot(mc, "purple_" + names[n] + "_" + String.format("%03d", kk));
+                    if (kk < 30 || n / 2 == 5 || end && kk % 3 == 0 || kk % 8 == 0) shot(mc, "purple_" + names[n] + "_" + String.format("%03d", kk));
                     if (kk % 8 != 0 && !(end && kk % 2 == 0)) return;
                     serverRun(mc, server -> {
                         var p = server.getPlayerList().getPlayer(mc.player.getUUID());
@@ -1526,7 +1570,7 @@ public final class AutoTest {
                             AnimationSystem.current(mc.player), mc.fpsString.split(" ")[0]));
                 });
             }
-            if (n >= 10) at(t + 35 + len, () -> {
+            if (n / 2 == 5) at(t + 35 + len, () -> {
                 mc.options.fov().set(70);
                 dev.bgblades.client.fx.GojoPurpleFx.hidden = false;
             });

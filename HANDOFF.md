@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.196.0 (branch `blades`)
+# HANDOFF – bgblades 0.197.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -232,7 +232,11 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 
 0.196 (richieste dell'utente). **Sfera viola**: partenza a 0,15 s, fulmini solo da vicino, schermo che trema leggermente entro 10 blocchi (dalla superficie) mentre vola, ricarica 35 s. **Sfera blu**: a 10 blocchi, attira da 10 (15 nel dominio), sempre più forte avvicinandosi.
 
-**Stato 0.196.0**: consegnata, codice su GitHub. Provate in gioco: `gojopurple` (`back,first,side,turn,struck,kill,broken`; tremito misurato fino a 0,91 per chi viene attraversato, 0 oltre i 10 blocchi) e `gojoblue` (`back,struck,look,domain,outside`; 60 fps). Non provati: due giocatori veri, sfera blu con Gojo vicino alla parete del dominio (a 10 blocchi può finire oltre).
+0.197 (richieste dell'utente). Le sfere viola e blu attraversano blocchi e terreno senza romperli, ma mai la parete di un dominio (da dentro o da fuori). La viola fa tremare lo schermo entro 10 blocchi anche prima dello sparo, a Gojo molto meno.
+
+**Stato 0.197.0**: consegnata, codice su GitHub. Provate in gioco `gojopurple` (`through,first,struck,inwall,outwall`) e `gojoblue` (`through,back,inwall,outwall`): muro di pietra intatto (540 blocchi su 540), avversari oltre il muro colpiti, nessuno oltre la parete del dominio toccato; tremito prima dello sparo 0,50 per l'avversario a 4 blocchi, 0,23 per Gojo. La sfera attraversa i blocchi, i corpi attirati no (restano contro il muro). Guardando in orizzontale la viola è in parte sotto il terreno. Non provati: due giocatori veri.
+
+**Stato 0.196.0** (superato dalla 0.197): consegnata, codice su GitHub. Provate in gioco: `gojopurple` (`back,first,side,turn,struck,kill,broken`; tremito misurato fino a 0,91 per chi viene attraversato, 0 oltre i 10 blocchi) e `gojoblue` (`back,struck,look,domain,outside`; 60 fps). Non provati: due giocatori veri, sfera blu con Gojo vicino alla parete del dominio (a 10 blocchi può finire oltre).
 
 **Stato 0.195.0** (superato dalla 0.196): consegnata, codice su GitHub; confronto mandato all'utente (`build/anteprima/sfera_rossa_confronto.png/.gif`), poi avviata con `runClient` il 28/12/2026 perché la provasse: **ha scelto la nuova**. Provata in gioco (`gojoc`): normale `close,back,first`, ultimate `close,front`. Non provata tra due giocatori veri.
 
@@ -355,6 +359,8 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 **Stato precedente**: 0.145.0 consegnata, codice su GitHub. Provata in gioco (`igris`, casi `still,sword,move,world,rest`): spada e tre pose, salto, dash, acquattato, prima persona, inventario, muro, temporale, teletrasporto; punta del cimiero ferma entro circa 6 cm in tre secondi da fermo (soffio di vento), stoffa mai dentro i blocchi, allungamento massimo 11 %, 60 fps. `gojoskin` eseguito senza errori prima dell'ultima riduzione, che tocca solo `IgrisCloth`. Non provati: due giocatori veri, molti Igris insieme, mantello in acqua, mosse altrui che lo buttano a terra. Limiti noti: passando da fermo a corsa la punta della spada può entrare un istante nel terreno; contro i muri la lama li attraversa (è solo grafica); nell'inventario la spada esce un po' dal riquadro. Prossimo passo: osservazioni dell'utente, poi i colpi con la spada quando li chiede.
 
 ## 2. File modificati e perché
+
+**0.196.0 → 0.197.0**: `GojoPurpleSystem`, `GojoBlueSystem`, `GojoVoidSystem` (`keep`, `kept`; tolto `wall`), `GojoVoidFx` (`kept`, `parted`), `GojoPurpleFx`, `GojoBlueFx`, `AutoTest`.
 
 **0.195.0 → 0.196.0**: `GojoPurpleSystem` (tempi), `GojoPurpleFx` (`pair`, `onTick`), `GojoBlueSystem` (distanze, `pull`), `GojoBlueFx`, `CombatConfig` (versione 24), `anims_gojo.py`, clip `gojo_u4*`, `AutoTest`.
 
@@ -566,7 +572,7 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
-0000. **G e X dell'ultimate di Gojo (0.196)**: osservazioni dell'utente su movimento delle sfere e transizione; prova tra due giocatori veri, contro la parete di un dominio e al chiuso.
+0000. **G e X dell'ultimate di Gojo (0.197)**: osservazioni dell'utente su passaggio nei blocchi, altezza della viola e tremito; prova tra due giocatori veri.
 0000. **X dell'ultimate di Gojo (0.189)**: osservazioni dell'utente su distanze, nastri da ogni direzione e schermo azzurro; prova tra due giocatori veri, contro un muro e al chiuso.
 0000. **Sull'altro PC**: cancellare il rifacimento di Muichiro non salvato (deciso dall'utente, istruzioni sotto "Attenzione, cartella di lavoro") e allineare la cartella a GitHub.
 000. **Gojo, testa (0.185-0.186)**: osservazioni dell'utente dopo la prova.
