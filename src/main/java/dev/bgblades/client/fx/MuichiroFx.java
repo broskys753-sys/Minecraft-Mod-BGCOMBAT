@@ -64,7 +64,7 @@ public final class MuichiroFx {
     /** Where the point goes through the ground: M1, when it begins and is through, from, to (his right, ahead; blocks). */
     private record Furrow(int m1, float from, float to, double x0, double z0, double x1, double z1) {}
 
-    private static final Furrow[] FURROWS = {new Furrow(0, 5.05f, 5.9f, -0.20, 2.75, -1.45, -0.20), new Furrow(2, 5.95f, 6.6f, -0.30, 2.65, -1.20, 0.70), new Furrow(2, 10.1f, 11.05f, -0.85, -0.55, -0.12, 2.60), new Furrow(3, 7.05f, 8.1f, 0.40, 2.80, 1.10, -1.45)};
+    private static final Furrow[] FURROWS = {new Furrow(0, 5.05f, 5.9f, -0.20, 2.75, -1.45, -0.20), new Furrow(2, 5.95f, 6.6f, -0.30, 2.65, -1.20, 0.70), new Furrow(2, 10.1f, 11.05f, -0.85, -0.55, -0.12, 2.60), new Furrow(3, 7.15f, 8.1f, 1.05, 2.25, 1.90, -1.10)};
 
     /** (side = level, the way the blade leans out as it goes through the ground) */
     private record Place(Vec3 fist, Vec3 way, Vec3 side, float u, float time) {}
@@ -253,7 +253,7 @@ public final class MuichiroFx {
 
     private static final List<Coming> COMING = new ArrayList<>();
     /** When the blade gets to the target's body, for each blow (reckoned from skins/muichiro_blade.json and where the two stand: do it again if a clip or a distance changes). */
-    private static final float[][] TOUCH = {{4.6f}, {3.63f}, {2.93f, 5.53f, 10.9f}, {6.67f}, {3.77f}};
+    private static final float[][] TOUCH = {{4.6f}, {3.63f}, {2.93f, 5.53f, 10.9f}, {6.73f}, {3.77f}};
 
     /** The sound and the spark of the blow (show) wait for the blade; the target's clip begins at the beginning of that tick, and holds the pose it was in till then (BGAnimations.struck). False: show it now. */
     public static boolean await(int owner, int target, CombatAction a, int window, CombatAction reaction, Runnable show) {

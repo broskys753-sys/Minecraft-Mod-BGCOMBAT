@@ -123,15 +123,17 @@ def mu_m1_3():
 
 
 def mu_m1_4():
+    """0.177 (the user's request): a slanting cut, from high on his left down to low on his right."""
     low = body(-26, 26, -30, look=46, front=(-20, 66), back=(70, 78), left=(60, -20, 10, 60), arm=(30, -20, -20, 90), pos=(0, -.02, 0))
     knee = body(10, -6, 10, look=-16, front=(84, 84), back=(-8, 14), left=(120, -10, 0, 90), arm=(140, 10, 0, 90), pos=(0, .0, 0))
-    leap = body(8, 8, -6, look=0, front=(62, 40), back=(-46, 20), left=(130, 0, 0, 80), arm=(150, 0, 0, 70), pos=(0, .10, .10))
-    hit = body(-4, 34, -8, look=8, front=(80, 88), back=(-34, 52), left=(40, -10, 30, 70), arm=(70, 0, 0, 20), pos=(0, .12, 0))
+    leap = body(16, 6, 24, side=6, look=-32, front=(62, 40), back=(-46, 20), left=(130, 0, 0, 80), arm=(150, 0, 0, 70), pos=(0, .10, .10))
+    hit = body(2, 34, 2, side=-4, look=-2, front=(80, 88), back=(-34, 52), left=(40, -10, 30, 70), arm=(70, 0, 0, 20), pos=(0, .12, 0))
     after = body(-34, 32, -40, look=62, front=(-26, 78), back=(80, 98), left=(50, -20, 10, 80), arm=(-10, -40, -40, 10), pos=(0, .04, 0))
     high = body(-40, 18, -38, side=8, look=70, front=(-58, 22), back=(80, 86), left=(40, -30, 10, 70), arm=(130, -70, -40, 6), pos=(0, .0, 0))
     b = (0, -.9, -.42)
-    S = [(0, S_END3[0], S_END3[1], D(*b), 1), (1.6, R_(.26, .10, -.02), D(.55, -.10, .80), D(0, -1, 0), 1), (2.6, R_(.28, .10, -.36), D(.16, .96, -.10), D(0, -.1, -1), 1), (3.8, R_(.14, .28, .16), D(.40, -.60, .60), D(.1, .7, .7), 1), (5.2, R_(.06, .22, .46), D(.10, -.97, .14), D(0, .14, .97), 1), (6.0, R_(.06, .24, .48), D(.10, -.62, .78), D(0, .78, .62), 1),
-         (6.5, R_(.10, .40, .30), D(.08, .30, .95), D(0, .95, -.3), 1), (6.8, R_(.16, .50, .04), D(.06, .92, .36), D(0, .36, -.92), .4), (7.1, R_(.26, .48, -.24), D(.08, .80, -.60), D(0, -.6, -.8), 0), (7.5, R_(.44, .22, -.42), D(.16, .06, -.98), D(0, -1, 0), 0), (8.0, R_(.52, -.26, -.34), D(.16, -.62, -.76), D(0, -.76, .62), 0), (8.6, R_(.50, -.40, -.20), D(.16, -.68, -.70), D(0, -.7, .68), 0),
+    S = [(0, S_END3[0], S_END3[1], D(*b), 1), (1.6, R_(.26, .10, -.02), D(.55, -.10, .80), D(0, -1, 0), 1), (2.6, R_(.28, .10, -.36), D(.16, .96, -.10), D(0, -.1, -1), 1), (3.8, R_(.14, .28, .16), D(.40, -.60, .60), D(.1, .7, .7), 1), (5.2, R_(-.14, .22, .46), D(-.35, -.90, .25), D(-.1, .27, .95), 1), (6.0, R_(-.20, .30, .44), D(-.62, -.48, .62), D(-.34, .87, .34), 1),
+         (6.5, R_(-.10, .43, .28), D(-.66, .36, .66), D(.25, .93, -.25), 1), (6.8, R_(.04, .51, .08), D(-.25, .93, .25), D(.66, .36, -.66), .4), (7.1, R_(.22, .48, -.14), D(.35, .87, -.35), D(.62, -.5, -.62), 0), (7.5, R_(.42, .24, -.34), D(.70, .15, -.70), D(.1, -.98, -.1), 0),
+         (8.0, R_(.54, -.20, -.32), D(.62, -.55, -.56), D(-.4, -.82, .36), 0), (8.6, R_(.52, -.38, -.20), D(.36, -.73, -.58), D(-.2, -.65, .7), 0),
          (10.2, R_(.50, -.40, -.18), D(.16, -.70, -.68), D(0, -.7, .7), 0), (12.2, R_(.50, -.40, .16), D(.20, -.98, .16), D(0, .16, .98), 0), (14, R_(.36, -.32, .54), D(.20, -.80, .56), D(0, .56, .8), 0)]
     end = (R_(.36, -.32, .56), D(.20, -.78, .60), D(0, .6, .78))
     return _clip("mu_m1_4", [(0, END3, None), (2.6, low, None), (4.0, knee, None), (5.6, leap, None), (7, hit, None), (8.2, after, None), (10.2, after, None), (14, high, None)], S + [(16, *end, 0)], 24, high, end)
@@ -164,11 +166,11 @@ def mu_m1_v3():
 def mu_m1_v4():
     """The great cut: held in it for the moment the video holds, then (0.174, the user's wish) thrown off backwards through the air (AkazaM1.U_FLING, 3 ticks after the blow);
     the fall is Epic Fight's / KNOCKDOWN_FALL where it lands."""
-    fold = reel(-30, side=8, head=-32, knees=.8, arms=(28, 56, 16), step=22)
+    fold = reel(-32, turn=20, side=-26, head=-26, knees=.8, arms=(28, 56, 16), step=22)
     out = reel(-46, turn=-8, side=4, head=-24, knees=.3, arms=(84, 26, 10), step=6).merged(Pose(Thigh_R=J(pitch=62, roll=-8), Leg_R=J(flex=22), Thigh_L=J(pitch=50, roll=8), Leg_L=J(flex=34)))
     air = out.merged(Pose(Root=dict(out["Root"], pitch=32, lift=.13)))
     back = reel(12, head=14, knees=.2, arms=(100, 52, 20), step=4).merged(Pose(Root=J(pitch=74, lift=.10), Thigh_R=J(pitch=24, roll=-10), Leg_R=J(flex=48), Thigh_L=J(pitch=40, roll=10), Leg_L=J(flex=28)))
-    return Clip("mu_m1_v4", s(27), [(s(t), p, e) for t, p, e in [(0, reel(14, head=12, knees=.4, arms=(34, 40, 50), step=22), None), (.7, reel(-26, side=8, head=-30, knees=.75, arms=(30, 54, 16), step=22), "snap"), (3.5, fold, None),
+    return Clip("mu_m1_v4", s(27), [(s(t), p, e) for t, p, e in [(0, reel(14, head=12, knees=.4, arms=(34, 40, 50), step=22), None), (.7, reel(-26, turn=16, side=-22, head=-24, knees=.75, arms=(30, 54, 16), step=22), "snap"), (3.5, fold, None),
                                     (4.9, out, "snap"), (6.3, air, None), (8.9, back, None), (27, back, None)]])
 
 

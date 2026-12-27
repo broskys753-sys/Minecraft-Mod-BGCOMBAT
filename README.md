@@ -85,7 +85,7 @@ Uno spadaccino dai capelli lunghi, con la katana al fianco. Si sceglie dalla ruo
   1. **Fendente** dall'alto fino a terra: taglio sul terreno.
   2. **Taglio orizzontale** da sinistra a destra: è l'unico che non tocca terra.
   3. **Tre tagli di fila**; quelli che arrivano a terra lasciano il segno.
-  4. **Gran fendente** dall'alto: il nemico viene lanciato via e finisce a terra (0.174).
+  4. **Gran fendente diagonale** (0.177), dall'alto a sinistra al basso a destra: il nemico viene lanciato via e finisce a terra.
 - **Effetti della katana**: scie verdi e bianche a pennellate, una piccola scintilla gialla quando colpisce (0.174: niente più arancione né rosso), polvere e luce verde a terra. I **tagli sul terreno**
   sono lunghi e sottili, scuri a un capo e verdi accesi all'altro, con puntini verdi che salgono; spariscono dopo circa cinque secondi.
 - **Spadata del dash (0.175)**: se lo scatto in avanti arriva su un nemico, si tuffa verso di lui lasciandosi dietro un anello azzurro e pennellate bianche,
