@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.168.0 (branch `blades`)
+# HANDOFF – bgblades 0.169.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -184,11 +184,15 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 
 0.168 (**Gojo, C dell'ultimate**, richiesta dell'utente: "fin troppo poco fluido"): le tre fasi e i loro passaggi resi fluidi. Misurando ogni fotogramma sono usciti: telecamera che partiva e si fermava a velocità piena, mano a velocità costante con un salto di 0,1 blocchi alla fine, nero con gli spigoli, un secondo di immobilità, sfera che in prima persona sobbalzava per un fotogramma al rientro, shader creati a metà film. Tutti corretti; durata quasi uguale (2,6 s). Dettagli in `CLAUDE.md`.
 
-**Stato 0.168.0**: consegnata, codice su GitHub. Avviata con `runClient` il 27/12/2026 perché l'utente la provi: attendere le sue osservazioni. File: `GojoShotFx`, `GuardFx`, `BGAnimations`, `AnimationSystem`, `GojoShotSystem` (tempi), `AutoTest`, `anims_gojo.py`, clip `gojo_u3_*`. Provata in gioco (`gojoc`, ultimate): misura in `back,first,up`, foto in `back,front`, `hurt` (intoccabile fino al tick 72, poi annullata) e `tap`. Resta, solo la prima volta dopo l'avvio, un fotogramma lento (~40 ms) quando parte l'onda d'urto. **Non provata tra due giocatori veri.** Prossimo passo: osservazioni dell'utente.
+**Stato precedente 0.168.0**: consegnata, codice su GitHub. Avviata con `runClient` il 27/12/2026 perché l'utente la provi: attendere le sue osservazioni. File: `GojoShotFx`, `GuardFx`, `BGAnimations`, `AnimationSystem`, `GojoShotSystem` (tempi), `AutoTest`, `anims_gojo.py`, clip `gojo_u3_*`. Provata in gioco (`gojoc`, ultimate): misura in `back,first,up`, foto in `back,front`, `hurt` (intoccabile fino al tick 72, poi annullata) e `tap`. Resta, solo la prima volta dopo l'avvio, un fotogramma lento (~40 ms) quando parte l'onda d'urto. **Non provata tra due giocatori veri.** Prossimo passo: osservazioni dell'utente.
 
 27/12/2026, nessuna modifica alla mod: 0.168.0 scaricata da GitHub su richiesta dell'utente e compilata qui senza errori (il jar della CI era ancora quello della 0.167.0); zip in `releases/`. Non avviata in questa sessione.
 
 27/12/2026, sessione successiva, nessuna modifica alla mod: 0.168.0 ricompilata (`gradlew.bat build` riuscito) e avviata con `runClient` per la prova dell'utente: arriva alla schermata iniziale senza crash. Osservazioni dell'utente da aspettare.
+
+0.169 (**Muichiro**, quarto personaggio, richiesta dell'utente con due sue immagini; il nome l'ha scelto Claude): **solo l'aspetto**, niente mosse. Richieste dell'utente, in ordine: capelli lunghi e haori bianco con la fisica (haori "animato ma non troppo"), ciuffo bianco, cicatrici precise, bocca sì e naso no; **spada eliminata**; viso rifatto; provati e scartati la coda alta (`STYLE = "tail"`) e i capelli corti a punte (`"spiky"`), scelti i capelli sciolti della prima immagine (`"long"`), punte sempre verde acqua; **braccia nello stile di Akaza e Gojo** (i blocchi di Gojo), petto liscio, pantaloni della prima versione (quelli a blocchi di Gojo rifiutati), **testa a cubo** (quella con il mento modellato rifiutata).
+
+**Stato 0.169.0**: consegnata, codice su GitHub. Provata in gioco (`muichiro`, tutti i casi: fermo, corsa, salto, dash, muro, temporale, teletrasporto, inventario, prima persona, ruota): stoffa mai persa né dentro i blocchi, ~0,3 ms a passo, 60 fps. **Non provata tra due giocatori veri**; Akaza e Gojo non riprovati (non toccati, a parte la ruota). Prossimo passo: osservazioni dell'utente su Muichiro.
 
 **Stato 0.159.0**: consegnata, codice su GitHub. Provata in gioco (`gojovoid`, casi `wake,struck`): scuriti husk, husk con armatura e spada, mucca (non disegnata da Epic Fight) e il giocatore immobilizzato; alla rottura tornano tutti normali; blocchi uguali (`same=true`). In `struck` chi fa la mossa è un husk al posto di Gojo e resta non scurito: è solo del test. **Non provata tra due giocatori veri**, né con Igris o Akaza dentro. Prossimo passo: osservazioni dell'utente.
 
@@ -229,6 +233,8 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 **Stato precedente**: 0.145.0 consegnata, codice su GitHub. Provata in gioco (`igris`, casi `still,sword,move,world,rest`): spada e tre pose, salto, dash, acquattato, prima persona, inventario, muro, temporale, teletrasporto; punta del cimiero ferma entro circa 6 cm in tre secondi da fermo (soffio di vento), stoffa mai dentro i blocchi, allungamento massimo 11 %, 60 fps. `gojoskin` eseguito senza errori prima dell'ultima riduzione, che tocca solo `IgrisCloth`. Non provati: due giocatori veri, molti Igris insieme, mantello in acqua, mosse altrui che lo buttano a terra. Limiti noti: passando da fermo a corsa la punta della spada può entrare un istante nel terreno; contro i muri la lama li attraversa (è solo grafica); nell'inventario la spada esce un po' dal riquadro. Prossimo passo: osservazioni dell'utente, poi i colpi con la spada quando li chiede.
 
 ## 2. File modificati e perché
+
+**0.168.0 → 0.169.0**: nuovi `client/MuichiroCloth`, `tools/muichiroskin.py`, `skins/muichiro.bbmodel`, `skins/muichiro_cloth.json`, `muichiro_*.png`, `character_muichiro.png`; `CharacterType` (`MUICHIRO`), `FighterSkin` (`shapeMuichiro`), `IgrisCloth` (solo visibilità di alcuni metodi), `CharacterWheel` (5 spicchi), `NetworkManager` (protocollo 37), `AutoTest` (`muichiro`), `lang/*.json`, `tools/akazapreview.py` (`BGWHO=muichiro`, `BGBARE=1` = senza haori e capelli).
 
 **0.158.0 → 0.159.0**: `GojoVoidFx` (`LIGHT`, `lit`, `onLiving`), `FighterSkin` (usa `LIGHT`), `AutoTest` (`wake`: husk con armatura e mucca).
 
@@ -393,6 +399,7 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
+000. **Muichiro (0.169)**: correzioni dell'utente sull'aspetto; poi mosse (ed eventualmente l'arma) solo quando le chiede.
 000. **Dominio di Gojo (0.164)**: correzioni dell'utente su mosse a tempo scaduto e sfondo nero dentro.
 000. **C dell'ultimate di Gojo (0.163-0.168)**: correzioni dell'utente dopo averla provata; tra due giocatori veri: intoccabilità, tremito per chi è vicino e curva della sfera.
 00. **Dominio di Gojo (0.159)**: correzioni dell'utente dopo averlo visto; prova tra due giocatori veri (blocchi che tornano, film per chi è dentro, crepe per chi è fuori). X e G dell'ultimate di Gojo: quando le chiede (la C c'è dalla 0.162).

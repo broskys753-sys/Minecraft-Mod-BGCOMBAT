@@ -1,4 +1,4 @@
-"""A look at skins/akaza.bbmodel (or gojo.bbmodel: BGWHO=gojo, igris.bbmodel: BGWHO=igris) without the game: python tools/akazapreview.py out.png [yaw,pitch,pose[,zoom,height] ...]   (pose: stand, guard, spread, cross)"""
+"""A look at skins/akaza.bbmodel (or gojo.bbmodel: BGWHO=gojo, igris.bbmodel: BGWHO=igris, muichiro.bbmodel: BGWHO=muichiro, his haori and long hair at rest) without the game: python tools/akazapreview.py out.png [yaw,pitch,pose[,zoom,height] ...]   (pose: stand, guard, spread, cross)"""
 import json, math, os, sys
 import numpy as np
 from PIL import Image
@@ -36,7 +36,12 @@ def shape(g, p):
         if g.startswith("arm"): return [math.copysign(5.5 + (abs(x) - 6) * .80, x), y, z * .80]
         if g.startswith("leg"): return [math.copysign(2.0 + (abs(x) - 2) * .84, x), y, z * .86]
         return p
-    if WHO == "gojo":  # slim shoulders and arms, narrow waist
+    if WHO == "muichiro":  # 0.169: slim, Gojo's arms, the head on a neck
+        if g == "head": return [x * .84, 24.75 + (y - 24) * .84, z * .84]
+        if g == "torso": k = (20 - y) / 5; return [x * mix(.90, .78, k), y, z * mix(.92, .86, k)]
+        if g == "root": return [x * .82, y, z * .90]
+        if g.startswith("leg"): return [math.copysign(1.9 + (abs(x) - 2) * .86, x), y, z * .88]
+    if WHO in ("gojo", "muichiro"):  # slim shoulders and arms, narrow waist
         if g == "head": return [x * .84, 24 + (y - 24) * .84, z * .84]
         if g == "torso": k = (20 - y) / 5; return [x * mix(.93, .8, k), y, z * mix(.95, .88, k)]
         if g == "root": return [x * .86, y, z * .92]
@@ -51,8 +56,38 @@ def shape(g, p):
     return p
 
 
+def loose():
+    """0.169: what the game moves by itself (Muichiro's haori and long hair), as it hangs at rest."""
+    C = json.load(open(A + "skins/muichiro_cloth.json"))
+    if len(TEX) < 4: TEX.extend(np.array(Image.open(A + "textures/entity/muichiro_%s.png" % n).convert("RGBA")).astype(float) for n in ("haori", "hair"))
+    turned = lambda q: (lambda n: n / max(1e-9, np.linalg.norm(n)))(np.cross(q[2] - q[0], q[3] - q[1]))
+    for s in C["sheets"]:
+        n, m = s["n"], s["m"]; p = np.array(s["at"]).reshape(m, n, 3); w = n if s["closed"] else n - 1; sg = -1 if s["joint"] == "arm_L" else 1
+        for r in range(m - 1):
+            for c in range(w):
+                q = p[[r, r, r + 1, r + 1], [c, (c + 1) % n, (c + 1) % n, c]]; nn = turned(q); mid = p[r].mean(0) if s["closed"] else np.array([0, q[0][1], 0])
+                if nn @ (q.mean(0) - mid) < 0: nn = -nn
+                for side in (0, 2):
+                    u0, u1 = s["uv"][side:side + 2]; u = lambda i: (u0 + (u1 - u0) * i / w) * RES
+                    yield q + nn * (.06 if side == 0 else -.06), nn if side == 0 else -nn, [(u(c), r / (m - 1) * RES), (u(c + 1), r / (m - 1) * RES), (u(c + 1), (r + 1) / (m - 1) * RES), (u(c), (r + 1) / (m - 1) * RES)], 2
+    K = C["k"]
+    for l in C["locks"]:
+        p = np.cumsum(np.vstack([l["root"], np.array(l["way"]).reshape(-1, 3)]), 0); p[:, 2] = np.where((l["group"] == 0) & (p[:, 1] < 24), np.maximum(p[:, 2], 3.2), p[:, 2]); a = np.array([math.cos(l["turn"]), 0, math.sin(l["turn"])]); line = []
+        for k in range(K):  # (the curl of the lock is drawn, not worked out: as in MuichiroCloth.lock)
+            t = p[min(K - 1, k + 1)] - p[max(0, k - 1)]; t /= np.linalg.norm(t); a = a - t * (a @ t); a /= np.linalg.norm(a); g = k / (K - 1); line.append((p[k] + a * l["curl"] * g ** 1.1 * math.sin(math.pi * (g * l["waves"] + l["phase"])), a))
+        rings = []
+        for k in range(K):
+            t = line[min(K - 1, k + 1)][0] - line[max(0, k - 1)][0]; t /= np.linalg.norm(t); c, a = line[k]; a = a - t * (a @ t); a /= np.linalg.norm(a); g = k / (K - 1); w = l["thick"] * (.65 + .35 * g / .2 if g < .2 else (1 - ((g - .2) / .8) ** 2.2) ** .9)
+            up = np.cross(a, t); rings.append([c + a * w * math.cos(q * math.pi / 3) + up * w * .34 * math.sin(q * math.pi / 3) for q in range(6)])
+        for k in range(K - 1):
+            for c in range(6):
+                q = np.array([rings[k][c], rings[k][(c + 1) % 6], rings[k + 1][(c + 1) % 6], rings[k + 1][c]]); nn = turned(q); nn = nn if nn @ (q.mean(0) - (line[k][0] + line[k + 1][0]) / 2) > 0 else -nn
+                u = lambda i: (l["tint"] * .5 + i / 12) * RES; yield q, nn, [(u(c), k / (K - 1) * RES), (u(c + 1), k / (K - 1) * RES), (u(c + 1), (k + 1) / (K - 1) * RES), (u(c), (k + 1) / (K - 1) * RES)], 3
+
+
 def quads(pose):
     P = POSES[pose]
+    if WHO == "muichiro" and not P and not os.environ.get("BGBARE"): yield from loose()
     grp = {u: g["name"] for g in M["outliner"] for u in g["children"]}
     for e in M["elements"]:
         g = grp[e["uuid"]]
@@ -68,6 +103,7 @@ def quads(pose):
                     U = rot([t / 2 for t in up] if nm.startswith("pauldron") else up); p = (p - HINGE[g][0]) @ U.T + HINGE[g][0]; n = U @ n
                 yield p, n, [f["uv"][i] for i in ids], int(f["texture"])
             continue
+        if WHO == "muichiro" and ("leg" in e["name"] or "head" in e["name"]): continue  # (his head is a piece of its own, his legs are all trousers, wraps and sandals)
         a, b, o, R = np.array(e["from"]), np.array(e["to"]), np.array(e["origin"]), rot(e["rotation"])
         parts = [(a, b, 0, 1)]
         if g == "base" and e["name"][5:8] in ("arm", "leg"):

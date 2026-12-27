@@ -21,10 +21,10 @@ import org.joml.Matrix4f;
 
 /**
  * 0.84: the wheel of the characters, up while V is held: the mouse picks a slice, letting go of the key makes him that
- * character (in the middle, or with Esc: nothing changes). One slice each: Akaza up on the left, Gojo up on the right, Igris (0.144) under him, Default (0.85) down on the left; icons (0.156): the models themselves, tools/wheelicons.py and igrisskin.py; Steve: SteveIcon.
+ * character (in the middle, or with Esc: nothing changes). One slice each: Akaza up on the left, Gojo up on the right, Igris (0.144) on the right, Default (0.85) at the bottom, Muichiro (0.169) on the left; icons (0.156): the models themselves, tools/wheelicons.py and igrisskin.py; Steve: SteveIcon.
  */
 public final class CharacterWheel extends Screen {
-    private static final CharacterType[] ALL = {CharacterType.AKAZA, CharacterType.GOJO, CharacterType.IGRIS, CharacterType.DEFAULT};
+    private static final CharacterType[] ALL = {CharacterType.AKAZA, CharacterType.GOJO, CharacterType.IGRIS, CharacterType.DEFAULT, CharacterType.MUICHIRO};
     private static final float INNER = 30f, OUTER = 104f, ICON = 58f;
     private final long opened = Util.getMillis();
     private final float[] lit = new float[ALL.length];
@@ -52,7 +52,7 @@ public final class CharacterWheel extends Screen {
 
     /** The middle of a slice (radians, screen: + = clockwise); the first one on the left. */
     private static double middle(int i) {
-        return Math.PI * 5 / 4 + i * Math.PI * 2 / ALL.length;
+        return -Math.PI / 2 + (i - 0.5) * Math.PI * 2 / ALL.length; // (the first two side by side on top)
     }
 
     /** The slice under this point, -1 = the hole in the middle. */

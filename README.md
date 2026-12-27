@@ -8,7 +8,7 @@ Requisiti: Minecraft 1.20.1, Forge 47.x, Epic Fight 20.14.x, GeckoLib 4.4.x, Pho
 **Dalla 0.73 Malakor e il demone delle lame non ci sono più**: Akaza è l'unico personaggio (il tasto K non serve più).
 
 **Ruota dei personaggi (0.85)**: tieni premuto **V**, porta il mouse sullo spicchio e rilascia (al centro, o con Esc, non cambia
-niente). Si sceglie tra **Akaza**, **Gojo**, **Igris** e **Default**. (Akaza e Gojo fino alla 0.156 si chiamavano Seiran e Null: i vecchi nomi nel comando valgono ancora.) Vale anche il comando `/bgblades character akaza|gojo|igris|default`.
+niente). Si sceglie tra **Akaza**, **Gojo**, **Igris**, **Muichiro** e **Default**. (Akaza e Gojo fino alla 0.156 si chiamavano Seiran e Null: i vecchi nomi nel comando valgono ancora.) Vale anche il comando `/bgblades character akaza|gojo|igris|muichiro|default`.
 Mentre l'ultimate o una mossa è in corso non si può cambiare.
 
 - **Non c'è più la trasformazione**: chi scegli dalla ruota lo sei subito, e la sua vecchia animazione di trasformazione è ora
@@ -50,7 +50,7 @@ Con Akaza e Gojo la barra degli oggetti non si vede e non si può usare; l'inven
 ## Igris (0.149: aspetto, spada e M1)
 Il cavaliere cremisi: armatura a piastre rosse con riflessi netti e pieghe nere, elmo a punta con la fessura a Y, occhi bianchi accesi, un
 corno alto a destra e uno spezzato a sinistra, spalla destra tonda e sinistra squadrata con la punta, stelle scure sul petto, stoffa
-strappata alla cintura. Si sceglie dalla ruota (**V**, spicchio in basso a destra) o con `/bgblades character igris`.
+strappata alla cintura. Si sceglie dalla ruota (**V**, spicchio a destra) o con `/bgblades character igris`.
 
 - **Mantello** rosso con la fodera blu scura e l'orlo bruciato e strappato: è una stoffa vera simulata, con peso, pieghe, vento (più forte con
   pioggia e temporale), aria che lo gonfia quando corri, acqua. Scivola sul corpo e sulle gambe, si schiaccia contro muri e terreno.
@@ -70,6 +70,16 @@ strappata alla cintura. Si sceglie dalla ruota (**V**, spicchio in basso a destr
   rossa e nera. Anche in prima persona braccia e spada fanno i quattro colpi.
 - **Fumo della spada (0.148)**: nella quarta M1, mentre la lama è rossa, nuvole strappate rosse e fumo nero la avvolgono e restano indietro quando la cala.
 - Può camminare, correre, saltare e fare lo scatto. **Non ha ancora parata, pugno dello scatto, abilità né ultimate.**
+
+## Muichiro (0.169: solo l'aspetto)
+Uno spadaccino dai capelli lunghi, a mani vuote. Si sceglie dalla ruota (**V**, spicchio a sinistra) o con `/bgblades character muichiro`.
+
+- **Testa** a cubo, con occhi chiarissimi, bocca e niente naso; cicatrici sul viso e sul petto, che si vede dalla giacca nera aperta.
+- **Capelli** neri, lunghi e mossi, con le punte sempre verde acqua e un ciuffo bianco alla sua sinistra. Hanno una fisica vera: seguono
+  corsa, salti e vento e si appoggiano su spalle e muri.
+- **Haori bianco**: anche lui è stoffa simulata, ma si muove poco.
+- **Braccia** squadrate come quelle di Gojo e Akaza, con i polsi neri e i pugni che escono dalle maniche.
+- Può camminare, correre, saltare e fare lo scatto. **Non ha ancora M1, parata, abilità né ultimate.**
 
 ## Il fiocco di neve (0.113)
 

@@ -83,7 +83,7 @@ public final class AutoTest {
                 }
                 return;
             }
-            if (mc.screen != null && !(mc.screen instanceof dev.bgblades.client.hud.CharacterWheel)) mc.setScreen(null);
+            if (mc.screen != null && !(mc.screen instanceof dev.bgblades.client.hud.CharacterWheel) && !(MUICHIRO && mc.screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen)) mc.setScreen(null);
             ticksInWorld++;
             if (ticksInWorld == 0) {
                 buildScript(mc);
@@ -115,7 +115,7 @@ public final class AutoTest {
     /** =flake: the snow crystal in the four moves that open it (0.113); BGCOMBAT_AUTOTEST_CASES = only some of them. */
     /** =skin: Akaza's looks (0.114): from every side, fighting, in the inventory, in first person, and off again. */
     /** =skin: how Akaza looks (0.114); =gojoskin: how Gojo does (0.125). */
-    private static final boolean GOJOSKIN = "gojoskin".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")), IGRIS = "igris".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")), SKIN_ONLY = IGRIS || GOJOSKIN || "skin".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
+    private static final boolean GOJOSKIN = "gojoskin".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")), IGRIS = "igris".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")), MUICHIRO = "muichiro".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")), SKIN_ONLY = IGRIS || MUICHIRO || GOJOSKIN || "skin".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
     private static final boolean FLAKE_ONLY = "flake".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
     private static final boolean U3_ONLY = "u3".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")); // (=u3: the third)
     private static final boolean U2_ONLY = "u2".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")); // (=u2: the second)
@@ -405,7 +405,7 @@ public final class AutoTest {
         // ---------------------------------------------------------------- 0.113: the snow crystal, wherever he opens it
         if (SKIN_ONLY || FLAKE_ONLY) {
             akazaFrom = t;
-            t = IGRIS ? igrisScenes(mc, t, sr) : SKIN_ONLY ? skinScenes(mc, t, sr) : flakeScenes(mc, t, sr);
+            t = IGRIS ? igrisScenes(mc, t, sr) : MUICHIRO ? muichiroScenes(mc, t, sr) : SKIN_ONLY ? skinScenes(mc, t, sr) : flakeScenes(mc, t, sr);
         }
         final int flakeTo = t;
         // ---------------------------------------------------------------- 0.80: the third: the dark room and the star
@@ -666,7 +666,7 @@ public final class AutoTest {
                 KeyMapping.click(KeybindManager.TRANSFORM.getKey());
                 KeyMapping.set(KeybindManager.TRANSFORM.getKey(), true);
             });
-            int[][] slices = {{-60, -45}, {60, -45}, {60, 45}, {-60, 45}};
+            int[][] slices = {{-40, -55}, {40, -55}, {60, 20}, {0, 60}};
             for (int i = 0; i < slices.length; i++) {
                 final int[] p = slices[i];
                 final int s = i;
@@ -1422,7 +1422,7 @@ public final class AutoTest {
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             mc.player.connection.sendCommand("clear @s");
         });
-        int[][] slices = {{-45, 45}, {60, -35}, {-60, -35}, {60, -35}};
+        int[][] slices = {{0, 60}, {60, -35}, {-60, -35}, {60, -35}};
         for (int side = 0; side < slices.length; side++) {
             final int s = side, t0 = t + 5 + side * 70;
             at(t0, () -> {
@@ -2137,6 +2137,166 @@ public final class AutoTest {
                 say.accept("again");
             });
             t += 85;
+        }
+        return t;
+    }
+
+    /** =muichiro (0.169): his looks from every side, then haori and hair while he walks, runs, jumps, turns, dashes, leans on a wall, in a storm; BGCOMBAT_AUTOTEST_CASES = still,move,world,rest. */
+    private int muichiroScenes(Minecraft mc, int t, Vec3 at) {
+        String cases = System.getenv("BGCOMBAT_AUTOTEST_CASES");
+        java.util.function.Predicate<String> on = n -> cases == null || java.util.Arrays.asList(cases.split(",")).contains(n);
+        java.util.function.BiConsumer<KeyMapping, Boolean> key = (k, down) -> KeyMapping.set(k.getKey(), down);
+        java.util.function.Consumer<String> say = n -> BGBlades.LOGGER.info("[autotest] muichiro {}: {} fps={}", n, MuichiroCloth.report(mc.player), mc.getFps());
+        Runnable home = () -> {
+            for (KeyMapping k : new KeyMapping[]{mc.options.keyUp, mc.options.keyDown, mc.options.keySprint, mc.options.keyJump, mc.options.keyShift, mc.options.keyLeft}) key.accept(k, false);
+            mc.player.getAbilities().flying = false;
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", at.x, at.y, at.z));
+        };
+        at(t, () -> {
+            camReset(mc);
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            home.run();
+        });
+        at(t + 5, () -> character(mc, "muichiro"));
+        t += 30;
+        if (on.test("still")) {
+            Object[][] views = {{"front", 0.0, 1.2, 2.9, 1.0}, {"front2", -1.6, 1.5, 2.2, 1.0}, {"left", 2.7, 1.3, 0.4, 1.0}, {"right", -2.7, 1.3, 0.2, 1.0}, {"back", 0.4, 1.6, -2.9, 1.0}, {"back2", 1.9, 1.9, -1.9, 1.1}, {"face", 0.0, 1.75, 1.35, 1.65},
+                    {"face2", -0.8, 1.75, 1.1, 1.65}, {"tuft", 1.0, 1.95, 0.9, 1.7}, {"chest", 0.0, 1.35, 1.3, 1.2}, {"feet", 0.7, 0.8, 1.6, 0.35}, {"crown", -0.5, 2.7, 0.9, 1.75}, {"top", -0.6, 3.4, -1.2, 1.4}};
+            for (Object[] v : views) {
+                at(t, () -> camAt(mc, at.add((double) v[1], (double) v[2] - 1.78, (double) v[3]), at.add(0, (double) v[4], 0)));
+                at(t + 4, () -> shot(mc, "mu_" + v[0]));
+                t += 6;
+            }
+            for (int k = 0; k < 4; k++) {
+                final int kk = k;
+                at(t + 10 + k * 12, () -> say.accept("still " + kk));
+            }
+            t += 52;
+        }
+        if (on.test("move")) for (String view : new String[]{"back", "side", "front"}) {
+            boolean back = view.equals("back"), side = view.equals("side");
+            at(t, () -> {
+                camReset(mc);
+                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                home.run();
+                if (!back) camFollow(mc, side ? new Vec3(-3.2, -0.4, -0.6) : new Vec3(1.4, -0.2, 3.0));
+            });
+            int s = t + 8;
+            for (int k = 0; k < 60; k++) {
+                final int kk = k;
+                double v = k < 20 ? 0.216 : k < 42 ? 0.281 : 0;
+                at(s + k, () -> {
+                    mc.player.setSprinting(kk >= 20 && kk < 42);
+                    key.accept(mc.options.keyUp, kk < 42); // (Epic Fight looks at the keys, not at how he moves)
+                    if (kk < 42 && !back) mc.player.setDeltaMovement(0, kk == 32 ? 0.42 : mc.player.getDeltaMovement().y, v);
+                });
+            }
+            if (back) {
+                at(s + 32, () -> key.accept(mc.options.keyJump, true));
+                at(s + 34, () -> key.accept(mc.options.keyJump, false));
+                for (int k = 60; k < 70; k++) at(s + k, () -> mc.player.setYRot(mc.player.getYRot() + 27));
+                at(s + 82, () -> KeyMapping.click(KeybindManager.DASH.getKey()));
+            }
+            for (int k = 0; k < (back ? 104 : 64); k += 4) {
+                final int kk = k;
+                at(s + k, () -> {
+                    shot(mc, String.format("mu_%s_%03d", view, kk));
+                    if (kk % 12 == 0) say.accept(view + " " + kk);
+                });
+            }
+            t = s + (back ? 108 : 68);
+        }
+        if (on.test("world")) {
+            String wall = String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:", Mth.floor(at.x) - 2, Mth.floor(at.y), Mth.floor(at.z) - 2, Mth.floor(at.x) + 2, Mth.floor(at.y) + 2, Mth.floor(at.z) - 2);
+            at(t, () -> {
+                camReset(mc);
+                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                home.run();
+                mc.player.connection.sendCommand(wall + "stone");
+            });
+            at(t + 4, () -> key.accept(mc.options.keyDown, true));
+            at(t + 16, () -> key.accept(mc.options.keyDown, false));
+            at(t + 20, () -> camAt(mc, at.add(-2.6, -0.3, 0.6), at.add(0, 1, -0.4)));
+            at(t + 24, () -> {
+                shot(mc, "mu_wall");
+                say.accept("wall");
+                mc.player.connection.sendCommand(wall + "air");
+                key.accept(mc.options.keyShift, true);
+            });
+            at(t + 38, () -> {
+                shot(mc, "mu_crouch");
+                say.accept("crouch");
+                home.run();
+                mc.player.connection.sendCommand("weather thunder");
+                camAt(mc, at.add(-2.2, 0.2, -2.2), at.add(0, 1, 0));
+            });
+            for (int k : new int[]{84, 94, 104}) at(t + k, () -> {
+                shot(mc, "mu_storm" + k);
+                say.accept("storm");
+            });
+            at(t + 106, () -> {
+                camReset(mc);
+                mc.player.connection.sendCommand("weather clear");
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 180 0", at.x + 30, at.y, at.z));
+            });
+            at(t + 110, () -> {
+                shot(mc, "mu_carried");
+                say.accept("carried");
+                home.run();
+            });
+            t += 116;
+        }
+        if (on.test("rest")) {
+            at(t, () -> {
+                camReset(mc);
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                mc.options.hideGui = false;
+            });
+            at(t + 6, () -> shot(mc, "mu_first"));
+            at(t + 7, () -> {
+                KeyMapping.click(KeybindManager.TRANSFORM.getKey());
+                KeyMapping.set(KeybindManager.TRANSFORM.getKey(), true);
+            });
+            at(t + 12, () -> {
+                KeyMapping.set(KeybindManager.TRANSFORM.getKey(), false);
+                if (mc.screen instanceof dev.bgblades.client.hud.CharacterWheel w) w.point(-60, 20);
+            });
+            at(t + 13, () -> mc.player.connection.sendCommand("gamemode survival"));
+            at(t + 18, () -> shot(mc, "mu_wheel"));
+            at(t + 19, () -> mc.setScreen(null));
+            at(t + 20, () -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
+            at(t + 22, () -> {
+                BGBlades.LOGGER.info("[autotest] muichiro inventory screen={}", mc.screen);
+                shot(mc, "mu_inventory");
+            });
+            at(t + 25, () -> {
+                mc.setScreen(null);
+                mc.player.connection.sendCommand("gamemode creative");
+                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                ClientCombatController.INSTANCE.interceptAttack();
+                KeyMapping.click(KeybindManager.ABILITY_1.getKey());
+                KeyMapping.click(KeybindManager.ULTIMATE.getKey());
+            });
+            at(t + 28, () -> {
+                logLocal(mc, "muichiro has no moves: character=" + ClientCharacters.of(mc.player) + " action=" + AnimationSystem.current(mc.player));
+                shot(mc, "mu_hud");
+                mc.options.hideGui = true;
+                character(mc, "igris");
+            });
+            at(t + 50, () -> shot(mc, "mu_to_igris"));
+            at(t + 51, () -> character(mc, "muichiro"));
+            at(t + 66, () -> {
+                shot(mc, "mu_again");
+                say.accept("again");
+            });
+            at(t + 67, () -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
+            at(t + 71, () -> {
+                BGBlades.LOGGER.info("[autotest] muichiro second inventory screen={}", mc.screen);
+                shot(mc, "mu_inventory2");
+                mc.setScreen(null);
+            });
+            t += 74;
         }
         return t;
     }

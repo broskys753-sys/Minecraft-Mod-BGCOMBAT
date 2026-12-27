@@ -77,16 +77,17 @@ public final class FighterSkin {
         }
     }
 
-    private static final Look AKAZA = new Look("akaza"), GOJO = new Look("gojo"), IGRIS = new Look("igris"), SWORD = new Look("igris_sword");
+    private static final Look AKAZA = new Look("akaza"), GOJO = new Look("gojo"), IGRIS = new Look("igris"), SWORD = new Look("igris_sword"),
+            MUICHIRO = new Look("muichiro"); // (0.169; tools/muichiroskin.py; his haori and long hair: MuichiroCloth)
 
     /** null = he keeps his own looks. */
     private static Look look(LivingEntity e) {
         CharacterType c = ClientCharacters.of(e);
-        return c == CharacterType.AKAZA ? AKAZA : c == CharacterType.GOJO ? GOJO : c == CharacterType.IGRIS ? IGRIS : null;
+        return c == CharacterType.AKAZA ? AKAZA : c == CharacterType.GOJO ? GOJO : c == CharacterType.IGRIS ? IGRIS : c == CharacterType.MUICHIRO ? MUICHIRO : null;
     }
 
     private static boolean ours(ResourceLocation skin) {
-        return AKAZA.skin.equals(skin) || GOJO.skin.equals(skin) || IGRIS.skin.equals(skin);
+        return AKAZA.skin.equals(skin) || GOJO.skin.equals(skin) || IGRIS.skin.equals(skin) || MUICHIRO.skin.equals(skin);
     }
 
     /** 0.145: Igris' greatsword (IgrisSword draws it). */
@@ -316,6 +317,7 @@ public final class FighterSkin {
     private static Vector3f shape(Look look, int build, Vector3f p) {
         if (look == GOJO) return shapeGojo(build, p);
         if (look == IGRIS) return shapeIgris(build, p);
+        if (look == MUICHIRO) return shapeMuichiro(build, p);
         switch (build) {
             case HEAD -> p.set(p.x * 0.82f, 24 + (p.y - 24) * 0.82f, p.z * 0.82f);
             case TRUNK -> {
@@ -343,6 +345,21 @@ public final class FighterSkin {
             case WAIST -> p.mul(0.80f, 1, 0.88f);
             case ARM -> p.set(Math.copySign(5.5f + (Math.abs(p.x) - 6) * 0.80f, p.x), p.y, p.z * 0.80f);
             default -> p.set(Math.copySign(2 + (Math.abs(p.x) - 2) * 0.84f, p.x), p.y, p.z * 0.86f);
+        }
+        return p;
+    }
+
+    /** 0.169: Muichiro: slim, Gojo's arms (the user's wish), the head on a neck (also in tools/akazapreview.py: change both). */
+    private static Vector3f shapeMuichiro(int build, Vector3f p) {
+        switch (build) {
+            case HEAD -> p.set(p.x * 0.84f, 24.75f + (p.y - 24) * 0.84f, p.z * 0.84f);
+            case TRUNK -> {
+                float k = Mth.clamp((20 - p.y) / 5, 0, 1);
+                p.mul(Mth.lerp(k, 0.90f, 0.78f), 1, Mth.lerp(k, 0.92f, 0.86f));
+            }
+            case WAIST -> p.mul(0.82f, 1, 0.90f);
+            case ARM -> shapeGojo(ARM, p);
+            default -> p.set(Math.copySign(1.9f + (Math.abs(p.x) - 2) * 0.86f, p.x), p.y, p.z * 0.88f);
         }
         return p;
     }
@@ -397,6 +414,7 @@ public final class FighterSkin {
         take(m.leftArm, ARM);
         take(m.rightLeg, LEG);
         take(m.leftLeg, LEG);
+        if (look(e) == MUICHIRO) BODY.values().removeIf(b -> b == LEG || b == HEAD); // (his head is a piece of its own, his legs are all trousers, wraps and sandals)
         for (SkinnedMesh.SkinnedMeshPart p : new SkinnedMesh.SkinnedMeshPart[]{m.hat, m.jacket, m.rightSleeve, m.leftSleeve, m.rightPants, m.leftPants}) if (p != null) p.setHidden(true); // (empty in their skins)
     }
 
@@ -439,7 +457,7 @@ public final class FighterSkin {
     }
 
     /** How much of the trunk's bending comes from the chest at this height (as in Epic Fight's own body). */
-    private static double chest(double y) {
+    static double chest(double y) {
         double p = y * 16;
         if (p <= 12) return 0;
         if (p <= 14) return 0.25 * (p - 12) / 2;
@@ -557,6 +575,9 @@ public final class FighterSkin {
                             .normal(nm, (float) n.x, (float) n.y, (float) n.z).endVertex();
                 }
             }
+        }
+        if (look == MUICHIRO) {
+            MuichiroCloth.draw(e, patch, d, ps, c -> trace ? GuardFx.trace(c) : c, buffer, tint, overlay, shine, partial);
         }
         if (look != IGRIS) return;
         Matrix4f sword = IgrisSword.place(e, patch, d[1], d[3], d[TOOL]);

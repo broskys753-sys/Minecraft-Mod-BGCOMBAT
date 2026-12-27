@@ -55,7 +55,7 @@ public final class IgrisCloth {
     private static final double GRAVITY = 17, STEP = 1 / 240.0;
 
     private static final Map<LivingEntity, IgrisCloth> WORLD = new WeakHashMap<>(), ALONE = new WeakHashMap<>();
-    private static boolean inWorld;
+    static boolean inWorld; // (also for MuichiroCloth)
 
     private static ResourceLocation tex(String name) {
         return new ResourceLocation(BGBlades.MOD_ID, "textures/entity/" + name + ".png");
@@ -136,13 +136,13 @@ public final class IgrisCloth {
     }
 
     // ================================================================== small matrices (rows: xx xy xz x0 | yx yy yz y0 | zx zy zz z0)
-    private static double[] matrix(UnaryOperator<Vec3> f) {
+    static double[] matrix(UnaryOperator<Vec3> f) {
         Vec3 o = f.apply(Vec3.ZERO), a = f.apply(new Vec3(1, 0, 0)).subtract(o), b = f.apply(new Vec3(0, 1, 0)).subtract(o), c = f.apply(new Vec3(0, 0, 1)).subtract(o);
         return new double[]{a.x, b.x, c.x, o.x, a.y, b.y, c.y, o.y, a.z, b.z, c.z, o.z};
     }
 
     /** null = flat (a limb that has been cut off). */
-    private static double[] inverse(double[] m) {
+    static double[] inverse(double[] m) {
         double a = m[5] * m[10] - m[6] * m[9], b = m[6] * m[8] - m[4] * m[10], c = m[4] * m[9] - m[5] * m[8], det = m[0] * a + m[1] * b + m[2] * c;
         if (Math.abs(det) < 1e-5) return null;
         double[] r = {a / det, (m[2] * m[9] - m[1] * m[10]) / det, (m[1] * m[6] - m[2] * m[5]) / det, 0, b / det, (m[0] * m[10] - m[2] * m[8]) / det, (m[2] * m[4] - m[0] * m[6]) / det, 0,
@@ -151,9 +151,9 @@ public final class IgrisCloth {
         return r;
     }
 
-    private static double tx(double[] m, double x, double y, double z) { return m[0] * x + m[1] * y + m[2] * z + m[3]; }
-    private static double ty(double[] m, double x, double y, double z) { return m[4] * x + m[5] * y + m[6] * z + m[7]; }
-    private static double tz(double[] m, double x, double y, double z) { return m[8] * x + m[9] * y + m[10] * z + m[11]; }
+    static double tx(double[] m, double x, double y, double z) { return m[0] * x + m[1] * y + m[2] * z + m[3]; }
+    static double ty(double[] m, double x, double y, double z) { return m[4] * x + m[5] * y + m[6] * z + m[7]; }
+    static double tz(double[] m, double x, double y, double z) { return m[8] * x + m[9] * y + m[10] * z + m[11]; }
 
     // ================================================================== one picture
     static void draw(LivingEntity e, LivingEntityPatch<?> patch, OpenMatrix4f[] joints, Matrix4f sword, PoseStack.Pose ps, UnaryOperator<VertexConsumer> trace, MultiBufferSource buffer,
