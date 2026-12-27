@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.183.0 (branch `blades`)
+# HANDOFF – bgblades 0.184.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -210,9 +210,13 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 
 Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'utente aveva chiesto un modello più realistico, poi capelli corti bianchi a punte, occhi nuovi e niente bocca; dopo averli chiesti ha voluto prima il corpo e poi anche la testa "come prima". L'aspetto resta quindi quello della 0.177. Il lavoro è nel tag git locale `muichiro-testa-bianca` (testa: `tools/muichirosculpt.py`; corpo realistico: `tools/muichirosculpt_corpo.py`, mai portato nel gioco); riprenderlo solo se l'utente lo chiede.
 
+0.184 (**Gojo**, dominio, richiesta dell'utente): **fase 4 rimessa esattamente com'era nella 0.180.0**, con la sola differenza del buco nero che gira fino alla fine. Fase 5 invariata (ronzio del beacon). Tutti i ritocchi della fase 4 delle 0.181-0.183 (passaggi nuovi, tremolii) sono tolti: non riproporli.
+
+**Stato 0.184.0**: consegnata, codice su GitHub. Provata in gioco (`gojovoid`, caso `struck`); non provata tra due giocatori veri. File: `gojo_film.fsh`, `GojoVoidFx`. Prossimo passo: osservazioni dell'utente.
+
 0.183 (**Gojo**, dominio, fase 4): rivisto il cambio di inquadratura originale, l'utente lo ha trovato ancora "troppo strano" e ha chiesto di migliorarlo. Ripresa la telecamera che gira in uno spazio unico: linee, luci, nuvole, macchia bianca e avversario si muovono insieme, senza il salto al fotogramma 73. Tremolio leggero poco dopo l'arrivo, forte da dietro fino al buco nero.
 
-**Stato 0.183.0**: consegnata, codice su GitHub. Provata in gioco (`gojovoid`, caso `struck`): guardate le immagini fisse, non il movimento in tempo reale; non provata tra due giocatori veri. File: `gojo_film.fsh`, `GojoVoidFx`. Prossimo passo: sapere dall'utente se il passaggio ora va bene; se no, l'originale è nel commit `9b2aef83`.
+**Stato precedente 0.183.0**: consegnata, codice su GitHub. Provata in gioco (`gojovoid`, caso `struck`): guardate le immagini fisse, non il movimento in tempo reale; non provata tra due giocatori veri. File: `gojo_film.fsh`, `GojoVoidFx`. Prossimo passo: sapere dall'utente se il passaggio ora va bene; se no, l'originale è nel commit `9b2aef83`.
 
 0.182 (**Gojo**, dominio, fase 4, richieste dell'utente): il passaggio da Gojo all'avversario della 0.181 "sembrava strano per lo sfondo". Provata una telecamera che gira in uno spazio unico con tutto lo sfondo: rifiutata. L'utente ha voluto **il cambio di inquadratura di prima (0.180)** con in più solo un leggero tremolio poco dopo che l'avversario è inquadrato. Tremolio dal taglio da dietro raddoppiato, solo finché non spunta il buco nero (prolungarlo dopo è stato rifiutato), poi inquadratura ferma.
 
@@ -475,7 +479,7 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
-000. **Gojo (0.181-0.183)**: osservazioni dell'utente su fase 4, ronzio della fase 5 e inquadratura della G.
+000. **Gojo (0.181-0.184)**: osservazioni dell'utente su fase 4, ronzio della fase 5 e inquadratura della G.
 000. **Muichiro (0.180)**: osservazioni dell'utente su viso e ciuffi nuovi; correzioni dell'utente sulla spadata del dash dopo averla provata; prova tra due giocatori veri e su terreno irregolare. Abilità e ultimate solo quando le chiede.
 000. **Dominio di Gojo (0.164)**: correzioni dell'utente su mosse a tempo scaduto e sfondo nero dentro.
 000. **C dell'ultimate di Gojo (0.163-0.168)**: correzioni dell'utente dopo averla provata; tra due giocatori veri: intoccabilità, tremito per chi è vicino e curva della sfera.

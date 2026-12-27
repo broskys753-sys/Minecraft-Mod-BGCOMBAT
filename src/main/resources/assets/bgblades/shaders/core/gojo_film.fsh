@@ -83,51 +83,6 @@ vec3 rays(vec2 p, vec2 v, float f, float dense, int part) {
     return sum * smoothstep(0.03, 0.60, level ? 1.0 : r);
 }
 
-// 0.183: how far the camera has turned from him towards the other one (radians): off gently, evenly, and it dies away; F = how far the picture is from the eye
-const float F = 2.0, PAN = 2.5333;
-
-float pan_(float f) {
-    float t = clamp(f - 32.0, 0.0, 67.0), rest = 67.0 - t;
-    return PAN / 51.0 * (t < 6.0 ? t * t / 12.0 : t < 41.0 ? t - 3.0 : 51.0 - rest * rest / 52.0);
-}
-
-// where something is now that is at (x, y) in the picture when the camera has turned by 'when'
-vec2 seat(float x, float y, float when, float pan) {
-    float a = atan((x - 0.5) * 3.5556, F) + when - pan;
-    return abs(a) > 1.25 ? vec2(99.0) : vec2(F * tan(a), 1.0 - 2.0 * y);
-}
-
-// the lines of rays(), but in space: each keeps its place round the way they all run, wherever the camera looks
-vec3 streaks(vec2 p, float f, float dense, float pan, float come) {
-    float th = -0.0266 - pan, co = cos(th), si = sin(th);
-    // seen from the eye: across the way they run (h, p.y) and along it, towards where they come from (z)
-    float h = p.x * co - F * si, z = p.x * si + F * co, rho = max(1e-4, length(vec2(h, p.y))), s = atan(p.y, h), slope = length(vec2(p.y * co, h)) / (rho * rho);
-    float q = F * atan(rho, z), level = smoothstep(0.55, 0.95, abs(si)), r = rho / max(abs(co), 0.05), near = mix(clamp(r / 1.5, 0.0, 1.25), 1.0, level);
-    float full = mix(0.16 + 0.95 * lobe(s, -1.45, 0.60) + 0.75 * lobe(s, -0.38, 0.33) + 0.30 * lobe(s, 0.35, 0.28), 0.24 + 0.95 * lobe(s, 0.0, 0.85) + 0.30 * lobe(s, -1.64, 0.5), come);
-    full = mix(min(1.0, full), 1.0, level);
-    // (the light in them runs out of the point that is in the picture: it turns about on the way)
-    float t = f < 60.0 ? f : f < 90.0 ? f - (f - 60.0) * (f - 60.0) / 30.0 : 150.0 - f;
-    vec3 sum = vec3(0.0);
-    float beam = noise(vec2(s * 7.0, 3.0 + q * 0.25 - t * 0.02)) * 0.6 + noise(vec2(s * 19.0, 9.0 + q * 0.5 - t * 0.04)) * 0.4;
-    sum += mix(vec3(0.20, 0.05, 0.62), vec3(0.58, 0.05, 0.55), noise(vec2(s * 5.0, 21.0))) * smoothstep(0.48, 0.80, beam) * full * (0.06 + 1.05 * dense) * smoothstep(0.1, 0.9, near);
-    for (int k = 0; k < 7; k++) {
-        // (the last two only where the picture shows a small part of the round)
-        if (k > 4 && level <= 0.0) break;
-        float fk = float(k), n = k == 0 ? 5.0 : k == 1 ? 11.0 : k == 2 ? 21.0 : k == 3 ? 37.0 : k == 4 ? 61.0 : k == 5 ? 97.0 : 149.0, c = s * n + fk * 3.7, id = floor(c);
-        float h1 = hash(vec2(id, fk + 1.0)), h2 = hash(vec2(id, fk + 9.0)), h3 = hash(vec2(id, fk + 21.0)), h4 = hash(vec2(id, fk + 47.0));
-        float there = smoothstep(0.0, 0.05, (0.09 + 0.40 * dense) * (0.22 + 0.78 * full) * (k > 2 ? 0.75 : 1.0) + 0.05 * full - h1) * (k > 4 ? level : 1.0);
-        if (there <= 0.0) continue;
-        float x = abs(c - id - 0.5 - 0.5 * (h4 - 0.5)), wide = (0.0016 + (0.0035 + 0.0070 * dense) * h2 * h2 * (k < 2 ? 1.6 : 1.0)) * (0.25 + 0.95 * near);
-        float dry = noise(vec2(q * 9.0 - t * 0.9, id * 7.0 + 2.0)), grain = noise(vec2(q * 26.0 - t * 1.4, c * 14.0));
-        float dist = x / (n * max(slope, 1e-3)), line = smoothstep(wide + 0.0038, wide * 0.55, dist + 0.0022 * (grain - 0.5) * near) * (0.72 + 0.38 * dry);
-        float run = fract(q * (0.12 + 0.22 * h3) - t * (0.018 + 0.030 * h2) + h1 * 57.0), len = 0.40 + 0.58 * hash(vec2(id, fk + 33.0));
-        float seg = smoothstep(0.0, 0.05, run) * smoothstep(len, len - 0.10, run);
-        vec3 col = h3 < 0.22 ? vec3(0.86, 0.07, 0.30) : h3 < 0.42 ? vec3(0.34, 0.12, 0.95) : h3 < 0.64 ? vec3(0.66, 0.16, 0.92) : h3 < 0.86 ? vec3(0.90, 0.20, 0.74) : vec3(1.0, 0.74, 0.98);
-        sum += col * seg * there * (0.40 + 0.60 * full) * (line + exp(-dist * 70.0) * 0.20) * (k > 3 ? 0.75 : 1.0);
-    }
-    return sum * mix(smoothstep(0.03, 0.60, r), 1.0, level);
-}
-
 // dust: sparks far away
 vec3 dust(vec2 p, float f) {
     vec2 g = p * 17.0 + vec2(f * 0.03, 0.0), c = floor(g);
@@ -156,7 +111,7 @@ vec3 patch_(vec2 p, vec2 c, vec2 size, vec2 dir, float seed) {
     return glow + mix(vec3(0.98, 0.72, 1.0), vec3(1.0, 0.97, 1.0), smoothstep(0.03, 0.14, k)) * max(heart, spark);
 }
 
-// f goes on past the last frame: it never stops turning
+// f goes on past the last frame: it never stops turning (0.181)
 vec3 hole(vec2 p, float f) {
     vec2 c = at(0.28, 0.485), d = p - c;
     float r = length(d), an = atan(d.y, d.x), up = sin(an), right = cos(an);
@@ -209,36 +164,43 @@ void main() {
     vec3 col;
     float a = 1.0;
     if (f < 136.0) {
-        // 0.183: all that is behind them is one space, and the camera turns round in it once, from him to the other one (GojoVoidFx.pan: the same times): the lines all run
-        // the same way, out of a point to the left behind his head into the one across from it, to the right behind the other one; lights, clouds, dust go by with them
-        float u = smoothstep(33.0, 41.0, f), pan = pan_(f), come = smoothstep(0.35, 1.0, pan / PAN);
+        // where the lines come from: over his head, then away to the left; from the right after the cut across
+        float u = smoothstep(33.0, 41.0, f), w = smoothstep(41.0, 50.0, f);
+        vec2 v = mix(mix(at(0.485, 0.37), at(0.262, 0.485), u), at(0.02, 0.50), w);
+        if (f > 50.0) v.x -= 0.022 * (f - 50.0) + pow(max(0.0, f - 57.0) / 4.6, 3.0);
         float dense = 0.10 + 0.12 * smoothstep(30.0, 42.0, f) + 0.62 * smoothstep(52.0, 68.0, f) - 0.25 * smoothstep(96.0, 112.0, f);
-        vec2 wide_ = vec2(F * (atan(p.x, F) + pan), p.y * F / length(vec2(p.x, F)));
-        float high_ = 1.0 - 2.0 * mix(mix(0.37, 0.485, u), 0.42, smoothstep(41.0, 95.0, f));
-        col = clouds(wide_ + 2.0, 2.0) * mix(1.0, smoothstep(0.0, 1.0, length(p - at(0.87, 0.42))), smoothstep(0.85, 1.0, pan / PAN)) + dust(wide_, f) * mix(1.0, 0.6, come);
-        col += streaks(vec2(p.x, p.y - high_), f, dense, pan, come);
-        float here = smoothstep(24.0, 28.0, f), big = smoothstep(100.0, 128.0, f);
+        if (f > 73.0) {
+            float b = clamp((f - 73.0) / 20.0, 0.0, 1.0);
+            v = at(0.87, 0.42);
+            v.x += 60.0 * pow(1.0 - b, 2.4);
+        }
+        col = clouds(p + vec2(f * 0.004, 0.0), f < 73.0 ? 2.0 : 6.0) * (f < 73.0 ? 1.0 : smoothstep(0.0, 1.0, length(p - v))) + dust(p, f) * (f < 73.0 ? 1.0 : 0.6);
+        col += rays(p, v, f, dense, f < 73.0 ? 0 : 1);
+        // the torn lights go by: out to the right as it turns from him, new ones once it has arrived
+        float go = smoothstep(37.0, 58.0, f), here = smoothstep(24.0, 28.0, f);
         const vec2 slant = vec2(0.80, 0.60), high = vec2(0.10, 0.995), flat_ = vec2(0.97, 0.24);
-        // the torn lights: those round him, some on the way, those round the other one
-        if (f < 80.0) col += here * (patch_(p, seat(0.45, 0.25, 0.0, pan), vec2(0.13, 0.048), slant, 1.0) + patch_(p, seat(0.215, 0.58, 0.0, pan), vec2(0.13, 0.040), high, 4.0)
-                + patch_(p, seat(0.66, 0.42, 0.0, pan), vec2(0.075, 0.034), high, 6.0) * 0.9 + patch_(p, seat(0.79, 0.62, 0.0, pan), vec2(0.055, 0.025), flat_, 8.0) * 0.7
-                + patch_(p, seat(0.33, 0.02, 0.0, pan), vec2(0.08, 0.030), high, 3.0) * 0.6);
-        if (f > 34.0 && f < 99.0) col += patch_(p, seat(0.40, 0.70, 0.95, pan), vec2(0.15, 0.050), flat_, 11.0) + patch_(p, seat(0.55, 0.22, 1.25, pan), vec2(0.13, 0.055), slant, 12.0) * 0.9
-                + patch_(p, seat(0.50, 0.55, 1.60, pan), vec2(0.09, 0.036), high, 13.0) * 0.8;
-        if (f > 48.0) col += patch_(p, seat(0.35, 0.27, PAN, pan), vec2(0.13, 0.055), slant, 3.0) * 0.9 * (1.0 - 0.5 * big) + patch_(p, seat(0.43, 0.485, PAN, pan), vec2(0.10 + 0.08 * big, 0.035 + 0.035 * big), high, 5.0) * (0.8 + 0.4 * big)
-                + patch_(p, seat(0.57, 0.86, PAN, pan), vec2(0.075, 0.032), flat_, 9.0) * (0.5 + 0.5 * big) + patch_(p, seat(0.03, 0.24, PAN, pan), vec2(0.08, 0.05), high, 7.0) * 0.6 * big;
+        if (f < 73.0) {
+            col += here * (patch_(p, at(mix(0.45, 0.86, go), mix(0.25, 0.02, go)), vec2(0.13, 0.048) * (1.0 + 1.3 * go), slant, 1.0) + patch_(p, at(mix(0.215, 0.245, go), mix(0.58, 0.65, go)), vec2(0.13, 0.040), high, 4.0)
+                + patch_(p, at(mix(0.66, 0.92, go), mix(0.42, 0.30, go)), vec2(0.075, 0.034), high, 6.0) * 0.9 + patch_(p, at(mix(0.79, 0.62, go), mix(0.62, 0.74, go)), vec2(0.055, 0.025), flat_, 8.0) * 0.7
+                + patch_(p, at(0.33, mix(0.02, 0.22, go)), vec2(0.08, 0.030), high, 3.0) * 0.6);
+        } else {
+            float slide = (f - 73.0) * 0.0030, big = smoothstep(100.0, 128.0, f);
+            col += patch_(p, at(0.43 - slide * 0.8, 0.27), vec2(0.13, 0.055), slant, 3.0) * 0.9 * (1.0 - 0.5 * big) + patch_(p, at(0.62 - slide * 1.9, 0.46 + slide * 0.25), vec2(0.10 + 0.08 * big, 0.035 + 0.035 * big), high, 5.0) * (0.8 + 0.4 * big)
+                + patch_(p, at(0.14 - slide * 0.3, 0.60), vec2(0.13, 0.035), high, 4.0) * (1.0 - smoothstep(88.0, 98.0, f)) + patch_(p, at(0.60 - slide * 0.3, 0.86), vec2(0.075, 0.032), flat_, 9.0) * (0.5 + 0.5 * big)
+                + patch_(p, at(0.03, 0.24), vec2(0.08, 0.05), high, 7.0) * 0.6 * big;
+        }
         // the white the other one stands in, as long as it lasts: a new drawing of it every few frames, as in the video
         float g = smoothstep(71.0, 74.0, f) * (1.0 - smoothstep(93.0, 97.5, f)), n = floor((f - 71.0) / 2.5);
         if (g > 0.0) {
-            vec2 c = vec2(0.0, 0.44);
+            vec2 c = f < 74.5 ? vec2(0.88, 0.40) : f < 79.0 ? vec2(0.90, 0.46) : f < 81.5 ? vec2(0.92, 0.52) : f < 84.5 ? vec2(0.94, 0.42) : vec2(mix(0.885, 0.865, smoothstep(84.5, 91.0, f)), 0.44);
             vec2 size = f < 74.5 ? vec2(0.95, 1.45) : f < 79.0 ? vec2(1.15, 1.50) : f < 81.5 ? vec2(0.78, 1.55) : f < 84.5 ? vec2(0.80, 1.35) : vec2(0.72, 1.05);
-            vec2 stand = seat(0.70, c.y, PAN, pan), e = (p - stand) / size / max(0.05, g), own = p - vec2(stand.x - 0.71, 0.0); // (it goes with them)
-            float torn = 0.56 - length(e) + 0.85 * (fbm(own * 2.6 + 3.0 + n * 5.3) - 0.5) + 0.10 * (noise(own * 17.0 + n) - 0.5) - 0.30 * smoothstep(0.02, 0.12, drops(own * 3.4 + n) - 0.36 + 0.5 * (fbm(own * 7.0 + n) - 0.5));
+            vec2 e = (p - at(c.x, c.y)) / size / max(0.05, g);
+            float torn = 0.56 - length(e) + 0.85 * (fbm(p * 2.6 + 3.0 + n * 5.3) - 0.5) + 0.10 * (noise(p * 17.0 + n) - 0.5) - 0.30 * smoothstep(0.02, 0.12, drops(p * 3.4 + n) - 0.36 + 0.5 * (fbm(p * 7.0 + n) - 0.5));
             col = mix(col, vec3(0.62, 0.22, 0.78), 0.75 * smoothstep(-0.09, 0.0, torn));
             col = mix(col, vec3(1.0, 0.99, 1.0), smoothstep(0.0, 0.035, torn));
         }
         float dot_ = smoothstep(94.0, 97.0, f) * (1.0 - smoothstep(104.0, 108.0, f));
-        col = mix(col, vec3(1.0), dot_ * smoothstep(0.0, 0.03, 0.115 * dot_ - length((p - seat(0.69, 0.435, PAN, pan)) * vec2(1.0, 1.25)) + 0.12 * (fbm(p * 9.0) - 0.5)));
+        col = mix(col, vec3(1.0), dot_ * smoothstep(0.0, 0.03, 0.115 * dot_ - length((p - at(0.868, 0.435)) * vec2(1.0, 1.25)) + 0.12 * (fbm(p * 9.0) - 0.5)));
         // the ink: a blot torn by a dry brush, outwards, that opens behind his head till it is everywhere
         if (f < 46.0) {
             float grow = f < 26.0 ? 0.80 * pow(clamp((f - 20.6) / 5.4, 0.0, 1.0), 0.4) : 0.80 + 0.55 * smoothstep(25.5, 33.0, f) + 2.4 * pow(max(0.0, f - 33.0) / 12.0, 1.7);
