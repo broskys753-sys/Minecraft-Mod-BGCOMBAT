@@ -71,13 +71,13 @@ strappata alla cintura. Si sceglie dalla ruota (**V**, spicchio a destra) o con 
 - **Fumo della spada (0.148)**: nella quarta M1, mentre la lama è rossa, nuvole strappate rosse e fumo nero la avvolgono e restano indietro quando la cala.
 - Può camminare, correre, saltare e fare lo scatto. **Non ha ancora parata, pugno dello scatto, abilità né ultimate.**
 
-## Muichiro (0.169: solo l'aspetto)
+## Muichiro (0.170: solo l'aspetto)
 Uno spadaccino dai capelli lunghi, a mani vuote. Si sceglie dalla ruota (**V**, spicchio a sinistra) o con `/bgblades character muichiro`.
 
 - **Testa** a cubo, con occhi chiarissimi, bocca e niente naso; cicatrici sul viso e sul petto, che si vede dalla giacca nera aperta.
-- **Capelli** neri, lunghi e mossi, con le punte sempre verde acqua e un ciuffo bianco alla sua sinistra. Hanno una fisica vera: seguono
-  corsa, salti e vento e si appoggiano su spalle e muri.
-- **Haori bianco**: anche lui è stoffa simulata, ma si muove poco.
+- **Capelli** neri, lunghi e mossi, con le punte sempre verde acqua e un ciuffo bianco alla sua sinistra. Si muovono
+  poco (0.170): seguono corsa e salti con un'oscillazione breve e tornano subito a posto.
+- **Haori bianco**: anche lui è stoffa simulata, che si muove poco e quasi non sente il vento (0.170).
 - **Braccia** squadrate come quelle di Gojo e Akaza, con i polsi neri e i pugni che escono dalle maniche.
 - Può camminare, correre, saltare e fare lo scatto. **Non ha ancora M1, parata, abilità né ultimate.**
 

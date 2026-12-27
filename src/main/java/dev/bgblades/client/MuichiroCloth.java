@@ -50,7 +50,9 @@ final class MuichiroCloth {
     /** How strongly each point of a lock keeps the way it was given (share of the way back at every step). */
     private static final double[] STIFF = {1, 1, 0.40, 0.17, 0.070, 0.026, 0.010, 0.0040, 0.0018, 0.0010, 0.0007, 0.0005, 0.0004, 0.0003, 0.0003};
     /** A part of what his shoulders do is the cloth's and the hair's at once: they follow him with a swing, they are not flung about. */
-    private static final double CARRY = 0.45, LIFT = 0.75;
+    private static final double CARRY = 0.78, LIFT = 0.92;
+    /** 0.170 (the user's wish: less realistic, calmer): share of the wind and the eddies that is left, the least pull of the haori and of the hair back to how they hang at rest, the damping (per second). */
+    private static final double WIND = 0.35, SHAPE = 0.014, KEEP = 0.016, DAMP = 5;
     private static final int PARTS = 12, TRUNK = -1;
 
     private static final Map<LivingEntity, MuichiroCloth> WORLD = new WeakHashMap<>(), ALONE = new WeakHashMap<>();
@@ -430,12 +432,26 @@ final class MuichiroCloth {
         double soft = Math.min(1.5, h / STEP);
         for (Sheet s : sheets) for (int r = 0; r < s.m; r++) for (int c = 0; c < s.n; c++) {
             int i = s.off + r * s.n + c, q = i * 3;
-            if (r >= s.pin && s.goal[r] == 0) continue;
             place(s, i, p);
-            double g = r < s.pin ? 1 : s.goal[r] * soft;
+            double g = r < s.pin ? 1 : Math.max(s.goal[r], SHAPE) * soft;
             for (int a = 0; a < 3; a++) x[q + a] += (p[a] - x[q + a]) * g;
         }
-        for (int i = 0; i < LOCKS; i++) root(i);
+        for (int i = 0; i < LOCKS; i++) {
+            root(i);
+            // the hair as it was combed: near the head it goes with the head, the ends with his back
+            double[] head = at[0], trunk = at[11];
+            double rx = root[i * 3], ry = root[i * 3 + 1], rz = root[i * 3 + 2];
+            for (int n = 1; n < K; n++) {
+                int q = (CLOTH + i * K + n) * 3, b = (i * K + n) * 3;
+                rx += step[b];
+                ry += step[b + 1];
+                rz += step[b + 2];
+                double w = Mth.clamp((n - 1) / 6.0, 0, 1), g = KEEP * soft;
+                x[q] += (tx(head, rx, ry, rz) * (1 - w) + tx(trunk, rx, ry, rz) * w - x[q]) * g;
+                x[q + 1] += (ty(head, rx, ry, rz) * (1 - w) + ty(trunk, rx, ry, rz) * w - x[q + 1]) * g;
+                x[q + 2] += (tz(head, rx, ry, rz) * (1 - w) + tz(trunk, rx, ry, rz) * w - x[q + 2]) * g;
+            }
+        }
         for (int i = 0; i < len.length; i++) link(i);
         for (int i = len.length - 1; i >= 0; i--) link(i);
         hair(h);
@@ -487,7 +503,7 @@ final class MuichiroCloth {
             // (above his shoulders the haori falls back at once; nor does the hair stand up over his head)
             double high = sheet ? Mth.clamp((x[q + 1] - neck + 0.25) * 4, 0, 2.6) : Mth.clamp((x[q + 1] - x[(CLOTH + (i - CLOTH) / K * K) * 3 + 1] - 0.10) * 4, 0, 1) * 3;
             v[q + 1] -= (wet ? GRAVITY * 0.12 : GRAVITY * ((sheet ? 1.1 : 1.35) + high)) * h;
-            double much = sheet ? 0.75 : 1.3, rx = v[q] - wx * much, ry = v[q + 1] * 0.35, rz = v[q + 2] - wz * much, fast = Math.sqrt(rx * rx + ry * ry + rz * rz);
+            double much = (sheet ? 0.75 : 1.3) * WIND, rx = v[q] - wx * much, ry = v[q + 1] * 0.35, rz = v[q + 2] - wz * much, fast = Math.sqrt(rx * rx + ry * ry + rz * rz);
             if (fast > 4) {
                 double less = (4 + (fast - 4) * 0.22) / fast;
                 rx *= less;
@@ -495,7 +511,7 @@ final class MuichiroCloth {
                 rz *= less;
                 fast *= less;
             }
-            double e = Math.min(0.2, fast * 0.033) * (sheet ? 0.45 : 0.4 + 0.6 * ((i - CLOTH) % K) / K);
+            double e = WIND * Math.min(0.2, fast * 0.033) * (sheet ? 0.45 : 0.4 + 0.6 * ((i - CLOTH) % K) / K);
             double a = x[q] * 2.2 + x[q + 1] * 3.4 - clock * (3 + fast * 1.1), b = x[q + 2] * 2.2 - x[q + 1] * 2.6 + clock * (2.3 + fast * 0.9);
             rx += e * Math.sin(a + 0.8 * Math.sin(b * 0.6));
             ry += e * 0.35 * Math.sin(a * 1.3 + b);
@@ -722,6 +738,12 @@ final class MuichiroCloth {
             int q = (CLOTH + i * K) * 3 + j;
             v[q] += (mid[group[i] * K * 3 + j] - v[q]) * g;
         }
+        // the swing dies soon, against the speed of his body
+        double less = 1 - Math.exp(-h * DAMP);
+        for (int a = 0; a < 3; a++) {
+            double own = before[11] == null || at[11] == null ? 0 : (at[11][a * 4 + 3] - before[11][a * 4 + 3]) / h * (1 - (a == 1 ? LIFT : CARRY));
+            for (int i = 0; i < ALL; i++) if (!held(i)) v[i * 3 + a] += (own - v[i * 3 + a]) * less;
+        }
     }
 
     /** The outside of the cloth at each point. */
@@ -837,6 +859,23 @@ final class MuichiroCloth {
 
     // ================================================================== for the test run
     /** The longest thread against its own length, how deep the deepest point is in a block, whether anything is lost, how fast it all moves, the time a step takes. */
+    private double[] first;
+
+    /** How far cloth and hair are from where they hung at the first report, seen from his chest (blocks: the haori's, the hair's). */
+    private double[] sway() {
+        double[] p = new double[ALL * 3], far = new double[2];
+        double[] m = back[11];
+        if (m == null) return far;
+        for (int q = 0; q < ALL * 3; q += 3) {
+            p[q] = tx(m, x[q], x[q + 1], x[q + 2]);
+            p[q + 1] = ty(m, x[q], x[q + 1], x[q + 2]);
+            p[q + 2] = tz(m, x[q], x[q + 1], x[q + 2]);
+        }
+        if (first == null) first = p;
+        for (int i = 0; i < ALL; i++) far[i < CLOTH ? 0 : 1] += Math.sqrt(Math.pow(p[i * 3] - first[i * 3], 2) + Math.pow(p[i * 3 + 1] - first[i * 3 + 1], 2) + Math.pow(p[i * 3 + 2] - first[i * 3 + 2], 2)) / (i < CLOTH ? CLOTH : ALL - CLOTH);
+        return far;
+    }
+
     static String report(LivingEntity e) {
         MuichiroCloth c = WORLD.get(e);
         if (c == null) return "none";
@@ -864,6 +903,6 @@ final class MuichiroCloth {
         System.arraycopy(x, 0, c.x, 0, x.length);
         System.arraycopy(v, 0, c.v, 0, v.length);
         c.clock = clock;
-        return String.format(java.util.Locale.ROOT, "lost=%s stretch=%.2f in blocks=%.3f speed: haori=%.2f hair=%.2f step=%.3fms", lost, worst, deep, cloth, hair, ms);
+        return String.format(java.util.Locale.ROOT, "lost=%s stretch=%.2f in blocks=%.3f speed: haori=%.2f hair=%.2f sway: haori=%.3f hair=%.3f step=%.3fms", lost, worst, deep, cloth, hair, c.sway()[0], c.sway()[1], ms);
     }
 }

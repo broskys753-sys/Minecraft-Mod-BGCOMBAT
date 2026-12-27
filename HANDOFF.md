@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.169.0 (branch `blades`)
+# HANDOFF – bgblades 0.170.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -192,7 +192,11 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 
 0.169 (**Muichiro**, quarto personaggio, richiesta dell'utente con due sue immagini; il nome l'ha scelto Claude): **solo l'aspetto**, niente mosse. Richieste dell'utente, in ordine: capelli lunghi e haori bianco con la fisica (haori "animato ma non troppo"), ciuffo bianco, cicatrici precise, bocca sì e naso no; **spada eliminata**; viso rifatto; provati e scartati la coda alta (`STYLE = "tail"`) e i capelli corti a punte (`"spiky"`), scelti i capelli sciolti della prima immagine (`"long"`), punte sempre verde acqua; **braccia nello stile di Akaza e Gojo** (i blocchi di Gojo), petto liscio, pantaloni della prima versione (quelli a blocchi di Gojo rifiutati), **testa a cubo** (quella con il mento modellato rifiutata).
 
-**Stato 0.169.0**: consegnata, codice su GitHub. Provata in gioco (`muichiro`, tutti i casi: fermo, corsa, salto, dash, muro, temporale, teletrasporto, inventario, prima persona, ruota): stoffa mai persa né dentro i blocchi, ~0,3 ms a passo, 60 fps. **Non provata tra due giocatori veri**; Akaza e Gojo non riprovati (non toccati, a parte la ruota). Prossimo passo: osservazioni dell'utente su Muichiro.
+0.170 (**Muichiro**, richiesta dell'utente: "meno fisica realistica per i vestiti e capelli"): `MuichiroCloth` più calma: `CARRY` 0,78 / `LIFT` 0,92 (erano 0,45 / 0,75), vento e vortici a `WIND` 0,35, richiamo alla forma da fermo `SHAPE` 0,014 (haori) e `KEEP` 0,016 (capelli: radice con la testa, punte con la schiena), smorzamento `DAMP` 5. Con solo vento, trascinamento e smorzamento i capelli non cambiavano quasi: serve `KEEP`. Il test scrive anche `sway:` = distanza media dalla forma da fermo.
+
+**Stato 0.170.0**: consegnata, codice su GitHub. Provata in gioco (`muichiro`, tutti i casi) e confrontata con la 0.169. **Non provata tra due giocatori veri.** Prossimo passo: osservazioni dell'utente su Muichiro.
+
+**Stato precedente 0.169.0**: consegnata, codice su GitHub. Provata in gioco (`muichiro`, tutti i casi: fermo, corsa, salto, dash, muro, temporale, teletrasporto, inventario, prima persona, ruota): stoffa mai persa né dentro i blocchi, ~0,3 ms a passo, 60 fps. **Non provata tra due giocatori veri**; Akaza e Gojo non riprovati (non toccati, a parte la ruota). Prossimo passo: osservazioni dell'utente su Muichiro.
 
 **Stato 0.159.0**: consegnata, codice su GitHub. Provata in gioco (`gojovoid`, casi `wake,struck`): scuriti husk, husk con armatura e spada, mucca (non disegnata da Epic Fight) e il giocatore immobilizzato; alla rottura tornano tutti normali; blocchi uguali (`same=true`). In `struck` chi fa la mossa è un husk al posto di Gojo e resta non scurito: è solo del test. **Non provata tra due giocatori veri**, né con Igris o Akaza dentro. Prossimo passo: osservazioni dell'utente.
 
@@ -233,6 +237,8 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 **Stato precedente**: 0.145.0 consegnata, codice su GitHub. Provata in gioco (`igris`, casi `still,sword,move,world,rest`): spada e tre pose, salto, dash, acquattato, prima persona, inventario, muro, temporale, teletrasporto; punta del cimiero ferma entro circa 6 cm in tre secondi da fermo (soffio di vento), stoffa mai dentro i blocchi, allungamento massimo 11 %, 60 fps. `gojoskin` eseguito senza errori prima dell'ultima riduzione, che tocca solo `IgrisCloth`. Non provati: due giocatori veri, molti Igris insieme, mantello in acqua, mosse altrui che lo buttano a terra. Limiti noti: passando da fermo a corsa la punta della spada può entrare un istante nel terreno; contro i muri la lama li attraversa (è solo grafica); nell'inventario la spada esce un po' dal riquadro. Prossimo passo: osservazioni dell'utente, poi i colpi con la spada quando li chiede.
 
 ## 2. File modificati e perché
+
+**0.169.0 → 0.170.0**: `MuichiroCloth` (valori, richiamo dei capelli, misura `sway`).
 
 **0.168.0 → 0.169.0**: nuovi `client/MuichiroCloth`, `tools/muichiroskin.py`, `skins/muichiro.bbmodel`, `skins/muichiro_cloth.json`, `muichiro_*.png`, `character_muichiro.png`; `CharacterType` (`MUICHIRO`), `FighterSkin` (`shapeMuichiro`), `IgrisCloth` (solo visibilità di alcuni metodi), `CharacterWheel` (5 spicchi), `NetworkManager` (protocollo 37), `AutoTest` (`muichiro`), `lang/*.json`, `tools/akazapreview.py` (`BGWHO=muichiro`, `BGBARE=1` = senza haori e capelli).
 
@@ -399,7 +405,7 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
-000. **Muichiro (0.169)**: correzioni dell'utente sull'aspetto; poi mosse (ed eventualmente l'arma) solo quando le chiede.
+000. **Muichiro (0.169-0.170)**: correzioni dell'utente sull'aspetto; poi mosse (ed eventualmente l'arma) solo quando le chiede.
 000. **Dominio di Gojo (0.164)**: correzioni dell'utente su mosse a tempo scaduto e sfondo nero dentro.
 000. **C dell'ultimate di Gojo (0.163-0.168)**: correzioni dell'utente dopo averla provata; tra due giocatori veri: intoccabilità, tremito per chi è vicino e curva della sfera.
 00. **Dominio di Gojo (0.159)**: correzioni dell'utente dopo averlo visto; prova tra due giocatori veri (blocchi che tornano, film per chi è dentro, crepe per chi è fuori). X e G dell'ultimate di Gojo: quando le chiede (la C c'è dalla 0.162).
