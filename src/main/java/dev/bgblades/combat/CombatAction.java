@@ -185,7 +185,17 @@ public enum CombatAction {
     IGRIS_M1_V1("ig_m1_v1"),
     IGRIS_M1_V2("ig_m1_v2"),
     IGRIS_M1_V3("ig_m1_v3"),
-    IGRIS_M1_V4("ig_m1_v4");
+    IGRIS_M1_V4("ig_m1_v4"),
+    /** 0.173: Muichiro's M1s with the katana (AkazaM1): out of the scabbard and down across, level from left to right, three cuts, the great turn of the blade. */
+    MUICHIRO_M1_1("mu_m1_1"),
+    MUICHIRO_M1_2("mu_m1_2"),
+    MUICHIRO_M1_3("mu_m1_3"),
+    MUICHIRO_M1_4("mu_m1_4"),
+    /** Whoever each of them lands on. */
+    MUICHIRO_M1_V1("mu_m1_v1"),
+    MUICHIRO_M1_V2("mu_m1_v2"),
+    MUICHIRO_M1_V3("mu_m1_v3"),
+    MUICHIRO_M1_V4("mu_m1_v4");
 
     private static final CombatAction[] VALUES = values();
 
@@ -234,6 +244,10 @@ public enum CombatAction {
         return this == IGRIS_M1_1 || this == IGRIS_M1_2 || this == IGRIS_M1_3 || this == IGRIS_M1_4;
     }
 
+    public boolean isMuichiroM1() {
+        return this == MUICHIRO_M1_1 || this == MUICHIRO_M1_2 || this == MUICHIRO_M1_3 || this == MUICHIRO_M1_4;
+    }
+
     public boolean isStun() {
         return this == STUN_HEAD_R || this == STUN_HEAD_L || this == STUN_BODY || this == STUN_GUT || this == STUN_DAZED;
     }
@@ -245,9 +259,10 @@ public enum CombatAction {
             case SR_M1_2 -> STUN_HEAD_L;
             case SR_M1_3 -> STUN_HEAD_R;
             case SR_M1_4 -> window % 2 == 0 ? STUN_HEAD_L : STUN_HEAD_R;
-            case IGRIS_M1_1 -> STUN_BODY;
+            case IGRIS_M1_1, MUICHIRO_M1_1 -> STUN_BODY;
+            case MUICHIRO_M1_3 -> window == 0 ? STUN_HEAD_L : window == 1 ? STUN_BODY : STUN_HEAD_R;
             case GOJO_M1_1 -> STUN_HEAD_R;
-            case GOJO_M1_2, IGRIS_M1_2 -> STUN_HEAD_L;
+            case GOJO_M1_2, IGRIS_M1_2, MUICHIRO_M1_2 -> STUN_HEAD_L;
             case SR_DASH_PUNCH, GOJO_DASH_PUNCH -> STUN_DAZED;
             default -> STUN_GUT;
         };
@@ -258,16 +273,16 @@ public enum CombatAction {
     }
 
     public boolean isFinisher() {
-        return this == SR_M1_4 || this == GOJO_M1_4 || this == GOJO_M1_4_AIR || this == IGRIS_M1_4;
+        return this == SR_M1_4 || this == GOJO_M1_4 || this == GOJO_M1_4_AIR || this == IGRIS_M1_4 || this == MUICHIRO_M1_4;
     }
 
     /** 0..3 position in the combo for the M1s, -1 otherwise. */
     public int comboIndex() {
         return switch (this) {
-            case SR_M1_1, GOJO_M1_1, IGRIS_M1_1 -> 0;
-            case SR_M1_2, GOJO_M1_2, IGRIS_M1_2 -> 1;
-            case SR_M1_3, GOJO_M1_3, IGRIS_M1_3 -> 2;
-            case SR_M1_4, GOJO_M1_4, GOJO_M1_4_AIR, IGRIS_M1_4 -> 3;
+            case SR_M1_1, GOJO_M1_1, IGRIS_M1_1, MUICHIRO_M1_1 -> 0;
+            case SR_M1_2, GOJO_M1_2, IGRIS_M1_2, MUICHIRO_M1_2 -> 1;
+            case SR_M1_3, GOJO_M1_3, IGRIS_M1_3, MUICHIRO_M1_3 -> 2;
+            case SR_M1_4, GOJO_M1_4, GOJO_M1_4_AIR, IGRIS_M1_4, MUICHIRO_M1_4 -> 3;
             default -> -1;
         };
     }
@@ -289,6 +304,12 @@ public enum CombatAction {
             case 1 -> IGRIS_M1_2;
             case 2 -> IGRIS_M1_3;
             default -> IGRIS_M1_4;
+        };
+        if (c == CharacterType.MUICHIRO) return switch (index) {
+            case 0 -> MUICHIRO_M1_1;
+            case 1 -> MUICHIRO_M1_2;
+            case 2 -> MUICHIRO_M1_3;
+            default -> MUICHIRO_M1_4;
         };
         if (c == CharacterType.GOJO) return switch (index) {
             case 0 -> GOJO_M1_1;

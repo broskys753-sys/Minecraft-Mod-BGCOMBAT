@@ -36,6 +36,9 @@ import java.util.WeakHashMap;
  * <p>
  * 0.147: Igris' too, with the greatsword (ig_m1_1..4 in tools/efanim/anims_igris_m1.py): down from the right (5), level from the
  * left (4), up from under (5: the target is driven back), down with both hands (9: into the ground). The blade is long: he strikes from about two blocks.
+ * <p>
+ * 0.173: Muichiro's, with the katana (mu_m1_1..4 in tools/efanim/anims_muichiro_m1.py, after the user's "Video Project 30.mp4"): down across from the scabbard (5),
+ * level from left to right (4; the user's own, for the kick of the video), three cuts (3, 6, 11), the great turn of the blade (7), whose target reels back on its feet.
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID)
 public final class AkazaM1 {
@@ -91,6 +94,14 @@ public final class AkazaM1 {
     /** How long the one beaten into the ground is down (its clip ig_m1_v4). */
     static final int DOWN = 47;
 
+    // ---- Muichiro (0.173)
+    private static final W[] U_1 = {new W(5, 7, 0, 1.8, 1.1, 1.8, 1f)}, U_2 = {new W(4, 6, 0, 1.7, 1.1, 2.0, 1f)},
+            U_3 = {new W(3, 5, 0, 1.7, 1.2, 1.9, 0.4f), new W(6, 8, 0, 1.8, 1.0, 1.7, 0.4f), new W(11, 13, 0, 1.8, 1.0, 1.8, 0.5f)}, U_4 = {new W(7, 9, 0, 1.8, 1.0, 1.9, 1.6f)};
+    private static final float[][][] U_DIST = {
+            {{5, 1.5f}, {8, 1.6f}}, {{4, 1.55f}, {7, 1.7f}}, {{3, 1.5f}, {6, 1.5f}, {10, 1.6f}, {13, 1.95f}, {16, 2.3f}}, {{7, 1.6f}, {10, 1.65f}, {16, 2.6f}}};
+    private static final float[][][] U_ADVANCE = {
+            {{0, 0}, {2, 0}, {5, 0.35f}}, {{0, 0}, {4, 0.25f}}, {{0, 0}, {3, 0.15f}, {6, 0.35f}, {9, 0.35f}, {11, 0.6f}}, {{0, 0}, {4, 0}, {7, 0.55f}}};
+
     /** How far in front of him a target is looked for. */
     private static final double REACH = 3.2, SWORD_REACH = 4.2;
     /** How long the target of the last blow is out of it (ticks). */
@@ -99,7 +110,7 @@ public final class AkazaM1 {
     private AkazaM1() {}
 
     public static boolean is(CombatAction a) {
-        return a == CombatAction.SR_M1_1 || a == CombatAction.SR_M1_2 || a == CombatAction.SR_M1_3 || a == CombatAction.SR_M1_4 || a != null && (a.isGojoM1() || a.isIgrisM1());
+        return a == CombatAction.SR_M1_1 || a == CombatAction.SR_M1_2 || a == CombatAction.SR_M1_3 || a == CombatAction.SR_M1_4 || a != null && (a.isGojoM1() || a.isIgrisM1() || a.isMuichiroM1());
     }
 
     private static W[] of(CombatAction a) {
@@ -117,6 +128,10 @@ public final class AkazaM1 {
             case IGRIS_M1_2 -> I_2;
             case IGRIS_M1_3 -> I_3;
             case IGRIS_M1_4 -> I_4;
+            case MUICHIRO_M1_1 -> U_1;
+            case MUICHIRO_M1_2 -> U_2;
+            case MUICHIRO_M1_3 -> U_3;
+            case MUICHIRO_M1_4 -> U_4;
             default -> new W[0];
         };
     }
@@ -133,7 +148,10 @@ public final class AkazaM1 {
             case GOJO_M1_4_AIR -> 18; // (the clip: 26)
             case IGRIS_M1_1, IGRIS_M1_3 -> 13; // (his clips run on, back to how he stands, if he does nothing)
             case IGRIS_M1_2 -> 12;
-            case IGRIS_M1_4 -> 24;
+            case IGRIS_M1_4, MUICHIRO_M1_4 -> 24;
+            case MUICHIRO_M1_1 -> 11; // (his clips run on, the katana back into its scabbard)
+            case MUICHIRO_M1_2 -> 10;
+            case MUICHIRO_M1_3 -> 17;
             default -> 31;
         };
     }
@@ -152,7 +170,7 @@ public final class AkazaM1 {
     }
 
     public static boolean isLast(CombatAction a, int window) {
-        return a == CombatAction.SR_M1_4 && window == M1_4.length - 1 || a == CombatAction.GOJO_M1_4 || a == CombatAction.GOJO_M1_4_AIR || a == CombatAction.IGRIS_M1_4;
+        return a == CombatAction.SR_M1_4 && window == M1_4.length - 1 || a == CombatAction.GOJO_M1_4 || a == CombatAction.GOJO_M1_4_AIR || a == CombatAction.IGRIS_M1_4 || a == CombatAction.MUICHIRO_M1_4;
     }
 
     /** The share of the M1's damage each window deals. */
@@ -171,7 +189,7 @@ public final class AkazaM1 {
 
     /** The distance between their centres at tick t of an M1 (wide: how much wider than a man the target is). */
     public static double distance(CombatAction a, float t, LivingEntity target) {
-        return at(a == CombatAction.GOJO_M1_4_AIR ? N_AIR_DIST : (a.isIgrisM1() ? I_DIST : a.isGojoM1() ? N_DIST : DIST)[a.comboIndex()], t) + wide(target);
+        return at(a == CombatAction.GOJO_M1_4_AIR ? N_AIR_DIST : (a.isMuichiroM1() ? U_DIST : a.isIgrisM1() ? I_DIST : a.isGojoM1() ? N_DIST : DIST)[a.comboIndex()], t) + wide(target);
     }
 
     private static double wide(LivingEntity target) {
@@ -182,12 +200,12 @@ public final class AkazaM1 {
     public static double advance(CombatAction a, double d0, float t, LivingEntity target) {
         float u = Mth.clamp(t / firstHit(a), 0f, 1f);
         double in = u * u * (3 - 2 * u);
-        return Math.max(0, d0 - distance(a, firstHit(a), target)) * in + at(a == CombatAction.GOJO_M1_4_AIR ? N_AIR_ADVANCE : (a.isIgrisM1() ? I_ADVANCE : a.isGojoM1() ? N_ADVANCE : ADVANCE)[a.comboIndex()], t);
+        return Math.max(0, d0 - distance(a, firstHit(a), target)) * in + at(a == CombatAction.GOJO_M1_4_AIR ? N_AIR_ADVANCE : (a.isMuichiroM1() ? U_ADVANCE : a.isIgrisM1() ? I_ADVANCE : a.isGojoM1() ? N_ADVANCE : ADVANCE)[a.comboIndex()], t);
     }
 
     /** The nearest living thing in front of him within reach (a 60 degree cone each side). */
     public static LivingEntity find(LivingEntity a, Vec3 fwd, CombatAction action) {
-        double REACH = action.isIgrisM1() ? SWORD_REACH : AkazaM1.REACH;
+        double REACH = action.isIgrisM1() || action.isMuichiroM1() ? SWORD_REACH : AkazaM1.REACH;
         LivingEntity best = null;
         double bestD = 1e9;
         for (LivingEntity v : a.level().getEntitiesOfClass(LivingEntity.class, a.getBoundingBox().inflate(REACH + 1),
@@ -297,6 +315,10 @@ public final class AkazaM1 {
             case IGRIS_M1_2 -> CombatAction.IGRIS_M1_V2;
             case IGRIS_M1_3 -> CombatAction.IGRIS_M1_V3;
             case IGRIS_M1_4 -> CombatAction.IGRIS_M1_V4;
+            case MUICHIRO_M1_1 -> CombatAction.MUICHIRO_M1_V1;
+            case MUICHIRO_M1_2 -> CombatAction.MUICHIRO_M1_V2;
+            case MUICHIRO_M1_3 -> CombatAction.MUICHIRO_M1_V3;
+            case MUICHIRO_M1_4 -> CombatAction.MUICHIRO_M1_V4;
             default -> CombatAction.SR_M1_V4;
         };
     }

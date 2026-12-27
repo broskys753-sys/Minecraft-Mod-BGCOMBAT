@@ -35,7 +35,7 @@ spegnere con `photonFx = false` nella config (tornano le particelle di prima).
 | Azione | Tasto |
 |---|---|
 | Ruota dei personaggi | V tenuto premuto, mouse sullo spicchio, rilascia |
-| M1 (pugni; Igris: la spada) | tasto attacco (sinistro) |
+| M1 (pugni; Igris e Muichiro: la spada) | tasto attacco (sinistro) |
 | Scatto (dash) | Q (+ W/A/S/D per la direzione) |
 | Parata | F |
 | Abilità 1 – combo (nell'ultimate: Due Pugni); Gojo: la sua prima mossa (nell'ultimate: il dominio, Infinite Void) | Z |
@@ -71,7 +71,7 @@ strappata alla cintura. Si sceglie dalla ruota (**V**, spicchio a destra) o con 
 - **Fumo della spada (0.148)**: nella quarta M1, mentre la lama è rossa, nuvole strappate rosse e fumo nero la avvolgono e restano indietro quando la cala.
 - Può camminare, correre, saltare e fare lo scatto. **Non ha ancora parata, pugno dello scatto, abilità né ultimate.**
 
-## Muichiro (0.172: solo l'aspetto)
+## Muichiro (aspetto 0.172, M1 0.173)
 Uno spadaccino dai capelli lunghi, con la katana al fianco. Si sceglie dalla ruota (**V**, spicchio a sinistra) o con `/bgblades character muichiro`.
 
 - **Testa** a cubo, con occhi chiarissimi, bocca e niente naso; cicatrici sul viso e sul petto, che si vede dalla giacca nera aperta.
@@ -80,8 +80,15 @@ Uno spadaccino dai capelli lunghi, con la katana al fianco. Si sceglie dalla ruo
 - **Haori bianco**: anche lui è stoffa simulata, che si muove poco e quasi non sente il vento (0.170).
 - **Braccia** squadrate come quelle di Gojo e Akaza, con i polsi neri e i pugni che escono dalle maniche.
 - **Katana** molto lunga (0.172), chiusa nel fodero al fianco sinistro: guardia a stella verde e argento, impugnatura bianca con una parte verde
-  intrecciata, fodero nero a macchie bianche. La lama nera con le fiamme verdi c'è già, ma si vedrà quando la sfodererà.
-- Può camminare, correre, saltare e fare lo scatto. **Non ha ancora M1, parata, abilità né ultimate.**
+  intrecciata, fodero nero a macchie bianche. La lama nera con le fiamme verdi si vede quando la sfodera.
+- **M1 con la katana (0.173)**, quattro colpi concatenati; al primo la sfodera e, se si ferma, la rimette nel fodero:
+  1. **Fendente** dall'alto fino a terra: taglio sul terreno.
+  2. **Taglio orizzontale** da sinistra a destra: è l'unico che non tocca terra.
+  3. **Tre tagli di fila**; quelli che arrivano a terra lasciano il segno.
+  4. **Gran fendente** dall'alto: due lame di luce incrociate, un'esplosione arancione e il nemico spinto indietro (resta in piedi).
+- **Effetti della katana**: scie verdi e bianche a pennellate, scintille gialle e arancioni, polvere e luce verde a terra. I **tagli sul terreno**
+  sono lunghi e sottili, scuri a un capo e verdi accesi all'altro, con puntini verdi che salgono; spariscono dopo circa cinque secondi.
+- Può camminare, correre, saltare e fare lo scatto. **Non ha ancora parata, abilità né ultimate.**
 
 ## Il fiocco di neve (0.113)
 

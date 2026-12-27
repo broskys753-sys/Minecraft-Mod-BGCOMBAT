@@ -2174,6 +2174,45 @@ public final class AutoTest {
             }
             t += 52;
         }
+        // 0.173: the four M1s with the katana, on a target: from his right, from behind, from the front left, before his own eyes; then with nobody there
+        if (on.test("m1")) for (String view : System.getenv("BGCOMBAT_AUTOTEST_VIEW") != null ? System.getenv("BGCOMBAT_AUTOTEST_VIEW").split(",") : new String[]{"side", "back", "front", "first", "air", "one", "three"}) { // (one, three: he stops after so many)
+            boolean few = view.equals("one") || view.equals("three");
+            at(t, () -> {
+                camReset(mc);
+                mc.options.setCameraType(view.equals("first") ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK);
+                mc.options.hideGui = !view.equals("first");
+                mc.gui.getChat().clearMessages(true); // (without the HUD vanilla does not draw the hand)
+                mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+                home.run();
+            });
+            int s = t + 25;
+            if (!view.equals("air")) at(t + 18, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
+                    "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],Attributes:[{Name:\"generic.max_health\",Base:400}],Health:400f}", at.x, at.y, at.z + 2.6)));
+            at(s - 3, () -> {
+                if (view.equals("side") || view.equals("air") || few) camAt(mc, at.add(-5.6, -0.1, 1.6), at.add(0, 1.0, 1.6));
+                if (view.equals("front")) camAt(mc, at.add(3.6, 0.6, 5.2), at.add(0, 0.9, 1.2));
+            });
+            for (int k = 0; k < (view.equals("one") ? 2 : view.equals("three") ? 18 : 40); k += 2) at(s + k, () -> ClientCombatController.INSTANCE.interceptAttack());
+            for (int k = 1; k < 112; k++) {
+                final int kk = k;
+                if (k < 72 || k % 4 == 0) at(s + k, () -> {
+                    shot(mc, String.format("mu_m1_%s_%02d", view, kk));
+                    if (!view.equals("side") && !view.equals("air") && !few) return;
+                    BGBlades.LOGGER.info("[autotest] mu katana {} {}: {}", view, kk, MuichiroKatana.report(mc.player));
+                    var h = mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(20)).stream().findFirst().orElse(null);
+                    BGBlades.LOGGER.info(String.format(java.util.Locale.ROOT, "[autotest] mu m1 %s %d: %s %s his=%.2f target=%s %s", view, kk, AnimationSystem.current(mc.player), AnimationSystem.age(mc.player), mc.player.getZ() - at.z,
+                            h == null ? "-" : String.format(java.util.Locale.ROOT, "%.2f life=%.1f %s", h.getZ() - at.z, h.getHealth(), AnimationSystem.current(h)), dev.bgblades.client.fx.MuichiroFx.debug()));
+                });
+            }
+            t = s + 116;
+        }
+        if (on.test("m1")) at(t, () -> {
+            camReset(mc);
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            home.run();
+        });
+        if (on.test("m1")) t += 5;
         if (on.test("move")) for (String view : new String[]{"back", "side", "front"}) {
             boolean back = view.equals("back"), side = view.equals("side");
             at(t, () -> {
@@ -2279,7 +2318,7 @@ public final class AutoTest {
                 KeyMapping.click(KeybindManager.ULTIMATE.getKey());
             });
             at(t + 28, () -> {
-                logLocal(mc, "muichiro has no moves: character=" + ClientCharacters.of(mc.player) + " action=" + AnimationSystem.current(mc.player));
+                logLocal(mc, "muichiro has only his M1s: character=" + ClientCharacters.of(mc.player) + " action=" + AnimationSystem.current(mc.player));
                 shot(mc, "mu_hud");
                 mc.options.hideGui = true;
                 character(mc, "igris");

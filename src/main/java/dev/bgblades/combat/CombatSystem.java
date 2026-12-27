@@ -344,7 +344,7 @@ public final class CombatSystem {
         HitKind kind;
         CombatAction reaction = null;
         switch (action) {
-            case SR_M1_1, SR_M1_2, SR_M1_3, SR_M1_4, GOJO_M1_1, GOJO_M1_2, GOJO_M1_3, GOJO_M1_4, GOJO_M1_4_AIR, IGRIS_M1_1, IGRIS_M1_2, IGRIS_M1_3, IGRIS_M1_4 -> {
+            case SR_M1_1, SR_M1_2, SR_M1_3, SR_M1_4, GOJO_M1_1, GOJO_M1_2, GOJO_M1_3, GOJO_M1_4, GOJO_M1_4_AIR, IGRIS_M1_1, IGRIS_M1_2, IGRIS_M1_3, IGRIS_M1_4, MUICHIRO_M1_1, MUICHIRO_M1_2, MUICHIRO_M1_3, MUICHIRO_M1_4 -> {
                 // 0.67: the one he has hold of goes where the video has it (AkazaM1.hold), one clip for the whole M1; the
                 // others caught by the blow are stunned and pushed
                 boolean last = AkazaM1.isLast(action, window), had = AkazaM1.holds(attacker, target, action);

@@ -182,7 +182,8 @@ public final class SrM1Fx {
         GojoRedFx.unred(mc.level);
         GojoShotFx.face(mc.level);
         GojoCounterFx.unred(mc.level);
-        for (Run x : RUNS.values()) if (x.target >= 0 && mc.level.getEntity(x.target) instanceof LivingEntity v) v.hurtTime = 0;
+        for (Run x : RUNS.values()) if (x.target >= 0 && !x.action.isMuichiroM1() && // (0.173: red in the light of the blow, as in his video)
+                mc.level.getEntity(x.target) instanceof LivingEntity v) v.hurtTime = 0;
         Run run = RUNS.get(mc.player.getId());
         if (run == null || run.target < 0) return;
         float want = (float) (Mth.atan2(run.fwd.z, run.fwd.x) * Mth.RAD_TO_DEG) - 90f, off = Mth.wrapDegrees(want - mc.player.getYRot());
@@ -208,6 +209,10 @@ public final class SrM1Fx {
         // in the first person the bursts are right before his eyes
         Minecraft mc = Minecraft.getInstance();
         float k = a == mc.player && mc.getCameraEntity() == a && mc.options.getCameraType().isFirstPerson() ? 0.6f : 1f;
+        if (c.action.isMuichiroM1()) {
+            MuichiroFx.m1(level, a, v, c.fwd, c.action, t);
+            return;
+        }
         if (c.action.isIgrisM1()) {
             IgrisFx.m1(level, a, v, c.fwd, d, c.action, t);
             return;

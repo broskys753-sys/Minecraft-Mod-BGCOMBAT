@@ -166,7 +166,7 @@ public final class IgrisSword {
             {f(0, F3), {6.4f, 0.32f, 0.02f, 0.74f, 0, 112, 0}, {9, 0.30f, -0.34f, 0.96f, -7, 6, 0}, {10, 0.28f, -0.52f, 0.96f, -8, -14, 0}, {17, 0.28f, -0.52f, 0.96f, -8, -14, 0}, f(27, REST)}};
 
     /** The game's own arm, laid from below the picture to where the fist is (view space). */
-    private static void arm(RenderHandEvent event, LocalPlayer p, Vector3f fist, boolean right) {
+    static void arm(RenderHandEvent event, LocalPlayer p, Vector3f fist, boolean right) {
         if (!(Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(p) instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer r)) return;
         float k = right ? 1 : -1;
         Vector3f way = new Vector3f(fist).sub(k * (right ? 0.78f : 0.62f), -1.05f, -0.20f).normalize();

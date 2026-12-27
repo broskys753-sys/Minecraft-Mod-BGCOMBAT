@@ -586,12 +586,12 @@ public final class FighterSkin {
             }
         }
         if (look == MUICHIRO) {
-            Matrix4f hip = MuichiroKatana.hip(d[1]);
+            Matrix4f hip = MuichiroKatana.hip(d[1]), sword = MuichiroKatana.place(e, patch, d[1], d[3], d[TOOL], hip, partial); // (0.173: in his hand while he strikes)
             if (hip != null) {
                 VertexConsumer vc = buffer.getBuffer(katanaLook());
                 if (trace) vc = GuardFx.trace(vc);
                 MuichiroKatana.draw(MuichiroKatana.SCABBARD, hip, ps, vc, tint, overlay, shine);
-                MuichiroKatana.draw(MuichiroKatana.SWORD, hip, ps, vc, tint, overlay, shine);
+                MuichiroKatana.draw(MuichiroKatana.SWORD, sword, ps, vc, tint, overlay, shine);
             }
             MuichiroCloth.draw(e, patch, d, ps, c -> trace ? GuardFx.trace(c) : c, buffer, tint, overlay, shine, partial);
         }

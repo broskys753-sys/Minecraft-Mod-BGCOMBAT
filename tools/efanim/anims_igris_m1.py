@@ -32,6 +32,7 @@ def _quat(m):
 
 class Cut(Clip):
     """sword = [(tick, fist, way, hook, how much the left hand holds)]"""
+    BEHIND = LEFT  # (anims_muichiro_m1.py: another sword)
     def __init__(self, name, length, keys, sword):
         super().__init__(name, s(length), [(s(t), p, e) for t, p, e in keys])
         self.settles = False
@@ -74,13 +75,17 @@ class Cut(Clip):
             if np.abs(step).max() < .02: break
         return x, float(np.linalg.norm(r[:3]) / 40)
 
+    def place(self, rig, g, mid, fist, m, t):
+        """Where the sword really is (Muichiro's comes out of its scabbard)."""
+        return fist, m
+
     def bind_ground(self, rig):
         super().bind_ground(rig)
         self.frames, self.miss = [], [0, 0]; last = {"R": None, "L": None}; tool = None
         for i in range(int(round(self.length * 60)) + 1):
             p = super().pose_at(i / 60); fist, m, w = self.at(i / 60)
-            g = rig.fk(local_matrices(rig, p)); mid = (g["Chest"] @ rig.bind_inv["Chest"] @ MID)[:3]
-            for side, goal, k in (("R", mid + fist, 1), ("L", mid + fist - m[:, 1] * LEFT, w)):
+            g = rig.fk(local_matrices(rig, p)); mid = (g["Chest"] @ rig.bind_inv["Chest"] @ MID)[:3]; fist, m = self.place(rig, g, mid, fist, m, i / 60)
+            for side, goal, k in (("R", mid + fist, 1), ("L", mid + fist - m[:, 1] * self.BEHIND, w)):
                 if k <= 0: last[side] = None; continue
                 x, off = self._reach(rig, p, side, goal, last[side]); last[side] = x
                 if k > .99: self.miss[side == "L"] = max(self.miss[side == "L"], off)

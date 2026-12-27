@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.172.0 (branch `blades`)
+# HANDOFF – bgblades 0.173.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -198,7 +198,11 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 
 0.172 (**Muichiro**, richiesta dell'utente: "spada ancora più lunga"): `LONG` 24 → 30, fodero 30,6, impugnatura 8,7; inclinazione 20° → 16° e curva più dolce, così la punta resta sopra il terreno.
 
-**Stato 0.172.0**: consegnata, codice su GitHub. Provata in gioco (`muichiro`, tutti i casi): 32 misure su 32 regolari. Restano validi i limiti della 0.171 (il fodero entra nei muri alle spalle; non provata tra due giocatori veri; lama sfoderata vista solo in anteprima). Prossimo passo: osservazioni dell'utente, poi le M1.
+0.173 (**Muichiro**, richiesta dell'utente con "Video Project 30.mp4" e un'immagine): quattro M1 con la katana. Seconda = taglio orizzontale da sinistra a destra al posto del calcio; effetti copiati dal video; tagli per terra in tutte tranne la seconda. Scelte di Claude, da confermare: tempi della catena, danni per colpo, movimento con cui sfodera e rinfodera, la quarta che spinge senza buttare a terra (come nel video), effetti ridotti in prima persona (altrimenti riempivano lo schermo).
+
+**Stato 0.173.0**: consegnata, codice su GitHub. Provata in gioco (`muichiro`: `m1` di lato, da dietro, davanti, prima persona, a vuoto, una sola M1; `rest`). La catena arriva alla quarta, ogni colpo fa danno, il bersaglio va da circa 2,6 a 6,3 blocchi, la spada torna nel fodero. M1 di Igris riprovate di lato (motore in comune): regolari, clip invariate. **Non provate**: due giocatori veri, terreno irregolare (scale, acqua, dislivelli) per i tagli a terra.
+
+**Stato precedente 0.172.0**: consegnata, codice su GitHub. Provata in gioco (`muichiro`, tutti i casi): 32 misure su 32 regolari. Restano validi i limiti della 0.171 (il fodero entra nei muri alle spalle; non provata tra due giocatori veri; lama sfoderata vista solo in anteprima). Prossimo passo: osservazioni dell'utente, poi le M1.
 
 27/12/2026, nessuna modifica alla mod: 0.172.0 ricompilata (`gradlew.bat build` riuscito) e avviata con `runClient` per la prova dell'utente: arriva alla schermata iniziale senza crash. Osservazioni dell'utente da aspettare.
 
@@ -247,6 +251,8 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 **Stato precedente**: 0.145.0 consegnata, codice su GitHub. Provata in gioco (`igris`, casi `still,sword,move,world,rest`): spada e tre pose, salto, dash, acquattato, prima persona, inventario, muro, temporale, teletrasporto; punta del cimiero ferma entro circa 6 cm in tre secondi da fermo (soffio di vento), stoffa mai dentro i blocchi, allungamento massimo 11 %, 60 fps. `gojoskin` eseguito senza errori prima dell'ultima riduzione, che tocca solo `IgrisCloth`. Non provati: due giocatori veri, molti Igris insieme, mantello in acqua, mosse altrui che lo buttano a terra. Limiti noti: passando da fermo a corsa la punta della spada può entrare un istante nel terreno; contro i muri la lama li attraversa (è solo grafica); nell'inventario la spada esce un po' dal riquadro. Prossimo passo: osservazioni dell'utente, poi i colpi con la spada quando li chiede.
 
 ## 2. File modificati e perché
+
+**0.172.0 → 0.173.0**: nuovi `client/MuichiroBlade`, `client/fx/MuichiroFx`, shader `mu_slash`, `skins/muichiro_blade.json`, clip `mu_m1_*`, `tools/efanim/anims_muichiro_m1.py`, `tools/muichirom1.py`; `CombatAction`, `CharacterType`, `AkazaM1` (tabelle `U_*`), `CombatSystem`, `BGAnimations`, `NetworkManager` (38), `AnimationSystem`, `BladeFx`, `SrM1Fx`, `CineCam`, `FighterSkin`, `MuichiroKatana` (fodero ↔ mano, prima persona), `IgrisSword` (`arm` visibile), `anims_igris_m1.py` (agganci per Muichiro, clip di Igris invariate), `AutoTest`.
 
 **0.171.0 → 0.172.0**: `tools/muichirokatana.py` e i file che genera.
 
@@ -419,7 +425,7 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
-000. **Muichiro (0.169-0.172)**: correzioni dell'utente su aspetto e katana; poi le M1 (sfodera la spada: `MuichiroKatana.draw(SWORD, ...)` con il posto nella mano) solo quando le chiede.
+000. **Muichiro (0.173)**: correzioni dell'utente sulle M1 dopo averle provate; prova tra due giocatori veri e su terreno irregolare. Parata, pugno del dash, abilità e ultimate solo quando le chiede.
 000. **Dominio di Gojo (0.164)**: correzioni dell'utente su mosse a tempo scaduto e sfondo nero dentro.
 000. **C dell'ultimate di Gojo (0.163-0.168)**: correzioni dell'utente dopo averla provata; tra due giocatori veri: intoccabilità, tremito per chi è vicino e curva della sfera.
 00. **Dominio di Gojo (0.159)**: correzioni dell'utente dopo averlo visto; prova tra due giocatori veri (blocchi che tornano, film per chi è dentro, crepe per chi è fuori). X e G dell'ultimate di Gojo: quando le chiede (la C c'è dalla 0.162).

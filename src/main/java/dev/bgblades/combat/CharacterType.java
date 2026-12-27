@@ -10,7 +10,7 @@ public enum CharacterType {
     DEFAULT("Default"),
     /** 0.144: the red knight: for now only his looks (armour, cape, plume; 0.145: his greatsword and his own way of standing, walking and running): he walks, jumps and dashes; 0.147: his four M1s, nothing else yet. */
     IGRIS("Igris"),
-    /** 0.169: the swordsman of the mist: for now only his looks (haori and long hair that move; no sword, as the user wished): he walks, jumps and dashes. */
+    /** 0.169: the swordsman of the mist: his looks (haori and long hair that move; 0.171: his katana, sheathed at his hip), and since 0.173 his four M1s, nothing else yet: he walks, jumps and dashes. */
     MUICHIRO("Muichiro");
 
     public final String displayName;
@@ -26,7 +26,7 @@ public enum CharacterType {
 
     /** Has M1s of his own. */
     public boolean strikes() {
-        return this != DEFAULT && this != MUICHIRO;
+        return this != DEFAULT;
     }
 
     /** Has a parry, a blow at the end of the dash, abilities and an ultimate of his own. */
