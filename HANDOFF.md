@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.179.0 (branch `blades`)
+# HANDOFF – bgblades 0.180.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -210,9 +210,13 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 
 Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'utente aveva chiesto un modello più realistico, poi capelli corti bianchi a punte, occhi nuovi e niente bocca; dopo averli chiesti ha voluto prima il corpo e poi anche la testa "come prima". L'aspetto resta quindi quello della 0.177. Il lavoro è nel tag git locale `muichiro-testa-bianca` (testa: `tools/muichirosculpt.py`; corpo realistico: `tools/muichirosculpt_corpo.py`, mai portato nel gioco); riprenderlo solo se l'utente lo chiede.
 
+0.180 (**Muichiro**, richiesta dell'utente): sul viso restano **solo occhi e cicatrici**; tolti naso, bocca, segno verde, graffi e orecchio disegnato della 0.179 (rifiutati: non riproporli). Occhi un po' più distanti tra loro (centro a 2,05 dal mezzo del viso, prima 1,80). Rimesso il ciuffo interno a sinistra, che era stato tolto solo per il segno verde. I ciuffi `back_*` restano.
+
+**Stato 0.180.0**: consegnata, codice su GitHub. Provata in gioco (`muichiro`, casi `still,move,world,rest,m1,guard`). Non provata tra due giocatori veri. File: `tools/muichiroskin.py`, `tools/muichirohair.py`, risorse generate.
+
 0.179 (**Muichiro**, richieste dell'utente): ciuffi in più tra la coda e quelli davanti (`back_*`), naso e bocca disegnati, e tutti i dettagli del viso delle sue immagini: segno verde su fronte e guancia sinistra, cicatrice di traverso sul naso, stella sulla guancia, graffi, tagli sul sopracciglio destro, orecchio disegnato. Tolte le due cicatrici grandi sulla guancia destra (erano della prima immagine, nelle nuove non ci sono) e il ciuffo interno a sinistra, che copriva il segno verde.
 
-**Stato 0.179.0**: consegnata, codice su GitHub. Provata in gioco (`muichiro`, casi `still,move,world,rest,m1,guard`). Non provata tra due giocatori veri. File: `tools/muichiroskin.py` (`face_picture`, `ear`), `tools/muichirohair.py` (`head`), risorse generate.
+**Stato precedente 0.179.0**: consegnata, codice su GitHub. Provata in gioco (`muichiro`, casi `still,move,world,rest,m1,guard`). Non provata tra due giocatori veri. File: `tools/muichiroskin.py` (`face_picture`, `ear`), `tools/muichirohair.py` (`head`), risorse generate.
 
 0.178 (**Muichiro**, richiesta dell'utente con quattro immagini): testa sempre quadrata; capelli nuovi (coda alta nera con cordone, ciuffi sulla fronte, ciocche davanti alle orecchie, punte verdi), occhi verdi copiati, niente naso né bocca. Via il ciuffo bianco e il verde acqua, che nelle immagini non ci sono. Dal viso sono stati copiati **solo gli occhi**: il segno verde delle immagini non c'è e le cicatrici sono quelle di prima. Corpo, vestiti e katana non toccati.
 
@@ -459,7 +463,7 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
-000. **Muichiro (0.179)**: osservazioni dell'utente su viso e ciuffi nuovi; correzioni dell'utente sulla spadata del dash dopo averla provata; prova tra due giocatori veri e su terreno irregolare. Abilità e ultimate solo quando le chiede.
+000. **Muichiro (0.180)**: osservazioni dell'utente su viso e ciuffi nuovi; correzioni dell'utente sulla spadata del dash dopo averla provata; prova tra due giocatori veri e su terreno irregolare. Abilità e ultimate solo quando le chiede.
 000. **Dominio di Gojo (0.164)**: correzioni dell'utente su mosse a tempo scaduto e sfondo nero dentro.
 000. **C dell'ultimate di Gojo (0.163-0.168)**: correzioni dell'utente dopo averla provata; tra due giocatori veri: intoccabilità, tremito per chi è vicino e curva della sfera.
 00. **Dominio di Gojo (0.159)**: correzioni dell'utente dopo averlo visto; prova tra due giocatori veri (blocchi che tornano, film per chi è dentro, crepe per chi è fuori). X e G dell'ultimate di Gojo: quando le chiede (la C c'è dalla 0.162).
