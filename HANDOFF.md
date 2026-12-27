@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.185.0 (branch `blades`)
+# HANDOFF – bgblades 0.186.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -210,9 +210,13 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 
 Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'utente aveva chiesto un modello più realistico, poi capelli corti bianchi a punte, occhi nuovi e niente bocca; dopo averli chiesti ha voluto prima il corpo e poi anche la testa "come prima". L'aspetto resta quindi quello della 0.177. Il lavoro è nel tag git locale `muichiro-testa-bianca` (testa: `tools/muichirosculpt.py`; corpo realistico: `tools/muichirosculpt_corpo.py`, mai portato nel gioco); riprenderlo solo se l'utente lo chiede.
 
-0.185 (**Gojo**, richiesta dell'utente): nelle mosse e nell'attivazione dell'ultimate la testa si alzava o abbassava troppo se prima si guardava in alto o in basso. Causa: Epic Fight somma lo sguardo alla posa della testa; era già corretto solo nel dominio (0.154) e nella prima clip della C dell'ultimate. Ora la testa è fissa in tutte le clip `gojo_*`, comprese M1, parata, dash in avanti e quelle di chi subisce (estensione scelta da Claude). Nella C la testa segue ancora la mira insieme al busto (**approvato dall'utente**); prima lo sguardo contava due volte. Non toccati: dash laterali e indietro (clip in comune con gli altri personaggi) e gli altri personaggi.
+0.186 (**Gojo**, richiesta dell'utente dopo aver provato la 0.185): nella **parata** la testa segue di nuovo lo sguardo, come prima della 0.185. Il resto della 0.185 "va bene".
 
-**Stato 0.185.0**: consegnata, codice su GitHub. Provata in gioco (`gojohead`): scarto della testa guardando 60° in su o in giù 0,1° in ogni clip (51° nella C = mira; `gojo_u1_wake` torna apposta alla posa normale); giocate davvero M1, G a vuoto, Z a vuoto, C e i primi 5 secondi dell'ultimate (0,2° al massimo). Non provate giocandole: X, X + C, Z e G con bersaglio (controllate solo sulla clip); due giocatori veri. File: `BGAnimations`, `CombatAction` (`isGojoClip`), `AutoTest`. Avviata con `runClient` il 27/12/2026 per la prova dell'utente. Prossimo passo: sue osservazioni.
+**Stato 0.186.0**: consegnata, codice su GitHub. Provata in gioco (`gojohead`, caso `block`): parata tenuta guardando a livello e 60° in su e in giù, la testa segue; tutte le altre clip ferme come nella 0.185. La guardia della G è una mossa: lì la testa resta ferma. File: `CombatAction` (`keepsHead`), `BGAnimations`, `AutoTest`. Prossimo passo: osservazioni dell'utente.
+
+0.185 (**Gojo**, richiesta dell'utente): nelle mosse e nell'attivazione dell'ultimate la testa si alzava o abbassava troppo se prima si guardava in alto o in basso. Causa: Epic Fight somma lo sguardo alla posa della testa; era già corretto solo nel dominio (0.154) e nella prima clip della C dell'ultimate. Ora la testa è fissa in tutte le clip `gojo_*`, comprese M1, parata (tolta nella 0.186), dash in avanti e quelle di chi subisce (estensione scelta da Claude). Nella C la testa segue ancora la mira insieme al busto (**approvato dall'utente**); prima lo sguardo contava due volte. Non toccati: dash laterali e indietro (clip in comune con gli altri personaggi) e gli altri personaggi.
+
+**Stato precedente 0.185.0**: consegnata, codice su GitHub. Provata in gioco (`gojohead`): scarto della testa guardando 60° in su o in giù 0,1° in ogni clip (51° nella C = mira; `gojo_u1_wake` torna apposta alla posa normale); giocate davvero M1, G a vuoto, Z a vuoto, C e i primi 5 secondi dell'ultimate (0,2° al massimo). Non provate giocandole: X, X + C, Z e G con bersaglio (controllate solo sulla clip); due giocatori veri. File: `BGAnimations`, `CombatAction` (`isGojoClip`), `AutoTest`. Avviata con `runClient` il 27/12/2026 per la prova dell'utente. Prossimo passo: sue osservazioni.
 
 0.184 (**Gojo**, dominio, richiesta dell'utente): **fase 4 rimessa esattamente com'era nella 0.180.0**, con la sola differenza del buco nero che gira fino alla fine. Fase 5 invariata (ronzio del beacon). Tutti i ritocchi della fase 4 delle 0.181-0.183 (passaggi nuovi, tremolii) sono tolti: non riproporli.
 
@@ -299,6 +303,8 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 **Stato precedente**: 0.145.0 consegnata, codice su GitHub. Provata in gioco (`igris`, casi `still,sword,move,world,rest`): spada e tre pose, salto, dash, acquattato, prima persona, inventario, muro, temporale, teletrasporto; punta del cimiero ferma entro circa 6 cm in tre secondi da fermo (soffio di vento), stoffa mai dentro i blocchi, allungamento massimo 11 %, 60 fps. `gojoskin` eseguito senza errori prima dell'ultima riduzione, che tocca solo `IgrisCloth`. Non provati: due giocatori veri, molti Igris insieme, mantello in acqua, mosse altrui che lo buttano a terra. Limiti noti: passando da fermo a corsa la punta della spada può entrare un istante nel terreno; contro i muri la lama li attraversa (è solo grafica); nell'inventario la spada esce un po' dal riquadro. Prossimo passo: osservazioni dell'utente, poi i colpi con la spada quando li chiede.
 
 ## 2. File modificati e perché
+
+**0.185.0 → 0.186.0**: `CombatAction` (`keepsHead`), `BGAnimations`, `AutoTest` (`gojohead`, caso `block`).
 
 **0.184.0 → 0.185.0**: `BGAnimations` (testa fissa per tutte le clip di Gojo), `CombatAction` (`isGojoClip`), `AutoTest` (`gojohead`).
 
@@ -472,6 +478,7 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 
 ## 4. Tentativi falliti: NON ripetere
 **Rifiutati dall'utente**
+- Gojo: testa fissa durante la parata (0.185).
 - Muichiro: modello realistico, testa scolpita e capelli bianchi a punte (tag `muichiro-testa-bianca`); effetti arancioni e rossi (0.173); parata con la lama in basso davanti al viso e parata con la lama in avanti e la mano dietro la guardia (sostituite prima della consegna).
 - G: sfondo nella fase 2; avversario che fluttua; aura viola; Gojo più in alto nella fase 2 che nel calcio (stessa altezza, 0,62).
 - Dominio di Gojo: barriera a blocchi (rivuole quella bianca liscia); equazioni a colonna (cono con la punta sulla testa); crepe a raggiera regolare.
@@ -487,7 +494,7 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
-000. **Gojo, testa (0.185)**: osservazioni dell'utente dopo la prova.
+000. **Gojo, testa (0.185-0.186)**: osservazioni dell'utente dopo la prova.
 000. **Gojo (0.181-0.184)**: osservazioni dell'utente su fase 4, ronzio della fase 5 e inquadratura della G.
 000. **Muichiro (0.180)**: osservazioni dell'utente su viso e ciuffi nuovi; correzioni dell'utente sulla spadata del dash dopo averla provata; prova tra due giocatori veri e su terreno irregolare. Abilità e ultimate solo quando le chiede.
 000. **Dominio di Gojo (0.164)**: correzioni dell'utente su mosse a tempo scaduto e sfondo nero dentro.

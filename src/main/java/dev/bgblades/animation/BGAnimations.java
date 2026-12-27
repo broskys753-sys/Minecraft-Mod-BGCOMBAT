@@ -72,9 +72,9 @@ public final class BGAnimations {
                             aimSideOn(pose, patch, partial, k * k * (3 - 2 * k));
                             flow(pose, patch, time * 20f, 12);
                         });
-                        // 0.154, 0.185 for all of Gojo's: the head as the clip has it, wherever they were looking when it began (Epic Fight adds the way
+                        // 0.154, 0.185 for all of Gojo's but the parry (0.186): the head as the clip has it, wherever they were looking when it began (Epic Fight adds the way
                         // they look to it). In his third it still goes with the aim: the chest that carries it does (aimSideOn).
-                        if (action.isGojoClip()) a.addProperty(StaticAnimationProperty.FIXED_HEAD_ROTATION, true);
+                        if (action.keepsHead()) a.addProperty(StaticAnimationProperty.FIXED_HEAD_ROTATION, true);
                         if (action == CombatAction.GOJO_U1_WAKE) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, BGAnimations::wake);
                         // 0.176: struck at the very moment the blade touches, not at the beginning of a tick
                         if (action.isMuichiroVictim()) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, (self, pose, patch, time, partial) -> {

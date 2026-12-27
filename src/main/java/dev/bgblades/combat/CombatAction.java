@@ -276,6 +276,11 @@ public enum CombatAction {
         return name().startsWith("GOJO_");
     }
 
+    /** 0.186: one of those whose head stays as the clip has it, wherever he looks: all but his parry. */
+    public boolean keepsHead() {
+        return isGojoClip() && this != GOJO_BLOCK_START && this != GOJO_BLOCK_HOLD && this != GOJO_BLOCK_IMPACT;
+    }
+
     public boolean isMuichiroVictim() {
         return this == MUICHIRO_M1_V1 || this == MUICHIRO_M1_V2 || this == MUICHIRO_M1_V3 || this == MUICHIRO_M1_V4 || this == MUICHIRO_DASH_V;
     }

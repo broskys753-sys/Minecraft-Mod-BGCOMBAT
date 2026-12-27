@@ -670,10 +670,13 @@ public final class AutoTest {
             mc.player.xRotO = wasO;
         });
         t += 45;
-        String[] moves = {"m1", "g", "z", "c", "ult"};
-        int[] lens = {14, 26, 40, 50, 110};
+        String[] moves = {"m1", "g", "z", "c", "ult", "block"}; // (block: the head does follow, 0.186)
+        int[] lens = {14, 26, 40, 50, 110, 16};
+        final String some = System.getenv("BGCOMBAT_AUTOTEST_CASES");
         for (int pitch : new int[]{0, -60, 60}) for (int m = 0; m < moves.length; m++) {
             final int n = m;
+            if (some != null && !java.util.Arrays.asList(some.split(",")).contains(moves[n])) continue;
+            if (n == 5 && some == null) continue; // (after the film of the ultimate: only by itself)
             if (n == 4 && pitch != 60) continue; // (its film goes on for 20 seconds, whatever stops the ultimate: once, at the end)
             at(t, () -> {
                 camReset(mc);
@@ -684,6 +687,7 @@ public final class AutoTest {
             });
             at(t + 14, () -> {
                 if (n == 0) ClientCombatController.INSTANCE.interceptAttack();
+                else if (n == 5) KeyMapping.set(KeybindManager.BLOCK.getKey(), true);
                 else KeyMapping.click((n == 1 ? KeybindManager.ABILITY_4 : n == 2 ? KeybindManager.ABILITY_1 : n == 3 ? KeybindManager.ABILITY_3 : KeybindManager.ULTIMATE).getKey());
             });
             for (int k = 0; k < lens[n]; k++) {
@@ -692,10 +696,11 @@ public final class AutoTest {
                     var patch = yesman.epicfight.world.capabilities.EpicFightCapabilities.getEntityPatch(mc.player, yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch.class);
                     var q = headOf(patch, patch.getClientAnimator().getPose(1f));
                     BGBlades.LOGGER.info("[autotest] head play {} {} {} {} {} look={} q={},{},{},{}", moves[n], pitch, kk, AnimationSystem.current(mc.player), AnimationSystem.age(mc.player), Math.round(mc.player.getXRot()), q.x, q.y, q.z, q.w);
-                    if (kk == lens[n] / 2 - 6 && n < 4) camAt(mc, at.add(-3.2, 0.2, 1.2), at.add(0, 1.2, 0.3));
+                    if (kk == lens[n] / 2 - 6 && n != 4) camAt(mc, at.add(-3.2, 0.2, 1.2), at.add(0, 1.2, 0.3));
                     if (kk == lens[n] / 2) shot(mc, "head_" + moves[n] + "_" + pitch);
                 });
             }
+            if (n == 5) at(t + 15 + lens[n], () -> KeyMapping.set(KeybindManager.BLOCK.getKey(), false));
             t += 18 + lens[n] + 8;
         }
         return t + 5;
