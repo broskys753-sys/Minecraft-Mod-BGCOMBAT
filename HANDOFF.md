@@ -208,6 +208,8 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 
 0.177 (**Muichiro**, richiesta dell'utente): quarta M1 = taglio diagonale dall'alto a sinistra al basso a destra.
 
+Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'utente aveva chiesto un modello più realistico, poi capelli corti bianchi a punte, occhi nuovi e niente bocca; dopo averli chiesti ha voluto prima il corpo e poi anche la testa "come prima". L'aspetto resta quindi quello della 0.177. Il lavoro è nel tag git locale `muichiro-testa-bianca` (testa: `tools/muichirosculpt.py`; corpo realistico: `tools/muichirosculpt_corpo.py`, mai portato nel gioco); riprenderlo solo se l'utente lo chiede.
+
 **Stato 0.177.0**: consegnata, codice su GitHub. Provata in gioco (`muichiro` `m1` di lato, da dietro e in prima persona). Non provate: le stesse cose della 0.176.0.
 
 **Stato precedente 0.176.0**: consegnata, codice su GitHub. Misurato in gioco contro un husk (`muichiro` `m1,guard`, righe `SYNC`): scintilla e piega entro circa 0,1 tick dal contatto in tutte le M1 e nel dash; M1 di Igris riprovate (codice in comune). **Non provate**: due giocatori veri (con ping oltre circa 40-50 ms la reazione può arrivare un po' dopo), bersaglio giocatore, colpi parati, muri e terreno irregolare.
@@ -432,7 +434,7 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 
 ## 4. Tentativi falliti: NON ripetere
 **Rifiutati dall'utente**
-- Muichiro: effetti arancioni e rossi (0.173); parata con la lama in basso davanti al viso e parata con la lama in avanti e la mano dietro la guardia (sostituite prima della consegna).
+- Muichiro: modello realistico, testa scolpita e capelli bianchi a punte (tag `muichiro-testa-bianca`); effetti arancioni e rossi (0.173); parata con la lama in basso davanti al viso e parata con la lama in avanti e la mano dietro la guardia (sostituite prima della consegna).
 - G: sfondo nella fase 2; avversario che fluttua; aura viola; Gojo più in alto nella fase 2 che nel calcio (stessa altezza, 0,62).
 - Dominio di Gojo: barriera a blocchi (rivuole quella bianca liscia); equazioni a colonna (cono con la punta sulla testa); crepe a raggiera regolare.
 - Z di Gojo: nuvole grigie e pavimento grigio a lastre.
