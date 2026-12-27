@@ -107,10 +107,15 @@ def quads(pose):
     for e in M["elements"]:
         g = grp[e["uuid"]]
         if e.get("type") == "mesh":  # (Igris: pieces with slanted sides)
-            nm = e["name"]
+            nm = e["name"]; N = {}
+            if nm.startswith("soft_"):  # (0.178: rounded light, as FighterSkin.mesh)
+                for f in e["faces"].values():
+                    q = [np.array(e["vertices"][i], float) for i in f["vertices"]]; c = np.cross(q[2] - q[0], q[-1] - q[1]) if len(q) > 3 else np.cross(q[2] - q[0], q[2] - q[1])
+                    for i in f["vertices"]: N[i] = N.get(i, 0) + c
             for f in e["faces"].values():
                 ids = f["vertices"]; ids = ids + ids[-1:] * (4 - len(ids)); p = np.array([e["vertices"][i] for i in ids], float)
                 p = np.array([shape(g, q) for q in p]); n = np.cross(p[2] - p[0], p[3] - p[1]); n = n / max(1e-9, np.linalg.norm(n))
+                if N: yield p, np.array([N[i] / max(1e-9, np.linalg.norm(N[i])) for i in ids]), [f["uv"][i] for i in ids], int(f["texture"]); continue
                 if g in HINGE and g in P:
                     up, low = P[g]; half = nm.startswith(("knee", "pauldron")); y = np.mean([v[1] for v in e["vertices"].values()])
                     down = nm.startswith("low_") or g.startswith("leg") and (y < 6 or nm.startswith("knee"))
@@ -154,8 +159,7 @@ def render(yaw, pitch, pose, zoom=15, cy=17, W=560, H=640):
     for p, n, uv, t in quads(pose):
         q = (p - [0, cy, 0]) @ V.T; q[:, 2] += 90; k = zoom * 90 / q[:, 2]
         sx, sy = W / 2 - q[:, 0] * k, H / 2 - q[:, 1] * k
-        lit = 0.62 + 0.38 * max(0, float(n @ np.array([-0.2, 0.85, -0.5])) * 0.7 + 0.45)
-        lit = min(1, lit)
+        lit = np.minimum(1, 0.62 + 0.38 * np.maximum(0, np.broadcast_to(n @ np.array([-0.2, 0.85, -0.5]), 4) * 0.7 + 0.45))
         for tri in ((0, 1, 2), (0, 2, 3)):
             X, Y = sx[list(tri)], sy[list(tri)]; w = 1 / q[list(tri), 2]
             x0, x1, y0, y1 = max(0, int(X.min())), min(W - 1, int(X.max()) + 1), max(0, int(Y.min())), min(H - 1, int(Y.max()) + 1)
@@ -167,16 +171,20 @@ def render(yaw, pitch, pose, zoom=15, cy=17, W=560, H=640):
             iw = b0 * w[0] + b1 * w[1] + b2 * w[2]
             ok = (b0 >= 0) & (b1 >= 0) & (b2 >= 0); z = 1 / np.where(iw == 0, 1, iw)
             ok &= z < Z[y0:y1, x0:x1]
-            U = sum(bb * ww * uv[i][0] for bb, ww, i in zip((b0, b1, b2), w, tri)) * z / RES; T = sum(bb * ww * uv[i][1] for bb, ww, i in zip((b0, b1, b2), w, tri)) * z / RES
+            U = sum(bb * ww * uv[i][0] for bb, ww, i in zip((b0, b1, b2), w, tri)) * z / (1024 if t == 4 else RES); T = sum(bb * ww * uv[i][1] for bb, ww, i in zip((b0, b1, b2), w, tri)) * z / (1024 if t == 4 else RES)
             tx = TEX[t]; c = tx[np.clip((T * tx.shape[0]).astype(int), 0, tx.shape[0] - 1), np.clip((U * tx.shape[1]).astype(int), 0, tx.shape[1] - 1)]
             ok &= c[..., 3] > 25
-            img[y0:y1, x0:x1][ok] = c[ok][:, :3] * lit; Z[y0:y1, x0:x1][ok] = z[ok]
+            img[y0:y1, x0:x1][ok] = c[ok][:, :3] * sum(bb * lit[i] for bb, i in zip((b0, b1, b2), tri))[ok][:, None]; Z[y0:y1, x0:x1][ok] = z[ok]
     return Image.fromarray(img.astype(np.uint8))
+
+
+def view(v): return render(float(v[0]), float(v[1]), v[2], *(float(x) for x in v[3:]))
 
 
 if __name__ == "__main__":
     views = [v.split(",") for v in sys.argv[2:]] or [["0", "-12", "stand"]]
-    ims = [render(float(v[0]), float(v[1]), v[2], *(float(x) for x in v[3:])) for v in views]
+    from concurrent.futures import ProcessPoolExecutor
+    with ProcessPoolExecutor(min(6, len(views))) as pool: ims = list(pool.map(view, views))
     o = Image.new("RGB", (560 * min(3, len(ims)), 640 * ((len(ims) + 2) // 3)))
     for i, m in enumerate(ims): o.paste(m, (560 * (i % 3), 640 * (i // 3)))
     o.save(sys.argv[1])

@@ -9,6 +9,7 @@ import base64, io, json, math, os, uuid, zlib
 import numpy as np
 from PIL import Image, ImageDraw
 import igrisskin as G
+import muichirohair as hair
 from igrisskin import body, blade, loft, pair, plate, spike, tones, hx
 
 OUT = G.OUT
@@ -46,28 +47,28 @@ def read(im, X, Y, w, h):
 
 
 def face_picture():
-    s = Sheet(8, 8, SKIN[2], 18); ink = hx("0B0A10"); shade = SKIN[1] * .6 + SKIN[2] * .4
-    s.poly([(0, 0), (8, 0), (8, 3.75), (6.9, 3.95), (5.6, 3.8), (4.5, 4.05), (4, 4.5), (3.5, 4.05), (2.4, 3.8), (1.1, 3.95), (0, 3.75)], shade)  # under the fringe
-    # the eyes, from the second picture: narrow, cut slantwise to the nose, the ring of the iris under a heavy lid; almost no colour
+    s = Sheet(8, 8, SKIN[2], 32, 4); ink = hx("0B0A10"); shade = SKIN[1] * .6 + SKIN[2] * .4
+    s.poly([(0, 0), (8, 0), (8, 3.55), (6.9, 3.75), (5.6, 3.6), (4.5, 3.85), (4, 4.3), (3.5, 3.85), (2.4, 3.6), (1.1, 3.75), (0, 3.55)], shade)  # under the fringe
+    # the eyes, from the user's pictures (0.178): green, sharp, a heavy black lid that rises outwards, brows drawn down to the middle
     for m in (1, -1):
-        q = lambda pts: [(4 - m * 1.78 + m * x, 4.42 + y) for x, y in pts]
-        up = [(-1.12, -.30), (-.72, -.50), (-.2, -.52), (.35, -.32), (.98, .22)]; low = [(.98, .22), (.62, .38), (.1, .44), (-.45, .34), (-.86, .08), (-1.12, -.30)]
-        s.poly(q(up + low), hx("EDF0F6")); s.poly(q(up + [(.40, -.12), (-.2, -.30), (-.75, -.28)]), hx("C3C9D7"))
-        x, y = q([(-.10, -.08)])[0]
-        s.disc(x, y, .42, hx("CBD2DE"), hx("4B5165"), .06); s.disc(x, y - .05, .25, hx("ACB5C6")); s.disc(x, y - .06, .11, hx("454B5F"))
-        s.poly(q([(-1.3, -.72), (1.0, -.72), (1.0, .10), (.35, -.40), (-.2, -.60), (-.72, -.58), (-1.12, -.40)]), shade)  # (what of the iris is above the lid)
-        s.poly(q([(-1.36, -.42), (-1.12, -.42), (-.72, -.64), (-.2, -.66), (.38, -.45), (.80, -.10), (1.06, .30), (.76, .10), (.33, -.21), (-.2, -.37), (-.66, -.36), (-.95, -.22), (-.86, .06), (-1.10, -.16)]), ink)
-        s.line(q([(-.86, .06), (-.45, .34), (.1, .44), (.62, .38), (1.0, .24)]), hx("4A3B42"), .055)
-        s.line(q([(-.85, -.80), (-.2, -.84), (.45, -.62)]), hx("9C8180"), .05)  # the fold of the lid
-        s.poly(q([(-1.15, -1.12), (-.3, -1.20), (.5, -.98), (1.02, -.62), (.90, -.62), (.42, -.84), (-.3, -1.06)]), hx("15141C"))  # the brow
+        q = lambda pts: [(4 - m * 1.80 + m * x, 4.44 + y) for x, y in pts]  # (x towards the nose, y down)
+        up = [(-1.10, -.30), (-.70, -.56), (-.15, -.60), (.40, -.34), (.98, .24)]; low = [(.98, .24), (.55, .46), (.05, .52), (-.50, .40), (-.88, .10), (-1.10, -.30)]
+        s.poly(q(up + low), hx("F2F5F4")); x, y = q([(-.08, -.05)])[0]
+        for r, c in ((.50, "0F3A29"), (.44, "2C8A5E"), (.36, "46AE7C")): s.disc(x, y, r, hx(c))
+        s.poly([(x + .36 * math.cos(g), y + .36 * math.sin(g)) for g in np.linspace(.35, math.pi - .35, 20)], hx("8FDDB4"))  # lighter below
+        s.poly([(x + .36 * math.cos(g), y + .36 * math.sin(g)) for g in np.linspace(math.pi + .25, 2 * math.pi - .25, 20)], hx("1F6B48"))
+        s.poly([(x + .11 * math.cos(g), y + .21 * math.sin(g)) for g in np.linspace(0, 2 * math.pi, 24)], hx("0A1F17")); s.disc(x - .16, y - .17, .075, hx("F4FFF9"))
+        s.poly(q([(-1.25, -.95), (1.1, -.95), (1.1, .18), (.98, .20), (.40, -.38), (-.15, -.64), (-.70, -.60), (-1.10, -.34)]), shade); s.poly(q([(.98, .27), (.55, .49), (.05, .55), (-.50, .43), (-.5, .62), (.6, .62), (1.1, .4)]), SKIN[2])  # (what of the iris is outside the lids)
+        s.poly(q([(-1.42, -.50), (-1.12, -.44), (-.72, -.72), (-.15, -.77), (.44, -.50), (.86, -.08), (1.08, .34), (.80, .14), (.37, -.24), (-.15, -.47), (-.64, -.44), (-.95, -.26), (-.86, .10), (-1.12, -.20)]), ink)
+        s.line(q([(-.86, .10), (-.50, .40), (.05, .52), (.55, .46), (1.02, .27)]), hx("33262B"), .06)
+        s.line(q([(-.85, -.92), (-.2, -.96), (.45, -.72)]), hx("9C8180"), .05)  # the fold of the lid
+        s.poly(q([(-1.25, -1.22), (-.35, -1.36), (.45, -1.12), (1.12, -.62), (.98, -.60), (.38, -.92), (-.35, -1.14)]), hx("121116"))  # the brow
     # the scars, traced from the first picture (px of its face, four times as large)
     q = lambda pts: [(4 + (x - 328) * .0174, 4.42 + (y - 215) * .0125) for x, y in pts]
     s.poly(q([(100, 288), (118, 285), (140, 274), (150, 283), (175, 277), (195, 290), (212, 283), (222, 292), (236, 272), (243, 290), (262, 296), (286, 306), (258, 304), (245, 319), (232, 306), (222, 319), (205, 312), (195, 326), (170, 318), (150, 332), (135, 322), (120, 326), (100, 316)]), SCAR, SCAR_LINE, .05)
     s.poly(q([(146, 384), (165, 372), (185, 362), (200, 365), (213, 344), (222, 356), (238, 341), (246, 354), (272, 349), (250, 362), (240, 376), (228, 368), (212, 385), (200, 403), (188, 388), (172, 396), (156, 404)]), SCAR, SCAR_LINE, .05)
     s.poly(q([(438, 340), (452, 334), (462, 342), (478, 332), (470, 350), (460, 348), (452, 356)]), SCAR * .7 + SKIN[2] * .3)
-    # the mouth, a little cross; no nose
-    s.poly([(3.40, 6.78), (3.62, 6.66), (4.0, 6.61), (4.38, 6.65), (4.62, 6.80), (4.36, 6.72), (4.0, 6.69), (3.64, 6.73)], hx("4A2F35"))
-    s.line([(3.84, 7.04), (4.18, 7.04)], SKIN[1], .06)
+    # neither nose nor mouth (the user's wish)
     return s.done()
 
 
@@ -110,8 +111,8 @@ def paint_skin():
         for n, (a, b, W, H) in dict(right=(u, v + d, d, h), front=(u + d, v + d, w, h), left=(u + d + w, v + d, d, h), back=(u + 2 * d + w, v + d, w, h), top=(u + d, v, w, d), bottom=(u + d + w, v, w, d)).items():
             region(a, b, W, H, lambda X, Y, n=n, W=W: fn(n, X, Y, W))
     face = face_picture()
-    limb(0, 0, 8, 8, 8, lambda n, X, Y, w: read(face, X, Y, 8, 8) if n == "front" else tones(SKIN, 1 + 0 * X) if n == "bottom" else tones(HAIR, 1 + 0 * X) if n in ("back", "top") else
-         np.where(((X > 5.4) if n == "right" else (X < 2.6))[..., None], tones(SKIN, 1.6 + .6 * (Y > 4.5)), tones(HAIR, 1 + 0 * X)))
+    limb(0, 0, 8, 8, 8, lambda n, X, Y, w: read(face, X, Y, 8, 8) if n == "front" else tones(SKIN, 1 + 0 * X) if n == "bottom" else np.broadcast_to(hair.HAIR[1], X.shape + (3,)) if n in ("back", "top") else
+         np.where(((X > 5.4) if n == "right" else (X < 2.6))[..., None], tones(SKIN, 1.6 + .6 * (Y > 4.5)), np.broadcast_to(hair.HAIR[1], X.shape + (3,))))
     limb(16, 16, 8, 12, 4, lambda n, X, Y, w: tones(BLACK, 1 + .7 * (np.sin(X * 2 + Y * .4) > .6)))
 
     def arm(n, X, Y, w):  # a white sleeve, its dark lining, the black cuff, the hand (in first person this is all there is)
@@ -146,128 +147,18 @@ def rect(y, w, f, b=None, cx=0., cz=0.):
     return [[cx + w, y, cz - f], [cx + w, y, cz + b], [cx - w, y, cz + b], [cx - w, y, cz - f]]
 
 
-TEAL = [hx(c) for c in ("2F6468", "5A9C9B", "83BFBA", "A3D6CF", "CFEDE7")]
-
-
-STYLE = "long"  # "long" = loose down his back (the first picture: the user's choice); "spiky" = short and pointed; "tail" = a high tail
-
-
-def curve(P, n):
-    """A smooth line through the points."""
-    P = [np.array(p, float) for p in P]; P = [2 * P[0] - P[1]] + P + [2 * P[-1] - P[-2]]; out = []
-    for i in range(n + 1):
-        q = i / n * (len(P) - 3); k = min(int(q), len(P) - 4); t = q - k; a, b, c, d = P[k:k + 4]
-        out.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
-    return np.array(out)
-
-
-def clump(name, path, w, d=.42, white=False, n=11, broad=.45, root=.75, tip=.72):
-    """A big tuft, broad and then to a point (tip: from where it is teal, in tongues; None = all black), bent over the head: its outside always looks away from the head."""
-    F = 48; C = curve(path, F); T = np.gradient(C, axis=0); T /= np.linalg.norm(T, axis=1)[:, None]
-    O = C - np.array([0, 29.2, .2]); O[:, 1] *= .6; O -= T * (O * T).sum(1)[:, None]; O /= np.linalg.norm(O, axis=1)[:, None]; A = np.cross(T, O); t = np.linspace(0, 1, F + 1)
-    W = w * np.where(t < broad, root + (1 - root) * np.sin(t / broad * math.pi / 2), np.clip(1 - (np.clip(t - broad, 0, 1) / (1 - broad)) ** 1.45, 0, 1))
-    rings = [[(C[i] + A[i] * W[i] * x + O[i] * d * min(1, .06 + 1.25 * W[i] / w) * y).tolist() if k < n else C[-1].tolist() for x, y in ((1, 0), (.62, .8), (0, 1.1), (-.62, .8), (-1, 0), (0, -.45))] for k in range(n + 1) for i in [round(k * F / n)]]
-    r = np.random.default_rng(zlib.crc32(name.encode())); lines = [(r.uniform(-.6, .6), r.uniform(.12, .4), r.uniform(.6, .88), r.uniform(.06, .10)) for _ in range(2)]; s0 = r.uniform(-.1, .3)
-    def paint(a):
-        D = ((a.p[..., None, :] - C) ** 2).sum(-1); i = D.argmin(-1); q = a.p - C[i]; u = (q * A[i]).sum(-1) / np.maximum(W[i], .05); s = np.clip((i + (q * T[i]).sum(-1) / np.linalg.norm(C[1] - C[0])) / F, 0, 1)
-        if white:
-            v = np.where(u > s0 + .5 * (1 - s), 2.2, 3.4) - .6 * (a.n[1] < -.35)
-            for x, a0, a1, k in lines[:1]: v = np.where((np.abs(u - x) < k * np.sin(np.clip((s - a0) / (a1 - a0), 0, 1) * math.pi)), 1.2, v)
-            return tones(WHITE, np.where((np.abs(u) > .86) & (s > .1) & (s < .95), .3, v))
-        v = np.full(u.shape, 1.1)
-        for j, (x, a0, a1, k) in enumerate(lines): v = np.where(np.abs(u - x * (1 - .4 * s)) < k * np.sin(np.clip((s - a0) / (a1 - a0), 0, 1) * math.pi), 4.0 - j, v)
-        c = tones(HAIR, np.where((np.abs(u) > .90) & (s > .12), 3.0, v))
-        if tip is None: return c
-        e = tip + .5 * (1 - tip) * np.abs(((u * 1.6 + s0 * 5) % 1) * 2 - 1) - .10 * np.abs(u)
-        c = np.where((s > e - .035)[..., None], hx("24464E"), c)
-        return np.where((s > e)[..., None], tones(TEAL, np.where(np.abs(u - s0) < .16, 3.2, np.where(u < -.35, 1.2, 2.2))), c)
-    loft("head", name, rings, paint, (True, False))
-
-
 def head():
     H = "head"
     # the plain cube of Minecraft (the user's wish), a piece of its own because its picture is finer than the skin's
-    G.K = 16; f = face_picture()
-    def side(a):  # hair over the back and the temples, so that no skin shows between the tufts
+    G.K = 32; f = face_picture()
+    def side(a):  # dark where the hair lies over it, skin before and under the ears and at the nape
         if a.n[1] < -.35: return tones(SKIN, 1.15 + 0 * a.t)
-        return tones(HAIR, 1.1 + 0 * a.t) if a.n[2] > .5 else np.where(((a.p[..., 2] > .4) | (a.p[..., 1] > 28.6))[..., None], tones(HAIR, 1.1 + 0 * a.t), tones(SKIN, 1.75 + 0 * a.t))
-    loft(H, "face", [rect(32, 4.0, 4.0), rect(24, 4.0, 4.0)], lambda a: read(f, 4 - a.p[..., 0], 32 - a.p[..., 1], 8, 8) if a.n[2] < -.45 else side(a), (False, True))
+        y, z = a.p[..., 1], a.p[..., 2]; dark = y > 25.6 if a.n[2] > .5 else (y > 28.9) | (z > .3) & (y > 25.7 + .5 * np.abs((z * 1.7) % 2 - 1))
+        return np.where(np.broadcast_to(dark, a.t.shape)[..., None], hair.HAIR[1], tones(SKIN, 1.75 + 0 * a.t))
+    loft(H, "face", [rect(31.9, 3.4, 3.3), rect(30.9, 4.0, 4.0), rect(24, 4.0, 4.0)], lambda a: np.where((a.p[..., 1] > 30.5)[..., None], hair.HAIR[1], read(f, 4 - a.p[..., 0], 32 - a.p[..., 1], 8, 8)) if a.n[2] < -.45 else side(a), (False, True))
     G.K = 6
     ear = lambda a: tones(SKIN, 2.2 - 1.1 * (np.hypot(a.p[..., 1] - 27.2, a.p[..., 2] + .9) < .42))
     pair(H, "ear", [rect(28.3, .35, .75, cx=4.25, cz=-.9), rect(26.2, .28, .5, cx=4.2, cz=-1.0)], ear)
-    # under it all a round black mass, so that no skin ever shows between the tufts
-    G.K = 5; flat = lambda a: tones(HAIR, 1.1 + 0 * a.t)
-    def round_(y, w, f, b, lo=0., hi=2 * math.pi, n=20, e=.62):
-        g = np.linspace(lo, hi, n, endpoint=hi < 6); pw = lambda q: np.sign(q) * np.abs(q) ** e
-        return [[w * pw(math.cos(k)), y, (b if math.sin(k) > 0 else f) * pw(math.sin(k))] for k in g]
-    loft(H, "hair_cap", [[[x, y + 1.5 * (z < -3.5 and abs(x) < 4), z] for x, y, z in round_(30.3, 4.3, 4.2, 4.5, e=.25)], round_(31.9, 4.3, 4.2, 4.5, e=.25), round_(33.0, 3.9, 3.6, 4.0, e=.5), round_(33.7, 2.9, 2.6, 3.0), round_(34.1, 1.4, 1.2, 1.5)], flat, (False, True))
-    loft(H, "hair_nape", [round_(y, w, .1, b, -.25, math.pi + .25, 14, .4) for y, w, b in ((30.8, 4.45, 4.5), (27.5, 4.45, 4.5), (24.4, 4.2, 4.3))], flat, (False, True))
-    G.K = 7
-    dict(long=loose, spiky=spiky, tail=tailed)[STYLE]()
-
-
-def loose():
-    """The hair of the first picture: a smooth black crown, great tufts over the brow, flicks at the sides, the white tuft on his left; long hair behind (locks)."""
-    for i, g in enumerate((-78, -52, -26, 0, 26, 52, 78)):
-        s, c = math.sin(math.radians(g)), math.cos(math.radians(g)); y = 24.6 + 1.3 * (i % 2)
-        clump("back_%d" % i, [(-.4 + .5 * s, 34.35, .3 + .4 * c), (3.0 * s, 33.75, .4 + 2.9 * c), (4.7 * s, 31.0, .3 + 4.7 * c), (4.9 * s, 27.8, .3 + 4.9 * c), (4.9 * s, y, .3 + 5.0 * c)], 1.75, .4, broad=.6, tip=None)
-    for S, tag in ((1, "r"), (-1, "l")):
-        for i, (z, y) in enumerate(((-2.4, 26.4), (-.8, 25.6), (.9, 25.0))): clump("side_%s%d" % (tag, i), [(S * .5 - .4, 34.35, z * .3), (S * 3.1, 33.6, z * .8), (S * 4.75, 31.2, z), (S * 4.85, 28.6, z - .1), (S * 4.6, y, z - .2)], 1.25, .35, broad=.55, tip=None)
-    for i, (p, w) in enumerate((([(.2, 34.4, -.7), (2.7, 34.0, -1.2), (4.7, 32.5, -1.5), (6.0, 31.9, -1.6), (7.5, 32.5, -1.6)], 1.2), ([(.2, 34.4, .1), (3.1, 33.7, .1), (5.0, 31.2, .0), (6.2, 29.7, .0), (8.0, 29.2, .1)], 1.4),
-                                ([(.4, 34.3, -1.2), (3.4, 33.3, -2.4), (4.9, 30.9, -2.8), (5.6, 29.1, -2.9), (6.9, 27.9, -3.0)], 1.15), ([(.2, 34.3, .9), (3.3, 33.3, 1.9), (5.0, 30.0, 2.2), (6.0, 27.5, 2.4), (7.7, 26.2, 2.7)], 1.4))): clump("flick_%d" % i, p, w, .75, broad=.62, root=.35, tip=None)
-    for i, (p, w) in enumerate((([(-.8, 34.5, -.9), (-2.9, 34.3, -1.2), (-4.7, 33.2, -1.4), (-6.0, 32.7, -1.5), (-7.5, 33.3, -1.5)], 1.2), ([(-.8, 34.45, -.3), (-3.2, 34.0, -.6), (-5.1, 32.0, -.9), (-6.5, 30.9, -1.0), (-8.4, 30.9, -1.0)], 1.4),
-                                ([(-.9, 34.4, -1.3), (-3.5, 33.6, -2.0), (-5.05, 31.0, -2.2), (-6.3, 29.3, -2.2), (-8.1, 28.8, -2.1)], 1.4), ([(-1.0, 34.3, -1.7), (-3.7, 33.1, -2.9), (-4.95, 30.2, -3.3), (-5.4, 27.9, -3.4), (-4.9, 24.7, -3.6)], 1.15),
-                                ([(-.8, 34.4, .5), (-3.3, 33.7, .8), (-5.1, 31.0, .9), (-6.1, 28.7, .9), (-7.7, 27.6, 1.0)], 1.35))): clump("tuft_%d" % i, p, w, .45 if i == 3 else .75, True, broad=.45 if i == 3 else .62, root=.35)
-    for i, (x0, x1, x2, x3, y, w, o) in enumerate(((.5, 1.0, 1.15, .95, 28.75, .7, 0), (.7, 2.2, 2.75, 2.3, 28.7, .7, 0), (-.7, -1.5, -1.75, -1.55, 28.6, .7, 0), (-.9, -2.7, -3.15, -3.0, 28.4, .7, 0),
-                                                   (.7, 3.2, 4.0, 4.15, 26.6, 1.0, .1), (-.9, -3.1, -3.85, -4.0, 27.1, .95, .1), (.5, 2.5, 3.25, 2.95, 27.95, 1.15, .25), (-.8, -2.0, -2.45, -2.2, 28.1, 1.15, .25),
-                                                   (.3, 1.5, 1.95, 1.35, 28.3, 1.2, .4), (-.6, -.85, -1.05, -.65, 28.35, 1.05, .4), (-.2, .25, .55, .02, 27.0, 1.25, .55))):
-        clump("fringe_%d" % i, [(x0 * .6 - .2, 34.35, -1.0), (x1 * .85, 33.6, -3.0 - o * .5), (x1, 32.2, -4.25 - o), (x2, 30.4, -4.5 - o), (x3, y, -4.25 - o * .6)], w, .34, broad=.55, tip=None)
-    for S in (1, -1): clump("temple_%d" % (S > 0), [(S * 3.4, 33.0, -2.9), (S * 4.35, 31.0, -3.75), (S * 4.45, 28.0, -3.8), (S * 4.25, 25.4, -3.75), (S * 4.4, 22.9, -3.6)], .62, .3, tip=None)
-
-
-def spiky():
-    """Short, all in points that stand out from the crown, great tufts falling over his brow (the manga picture the user gave); his own colours."""
-    r = np.random.default_rng(41); m = math.radians
-    def at(az, el, far):  # (az: 0 = behind him, 90 = his right, 180 = ahead)
-        k = 1 + .10 * math.sin(2 * m(az)) ** 2 + far / 4.8
-        return (4.65 * k * math.cos(m(el)) * math.sin(m(az)), 29.5 + 4.75 * k * math.sin(m(el)), .2 + 4.7 * k * math.cos(m(el)) * math.cos(m(az)))
-    # (row by row from the nape up: how high it grows, how many, how far it stands out, how broad, how much its point lifts)
-    for row, (el, many, out, w, lift) in enumerate(((-30, 8, 1.5, 1.4, -14), (-10, 10, 3.0, 1.8, -9), (12, 11, 3.7, 2.1, 0), (32, 13, 3.8, 2.2, 6), (52, 12, 3.6, 2.2, 9), (72, 8, 3.2, 2.0, 7))):
-        for i in range(many):
-            wide = (112, 116, 130, 180, 180, 180)[row]; az = -wide + (i + .5 * (row % 2) + .25) * 2 * wide / many + r.uniform(-7, 7); far = out * r.uniform(.72, 1.15); turn = r.uniform(-10, 10); up = lift + r.uniform(-5, 5)
-            if row > 2 and abs(az) > 135: far *= .6
-            G.K = 5.5
-            clump("spike_%d_%d" % (row, i), [at(az, min(89, el + 26), -.45), at(az, el + 12, .2), at(az + turn * .4, el + 4 + up * .35, far * .5), at(az + turn, el + up, far)], w * r.uniform(.9, 1.1), .62, -165 < az < -62 and 0 < row < 5, n=6, broad=.22, root=.8, tip=r.uniform(.84, .92))
-    G.K = 7
-    for i, (x0, x1, x2, x3, x4, y3, y4, w, o, white) in enumerate(((.1, 1.2, 1.4, 1.2, 1.0, 29.8, 28.5, .75, .1, 0), (-.5, -2.0, -2.3, -2.2, -1.9, 29.8, 28.5, .75, .1, 0), (.6, 3.0, 4.35, 4.8, 5.0, 28.3, 25.4, 1.1, .05, 0), (-1.1, -3.4, -4.25, -4.4, -4.1, 28.6, 25.9, 1.15, .05, 1),
-                                                                   (.2, 1.9, 3.3, 3.8, 3.55, 28.9, 26.7, 1.25, .25, 0), (-1.0, -2.6, -3.15, -3.1, -2.4, 29.5, 27.9, 1.25, .25, 1), (-.9, -1.6, -1.7, -1.4, -.75, 29.8, 28.2, 1.2, .4, 0), (-.3, .8, 2.0, 2.5, 2.05, 29.6, 28.0, 1.45, .45, 0), (-.8, -.5, .25, .6, .1, 29.5, 26.8, 1.35, .7, 0))):
-        clump("fringe_%d" % i, [(x0, 34.4, -1.2), (x1, 33.8, -3.5 - o * .6), (x2, 31.7, -4.7 - o), (x3, y3, -4.6 - o), (x4, y4, -4.2 - o * .6)], w, .42, bool(white), broad=.42, tip=.87)
-
-
-def tailed():
-    """The other hair (tried in 0.169): drawn up into a high waving tail, parted over his brow."""
-    # everything behind is drawn up to where the tail is tied, high at the back of his head (the second pair of pictures the user gave)
-    tie = (0, 31.2, 5.1); up = dict(broad=.8, root=.8, tip=None)
-    for S, tag in ((1, "r"), (-1, "l")):
-        for i, (p, w) in enumerate((([(S * .7, 34.3, -2.2), (S * 1.5, 34.45, .4), (S * 1.5, 33.7, 3.0), tie], 1.5), ([(S * 1.2, 34.1, -2.4), (S * 3.6, 33.3, -.4), (S * 3.2, 32.8, 2.8), tie], 1.5), ([(S * 3.6, 33.0, -2.8), (S * 4.7, 31.6, -.4), (S * 4.0, 31.5, 3.0), tie], 1.45),
-                                    ([(S * 4.4, 30.8, -2.4), (S * 4.75, 29.8, .2), (S * 4.0, 30.1, 3.4), tie], 1.3), ([(S * 4.4, 27.4, .6), (S * 4.6, 28.2, 2.2), (S * 3.2, 29.2, 4.3), tie], 1.4), ([(S * 3.2, 25.0, 3.4), (S * 3.1, 27.2, 4.4), (S * 1.8, 29.4, 4.9), tie], 1.4))): clump("drawn_%s%d" % (tag, i), p, w, .36, **up)
-    clump("drawn_nape", [(0, 24.6, 4.0), (0, 27.0, 4.7), (0, 29.4, 5.0), tie], 1.3, .36, **up)
-    # what is too short for the tail: tongues behind the ears and at the nape
-    for i, (x, y, z, w) in enumerate(((3.9, 24.4, 3.0, .9), (-3.9, 24.6, 2.9, .9), (2.0, 23.9, 4.6, .9), (-1.8, 23.7, 4.6, .95), (.1, 24.2, 4.9, .8))): clump("nape_%d" % i, [(x * .95, y + 3.6, z), (x, y + 2.0, z + .35), (x * 1.08, y, z + .75)], w, .34, tip=.6)
-    # the sides: tufts flicked outwards; on his left the outer ones are white, from the parting to the cheek
-    for i, (p, w) in enumerate((([(.2, 34.4, -.7), (2.7, 34.0, -1.2), (4.7, 32.5, -1.5), (6.0, 31.9, -1.6), (7.5, 32.5, -1.6)], 1.2), ([(.2, 34.4, .1), (3.1, 33.7, .1), (5.0, 31.2, .0), (6.2, 29.7, .0), (8.0, 29.2, .1)], 1.45),
-                                ([(.4, 34.3, -1.2), (3.4, 33.3, -2.4), (4.9, 30.9, -2.8), (5.6, 29.1, -2.9), (6.9, 27.9, -3.0)], 1.15), ([(1.6, 34.2, 1.2), (3.6, 33.2, 2.4), (4.9, 31.6, 3.2), (6.4, 31.0, 3.9)], 1.1))): clump("flick_%d" % i, p, w * .9, .7, broad=.68, root=.35, tip=.86)
-    for i, (p, w) in enumerate((([(-.8, 34.5, -.9), (-2.9, 34.3, -1.2), (-4.7, 33.2, -1.4), (-6.0, 32.7, -1.5), (-7.5, 33.3, -1.5)], 1.2), ([(-.8, 34.45, -.3), (-3.2, 34.0, -.6), (-5.1, 32.0, -.9), (-6.5, 30.9, -1.0), (-8.4, 30.9, -1.0)], 1.45),
-                                ([(-.9, 34.4, -1.3), (-3.5, 33.6, -2.0), (-5.05, 31.0, -2.2), (-6.3, 29.3, -2.2), (-8.1, 28.8, -2.1)], 1.45), ([(-1.0, 34.3, -1.7), (-3.7, 33.1, -2.9), (-4.95, 30.2, -3.3), (-5.4, 27.9, -3.4), (-4.9, 24.7, -3.6)], 1.15),
-                                ([(-.8, 34.4, .5), (-3.3, 33.7, .8), (-5.1, 31.0, .9), (-6.1, 28.7, .9), (-7.7, 27.6, 1.0)], 1.4))): clump("tuft_%d" % i, p, w, .45 if i == 3 else .85, True, broad=.45 if i == 3 else .66, root=.35)
-    # the fringe: parted in the middle, it swings out over his brows and down both sides of the face
-    for i, (x0, x1, x2, x3, x4, y3, y4, w, o) in enumerate(((.2, .9, 1.75, 2.0, 1.45, 29.7, 28.35, .85, .15), (-.3, -1.0, -1.8, -2.0, -1.5, 29.9, 28.6, .85, .15), (.5, 2.4, 3.6, 3.75, 3.2, 28.9, 27.2, 1.0, .1), (-.6, -2.4, -3.55, -3.7, -3.3, 29.0, 27.5, 1.0, .1),
-                                                            (.8, 3.3, 4.3, 4.55, 4.15, 28.0, 25.4, 1.05, .0), (-.9, -3.2, -4.2, -4.45, -4.2, 28.2, 25.9, 1.0, .0), (.3, 1.7, 2.7, 2.85, 2.2, 29.2, 27.7, 1.05, .4), (-.5, -1.8, -2.75, -2.9, -2.45, 29.4, 28.0, 1.0, .4), (-.1, .15, .55, .6, .15, 30.0, 28.2, .55, .5))):
-        clump("fringe_%d" % i, [(x0, 34.35, -1.4), (x1, 33.7, -3.6 - o * .5), (x2, 31.6, -4.6 - o), (x3, y3, -4.55 - o), (x4, y4, -4.2 - o * .6)], w, .34, broad=.5, tip=.80)
-    # a lock before each ear, down to the jaw
-    for S in (1, -1):
-        clump("temple_%d" % (S > 0), [(S * 3.4, 33.0, -2.9), (S * 4.45, 30.6, -3.3), (S * 4.55, 27.6, -3.2), (S * 4.2, 25.0, -3.3), (S * 4.7, 22.8, -3.5)], .85, .34, tip=.70)
-        clump("temple_b%d" % (S > 0), [(S * 3.6, 32.8, -1.6), (S * 4.6, 30.4, -2.0), (S * 4.75, 28.0, -1.8), (S * 5.2, 26.0, -1.6)], .8, .34, tip=.68)
 
 
 # his arms, block by block, are Gojo's own (the user's wish: arms in the style of Gojo and Akaza; only the arms, chest and trousers stay smooth)
@@ -417,41 +308,6 @@ def sleeve(S):
     return dict(name="sleeve", joint="arm_R" if S > 0 else "arm_L", closed=True, n=N, m=M, pin=PIN, at=at, uv=[.5, .75, .75, 1], goal=[0] * PIN + [round(.022 * (1 - i / (M - PIN)) ** 2 + .0014, 5) for i in range(M - PIN)])
 
 
-K = 15
-
-
-def locks():
-    r = np.random.default_rng(169); out = []
-
-    def lock(group, root, way, length, thick, tint, curl):
-        """way = where it goes at first; then it falls. curl = how far its wave goes sideways towards the tip."""
-        d = np.array(way, float); d /= np.linalg.norm(d); seg = length / (K - 1); steps = []
-        for k in range(1, K):
-            t = k / (K - 1); fall = min(1, t * length / 4.2) ** .8
-            v = d * (1 - fall) + np.array([0, -1, 0]) * fall + np.array([.10 * np.sign(root[0]) * (group == 0), 0, 0]) * t
-            steps += [round(float(q), 4) for q in v / np.linalg.norm(v) * seg]
-        out.append(dict(group=group, root=[round(float(q), 4) for q in root], way=steps, thick=round(thick, 3), turn=round(float(r.random() * .5 - .25), 3), tint=tint, curl=round(float(curl), 3), phase=round(float(r.random() * .25), 3)))
-    if STYLE == "spiky": return out  # (nothing long enough to swing)
-    if STYLE == "long":
-        # down his back, in three layers, the outer ones from higher up and longer; then behind and before each shoulder
-        for layer, (n, y, z, L, w) in enumerate(((5, 25.6, 2.6, 11.5, 2.7), (6, 27.4, 3.4, 15.0, 3.3), (7, 29.6, 3.3, 18.5, 3.5))):
-            for i in range(n):
-                s = (i + .5) / n * 2 - 1; s += (r.random() - .5) * .10
-                lock(0, (s * w, y - .5 * abs(s), z - 1.6 * abs(s) ** 2.5), (s * .9, -.3, 1), L * (.80 + .30 * r.random()) * (1 - .12 * abs(s)), 1.7 + .5 * r.random(), int(i % 2), (1 if s > 0 else -1) * (1.5 + 1.1 * r.random()) * (-1 if r.random() < .3 else 1))
-        for S, g in ((1, 1), (-1, 2)):
-            for i, (x, y, z, wx, wz, L, w, c) in enumerate(((2.9, 28.0, 3.2, .1, 1.3, 14.5, 1.5, 1.6), (3.35, 28.0, -2.8, .05, -1.2, 13.6, 1.15, 1.7), (3.45, 28.2, -3.3, .05, -1.1, 12.2, .95, -1.3))):
-                lock(g, (S * x, y, z), (S * wx, -.8, wz), L * (.95 + .1 * r.random()), w, int(i % 2), S * c)
-        for l in out: l["waves"] = 1.5
-        return out
-    # the tail: tied high behind the head it rises, turns over and falls in great waves; the locks end one tier below the other, all the way down
-    n = 30
-    for i in range(n):
-        t = i / (n - 1); L = 7.5 + 18.5 * t ** 1.1; g = i * 2.39996 + .4; q = .45 + .55 * math.sqrt((i * .618 + .3) % 1); x, z = q * math.cos(g), q * math.sin(g) * .8 + 1.3 * (1 - t)  # (the short ones lie outside)
-        lock(0, (x * .9, 31.2 + .5 * z, 5.0 + .35 * z), (x * 1.6, .75 + .45 * z, 1.0 + 1.0 * z), L, 1.5 + .5 * r.random(), int(i % 2), (1 if x > 0 else -1) * (1.0 + .7 * r.random()))
-        w = L / 7.5; out[-1].update(waves=round(w, 3), phase=round((.45 - w) % 2, 3))  # (each ends in a hook outwards)
-    return out
-
-
 def fabric():
     """1024 x 512: the haori outside | its lining | the sleeve outside | its lining. u from edge to edge (round the sleeve), v down."""
     W, H = 256, 512; r = np.random.default_rng(12); im = Image.new("RGB", (W * 4, H))
@@ -480,32 +336,18 @@ def fabric():
     return im.convert("RGBA")
 
 
-def hair_picture():
-    """512 x 512: two kinds of lock (u halves, once round it), v from the root to the tip: black, then long wedges of teal; flat tones, a few strokes."""
-    W, H, o = 256, 512, 3; im = Image.new("RGB", (W * 2, H)); r = np.random.default_rng(8); ink = lambda c: tuple(int(v) for v in c)
-    for h, start in ((0, .48), (1, .38)) if STYLE == "long" else ((0, .70), (1, .60)):
-        p = Image.new("RGB", (W * o, H * o), ink(HAIR[1])); d = ImageDraw.Draw(p); q = lambda pts: [(x * W * o, y * H * o) for x, y in pts]
-        def wedge(x, y0, y1, w, col, up=False):  # (a long stroke, pointed at both ends or broad at the foot; also across the seam)
-            for m in (-1, 0, 1): d.polygon(q([(x + m, y0), (x + m + w, y1 if up else (y0 + y1) / 2), (x + m - w * (1 if up else .2), y1)]), fill=ink(col))
-        for i in range(9): wedge(r.random(), .02 + .25 * r.random(), .30 + .3 * r.random(), .012 + .014 * r.random(), HAIR[3])
-        d.rectangle([0, (start + .22) * H * o, W * o, H * o], fill=ink(TEAL[2]))
-        for i in range(7): x = (i + .3 + .4 * r.random()) / 7; y = start - .06 + .16 * r.random(); wedge(x, y - .03, start + .23, .100, hx("24464E"), True); wedge(x, y, start + .23, .092, TEAL[2], True)
-        for i in range(6): wedge(r.random(), start + .10 + .15 * r.random(), 1.0, .05 + .04 * r.random(), TEAL[1], r.random() < .5)
-        for i in range(5): wedge(r.random(), start + .16 + .15 * r.random(), .97, .018 + .016 * r.random(), TEAL[3 + (i > 3)])
-        for i in range(3): wedge(r.random(), start + .12 + .1 * r.random(), .95, .007, TEAL[0])
-        im.paste(p.resize((W, H), Image.LANCZOS), (h * W, 0))
-    return im.convert("RGBA")
-
-
 # ================================================================= writing it all
-def write(name, pics, body=True):
+def write(name, pics, body=True, more=None, size=None):
+    size = size or G.S
     def src(im): b = io.BytesIO(); im.save(b, "PNG"); return "data:image/png;base64," + base64.b64encode(b.getvalue()).decode()
     uid = lambda s: str(uuid.uuid5(uuid.NAMESPACE_OID, name + s))
     base = [e for e in json.load(open(OUT + "skins/gojo.bbmodel"))["elements"] if body and e["name"].startswith("base_")]
-    out = [{"name": g, "origin": [0, 0, 0], "uuid": uid("-g-" + g), "export": True, "isOpen": False, "children": c} for g, c in G.groups.items()]
+    for e in base:
+        for f in e["faces"].values(): f["uv"] = [t * size / G.S for t in f["uv"]]
+    out = [{"name": g, "origin": [0, 0, 0], "uuid": uid("-g-" + g), "export": True, "isOpen": False, "children": c} for g, c in {g: G.groups.get(g, []) + (more.groups.get(g, []) if more else []) for g in {**G.groups, **(more.groups if more else {})}}.items()]
     if base: out.append({"name": "base", "origin": [0, 0, 0], "uuid": uid("-g-base"), "export": True, "isOpen": False, "children": [e["uuid"] for e in base]})
-    tex = [{"name": n, "id": str(i), "width": im.width, "height": im.height, "uv_width": G.S, "uv_height": G.S, "visible": True, "render_mode": "default", "uuid": uid(n), "source": src(im)} for i, (n, im) in enumerate(pics)]
-    json.dump({"meta": {"format_version": "4.10", "model_format": "free", "box_uv": False}, "name": name, "resolution": {"width": G.S, "height": G.S}, "elements": base + G.elements, "outliner": out, "textures": tex}, open(OUT + "skins/%s.bbmodel" % name, "w", newline="\n"), separators=(",", ":"))
+    tex = [{"name": n, "id": str(i), "width": im.width, "height": im.height, "uv_width": size, "uv_height": size, "visible": True, "render_mode": "default", "uuid": uid(n), "source": src(im)} for i, (n, im) in enumerate(pics)]
+    json.dump({"meta": {"format_version": "4.10", "model_format": "free", "box_uv": False}, "name": name, "resolution": {"width": size, "height": size}, "elements": base + G.elements + (more.elements if more else []), "outliner": out, "textures": tex}, open(OUT + "skins/%s.bbmodel" % name, "w", newline="\n"), separators=(",", ":"))
     print(name, len(G.elements), "pieces,", sum(len(e["faces"]) for e in G.elements), "sides, picture used to", G.shelf[1] + G.shelf[2], "of", G.S)
 
 
@@ -516,10 +358,10 @@ def clean():
 if __name__ == "__main__":
     T = OUT + "textures/entity/"
     import muichirokatana as katana
-    clean(); head(); trunk(); arms(); waist(); legs()
-    skin = paint_skin(); parts = Image.fromarray(G.atlas.copy()); skin.save(T + "muichiro_skin.png"); parts.save(T + "muichiro_parts.png"); fabric().save(T + "muichiro_haori.png"); hair_picture().save(T + "muichiro_hair.png")
-    write("muichiro", [("muichiro_skin.png", skin), ("muichiro_parts.png", parts)])
-    json.dump(dict(k=K, sheets=[haori(), sleeve(1), sleeve(-1)], locks=locks(), hip=katana.hip()), open(OUT + "skins/muichiro_cloth.json", "w", newline="\n"), separators=(",", ":"))
+    clean(); head(); trunk(); arms(); waist(); legs(); sheet = np.zeros((2048, 2048, 4), np.uint8); sheet[:1024, :1024] = G.atlas; sheet[:, 1024:] = np.array(hair.build())  # (his body on the left, his hair on the right)
+    skin = paint_skin(); parts = Image.fromarray(sheet); skin.save(T + "muichiro_skin.png"); parts.save(T + "muichiro_parts.png"); fabric().save(T + "muichiro_haori.png"); hair.hair_picture().save(T + "muichiro_hair.png")
+    write("muichiro", [("muichiro_skin.png", skin), ("muichiro_parts.png", parts)], more=hair, size=2048)
+    json.dump(dict(k=hair.K, sheets=[haori(), sleeve(1), sleeve(-1)], locks=hair.locks(), hip=katana.hip()), open(OUT + "skins/muichiro_cloth.json", "w", newline="\n"), separators=(",", ":"))
     # the icon of the wheel, on the mist
     os.environ["BGWHO"] = "muichiro"
     import akazapreview as sp

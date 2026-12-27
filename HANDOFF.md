@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.177.0 (branch `blades`)
+# HANDOFF – bgblades 0.178.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -210,7 +210,11 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 
 Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'utente aveva chiesto un modello più realistico, poi capelli corti bianchi a punte, occhi nuovi e niente bocca; dopo averli chiesti ha voluto prima il corpo e poi anche la testa "come prima". L'aspetto resta quindi quello della 0.177. Il lavoro è nel tag git locale `muichiro-testa-bianca` (testa: `tools/muichirosculpt.py`; corpo realistico: `tools/muichirosculpt_corpo.py`, mai portato nel gioco); riprenderlo solo se l'utente lo chiede.
 
-**Stato 0.177.0**: consegnata, codice su GitHub. Provata in gioco (`muichiro` `m1` di lato, da dietro e in prima persona). Non provate: le stesse cose della 0.176.0.
+0.178 (**Muichiro**, richiesta dell'utente con quattro immagini): testa sempre quadrata; capelli nuovi (coda alta nera con cordone, ciuffi sulla fronte, ciocche davanti alle orecchie, punte verdi), occhi verdi copiati, niente naso né bocca. Via il ciuffo bianco e il verde acqua, che nelle immagini non ci sono. Dal viso sono stati copiati **solo gli occhi**: il segno verde delle immagini non c'è e le cicatrici sono quelle di prima. Corpo, vestiti e katana non toccati.
+
+**Stato 0.178.0**: consegnata, codice su GitHub. Provata in gioco (`muichiro`, casi `still,move,world,rest,m1,guard`): 32 misure di stoffa e capelli su 32 regolari, al massimo 0,31 ms a passo, 60 fps. Non provata tra due giocatori veri.
+
+**Stato precedente 0.177.0**: consegnata, codice su GitHub. Provata in gioco (`muichiro` `m1` di lato, da dietro e in prima persona). Non provate: le stesse cose della 0.176.0.
 
 **Stato precedente 0.176.0**: consegnata, codice su GitHub. Misurato in gioco contro un husk (`muichiro` `m1,guard`, righe `SYNC`): scintilla e piega entro circa 0,1 tick dal contatto in tutte le M1 e nel dash; M1 di Igris riprovate (codice in comune). **Non provate**: due giocatori veri (con ping oltre circa 40-50 ms la reazione può arrivare un po' dopo), bersaglio giocatore, colpi parati, muri e terreno irregolare.
 
@@ -265,6 +269,8 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 **Stato precedente**: 0.145.0 consegnata, codice su GitHub. Provata in gioco (`igris`, casi `still,sword,move,world,rest`): spada e tre pose, salto, dash, acquattato, prima persona, inventario, muro, temporale, teletrasporto; punta del cimiero ferma entro circa 6 cm in tre secondi da fermo (soffio di vento), stoffa mai dentro i blocchi, allungamento massimo 11 %, 60 fps. `gojoskin` eseguito senza errori prima dell'ultima riduzione, che tocca solo `IgrisCloth`. Non provati: due giocatori veri, molti Igris insieme, mantello in acqua, mosse altrui che lo buttano a terra. Limiti noti: passando da fermo a corsa la punta della spada può entrare un istante nel terreno; contro i muri la lama li attraversa (è solo grafica); nell'inventario la spada esce un po' dal riquadro. Prossimo passo: osservazioni dell'utente, poi i colpi con la spada quando li chiede.
 
 ## 2. File modificati e perché
+
+**0.177.0 → 0.178.0**: nuovo `tools/muichirohair.py`; `tools/muichiroskin.py` (viso, foglio dei pezzi 2048, tolti i capelli di prima), `tools/akazapreview.py` (luce arrotondata, viste in parallelo), `FighterSkin` (`Side.round`, pezzi `soft_`), `muichiro.bbmodel`, `muichiro_cloth.json`, `muichiro_*.png`, icona.
 
 **0.176.0 → 0.177.0**: `anims_muichiro_m1.py`, clip `mu_m1_4` e `mu_m1_v4`, `muichiro_blade.json`, `MuichiroFx` (`FURROWS`, `TOUCH`).
 
@@ -449,7 +455,7 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
-000. **Muichiro (0.177)**: correzioni dell'utente sulla spadata del dash dopo averla provata; prova tra due giocatori veri e su terreno irregolare. Abilità e ultimate solo quando le chiede.
+000. **Muichiro (0.178)**: osservazioni dell'utente sui capelli nuovi; correzioni dell'utente sulla spadata del dash dopo averla provata; prova tra due giocatori veri e su terreno irregolare. Abilità e ultimate solo quando le chiede.
 000. **Dominio di Gojo (0.164)**: correzioni dell'utente su mosse a tempo scaduto e sfondo nero dentro.
 000. **C dell'ultimate di Gojo (0.163-0.168)**: correzioni dell'utente dopo averla provata; tra due giocatori veri: intoccabilità, tremito per chi è vicino e curva della sfera.
 00. **Dominio di Gojo (0.159)**: correzioni dell'utente dopo averlo visto; prova tra due giocatori veri (blocchi che tornano, film per chi è dentro, crepe per chi è fuori). X e G dell'ultimate di Gojo: quando le chiede (la C c'è dalla 0.162).
