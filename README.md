@@ -257,7 +257,7 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
 - **G dell'ultimate – Sfera viola (0.190-0.194)**. La telecamera resta sempre libera.
   1. Gojo unisce di colpo le mani, con le braccia orizzontali; davanti a lui compaiono una **sfera blu** a sinistra e una **sfera rossa** a destra;
   2. dopo 0,4 secondi le due sfere si avvicinano, prima molto piano e poi sempre più veloci, fino a scontrarsi di colpo, mentre lui alza il braccio sinistro con la mano verso l'alto, poi lo abbassa disteso in avanti e ci appoggia sopra la mano destra, circa a metà: si toccano nell'istante in cui la posa è completa;
-  3. si fondono in una gigantesca **sfera viola**, che appare subito al suo posto davanti a lui, cresce in meno di un secondo fino alla grandezza finale e lì fa tremare per un istante lo schermo.
+  3. si fondono in una gigantesca **sfera viola**, che appare subito al suo posto davanti a lui, cresce in un secondo fino alla grandezza finale e lì fa tremare per un istante lo schermo.
   La sfera segue lo sguardo (non scende nel terreno). Parte in avanti **dopo 1 secondo**, o appena premi di nuovo **G** (se lo premi mentre cresce, parte quando è completa).
   Toglie l'**80 %** della vita massima (`gojoU4DamagePercent`) e spinge via chiunque incontra, una volta sola a testa. **Se il colpo è mortale restano solo le gambe**: ferme in piedi finché la sfera non è passata,
   poi cadono piano all'indietro con un grosso schizzo di sangue.

@@ -228,7 +228,7 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 
 0.194 (richieste dell'utente). **Sfera viola**: scie, linee e puntini della rossa e della blu solo mentre accelerano; crescita in 20 tick invece di 15; braccia al passo delle sfere (stessa curva). **Sfera blu (X)**: ora ha il disegno della viola in azzurro, piena e con un nucleo bianco più grande; quella di prima è nel tag git `sfera-blu-prima`. "Dello stesso colore della sfera blu" è stato inteso come colore della sfera, con il nucleo bianco: detto all'utente. Prima tinta più scura della vecchia, schiarita misurandola.
 
-**Stato 0.194.0**: consegnata, codice su GitHub; confronto vecchia/nuova mandato all'utente (`build/anteprima/sfera_blu_confronto.png/.gif`), che deve dire quale tenere. Provate in gioco: `gojopurple` (`pose,side,back,broken,first,turn,kill`; lancio automatico al 64) e `gojoblue` (`look,first,back`, 60 fps). Non provati: due giocatori veri, parete del dominio, al chiuso; la blu nuova vista da dentro.
+**Stato 0.194.0**: consegnata, codice su GitHub; confronto vecchia/nuova mandato all'utente (`build/anteprima/sfera_blu_confronto.png/.gif`): **ha scelto la nuova**. Provate in gioco: `gojopurple` (`pose,side,back,broken,first,turn,kill`; lancio automatico al 64) e `gojoblue` (`look,first,back`, 60 fps). Non provati: due giocatori veri, parete del dominio, al chiuso; la blu nuova vista da dentro.
 
 **Stato 0.193.0** (superato dalla 0.194): consegnata, codice su GitHub. Provata in gioco (`gojopurple`, casi `back,first`): partenza al tick 8, contatto sempre al 24 insieme alla posa. Il resto è quello della 0.192. Non provati: due giocatori veri, parete del dominio, al chiuso.
 
@@ -554,7 +554,7 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
-0000. **Sfera blu (0.194)**: l'utente deve dire se tenere la nuova o tornare alla vecchia. **G dell'ultimate di Gojo (0.194)**: osservazioni dell'utente su movimento delle sfere e transizione; prova tra due giocatori veri, contro la parete di un dominio e al chiuso.
+0000. **G dell'ultimate di Gojo (0.194)**: osservazioni dell'utente su movimento delle sfere e transizione; prova tra due giocatori veri, contro la parete di un dominio e al chiuso.
 0000. **X dell'ultimate di Gojo (0.189)**: osservazioni dell'utente su distanze, nastri da ogni direzione e schermo azzurro; prova tra due giocatori veri, contro un muro e al chiuso.
 0000. **Sull'altro PC**: cancellare il rifacimento di Muichiro non salvato (deciso dall'utente, istruzioni sotto "Attenzione, cartella di lavoro") e allineare la cartella a GitHub.
 000. **Gojo, testa (0.185-0.186)**: osservazioni dell'utente dopo la prova.
