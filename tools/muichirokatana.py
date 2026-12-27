@@ -17,13 +17,13 @@ INK = [hx(c) for c in ("07080A", "101215", "1B1E23", "2B2F36", "4A505A")]
 WHITE = [hx(c) for c in ("8E93A0", "B9BDC8", "DADDE4", "F0F1F5", "FFFFFF")]
 SILVER = [hx(c) for c in ("4C525C", "7D858F", "AEB5BD", "D6DBE0", "FAFCFD")]
 GOLD = [hx(c) for c in ("4A3214", "7A5526", "A97C3E", "CFA25C", "F0D094")]
-LONG, SHEATH = 24.0, 24.6
-rise = lambda s: .0034 * s * s  # (its curve: s = from the guard towards the point)
+LONG, SHEATH = 30.0, 30.6
+rise = lambda s: .0026 * s * s  # (its curve: s = from the guard towards the point)
 
 
 def hip():
     """A 3 x 4 matrix, row after row: from the sword's own space to him at rest."""
-    dip, out = math.radians(20), math.radians(4)
+    dip, out = math.radians(16), math.radians(4)
     d = np.array([-math.sin(out) * math.cos(dip), -math.sin(dip), math.cos(out) * math.cos(dip)]); u = np.array([0, 1, 0]) - d * d[1]; u /= np.linalg.norm(u)
     y, z = -u, -d; x = np.cross(y, z); at = np.array([-5.9, 13.6, -4.5])  # (outside the thigh and the haori over it)
     return [round(float(q), 5) for i in range(3) for q in (x[i], y[i], z[i], at[i])]
@@ -57,7 +57,7 @@ def sword():
             c = np.where(((signs[Y, X] > 110) & (s > .95) & (s < .95 + 4 * .62) & (v < .38) & (v > -.2))[..., None], tones(WHITE, 3 + 0 * s), c)
         return c
     def ring(s, edge=-.55, back=.45, w=.15): r = rise(s); return [[w * .8, r + back, -s], [w, r + max(edge, .12), -s], [0, r + edge, -s], [-w, r + max(edge, .12), -s], [-w * .8, r + back, -s]]
-    loft(T, "blade", [ring(s) for s in (.2, 2.6, 5.2, 7.8, 10.4, 13, 15.6, 18.2, 20.6, 22.6)] + [ring(23.35, -.30), ring(23.8, .06, w=.12), ring(LONG, .40, .42, .03)], steel)
+    loft(T, "blade", [ring(s) for s in (.2, 2.8, 5.6, 8.4, 11.2, 14, 16.8, 19.6, 22.4, 25.2, 27.4, 28.6)] + [ring(29.35, -.30), ring(29.8, .06, w=.12), ring(LONG, .40, .42, .03)], steel)
     G.K = 16
     box = lambda s, w, h, l: [[w, h, -s], [w, l, -s], [-w, l, -s], [-w, h, -s]]
     loft(T, "habaki", [box(.1, .24, .50, -.60), box(.85, .22, .50, -.60)], lambda a: tones(GOLD, light(a, 2.2) - .8 * (np.abs(-a.p[..., 2] - .72) < .06)))
@@ -81,14 +81,14 @@ def sword():
         z = a.p[..., 2]; g = np.arctan2(a.p[..., 1] - rise(z), a.p[..., 0] * 1.3) / math.pi * 4
         c = tones(WHITE, light(a, 2.5) - 1.1 * ((z + .015 * g) % .24 < .07)); k, j = (z / .52 + g / 2) % 1, (z / .52 - g / 2) % 1
         green = tones(GREEN, light(a, 2.0) + .9 * ((k < .24) | (j < .24))); green = np.where(((k > .42) & (k < .82) & (j > .42) & (j < .82))[..., None], tones(INK, 0 * z), green)
-        c = np.where(((z > 2.1) & (z < 5.1))[..., None], green, c); return np.where((np.minimum(np.abs(z - 2.1), np.abs(z - 5.1)) < .06)[..., None], tones(INK, 0 * z), c)
-    loft(T, "hilt", [oval(z, .43, .56) for z in (.45, 2.1, 3.7, 5.3, 7.0)], grip, (False, False))
+        c = np.where(((z > 2.3) & (z < 5.9))[..., None], green, c); return np.where((np.minimum(np.abs(z - 2.3), np.abs(z - 5.9)) < .06)[..., None], tones(INK, 0 * z), c)
+    loft(T, "hilt", [oval(z, .43, .56) for z in (.45, 2.3, 4.1, 5.9, 8.0)], grip, (False, False))
     cap = lambda a: tones(GREEN, light(a, 2.2)); band = lambda a: tones(SILVER, light(a, 2.4))
-    loft(T, "collar", [oval(.12, .50, .64), oval(.48, .49, .62)], cap); loft(T, "pommel_ring", [oval(6.92, .50, .64), oval(7.06, .50, .64)], band); loft(T, "pommel", [oval(7.04, .50, .63), oval(7.56, .49, .62), oval(7.7, .36, .48)], cap)
+    loft(T, "collar", [oval(.12, .50, .64), oval(.48, .49, .62)], cap); loft(T, "pommel_ring", [oval(7.92, .50, .64), oval(8.06, .50, .64)], band); loft(T, "pommel", [oval(8.04, .50, .63), oval(8.56, .49, .62), oval(8.7, .36, .48)], cap)
 
 
 def scabbard():
-    R = "root"; G.K = 16; r = np.random.default_rng(8); marks = [(1.9 + i * 1.32 + r.uniform(-.15, .15), *r.uniform(0, 6.28, 4), r.uniform(.13, .22)) for i in range(17)]
+    R = "root"; G.K = 16; r = np.random.default_rng(8); marks = [(1.9 + i * 1.32 + r.uniform(-.15, .15), *r.uniform(0, 6.28, 4), r.uniform(.13, .22)) for i in range(21)]
     oval = lambda s, w=.47, h=.70: [[w * math.cos(k * math.pi / 4 + .3927), rise(s) - .05 + h * math.sin(k * math.pi / 4 + .3927), -s] for k in range(8)]
     def lacquer(a):
         s = -a.p[..., 2]; g = np.arctan2(a.p[..., 1] - rise(s) + .05, a.p[..., 0] * 1.4); c = tones(INK, light(a, 1.1) + .9 * (np.abs(np.sin(g) - .75) < .08))
@@ -96,9 +96,9 @@ def scabbard():
             d = np.abs(s - at - .42 * np.sin(g + p0) - .20 * np.sin(2 * g + p1)); wide = w + .16 * np.sin(3 * g + p2) + .07 * np.sin(7 * g + p3)
             c = np.where((d < wide)[..., None], tones(WHITE, light(a, 2.7)), c)
         return c
-    loft(R, "lacquer", [oval(s) for s in (.55, 2.4, 4.8, 7.2, 9.6, 12, 14.4, 16.8, 19.2, 21.4, 23.6)], lacquer, (False, False))
+    loft(R, "lacquer", [oval(s) for s in (.55, 2.4, 4.8, 7.2, 9.6, 12, 14.4, 16.8, 19.2, 21.6, 24, 26.4, 28, 29.6)], lacquer, (False, False))
     cap = lambda a: tones(GREEN, light(a, 2.2) - .9 * (np.minimum(a.d[0], a.d[2]) < .08))
-    loft(R, "mouth", [oval(.17, .55, .79), oval(.75, .54, .78)], cap); loft(R, "end", [oval(23.5, .54, .78), oval(SHEATH - .25, .53, .76), oval(SHEATH, .38, .58)], cap)
+    loft(R, "mouth", [oval(.17, .55, .79), oval(.75, .54, .78)], cap); loft(R, "end", [oval(29.5, .54, .78), oval(SHEATH - .25, .53, .76), oval(SHEATH, .38, .58)], cap)
     # the cord that ties it to his belt
     cord = lambda a: tones(GREEN, light(a, 2.6) - 1.2 * ((-a.p[..., 2] + .12 * np.arctan2(a.p[..., 1], a.p[..., 0])) % .3 < .09))
     loft(R, "cord", [oval(2.5, .58, .81), oval(3.4, .58, .81)], cord)
