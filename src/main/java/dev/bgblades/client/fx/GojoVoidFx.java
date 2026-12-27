@@ -365,13 +365,7 @@ public final class GojoVoidFx {
 
     /** The video's shots of the two: frame, where the head is in the picture (across, down: 0..1), how many blocks the picture is high. */
     private static final float[][] HIM = {{0, .5f, .43f, 1.32f}, {12, .5f, .43f, 1.38f}, {18, .5f, .43f, 1.55f}, {23, .5f, .42f, 1.95f}, {28, .495f, .44f, 2.4f}, {32, .475f, .46f, 3.1f}, {36, .37f, .47f, 4.2f}, {40, .265f, .49f, 5.2f}, {43, .175f, .52f, 6.2f}, {47, .02f, .53f, 7.4f}, {50, -.15f, .53f, 8.2f}};
-    /** 0.181 (the user's wish): the other one from the front: the camera swings over to them in one movement that dies away (SHOWN to HELD; the same in
-     *  gojo_film: 'swing'), from then on it stays where it is and only trembles a little (shaken). */
-    private static float[] foe(float f) {
-        float left = 1 - line(SHOWN, HELD, f), u = 1 - left * left * left;
-        return new float[]{f, Mth.lerp(u, 1.15f, .69f), Mth.lerp(u, .42f, .35f), Mth.lerp(u, 7.4f, 5.2f)};
-    }
-
+    private static final float[][] FOE = {{79, 1.12f, .44f, 8.6f}, {82, 1.0f, .43f, 8.4f}, {86, .94f, .41f, 8.0f}, {91, .868f, .375f, 6.9f}, {98, .735f, .355f, 5.9f}, {104, .682f, .35f, 5.6f}, {116, .68f, .34f, 5.0f}, {137, .665f, .32f, 4.8f}};
     private static final float[][] BACK_ = {{136, .82f, .13f, 1.45f}, {142, .78f, .15f, 1.55f}, {158, .66f, .27f, 1.95f}, {170, .605f, .34f, 2.35f}, {175, .575f, .37f, 2.65f}, {178, .51f, .42f, 3.5f}, {180, .495f, .42f, 3.6f}};
 
     private static float[] key(float[][] k, float f) {
@@ -393,26 +387,21 @@ public final class GojoVoidFx {
         return new Vec3[]{at, at.add(look.scale(4))};
     }
 
-    /** The frame from which the other one comes into the picture (in the white: gojo_film), where the camera has reached them, where it cuts to behind them. */
-    private static final int SHOWN = 74, HELD = 99, CUT = 136;
-    /** The jolt as the hole breaks out of the white: measured in the video, frames 180...195, in 640ths of the picture's width (right, down). */
-    private static final float[][] JOLT = {{7.5f, -2}, {7.5f, -2}, {-7.5f, -12}, {-5, -4.5f}, {0, -2.5f}, {1.5f, -4}, {1.5f, -4}, {-6.5f, 2.5f}, {1, 3.5f}, {-5.5f, -4}, {.5f, -4.5f}, {.5f, -4.5f}, {5, -.5f}, {2.5f, 3.5f}, {2, -.5f}, {.5f, 0}};
+    /** The frame from which the other one comes into the picture (in the white: gojo_film), a moment after the camera has reached them (it begins to tremble), where it cuts to behind them, where the black hole comes out of the white. */
+    private static final int SHOWN = 78, HELD = 106, CUT = 136, HOLE = 180;
 
-    /** How far the picture is shaken at a frame (right, down; 1 = its width, its height): the one from the front trembles lightly, the one from behind all through, a new place every two frames. */
+    /** How far the picture is shaken at a frame (right, down; 1 = its width, its height): the one from the front trembles lightly, the one from behind hard, a new place every two frames, till the hole is there. */
     private static float[] shaken(float f) {
         float x = 0, y = 0;
-        if (f >= 180 && f < 196) {
-            float[] k = JOLT[(int) f - 180];
-            x = k[0];
-            y = k[1];
-        } else if (f >= SHOWN && f < CUT) {
+        if (f >= HELD && f < CUT) {
             // (light and without steps: a hand that holds the camera; at most seven pixels of a picture 1920 wide)
-            float on = mix(HELD - 9, HELD, f);
+            float on = mix(HELD, HELD + 8, f);
             x = on * (1.1f * Mth.sin(f * 0.93f) + 0.8f * Mth.sin(f * 1.71f + 1.3f) + 0.4f * Mth.sin(f * 2.9f + 0.4f));
             y = on * (0.9f * Mth.sin(f * 1.13f + 2.1f) + 0.7f * Mth.sin(f * 1.97f + 0.7f) + 0.3f * Mth.sin(f * 3.1f));
-        } else if (f >= CUT && f < 180) {
+        } else if (f >= CUT && f < HOLE) {
+            // (0.182, the user's wish: twice as hard as in the video, and only till the black hole is there: from then on it stays still)
             int n = (int) (f / 2);
-            float hard = f >= 175 ? 1.8f : 1;
+            float hard = f >= 175 ? 3.2f : 2.1f;
             x = (Mth.frac((float) Math.sin(n * 12.9898) * 4375.85f) - 0.5f) * 8 * hard;
             y = (Mth.frac((float) Math.sin(n * 78.233 + 3) * 2347.13f) - 0.5f) * 7 * hard;
         }
@@ -445,7 +434,7 @@ public final class GojoVoidFx {
         if (t >= FILM && t < BOW && f >= 57 && mc.level.getEntity(c.chosen) instanceof LivingEntity v) {
             float yaw = c.faces.getOrDefault(c.chosen, v.yBodyRot), size = v.getBbHeight() / 1.8f;
             Vec3 way = Vec3.directionFromRotation(0, yaw + (f < CUT ? 8 : 0));
-            float[] k = (f < CUT ? foe(f) : key(BACK_, f)).clone(), j = shaken(f);
+            float[] k = key(f < CUT ? FOE : BACK_, f).clone(), j = shaken(f);
             k[1] += j[0];
             k[2] += j[1];
             k[3] *= size;
