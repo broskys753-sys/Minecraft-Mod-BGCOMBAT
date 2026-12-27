@@ -48,7 +48,7 @@ public final class GojoBlueSystem {
     /** The sphere is off the hand, draws everybody in (he can be struck from here on), how long, how long it shrinks, what follows the burst. LEAVE as in anims_gojo.py (BLUE_LEAVE, BLUE_AFTER). */
     public static final int LEAVE = 40, OPEN = 50, LAST = 160, SHRINK = 10, AFTER = 16;
     /** How far in front of his eyes; from how far off its middle it draws, and inside a domain (0.189); how big its white heart is; how far the wave goes. */
-    public static final double AHEAD = 7, REACH = 7, REACH_VOID = 10, CORE = 1.5, WAVE = 15;
+    public static final double AHEAD = 10, REACH = 10, REACH_VOID = 15, CORE = 1.5, WAVE = 15;
     /** The middle of it stays this high over the ground, however low he looks. */
     private static final double OVER = 2.5;
     /** 0.189: from how far off it draws. */
@@ -135,13 +135,13 @@ public final class GojoBlueSystem {
         return n.lengthSqr() < 0.5 ? want : n.normalize().scale(AHEAD);
     }
 
-    /** What it does in a tick to a body whose middle is at 'body': faster and faster in, a little round it; in the heart it is held. */
-    public static Vec3 pull(Vec3 body, Vec3 mid) {
+    /** What it does in a tick to a body whose middle is at 'body', drawn from 'reach' blocks off: hardly at first, stronger and stronger the nearer it is (0.196), a little round it; in the heart it is held. */
+    public static Vec3 pull(Vec3 body, Vec3 mid, double reach) {
         Vec3 d = mid.subtract(body);
         double far = d.length();
         if (far < 0.05) return Vec3.ZERO;
-        double v = Math.min(far * 0.5, 0.30 + 0.45 * Mth.clamp(1 - far / (REACH + 1), 0, 1));
-        return d.scale(v / far).add(new Vec3(-d.z, 0, d.x).scale(0.16 * Mth.clamp((far - 0.8) / 2, 0, 1) / far));
+        double v = Math.min(far * 0.5, 0.09 + 0.90 * Math.pow(Mth.clamp(1 - far / (reach + 1), 0, 1), 1.5));
+        return d.scale(v / far).add(new Vec3(-d.z, 0, d.x).scale(Math.min(0.16, v * 0.45) * Mth.clamp((far - 0.8) / 2, 0, 1) / far));
     }
 
     public static Vec3 middle(Entity e) {
@@ -246,7 +246,7 @@ public final class GojoBlueSystem {
             v.fallDistance = 0;
             // (a player's own client does it to him: GojoBlueFx.pull)
             if (!(v instanceof Player)) {
-                Vec3 by = pull(middle(v), mid);
+                Vec3 by = pull(middle(v), mid, reach);
                 if (v instanceof Mob m) MobControl.carry(m);
                 v.move(MoverType.SELF, by);
                 v.setDeltaMovement(by);

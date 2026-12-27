@@ -61,6 +61,9 @@ public final class GojoPurpleFx {
     private static final double SWIRLS = 2.35;
     /** How long the flash of the two becoming one lasts; the little wave at the end; how often light runs out through the swirl. */
     private static final float FLASH = 7, WAVE = 9, PULSE = 34;
+    /** 0.196: on its way it makes the view of everybody tremble who is so near to it (blocks from its surface), the more the nearer; how much at most (degrees). */
+    private static final double QUAKE = 10;
+    private static final float TREMBLE = 0.95f;
 
     private static final class Run {
         final int owner;
@@ -210,6 +213,8 @@ public final class GojoPurpleFx {
             b.goneO = b.gone;
             b.pos = GojoPurpleSystem.step(mc.level, a == null ? mc.player : a, b.pos, b.dir, b.gone);
             b.gone += SPEED;
+            double off = Math.max(0, mc.player.getEyePosition().distanceTo(b.pos) - GREAT * GojoPurpleSystem.size(b.gone));
+            if (off < QUAKE && b.gone < GojoPurpleSystem.GONE) EffectsManager.rumble(TREMBLE * (float) (0.12 + 0.88 * Math.pow(1 - off / QUAKE, 1.4)));
             if (b.gone > GojoPurpleSystem.GONE + 8) it.remove(); // (the server's word never came)
             else if (((int) (b.gone / SPEED)) % 6 == 0) GojoFx.sound(mc.level, b.pos, SoundEvents.WARDEN_SONIC_CHARGE, 1.6f, 0.6f);
         }
@@ -397,8 +402,8 @@ public final class GojoPurpleFx {
             boolean isRed = first == (k == 0);
             one(isRed ? red : blue, isRed ? right : right.scale(-1), rad, isRed ? RED : BLUE, t, time, force);
         }
-        // threads of light from the heart of each to the other
-        float on = mix(MOVE + 2, MEET - 1.5f, t);
+        // threads of light from the heart of each to the other: only once they are near each other (0.196: half of the way behind them)
+        float on = mix(0.42f, 0.80f, (float) GojoPurpleSystem.nearing(t));
         if (on > 0) {
             begin();
             for (int k = 0; k < 2; k++) for (int i = 0; i < 5; i++) {
@@ -598,6 +603,6 @@ public final class GojoPurpleFx {
         StringBuilder s = new StringBuilder();
         for (Run c : ALL.values()) s.append(String.format(java.util.Locale.ROOT, "t=%.0f left=%s off=%.2f,%.2f,%.2f ", c.t(), c.left, c.off.x, c.off.y, c.off.z));
         for (Ball b : BALLS.values()) s.append(String.format(java.util.Locale.ROOT, "ball gone=%.1f at=%.1f,%.1f,%.1f ", b.gone, b.pos.x, b.pos.y, b.pos.z));
-        return s + "waves=" + WAVES.size() + " shader=" + (shader != null);
+        return s + "waves=" + WAVES.size() + " shader=" + (shader != null) + String.format(java.util.Locale.ROOT, " rumble=%.2f", EffectsManager.rumbling());
     }
 }

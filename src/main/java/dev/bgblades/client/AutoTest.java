@@ -1379,12 +1379,12 @@ public final class AutoTest {
             });
             at(t + 6, () -> serverRun(mc, server -> dev.bgblades.combat.SrUltimateSystem.run(server.getPlayerList().getPlayer(mc.player.getUUID()))));
             at(t + 20, () -> {
-                double[][] who = n == 8 ? new double[0][] : n == 4 ? new double[][]{{0, 6}} : n == 1 ? new double[][]{{2, 9}} : n == 7 ? new double[][]{{0, 6}, {3, 15}, {0, -5}} : new double[][]{{0, 4}, {3, 13}, {-2, 15.5}}; // (the last one is out of its reach)
+                double[][] who = n == 8 ? new double[0][] : n == 4 ? new double[][]{{0, 6}} : n == 1 ? new double[][]{{2, 9}} : n == 7 ? new double[][]{{0, 6}, {3, 15}, {0, -5}} : new double[][]{{0, 1.5}, {3, 18}, {-2, 21.5}}; // (the last one is out of its reach)
                 for (double[] w : who) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:%db,Rotation:[180f,0f],"
                         + "Attributes:[{Name:\"generic.max_health\",Base:200},{Name:\"generic.movement_speed\",Base:0}],Health:200f}", at.x + w[0], at.y, at.z + w[1], n == 4 ? 1 : 0));
                 if (n == 1) camAt(mc, at.add(-0.5, -0.35, 2.7), at.add(0, 1.15, 0));
-                if (n == 3) camAt(mc, at.add(-8, 1.2, 1.5), at.add(0, 1.9, 4));
-                if (n == 8) camAt(mc, at.add(-6.5, 1.2, 1.4), at.add(0, 2.6, 7));
+                if (n == 3) camAt(mc, at.add(-10, 1.2, 3), at.add(0, 1.9, 6));
+                if (n == 8) camAt(mc, at.add(-6.5, 1.2, 4.4), at.add(0, 2.6, 10));
             });
             if (n == 7) { // (0.189: inside his domain: ten blocks, no stones)
                 at(t + 30, () -> KeyMapping.click(KeybindManager.ABILITY_1.getKey()));
@@ -1494,21 +1494,21 @@ public final class AutoTest {
                 else KeyMapping.click(KeybindManager.ABILITY_4.getKey());
             });
             if (n == 4) {
-                for (int k = 0; k < 6; k++) at(t + 33 + 39 + k, () -> mc.player.setYRot(mc.player.getYRot() + 15));
-                for (int k = 0; k < 6; k++) at(t + 33 + 46 + k, () -> mc.player.setXRot(mc.player.getXRot() + 12));
-                for (int k = 0; k < 6; k++) at(t + 33 + 55 + k, () -> mc.player.setXRot(mc.player.getXRot() - 18));
+                for (int k = 0; k < 6; k++) at(t + 33 + 34 + k, () -> mc.player.setYRot(mc.player.getYRot() + 15));
+                for (int k = 0; k < 6; k++) at(t + 33 + 41 + k, () -> mc.player.setXRot(mc.player.getXRot() + 12));
+                for (int k = 0; k < 6; k++) at(t + 33 + 50 + k, () -> mc.player.setXRot(mc.player.getXRot() - 18));
             }
-            final int again = n == 2 ? 53 : n == 5 || n == 6 || n >= 10 ? 47 : -1, fired = again > 0 ? again : 66;
+            final int again = n == 2 ? 48 : n == 5 || n == 6 || n >= 10 ? 42 : -1, fired = again > 0 ? again : 61;
             if (again > 0) at(t + 33 + again, () -> {
                 if (!free) KeyMapping.click(KeybindManager.ABILITY_4.getKey());
                 else dev.bgblades.network.NetworkManager.sendToServer(new dev.bgblades.network.NetworkManager.AbilityMsg(dev.bgblades.combat.GojoPurpleSystem.AGAIN, 9200 + n));
             });
-            if (n == 9) at(t + 33 + 51, () -> serverRun(mc, server -> {
+            if (n == 9) at(t + 33 + 46, () -> serverRun(mc, server -> {
                 var s = dev.bgblades.combat.state.CombatStates.get(server.getPlayerList().getPlayer(mc.player.getUUID()));
                 s.setType(dev.bgblades.combat.state.CombatStateType.HITSTUN, 12);
                 s.selfDirty = true;
             }));
-            final int len = n >= 10 ? 73 : n == 9 ? 75 : n == 5 || n == 8 ? fired + 85 : fired + 66;
+            final int len = n >= 10 ? 68 : n == 9 ? 70 : n == 5 || n == 8 ? fired + 85 : fired + 66;
             for (int k = 0; k < len; k++) {
                 final int kk = k;
                 at(t + 34 + k, () -> {

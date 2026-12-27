@@ -674,7 +674,7 @@ def gojo_u2_victim():
 
 # ---- 0.190: the last ability of his ultimate, the purple sphere (combat/GojoPurpleSystem.java): the hands joined at once; while the two spheres come
 # together the left arm goes out and the right hand is laid on it (there at PURPLE_MEET); held; the blow back as it leaves
-PURPLE_MOVE, PURPLE_MEET, PURPLE_FULL, PURPLE_AFTER = 8, 24, 44, 18
+PURPLE_MOVE, PURPLE_MEET, PURPLE_FULL, PURPLE_AFTER = 3, 19, 39, 18
 LEGS_DOWN, LEGS_LEN = 34, 90
 
 

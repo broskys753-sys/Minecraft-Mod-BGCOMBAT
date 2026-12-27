@@ -72,7 +72,7 @@ public final class GojoBlueFx {
     /** It is born in this second of the video. */
     private static final float BORN = 1.5f;
     /** How many bands of each colour run into it, how many blocks. */
-    private static final int WHIRL = 34, BITS = 84;
+    private static final int WHIRL = 42, BITS = 105;
     /** How long the wave runs. */
     private static final float RUN = 15;
 
@@ -174,12 +174,16 @@ public final class GojoBlueFx {
     public static Vec3 pull(Player p) {
         if (ALL.isEmpty() || AnimationSystem.current(p) != CombatAction.GOJO_U2_VICTIM) return null;
         Vec3 body = GojoBlueSystem.middle(p), best = null;
+        double from = REACH;
         for (Run c : ALL.values()) {
             if (c.owner == p.getId() || c.t() < OPEN - 2 || c.burst >= 0 || !(p.level().getEntity(c.owner) instanceof LivingEntity a)) continue;
             Vec3 mid = c.middle(a, 1);
-            if (mid.distanceTo(body) <= reach(a) + 2 && (best == null || mid.distanceTo(body) < best.distanceTo(body))) best = mid;
+            if (mid.distanceTo(body) <= reach(a) + 2 && (best == null || mid.distanceTo(body) < best.distanceTo(body))) {
+                best = mid;
+                from = reach(a);
+            }
         }
-        return best == null ? null : GojoBlueSystem.pull(body, best);
+        return best == null ? null : GojoBlueSystem.pull(body, best, from);
     }
 
     /** From how far off it draws: farther inside a domain (0.189). */
@@ -319,7 +323,7 @@ public final class GojoBlueFx {
     /** A block that is really there, seen from the open air. */
     private static Bit bit(ClientLevel level, Vec3 mid, Random r) {
         for (int k = 0; k < 6; k++) {
-            double g = r.nextDouble() * Math.PI * 2, far = 2.5 + 7 * r.nextDouble();
+            double g = r.nextDouble() * Math.PI * 2, far = 2.5 + REACH * r.nextDouble();
             BlockPos p = BlockPos.containing(mid.x + Math.cos(g) * far, mid.y + 3 * r.nextDouble(), mid.z + Math.sin(g) * far);
             boolean open = false;
             for (int d = 0; d < 10; d++, p = p.below()) {

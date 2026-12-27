@@ -138,7 +138,7 @@ public final class CombatConfig {
     public int gojoU2CooldownTicks = 300;
     /** 0.190: the purple sphere, the last ability of his ultimate: % of the life bar (beyond 35 blocks a sixteenth of it less with every block); its cooldown, from the shot on. */
     public float gojoU4DamagePercent = 80f;
-    public int gojoU4CooldownTicks = 600;
+    public int gojoU4CooldownTicks = 700;
     /** 0.92: Gojo's ability 4, the counter: the same (nobody struck him: the second cooldown). */
     @SerializedName(value = "gojoS4DamagePercent", alternate = "nullS4DamagePercent") public float gojoS4DamagePercent = 35f;
     @SerializedName(value = "gojoS4CooldownTicks", alternate = "nullS4CooldownTicks") public int gojoS4CooldownTicks = 400;
@@ -251,7 +251,7 @@ public final class CombatConfig {
         active = cfg;
     }
 
-    private static final int CURRENT_VERSION = 23;
+    private static final int CURRENT_VERSION = 24;
 
     private void sanitize() {
         CombatConfig d = new CombatConfig();
@@ -270,6 +270,8 @@ public final class CombatConfig {
             srU2DamagePercent = d.srU2DamagePercent;
             srU3DamagePercent = d.srU3DamagePercent;
         }
+        // 0.196: the purple sphere again after 35 seconds (the user's number)
+        if (configVersion < 24) gojoU4CooldownTicks = d.gojoU4CooldownTicks;
         configVersion = CURRENT_VERSION;
         if (m1Damage == null || m1Damage.length != 4) m1Damage = d.m1Damage;
         dashDurationTicks = Math.max(1, dashDurationTicks);
