@@ -365,7 +365,24 @@ public final class GojoVoidFx {
 
     /** The video's shots of the two: frame, where the head is in the picture (across, down: 0..1), how many blocks the picture is high. */
     private static final float[][] HIM = {{0, .5f, .43f, 1.32f}, {12, .5f, .43f, 1.38f}, {18, .5f, .43f, 1.55f}, {23, .5f, .42f, 1.95f}, {28, .495f, .44f, 2.4f}, {32, .475f, .46f, 3.1f}, {36, .37f, .47f, 4.2f}, {40, .265f, .49f, 5.2f}, {43, .175f, .52f, 6.2f}, {47, .02f, .53f, 7.4f}, {50, -.15f, .53f, 8.2f}};
-    private static final float[][] FOE = {{79, 1.12f, .44f, 8.6f}, {82, 1.0f, .43f, 8.4f}, {86, .94f, .41f, 8.0f}, {91, .868f, .375f, 6.9f}, {98, .735f, .355f, 5.9f}, {104, .682f, .35f, 5.6f}, {116, .68f, .34f, 5.0f}, {137, .665f, .32f, 4.8f}};
+    /** 0.183: how far the camera has turned from him to the other one (radians; the same in gojo_film: pan_): off gently, evenly, and it dies away at 99. */
+    private static final float PAN = 2.5333f;
+
+    private static float pan(float f) {
+        float t = Mth.clamp(f - 32, 0, 67), rest = 67 - t;
+        return PAN / 51 * (t < 6 ? t * t / 12 : t < 41 ? t - 3 : 51 - rest * rest / 52);
+    }
+
+    /** Where (across the picture) that is now which is at x when the camera has turned by 'when'. */
+    private static float seat(float x, float when, float f) {
+        double a = Math.atan((x - 0.5) * 3.5556 / 2) + when - pan(f);
+        return (float) (0.5 + 2 * Math.tan(Mth.clamp(a, -1.3, 1.3)) / 3.5556);
+    }
+
+    /** The other one from the front (0.181, the user's wish): the camera turns to them, with all that is behind them; then it stays and, from HELD on, only trembles a little. */
+    private static float[] foe(float f) {
+        return new float[]{f, seat(.69f, PAN, f), .35f, 5.2f + 1.6f * (1 - mix(SHOWN, 99, f))};
+    }
     private static final float[][] BACK_ = {{136, .82f, .13f, 1.45f}, {142, .78f, .15f, 1.55f}, {158, .66f, .27f, 1.95f}, {170, .605f, .34f, 2.35f}, {175, .575f, .37f, 2.65f}, {178, .51f, .42f, 3.5f}, {180, .495f, .42f, 3.6f}};
 
     private static float[] key(float[][] k, float f) {
@@ -388,7 +405,7 @@ public final class GojoVoidFx {
     }
 
     /** The frame from which the other one comes into the picture (in the white: gojo_film), a moment after the camera has reached them (it begins to tremble), where it cuts to behind them, where the black hole comes out of the white. */
-    private static final int SHOWN = 78, HELD = 106, CUT = 136, HOLE = 180;
+    private static final int SHOWN = 74, HELD = 103, CUT = 136, HOLE = 180;
 
     /** How far the picture is shaken at a frame (right, down; 1 = its width, its height): the one from the front trembles lightly, the one from behind hard, a new place every two frames, till the hole is there. */
     private static float[] shaken(float f) {
@@ -434,7 +451,7 @@ public final class GojoVoidFx {
         if (t >= FILM && t < BOW && f >= 57 && mc.level.getEntity(c.chosen) instanceof LivingEntity v) {
             float yaw = c.faces.getOrDefault(c.chosen, v.yBodyRot), size = v.getBbHeight() / 1.8f;
             Vec3 way = Vec3.directionFromRotation(0, yaw + (f < CUT ? 8 : 0));
-            float[] k = key(f < CUT ? FOE : BACK_, f).clone(), j = shaken(f);
+            float[] k = (f < CUT ? foe(f) : key(BACK_, f)).clone(), j = shaken(f);
             k[1] += j[0];
             k[2] += j[1];
             k[3] *= size;
@@ -442,6 +459,7 @@ public final class GojoVoidFx {
             return frame(v.getPosition(partial).add(0, (f < CUT ? 1.60 : 1.78 - 0.16 * mix(145, 176, f)) * size, 0), f < CUT ? way : way.scale(-1), k);
         }
         float[] k = key(HIM, t < FILM || t >= BOW ? 0 : f).clone();
+        if (t < BOW && f > 32) k[1] = seat(.475f, 0, f);
         // (the last part: slowly nearer to him, all the time)
         if (t >= BOW) k[3] *= 1.10f - 0.32f * line(BOW, OPEN, t);
         return frame(c.at.add(0, 1.62, 0), c.fwd, k);
