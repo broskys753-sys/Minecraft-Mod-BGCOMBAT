@@ -65,7 +65,6 @@ public final class BGAnimations {
                         if (action == CombatAction.GOJO_S3_CHARGE || action == CombatAction.GOJO_S3_HOLD || action == CombatAction.GOJO_S3) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, BGAnimations::aimSideOn);
                         // 0.163: the film before the one of the ultimate: straight to the camera; then more and more where he looks
                         if (action == CombatAction.GOJO_U3_FACE) {
-                            a.addProperty(StaticAnimationProperty.FIXED_HEAD_ROTATION, true);
                             a.addProperty(StaticAnimationProperty.POSE_MODIFIER, (self, pose, patch, time, partial) -> flow(pose, patch, time * 20f, 10));
                         }
                         if (action == CombatAction.GOJO_U3_DRAW) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, (self, pose, patch, time, partial) -> {
@@ -73,8 +72,9 @@ public final class BGAnimations {
                             aimSideOn(pose, patch, partial, k * k * (3 - 2 * k));
                             flow(pose, patch, time * 20f, 12);
                         });
-                        // 0.154: the head as the clip has it, wherever they were looking when it began (Epic Fight adds the way they look to it)
-                        if (action == CombatAction.GOJO_U1 || action == CombatAction.GOJO_U1_BOWED || action == CombatAction.GOJO_U1_WAKE) a.addProperty(StaticAnimationProperty.FIXED_HEAD_ROTATION, true);
+                        // 0.154, 0.185 for all of Gojo's: the head as the clip has it, wherever they were looking when it began (Epic Fight adds the way
+                        // they look to it). In his third it still goes with the aim: the chest that carries it does (aimSideOn).
+                        if (action.isGojoClip()) a.addProperty(StaticAnimationProperty.FIXED_HEAD_ROTATION, true);
                         if (action == CombatAction.GOJO_U1_WAKE) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, BGAnimations::wake);
                         // 0.176: struck at the very moment the blade touches, not at the beginning of a tick
                         if (action.isMuichiroVictim()) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, (self, pose, patch, time, partial) -> {

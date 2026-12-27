@@ -87,7 +87,7 @@ public final class AutoTest {
             ticksInWorld++;
             if (ticksInWorld == 0) {
                 buildScript(mc);
-                if (SKIN_ONLY || FLAKE_ONLY || ULT_ONLY || SRZ_ONLY || SRMORE_ONLY || SRDMG_ONLY || SRBASE_ONLY || U1_ONLY || U2_ONLY || U3_ONLY || U4_ONLY || G4_ONLY || GOJO_ONLY || GOJOZ_ONLY || GOJOAIR_ONLY || GOJOX_ONLY || GOJOC_ONLY || SWAP_ONLY || GOJOG_ONLY || GOJOULT_ONLY || GOJOVOID) onlyAkaza();
+                if (SKIN_ONLY || FLAKE_ONLY || ULT_ONLY || SRZ_ONLY || SRMORE_ONLY || SRDMG_ONLY || SRBASE_ONLY || U1_ONLY || U2_ONLY || U3_ONLY || U4_ONLY || G4_ONLY || GOJO_ONLY || GOJOZ_ONLY || GOJOAIR_ONLY || GOJOX_ONLY || GOJOC_ONLY || SWAP_ONLY || GOJOG_ONLY || GOJOULT_ONLY || GOJOVOID || GOJOHEAD) onlyAkaza();
                 steps.sort(java.util.Comparator.comparingInt(Step::at)); // stable: same-tick steps keep their order
             }
             tickDummyMovement(mc);
@@ -133,6 +133,7 @@ public final class AutoTest {
     /** =gojoult: only his ultimate (0.131). */
     private static final boolean GOJOPUSH = "gojopush".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")), GOJOULT_ONLY = GOJOPUSH || "gojoult".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
     /** =gojovoid: only the domain of his ultimate (0.146): BGCOMBAT_AUTOTEST_CASES = film,struck,outside,escape. */
+    private static final boolean GOJOHEAD = "gojohead".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")); // (0.185: his head, wherever he was looking)
     private static final boolean GOJOVOID = "gojovoid".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
     /** =gojog: only his counter (0.92). */
     private static final boolean GOJOG_ONLY = "gojog".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
@@ -533,6 +534,10 @@ public final class AutoTest {
             akazaFrom = t;
             t = gojoVoidScene(mc, t, sr);
         }
+        if (GOJOHEAD) {
+            akazaFrom = t;
+            t = gojoHeadScene(mc, t, sr);
+        }
         if (SRDMG_ONLY) {
             akazaFrom = t;
             t = damageScenes(mc, t, sr);
@@ -616,6 +621,84 @@ public final class AutoTest {
             t += 38 + len;
         }
         return t;
+    }
+
+    private static org.joml.Quaternionf headOf(yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch<?> patch, yesman.epicfight.api.animation.Pose pose) {
+        var am = patch.getArmature();
+        return yesman.epicfight.api.utils.math.OpenMatrix4f.exportToMojangMatrix(am.getBoundTransformFor(pose, am.searchJointByName("Head"))).getNormalizedRotation(new org.joml.Quaternionf());
+    }
+
+    private static double apart(org.joml.Quaternionf a, org.joml.Quaternionf b) {
+        return Math.toDegrees(2 * Math.acos(Math.min(1, Math.abs(a.dot(b)))));
+    }
+
+    /** 0.185: Gojo's head must not lean with the way he was looking: every clip of his posed looking level, up and down (rows "head clip", degrees
+     *  away from the level one; COMBAT_STANCE as a control: that one does follow), then M1, G, Z and C really played looking each way, and the ultimate looking down (rows "head play"). */
+    private int gojoHeadScene(Minecraft mc, int t, Vec3 at) {
+        at(t, () -> {
+            camReset(mc);
+            character(mc, "gojo");
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            var cfg = dev.bgblades.config.CombatConfig.get();
+            cfg.gojoS1CooldownTicks = 20;
+            cfg.gojoS3CooldownTicks = 20;
+            cfg.gojoS4CooldownTicks = 20;
+        });
+        at(t + 40, () -> {
+            var patch = yesman.epicfight.world.capabilities.EpicFightCapabilities.getEntityPatch(mc.player, yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch.class);
+            float was = mc.player.getXRot(), wasO = mc.player.xRotO;
+            for (CombatAction a : CombatAction.values()) {
+                if (!a.isGojoClip() && a != CombatAction.COMBAT_STANCE) continue;
+                var clip = dev.bgblades.animation.BGAnimations.get(a).get();
+                double up = 0, down = 0;
+                for (int k = 0; k <= 10; k++) {
+                    float time = clip.getTotalTime() * k / 10f;
+                    org.joml.Quaternionf[] q = new org.joml.Quaternionf[3];
+                    for (int i = 0; i < 3; i++) {
+                        mc.player.setXRot(new float[]{0, -60, 60}[i]);
+                        mc.player.xRotO = mc.player.getXRot();
+                        var pose = clip.getRawPose(time);
+                        clip.modifyPose(clip, pose, patch, time, 1f);
+                        q[i] = headOf(patch, pose);
+                    }
+                    up = Math.max(up, apart(q[0], q[1]));
+                    down = Math.max(down, apart(q[0], q[2]));
+                }
+                BGBlades.LOGGER.info("[autotest] head clip {}: up={} down={}", a, Math.round(up * 10) / 10.0, Math.round(down * 10) / 10.0);
+            }
+            mc.player.setXRot(was);
+            mc.player.xRotO = wasO;
+        });
+        t += 45;
+        String[] moves = {"m1", "g", "z", "c", "ult"};
+        int[] lens = {14, 26, 40, 50, 110};
+        for (int pitch : new int[]{0, -60, 60}) for (int m = 0; m < moves.length; m++) {
+            final int n = m;
+            if (n == 4 && pitch != 60) continue; // (its film goes on for 20 seconds, whatever stops the ultimate: once, at the end)
+            at(t, () -> {
+                camReset(mc);
+                mc.options.hideGui = true;
+                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 %d", at.x, at.y, at.z, pitch));
+                if (n == 4) mc.player.connection.sendCommand("bgblades ultimate 100");
+            });
+            at(t + 14, () -> {
+                if (n == 0) ClientCombatController.INSTANCE.interceptAttack();
+                else KeyMapping.click((n == 1 ? KeybindManager.ABILITY_4 : n == 2 ? KeybindManager.ABILITY_1 : n == 3 ? KeybindManager.ABILITY_3 : KeybindManager.ULTIMATE).getKey());
+            });
+            for (int k = 0; k < lens[n]; k++) {
+                final int kk = k;
+                at(t + 15 + k, () -> {
+                    var patch = yesman.epicfight.world.capabilities.EpicFightCapabilities.getEntityPatch(mc.player, yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch.class);
+                    var q = headOf(patch, patch.getClientAnimator().getPose(1f));
+                    BGBlades.LOGGER.info("[autotest] head play {} {} {} {} {} look={} q={},{},{},{}", moves[n], pitch, kk, AnimationSystem.current(mc.player), AnimationSystem.age(mc.player), Math.round(mc.player.getXRot()), q.x, q.y, q.z, q.w);
+                    if (kk == lens[n] / 2 - 6 && n < 4) camAt(mc, at.add(-3.2, 0.2, 1.2), at.add(0, 1.2, 0.3));
+                    if (kk == lens[n] / 2) shot(mc, "head_" + moves[n] + "_" + pitch);
+                });
+            }
+            t += 18 + lens[n] + 8;
+        }
+        return t + 5;
     }
 
     private static long voidHash(net.minecraft.server.level.ServerLevel level, BlockPos o) {

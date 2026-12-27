@@ -271,6 +271,11 @@ public enum CombatAction {
         return isMuichiroM1() || this == MUICHIRO_DASH_SLASH;
     }
 
+    /** 0.185: one of Gojo's own clips: he, or whoever his moves land on. */
+    public boolean isGojoClip() {
+        return name().startsWith("GOJO_");
+    }
+
     public boolean isMuichiroVictim() {
         return this == MUICHIRO_M1_V1 || this == MUICHIRO_M1_V2 || this == MUICHIRO_M1_V3 || this == MUICHIRO_M1_V4 || this == MUICHIRO_DASH_V;
     }
