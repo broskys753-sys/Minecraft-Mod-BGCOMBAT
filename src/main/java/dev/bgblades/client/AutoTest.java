@@ -1477,8 +1477,8 @@ public final class AutoTest {
                 if (n == 1) camAt(mc, at.add(-5, 0.8, 13), at.add(0, 1.9, 3));
                 dev.bgblades.client.fx.GojoPurpleFx.hidden = n >= 10;
                 if (n >= 10) mc.options.fov().set(30);
-                if (n == 10) camAt(mc, at.add(-1.0, -0.2, 2.6), at.add(0, 1.05, 0));
-                if (n == 11) camAt(mc, at.add(-3.0, -0.2, 0.5), at.add(0, 1.05, 0.2));
+                if (n == 10) camAt(mc, at.add(-1.2, -0.1, 3.1), at.add(0, 1.2, 0));
+                if (n == 11) camAt(mc, at.add(3.4, -0.1, 1.2), at.add(0, 1.2, 0.2));
                 if (n == 3) camAt(mc, at.add(-11, 1.6, 4), at.add(0, 1.6, 5));
                 if (n == 5) camAt(mc, at.add(-3.4, 0.1, 13.4), at.add(0.3, 0.5, 15));
             });
@@ -1493,21 +1493,21 @@ public final class AutoTest {
                 else KeyMapping.click(KeybindManager.ABILITY_4.getKey());
             });
             if (n == 4) {
-                for (int k = 0; k < 6; k++) at(t + 33 + 24 + k, () -> mc.player.setYRot(mc.player.getYRot() + 15));
-                for (int k = 0; k < 6; k++) at(t + 33 + 31 + k, () -> mc.player.setXRot(mc.player.getXRot() + 12));
-                for (int k = 0; k < 6; k++) at(t + 33 + 40 + k, () -> mc.player.setXRot(mc.player.getXRot() - 18));
+                for (int k = 0; k < 6; k++) at(t + 33 + 34 + k, () -> mc.player.setYRot(mc.player.getYRot() + 15));
+                for (int k = 0; k < 6; k++) at(t + 33 + 41 + k, () -> mc.player.setXRot(mc.player.getXRot() + 12));
+                for (int k = 0; k < 6; k++) at(t + 33 + 50 + k, () -> mc.player.setXRot(mc.player.getXRot() - 18));
             }
-            final int again = n == 2 ? 38 : n == 5 || n == 6 || n >= 10 ? 32 : -1, fired = again > 0 ? again : 51;
+            final int again = n == 2 ? 48 : n == 5 || n == 6 || n >= 10 ? 42 : -1, fired = again > 0 ? again : 61;
             if (again > 0) at(t + 33 + again, () -> {
                 if (!free) KeyMapping.click(KeybindManager.ABILITY_4.getKey());
                 else dev.bgblades.network.NetworkManager.sendToServer(new dev.bgblades.network.NetworkManager.AbilityMsg(dev.bgblades.combat.GojoPurpleSystem.AGAIN, 9200 + n));
             });
-            if (n == 9) at(t + 33 + 36, () -> serverRun(mc, server -> {
+            if (n == 9) at(t + 33 + 46, () -> serverRun(mc, server -> {
                 var s = dev.bgblades.combat.state.CombatStates.get(server.getPlayerList().getPlayer(mc.player.getUUID()));
                 s.setType(dev.bgblades.combat.state.CombatStateType.HITSTUN, 12);
                 s.selfDirty = true;
             }));
-            final int len = n >= 10 ? 58 : n == 9 ? 60 : n == 5 || n == 8 ? fired + 85 : fired + 66;
+            final int len = n >= 10 ? 68 : n == 9 ? 70 : n == 5 || n == 8 ? fired + 85 : fired + 66;
             for (int k = 0; k < len; k++) {
                 final int kk = k;
                 at(t + 34 + k, () -> {

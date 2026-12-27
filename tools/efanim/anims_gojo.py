@@ -674,12 +674,12 @@ def gojo_u2_victim():
 
 # ---- 0.190: the last ability of his ultimate, the purple sphere (combat/GojoPurpleSystem.java): the hands joined at once; while the two spheres come
 # together the left arm goes out and the right hand is laid on it (there at PURPLE_MEET); held; the blow back as it leaves
-PURPLE_MOVE, PURPLE_MEET, PURPLE_FULL, PURPLE_AFTER = 4, 14, 29, 18
+PURPLE_MOVE, PURPLE_MEET, PURPLE_FULL, PURPLE_AFTER = 8, 24, 39, 18
 LEGS_DOWN, LEGS_LEN = 34, 90
 
 
 def gojo_u4():
-    k = [(0, "n_join", None), (PURPLE_MOVE - 1, "n_join", None), (PURPLE_MOVE + 5, "n_mid", None), (PURPLE_MEET, "n_aim", None), (PURPLE_MEET + 2, "n_aim2", None), (PURPLE_MEET + 9, "n_aim", None), (PURPLE_FULL - 2, "n_aim", None),
+    k = [(0, "n_join", None), (PURPLE_MOVE - 1, "n_join", None), (PURPLE_MOVE + 3.5, "n_rise", None), (PURPLE_MOVE + 8, "n_up", None), (PURPLE_MOVE + 12.5, "n_fall", None), (PURPLE_MEET, "n_aim", None), (PURPLE_MEET + 2, "n_aim2", None), (PURPLE_MEET + 9, "n_aim", None), (PURPLE_FULL - 2, "n_aim", None),
          (PURPLE_FULL, "n_aim2", None), (PURPLE_FULL + 12, "n_aim", None)]
     return _keys("gojo_u4", PURPLE_FULL + 12, k)
 

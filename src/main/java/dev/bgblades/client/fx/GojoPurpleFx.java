@@ -382,9 +382,10 @@ public final class GojoPurpleFx {
     }
 
     // ------------------------------------------------------------------ the two
-    /** Where they are: 1 = as far apart as they begin, 0 = they touch: at the same speed all the way (0.191). */
+    /** Where they are: 1 = as far apart as they begin, 0 = they touch: slowly at first, faster and faster the nearer they are (0.192). */
     private static double apart(float t) {
-        return 1 - Mth.clamp((t - MOVE) / (MEET - MOVE), 0, 1);
+        double u = Mth.clamp((t - MOVE) / (MEET - MOVE), 0, 1);
+        return 1 - u * (0.2 + 0.8 * u);
     }
 
     private static void pair(LivingEntity a, Vec3 mid, float t, float time, float partial) {
