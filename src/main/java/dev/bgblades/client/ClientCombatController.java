@@ -507,10 +507,10 @@ public final class ClientCombatController {
             double y = player.onGround() ? v.y : Math.max(v.y * 0.6, -0.12);
             player.setDeltaMovement(dashVector.x * ease, y, dashVector.z * ease);
             player.fallDistance = 0;
-        } else if (type == CombatStateType.ATTACKING && attack != null && attack.action() == CombatAction.MUICHIRO_DASH_SLASH && stateTicks <= dev.bgblades.combat.DashSystem.LET_GO) {
-            // up to the target until the blow lands, then still in it with them
+        } else if (type == CombatStateType.ATTACKING && attack != null && attack.action() == CombatAction.MUICHIRO_DASH_SLASH && stateTicks <= 10) {
+            // up to the target until the blow lands, then he stands
             Vec3 to = divedAt == null || !divedAt.isAlive() ? Vec3.ZERO : divedAt.position().subtract(player.position()).multiply(1, 0, 1);
-            double d = to.length(), step = stateTicks > 4 || d < 1e-3 ? 0 : Mth.clamp((d - DIVE_TO) / Math.max(1, 4 - stateTicks), 0, 0.9);
+            double d = to.length(), step = stateTicks > 3 || d < 1e-3 ? 0 : Mth.clamp((d - DIVE_TO) / Math.max(1, 3 - stateTicks), 0, 0.9);
             player.setDeltaMovement(step == 0 ? 0 : to.x / d * step, Math.min(v.y, 0), step == 0 ? 0 : to.z / d * step);
         } else if (stepTicks > 0) {
             stepTicks--;

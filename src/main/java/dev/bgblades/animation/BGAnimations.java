@@ -76,6 +76,11 @@ public final class BGAnimations {
                         // 0.154: the head as the clip has it, wherever they were looking when it began (Epic Fight adds the way they look to it)
                         if (action == CombatAction.GOJO_U1 || action == CombatAction.GOJO_U1_BOWED || action == CombatAction.GOJO_U1_WAKE) a.addProperty(StaticAnimationProperty.FIXED_HEAD_ROTATION, true);
                         if (action == CombatAction.GOJO_U1_WAKE) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, BGAnimations::wake);
+                        // 0.176: struck at the very moment the blade touches, not at the beginning of a tick
+                        if (action.isMuichiroVictim()) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, (self, pose, patch, time, partial) -> {
+                            Float at = patch.isLogicalClient() ? TOUCHED.get(patch.getOriginal()) : null;
+                            if (at != null) flow(pose, patch, Math.max(0, time * 20f - at + 0.15f), 0.5f);
+                        });
                         // 0.151: in the strip across the screen he moves in his own way
                         if (action == CombatAction.GOJO_U1) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, (self, pose, patch, time, partial) -> {
                             if (patch.isLogicalClient()) dev.bgblades.client.fx.GojoVoidFx.stripPose(pose);
@@ -110,6 +115,15 @@ public final class BGAnimations {
 
     /** 0.168: how somebody was drawn as one of the clips of Gojo's film began. */
     private static final Map<net.minecraft.world.entity.Entity, Pose> LEFT = new java.util.WeakHashMap<>();
+
+    /** 0.176: at which tick of its clip the blade gets to whoever Muichiro strikes. */
+    private static final Map<net.minecraft.world.entity.Entity, Float> TOUCHED = new java.util.WeakHashMap<>();
+
+    /** Client: until that tick of the clip that begins now it stays in the pose it is in. */
+    public static void struck(net.minecraft.world.entity.LivingEntity e, Pose now, float at) {
+        leave(e, now);
+        TOUCHED.put(e, at);
+    }
 
     /** Client: he goes over from this pose into the clip that begins now (flow). */
     public static void leave(net.minecraft.world.entity.LivingEntity e, Pose now) {
@@ -168,7 +182,8 @@ public final class BGAnimations {
             case GOJO_M1_V1, GOJO_M1_V2, GOJO_M1_V3, GOJO_M1_V4, GOJO_M1_V5 -> 0.03f;
             case GOJO_S1, GOJO_S1_MISS, GOJO_S1_VICTIM, GOJO_S2, GOJO_S2_MISS, GOJO_S2_VICTIM, GOJO_S3_CHARGE, GOJO_S3_HOLD, GOJO_S3, GOJO_U3_DRAW, GOJO_S4, GOJO_ULT, GOJO_ULT_SELF, GOJO_U1 -> 0.05f;
             case IGRIS_M1_1, IGRIS_M1_2, IGRIS_M1_3, IGRIS_M1_4, MUICHIRO_M1_1, MUICHIRO_M1_2, MUICHIRO_M1_3, MUICHIRO_M1_4 -> 0.05f;
-            case IGRIS_M1_V1, IGRIS_M1_V2, IGRIS_M1_V3, IGRIS_M1_V4, MUICHIRO_M1_V1, MUICHIRO_M1_V2, MUICHIRO_M1_V3, MUICHIRO_M1_V4, MUICHIRO_DASH_V -> 0.03f;
+            case IGRIS_M1_V1, IGRIS_M1_V2, IGRIS_M1_V3, IGRIS_M1_V4 -> 0.03f;
+            case MUICHIRO_M1_V1, MUICHIRO_M1_V2, MUICHIRO_M1_V3, MUICHIRO_M1_V4, MUICHIRO_DASH_V -> 0.01f; // (0.176: at once, as the blade touches)
             case GOJO_U1_BOWED, GOJO_U1_STRIP -> 0.0f; // (behind a black or a white picture)
             case GOJO_U1_WAKE -> 0.1f;
             case GOJO_S2_RED, GOJO_S2_RED_VICTIM -> 0.01f; // (another picture begins; with 0 the first one has no bodies)

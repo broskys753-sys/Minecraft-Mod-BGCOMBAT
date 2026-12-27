@@ -106,6 +106,16 @@ public final class AnimationSystem {
         AGE.put(entity, 0);
     }
 
+    /** 0.176: whoever Muichiro strikes: the clip, on this client only; at its tick "touch" the blade is there. */
+    public static void playReaction(LivingEntity mob, CombatAction reaction, float touch) {
+        LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(mob, LivingEntityPatch.class);
+        var anim = BGAnimations.get(reaction);
+        if (patch == null || anim == null || patch.getClientAnimator() == null || !(patch.getArmature() instanceof yesman.epicfight.model.armature.HumanoidArmature)) return;
+        BGAnimations.struck(mob, patch.getClientAnimator().getPose(1), touch);
+        if (mob instanceof Player) playAction(mob, reaction);
+        else patch.getClientAnimator().playAnimation(anim, 0.0F);
+    }
+
     public static void stopAction(LivingEntity entity) {
         ClientAnimator animator = animator(entity);
         CombatAction prev = CURRENT.remove(entity);

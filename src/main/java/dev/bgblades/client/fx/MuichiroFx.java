@@ -242,6 +242,83 @@ public final class MuichiroFx {
     /** Whom he has struck, until when no red of the hurt is drawn on it (0.174, the user's wish: nothing red, nothing orange). */
     private static final Map<Integer, Float> STRUCK = new HashMap<>();
 
+    /** 0.176: a blow the server has told of; it is shown when his blade, as it is drawn here, gets to the target ('at' = tick of his clip). */
+    private static final class Coming {
+        int owner, target;
+        CombatAction action, reaction;
+        float at;
+        long till;
+        Runnable show;
+    }
+
+    private static final List<Coming> COMING = new ArrayList<>();
+    /** When the blade gets to the target's body, for each blow (reckoned from skins/muichiro_blade.json and where the two stand: do it again if a clip or a distance changes). */
+    private static final float[][] TOUCH = {{4.6f}, {3.63f}, {2.93f, 5.53f, 10.9f}, {6.67f}, {3.77f}};
+
+    /** The sound and the spark of the blow (show) wait for the blade; the target's clip begins at the beginning of that tick, and holds the pose it was in till then (BGAnimations.struck). False: show it now. */
+    public static boolean await(int owner, int target, CombatAction a, int window, CombatAction reaction, Runnable show) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return false;
+        STRUCK.put(target, time(0) + 14);
+        float[] touch = TOUCH[MuichiroBlade.index(a)];
+        Coming c = new Coming();
+        c.owner = owner;
+        c.target = target;
+        c.action = a;
+        c.reaction = reaction != null && reaction.isMuichiroVictim() ? reaction : null;
+        c.at = touch[Math.min(window, touch.length - 1)];
+        c.till = mc.level.getGameTime() + 10;
+        c.show = show;
+        COMING.add(c);
+        return true;
+    }
+
+    /** How long till the blade is there (ticks); 0 = he is not drawn striking any more. */
+    private static float left(Minecraft mc, Coming c, float partial) {
+        if (mc.level.getGameTime() > c.till || !(mc.level.getEntity(c.owner) instanceof LivingEntity e) || !e.isAlive()) return 0;
+        MuichiroBlade.Now n = MuichiroBlade.now(e, partial);
+        return n == null || n.action() != c.action ? 0 : Math.max(0, c.at - n.t());
+    }
+
+    /** Before anything moves in this tick: a clip begun now shows its first tick (from 0.8 on) in this one. */
+    @SubscribeEvent
+    public static void onTick(net.minecraftforge.event.TickEvent.ClientTickEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.START || COMING.isEmpty() || mc.isPaused()) return;
+        if (mc.level == null) {
+            COMING.clear();
+            return;
+        }
+        for (Coming c : COMING) {
+            float left = left(mc, c, 1);
+            if (c.reaction == null || left >= 1.02f) continue;
+            if (mc.level.getEntity(c.target) instanceof LivingEntity v) dev.bgblades.client.animation.AnimationSystem.playReaction(v, c.reaction, 0.8f + left);
+            c.reaction = null;
+        }
+    }
+
+    @SubscribeEvent
+    public static void onFrame(net.minecraftforge.event.TickEvent.RenderTickEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.START || COMING.isEmpty() || mc.level == null || mc.isPaused()) return;
+        List<Coming> now = new ArrayList<>();
+        for (Coming c : COMING) if (c.reaction == null && left(mc, c, event.renderTickTime) <= 0) now.add(c);
+        COMING.removeAll(now);
+        for (Coming c : now) c.show.run();
+    }
+
+    /** For the test run's log: his clip and its target's in this picture. */
+    public static String sync(LivingEntity a, LivingEntity v, float partial) {
+        MuichiroBlade.Now n = MuichiroBlade.now(a, partial);
+        var patch = yesman.epicfight.world.capabilities.EpicFightCapabilities.getEntityPatch(v, yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch.class);
+        if (n == null || patch == null || patch.getClientAnimator() == null) return null;
+        StringBuilder s = new StringBuilder(String.format(java.util.Locale.ROOT, "%s %.2f |", n.action(), n.t()));
+        for (var l : patch.getClientAnimator().getAllLayers()) for (CombatAction c : CombatAction.values())
+            if (c.isMuichiroVictim() && !l.isOff() && l.animationPlayer.getRealAnimation() == dev.bgblades.animation.BGAnimations.get(c))
+                s.append(String.format(java.util.Locale.ROOT, " %s %.2f%s", c, 20 * Mth.lerp(partial, l.animationPlayer.getPrevElapsedTime(), l.animationPlayer.getElapsedTime()), l.animationPlayer.getAnimation().get() instanceof yesman.epicfight.api.animation.types.LinkAnimation ? " link" : ""));
+        return s.append(String.format(java.util.Locale.ROOT, " | coming=%d away=%.2f", COMING.size(), v.getPosition(partial).distanceTo(a.getPosition(partial)))).toString();
+    }
+
     /** Whom his fourth has thrown, until when its fall is his: see fell. */
     private static final Map<Integer, Float> THROWN = new HashMap<>();
 
@@ -403,7 +480,7 @@ public final class MuichiroFx {
             r.cut |= 1 << i;
             if (t < c.to + 3 && grounded(e)) furrow(level, frame, c, time);
         }
-        if (m1 == 4 && t >= 10 && (r.cut & 1 << 20) == 0) {
+        if (m1 == 4 && t >= 6.4f && (r.cut & 1 << 20) == 0) {
             r.cut |= 1 << 20;
             GojoFx.sound(level, e.position(), ModSounds.SWING_LIGHT.get(), 0.7f, 1.3f); // (the arm whips up behind him)
         }
@@ -656,6 +733,7 @@ public final class MuichiroFx {
         BITS.clear();
         BRUSHES.clear();
         STRUCK.clear();
+        COMING.clear();
         THROWN.clear();
     }
 

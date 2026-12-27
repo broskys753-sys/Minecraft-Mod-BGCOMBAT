@@ -59,7 +59,7 @@ public record AttackDefinition(
         }
         if (action.isDashPunch()) {
             int s = cfg.dashSlashStartup, a = cfg.dashSlashActive;
-            return new AttackDefinition(action, -1, new HitWindow[]{new HitWindow(s, s + a, cfg.dashSlashDamage)},
+            return new AttackDefinition(action, -1, new HitWindow[]{new HitWindow(action == CombatAction.MUICHIRO_DASH_SLASH ? Math.max(1, s - dev.bgblades.combat.AkazaM1.LEAD) : s, s + a, cfg.dashSlashDamage)},
                     s + a + cfg.dashSlashRecovery, cfg.dashSlashHitboxScale);
         }
         // bare hands - balls of force in front of him, one per blow (AkazaM1)

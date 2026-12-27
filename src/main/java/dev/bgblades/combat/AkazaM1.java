@@ -103,7 +103,10 @@ public final class AkazaM1 {
             {{0, 0}, {2, 0}, {5, 0.35f}}, {{0, 0}, {4, 0.25f}}, {{0, 0}, {3, 0.15f}, {6, 0.35f}, {9, 0.35f}, {11, 0.6f}}, {{0, 0}, {4, 0}, {7, 0.55f}}};
 
     /** 0.174 (the user's request): the one struck by his fourth is thrown away and falls, this many ticks into it. */
-    public static final int U_FLING = 10;
+    public static final int U_FLING = 8;
+    /** 0.176 (the user's request: the blow and the target's reaction at the same moment): Muichiro's blows are judged here this many ticks before his blade gets there, so that the word of it is with
+     *  every client in time; each of them shows it when the blade it draws touches the target (MuichiroFx.await). */
+    public static final int LEAD = 3;
 
     /** How far in front of him a target is looked for. */
     private static final double REACH = 3.2, SWORD_REACH = 4.2;
@@ -163,7 +166,7 @@ public final class AkazaM1 {
     public static int[][] windows(CombatAction a) {
         W[] w = of(a);
         int[][] out = new int[w.length][];
-        for (int i = 0; i < w.length; i++) out[i] = new int[]{w[i].start, w[i].end};
+        for (int i = 0; i < w.length; i++) out[i] = new int[]{a.isMuichiroM1() ? Math.max(1, w[i].start - LEAD) : w[i].start, w[i].end};
         return out;
     }
 
@@ -261,6 +264,12 @@ public final class AkazaM1 {
         if (h.action != a || !v.isAlive() || v.isRemoved() || v.level() != attacker.level()
                 || !CombatStates.get(v).is(CombatStateType.HITSTUN) || v.distanceToSqr(attacker) > 36) {
             HELD.remove(attacker);
+            return;
+        }
+        if (a.isMuichiroM1() && t < firstHit(a)) {
+            // (0.176: struck, but the blade is still on its way: it waits where it is)
+            v.setDeltaMovement(0, Math.min(0, v.getDeltaMovement().y), 0);
+            PINNED.put(v, v.position());
             return;
         }
         Vec3 to = attacker.position().add(h.fwd.scale(distance(a, t, v)));

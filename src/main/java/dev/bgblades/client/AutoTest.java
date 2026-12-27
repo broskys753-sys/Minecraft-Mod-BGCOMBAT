@@ -2675,6 +2675,12 @@ public final class AutoTest {
 
     @SubscribeEvent
     public void onFrame(TickEvent.RenderTickEvent event) {
+        Minecraft m = Minecraft.getInstance();
+        if (MUICHIRO && event.phase == TickEvent.Phase.END && m.level != null && m.player != null)
+            m.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, m.player.getBoundingBox().inflate(20)).stream().findFirst().ifPresent(h -> {
+                String s = dev.bgblades.client.fx.MuichiroFx.sync(m.player, h, event.renderTickTime);
+                if (s != null) BGBlades.LOGGER.info("[autotest] SYNC {}", s);
+            });
         if (event.phase == TickEvent.Phase.END && frames > 0 && frames < 60)
             shot(Minecraft.getInstance(), String.format(java.util.Locale.ROOT, "frame_%02d_%02d", frames++, (int) (event.renderTickTime * 100)));
     }

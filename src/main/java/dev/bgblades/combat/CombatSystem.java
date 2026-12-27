@@ -351,7 +351,8 @@ public final class CombatSystem {
                 boolean held = AkazaM1.take(attacker, target, action);
                 if (action == CombatAction.GOJO_M1_4 || action == CombatAction.MUICHIRO_M1_4 || action == CombatAction.SR_M1_4 && last) AkazaM1.caught(attacker, target);
                 kind = last ? HitKind.FINISHER : HitKind.HIT;
-                ts.setType(CombatStateType.HITSTUN, last ? AkazaM1.LAST_STUN : action == CombatAction.IGRIS_M1_3 ? cfg.m1Hitstun + 4 : cfg.m1Hitstun); // (0.147: his fourth comes later)
+                ts.setType(CombatStateType.HITSTUN, last ? AkazaM1.LAST_STUN : action == CombatAction.IGRIS_M1_3 ? cfg.m1Hitstun + 4 : cfg.m1Hitstun);
+                if (action.isMuichiroM1()) ts.setType(CombatStateType.HITSTUN, (last ? AkazaM1.LAST_STUN : cfg.m1Hitstun) + AkazaM1.LEAD); // (0.147: his fourth comes later)
                 ts.blockHeld = false;
                 if (action == CombatAction.GOJO_M1_4_AIR || action == CombatAction.IGRIS_M1_4) {
                     // 0.87: everyone under the heel goes down (but what nothing can move)
@@ -372,7 +373,7 @@ public final class CombatSystem {
                 // a normal hit stuns: the target plays the stun animation of this hit (head, ribs, stomach, dizzy)
                 kind = HitKind.HIT;
                 reaction = action.stunReaction(window);
-                ts.setType(CombatStateType.HITSTUN, action.isDashPunch() ? cfg.dashSlashStunTicks : cfg.m1Hitstun);
+                ts.setType(CombatStateType.HITSTUN, action.isDashPunch() ? cfg.dashSlashStunTicks + (action == CombatAction.MUICHIRO_DASH_SLASH ? AkazaM1.LEAD : 0) : cfg.m1Hitstun);
                 ts.blockHeld = false;
                 boolean aerial = !target.onGround();
                 if (action == CombatAction.MUICHIRO_DASH_SLASH) setVelocity(target, Vec3.ZERO); // (0.175: it stays on the blade; thrown back later: DashSystem.muichiro)
@@ -438,7 +439,8 @@ public final class CombatSystem {
         LivingEntityPatch<?> patch = EpicFightCapabilities.getEntityPatch(target, LivingEntityPatch.class);
         var anim = dev.bgblades.animation.BGAnimations.get(reaction);
         if (patch != null && anim != null && patch.getArmature() instanceof HumanoidArmature) {
-            patch.playAnimationSynchronized(anim, 0.0F);
+            if (reaction.isMuichiroVictim()) patch.playAnimation(anim, 0.0F); // (0.176: the clients begin it themselves, as the blade touches it)
+            else patch.playAnimationSynchronized(anim, 0.0F);
         }
     }
 

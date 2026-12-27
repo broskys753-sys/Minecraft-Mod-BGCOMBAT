@@ -266,6 +266,15 @@ public enum CombatAction {
         return this == MUICHIRO_M1_1 || this == MUICHIRO_M1_2 || this == MUICHIRO_M1_3 || this == MUICHIRO_M1_4;
     }
 
+    /** 0.176: his blows, shown when the blade gets there (AkazaM1.LEAD); what they do to a target, played by each client. */
+    public boolean isMuichiroBlow() {
+        return isMuichiroM1() || this == MUICHIRO_DASH_SLASH;
+    }
+
+    public boolean isMuichiroVictim() {
+        return this == MUICHIRO_M1_V1 || this == MUICHIRO_M1_V2 || this == MUICHIRO_M1_V3 || this == MUICHIRO_M1_V4 || this == MUICHIRO_DASH_V;
+    }
+
     public boolean isStun() {
         return this == STUN_HEAD_R || this == STUN_HEAD_L || this == STUN_BODY || this == STUN_GUT || this == STUN_DAZED;
     }

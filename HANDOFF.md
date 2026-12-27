@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.175.0 (branch `blades`)
+# HANDOFF – bgblades 0.176.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -204,7 +204,9 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 
 0.175 (**Muichiro**, richiesta dell'utente: il dash avanti che tocca un bersaglio copiato da un suo video di The Hinokami Chronicles 2): tuffo, taglio a giro intero bianco e poi verde, attimo fermi insieme, bersaglio sbalzato indietro. Scelte di Claude, da confermare: scintilla gialla piccola al posto della stella arancione del video (l'utente aveva tolto l'arancione), distanza dello sbalzo (~1,2 blocchi), danno e stordimento come prima. Corretto anche il blocco dell'immagine al primo uso degli effetti (shader letto prima).
 
-**Stato 0.175.0**: consegnata, codice su GitHub. Provata in gioco con `muichiro` `guard` (parata, dash addosso a un husk di lato e in prima persona, dash a vuoto). **Non provate**: due giocatori veri, dash contro chi para, contro muri o su terreno irregolare; le M1 non sono cambiate (riprovate di lato, codice in comune).
+0.176 (**Muichiro**, richiesta dell'utente: colpo e reazione del bersaglio nello stesso momento, soprattutto quarta M1 e dash). Causa: la reazione partiva quando la notizia del colpo tornava dal server, 1-2 tick dopo la lama. Ora il server decide 3 tick prima e i client mostrano tutto al contatto della lama. Un primo tentativo che partiva solo a inizio tick era in anticipo di mezzo tick nel dash: scartato. Tolto anche il fermo dei due nel dash (6 tick, copiato dal video): l'utente non vuole che il bersaglio si blocchi; ora è sbalzato al contatto, senza pause.
+
+**Stato 0.176.0**: consegnata, codice su GitHub. Misurato in gioco contro un husk (`muichiro` `m1,guard`, righe `SYNC`): scintilla e piega entro circa 0,1 tick dal contatto in tutte le M1 e nel dash; M1 di Igris riprovate (codice in comune). **Non provate**: due giocatori veri (con ping oltre circa 40-50 ms la reazione può arrivare un po' dopo), bersaglio giocatore, colpi parati, muri e terreno irregolare.
 
 **Stato precedente 0.173.0**: consegnata, codice su GitHub. Provata in gioco (`muichiro`: `m1` di lato, da dietro, davanti, prima persona, a vuoto, una sola M1; `rest`). La catena arriva alla quarta, ogni colpo fa danno, il bersaglio va da circa 2,6 a 6,3 blocchi, la spada torna nel fodero. M1 di Igris riprovate di lato (motore in comune): regolari, clip invariate. **Non provate**: due giocatori veri, terreno irregolare (scale, acqua, dislivelli) per i tagli a terra.
 
@@ -257,6 +259,8 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 **Stato precedente**: 0.145.0 consegnata, codice su GitHub. Provata in gioco (`igris`, casi `still,sword,move,world,rest`): spada e tre pose, salto, dash, acquattato, prima persona, inventario, muro, temporale, teletrasporto; punta del cimiero ferma entro circa 6 cm in tre secondi da fermo (soffio di vento), stoffa mai dentro i blocchi, allungamento massimo 11 %, 60 fps. `gojoskin` eseguito senza errori prima dell'ultima riduzione, che tocca solo `IgrisCloth`. Non provati: due giocatori veri, molti Igris insieme, mantello in acqua, mosse altrui che lo buttano a terra. Limiti noti: passando da fermo a corsa la punta della spada può entrare un istante nel terreno; contro i muri la lama li attraversa (è solo grafica); nell'inventario la spada esce un po' dal riquadro. Prossimo passo: osservazioni dell'utente, poi i colpi con la spada quando li chiede.
 
 ## 2. File modificati e perché
+
+**0.175.0 → 0.176.0**: `AkazaM1` (`LEAD`, `hold`, `U_FLING`), `AttackDefinition`, `CombatSystem`, `CombatAction`, `DashSystem`, `ClientNetworkHandler` (`show`), `MuichiroFx` (`await`, `TOUCH`, `sync`), `AnimationSystem` (`playReaction`), `BGAnimations` (`struck`), `ClientCombatController`, `NetworkManager` (41); clip `mu_m1_v3`, `mu_m1_v4`, `mu_dash_v`; `AutoTest` (righe `SYNC`).
 
 **0.174.0 → 0.175.0**: `MuichiroFx`, shader `mu_slash` (tipi 3, 11-13), `CombatAction` (`MUICHIRO_DASH_V`), `DashSystem` (`LET_GO`, `muichiro`), `M1System`, `CombatSystem`, `ClientCombatController` (avvicinamento), `MuichiroBlade`, `MuichiroKatana`, `BGAnimations`, `NetworkManager` (40); clip `mu_dash_slash`, `mu_dash_v`, `muichiro_blade.json`; `anims_muichiro_m1.py`; `AutoTest`.
 
@@ -437,7 +441,7 @@ Nella terza fase extra la sfera è ora la copia tridimensionale di quella della 
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
-000. **Muichiro (0.175)**: correzioni dell'utente sulla spadata del dash dopo averla provata; prova tra due giocatori veri e su terreno irregolare. Abilità e ultimate solo quando le chiede.
+000. **Muichiro (0.176)**: correzioni dell'utente sulla spadata del dash dopo averla provata; prova tra due giocatori veri e su terreno irregolare. Abilità e ultimate solo quando le chiede.
 000. **Dominio di Gojo (0.164)**: correzioni dell'utente su mosse a tempo scaduto e sfondo nero dentro.
 000. **C dell'ultimate di Gojo (0.163-0.168)**: correzioni dell'utente dopo averla provata; tra due giocatori veri: intoccabilità, tremito per chi è vicino e curva della sfera.
 00. **Dominio di Gojo (0.159)**: correzioni dell'utente dopo averlo visto; prova tra due giocatori veri (blocchi che tornano, film per chi è dentro, crepe per chi è fuori). X e G dell'ultimate di Gojo: quando le chiede (la C c'è dalla 0.162).

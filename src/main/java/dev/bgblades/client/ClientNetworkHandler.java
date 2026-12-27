@@ -65,6 +65,13 @@ public final class ClientNetworkHandler {
     }
 
     public static void onHit(NetworkManager.HitMsg m) {
+        // 0.176: a blow of Muichiro's comes a little before his blade does: it is shown as the blade touches the target
+        CombatAction a = m.action() >= 0 ? CombatAction.byId(m.action()) : null;
+        if (a != null && a.isMuichiroBlow() && dev.bgblades.client.fx.MuichiroFx.await(m.attackerId(), m.targetId(), a, m.window(), m.reaction() >= 0 ? CombatAction.byId(m.reaction()) : null, () -> show(m))) return;
+        show(m);
+    }
+
+    private static void show(NetworkManager.HitMsg m) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         Entity attacker = m.attackerId() >= 0 ? mc.level.getEntity(m.attackerId()) : null;
@@ -77,7 +84,8 @@ public final class ClientNetworkHandler {
         // flying-kick knockdown of humanoid mobs is played by the server through Epic Fight, see CombatSystem).
         // (a later blow of one of Akaza's M1s: the target's clip for the whole M1 is already running)
         boolean running = landed != null && dev.bgblades.combat.AkazaM1.is(landed) && m.reaction() < 0 && (kind == HitKind.HIT || kind == HitKind.FINISHER);
-        if (target instanceof Player player && kind != HitKind.GROUND_SLAM && !running) {
+        boolean begun = m.reaction() >= 0 && CombatAction.byId(m.reaction()) != null && CombatAction.byId(m.reaction()).isMuichiroVictim(); // (0.176: MuichiroFx.await has begun it)
+        if (target instanceof Player player && kind != HitKind.GROUND_SLAM && !running && !begun) {
             CombatAction reaction = switch (kind) {
                 case HIT -> m.reaction() >= 0 && CombatAction.byId(m.reaction()) != null
                         ? CombatAction.byId(m.reaction()) : EffectsManager.nextHitReaction(player);

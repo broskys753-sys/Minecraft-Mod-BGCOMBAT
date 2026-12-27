@@ -89,8 +89,9 @@ Uno spadaccino dai capelli lunghi, con la katana al fianco. Si sceglie dalla ruo
 - **Effetti della katana**: scie verdi e bianche a pennellate, una piccola scintilla gialla quando colpisce (0.174: niente più arancione né rosso), polvere e luce verde a terra. I **tagli sul terreno**
   sono lunghi e sottili, scuri a un capo e verdi accesi all'altro, con puntini verdi che salgono; spariscono dopo circa cinque secondi.
 - **Spadata del dash (0.175)**: se lo scatto in avanti arriva su un nemico, si tuffa verso di lui lasciandosi dietro un anello azzurro e pennellate bianche,
-  e lo colpisce con un taglio che gira tutto attorno ai due, prima bianco e poi verde. I due restano fermi un istante, poi il nemico è sbalzato indietro e barcolla.
+  e lo colpisce con un taglio che gira tutto attorno ai due, prima bianco e poi verde. Il nemico è sbalzato subito indietro e barcolla.
   Se non tocca nessuno, scatta e basta.
+- **Colpi a tempo (0.176)**: nelle M1 e nella spadata del dash il nemico reagisce, con scintilla e suono, nell'istante in cui la lama lo tocca.
 - **Parata (0.174)**: dritto, gambe larghe, le due mani sull'impugnatura davanti alla pancia e la lama in alto di traverso, oltre la spalla sinistra.
 - Può camminare, correre, saltare e fare lo scatto. **Non ha ancora abilità né ultimate.**
 

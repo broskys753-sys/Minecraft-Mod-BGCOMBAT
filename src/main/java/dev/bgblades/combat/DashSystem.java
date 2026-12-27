@@ -53,17 +53,17 @@ public final class DashSystem {
      * right. Accepted while the forward dash runs here (or just ended: latency); the hit itself is the usual
      * server hitbox of the attack (M1System.tickAttack), so far targets cannot be reached.
      */
-    /** 0.175 (the user's video): Muichiro's cut holds whom it has struck until this tick, then flings them back. */
-    public static final int LET_GO = 10;
+    /** Muichiro's cut flings back whom it has struck at this tick (0.176, the user's wish: they never stand still in it; it is seen two ticks later, as the blade touches them). */
+    public static final int LET_GO = 2;
 
     /** Tick t of the cut at the end of his dash. (hitThisAttack: id * 16 + window) */
     static void muichiro(LivingEntity attacker, CombatState s, int t) {
-        if (t <= 4 || t > LET_GO) return;
-        for (int key : s.hitThisAttack) {
+        if (t < LET_GO) return;
+        for (int key : s.hitThisAttack.toIntArray()) {
+            if ((key & 15) == 15 || !s.hitThisAttack.add(key | 15)) continue; // (15 = thrown already)
             if (!(attacker.level().getEntity(key >> 4) instanceof LivingEntity v) || !v.isAlive() || !CombatStates.get(v).is(CombatStateType.HITSTUN)) continue; // (parried it, or is somebody else's by now)
             double k = 1 - Math.min(1, Math.max(0, v.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE)));
-            if (t == LET_GO) CombatSystem.pushAway(attacker, v, 0.62 * k, 0.0);
-            else if (!(v instanceof net.minecraft.world.entity.player.Player)) v.setDeltaMovement(0, Math.min(0, v.getDeltaMovement().y), 0);
+            CombatSystem.pushAway(attacker, v, 0.66 * k, 0.0);
         }
     }
 

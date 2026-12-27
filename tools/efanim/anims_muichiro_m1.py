@@ -155,10 +155,10 @@ def mu_m1_v2():
 
 
 def mu_m1_v3():
-    """Three blows (0, 3, 8): the head thrown to its right, struck upright and arched back, then lifted by the cut from below, reeling away bent backwards."""
-    return _hit("mu_m1_v3", 26, [(0, reel(-24, turn=14, head=-6, knees=.7, arms=(40, 26, 60), step=16), None), (.7, reel(-30, turn=-34, side=30, head=-10, look=-30, knees=.7, arms=(40, 44, 30), step=20), "snap"), (2.6, reel(-24, turn=-30, side=24, head=-6, look=-20, knees=.65, arms=(34, 46, 30), step=20), None),
-                                 (3.6, reel(10, turn=-20, side=16, head=22, look=-14, knees=.5, arms=(24, 56, 30), step=24), "snap"), (6.4, reel(-14, turn=-16, side=10, head=0, look=-6, knees=.7, arms=(26, 44, 40), step=22), None), (7.6, reel(-20, turn=-10, side=6, head=-8, knees=.8, arms=(30, 36, 50), step=20), None),
-                                 (8.6, reel(18, side=-4, head=30, knees=.3, arms=(60, 60, 20), step=20), "snap"), (12, reel(26, turn=6, head=30, knees=.4, arms=(40, 56, 30), step=30), None), (19, reel(16, turn=4, head=16, knees=.4, arms=(34, 40, 50), step=24), None)])
+    """Three blows (at 1.7, 4.3, 9.7 of this clip; 0.176: as his blade gets there): the head thrown to its right, struck upright and arched back, then lifted by the cut from below, reeling away bent backwards."""
+    return _hit("mu_m1_v3", 26, [(0, reel(-24, turn=14, head=-6, knees=.7, arms=(40, 26, 60), step=16), None), (.7, reel(-30, turn=-34, side=30, head=-10, look=-30, knees=.7, arms=(40, 44, 30), step=20), "snap"), (4.2, reel(-24, turn=-30, side=24, head=-6, look=-20, knees=.65, arms=(34, 46, 30), step=20), None),
+                                 (4.65, reel(10, turn=-20, side=16, head=22, look=-14, knees=.5, arms=(24, 56, 30), step=24), "snap"), (7.4, reel(-14, turn=-16, side=10, head=0, look=-6, knees=.7, arms=(26, 44, 40), step=22), None), (9.6, reel(-20, turn=-10, side=6, head=-8, knees=.8, arms=(30, 36, 50), step=20), None),
+                                 (10.05, reel(18, side=-4, head=30, knees=.3, arms=(60, 60, 20), step=20), "snap"), (12, reel(26, turn=6, head=30, knees=.4, arms=(40, 56, 30), step=30), None), (19, reel(16, turn=4, head=16, knees=.4, arms=(34, 40, 50), step=24), None)])
 
 
 def mu_m1_v4():
@@ -168,8 +168,8 @@ def mu_m1_v4():
     out = reel(-46, turn=-8, side=4, head=-24, knees=.3, arms=(84, 26, 10), step=6).merged(Pose(Thigh_R=J(pitch=62, roll=-8), Leg_R=J(flex=22), Thigh_L=J(pitch=50, roll=8), Leg_L=J(flex=34)))
     air = out.merged(Pose(Root=dict(out["Root"], pitch=32, lift=.13)))
     back = reel(12, head=14, knees=.2, arms=(100, 52, 20), step=4).merged(Pose(Root=J(pitch=74, lift=.10), Thigh_R=J(pitch=24, roll=-10), Leg_R=J(flex=48), Thigh_L=J(pitch=40, roll=10), Leg_L=J(flex=28)))
-    return Clip("mu_m1_v4", s(27), [(s(t), p, e) for t, p, e in [(0, reel(14, head=12, knees=.4, arms=(34, 40, 50), step=22), None), (.7, reel(-26, side=8, head=-30, knees=.75, arms=(30, 54, 16), step=22), "snap"), (2.8, fold, None),
-                                    (4.2, out, "snap"), (5.6, air, None), (8.2, back, None), (27, back, None)]])
+    return Clip("mu_m1_v4", s(27), [(s(t), p, e) for t, p, e in [(0, reel(14, head=12, knees=.4, arms=(34, 40, 50), step=22), None), (.7, reel(-26, side=8, head=-30, knees=.75, arms=(30, 54, 16), step=22), "snap"), (3.5, fold, None),
+                                    (4.9, out, "snap"), (6.3, air, None), (8.9, back, None), (27, back, None)]])
 
 
 # ---------------------------------------------------------------- 0.174: the end of the forward dash, the parry
@@ -178,8 +178,8 @@ DASH_IN = 22  # when the katana begins to go home after the cut of the dash
 
 def mu_dash_slash():
     """0.175, after the user's video of The Hinokami Chronicles 2 (60 frames a second; tick = 1.3 + frame / 3): the dash has reached somebody: he throws himself at them, flat in the air,
-    the blade over his left shoulder (frames 0-5), one great level turn of it (the blow: 4, frame 8), stays in it as long as the video does (to 10, frame 26), then the arm
-    whips up behind him and he stays low in the lunge (11.3-22)."""
+    the blade over his left shoulder (frames 0-5), one great level turn of it (the blow: 4, frame 8), goes on through (0.176, the user's wish: the video's
+    stop of 6 ticks, the two locked together, is not to be), the arm whips up behind him and he stays low in the lunge (7.7-22)."""
     fly = lambda pitch, lift, **k: (lambda b: b.merged(Pose(Root=dict(b["Root"], pitch=pitch, lift=lift))))(body(**k))
     draw = fly(-34, .10, yaw=16, lean=14, turn=60, side=-4, look=-50, front=(30, 50), back=(-20, 40), left=(10, -20, 10, 60), arm=(60, 60, 0, 90))
     dive = fly(-64, .34, yaw=30, lean=0, turn=40, side=0, look=-20, front=(8, 46), back=(-14, 22), left=(130, -20, 0, 70), arm=(130, 40, 0, 70)).merged(Pose(Head=J(pitch=40, yaw=-20)))
@@ -192,15 +192,15 @@ def mu_dash_slash():
     over = R_(-.30, .30, .30), D(-.50, -.62, .30), D(-.4, .1, .9)
     last = (R_(.46, -.46, .20), D(.30, -.93, .16), D(.93, .30, 0))
     S = [(0, *h, 0), (.7, *h, 0), (1.6, R_(-.24, .44, .10), D(-.80, -.40, .10), D(-.3, .4, .8), .6), (2.4, *over, 1), (3.0, R_(-.28, .36, .22), D(-.80, -.45, .34), D(-.4, .8, .2), 1), (3.5, R_(-.16, .52, .02), D(-.92, .36, .10), D(.36, .92, 0), .6),
-         (4.0, R_(.08, .58, -.12), D(-.05, .99, -.04), D(.99, .05, 0), 0), (4.5, R_(.26, .52, -.18), D(.52, .84, -.12), D(.84, -.52, 0), 0), (9.8, R_(.30, .48, -.20), D(.62, .77, -.12), D(.77, -.62, 0), 0), (10.5, R_(.54, .08, -.10), D(.96, -.25, -.02), D(-.25, -.96, 0), 0), (11.3, *last[:2], D(-.93, -.30, 0), 0)]
-    return _clip("mu_dash_slash", [(0, draw, None), (.8, draw, None), (1.9, dive, None), (2.5, dive, None), (3.2, land, None), (4.1, hit, None), (9.8, sunk, None), (11.3, end, None), (20, end, None)], S, DASH_IN, end, (last[0], last[1], D(-.93, -.30, 0)), [(0, 1, 0), (.2, 1, 0), (.9, 1, .7), (1.4, 0, .8)])
+         (4.0, R_(.08, .58, -.12), D(-.05, .99, -.04), D(.99, .05, 0), 0), (4.5, R_(.26, .52, -.18), D(.52, .84, -.12), D(.84, -.52, 0), 0), (6.0, R_(.30, .48, -.20), D(.62, .77, -.12), D(.77, -.62, 0), 0), (6.8, R_(.54, .08, -.10), D(.96, -.25, -.02), D(-.25, -.96, 0), 0), (7.7, *last[:2], D(-.93, -.30, 0), 0)]
+    return _clip("mu_dash_slash", [(0, draw, None), (.8, draw, None), (1.9, dive, None), (2.5, dive, None), (3.2, land, None), (4.1, hit, None), (6.0, sunk, None), (7.7, end, None), (20, end, None)], S, DASH_IN, end, (last[0], last[1], D(-.93, -.30, 0)), [(0, 1, 0), (.2, 1, 0), (.9, 1, .7), (1.4, 0, .8)])
 
 
 def mu_dash_v():
-    """Whoever he lands on: folded over the blade and held there (0-6; frames 8-26), then flung back upright, bent backwards and turned away (frames 30-60), at last doubled up over the wound (76-)."""
+    """Whoever he lands on: folded over the blade (its tick 1.6) and at once (0.176: no stop, the user's wish) flung back upright, bent backwards and turned away (frames 30-60), at last doubled up over the wound (76-)."""
     fold = reel(-44, turn=10, head=-30, knees=.55, arms=(70, 30, 30), step=20); flung = reel(24, turn=-46, side=-8, head=22, look=-14, knees=.35, arms=(46, 60, 20), step=34)
-    return _hit("mu_dash_v", 30, [(0, reel(-8, head=-4, knees=.4, arms=(44, 24, 60), step=14), None), (.6, fold, "snap"), (6, reel(-48, turn=12, head=-32, knees=.6, arms=(64, 32, 30), step=22), None), (7.4, reel(2, turn=-24, side=-4, head=8, knees=.4, arms=(120, 50, 40), step=22), None),
-                                  (9.4, flung, None), (16, reel(14, turn=-36, side=-6, head=16, look=-10, knees=.45, arms=(40, 44, 40), step=30), None), (21.5, reel(-34, turn=-10, head=-14, knees=.8, arms=(40, 30, 80), step=26), None), (25, reel(-36, turn=-8, head=-12, knees=.85, arms=(40, 30, 84), step=26), None)])
+    return _hit("mu_dash_v", 30, [(0, reel(-8, head=-4, knees=.4, arms=(44, 24, 60), step=14), None), (.6, fold, "snap"), (2.0, reel(-48, turn=12, head=-32, knees=.6, arms=(64, 32, 30), step=22), None), (3.3, reel(2, turn=-24, side=-4, head=8, knees=.4, arms=(120, 50, 40), step=22), None),
+                                  (5.0, flung, None), (11, reel(14, turn=-36, side=-6, head=16, look=-10, knees=.45, arms=(40, 44, 40), step=30), None), (17, reel(-34, turn=-10, head=-14, knees=.8, arms=(40, 30, 80), step=26), None), (22, reel(-36, turn=-8, head=-12, knees=.85, arms=(40, 30, 84), step=26), None)])
 
 
 # the user's third picture (0.174; the two before it were given up by the user): upright, feet wide apart, the right one ahead, both fists on the hilt before the belly, the right one above,
