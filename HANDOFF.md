@@ -230,7 +230,7 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 
 0.195 (**Sfera rossa della C**, normale e dell'ultimate, richiesta dell'utente): disegno della sfera viola in rosso, senza nucleo bianco; grandezza, effetti attorno e velocità di rotazione di prima. Quella vecchia è nel tag git `sfera-rossa-prima`.
 
-**Stato 0.195.0**: consegnata, codice su GitHub; confronto mandato all'utente (`build/anteprima/sfera_rossa_confronto.png/.gif`), poi avviata con `runClient` il 28/12/2026 perché la provi: attendere le sue osservazioni. Provata in gioco (`gojoc`): normale `close,back,first`, ultimate `close,front`. Non provata tra due giocatori veri.
+**Stato 0.195.0**: consegnata, codice su GitHub; confronto mandato all'utente (`build/anteprima/sfera_rossa_confronto.png/.gif`), poi avviata con `runClient` il 28/12/2026 perché la provasse: **ha scelto la nuova**. Provata in gioco (`gojoc`): normale `close,back,first`, ultimate `close,front`. Non provata tra due giocatori veri.
 
 **Stato 0.194.0** (superato dalla 0.195): consegnata, codice su GitHub; confronto vecchia/nuova mandato all'utente (`build/anteprima/sfera_blu_confronto.png/.gif`): **ha scelto la nuova**. Provate in gioco: `gojopurple` (`pose,side,back,broken,first,turn,kill`; lancio automatico al 64) e `gojoblue` (`look,first,back`, 60 fps). Non provati: due giocatori veri, parete del dominio, al chiuso; la blu nuova vista da dentro.
 
@@ -560,7 +560,7 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
-0000. **Sfera rossa della C (0.195)**: osservazioni dell'utente, tenere la nuova o tornare alla vecchia. **G dell'ultimate di Gojo (0.194)**: osservazioni dell'utente su movimento delle sfere e transizione; prova tra due giocatori veri, contro la parete di un dominio e al chiuso.
+0000. **G dell'ultimate di Gojo (0.194)**: osservazioni dell'utente su movimento delle sfere e transizione; prova tra due giocatori veri, contro la parete di un dominio e al chiuso.
 0000. **X dell'ultimate di Gojo (0.189)**: osservazioni dell'utente su distanze, nastri da ogni direzione e schermo azzurro; prova tra due giocatori veri, contro un muro e al chiuso.
 0000. **Sull'altro PC**: cancellare il rifacimento di Muichiro non salvato (deciso dall'utente, istruzioni sotto "Attenzione, cartella di lavoro") e allineare la cartella a GitHub.
 000. **Gojo, testa (0.185-0.186)**: osservazioni dell'utente dopo la prova.
