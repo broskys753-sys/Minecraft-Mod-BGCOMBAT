@@ -84,7 +84,7 @@ strappata alla cintura. Si sceglie dalla ruota (**V**, spicchio a destra) o con 
   rossa e nera. Anche in prima persona braccia e spada fanno i quattro colpi.
 - **Fumo della spada (0.148)**: nella quarta M1, mentre la lama è rossa, nuvole strappate rosse e fumo nero la avvolgono e restano indietro quando la cala.
 
-## Genos (aspetto 0.222, M1 0.223, abilità Z 0.230, abilità X 0.227, abilità C, parata e pugno dello scatto 0.228, abilità G 0.230)
+## Genos (aspetto 0.222, M1 0.223, abilità Z 0.230, abilità X 0.227, abilità C, parata e pugno dello scatto 0.228, abilità G 0.231)
 Un cyborg biondo dalle braccia di metallo. Si sceglie dalla ruota (**V**, spicchio in basso a destra) o con `/bgblades character genos`.
 
 - **Braccia** meccaniche a piastre grigio scuro, con spalle squadrate e pugni chiusi.
@@ -122,9 +122,10 @@ Un cyborg biondo dalle braccia di metallo. Si sceglie dalla ruota (**V**, spicch
   Danno 20 % della vita massima (`genosS3DamagePercent`), metà a chi è entro 3 blocchi dall'esplosione. Ricarica 12 s (`genosS3CooldownTicks`). Se viene stordito mentre la tiene, la perde e aspetta 3 s (`genosS3MissCooldownTicks`).
 - **Pugno dello scatto (0.228)**: se lo scatto in avanti tocca qualcuno, Genos lo colpisce con un destro spinto dai propulsori. **Parata (0.228)**: la stessa di Akaza.
 - **Volo della X più veloce (0.228)**: Genos raggiunge il nemico in circa metà del tempo.
-- **Abilità 4 (G), calcio dal cielo (0.230)**: Genos si accovaccia e carica i propulsori, poi un'esplosione lo spara **13 blocchi in alto**. Resta un attimo sospeso, il piede destro prende fuoco e
-  scende in picchiata sul nemico con un calcio: colonna di luce, esplosione, fulmini e crepe incandescenti a terra.
-  Cade sul nemico scelto quando è in cima (fino a 16 blocchi di distanza), anche se si è spostato; dopo, il nemico può ancora togliersi. Senza nemici cade dove si guarda. Sotto un tetto sale quanto può; con meno di 3 blocchi liberi non parte.
+- **Abilità 4 (G), calcio dal cielo (0.230, giro in salita e mira 0.231)**: Genos si accovaccia e carica i propulsori, poi un'esplosione lo spara **13 blocchi in alto**: mentre sale fa **un giro completo su
+  se stesso** e **arretra di 3 blocchi**. In cima resta sospeso circa un secondo, il piede destro prende fuoco e scende in picchiata con un calcio: colonna di luce, esplosione, fulmini e crepe incandescenti a terra.
+  **Cade dove guarda il giocatore**: in cima la visuale si muove liberamente con il mouse e un cerchio arancione a terra, che vede solo lui, segna il punto (fino a 16 blocchi di distanza). Mentre sale lo sguardo resta da solo
+  sul nemico o sul punto che guardava da terra; dopo non segue nessuno. Con un muro alle spalle arretra meno. Sotto un tetto sale quanto può; con meno di 3 blocchi liberi non parte.
   Danno 30 % della vita massima (`genosS4DamagePercent`) a chi prende in pieno, 6 decimi a chi è entro 3,6 blocchi; tutti volano via. Si può parare. Ricarica 20 s (`genosS4CooldownTicks`).
   Può essere colpito e fermato solo mentre si carica (0,4 s): in quel caso aspetta 4 s (`genosS4MissCooldownTicks`). I blocchi non cambiano.
 - **Non ha ancora l'ultimate.**

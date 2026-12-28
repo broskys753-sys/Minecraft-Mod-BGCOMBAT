@@ -208,7 +208,7 @@ public final class GenosFx {
         if (a == CombatAction.GENOS_S1_BLAZE) return limb == 2 ? bump(t, KICK - 11, KICK - 6, LOOSE + 1.5f, LOOSE + 5) : Math.max(limb == 0 ? bump(t, -1, -0.1f, 0.6f, 2.2f) : 0, 0.7f * bump(t, PUSH + 0.2f, PUSH + 1.2f, STOP - 1, STOP + 1));
         if (a == CombatAction.GENOS_S2) return limb == 0 ? Math.max(bump(t, P1 - 2.2f, P1 - 1.4f, P1 + 1.4f, P1 + 3), bump(t, SHOT - 1.6f, SHOT - 0.8f, SHOT + 0.6f, SHOT + 2)) : limb == 1 ? bump(t, P2 - 1.8f, P2 - 1, P2 + 1, P2 + 2.6f) : 0;
         if (a == CombatAction.GENOS_S2_PULL) return limb != 0 ? 0 : t < GenosGrabSystem.MEET ? 0.9f : bump(t, GenosGrabSystem.DIVE + 0.5f, GenosGrabSystem.DIVE + 2, GenosGrabSystem.SLAM, GenosGrabSystem.SLAM + 2);
-        if (a == CombatAction.GENOS_S4) return limb == 2 ? bump(t, GenosDropSystem.DIVE - 1, GenosDropSystem.DIVE + 0.6f, GenosDropSystem.SLAM, GenosDropSystem.SLAM + 5) : 0.7f * bump(t, GenosDropSystem.OFF, GenosDropSystem.OFF + 1, GenosDropSystem.TOP - 6, GenosDropSystem.TOP - 1);
+        if (a == CombatAction.GENOS_S4) return limb == 2 ? bump(t, GenosDropSystem.DIVE - 1, GenosDropSystem.DIVE + 0.6f, GenosDropSystem.SLAM, GenosDropSystem.SLAM + 5) : bump(t, GenosDropSystem.OFF, GenosDropSystem.OFF + 1, GenosDropSystem.TOP - 1, GenosDropSystem.TOP + 2);
         if (a == CombatAction.GENOS_DASH_PUNCH) return limb == 0 ? bump(t, 2.5f, 3.2f, 5, 7) : 0;
         if (a == CombatAction.GENOS_M1_1) return limb == 0 ? 0.55f * bump(t, 1.9f, 2.5f, 3.2f, 4) : 0;
         if (a == CombatAction.GENOS_M1_2) return limb == 1 ? bump(t, 1.7f, 2.3f, 3.4f, 4.6f) : 0;

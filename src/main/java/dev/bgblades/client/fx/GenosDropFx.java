@@ -1,6 +1,7 @@
 package dev.bgblades.client.fx;
 
 import dev.bgblades.BGBlades;
+import dev.bgblades.combat.GenosDropSystem;
 import dev.bgblades.combat.GenosDropSystem.Frame;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -9,6 +10,9 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
@@ -19,6 +23,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 
+import static dev.bgblades.combat.GenosDropSystem.AIM;
 import static dev.bgblades.combat.GenosDropSystem.DIVE;
 import static dev.bgblades.combat.GenosDropSystem.LEN;
 import static dev.bgblades.combat.GenosDropSystem.OFF;
@@ -27,7 +32,7 @@ import static dev.bgblades.combat.GenosDropSystem.TOP;
 
 /**
  * 0.230: Genos' fourth ability as it is seen (combat/GenosDropSystem), after the user's video: rays of fire fanning up from where he takes off, a hot disc left on the ground; him hanging in the air,
- * the ground far below; the foot catching fire; the slanting dive with its tail; the column of light, the flash, blue lightning, torn-up ground, glowing cracks; a last small burst at his feet.
+ * the ground far below (0.231: he turns once round himself on the way up and drifts back; up there the view is free, a ring lies where he would come down); the foot catching fire; the slanting dive with its tail; the column of light, the flash, blue lightning, torn-up ground, glowing cracks; a last small burst at his feet.
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
 public final class GenosDropFx {
@@ -38,6 +43,12 @@ public final class GenosDropFx {
         Frame frame;
         float yaw;
         int t;
+        /** 0.231, his own client: what he looked at as he took off (the view stays on it while he goes up); how he looked then; that view a frame ago (null = not begun); how far off what he sees is. */
+        Vec3 mark;
+        float yaw0, pitch0, far = 16;
+        float[] was;
+        /** Where he would come down, looking as he does now. */
+        Vec3 land;
 
         Run(int owner, Frame frame) {
             this.owner = owner;
@@ -64,6 +75,7 @@ public final class GenosDropFx {
         }
         c = new Run(owner, frame);
         ALL.put(owner, c);
+        if (a == Minecraft.getInstance().player) mark(c, a);
         film(c, a);
         GojoFx.sound(level, a.position(), SoundEvents.PISTON_CONTRACT, 0.4f, 0.8f);
     }
@@ -82,14 +94,36 @@ public final class GenosDropFx {
         return c == null ? UP : c.frame.peak().subtract(c.frame.to()).normalize();
     }
 
+    /** Who or what he looks at from the ground. */
+    private static void mark(Run c, LivingEntity a) {
+        Vec3 eye = a.getEyePosition(), look = a.getLookAngle(), flat = ahead(c);
+        c.yaw0 = a.getYRot();
+        c.pitch0 = a.getXRot();
+        var hit = level(a, eye, eye.add(look.scale(18)));
+        c.mark = hit.getType() == HitResult.Type.MISS ? eye.add(flat.scale(8)).add(0, -a.getEyeHeight(), 0) : hit.getLocation();
+        double best = 15;
+        for (LivingEntity q : a.level().getEntitiesOfClass(LivingEntity.class, a.getBoundingBox().inflate(14, 5, 14), q -> q != a && q.isAlive() && !q.isSpectator())) {
+            Vec3 d = q.position().subtract(a.position());
+            double on = d.dot(flat), off = Math.abs(d.x * flat.z - d.z * flat.x);
+            if (on < 0.5 || on > best || off > 0.8 + 0.12 * on) continue;
+            if (level(a, eye, q.getEyePosition()).getType() != HitResult.Type.MISS) continue;
+            best = on;
+            c.mark = q.position().add(0, 0.4, 0);
+        }
+    }
+
+    private static BlockHitResult level(LivingEntity a, Vec3 from, Vec3 to) {
+        return a.level().clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, a));
+    }
+
     // ================================================================== the film
     private static void film(Run c, LivingEntity a) {
         if (!GenosFilm.mine(a)) return;
         // (the side with more room, down here)
         double r = GenosFilm.room(low(c, 1, 4), rise(c, 1, OFF + 5)), l = GenosFilm.room(low(c, -1, 4), rise(c, -1, OFF + 5));
         int q = l > r + 0.1 ? -1 : 1;
-        GenosFilm.start(a, SLAM + 13, new GenosFilm.Cut(0, 6, t -> low(c, q, t)), new GenosFilm.Cut(OFF, 4, t -> rise(c, q, t)), new GenosFilm.Cut(TOP - 3, 7, t -> top(c, q, t)),
-                new GenosFilm.Cut(DIVE - 0.6f, 0, t -> dive(c, q, t)), new GenosFilm.Cut(SLAM - 0.8f, 0, t -> slam(c, q, t)));
+        GenosFilm.start(a, SLAM + 13, new GenosFilm.Cut(0, 6, t -> low(c, q, t)), new GenosFilm.Cut(OFF, 4, t -> rise(c, q, t)), new GenosFilm.Cut(TOP - 4, 6, t -> top(c, q, t)),
+                new GenosFilm.Cut(DIVE - 0.6f, 0, t -> dive(c, q, t)), new GenosFilm.Cut(SLAM - 0.8f, 0, t -> ground(c, q, t)));
     }
 
     private static Vec3 right(Vec3 w) {
@@ -109,22 +143,35 @@ public final class GenosDropFx {
 
     /** From below: he shoots up out of the picture and it goes after him. */
     private static Vec3[] rise(Run c, int side, float t) {
-        Vec3 o = c.frame.from(), f = ahead(c), his = c.frame.his(t), late = c.frame.his(t - 3.5f);
-        return new Vec3[]{o.add(f.scale(1.6)).add(right(f).scale(side * 3.4)).add(0, 0.5 + 0.92 * (late.y - o.y), 0), his.add(0, 0.9, 0)};
+        Vec3 o = c.frame.from(), f = ahead(c), his = c.frame.his(t), late = c.frame.his(t - 2.2f);
+        return new Vec3[]{late.add(f.scale(1.9)).add(right(f).scale(side * 3.2)).add(0, 0.5 - 0.06 * (late.y - o.y), 0), his.add(0, 0.9, 0)};
     }
 
-    /** Up there, over his shoulder: how far below the ground is. */
+    /** Up there, over his shoulder: how far below the ground is. 0.231: it turns with his view; in the middle of the picture is what he looks at. */
     private static Vec3[] top(Run c, int side, float t) {
-        Vec3 his = c.frame.his(t), f = ahead(c);
-        float u = Mth.clamp((t - TOP + 3) / (DIVE - TOP + 3), 0, 1);
-        return new Vec3[]{his.subtract(f.scale(3.4 - 0.7 * u)).add(right(f).scale(side * (1.7 - 0.5 * u))).add(0, 2.9, 0), his.add(f.scale(1.7)).add(0, 0.5 - 1.3 * u, 0)};
+        LocalPlayer p = Minecraft.getInstance().player;
+        float part = t - (int) t;
+        Vec3 eye = c.frame.his(t).add(0, p.getEyeHeight(), 0), look = p.getViewVector(part), r = right(Vec3.directionFromRotation(0, p.getViewYRot(part)));
+        float u = Mth.clamp((t - TOP + 4) / (DIVE - TOP + 4), 0, 1);
+        Vec3 from = eye.subtract(look.scale(4.0 - 0.8 * u)).add(r.scale(side * 1.5)).add(r.cross(look).scale(0.9));
+        // (what it looks at beside him, not down at the ground: that is what the camera is drawn in to before a wall)
+        return new Vec3[]{from, from.add(eye.add(look.scale(c.far)).subtract(from).normalize().scale(4.5))};
     }
 
     /** Down after him. */
     private static Vec3[] dive(Run c, int side, float t) {
         Frame k = c.frame;
-        Vec3 w = k.way(), late = k.his(Math.max(DIVE, t - 1.0f)), back = k.peak().subtract(k.to()).normalize();
-        return new Vec3[]{late.add(back.scale(0.9)).add(right(w).scale(side * 3.7)).add(w.scale(-0.4)).add(0, 0.7, 0), k.his(Math.min(SLAM, t)).add(back.scale(0.9)).add(0, 0.3, 0)};
+        Vec3 w = k.way(), late = k.his(Math.max(DIVE, t - 2.0f)), back = k.peak().subtract(k.to()).normalize();
+        return new Vec3[]{late.add(back.scale(0.9)).add(right(w).scale(side * 3.7)).add(w.scale(-0.4)).add(0, 0.7, 0), k.his(Math.min(SLAM, t - 1.0f)).add(back.scale(0.9)).add(0, 0.3, 0)};
+    }
+
+    /** 0.231: from this side, from the other if there is a wall, from behind and above between two. */
+    private static Vec3[] ground(Run c, int side, float t) {
+        if (GenosFilm.room(slam(c, side, SLAM + 3)) > 0.65) return slam(c, side, t);
+        if (GenosFilm.room(slam(c, -side, SLAM + 3)) > 0.65) return slam(c, -side, t);
+        Vec3 w = c.frame.way(), o = c.frame.to();
+        double u = 1 - Math.exp(-0.14 * Math.max(0, t - SLAM));
+        return new Vec3[]{o.subtract(w.scale(5.6 + 2.0 * u)).add(0, 3.6 + 1.2 * u, 0), o.add(w.scale(0.5)).add(0, 1.2, 0)};
     }
 
     /** From the side, low: he comes into it from above; thrown back by the blow. */
@@ -152,6 +199,12 @@ public final class GenosDropFx {
                 continue;
             }
             c.yaw += Mth.wrapDegrees(c.frame.yaw() - c.yaw) * 0.5f;
+            if (a == mc.player && t > OFF && t < DIVE) {
+                if (!c.frame.dive()) c.land = GenosDropSystem.landing(a, c.frame, a.getLookAngle());
+                // (till the server's word is here)
+                if (t == AIM && !c.frame.dive()) c.frame = c.frame.down(c.land, a.getYRot());
+                c.far += (Mth.clamp((float) (c.frame.dive() ? c.frame.to() : c.land).distanceTo(a.getEyePosition()), 6, 24) - c.far) * 0.3f;
+            }
             place(mc, c, a, t);
             play(mc.level, c, a, t);
         }
@@ -175,14 +228,14 @@ public final class GenosDropFx {
             if (t < SLAM + 7) p.setOnGround(true);
             // (while the camera is not the player the game does not send where he is)
             if (t < SLAM + 7 && mc.getCameraEntity() != p) p.connection.send(new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.PosRot(p.getX(), p.getY(), p.getZ(), p.getYRot(), p.getXRot(), p.onGround()));
-        } else if (t < SLAM + 7 && (c.frame.target() >= 0 || t >= DIVE)) {
+        } else if (t < SLAM + 7 && c.frame.dive()) {
             a.setYRot(c.yaw);
             a.setYBodyRot(c.yaw);
             a.setYHeadRot(c.yaw);
         }
     }
 
-    /** With somebody to come down on he is turned to it, else only once he dives. */
+    /** 0.231: on the way up his view stays on what he looked at from the ground, whatever the mouse does is added to it; up there it is his alone; as he dives he is turned the way he goes; then he looks up again as before. */
     @SubscribeEvent
     public static void onRenderTick(TickEvent.RenderTickEvent event) {
         if (event.phase != TickEvent.Phase.START || ALL.isEmpty()) return;
@@ -190,12 +243,32 @@ public final class GenosDropFx {
         LocalPlayer p = mc.player;
         if (p == null || mc.level == null || mc.isPaused()) return;
         Run c = ALL.get(p.getId());
-        if (c == null || c.t > SLAM + 2 || c.frame.target() < 0 && c.t < DIVE - 2) return;
-        p.setYRot(p.getYRot() + Mth.wrapDegrees(c.frame.yaw() - p.getYRot()) * 0.35f);
-        p.yRotO = p.getYRot();
+        if (c == null || c.t > SLAM + 8) return;
+        float t = c.t + event.renderTickTime;
+        if (c.t < DIVE - 2) {
+            if (t < OFF || c.mark == null) return;
+            Vec3 d = c.mark.subtract(c.frame.his(t).add(0, p.getEyeHeight(), 0));
+            float w = GenosFilm.smooth((t - OFF) / (TOP - 1 - OFF));
+            // (what is right under him has no direction: only down)
+            float to = d.horizontalDistanceSqr() < 0.3 ? c.yaw0 : (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90f;
+            float[] now = {c.yaw0 + Mth.wrapDegrees(to - c.yaw0) * w, Mth.lerp(w, c.pitch0, (float) (-Mth.atan2(d.y, d.horizontalDistance()) * Mth.RAD_TO_DEG))};
+            if (c.was != null && c.t <= TOP) look(p, Mth.wrapDegrees(now[0] - c.was[0]), now[1] - c.was[1]);
+            c.was = now;
+        } else {
+            float k = 1 - (float) Math.exp(-0.45 * mc.getDeltaFrameTime());
+            look(p, c.t > SLAM + 2 ? 0 : Mth.wrapDegrees(c.frame.yaw() - p.getYRot()) * k, c.t < SLAM ? 0 : (c.pitch0 - p.getXRot()) * k);
+        }
         p.setYBodyRot(p.getYRot());
         p.setYHeadRot(p.getYRot());
         p.yBodyRotO = p.yHeadRotO = p.getYRot();
+    }
+
+    private static void look(LocalPlayer p, float yaw, float pitch) {
+        p.setYRot(p.getYRot() + yaw);
+        p.yRotO += yaw;
+        float to = Mth.clamp(p.getXRot() + pitch, -90, 90);
+        p.xRotO = Mth.clamp(p.xRotO + to - p.getXRot(), -90, 90);
+        p.setXRot(to);
     }
 
     // ================================================================== what is seen
@@ -228,6 +301,12 @@ public final class GenosDropFx {
             }
             GenosFx.sparks(r, was, new Vec3(0, -0.8, 0), 5, 0.3, 0.35, 0.12f);
             if (t % 2 == 0) GenosFx.smoke(r, was, new Vec3(0, -0.03, 0), 0.6f * k, 6, 22, 0.35f);
+        }
+        if (c.land != null && t >= TOP - 2 && t < DIVE + 2) {
+            // where he comes down, for him alone
+            Vec3 at = (c.frame.dive() ? c.frame.to() : c.land).add(0, 0.12, 0);
+            GenosFx.bit(GenosFire.ARC, at, 2.6f, 2.6f, 0, 3, 1).dir(UP);
+            GenosFx.bit(GenosFire.GLOW, at, 3.4f, 3.4f, 0, 3, 0.6f).dir(UP);
         }
         if (t == TOP) GojoFx.sound(level, o, SoundEvents.PISTON_EXTEND, 0.5f, 0.7f);
         if (t > TOP && t < DIVE - 1 && t % 2 == 0) for (int s = 0; s < 2; s++) GenosFx.steam(r, GenosFx.elbow(a, s, o.add(0, 1, 0)), new Vec3(0, -0.06, 0), 0.25f * k, 0, 12, 0.45f);
@@ -371,6 +450,6 @@ public final class GenosDropFx {
     /** For the test run's log. */
     public static String debug(LivingEntity e) {
         Run c = ALL.get(e.getId());
-        return c == null ? "" : "drop t=" + c.t + " top=" + c.frame.top() + " bits=" + GenosFire.count() + GenosFilm.debug();
+        return c == null ? "" : "drop t=" + c.t + " top=" + c.frame.top() + " pitch=" + (int) e.getXRot() + (c.land == null ? "" : String.format(java.util.Locale.ROOT, " land=%.1f,%.1f,%.1f", c.land.x - c.frame.x(), c.land.y - c.frame.y(), c.land.z - c.frame.z())) + " bits=" + GenosFire.count() + GenosFilm.debug();
     }
 }

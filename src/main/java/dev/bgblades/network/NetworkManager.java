@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "54";
+    private static final String VERSION = "55";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGBlades.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -413,15 +413,15 @@ public final class NetworkManager {
         static void encode(DropMsg m, FriendlyByteBuf b) {
             b.writeVarInt(m.owner); b.writeVarInt(m.cooldown);
             var f = m.frame;
-            for (double q : new double[]{f.x(), f.y(), f.z(), f.toX(), f.toY(), f.toZ()}) b.writeDouble(q);
-            b.writeFloat(f.yaw()); b.writeFloat(f.top()); b.writeInt(f.target()); b.writeBoolean(f.dive());
+            for (double q : new double[]{f.x(), f.y(), f.z(), f.px(), f.pz(), f.toX(), f.toY(), f.toZ()}) b.writeDouble(q);
+            b.writeFloat(f.yaw()); b.writeFloat(f.top()); b.writeBoolean(f.dive());
         }
         static DropMsg decode(FriendlyByteBuf b) {
             int owner = b.readVarInt(), cooldown = b.readVarInt();
-            double[] q = new double[6];
-            for (int i = 0; i < 6; i++) q[i] = b.readDouble();
+            double[] q = new double[8];
+            for (int i = 0; i < 8; i++) q[i] = b.readDouble();
             float yaw = b.readFloat(), top = b.readFloat();
-            return new DropMsg(owner, cooldown, new dev.bgblades.combat.GenosDropSystem.Frame(q[0], q[1], q[2], yaw, top, q[3], q[4], q[5], b.readInt(), b.readBoolean()));
+            return new DropMsg(owner, cooldown, new dev.bgblades.combat.GenosDropSystem.Frame(q[0], q[1], q[2], yaw, top, q[3], q[4], q[5], q[6], q[7], b.readBoolean()));
         }
         static void handle(DropMsg m, Supplier<NetworkEvent.Context> ctx) {
             DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.fx.AkazaFx.onDrop(m.owner(), m.cooldown(), m.frame()));

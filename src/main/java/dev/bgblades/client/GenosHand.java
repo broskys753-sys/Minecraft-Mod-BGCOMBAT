@@ -64,8 +64,8 @@ public final class GenosHand {
             {31.5f, .16f, -.22f, 1.18f, -.62f, -.58f, .50f}, {35.5f, .18f, .02f, 1.16f, -.62f, -.50f, .54f}, {38, .18f, .03f, 1.16f, -.62f, -.50f, .54f}, {41, .10f, -.42f, 1.12f, -.70f, -.30f, .44f}, {44, .10f, -.58f, 1.04f, -.72f, -.24f, .42f}, {51, .10f, -.58f, 1.04f, -.72f, -.26f, .42f}, f(64, REST)};
 
     /** 0.230: the fourth: low, both down beside him while he shoots up, spread as he hangs there, thrown up on the way down, on the ground. */
-    private static final float[][] DROP = {f(0, REST), {5, .56f, -.66f, .56f, -.56f, -.66f, .56f}, {8, .58f, -.70f, .52f, -.58f, -.70f, .52f}, {10, .60f, -.92f, .50f, -.60f, -.92f, .50f}, {18, .62f, -.86f, .52f, -.62f, -.86f, .52f}, {23, .78f, -.46f, .72f, -.78f, -.46f, .72f}, {29, .80f, -.44f, .70f, -.80f, -.44f, .70f},
-            {32, .82f, -.22f, .62f, -.82f, -.22f, .62f}, {37, .82f, -.20f, .62f, -.82f, -.20f, .62f}, {39, .66f, -.40f, .72f, -.30f, -.60f, .90f}, {49, .66f, -.42f, .70f, -.32f, -.60f, .88f}, f(62, REST)};
+    private static final float[][] DROP = {f(0, REST), {5, .56f, -.66f, .56f, -.56f, -.66f, .56f}, {8, .58f, -.70f, .52f, -.58f, -.70f, .52f}, {10, .60f, -.92f, .50f, -.60f, -.92f, .50f}, {18, .62f, -.86f, .52f, -.62f, -.86f, .52f}, {23, .78f, -.46f, .72f, -.78f, -.46f, .72f}, {35, .80f, -.44f, .70f, -.80f, -.44f, .70f},
+            {38, .82f, -.22f, .62f, -.82f, -.22f, .62f}, {43, .82f, -.20f, .62f, -.82f, -.20f, .62f}, {45, .66f, -.40f, .72f, -.30f, -.60f, .90f}, {55, .66f, -.42f, .70f, -.32f, -.60f, .88f}, f(68, REST)};
 
     /** 0.228: the end of the dash; the parry; the third ability: drawn back, out (the open hand stays there), thrown up by the shot. */
     private static final float[][] DASH = {{0, .68f, -.50f, .46f, -.30f, -.40f, .86f}, {2.4f, .72f, -.48f, .40f, -.28f, -.40f, .88f}, {4, .06f, -.18f, 1.34f, -.66f, -.58f, .42f}, {8, .09f, -.22f, 1.26f, -.66f, -.58f, .42f}, f(16, REST)};
@@ -80,7 +80,7 @@ public final class GenosHand {
 
     /** The tick of the kick of the fourth M1 (the one after his first ability is the same, seen from here). */
     private static float kicks(CombatAction a, float t) {
-        return a == CombatAction.GENOS_M1_4 ? t : a == CombatAction.GENOS_S1_BLAZE ? slow(t - dev.bgblades.combat.GenosBlazeSystem.KICK) + 9 : a == CombatAction.GENOS_S4 ? t < 31 ? 0 : t < 38 ? 7.5f + Math.min(1.5f, (t - 31) * 0.75f) : 9 + (t - 38) * 0.6f : 0;
+        return a == CombatAction.GENOS_M1_4 ? t : a == CombatAction.GENOS_S1_BLAZE ? slow(t - dev.bgblades.combat.GenosBlazeSystem.KICK) + 9 : a == CombatAction.GENOS_S4 ? t < 37 ? 0 : t < 44 ? 7.5f + Math.min(1.5f, (t - 37) * 0.75f) : 9 + (t - 44) * 0.6f : 0;
     }
 
     /** The right foot in the fourth. */

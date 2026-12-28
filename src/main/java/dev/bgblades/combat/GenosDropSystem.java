@@ -10,6 +10,7 @@ import dev.bgblades.registry.ModDamageTypes;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.RelativeMovement;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
@@ -26,22 +27,25 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * 0.230: Genos' fourth ability (G; the user's video and words: up some 13 blocks, then down with the kick). Low; OFF his thrusters shoot him straight up, RISE blocks (less under a roof),
- * TOP; he hangs there till DIVE and comes down slantwise, the right leg first, on whoever he had in front of him at the start (it is not held: where it is at AIM; nobody there: whoever is in front
- * of him now, else where he looks); SLAM: everybody within WIDE of it is hurt and thrown away. Nothing reaches him from OFF till a little after SLAM; struck out of it before OFF: short cooldown.
+ * 0.230: Genos' fourth ability (G; the user's video and words: up some 13 blocks, then down with the kick). Low; OFF his thrusters shoot him up, RISE blocks (less under a roof), TOP. 0.231 (the
+ * user's words): on the way up he turns once round himself and drifts a little back (BACK); then he comes down where the player looks: he hangs there with the view free till AIM, when the server
+ * reads it (landing); DIVE: slantwise, the right leg first; SLAM: everybody within WIDE of it is hurt and thrown away. Nothing reaches him from OFF till a little after SLAM; struck out of it
+ * before OFF: short cooldown.
  * The clients move him by the same Frame (client/fx/GenosDropFx); the server puts him right if he is not there.
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID)
 public final class GenosDropSystem {
     /** Phase on the SrBarrageMsg: over (it begins, and dives, with a DropMsg). */
     public static final int END = 66;
-    public static final int OFF = 8, TOP = 20, AIM = 27, DIVE = 30, SLAM = 37, LEN = 62;
+    public static final int OFF = 8, TOP = 20, AIM = 33, DIVE = 36, SLAM = 43, LEN = 68;
     public static final double RISE = 13;
-    /** How far (along the ground) he can come down from where he went up: on somebody, with nobody there. */
-    private static final double FAR = 16, LOOK = 14, WIDE = 3.6;
+    /** How far back he drifts on his way up. */
+    private static final double BACK = 3;
+    /** How far (along the ground) from under him he can come down; how far around it reaches. */
+    private static final double FAR = 16, WIDE = 3.6;
 
-    /** Where he is: from here straight up by 'top', then down to 'to'. target = -1: nobody; dive = the second message: 'to' is known now. */
-    public record Frame(double x, double y, double z, float yaw, float top, double toX, double toY, double toZ, int target, boolean dive) {
+    /** Where he is: from here up by 'top' and back to over px, pz; then down to 'to'. dive = the second message: 'to' is known now, yaw is the way there. */
+    public record Frame(double x, double y, double z, float yaw, float top, double px, double pz, double toX, double toY, double toZ, boolean dive) {
         public Vec3 from() {
             return new Vec3(x, y, z);
         }
@@ -51,14 +55,15 @@ public final class GenosDropSystem {
         }
 
         public Vec3 peak() {
-            return new Vec3(x, y + top, z);
+            return new Vec3(px, y + top, pz);
         }
 
         public Vec3 his(float t) {
             if (t <= OFF) return from();
             if (t <= DIVE) {
                 float u = Math.min(1, (t - OFF) / (TOP - OFF));
-                return new Vec3(x, y + top * (1 - Math.pow(1 - u, 2.4)), z);
+                double b = u * u * (3 - 2 * u);
+                return new Vec3(x + (px - x) * b, y + top * (1 - Math.pow(1 - u, 2.4)), z + (pz - z) * b);
             }
             float u = Math.min(1, (t - DIVE) / (SLAM - DIVE));
             return peak().lerp(to(), Math.pow(u, 1.5));
@@ -66,8 +71,13 @@ public final class GenosDropSystem {
 
         /** The way he comes down along the ground. */
         public Vec3 way() {
-            Vec3 d = to().subtract(from()).multiply(1, 0, 1);
+            Vec3 d = to().subtract(peak()).multiply(1, 0, 1);
             return d.lengthSqr() < 0.04 ? Vec3.directionFromRotation(0, yaw) : d.normalize();
+        }
+
+        /** The same, coming down there; 'or' = the way he faces if that is right under him. */
+        public Frame down(Vec3 to, float or) {
+            return new Frame(x, y, z, GenosDropSystem.yaw(to.subtract(peak()), or), top, px, pz, to.x, to.y, to.z, true);
         }
     }
 
@@ -116,7 +126,7 @@ public final class GenosDropSystem {
         Drop c = new Drop();
         Vec3 o = a.position();
         c.target = GenosRushSystem.find(a, Vec3.directionFromRotation(0, a.getYRot()), 12);
-        c.frame = new Frame(o.x, o.y, o.z, c.target == null ? Mth.wrapDegrees(a.getYRot()) : yaw(c.target.position().subtract(o), a.getYRot()), (float) room(a), o.x, o.y, o.z, c.target == null ? -1 : c.target.getId(), false);
+        c.frame = rise(a);
         ACTIVE.put(a, c);
         if (a instanceof ServerPlayer) NetworkManager.sendAction(a, CombatAction.GENOS_S4, -1);
         else CombatSystem.playAbilityReaction(a, CombatAction.GENOS_S4);
@@ -132,6 +142,21 @@ public final class GenosDropSystem {
         double up = 0;
         while (up < RISE && SrRushSystem.free(a, a.getX(), a.getY() + up + 0.25, a.getZ())) up += 0.25;
         return up;
+    }
+
+    /** The way up: back as far as nothing is in his way. */
+    private static Frame rise(LivingEntity a) {
+        Vec3 o = a.position(), way = Vec3.directionFromRotation(0, a.getYRot());
+        float yaw = Mth.wrapDegrees(a.getYRot()), top = (float) room(a);
+        for (double b = BACK; ; b = Math.max(0, b - 0.5)) {
+            Frame f = new Frame(o.x, o.y, o.z, yaw, top, o.x - way.x * b, o.z - way.z * b, o.x, o.y, o.z, false);
+            boolean free = true;
+            for (float t = OFF; t <= TOP && free; t += 0.5f) {
+                Vec3 p = f.his(t);
+                free = SrRushSystem.free(a, p.x, p.y, p.z);
+            }
+            if (free || b == 0) return f;
+        }
     }
 
     @SubscribeEvent
@@ -162,7 +187,9 @@ public final class GenosDropSystem {
         if (s.type().isIncapacitated()) s.setType(CombatStateType.IDLE, -1);
         a.clearFire();
         if (t == AIM) {
-            aim(a, c);
+            // (a mob looks at whoever it had in front of it)
+            Vec3 look = a instanceof ServerPlayer || c.target == null ? a.getLookAngle() : c.target.position().subtract(eye(a, c.frame)).normalize();
+            c.frame = c.frame.down(landing(a, c.frame, look), a.getYRot());
             NetworkManager.sendDrop(a, cooldownLeft(a), c.frame);
         }
         // (a player moves himself; from here only if he is not where he should be)
@@ -172,58 +199,52 @@ public final class GenosDropSystem {
             a.setYBodyRot(c.frame.yaw);
             a.setYHeadRot(c.frame.yaw);
         }
-        if (t <= SLAM && (!(a instanceof ServerPlayer) || a.position().distanceToSqr(his) > (t == SLAM ? 1 : 25))) SrRushSystem.put(a, his);
+        if (t <= SLAM && (!(a instanceof ServerPlayer) || a.position().distanceToSqr(his) > (t == SLAM ? 1 : 25))) {
+            // (his view stays his own)
+            if (a instanceof ServerPlayer p) p.connection.teleport(his.x, his.y, his.z, p.getYRot(), p.getXRot(), java.util.EnumSet.of(RelativeMovement.X_ROT, RelativeMovement.Y_ROT));
+            else SrRushSystem.put(a, his);
+        }
         if (t != SLAM) return;
         grounded(a, c);
         slam(a, c.frame);
     }
 
     // ================================================================== where he comes down
-    private static void aim(LivingEntity a, Drop c) {
-        Frame f = c.frame;
-        Vec3 from = f.from(), look = Vec3.directionFromRotation(0, a.getYRot());
-        LivingEntity v = c.target;
-        if (v == null || !reach(a, v, from, FAR)) {
-            // whoever is in front of him now
-            v = null;
-            double best = 1e9;
-            for (LivingEntity q : a.level().getEntitiesOfClass(LivingEntity.class, new AABB(from, from).inflate(LOOK, RISE + 4, LOOK), q -> SrAirSystem.prey(q, a) && reach(a, q, from, LOOK))) {
-                Vec3 d = q.position().subtract(from).multiply(1, 0, 1);
-                double far = d.length();
-                if (far > 1.5 && d.normalize().dot(look) < 0.5) continue;
-                if (far < best) {
-                    best = far;
-                    v = q;
-                }
-            }
-        }
-        Vec3 want;
-        if (v != null) {
-            // the foot is ahead of him: he himself a little this side of it
-            Vec3 d = v.position().subtract(from).multiply(1, 0, 1);
-            double far = d.length();
-            want = far < 0.2 ? from : from.add(d.scale(Math.max(0, far - 0.8) / far));
-        } else {
-            Vec3 eye = a.getEyePosition(), way = a.getLookAngle();
-            BlockHitResult hit = a.level().clip(new ClipContext(eye, eye.add(way.scale(40)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, a));
-            double far = hit.getLocation().subtract(from).horizontalDistance();
-            want = from.add(look.scale(hit.getType() == HitResult.Type.MISS || far > LOOK ? 7 : Math.max(1, far)));
-        }
-        Vec3 to = null;
-        for (double k = 1; k > 0.05 && to == null; k -= 0.125) to = down(a, f.peak(), from.lerp(want, k));
-        if (to == null) to = down(a, f.peak(), from);
-        if (to == null) to = from;
-        c.target = v;
-        c.frame = new Frame(f.x, f.y, f.z, yaw(to.subtract(from), v == null ? a.getYRot() : f.yaw), f.top, to.x, to.y, to.z, v == null ? -1 : v.getId(), true);
+    private static Vec3 eye(LivingEntity a, Frame f) {
+        return f.peak().add(0, a.getEyeHeight(), 0);
     }
 
-    private static boolean reach(LivingEntity a, LivingEntity v, Vec3 from, double far) {
-        return v.isAlive() && !v.isRemoved() && v.level() == a.level() && v.position().subtract(from).horizontalDistance() < far && !SrUltimateSystem.safe(v) && !GenosRushSystem.filmed(v);
+    /** Looking this way from up there: the first thing in his sight, a block or somebody, no farther than FAR; he himself a little this side of it, the foot is ahead of him. (The client asks too.) */
+    public static Vec3 landing(LivingEntity a, Frame f, Vec3 look) {
+        Vec3 eye = eye(a, f), peak = f.peak(), end = eye.add(look.scale(60));
+        BlockHitResult hit = a.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, a));
+        Vec3 at = hit.getLocation();
+        double best = hit.getType() == HitResult.Type.MISS ? 60 : at.distanceTo(eye);
+        for (LivingEntity q : a.level().getEntitiesOfClass(LivingEntity.class, new AABB(eye, at).inflate(1), q -> q != a && q.isAlive() && !q.isSpectator())) {
+            Vec3 on = q.getBoundingBox().inflate(0.4).clip(eye, at).orElse(null);
+            if (on == null || on.distanceTo(eye) >= best) continue;
+            best = on.distanceTo(eye);
+            at = q.position();
+        }
+        Vec3 d = at.subtract(peak).multiply(1, 0, 1);
+        double far = d.length(), go = Mth.clamp(far - 0.7, 0, FAR);
+        Vec3 want = far < 0.05 ? peak : peak.add(d.scale(go / far));
+        if (go < FAR && at.y < peak.y) {
+            // (right there, under something too)
+            Vec3 to = down(a, peak, new Vec3(want.x, at.y + 0.6, want.z));
+            if (to != null) return to;
+        }
+        for (double k = 1; k > 0.05; k -= 0.125) {
+            Vec3 to = down(a, peak, peak.lerp(want, k));
+            if (to != null) return to;
+        }
+        Vec3 to = down(a, peak, peak);
+        return to == null ? f.from() : to;
     }
 
-    /** The ground there, if nothing is in his way to it from up there. */
+    /** The ground under that point, if nothing is in his way to it from up there. */
     private static Vec3 down(LivingEntity a, Vec3 peak, Vec3 over) {
-        double y = peak.y;
+        double y = over.y;
         if (!SrRushSystem.free(a, over.x, y, over.z)) return null;
         for (double by : new double[]{0.25, 0.01}) while (y > peak.y - RISE - 16 && SrRushSystem.free(a, over.x, y - by, over.z)) y -= by;
         Vec3 to = new Vec3(over.x, y, over.z);

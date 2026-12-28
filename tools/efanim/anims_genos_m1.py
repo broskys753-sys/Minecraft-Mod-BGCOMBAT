@@ -200,13 +200,13 @@ def ge_s3():
 
 
 # ============================================================================ 0.230: the fourth ability (combat/GenosDropSystem: the same ticks)
-S4_OFF, S4_TOP, S4_DIVE, S4_SLAM, S4_LEN = 8, 20, 30, 37, 62
+S4_OFF, S4_TOP, S4_DIVE, S4_SLAM, S4_LEN = 8, 20, 36, 43, 68
 
 
 def ge_s4():
-    """Down low; shot straight up, the arms along him, looking up; hanging there, the right knee drawn up, looking down at it; down on it, the right leg out ahead of him; on the ground, deep; up."""
-    return _clip("ge_s4", S4_LEN, [(0, IDLE(), None), (4, "z_low", None), (7, "k_low", None), (S4_OFF, "k_low", None), (S4_OFF + 1.4, "k_rise", "snap"), (S4_TOP - 3, "k_rise", None), (S4_TOP + 3, "k_top", None), (S4_DIVE - 2.4, "k_top", None), (S4_DIVE - .4, "k_load", None),
-                                   (S4_DIVE + 1.4, "k_dive", "snap"), (S4_SLAM - .2, "k_dive", None), (S4_SLAM + .9, "k_land", "snap"), (S4_SLAM + 12, "k_land", None), (S4_LEN, IDLE(), "slow")])
+    """Down low; shot up, the arms along him; 0.231: once round himself to the left on the way, leaning back the way he drifts; hanging there, the right knee drawn up, looking down at it; down on it, the right leg out ahead of him; on the ground, deep; up."""
+    return _clip("ge_s4", S4_LEN, [(0, IDLE(), None), (4, "z_low", None), (7, "k_low", None), (S4_OFF, "k_low", None), (S4_OFF + 1.4, _p("k_rise", .06), "snap"), (S4_OFF + 5.5, _p("k_spin", .50), None), (S4_TOP - 1.6, _p("k_spin", .90), None), (S4_TOP + 2, _p("k_top", 1), None), (S4_DIVE - 2.4, _p("k_top", 1), None), (S4_DIVE - .4, _p("k_load", 1), None),
+                                   (S4_DIVE + 1.4, _p("k_dive", 1), "snap"), (S4_SLAM - .2, _p("k_dive", 1), None), (S4_SLAM + .9, _p("k_land", 1), "snap"), (S4_SLAM + 12, _p("k_land", 1), None), (S4_LEN, IDLE(360), "slow")])
 
 
 M1S = [ge_s4, ge_dash_punch, ge_s3_charge, ge_s3_hold, ge_s3, ge_m1_1, ge_m1_2, ge_m1_3, ge_m1_4, ge_m1_v1, ge_m1_v2, ge_m1_v3, ge_m1_v4, ge_s1, ge_s1_victim, ge_s1_dead, ge_s1_blaze, ge_s1_blazed]

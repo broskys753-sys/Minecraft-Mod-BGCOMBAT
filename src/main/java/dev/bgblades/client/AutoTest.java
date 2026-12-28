@@ -3302,9 +3302,11 @@ public final class AutoTest {
         final Vec3 at = new Vec3(from.x, -60, from.z);
         final String some = System.getenv("BGCOMBAT_AUTOTEST_VIEW");
         final int x = Mth.floor(at.x), y = Mth.floor(at.y), z = Mth.floor(at.z);
-        for (String view : new String[]{"film", "side", "first", "slam", "off", "miss", "run", "strafe", "wall", "house", "roof", "step", "two", "kill", "hurt", "struck", "away"}) {
+        for (String view : new String[]{"film", "side", "first", "slam", "off", "miss", "run", "strafe", "wall", "house", "roof", "step", "two", "kill", "hurt", "struck", "away", "left", "right", "near", "far", "behind", "level", "backwall", "firstleft"}) {
             if (some != null && !java.util.List.of(some.split(",")).contains(view)) continue;
-            final boolean first = view.equals("first") || view.equals("struck"), film = view.equals("film") || view.equals("house"), struck = view.equals("struck"), up = view.equals("step");
+            // (0.231: where he looks once he is up there: turned by, tilted by)
+            final float[] turn = view.endsWith("left") ? new float[]{-50, 0} : view.equals("right") ? new float[]{50, 0} : view.equals("near") ? new float[]{0, 22} : view.equals("far") ? new float[]{0, -14} : view.equals("behind") ? new float[]{170, 0} : view.equals("level") ? new float[]{30, -60} : null;
+            final boolean first = view.startsWith("first") || view.equals("struck"), film = view.equals("film") || view.equals("house") || turn != null && !view.startsWith("first") || view.equals("backwall"), struck = view.equals("struck"), up = view.equals("step");
             final boolean cam = !first && !film && !view.equals("run") && !view.equals("strafe");
             at(t, () -> {
                 camReset(mc);
@@ -3318,6 +3320,7 @@ public final class AutoTest {
                 mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air", x - 9, y, z - 6, x + 9, y + 16, z + 18));
                 if (view.equals("wall")) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:stone_bricks", x - 4, y, z + 3, x + 4, y + 9, z + 3));
                 if (view.equals("house")) for (int q : new int[]{-3, 3}) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:stone_bricks", x + q, y, z - 5, x + q, y + 5, z + 12));
+                if (view.equals("backwall")) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:stone_bricks", x - 4, y, z - 2, x + 4, y + 16, z - 2));
                 if (view.equals("roof")) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:stone_bricks", x - 9, y + 6, z - 6, x + 9, y + 6, z + 18));
                 if (up) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:stone", x - 4, y, z + 4, x + 4, y + 1, z + 12));
                 mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 8", at.x, at.y, at.z));
@@ -3346,6 +3349,7 @@ public final class AutoTest {
                 });
             });
             if (view.equals("hurt")) at(s + 5, () -> serverRun(mc, server -> dev.bgblades.combat.state.CombatStates.get(server.getPlayerList().getPlayer(mc.player.getUUID())).setType(dev.bgblades.combat.state.CombatStateType.HITSTUN, 12)));
+            if (turn != null) for (int k = 0; k < 8; k++) at(s + 21 + k, () -> mc.player.turn(turn[0] / 8 / 0.15, turn[1] / 8 / 0.15));
             if (view.equals("away")) at(s + 14, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @e[type=minecraft:husk] %.3f %.3f %.3f", at.x + 5, at.y, at.z + 4)));
             at(s + 12, () -> {
                 mc.options.keyUp.setDown(false);
