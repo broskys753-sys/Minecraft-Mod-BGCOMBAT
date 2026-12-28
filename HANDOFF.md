@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.201.0 (branch `blades`)
+# HANDOFF – bgblades 0.202.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -236,9 +236,13 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 
 0.198 (richiesta dell'utente): tre gamerule. `shortCooldowns` (ogni ricarica un secondo), `noUltimateAnimation` (ultimate senza animazione), `ultimateType` (`none` = barra chiusa da lucchetto e catene; `onlyHeal` = cura e basta; `normal`, anche con durata 60-100 secondi o `infinite`, che finisce ripremendo il tasto). Scelte di Claude, l'utente può volerle diverse: il secondo si conta dalla fine della mossa; vale anche per lo scatto; `normal` senza numero dura 75 secondi come prima; senza animazione Gojo cura e spinge via lo stesso; l'ultimate infinita non si spegne durante una mossa né nel primo secondo; passando a `none` o `onlyHeal` quella attiva finisce; il dominio di Gojo resta una volta sola per ultimate anche se è infinita.
 
-0.201 (richiesta dell'utente): nella X (e X + C) di Gojo i nastri azzurri e neri attorno alle fiamme svaniscono quando lo sfondo diventa nero; le fiamme restano. **Attrazione dell'avversario: nella mod è quella di prima** (tag `x-gojo-prima`); preparate quattro versioni solo da confrontare, 1,1 / 1,2 / 1,3 / 1,4 volte più veloci (tag `x-gojo-1.1` … `x-gojo-1.4`), filmati in `build/anteprima/x_gojo_confronto_1_1.gif` … `_1_4.gif`. Dall'inizio dell'attrazione al pugno: 3,95 s ora, poi 3,60 / 3,30 / 3,05 / 2,80 s.
+0.202 (scelta dell'utente dopo i confronti): la X di Gojo (e la X + C) ha l'attrazione 1,2 volte più veloce: 3,30 s dall'inizio dell'attrazione al pugno invece di 3,95, mossa 9,05 s invece di 9,70. L'attrazione di prima è nel tag `x-gojo-prima`.
 
-**Stato 0.201.0**: consegnata, codice su GitHub. Provata in gioco (`gojox`: `film,back,red,first,outside`): nastri assenti nel nero, fiamme presenti, danno e telecamera come prima. Le quattro versioni dell'attrazione provate in copie a parte (`film` tutte; `back` la 1,1; `struck,wall` la 1,4): stesso danno, avversario fuori quadro fino al rientro. X + C con l'attrazione 1,1 e 1,2: provata dopo, vedi sotto. Non provata tra due giocatori veri.
+**Stato 0.202.0**: consegnata, codice su GitHub. Provata in gioco (`gojox`: `back,wall,outside,first,miss,redwatch,redwall`, e prima nella copia della 1,2 `film,red,struck,watch`): danno, posizioni e ritorno della telecamera come prima. Non provata tra due giocatori veri. Prossimo passo: osservazioni dell'utente.
+
+0.201 (richiesta dell'utente; quanto dice sull'attrazione è superato dalla 0.202): nella X (e X + C) di Gojo i nastri azzurri e neri attorno alle fiamme svaniscono quando lo sfondo diventa nero; le fiamme restano. **Attrazione dell'avversario: nella mod è quella di prima** (tag `x-gojo-prima`); preparate quattro versioni solo da confrontare, 1,1 / 1,2 / 1,3 / 1,4 volte più veloci (tag `x-gojo-1.1` … `x-gojo-1.4`), filmati in `build/anteprima/x_gojo_confronto_1_1.gif` … `_1_4.gif`. Dall'inizio dell'attrazione al pugno: 3,95 s ora, poi 3,60 / 3,30 / 3,05 / 2,80 s.
+
+**Stato 0.201.0** (superato dalla 0.202): consegnata, codice su GitHub. Provata in gioco (`gojox`: `film,back,red,first,outside`): nastri assenti nel nero, fiamme presenti, danno e telecamera come prima. Le quattro versioni dell'attrazione provate in copie a parte (`film` tutte; `back` la 1,1; `struck,wall` la 1,4): stesso danno, avversario fuori quadro fino al rientro. X + C con l'attrazione 1,1 e 1,2: provata dopo, vedi sotto. Non provata tra due giocatori veri.
 
 28/12/2026, stessa sessione, nessuna modifica alla mod (0.201.0): l'utente ha ristretto la scelta dell'attrazione a **1,1 e 1,2**. Giocate la vecchia, la 1,1 e la 1,2 con `gojox` `film,red,struck,watch`: danno, posizioni finali, X + C e ritorno della telecamera uguali. Mossa intera 9,7 s / 9,35 s / 9,05 s. Filmati della mossa intera `build/anteprima/x_gojo_intera_vecchia_1_1.gif` e `_1_2.gif`. Nel test il tasto C della X + C ora segue `PUNCH`, e `film` scatta dall'inizio della mossa.
 
@@ -383,6 +387,8 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 **Stato precedente**: 0.145.0 consegnata, codice su GitHub. Provata in gioco (`igris`, casi `still,sword,move,world,rest`): spada e tre pose, salto, dash, acquattato, prima persona, inventario, muro, temporale, teletrasporto; punta del cimiero ferma entro circa 6 cm in tre secondi da fermo (soffio di vento), stoffa mai dentro i blocchi, allungamento massimo 11 %, 60 fps. `gojoskin` eseguito senza errori prima dell'ultima riduzione, che tocca solo `IgrisCloth`. Non provati: due giocatori veri, molti Igris insieme, mantello in acqua, mosse altrui che lo buttano a terra. Limiti noti: passando da fermo a corsa la punta della spada può entrare un istante nel terreno; contro i muri la lama li attraversa (è solo grafica); nell'inventario la spada esce un po' dal riquadro. Prossimo passo: osservazioni dell'utente, poi i colpi con la spada quando li chiede.
 
 ## 2. File modificati e perché
+
+**0.201.0 → 0.202.0**: `GojoPullSystem` (tempi, `HASTE`), `GojoPullFx` (`DARK0`, `DARK1`), `anims_gojo.py`, clip `gojo_s2`, `gojo_s2_victim`.
 
 **0.200.0 → 0.201.0**: `GojoPullFx` (`bands`), `GojoBlueFx` (`fist`), `AutoTest` (`gojox`: caso `film`).
 
@@ -604,7 +610,7 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
-00000. **Attrazione della X di Gojo**: aspettare quale velocità sceglie l'utente (candidati: 1,1 e 1,2; oppure l'attuale) e solo allora metterla nella mod, controllando anche `redwatch` e `wall`.
+00000. **X di Gojo (0.202)**: osservazioni dell'utente sull'attrazione 1,2 dopo averla provata; prova tra due giocatori veri.
 0000. **Gamerule (0.198)**: osservazioni dell'utente su lucchetto e catene, secondo contato dalla fine della mossa e dominio una sola volta nell'ultimate infinita; prova su server dedicato con due giocatori.
 0000. **G e X dell'ultimate di Gojo (0.197)**: osservazioni dell'utente su passaggio nei blocchi, altezza della viola e tremito; prova tra due giocatori veri.
 0000. **X dell'ultimate di Gojo (0.189)**: osservazioni dell'utente su distanze, nastri da ogni direzione e schermo azzurro; prova tra due giocatori veri, contro un muro e al chiuso.

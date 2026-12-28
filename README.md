@@ -177,13 +177,13 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   Danno totale 30 % della vita massima (`gojoS1DamagePercent`); se basta a ucciderlo, muore quando ricade. Ricarica 15 s
   (`gojoS1CooldownTicks`), 3 s a vuoto (`gojoS1MissCooldownTicks`: solo il primo pugno). Con `cinematicCamera = false` la
   visuale resta quella normale.
-- **X – seconda mossa (0.88)**, da terra, con un bersaglio entro circa 4 blocchi (quasi 10 secondi in tutto):
+- **X – seconda mossa (0.88)**, da terra, con un bersaglio entro circa 4 blocchi (circa 9 secondi in tutto):
   1. **gancio destro** e poi **gancio sinistro** alla testa: danno e stordimento;
   2. si gira di 90° a destra, poi solo la testa verso l'avversario, e colpisce con il **gomito sinistro**: l'avversario scivola
      via di circa 7 blocchi e mezzo restando in piedi, con i detriti ai lati dei piedi, e si inginocchia sul ginocchio destro;
   3. gamba e braccio destro indietro: una piccola esplosione azzurra accende la **mano destra**; correnti azzurre e filamenti
      neri, come quelli della Sfera blu ma corti, corrono da ogni lato verso le fiamme (0.199, al posto del tornado; anche nella X + C). Telecamera bassa dietro la spalla destra;
-  4. l'avversario prende un **contorno azzurro** e viene **attirato** verso Gojo sempre più veloce, a un soffio da terra, finché
+  4. l'avversario prende un **contorno azzurro** e viene **attirato** verso Gojo sempre più veloce (0.202: 1,2 volte più di prima, rallentatore compreso), a un soffio da terra, finché
      esce dall'inquadratura. La telecamera è ferma sul **lato sinistro dell'avversario** (0.89), con lui al centro e intero.
      Fuori dall'inquadratura non si ferma mai: continua ad avvicinarsi molto piano (0.97);
   5. Gojo è già nella posa del pugno caricato quando l'avversario rientra nell'inquadratura; mezzo secondo dopo **tutto va al

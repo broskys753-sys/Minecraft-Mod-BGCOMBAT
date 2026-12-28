@@ -73,7 +73,7 @@ public final class GojoPullFx {
     private static final float[] WHITE = GojoFx.WHITE, SKY = GojoFx.SKY, PALE = GojoFx.PALE;
     private static final Vec3 UP = new Vec3(0, 1, 0);
     /** The black: from when, till when it is whole. */
-    private static final float DARK0 = ENTER + 12, DARK1 = DARK0 + 40;
+    private static final float DARK0 = SLOW + 2, DARK1 = PUNCH - 2;
 
     private static final class Run {
         final int owner, target;
