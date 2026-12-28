@@ -228,9 +228,9 @@ public enum CombatAction {
     GENOS_S1("ge_s1"),
     GENOS_S1_VICTIM("ge_s1_victim"),
     GENOS_S1_DEAD("ge_s1_dead"),
-    /** 0.226: the same key again (GenosRiseSystem): up after it, the turning kick; the one it hits. */
-    GENOS_S1_MORE("ge_s1_more"),
-    GENOS_S1_STRUCK("ge_s1_struck"),
+    /** 0.229: what follows the last punch (GenosBlazeSystem): round it, the turning kick, the flame; the one it is done to. */
+    GENOS_S1_BLAZE("ge_s1_blaze"),
+    GENOS_S1_BLAZED("ge_s1_blazed"),
     /** 0.227: his second (GenosGrabSystem): the three punches; the arm off, after it, down; the one they land on, the one the arm has by the throat. */
     GENOS_S2("ge_s2"),
     GENOS_S2_PULL("ge_s2_pull"),
@@ -307,7 +307,7 @@ public enum CombatAction {
 
     /** 0.224: one of those his thrusters throw (client/fx/GenosFx). */
     public boolean isGenosBlow() {
-        return isGenosM1() || this == GENOS_S1 || this == GENOS_S1_MORE || this == GENOS_S2 || this == GENOS_S2_PULL || this == GENOS_DASH_PUNCH || isGenosShot();
+        return isGenosM1() || this == GENOS_S1 || this == GENOS_S1_BLAZE || this == GENOS_S2 || this == GENOS_S2_PULL || this == GENOS_DASH_PUNCH || isGenosShot();
     }
 
     /** 0.228: one of the clips of his third. */

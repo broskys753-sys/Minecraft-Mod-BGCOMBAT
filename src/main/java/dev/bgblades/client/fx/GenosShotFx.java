@@ -51,7 +51,7 @@ public final class GenosShotFx {
     private static final int LIT = 8;
     /** The soot: how far it reaches, how long it stays (30 seconds), fades; how long its embers glow; how many there may be. */
     private static final double WIDE = 2.3;
-    private static final int STAYS = 600, FADES = 90, EMBERS = 90, MOST = 20;
+    private static final int STAYS = 600, FADES = 90, EMBERS = 90, MOST = 44;
 
     private static final class Run {
         final int owner;
@@ -84,6 +84,7 @@ public final class GenosShotFx {
         final List<Tile> tiles = new ArrayList<>();
         Vec3 at, normal;
         float born, seed;
+        double wide = WIDE;
     }
 
     private static final Map<Integer, Run> ALL = new HashMap<>();
@@ -253,21 +254,22 @@ public final class GenosShotFx {
         GojoFx.sound(level, p, SoundEvents.GENERIC_EXPLODE, 1.3f, 0.95f);
         GojoFx.sound(level, p, SoundEvents.BLAZE_SHOOT, 0.7f, 0.6f);
         if (b.what >= 0) GenosFx.thrown(b.what);
-        if (b.what == GojoShotSystem.WALL) scar(level, b);
+        if (b.what == GojoShotSystem.WALL) scar(level, b.end, b.normal, WIDE, 0);
     }
 
     // ================================================================== what it leaves on the blocks
     /** On every face that looks the way of the one it struck, a block higher or two lower too. */
-    private static void scar(ClientLevel level, Ball b) {
-        Direction side = Direction.getNearest(b.normal.x, b.normal.y, b.normal.z), across = side.getAxis() == Direction.Axis.Y ? Direction.EAST : Direction.UP, along = side.getAxis() == Direction.Axis.X ? Direction.SOUTH : side.getAxis() == Direction.Axis.Y ? Direction.SOUTH : Direction.EAST;
+    static void scar(ClientLevel level, Vec3 end, Vec3 normal, double wide, float after) {
+        Direction side = Direction.getNearest(normal.x, normal.y, normal.z), across = side.getAxis() == Direction.Axis.Y ? Direction.EAST : Direction.UP, along = side.getAxis() == Direction.Axis.X ? Direction.SOUTH : side.getAxis() == Direction.Axis.Y ? Direction.SOUTH : Direction.EAST;
         Scar s = new Scar();
-        s.at = b.end;
+        s.at = end;
+        s.wide = wide;
         s.normal = Vec3.atLowerCornerOf(side.getNormal());
-        s.born = clock;
+        s.born = clock + after;
         s.seed = level.random.nextFloat();
         double lift = 0.012 + 0.0012 * (SCARS.size() % 8);
-        BlockPos base = BlockPos.containing(b.end.subtract(s.normal.scale(0.05)));
-        int far = (int) Math.ceil(WIDE);
+        BlockPos base = BlockPos.containing(end.subtract(s.normal.scale(0.05)));
+        int far = (int) Math.ceil(wide);
         for (int i = -far; i <= far; i++) for (int j = -far; j <= far; j++) for (int d = 1; d >= -2; d--) {
             BlockPos on = base.relative(across, i).relative(along, j).relative(side, d), front = on.relative(side);
             VoxelShape shape = level.getBlockState(on).getCollisionShape(level, on);
@@ -282,12 +284,12 @@ public final class GenosShotFx {
                 double x = side.getAxis() == Direction.Axis.X ? up ? box.maxX : box.minX : (side.getAxis() == Direction.Axis.Y ? a : c) ? box.maxX : box.minX;
                 double y = side.getAxis() == Direction.Axis.Y ? up ? box.maxY : box.minY : a ? box.maxY : box.minY;
                 double z = side.getAxis() == Direction.Axis.Z ? up ? box.maxZ : box.minZ : c ? box.maxZ : box.minZ;
-                Vec3 p = new Vec3(x, y, z), o = p.subtract(b.end);
+                Vec3 p = new Vec3(x, y, z), o = p.subtract(end);
                 at[q] = p.add(s.normal.scale(lift));
-                u[q] = (float) (0.5 + 0.5 * o.dot(Vec3.atLowerCornerOf(across.getNormal())) / WIDE);
-                v[q] = (float) (0.5 + 0.5 * o.dot(Vec3.atLowerCornerOf(along.getNormal())) / WIDE);
+                u[q] = (float) (0.5 + 0.5 * o.dot(Vec3.atLowerCornerOf(across.getNormal())) / wide);
+                v[q] = (float) (0.5 + 0.5 * o.dot(Vec3.atLowerCornerOf(along.getNormal())) / wide);
             }
-            s.tiles.add(new Tile(on, at, u, v, 1 - 0.22f * (float) Math.min(2, Math.abs(at[0].subtract(b.end).dot(s.normal)))));
+            s.tiles.add(new Tile(on, at, u, v, 1 - 0.22f * (float) Math.min(2, Math.abs(at[0].subtract(end).dot(s.normal)))));
             break;
         }
         SCARS.add(s);
@@ -343,7 +345,7 @@ public final class GenosShotFx {
             RandomSource r = level.random;
             if (s.tiles.isEmpty() || age > EMBERS) continue;
             Vec3 p = s.tiles.get(r.nextInt(s.tiles.size())).at[r.nextInt(4)];
-            if (p.distanceTo(s.at) > 1.6) continue;
+            if (age < 0 || p.distanceTo(s.at) > s.wide * 0.7) continue;
             if (age < 46) GenosFx.bit(GenosFire.JET, p, 0.25f, 0.35f + 0.35f * r.nextFloat(), r.nextFloat(), 8 + r.nextInt(5), 0.8f).dir(UP.add(s.normal.scale(0.4))).wide(0.55f);
             if ((int) age % 3 == 0) GenosFx.smoke(r, p, new Vec3(0, 0.035, 0).add(s.normal.scale(0.01)), 0.35f, 0, 26, 0.35f * (1 - age / EMBERS));
         }

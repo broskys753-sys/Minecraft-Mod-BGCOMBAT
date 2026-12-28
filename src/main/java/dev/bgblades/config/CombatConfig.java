@@ -117,9 +117,9 @@ public final class CombatConfig {
 
     /** Akaza: into his stance / out of it (ticks; the clips sr_transform / sr_sheathe). */
     public int srTransformTicks = 18;
-    /** 0.224: Genos' first ability: percent of the target's life bar (half of it the last punch), cooldowns. */
+    /** 0.224: Genos' first ability: percent of the target's life bar (with genosS1MorePercent: all of it, from the flurry to the flame), cooldowns. */
     public float genosS1DamagePercent = 25f;
-    /** 0.226: the kick up there (the key again): percent of the life bar. */
+    /** 0.229: added to that (0.226: it was the kick of the key pressed again, which now belongs to the move). */
     public float genosS1MorePercent = 8f;
     public int genosS1CooldownTicks = 300;
     public int genosS1MissCooldownTicks = 80;

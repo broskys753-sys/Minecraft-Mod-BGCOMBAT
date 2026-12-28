@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "52";
+    private static final String VERSION = "53";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGBlades.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -198,10 +198,6 @@ public final class NetworkManager {
                 if (m.ability == 0) dev.bgblades.combat.GenosRushSystem.request(p, m.seq);
                 else if (m.ability == 2) dev.bgblades.combat.GenosShotSystem.request(p, m.seq); // (0.228)
                 else dev.bgblades.combat.GenosGrabSystem.request(p, m.seq);
-                return;
-            }
-            if (m.ability == dev.bgblades.combat.GenosRiseSystem.MORE) { // 0.226: the same key while the one he threw up is there
-                if (dev.bgblades.combat.CharacterSystem.of(p) == dev.bgblades.combat.CharacterType.GENOS) dev.bgblades.combat.GenosRushSystem.more(p);
                 return;
             }
             if (m.ability == dev.bgblades.combat.GojoBlueSystem.AGAIN) { // 0.188: the same key while the blue sphere is there
@@ -386,6 +382,31 @@ public final class NetworkManager {
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> owner), new GrabMsg(owner.getId(), target.getId(), cooldown, frame));
     }
 
+    /** 0.229: the last punch of Genos' first has landed: where the two of them will be, tick by tick (GenosBlazeSystem). */
+    public record TrackMsg(int owner, int target, int cooldown, dev.bgblades.combat.GenosBlazeSystem.Track track) {
+        static void encode(TrackMsg m, FriendlyByteBuf b) {
+            b.writeVarInt(m.owner); b.writeVarInt(m.target); b.writeVarInt(m.cooldown);
+            var f = m.track;
+            b.writeDouble(f.x()); b.writeDouble(f.y()); b.writeDouble(f.z()); b.writeFloat(f.fire());
+            for (float[] of : new float[][]{f.his(), f.its()}) for (float q : of) b.writeFloat(q);
+        }
+        static TrackMsg decode(FriendlyByteBuf b) {
+            int owner = b.readVarInt(), target = b.readVarInt(), cooldown = b.readVarInt();
+            double x = b.readDouble(), y = b.readDouble(), z = b.readDouble();
+            float fire = b.readFloat();
+            float[][] of = new float[2][(dev.bgblades.combat.GenosBlazeSystem.LEN + 1) * 4];
+            for (float[] q : of) for (int i = 0; i < q.length; i++) q[i] = b.readFloat();
+            return new TrackMsg(owner, target, cooldown, new dev.bgblades.combat.GenosBlazeSystem.Track(of[0], of[1], x, y, z, fire));
+        }
+        static void handle(TrackMsg m, Supplier<NetworkEvent.Context> ctx) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.fx.AkazaFx.onTrack(m.owner(), m.target(), m.cooldown(), m.track()));
+        }
+    }
+
+    public static void sendTrack(LivingEntity owner, LivingEntity target, int cooldown, dev.bgblades.combat.GenosBlazeSystem.Track track) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> owner), new TrackMsg(owner.getId(), target.getId(), cooldown, track));
+    }
+
     /** 0.131: Gojo's ultimate begins (GojoHonoredSystem): where he stands, which way he faces, how high he can rise there. */
     public record HonoredMsg(int owner, Vec3 at, float yaw, float top) {
         static void encode(HonoredMsg m, FriendlyByteBuf b) {
@@ -516,6 +537,7 @@ public final class NetworkManager {
         CHANNEL.messageBuilder(RedMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(RedMsg::encode).decoder(RedMsg::decode).consumerMainThread(RedMsg::handle).add();
         CHANNEL.messageBuilder(ShotMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(ShotMsg::encode).decoder(ShotMsg::decode).consumerMainThread(ShotMsg::handle).add();
         CHANNEL.messageBuilder(VoidMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(VoidMsg::encode).decoder(VoidMsg::decode).consumerMainThread(VoidMsg::handle).add();
+        CHANNEL.messageBuilder(TrackMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(TrackMsg::encode).decoder(TrackMsg::decode).consumerMainThread(TrackMsg::handle).add();
         CHANNEL.messageBuilder(GrabMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(GrabMsg::encode).decoder(GrabMsg::decode).consumerMainThread(GrabMsg::handle).add();
         CHANNEL.messageBuilder(RulesMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(RulesMsg::encode).decoder(RulesMsg::decode).consumerMainThread(RulesMsg::handle).add();
     }

@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.228.0 (branch `blades`)
+# HANDOFF – bgblades 0.229.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -236,13 +236,21 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 
 0.198 (richiesta dell'utente): tre gamerule. `shortCooldowns` (ogni ricarica un secondo), `noUltimateAnimation` (ultimate senza animazione), `ultimateType` (`none` = barra chiusa da lucchetto e catene; `onlyHeal` = cura e basta; `normal`, anche con durata 60-100 secondi o `infinite`, che finisce ripremendo il tasto). Scelte di Claude, l'utente può volerle diverse: il secondo si conta dalla fine della mossa; vale anche per lo scatto; `normal` senza numero dura 75 secondi come prima; senza animazione Gojo cura e spinge via lo stesso; l'ultimate infinita non si spegne durante una mossa né nel primo secondo; passando a `none` o `onlyHeal` quella attiva finisce; il dominio di Gojo resta una volta sola per ultimate anche se è infinita.
 
+0.229 (**Genos**, Z, richiesta dell'utente con video e foto): dopo la raffica, in automatico: destro che scaglia a 7 blocchi, rotazione su se stesso lungo una mezzaluna fino alle spalle del nemico, calcio destro rotante (10 blocchi), spinta dei propulsori, fiammata a cono con le mani unite (12 blocchi) e scia bruciata. Sostituisce il montante e la Z premuta di nuovo della 0.226 (tag git `z-genos-prima`). Corretto durante le prove: fiamma troppo bianca, lingue di fuoco che sembravano disegni separati, inquadratura troppo stretta, tinta rossa sul giocatore colpito.
+
+Scelte di Claude, l'utente può volerle diverse: danno totale 33 % (era 25 + 8), tempi (4,6 s dal pugno alla fine), 5 giri, fiamma lunga 14 blocchi per 1 secondo, che colpisce solo il bersaglio, intoccabili durante la sequenza, scia per 30 s senza cambiare i blocchi.
+
+File: nuovi `combat/GenosBlazeSystem`, `client/fx/GenosBlazeFx`, clip `ge_s1_blaze`, `ge_s1_blazed` (con `data/`); eliminati `GenosRiseSystem`, `GenosRiseFx`, `ge_s1_more`, `ge_s1_struck`; toccati `GenosRushSystem`, `GenosRushFx`, `GenosFx`, `GenosFire`, `ge_fire.fsh`, `GenosShotFx`, `GenosCam`, `FighterSkin`, `GenosHand`, `CineCam`, `AkazaFx`, `SrM1Fx`, `SrComboFx`, `ClientCombatController`, `GenosGrabSystem`, `CombatAction`, `CombatConfig` (solo commenti), `NetworkManager` (protocollo 53), `BGAnimations`, `anims_genos_m1.py`, `genos_ik.py`, `genos_poses.py`, `AutoTest`.
+
+**Stato 0.229.0**: consegnata, codice su GitHub. Provata in gioco: `z` (`side,first,film,viewfirst,spin,flame,flamefront,wall,hole,tight,run,strafe,kill,miss,hurt,hurtlate,struck`), `x` e `c` (`side,view,back`: invariate). Non provati: due giocatori veri; viste `far`, `up`, `front`. Con un muro subito dietro al nemico la sequenza resta raccolta in poco spazio e la fiamma è corta. Prossimo passo: osservazioni dell'utente.
+
 0.228 (**Genos**, richieste dell'utente): pugno alla fine dello scatto in avanti, parata di Akaza, volo della X da 13 a 7 tick, terza abilità (C): braccio steso, mano aperta con cerchio arancione nel palmo, sfera di fuoco tenuta finché il tasto è premuto, lancio, bruciature nere su terreno e muri. Mentre si lavorava ha chiesto: sfera "piccolissima, grande quanto il cerchio" in mano e grande solo da lanciata; energia che si incanala nel palmo. Prime prove scartate: sfera di raggio 0,36, 0,29 e 0,16; correnti larghe e corte (sembravano fiammelle staccate). "deve essere più veloce e un po lenta" sulla X è stato letto come "è un po' lenta": da correggere se intendeva altro.
 
 Scelte di Claude, l'utente può volerle diverse: danno 20 % (metà ai vicini), ricarica 12 s / 3 s se interrotta, carica di 1,2 s, bruciature per 30 s senza cambiare i blocchi.
 
 File: nuovi `combat/GenosShotSystem`, `client/fx/GenosShotFx`, clip `ge_dash_punch`, `ge_s3*` (con `data/`); toccati `FighterSkin` (mano aperta), `GenosHand`, `GenosFx`, `GenosFire`, `ge_fire.fsh`, `GenosGrabSystem`, `GenosGrabFx`, `anims_genos_grab.py`, `anims_genos_m1.py`, `genos_ik.py`, `genosmodel.js` e modello esportato, `akazapreview.py`, `genosm1.py`, `BGAnimations`, `CombatAction`, `CharacterType`, `CombatConfig`, `NetworkManager` (protocollo 52), `AkazaFx`, `CombatHud`, `ShoulderCam`, `CineCam`, `AutoTest`.
 
-**Stato 0.228.0**: consegnata, codice su GitHub. Provata in gioco: `c` (`back,palm,hand,first,ground,wall,stairs,up,down,tap,hurt,struck,run,splash`), `dash` (tutte), `x` (`side,view,viewfirst,struck,wall,roof,hole,kill`). Non provati: due giocatori veri. Prossimo passo: osservazioni dell'utente.
+**Stato precedente 0.228.0**: consegnata, codice su GitHub. Provata in gioco: `c` (`back,palm,hand,first,ground,wall,stairs,up,down,tap,hurt,struck,run,splash`), `dash` (tutte), `x` (`side,view,viewfirst,struck,wall,roof,hole,kill`). Non provati: due giocatori veri. Prossimo passo: osservazioni dell'utente.
 
 0.227 (**Genos**, X nuova e visuale, due richieste dell'utente): X = tre colpi, braccio destro che si stacca e porta via il nemico per il collo per 15 blocchi, volo obliquo di Genos (5 blocchi in alto), incontro, braccio riattaccato, schianto a terra; il nemico si aggrappa al braccio e scalcia. Poi "sposta la visuale in modo che le mosse si vedano bene": nella Z premuta di nuovo e nella X la visuale va di fianco e torna. Scelte di Claude, l'utente può volerle diverse: danno 28 %, ricarica 18 s / 4 s a vuoto, distanza e lato della visuale.
 
@@ -788,7 +796,7 @@ Cartella di lavoro sul PC dell'utente (`Minecraft-Mod-BGCOMBAT`): il rifacimento
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
-00000. **Genos (0.228)**: osservazioni dell'utente sulla C (sfera, correnti, bruciature, danno), sul pugno dello scatto, sulla X (percorso, danno, ricarica), sulla visuale spostata, sulla Z (raffica, montante a 7 blocchi, calcio in aria: danno, tempo per premere, visuale, ricarica) e sulle quattro M1; poi, solo quando li chiede, G, ultimate e fessure arancioni sul petto; prova tra due giocatori veri.
+00000. **Genos (0.229)**: osservazioni dell'utente sul finale nuovo della Z (rotazione, calcio, fiammata, scia, danno 33 %, visuale), sulla C (sfera, correnti, bruciature, danno), sul pugno dello scatto, sulla X (percorso, danno, ricarica), sulla visuale spostata, sulla raffica della Z e sulle quattro M1; poi, solo quando li chiede, G, ultimate e fessure arancioni sul petto; prova tra due giocatori veri.
 00000. **X di Gojo (0.213)**: osservazioni dell'utente sui due andamenti dell'attrazione (film e altri giocatori); prova tra due giocatori veri.
 0000. **Gamerule (0.198)**: osservazioni dell'utente su lucchetto e catene, secondo contato dalla fine della mossa e dominio una sola volta nell'ultimate infinita; prova su server dedicato con due giocatori.
 0000. **G e X dell'ultimate di Gojo (0.197)**: osservazioni dell'utente su passaggio nei blocchi, altezza della viola e tremito; prova tra due giocatori veri.

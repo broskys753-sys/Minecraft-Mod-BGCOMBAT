@@ -146,6 +146,19 @@ public final class AkazaFx {
         GenosGrabFx.grab(mc.level, owner, target, frame);
     }
 
+    /** 0.229: the last punch of Genos' first ability has landed: all the rest of it. */
+    public static void onTrack(int owner, int target, int cooldown, dev.bgblades.combat.GenosBlazeSystem.Track track) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        long now = mc.level.getGameTime();
+        if (mc.player != null && mc.player.getId() == owner) genosUntil = now + cooldown;
+        GenosRushFx.end(owner);
+        BUSY.put(owner, now + dev.bgblades.combat.GenosBlazeSystem.LEN);
+        BARRAGE_TARGET.put(owner, target);
+        HELD.put(target, now + dev.bgblades.combat.GenosBlazeSystem.DOWN);
+        GenosBlazeFx.start(mc.level, owner, target, track);
+    }
+
     /** 0.136: the red variant of Gojo's second ability begins. */
     public static void onRed(int owner, int target, dev.bgblades.combat.GojoRedSystem.Frame frame) {
         Minecraft mc = Minecraft.getInstance();
@@ -319,21 +332,13 @@ public final class AkazaFx {
             else GenosGrabFx.lost(owner);
             return;
         }
-        // 0.226: the same key again: up after it
-        if (phase == dev.bgblades.combat.GenosRiseSystem.START || phase == dev.bgblades.combat.GenosRiseSystem.END) {
+        // 0.229: the end of Genos' first is over (it begins with onTrack)
+        if (phase == dev.bgblades.combat.GenosBlazeSystem.END) {
             if (mc.player != null && mc.player.getId() == owner) genosUntil = now + cooldown;
             Integer held = BARRAGE_TARGET.remove(owner);
             if (held != null) HELD.remove(held);
-            GenosRushFx.end(owner);
-            if (phase == dev.bgblades.combat.GenosRiseSystem.END) {
-                BUSY.remove(owner);
-                GenosRiseFx.end(owner);
-                return;
-            }
-            BUSY.put(owner, now + dev.bgblades.combat.GenosRiseSystem.LEN);
-            BARRAGE_TARGET.put(owner, target);
-            HELD.put(target, now + dev.bgblades.combat.GenosRiseSystem.HIT);
-            GenosRiseFx.start(mc.level, owner, target, yaw);
+            BUSY.remove(owner);
+            GenosBlazeFx.end(owner);
             return;
         }
         // 0.224: Genos' first

@@ -81,50 +81,69 @@ def ge_m1_v4():
 # ============================================================================ 0.224: the first ability (combat/GenosRushSystem: the same ticks)
 S1_DASH, S1_BLOWS, S1_FIN, S1_LEN = 8, (12, 15, 18, 21, 24, 27, 30), 42, 62
 S1_POSES = ("z_l1", "z_r1", "z_l2", "z_r2", "z_l1", "z_r2", "z_l3")
-S1_FLIGHT = 40
+S1_FLIGHT = 10
 
 
 def ge_s1():
-    """Low, the arms behind him (the thrusters light at 4); off at 8; the flurry, left and right in turn (the other arms round him: client/fx/GenosRushFx); the right wound up low while every thruster of that arm gathers; up under the chin (0.226)."""
+    """Low, the arms behind him (the thrusters light at 4); off at 8; the flurry, left and right in turn (the other arms round him: client/fx/GenosRushFx); the right wound up while every thruster of that arm gathers; straight through (nobody there: the rest of it; else ge_s1_blaze takes over at S1_FIN)."""
     k = [(0, IDLE(), None), (3.4, "z_low", None), (6.6, "z_deep", None), (S1_DASH, "z_deep", None), (9.6, "z_dash", "snap"), (10.7, "z_dash", None)]
     k += [(t, p, "snap") for t, p in zip(S1_BLOWS, S1_POSES)]
     # (a blow stays out for an instant before the other arm goes)
     k += [(t + .8, p, None) for t, p in zip(S1_BLOWS, S1_POSES)]
-    k += [(34, "u_wind", None), (37, "u_hold", None), (40.2, "u_hold", None), (S1_FIN, "u_hit", "snap"), (43.6, "u_high", None), (49, "u_high", None), (55, "z_rest", None), (S1_LEN, IDLE(), "slow")]
+    k += [(34, "z_wind", None), (37, "z_hold", None), (40.2, "z_hold", None), (S1_FIN, "z_fin", "snap"), (44.5, "z_thru", None), (49, "z_thru", None), (54, "z_rest", None), (S1_LEN, IDLE(), "slow")]
     return _clip("ge_s1", S1_LEN, sorted(k, key=lambda q: q[0]))
 
 
-def _aloft(k, near=0.0):
-    """High up, on its back, arched, the arms and legs trailing below it (near = drawn that much towards him: the kick must land in its side)."""
-    return reel(26 + 4 * k, turn=-6 + 10 * k, side=6 * k, head=40 - 8 * k, knees=.2, arms=(-14 + 10 * k, 62, 26), arms_l=(6, 70, 20), step=4).merged(
-        Pose(Root=J(pitch=38 + 8 * k - 20 * near, yaw=-8 + 6 * k, lift=.12, pos=(0, near, 0)), Thigh_R=J(pitch=8 + 6 * k, roll=-12), Leg_R=J(flex=44), Thigh_L=J(pitch=-6, roll=14), Leg_L=J(flex=58 - 10 * k)))
+# ---- 0.229: what follows the last punch by itself (combat/GenosBlazeSystem: the same ticks, 0 = the punch lands)
+S2_SPIN0, S2_SPIN1, S2_KICK, S2_PUSH, S2_STOP, S2_FIRE, S2_LAST, S2_LEN, S2_DOWN = 7, 25, 30, 42, 48, 53, 74, 92, 70
+S2_TURNS = 5
 
 
-# ---- 0.226: the same key again (combat/GenosRiseSystem: the same ticks)
-S2_OFF, S2_HIT, S2_LAND, S2_LEN = 10, 19, 33, 42
+def ge_s1_blaze():
+    """Through with the punch; laid flat, turning like a disc, to the left, five times (the user's video); up out of the last turn, the right leg round and through it; low, the arms behind him,
+    off after it; stopped short, both hands together, the flame; the arms down, smoking."""
+    n = S2_TURNS
+    flat = lambda t, yaw, **o: (t, _p("q_spin", 0, yaw=yaw, **o), "linear")
+    end = 360 * n + 100
+    k = [(0, "z_fin", None), (2.4, "z_thru", None), (5.0, _p("z_low", 0), None)]
+    m = 8
+    k += [flat(S2_SPIN0 + 1.2 + (S2_SPIN1 - S2_SPIN0 - 2.2) * i / m, 40 + (end - 40) * i / m, lift=.42 + .10 * (i % 2), roll=(10, -6)[i % 2]) for i in range(m + 1)]
+    k += [(S2_KICK - 4.6, _p("d_back", n, lift=.10), None), (S2_KICK - 3.2, _p("d_side", n + 1, lift=.14), None), (S2_KICK - 1.7, _p("d_knee", n + 1, lift=.17), None), (S2_KICK, _p("d_hit", n + 1, lift=.10), "snap"),
+          (S2_KICK + 1.6, _p("d_hit", n + 1, lift=.07), None), (S2_KICK + 3.6, _p("d_thru", n + 1, lift=.02), None), (S2_KICK + 6, _p("d_down", n + 1), None)]
+    n += 1
+    k += [(S2_PUSH - 3.4, _p("z_low", n), None), (S2_PUSH - 1.2, _p("z_deep", n), None), (S2_PUSH, _p("z_deep", n), None), (S2_PUSH + 1.5, _p("z_dash", n), "snap"), (S2_STOP - 1.2, _p("z_dash", n), None),
+          (S2_STOP + .8, _p("q_brake", n), None), (S2_FIRE - 1.6, _p("q_join", n), None), (S2_FIRE - .4, _p("q_join", n), None)]
+    for i in range((S2_LAST - S2_FIRE) // 3 + 1):  # (shaking against it)
+        b = _p("q_blast", n)
+        k.append((S2_FIRE + .8 + 3 * i, b.merged(Pose(Root=dict(b["Root"], pitch=b["Root"].get("pitch", 0) + (1.5 if i % 2 else -1.0), yaw=b["Root"]["yaw"] + (1.2 if i % 2 else -1.2)))), None))
+    k += [(S2_LAST + 5, _p("q_after", n), None), (S2_LAST + 10, _p("q_after", n), None), (S2_LEN, IDLE(360 * n), "slow")]
+    return _clip("ge_s1_blaze", S2_LEN, sorted(k, key=lambda q: q[0]))
 
 
-def ge_s1_more():
-    """Down, all the thrusters gathering; off at 10, straight up after it; twice round to the left, the right leg through it at 19; down on his feet at 33."""
-    return _clip("ge_s1_more", S2_LEN, [(0, "z_low", None), (4, "z_deep", None), (S2_OFF - 1, "z_deep", None), (S2_OFF + 1.2, "w_fly", "snap"), (13, "w_fly", None), (14.2, "w_back", None), (15.0, _p("w_side", 1), None), (16.2, _p("w_back", 1), None),
-                                        (17.1, _p("w_side", 2), None), (18.0, _p("w_knee", 2), None), (S2_HIT, _p("w_hit", 2), "snap"), (23, _p("w_hit", 2), None), (25.2, _p("w_thru", 2), None), (28.5, _p("w_fall", 2), None), (31.5, _p("w_fall", 2), None),
-                                        (S2_LAND + .4, _p("w_land", 2), "snap"), (36, _p("w_land", 2), None), (S2_LEN, IDLE(720), "slow")])
+def _back():
+    """On its back, still in the air a hand's breadth."""
+    return reel(10, head=10, knees=.2, arms=(110, 44, 20), step=4).merged(Pose(Root=J(pitch=74, lift=.10), Thigh_R=J(pitch=36, roll=-10), Leg_R=J(flex=38), Thigh_L=J(pitch=20, roll=12), Leg_L=J(flex=54)))
 
 
-def ge_s1_struck():
-    """Hanging there on its back; the shin in its side (19): bent round it, thrown down turning."""
-    n = S2_HIT
-    near = lambda p, y: p.merged(Pose(Root=dict(p["Root"], py=y)))
-    fold = reel(-34, turn=-30, side=38, head=-10, look=-34, knees=.4, arms=(50, 50, 24), arms_l=(30, 70, 40), step=10)
-    held = reel(-38, turn=-38, side=46, head=-14, look=-40, knees=.45, arms=(56, 60, 16), arms_l=(34, 84, 34), step=12)
-    out = reel(-20, turn=-40, side=30, head=-10, look=-30, knees=.3, arms=(100, 60, 14), step=6).merged(Pose(Root=J(pitch=30, yaw=-80, roll=16, lift=.10), Thigh_R=J(pitch=58, roll=-12), Leg_R=J(flex=26), Thigh_L=J(pitch=40, roll=16), Leg_L=J(flex=40)))
-    back = reel(10, head=10, knees=.2, arms=(110, 44, 20), step=4).merged(Pose(Root=J(pitch=74, lift=.10), Thigh_R=J(pitch=36, roll=-10), Leg_R=J(flex=38), Thigh_L=J(pitch=20, roll=12), Leg_L=J(flex=54)))
-    k = [(0, _aloft(0), None), (9, _aloft(1, .2), None), (n - .6, _aloft(.4, .55), None), (n + .6, near(fold, .42), "snap"), (n + 1.6, near(held, .36), None), (n + 3, out, "snap"), (n + 6, back, None), (n + 40, back, None)]
-    return Clip("ge_s1_struck", s(n + 40), [(s(t), p, e) for t, p, e in k], delays=QUICK)
+def ge_s1_blazed():
+    """Folded round the punch and gone, down on its feet, sliding; swaying there, doubled up; the kick in its back: arched, thrown forward, turning (its body: GenosBlazeSystem), on its feet again, just;
+    the head up, the arms before its face as the hands open; the flame: torn off its feet, on its back."""
+    k, n = [], S2_KICK
+    k += [(0, reel(-16, turn=0, side=-4, head=-24, knees=.85, arms=(10, 24, 26), step=16), None), (.6, reel(-62, turn=-10, head=-24, knees=.35, arms=(84, 24, 12), step=6, lift=.08), "snap"),
+          (2, reel(-58, turn=-14, head=-30, knees=.1, arms=(92, 26, 8), step=4).merged(Pose(Thigh_R=J(pitch=70, roll=-10), Leg_R=J(flex=16), Thigh_L=J(pitch=58, roll=12), Leg_L=J(flex=24), Root=J(pitch=10, lift=.10))), None),
+          (7, reel(-20, turn=-8, head=-10, knees=.8, arms=(40, 60, 24), step=22), None), (11, reel(-40, turn=-4, head=-20, knees=.95, arms=(16, 44, 34), step=22), None),
+          (16, reel(-26, turn=8, side=8, head=-12, look=10, knees=.8, arms=(16, 30, 40), step=20), None), (21, reel(-32, turn=-8, side=-8, head=-18, look=-10, knees=.85, arms=(12, 28, 44), step=18), None), (n - .6, reel(-22, turn=0, head=-10, knees=.7, arms=(16, 28, 40), step=16), None)]
+    k += [(n + .5, reel(44, turn=20, side=-8, head=50, knees=.15, arms=(-40, 60, 24), step=8, lift=.05), "snap"),
+          (n + 2.4, reel(40, turn=26, side=-8, head=44, knees=.2, arms=(-50, 70, 20), step=18).merged(Pose(Root=J(pitch=-26, lift=.12), Thigh_R=J(pitch=-34, roll=-8), Leg_R=J(flex=40), Thigh_L=J(pitch=-14, roll=10), Leg_L=J(flex=56))), None),
+          (n + 7, reel(10, turn=30, side=12, head=10, knees=.5, arms=(40, 84, 20), arms_l=(-10, 76, 24), step=-22), None), (n + 11, reel(-34, turn=-6, head=-14, knees=1.0, arms=(20, 50, 30), step=22), None),
+          (S2_STOP - 1, reel(-28, turn=0, head=-10, knees=.9, arms=(16, 34, 44), step=20), None), (S2_FIRE - 1, reel(12, turn=0, head=10, knees=.6, arms=(74, 10, 84), step=18), None), (S2_FIRE + .4, reel(14, turn=0, head=12, knees=.6, arms=(78, 8, 88), step=18), None)]
+    out = reel(-40, turn=-8, head=20, knees=.1, arms=(120, 40, 14), step=6).merged(Pose(Thigh_R=J(pitch=64, roll=-14), Leg_R=J(flex=20), Thigh_L=J(pitch=50, roll=16), Leg_L=J(flex=30), Root=J(pitch=26, lift=.16)))
+    k += [(S2_FIRE + 1.8, out, "snap"), (S2_FIRE + 6, out.merged(Pose(Root=J(pitch=46, yaw=-16, roll=8, lift=.18))), None), (S2_DOWN - 6, out.merged(Pose(Root=J(pitch=60, yaw=10, roll=-6, lift=.16))), None), (S2_DOWN, _back(), None), (S2_DOWN + 60, _back(), None)]
+    return Clip("ge_s1_blazed", s(S2_DOWN + 60), [(s(t), p, e) for t, p, e in k], delays=QUICK)
 
 
 def ge_s1_victim():
-    """From the first blow on (its tick 0 = 12): the head and the chest thrown to and fro, never up again in between; sagging as he winds up; lifted off its feet by the last one, up and over on its back (0.226)."""
+    """From the first blow on (its tick 0 = 12): the head and the chest thrown to and fro, never up again in between; sagging as he winds up (from the last one on: ge_s1_blazed)."""
     # (0.225, the user's video: up on its feet, laid back, the arms flung out, shaken by a blow a tick: back and forth between the big ones)
     def g(i, u):
         s = 1 if i % 2 == 0 else -1
@@ -134,11 +153,7 @@ def ge_s1_victim():
         k += [(3 * i + .6, g(i, 1), "snap"), (3 * i + 1.3, g(i, .45), None), (3 * i + 1.9, g(i, .85), None), (3 * i + 2.5, g(i, .35), None)]
     n = S1_FIN - S1_BLOWS[0]
     k += [(n - 8, reel(-14, turn=16, side=10, head=-20, look=10, knees=.75, arms=(12, 30, 30), step=16), None), (n - 4, reel(-20, turn=4, side=-8, head=-30, knees=.9, arms=(8, 24, 26), step=16), None), (n, reel(-16, turn=0, side=-4, head=-24, knees=.85, arms=(10, 24, 26), step=16), None)]
-    fold = reel(30, turn=-8, head=56, knees=.15, arms=(10, 40, 30), step=8, lift=.05)
-    out = reel(36, turn=-12, head=60, knees=.1, arms=(-10, 54, 22), step=4).merged(Pose(Thigh_R=J(pitch=-12, roll=-10), Leg_R=J(flex=30), Thigh_L=J(pitch=-4, roll=12), Leg_L=J(flex=46)))
-    air = _aloft(0)
-    back = reel(10, head=10, knees=.2, arms=(110, 44, 20), step=4).merged(Pose(Root=J(pitch=74, lift=.10), Thigh_R=J(pitch=36, roll=-10), Leg_R=J(flex=38), Thigh_L=J(pitch=20, roll=12), Leg_L=J(flex=54)))
-    k += [(n + .6, fold, "snap"), (n + 2.5, out, None), (n + 8, air, None), (n + 14, _aloft(1), None), (n + 21, back, None), (n + S1_FLIGHT, back, None)]
+    k.append((n + S1_FLIGHT, k[-1][1], None))
     return Clip("ge_s1_victim", s(n + S1_FLIGHT), [(s(t), p, e) for t, p, e in k], delays=QUICK)
 
 
@@ -172,4 +187,4 @@ def ge_s3():
     return _clip("ge_s3", S3_AFTER, [(0, "s_aim", None), (1.6, "s_aim", None), (3.2, "s_kick", "snap"), (7, "s_kick", None), (14, "s_rest", None), (S3_AFTER, IDLE(), "slow")])
 
 
-M1S = [ge_dash_punch, ge_s3_charge, ge_s3_hold, ge_s3, ge_m1_1, ge_m1_2, ge_m1_3, ge_m1_4, ge_m1_v1, ge_m1_v2, ge_m1_v3, ge_m1_v4, ge_s1, ge_s1_victim, ge_s1_dead, ge_s1_more, ge_s1_struck]
+M1S = [ge_dash_punch, ge_s3_charge, ge_s3_hold, ge_s3, ge_m1_1, ge_m1_2, ge_m1_3, ge_m1_4, ge_m1_v1, ge_m1_v2, ge_m1_v3, ge_m1_v4, ge_s1, ge_s1_victim, ge_s1_dead, ge_s1_blaze, ge_s1_blazed]

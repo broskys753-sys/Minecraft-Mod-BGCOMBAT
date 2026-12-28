@@ -464,10 +464,6 @@ public final class ClientCombatController {
     }
 
     private boolean askMore(LocalPlayer player) {
-        if (dev.bgblades.client.fx.GenosRiseFx.more(player)) { // (0.226)
-            NetworkManager.sendToServer(new NetworkManager.AbilityMsg(dev.bgblades.combat.GenosRiseSystem.MORE, ++seq));
-            return true;
-        }
         if (!dev.bgblades.client.fx.SrComboFx.more(player.getId())) return false;
         NetworkManager.sendToServer(new NetworkManager.AbilityMsg(dev.bgblades.combat.SrBarrageSystem.MORE, ++seq));
         return true;

@@ -20,7 +20,7 @@ import java.util.List;
 
 /** 0.223: the fire, the sparks and the smoke of Genos' thrusters: one shader (shaders/core/ge_fire, its kinds are listed there), one batch. What burns when: GenosFx. */
 final class GenosFire {
-    static final int GLOW = 0, JET = 2, BURST = 3, SMOKE = 4, SPARK = 5, RING = 6, TRAIL = 7, STEAM = 8, WHITE = 9, BALL = 10, HOOP = 11, ORB = 12, SCAR = 13, STREAM = 14;
+    static final int GLOW = 0, JET = 2, BURST = 3, SMOKE = 4, SPARK = 5, RING = 6, TRAIL = 7, STEAM = 8, WHITE = 9, BALL = 10, HOOP = 11, ORB = 12, SCAR = 13, STREAM = 14, FLAME = 15, HAZE = 16, RIBBON = 17;
     private static final Vec3 UP = new Vec3(0, 1, 0);
 
     /** One thing left to itself. s0 -> s1 = its size (JET, SPARK: its length); dir = which way it points (JET), or across what it lies (RING); null = turned to whoever looks. */
@@ -88,7 +88,7 @@ final class GenosFire {
         b.life = life;
         b.strength = strength;
         b.seed = (float) Math.random();
-        if (BITS.size() < 900) BITS.add(b);
+        if (BITS.size() < 1100) BITS.add(b);
         return b;
     }
 
@@ -119,12 +119,16 @@ final class GenosFire {
             float age = time - b.born, k = age / b.life;
             if (age < 0 || (b.kind == SMOKE || b.kind == STEAM) != (pass == 0)) continue;
             Vec3 q = b.at(age);
-            float size = Mth.lerp(b.kind == SMOKE || b.kind == STEAM ? k : 1 - (1 - k) * (1 - k), b.s0, b.s1);
+            float size = Mth.lerp(b.kind == SMOKE || b.kind == STEAM || b.kind == FLAME ? k : 1 - (1 - k) * (1 - k), b.s0, b.s1);
             switch (b.kind) {
                 case SPARK -> {
                     Vec3 w = b.way(age);
                     double fast = w.length();
                     if (fast > 1e-4) along(SPARK, q, w.scale(-(size * (0.35 + 1.6 * fast)) / fast), b.wide, b.seed, k, b.strength, true);
+                }
+                case FLAME -> { // (with a way: a tongue of it)
+                    if (b.dir == null) facing(FLAME, q, size, b.seed * 6.283f + (b.seed - 0.5f) * 0.16f * age, b.seed, k, b.strength);
+                    else along(FLAME, q, b.dir.scale(size), b.wide * size, b.seed, k, b.strength, false);
                 }
                 case JET -> along(JET, q, b.dir.scale(size), b.wide * size, b.seed, k, b.strength * Mth.clamp((1 - k) * 1.6f, 0, 1) * Mth.clamp(k * 6, 0, 1), false);
                 case GLOW -> { // (with a way: light lying on the ground)
@@ -183,7 +187,7 @@ final class GenosFire {
     private static void corner(Vec3 p, float u, float v, int kind, float seed, float k, float strength) {
         Vec3 q = p.subtract(cam);
         float al = strength * (float) Mth.clamp((q.length() - 0.25) / 0.45, 0, 1); // (gone before it reaches the eye)
-        out.vertex(m, (float) q.x, (float) q.y, (float) q.z).uv(u, v).color(Mth.clamp(seed, 0f, 1f), Mth.clamp(k, 0f, 1f), kind / 16f, Mth.clamp(al, 0f, 1f)).endVertex();
+        out.vertex(m, (float) q.x, (float) q.y, (float) q.z).uv(u, v).color(Mth.clamp(seed, 0f, 1f), Mth.clamp(k, 0f, 1f), kind / 32f, Mth.clamp(al, 0f, 1f)).endVertex();
     }
 
     static void end(float time) {

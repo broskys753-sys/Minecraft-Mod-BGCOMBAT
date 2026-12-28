@@ -212,9 +212,9 @@ public final class BGAnimations {
             case GOJO_M1_1, GOJO_M1_2, GOJO_M1_3, GOJO_M1_4, GOJO_M1_4_AIR -> 0.05f;
             case GOJO_M1_V1, GOJO_M1_V2, GOJO_M1_V3, GOJO_M1_V4, GOJO_M1_V5 -> 0.03f;
             case GOJO_S1, GOJO_S1_MISS, GOJO_S1_VICTIM, GOJO_S2, GOJO_S2_MISS, GOJO_S2_VICTIM, GOJO_S3_CHARGE, GOJO_S3_HOLD, GOJO_S3, GOJO_U3_DRAW, GOJO_S4, GOJO_ULT, GOJO_ULT_SELF, GOJO_U1 -> 0.05f;
-            case IGRIS_M1_1, IGRIS_M1_2, IGRIS_M1_3, IGRIS_M1_4, MUICHIRO_M1_1, MUICHIRO_M1_2, MUICHIRO_M1_3, MUICHIRO_M1_4, GENOS_M1_1, GENOS_M1_2, GENOS_M1_3, GENOS_M1_4, GENOS_S1, GENOS_S1_MORE, GENOS_S2, GENOS_S3_CHARGE, GENOS_S3_HOLD, GENOS_S3 -> 0.05f;
+            case IGRIS_M1_1, IGRIS_M1_2, IGRIS_M1_3, IGRIS_M1_4, MUICHIRO_M1_1, MUICHIRO_M1_2, MUICHIRO_M1_3, MUICHIRO_M1_4, GENOS_M1_1, GENOS_M1_2, GENOS_M1_3, GENOS_M1_4, GENOS_S1, GENOS_S2, GENOS_S3_CHARGE, GENOS_S3_HOLD, GENOS_S3 -> 0.05f;
             case IGRIS_M1_V1, IGRIS_M1_V2, IGRIS_M1_V3, IGRIS_M1_V4, GENOS_M1_V1, GENOS_M1_V2, GENOS_M1_V3, GENOS_M1_V4, GENOS_S1_VICTIM, GENOS_S2_HIT, GENOS_S2_HELD -> 0.03f;
-            case GENOS_S1_STRUCK -> 0.1f;
+            case GENOS_S1_BLAZED -> 0.02f;
             case MUICHIRO_M1_V1, MUICHIRO_M1_V2, MUICHIRO_M1_V3, MUICHIRO_M1_V4, MUICHIRO_DASH_V -> 0.01f; // (0.176: at once, as the blade touches)
             case GOJO_U1_BOWED, GOJO_U1_STRIP -> 0.0f; // (behind a black or a white picture)
             case GOJO_U1_WAKE -> 0.1f;
@@ -222,7 +222,7 @@ public final class BGAnimations {
             case GOJO_U4, GOJO_U4_STAND, GOJO_U4_DEAD -> 0.01f; // (0.190: at once)
             case GOJO_U4_HOLD, GOJO_U4_END, GOJO_U4_LEGS -> 0.05f;
             case GOJO_S2_RED, GOJO_S2_RED_VICTIM -> 0.01f; // (another picture begins; with 0 the first one has no bodies)
-            case GENOS_S2_PULL -> 0.01f; // (it goes on from the punch)
+            case GENOS_S2_PULL, GENOS_S1_BLAZE -> 0.01f; // (it goes on from the punch)
             case GENOS_S1_DEAD, GOJO_S1_DEAD, GOJO_S2_DEAD, GOJO_S4_DEAD, GOJO_S4_HIT, GOJO_S4_VICTIM -> 0.0f; // (0.92: the film begins in the dark)
             case GOJO_BLOCK_START -> 0.08f;
             case MUICHIRO_BLOCK_START, MUICHIRO_BLOCK_HOLD -> 0.05f;

@@ -17,7 +17,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * 0.227, the user's wish: in Genos' flying kick (the Z pressed again) and in his second ability the view goes to their side, both
+ * 0.227, the user's wish: in what follows the last punch of Genos' first ability (0.229) and in his second the view goes to their side, both
  * of them always in the picture however far apart, and comes back to how he looked before. Only for the one who does it;
  * off with cinematicCamera. One straight swing out and one back, from any view; never through a wall.
  */
@@ -39,7 +39,8 @@ final class GenosCam {
     private static CameraType view;
     /** What it looks at and from how far, eased; the last place the other one was seen at. */
     private static Vec3 focus, last;
-    private static double away;
+    private static double away, margin;
+
     private static float before;
 
     private GenosCam() {}
@@ -50,10 +51,16 @@ final class GenosCam {
 
     /** out = after how many ticks it starts back. */
     static void start(LivingEntity a, int id, Vec3 fwd, int back) {
+        start(a, id, fwd, back, 1, 0);
+    }
+
+    /** like = the side it takes if both have room (+1 = his right); more = that much more of the place round them (blocks). */
+    static void start(LivingEntity a, int id, Vec3 fwd, int back, int like, double more) {
         Minecraft mc = Minecraft.getInstance();
         if (a != mc.player || id < 0 || mc.level == null || !CombatConfig.get().cinematicCamera || mc.getCameraEntity() != a && !active()) return;
         view = CamLock.typeBefore(mc);
         target = id;
+        margin = 1.5 + more;
         clock = 0;
         out = back;
         yaw = (float) (Mth.atan2(-fwd.x, fwd.z) * Mth.RAD_TO_DEG);
@@ -62,7 +69,7 @@ final class GenosCam {
         // the side with more room (his right, if there is no difference: his right arm, his right leg)
         Vec3 mid = a.position().add(fwd.scale(4)).add(0, 1.8, 0);
         round = ROUND;
-        side = room(mc, mid, 1) + 1.5 >= room(mc, mid, -1) ? 1 : -1;
+        side = room(mc, mid, like) + 1.5 >= room(mc, mid, -like) ? like : -like;
         tight = room(mc, mid, side) < 5.5;
         if (tight) round = 20;
         on = true;
@@ -111,7 +118,7 @@ final class GenosCam {
         // both of them in the picture
         Vec3 mid = his.lerp(its, 0.5).add(0, 1.05, 0);
         double tall = Math.tan(35 * Mth.DEG_TO_RAD), wide = tall * mc.getWindow().getWidth() / Math.max(1, mc.getWindow().getHeight());
-        double apart = Math.max((his.subtract(its).horizontalDistance() / 2 + 1.5) / (wide * 0.72), (Math.abs(his.y - its.y) / 2 + 1.9) / (tall * 0.88));
+        double apart = Math.max((his.subtract(its).horizontalDistance() / 2 + margin) / (wide * 0.72), (Math.abs(his.y - its.y) / 2 + 1.9) / (tall * 0.88));
         if (tight) {
             mid = new Vec3(Mth.lerp(0.2, his.x, its.x), mid.y, Mth.lerp(0.2, his.z, its.z));
             apart = (Math.abs(his.y - its.y) / 2 + 1.9) / (tall * 0.88);

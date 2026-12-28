@@ -122,7 +122,6 @@ public final class GenosRushFx {
             }
             LivingEntity v = run.target >= 0 && mc.level.getEntity(run.target) instanceof LivingEntity le ? le : null;
             place(mc, run, a, v, t);
-            if (a == mc.player && v != null) GenosRiseFx.up(v, t);
             play(mc.level, run, a, v, t);
         }
     }
@@ -336,7 +335,7 @@ public final class GenosRushFx {
         }
     }
 
-    /** All the thrust on the right arm (33-40), he is thrown up behind it (40), the explosion under its chin (42; 0.226). */
+    /** All the thrust on the right arm (33-40), he is thrown in behind it (40), the explosion (42). */
     private static void last(ClientLevel level, Run c, LivingEntity a, LivingEntity v, Vec3 o, Vec3 f, Vec3 rt, double d, int t, float k, RandomSource r) {
         Vec3 back = f.scale(-1), elbow = GenosFx.elbow(a, 0, o.add(rt.scale(0.45)).add(0, 1.2, 0).subtract(f.scale(0.4)));
         if (t == FIN - 9) {
@@ -352,13 +351,12 @@ public final class GenosRushFx {
                 Vec3 from = GojoFx.sph(r, 1).normalize().scale((0.75 + 0.35 * r.nextDouble()) * k);
                 GenosFx.bit(GenosFire.SPARK, fist.add(from), 0.22f * k, 0.1f, r.nextFloat(), 4, 0.9f).wide(0.045f).vel(from.scale(-0.22), 0, 0);
             }
-            GenosFx.sparks(r, elbow, back.add(0, -0.7, 0), 3 + (int) (4 * u), 0.22, 0.35, 0.10f);
+            GenosFx.sparks(r, elbow, back.add(0, -0.1, 0), 3 + (int) (4 * u), 0.22, 0.35, 0.10f);
             if (t % 2 == 0) GenosFx.dust(level, r, o, back, 2);
             EffectsManager.rumble(0.12f + 0.22f * u);
             if (t == FIN - 6) GojoFx.sound(level, elbow, SoundEvents.BLAZE_SHOOT, 0.40f, 1.75f);
         }
         if (t == FIN - 2) {
-            back = back.add(0, -1.2, 0).normalize();
             GenosFx.blast(r, elbow, back, 1.9f * k);
             GenosFx.bit(GenosFire.RING, elbow, 0.4f * k, 3.0f * k, 0, 7, 0.9f).dir(back);
             Distortion.add(elbow, back, 0.4f * k, 3.0f * k, GojoFx.real(), 7, 0.8f);
@@ -366,9 +364,12 @@ public final class GenosRushFx {
             GojoFx.sound(level, elbow, SoundEvents.FIREWORK_ROCKET_LAUNCH, 1.0f, 0.7f);
             GojoFx.sound(level, elbow, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.55f);
         }
-        if (t != FIN) return;
-        Vec3 p = o.add(f.scale(d - 0.20)).add(0, 1.50, 0), h = f;
-        f = f.scale(0.22).add(0, 1, 0).normalize(); // (the way it goes)
+        if (t == FIN && v == null) blow(level, a, null, o, f, d, k, r); // (somebody there: when the server says so, GenosBlazeFx.start)
+    }
+
+    /** It lands. */
+    static void blow(ClientLevel level, LivingEntity a, LivingEntity v, Vec3 o, Vec3 f, double d, float k, RandomSource r) {
+        Vec3 p = o.add(f.scale(d - 0.26)).add(0, 1.28, 0), h = f;
         if (v == null) {
             GenosFx.bit(GenosFire.RING, p, 0.5f * k, 3.4f * k, 0, 7, 0.8f).dir(f);
             GenosFx.bit(GenosFire.JET, p, 1.0f * k, 2.2f * k, 0, 6, 0.9f).dir(f).wide(0.4f);
@@ -477,6 +478,6 @@ public final class GenosRushFx {
     /** For the test run's log. */
     public static String debug(LivingEntity e) {
         Run run = ALL.get(e.getId());
-        return (run == null ? "no run" : "run t=" + run.t + " off=" + run.off + " target=" + run.target) + " ghosts=" + GHOSTS.size() + " arms=" + ARMS.size() + GenosRiseFx.debug(e);
+        return (run == null ? "no run" : "run t=" + run.t + " off=" + run.off + " target=" + run.target) + " ghosts=" + GHOSTS.size() + " arms=" + ARMS.size() + GenosBlazeFx.debug(e);
     }
 }

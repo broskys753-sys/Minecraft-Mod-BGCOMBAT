@@ -91,7 +91,7 @@ strappata alla cintura. Si sceglie dalla ruota (**V**, spicchio a destra) o con 
 - **Volo della X più veloce (0.228)**: Genos raggiunge il nemico in circa metà del tempo.
 - **Non ha ancora l'abilità G né ultimate.**
 
-## Genos (aspetto 0.222, M1 0.223, abilità Z 0.226, abilità X 0.227, abilità C, parata e pugno dello scatto 0.228)
+## Genos (aspetto 0.222, M1 0.223, abilità Z 0.229, abilità X 0.227, abilità C, parata e pugno dello scatto 0.228)
 Un cyborg biondo dalle braccia di metallo. Si sceglie dalla ruota (**V**, spicchio in basso a destra) o con `/bgblades character genos`.
 
 - **Braccia** meccaniche a piastre grigio scuro, con spalle squadrate e pugni chiusi.
@@ -106,16 +106,17 @@ Un cyborg biondo dalle braccia di metallo. Si sceglie dalla ruota (**V**, spicch
   4. calcio rotante con i propulsori della gamba: fiammata all'impatto, l'avversario vola via e finisce a terra.
 - **Braccia calde**: le linee restano accese per 5 secondi dopo l'ultima M1, con piccoli sbuffi di fumo bianco, poi si spengono piano mentre le braccia si raffreddano.
 - In prima persona si vedono le sue braccia che colpiscono e la gamba nel calcio.
-- **Abilità 1 (Z), raffica di pugni (0.225)**: abbassa il baricentro con le braccia un po' indietro, i propulsori dei gomiti si accendono e scatta verso il nemico che ha davanti
+- **Abilità 1 (Z), raffica di pugni e fiammata (0.225, finale 0.229)**: abbassa il baricentro con le braccia un po' indietro, i propulsori dei gomiti si accendono e scatta verso il nemico che ha davanti
   (fino a 7,5 blocchi). Parte una raffica di quasi un secondo, un colpo a tick: il corpo si piega in avanti e ruota da una parte all'altra mentre attorno al nemico partono braccia
   accese da ogni lato, in alto e in basso, ognuna con una scia arancione (alcune anche bianca) e una palla di fuoco che si apre in un anello. Poi tutta la
-  propulsione va sul braccio destro per il colpo finale (0.226): un montante con un'esplosione molto più grande, che butta il nemico in aria a 7 blocchi di altezza.
-  Il colpo finale lascia immagini residue del braccio; la telecamera si muove appena, al ritmo dei colpi.
-  Danno totale 25 % della vita massima (`genosS1DamagePercent`), metà con la raffica e metà con l'ultimo pugno; se basta a ucciderlo, muore quando ricade. Ricarica 15 s (`genosS1CooldownTicks`),
-  4 s a vuoto o se viene interrotto (`genosS1MissCooldownTicks`). Si usa da terra. Mentre si carica (0,4 s) può essere colpito e fermato; dallo scatto in poi, se ha preso qualcuno, no.
-- **Z premuta di nuovo (0.226), calcio in aria**: da quando carica il montante fino a quando il nemico sta per toccare terra (circa un secondo e mezzo). Genos si carica per mezzo secondo
-  con i propulsori accesi, vola fino al nemico, gira su se stesso e lo colpisce con un calcio destro rotante che lo scaglia a terra lontano da lui; poi ricade in piedi, senza farsi male.
-  Il calcio toglie un altro 8 % della vita massima (`genosS1MorePercent`). La visuale si sposta di fianco (0.227), con tutti e due sempre nell'inquadratura, e alla fine torna com'era.
+  propulsione va sul braccio destro: un pugno dritto, con un'esplosione molto più grande, che scaglia il nemico a 7 blocchi. Da qui la mossa continua da sola (0.229):
+  - Genos si stende e **gira su se stesso** velocissimo, percorrendo una mezzaluna attorno al nemico, avvolto da anelli e nastri di luce, e gli arriva alle spalle;
+  - gli dà un **calcio destro rotante** che lo spinge via di 10 blocchi;
+  - porta le braccia dietro di sé, i propulsori lo lanciano in avanti e si ferma proprio davanti al nemico;
+  - unisce le mani a palmi aperti: **una fiammata enorme a cono**, stretta vicino a lui e sempre più larga (fino a 14 blocchi), che scaraventa il nemico a 12 blocchi e lascia a terra una **scia bruciata** per 30 secondi (solo disegnata: i blocchi non cambiano).
+  La visuale si sposta di fianco e alla fine torna com'era. Se c'è un muro, il nemico si ferma lì e Genos gli gira attorno come può. La fiammata colpisce solo il nemico preso.
+  Danno totale 33 % della vita massima (`genosS1DamagePercent` 25 + `genosS1MorePercent` 8), diviso tra tutti i colpi; se basta a ucciderlo, muore alla fine della fiammata. Ricarica 15 s (`genosS1CooldownTicks`),
+  4 s a vuoto o se viene interrotto (`genosS1MissCooldownTicks`). A vuoto la mossa finisce con il pugno. Si usa da terra. Mentre si carica (0,4 s) può essere colpito e fermato; dallo scatto in poi, se ha preso qualcuno, no.
 - **Abilità 2 (X), braccio volante (0.227)**: tre colpi al nemico che ha davanti (entro 4,5 blocchi): destro dal basso verso l'alto, sinistro da sinistra verso destra, poi un destro caricato.
   Sull'ultimo il braccio destro si stacca, afferra il nemico per il collo e lo porta via in orizzontale per 15 blocchi. Genos accende i propulsori di schiena e gambe e parte in obliquo, salendo di
   5 blocchi, mentre il braccio torna indietro trascinando il nemico: si incontrano in aria, il braccio si riattacca e Genos sbatte il nemico a terra. Finché è tenuto, il nemico si aggrappa al

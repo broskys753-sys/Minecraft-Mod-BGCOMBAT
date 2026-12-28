@@ -47,14 +47,15 @@ public final class GenosHand {
             k.add(q);
         }
         float n = FIN;
-        java.util.Collections.addAll(k, new float[]{n - 10.4f, .66f, -.44f, .46f, -.10f, -.25f, 1.08f}, new float[]{n - 6, .62f, -.62f, .66f, -.26f, -.40f, .92f}, new float[]{n - 1.8f, .62f, -.68f, .62f, -.26f, -.41f, .92f},
-                new float[]{n, .08f, -.10f, 1.20f, -.70f, -.62f, .38f}, new float[]{n + 1.6f, .16f, .42f, 1.02f, -.70f, -.62f, .38f}, new float[]{n + 6, .18f, .38f, 1.0f, -.70f, -.66f, .40f}, new float[]{n + 13, .34f, -.50f, .86f, -.62f, -.70f, .48f}, f(LEN, REST));
+        java.util.Collections.addAll(k, new float[]{n - 10.4f, .66f, -.44f, .46f, -.10f, -.25f, 1.08f}, new float[]{n - 6, .68f, -.34f, .62f, -.26f, -.40f, .92f}, new float[]{n - 1.8f, .70f, -.33f, .58f, -.26f, -.41f, .92f},
+                new float[]{n, .04f, -.15f, 1.42f, -.70f, -.62f, .38f}, new float[]{n + 4, .06f, -.20f, 1.34f, -.70f, -.62f, .38f}, new float[]{n + 11, .34f, -.50f, .86f, -.62f, -.70f, .48f}, f(LEN, REST));
         return k.toArray(new float[0][]);
     }
 
-    /** 0.226: up after it: both down behind him, the turn, the kick, down again. */
-    private static final float[][] RISE = {{0, .46f, -.50f, .74f, -.62f, -.62f, .60f}, {4, .64f, -.50f, .56f, -.64f, -.50f, .56f}, {9, .66f, -.53f, .52f, -.66f, -.53f, .52f}, {11.2f, .70f, -.60f, .46f, -.70f, -.60f, .46f}, {15, .40f, -.46f, .72f, -.36f, -.44f, .74f},
-            {19, .74f, -.40f, .52f, -.24f, -.48f, .80f}, {23, .70f, -.42f, .56f, -.30f, -.48f, .76f}, {30, .60f, -.40f, .66f, -.60f, -.40f, .66f}, {34, .50f, -.62f, .70f, -.64f, -.66f, .56f}, {42, .46f, -.50f, .74f, -.62f, -1.15f, .55f}};
+    /** 0.229: what follows: through; both back; round it, the arms out; the kick; both behind him, off; together, open, against the flame; down. */
+    private static final float[][] BLAZE = {{0, .04f, -.15f, 1.42f, -.70f, -.62f, .38f}, {3, .06f, -.20f, 1.34f, -.70f, -.62f, .38f}, {7, .64f, -.50f, .60f, -.64f, -.50f, .56f}, {9.5f, .34f, -.30f, 1.0f, -.74f, -.48f, .42f}, {12, .56f, -.36f, .86f, -.62f, -.40f, .60f}, {15, .30f, -.28f, 1.02f, -.74f, -.48f, .42f},
+            {18, .56f, -.36f, .86f, -.62f, -.40f, .60f}, {21, .30f, -.28f, 1.02f, -.74f, -.48f, .42f}, {25, .44f, -.44f, .74f, -.42f, -.44f, .74f}, {30, .74f, -.40f, .52f, -.24f, -.48f, .80f}, {34, .70f, -.42f, .56f, -.30f, -.48f, .76f}, {38.5f, .68f, -.53f, .50f, -.68f, -.53f, .50f}, {41.5f, .70f, -.54f, .46f, -.70f, -.54f, .46f},
+            {43.5f, .74f, -.62f, .40f, -.74f, -.62f, .40f}, {47, .70f, -.58f, .46f, -.70f, -.58f, .46f}, {51.3f, .13f, -.36f, 1.12f, -.13f, -.36f, 1.12f}, {53, .13f, -.36f, 1.12f, -.13f, -.36f, 1.12f}, {54, .13f, -.34f, 1.02f, -.13f, -.34f, 1.02f}, {75, .13f, -.34f, 1.04f, -.13f, -.34f, 1.04f}, {81, .40f, -.62f, .80f, -.42f, -.64f, .78f}, f(92, REST)};
 
     /** 0.227: the second: up from below, across from the left, loaded, out; without the right one (hidden meanwhile), it is back, held up, down. */
     private static final float[][] GRAB = {f(0, REST), {3.4f, .58f, -.74f, .54f, -.34f, -.42f, .80f}, {6, .10f, -.14f, 1.12f, -.64f, -.52f, .46f}, {7.6f, .14f, .32f, 1.02f, -.66f, -.50f, .46f}, {11, .50f, -.44f, .62f, -.82f, -.30f, .62f}, {13, .64f, -.48f, .48f, -.02f, -.18f, 1.16f},
@@ -67,9 +68,9 @@ public final class GenosHand {
     private static final float[] GUARD = {.27f, -.27f, .74f, -.27f, -.30f, .70f}, PALM = {.40f, -.30f, 1.16f, -.30f, -.62f, .80f};
     private static final float[][] CHARGE = {f(0, REST), {2.6f, .60f, -.56f, .56f, -.36f, -.62f, .74f}, f(6.4f, PALM), f(20, PALM)}, SHOT3 = {f(0, PALM), f(1.6f, PALM), {3.2f, .46f, -.02f, .92f, -.44f, -.62f, .66f}, {7, .46f, -.06f, .94f, -.44f, -.64f, .66f}, {14, .46f, -.44f, .80f, -.56f, -.90f, .58f}, f(24, REST)};
 
-    /** The tick of the kick of the fourth M1 (the kick up there is the same one, seen from here). */
+    /** The tick of the kick of the fourth M1 (the one after his first ability is the same, seen from here). */
     private static float kicks(CombatAction a, float t) {
-        return a == CombatAction.GENOS_M1_4 ? t : a == CombatAction.GENOS_S1_MORE ? t - dev.bgblades.combat.GenosRiseSystem.HIT + 9 : 0;
+        return a == CombatAction.GENOS_M1_4 ? t : a == CombatAction.GENOS_S1_BLAZE ? t - dev.bgblades.combat.GenosBlazeSystem.KICK + 9 : 0;
     }
 
     /** The right foot in the fourth. */
@@ -97,8 +98,8 @@ public final class GenosHand {
     }
 
     private static float[] fists(CombatAction a, float t) {
-        float[] k = a == CombatAction.GENOS_DASH_PUNCH ? at(DASH, t) : a == CombatAction.GENOS_S3_CHARGE ? at(CHARGE, t) : a == CombatAction.GENOS_S3_HOLD ? f(0, PALM) : a == CombatAction.GENOS_S3 ? at(SHOT3, t) : a == CombatAction.BLOCK_START || a == CombatAction.BLOCK_HOLD || a == CombatAction.BLOCK_IMPACT ? f(0, GUARD) : a == CombatAction.GENOS_S1 ? at(RUSH, t) : a == CombatAction.GENOS_S1_MORE ? at(RISE, t) : a == CombatAction.GENOS_S2 ? at(GRAB, t) : a == CombatAction.GENOS_S2_PULL ? at(PULL, t) : a != null && a.isGenosM1() ? at(FISTS[a.comboIndex()], t) : f(0, REST);
-        if (a == CombatAction.GENOS_M1_3 && t > 3 && t < 6.4f || a == CombatAction.GENOS_S1_MORE && t > 2 && t < 14 || a == CombatAction.GENOS_S2 && t > 18 && t < 25.4f || a == CombatAction.GENOS_S1 && (t > 4.5f && t < 8 || t > FIN - 8 && t < FIN - 1.6f)) { // (the thrusters shake it)
+        float[] k = a == CombatAction.GENOS_DASH_PUNCH ? at(DASH, t) : a == CombatAction.GENOS_S3_CHARGE ? at(CHARGE, t) : a == CombatAction.GENOS_S3_HOLD ? f(0, PALM) : a == CombatAction.GENOS_S3 ? at(SHOT3, t) : a == CombatAction.BLOCK_START || a == CombatAction.BLOCK_HOLD || a == CombatAction.BLOCK_IMPACT ? f(0, GUARD) : a == CombatAction.GENOS_S1 ? at(RUSH, t) : a == CombatAction.GENOS_S1_BLAZE ? at(BLAZE, t) : a == CombatAction.GENOS_S2 ? at(GRAB, t) : a == CombatAction.GENOS_S2_PULL ? at(PULL, t) : a != null && a.isGenosM1() ? at(FISTS[a.comboIndex()], t) : f(0, REST);
+        if (a == CombatAction.GENOS_M1_3 && t > 3 && t < 6.4f || a == CombatAction.GENOS_S1_BLAZE && (t > 38 && t < 47 || t > 53 && t < 75) || a == CombatAction.GENOS_S2 && t > 18 && t < 25.4f || a == CombatAction.GENOS_S1 && (t > 4.5f && t < 8 || t > FIN - 8 && t < FIN - 1.6f)) { // (the thrusters shake it)
             k[1] += 0.012f * Mth.sin(t * 9);
             k[2] += 0.012f * Mth.sin(t * 13);
         }
@@ -138,7 +139,7 @@ public final class GenosHand {
             boolean right = s == 0;
             if (right && dev.bgblades.client.fx.GenosGrabFx.apart(p, partial)) continue; // (0.227)
             if (!right && k[5] < -1.0f || ClientLimbs.shownCut(p, right ? LimbSystem.ARM_R : LimbSystem.ARM_L, 0f) != LimbSystem.INTACT) continue;
-            draw(event, new Vector3f(k[1 + 3 * s], k[2 + 3 * s] - low, k[3 + 3 * s]), shoulder(right), new Vector3f(right ? 6.0f : -6.0f, 11.9f, 0), j -> FighterSkin.ofArm(j, right), heat, open == null ? 0 : open[s], 1, right ? dev.bgblades.client.fx.GenosShotFx.open(p, partial) : 0);
+            draw(event, new Vector3f(k[1 + 3 * s], k[2 + 3 * s] - low, k[3 + 3 * s]), shoulder(right), new Vector3f(right ? 6.0f : -6.0f, 11.9f, 0), j -> FighterSkin.ofArm(j, right), heat, open == null ? 0 : open[s], 1, Math.max(dev.bgblades.client.fx.GenosBlazeFx.open(p, partial), right ? dev.bgblades.client.fx.GenosShotFx.open(p, partial) : 0));
         }
         CombatAction a = AnimationSystem.current(p);
         float t = AnimationSystem.age(p) + partial;

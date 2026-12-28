@@ -1,8 +1,8 @@
 #version 150
 
 // 0.223: the fire of Genos' thrusters (client/fx/GenosFire): deep orange, orange, yellow, white where it is hottest, in flat tones with torn edges.
-// colour = (seed, how far burnt 0..1, kind / 16, strength). Ult.x = the time in ticks. Premultiplied: alpha 0 = pure light.
-// kinds: 0 glow, 2 jet (u 0 = the nozzle, 1 = the point), 3 burst, 4 smoke, 5 spark (u 1 = its head), 6 ring of pressure, 7 trail (u 1 = the fist, 0 = its end), 8 white smoke, 9 white trail (as 7), 10 ball at the end of a punch of the flurry, 11 the hoop it opens into, 12 the ball of fire of his third ability (0.228), 13 what it leaves on a block: soot (k = how far its embers have cooled), 14 a stream of fire drawn into his palm (u 1 = its head)
+// colour = (seed, how far burnt 0..1, kind / 32, strength). Ult.x = the time in ticks. Premultiplied: alpha 0 = pure light.
+// kinds: 0 glow, 2 jet (u 0 = the nozzle, 1 = the point), 3 burst, 4 smoke, 5 spark (u 1 = its head), 6 ring of pressure, 7 trail (u 1 = the fist, 0 = its end), 8 white smoke, 9 white trail (as 7), 10 ball at the end of a punch of the flurry, 11 the hoop it opens into, 12 the ball of fire of his third ability (0.228), 13 what it leaves on a block: soot (k = how far its embers have cooled), 14 a stream of fire drawn into his palm (u 1 = its head), 15 a ball of the great flame (0.229), 16 reddish haze, 17 a thin bright ribbon (u 1 = its head)
 in vec2 texCoord0;
 in vec4 vertexColor;
 
@@ -49,7 +49,7 @@ vec3 fire(float h) {
 
 void main() {
     float seed = floor(vertexColor.r * 255.0 + 0.5) / 255.0 * 37.0, k = vertexColor.g, s = vertexColor.a, t = Ult.x;
-    int kind = int(vertexColor.b * 16.0 + 0.5);
+    int kind = int(vertexColor.b * 32.0 + 0.5);
     vec2 uv = texCoord0, p = uv * 2.0 - 1.0;
     float d = length(p);
     vec4 o = vec4(0.0);
@@ -144,6 +144,22 @@ void main() {
         float h = body * 0.72 + strand * 0.35 * w;
         float a = smoothstep(0.03, 0.22, h) * smoothstep(0.0, 0.12, x) * s;
         o = vec4(fire(clamp(h, 0.0, 1.0)) * a, a * 0.6);
+    } else if (kind == 15) {
+        // soft, many over each other: white-yellow where they are thick, only light at the edge, torn into tongues as it goes
+        float n = cloud(p * 1.9 + vec2(seed, seed - t * 0.09)), m = grain(p * 4.6 - vec2(seed, t * 0.16));
+        float h = 1.12 - d * 1.30 + (n - 0.5) * (0.95 + 0.5 * k) + (m - 0.5) * 0.30 - 0.75 * smoothstep(0.60, 1.0, k);
+        float a = smoothstep(0.0, 0.42, h) * smoothstep(1.0, 0.86, d) * smoothstep(0.0, 0.03, k) * s;
+        float hot = h + 0.02 + 0.42 * (1.0 - k);
+        vec3 c = mix(vec3(1.0, 0.34, 0.04), vec3(1.0, 0.62, 0.12), smoothstep(0.05, 0.40, hot));
+        c = mix(c, vec3(1.0, 0.86, 0.38), smoothstep(0.35, 0.75, hot));
+        c = mix(c, vec3(1.0, 0.97, 0.80), smoothstep(0.92, 1.30, hot));
+        o = vec4(c * a * 0.60, a * mix(0.22, 0.60, smoothstep(0.05, 0.60, h)));
+    } else if (kind == 16) {
+        float n = cloud(p * 1.7 + seed + t * 0.02), a = smoothstep(1.0, 0.1, d + (n - 0.5) * 0.7) * smoothstep(0.0, 0.15, k) * (1.0 - smoothstep(0.35, 1.0, k)) * s;
+        o = vec4(vec3(0.95, 0.24, 0.20) * a * 0.42, a * 0.14);
+    } else if (kind == 17) {
+        float x = uv.x, w = (0.25 + 0.75 * x), h = 1.0 - abs(p.y) / w, a = smoothstep(0.0, 0.40, h) * smoothstep(0.0, 0.30, x) * smoothstep(1.0, 0.94, x) * s;
+        o = vec4(mix(vec3(1.0, 0.56, 0.08), vec3(1.0, 0.97, 0.78), smoothstep(0.25, 0.65, h)) * a, a * 0.55);
     } else if (kind == 9) {
         float x = uv.x, y = abs(p.y), n = cloud(vec2(x * 5.0 + seed + t * 0.3, p.y * 1.5 + seed));
         float h = (1.0 - y / (0.10 + 0.70 * x)) * (0.45 + 0.55 * x) + (n - 0.5) * 0.55;

@@ -402,7 +402,7 @@ public final class GenosGrabSystem {
     private static void end(LivingEntity a, Grab c, boolean early) {
         ACTIVE.remove(a);
         grounded(a, c);
-        GenosRiseSystem.soft(a);
+        GenosBlazeSystem.soft(a);
         if (early) READY_AT.put(a, a.level().getGameTime() + MoveRules.ticks(CombatConfig.get().genosS2MissCooldownTicks));
         MoveRules.over(READY_AT, a);
         NetworkManager.sendSrBarrage(a, END, cooldownLeft(a), -1);

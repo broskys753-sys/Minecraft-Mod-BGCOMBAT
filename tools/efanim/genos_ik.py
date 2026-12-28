@@ -9,7 +9,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import rig as R  # noqa: E402
-from author import Pose  # noqa: E402
+from author import Pose, J  # noqa: E402
 from gojo_ik import B, O, LIMBS, solve, straight  # noqa: E402
 
 GUARD_L, GUARD_R = ((-.34, .62, -.70), (.30, .52, .80)), ((.34, .62, -.70), (-.30, .52, .80))
@@ -90,6 +90,13 @@ POSES = {
     "s_aim": (B(yaw=30, lean=7, down=.22, fwd=.08, twist=18, head=-2, look=-46), ((-.05, .99, -.04), (-.05, .99, -.03)), ((.16, .86, -.48), (.70, .66, .28)), ((.30, -.50, -.81), (.14, -.74, -.66)), ((-.30, .74, -.60), (-.12, -.16, -.98))),
     "s_kick": (B(yaw=14, lean=-9, down=.20, fwd=-.06, twist=8, head=-4, look=-18), ((.06, .90, .43), (.0, .78, .62)), ((-.44, .60, -.67), (-.10, .74, .66)), ((.30, -.44, -.85), (.14, -.76, -.63)), ((-.30, .70, -.65), (-.12, -.10, -.99))),
     "s_rest": (B(yaw=16, lean=6, down=.14, fwd=.0, twist=8, look=-20), ((.18, .56, -.81), (-.06, .86, -.20)), ((-.40, .20, -.90), (-.04, .64, .77)), ((.24, -.36, -.90), (.10, -.62, -.78)), ((-.24, .56, -.79), (-.10, -.12, -.99))),
+    # ---- 0.229: the end of his first ability (anims_genos_m1.ge_s1_blaze): laid flat, turning like a disc (the user's video): one arm ahead, the other behind him, the legs apart;
+    # stopping short before it, both hands together, the palms open, braced against the flame; the arms down again
+    "q_spin": (dict(Root=J(pitch=-80, yaw=0, roll=10, lift=.42), Torso=J(pitch=6, yaw=6), Chest=J(pitch=8, yaw=10), Head=J(pitch=34, yaw=-10)), ((.70, .70, .10), (.30, .95, .05)), ((-.80, -.55, .15), (-.35, -.93, .10)), ((.42, -.90, .10), (.30, -.94, .16)), ((-.46, -.86, -.20), (-.10, -.60, .79))),
+    "q_brake": (B(yaw=6, lean=-10, down=.30, fwd=-.10, twist=4, head=6, look=-8), ((.50, .10, -.86), (.10, .74, -.66)), ((-.50, .10, -.86), (-.10, .74, -.66)), ((.34, .20, -.92), (.14, -.60, -.79)), ((-.28, .90, -.34), (-.10, .10, -.99))),
+    "q_join": (B(yaw=4, lean=12, down=.26, fwd=.08, twist=0, head=-2, look=-4), ((-.30, .95, -.08), (-.42, .90, .02)), ((.30, .95, -.08), (.42, .90, .02)), ((.36, -.42, -.83), (.16, -.72, -.68)), ((-.30, .74, -.60), (-.12, -.16, -.98))),
+    "q_blast": (B(yaw=4, lean=18, down=.36, fwd=.02, twist=0, head=-6, look=-4), ((-.30, .95, .00), (-.42, .90, .06)), ((.30, .95, .00), (.42, .90, .06)), ((.40, -.52, -.75), (.18, -.82, -.54)), ((-.34, .82, -.46), (-.14, -.20, -.97))),
+    "q_after": (B(yaw=8, lean=16, down=.20, fwd=.02, twist=4, head=4, look=-10), ((.34, .30, -.89), (.02, .70, -.72)), ((-.34, .30, -.89), (-.02, .70, -.72)), ((.28, -.34, -.90), (.12, -.62, -.78)), ((-.26, .60, -.76), (-.10, -.12, -.99))),
     # whoever the arm holds by the throat: both hands on the forearm, the legs treading the air, one before the other; v_o = pushed away by it, v_b = dragged back after it
     "v_o1": (B(lean=-20, head=4), ((-.05, .80, -.60), (-.62, .44, .64)), ((.05, .80, -.60), (.62, .44, .64)), ((.12, .92, -.37), (.06, .30, -.95)), ((-.12, -.10, -.99), (-.06, -.72, -.69))),
     "v_o2": (B(lean=-20, head=4), ((-.05, .80, -.60), (-.62, .44, .64)), ((.05, .80, -.60), (.62, .44, .64)), ((.12, -.10, -.99), (.06, -.72, -.69)), ((-.12, .92, -.37), (-.06, .30, -.95))),
