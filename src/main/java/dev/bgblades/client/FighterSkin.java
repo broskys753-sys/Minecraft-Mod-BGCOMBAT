@@ -406,7 +406,7 @@ public final class FighterSkin {
                 float k = Mth.clamp((21.5f - p.y) / 6f, 0, 1);
                 p.set(p.x * Mth.lerp(k, 0.97f, 0.71f), 12 + (p.y - 12) * 0.95f, p.z * Mth.lerp(k, 0.97f, 0.82f)); // (0.206: less broad, shorter, and a slim belly)
             }
-            case ARM -> p.set(Math.copySign(5.73f + (Math.abs(p.x) - 6) * 0.84f, p.x), p.y - 0.6f, p.z * 0.86f); // (0.207: bigger, the user's wish; 0.66, 0.70 and 0.76 were tried before)
+            case ARM -> p.set(Math.copySign(5.59f + (Math.abs(p.x) - 6) * 0.77f, p.x), 21.4f + (p.y - 22) * 0.985f, p.z * 0.79f); // (0.208, the user's wish: halfway between 0.70, too small, and 0.84, too big)
             case HEAD -> p.set(p.x * 0.75f, 24.15f + (p.y - 24) * 0.75f, p.z * 0.75f); // (0.205: this too)
             default -> shapeMuichiro(build, p);
         }

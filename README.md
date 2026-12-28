@@ -85,7 +85,7 @@ strappata alla cintura. Si sceglie dalla ruota (**V**, spicchio a destra) o con 
 - **Fumo della spada (0.148)**: nella quarta M1, mentre la lama è rossa, nuvole strappate rosse e fumo nero la avvolgono e restano indietro quando la cala.
 - Può camminare, correre, saltare e fare lo scatto. **Non ha ancora parata, pugno dello scatto, abilità né ultimate.**
 
-## Genos (0.207, per ora solo l'aspetto)
+## Genos (0.208, per ora solo l'aspetto)
 Un cyborg biondo dalle braccia nere. Si sceglie dalla ruota (**V**, spicchio in basso a destra) o con `/bgblades character genos`.
 
 - **Braccia** meccaniche nere a piastre appuntite, con una lama a mezzaluna sulla spalla e cavi spinati; le mani sono chiuse a pugno, con le dita ad artiglio.
