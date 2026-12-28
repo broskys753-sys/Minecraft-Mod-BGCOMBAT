@@ -108,7 +108,7 @@ public final class GojoPullFx {
         }
 
         double away(float t) {
-            double d = GojoPullSystem.plan(d0, t)[1];
+            double d = !own && t >= PULL && t < PUNCH ? GojoPullSystem.drawn(t) : GojoPullSystem.plan(d0, t)[1];
             return t < BOOM ? GojoPullSystem.within(d, far, t) : Math.min(d, far);
         }
     }

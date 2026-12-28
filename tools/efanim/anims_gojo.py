@@ -356,7 +356,7 @@ def gojo_s1_dead():
 
 # ============================================================================ 0.88: ability 2
 S2_H1, S2_H2, S2_ELBOW, S2_PART4, S2_BURST, S2_PART5, S2_PULL, S2_PART6, S2_POSE, S2_PUNCH, S2_HIT, S2_BOOM, S2_KNEEL, S2_LEN, S2_FREE, S2_VLEN, S2_MISS = \
-    6, 13, 23, 47, 53, 68, 74, 86, 92, 140, 143, 153, 171, 181, 193, 203, 22
+    6, 13, 23, 47, 53, 68, 74, 86, 92, 144, 147, 157, 175, 185, 197, 207, 22
 
 
 def gojo_s2():
@@ -365,7 +365,7 @@ def gojo_s2():
         (0, IDLE(), None), (3.4, "h1_load", None), (4.3, "h1_load", None), (S2_H1, "h1_hit", "snap"), (7.4, "h1_end", None), (10.6, "h2_load", None), (11.4, "h2_load", None),
         (S2_H2, "h2_hit", "snap"), (14.4, "h2_end", None), (17.2, "x_turn", None), (18, "x_turn", None), (19.8, "x_look", None), (21.6, "x_cock", None), (S2_ELBOW, "x_elbow", "snap"),
         (25.5, "x_elbow2", None), (28.5, "x_elbow2", None), (36, "x_after", None), (45, "x_after", None), (52, "x_draw", None), (60, "x_draw2", None), (S2_PART5 + 4, "x_draw", None),
-        (S2_PART6, "x_draw2", None), (S2_POSE, "x_photo", None), (115.67, "x_photo2", None), (S2_PUNCH, "x_photo2", None), (S2_HIT, "x_punch", "snap"), (S2_BOOM, "x_punch2", None),
+        (S2_PART6, "x_draw2", None), (S2_POSE, "x_photo", None), (117.64, "x_photo2", None), (S2_PUNCH, "x_photo2", None), (S2_HIT, "x_punch", "snap"), (S2_BOOM, "x_punch2", None),
         (S2_BOOM + 2.2, "x_recoil", None), (S2_BOOM + 9, "x_recoil", None), (S2_LEN, IDLE(), None)])
 
 
@@ -403,7 +403,7 @@ def gojo_s2_victim():
     key(74.83, "y_lift")
     key(79.0, "y_bow")
     key(S2_PART6, "y_bow2")
-    key(112.33, "y_bow")
+    key(114, "y_bow")
     key(S2_HIT - 1.6, "y_bow2")
     # ---- the fist in its chest: folded over it as long as it stays there, then off
     key(S2_HIT - 0.4, reel(-62, head=-24, knees=0.5, arms=(74, 24, 16), step=6), "snap")

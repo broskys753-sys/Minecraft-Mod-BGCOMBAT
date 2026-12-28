@@ -40,8 +40,8 @@ import java.util.WeakHashMap;
 public final class GojoPullSystem {
     /** Phases on the SrBarrageMsg. */
     public static final int START = 36, END = 37, MISS = 38;
-    public static final int HOOK1 = 6, HOOK2 = 13, ELBOW = 23, STOP = 38, PART4 = 47, BURST = 53, PART5 = 68, PULL = 74, PART6 = 86, POSE = 92, ENTER = 95, SLOW = 103, PUNCH = 140, FIST = 143, BOOM = 153,
-            RETURN = 161, KNEEL = 171, LEN = 181, FREE = 193, MISS_LEN = 22;
+    public static final int HOOK1 = 6, HOOK2 = 13, ELBOW = 23, STOP = 38, PART4 = 47, BURST = 53, PART5 = 68, PULL = 74, PART6 = 86, POSE = 92, ENTER = 95, SLOW = 104, PUNCH = 144, FIST = 147, BOOM = 157,
+            RETURN = 165, KNEEL = 175, LEN = 185, FREE = 197, MISS_LEN = 22;
     /** How many blows it all is. */
     static final int ALL_BLOWS = 4;
     private static final double REACH = 3.8, NEAR = 1.30;
@@ -49,8 +49,29 @@ public final class GojoPullSystem {
     public static final double AWAY = 8.7, EDGE = 4.95, IN = 4.6, STRIKE = 1.6, GONE = 8.4;
     /** 0.97: out of the picture it never stands still: braked in BRAKE ticks (over BRAKED blocks), then drawn on this slowly (blocks a tick), no nearer than EDGE till POSE. */
     private static final double CREEP = 0.04, BRAKED = 0.5;
-    /** 0.202 (chosen by the user): how many times faster than before it is drawn to him: all the way from PULL to the fist. */
-    private static final double HASTE = 1.2, BRAKE = 2 / HASTE;
+    private static final int BRAKE = 2;
+    /** 0.203 (the user's wish): in his film it is drawn to him HASTE times as fast as in 0.200, in the slow motion LATE times; from one to the other little by little, from CALM on till SLOW. */
+    private static final double HASTE = 1.2, LATE = 1.1;
+    private static final int CALM = 84;
+    /** The ticks the way of 0.200 is written in (plan). */
+    private static final int PART6_0 = 88, POSE_0 = 95, ENTER_0 = 99, SLOW_0 = 109, PUNCH_0 = 153;
+
+    /** Tick t of the film in the ticks of 0.200, from PULL (the same in both) to PUNCH (= PUNCH_0). */
+    private static double way(double t) {
+        double u = Mth.clamp((t - CALM) / (SLOW - CALM), 0, 1), smooth = (SLOW - CALM) * (u * u * u - u * u * u * u / 2) + Math.max(0, t - SLOW);
+        return PULL + HASTE * (t - PULL) - (HASTE - LATE) * smooth;
+    }
+
+    /**
+     * 0.203 (the user's wish): for the target and for all who look on (so for the server) it comes at one and the same speed all the way, no
+     * slow motion: the speed it leaves the picture of the film with on the average (0.31 blocks a tick), so the fist comes DRAWN ticks after PULL.
+     */
+    public static double drawn(float w) {
+        double k = w < ENTER ? (w - PULL) / PACE[1] : TO_ENTER + (w - ENTER) / PACE[2];
+        return Mth.lerp(Mth.clamp(k / DRAWN, 0, 1), AWAY, STRIKE);
+    }
+
+    private static final int DRAWN = 23, TO_ENTER = 15;
 
     // ------------------------------------------------------------------ 0.136 (the user's wish): two clocks
     // From the pull on only he who does it sees the film at its own pace. For the one it is done to and for all who look on (so for the
@@ -62,8 +83,8 @@ public final class GojoPullSystem {
         return pace(w, PACE_TILL, PACE);
     }
 
-    private static final int[] PACE_TILL = {PULL, SLOW, PUNCH, FIST, BOOM, KNEEL};
-    private static final float[] PACE = {1f, 1.4f, 4.4f, 1f, 2f, 0.6f, 0.6f}; // (after the blast it slides on till about when the red variant can begin: no waiting in between)
+    private static final int[] PACE_TILL = {PULL, ENTER, PUNCH, FIST, BOOM, KNEEL};
+    private static final float[] PACE = {1f, (ENTER - PULL) / (float) TO_ENTER, (PUNCH - ENTER) / (float) (DRAWN - TO_ENTER), 1f, 2f, 0.6f, 0.6f}; // (after the blast it slides on till about when the red variant can begin: no waiting in between)
 
     /** (never past the next part in one step: none of its beginnings is left out) */
     static float pace(float w, int[] till, float[] pace) {
@@ -108,19 +129,26 @@ public final class GojoPullSystem {
         else if (t < 20.5) d = NEAR;
         else if (t < ELBOW) d = NEAR - 0.18 * ease(t, 20.5, ELBOW);
         else if (t < PULL) d = Mth.lerp(skid(t, ELBOW, STOP), NEAR - 0.18, AWAY);
-        else if (t < POSE) {
-            // faster and faster; out of the picture very slowly (0.97)
-            double from = PULL + 12 / HASTE, creep = EDGE + CREEP * (POSE - Math.max(t, from));
-            d = t < from ? AWAY - (AWAY - creep - BRAKED) * Math.pow((t - PULL) / (from - PULL), 2.2) : creep + BRAKED * (1 - skid(t, from, from + BRAKE));
-        }
-        // (then in it comes, and time slows down)
-        else if (t < ENTER) d = EDGE - CREEP * (t - POSE) - (EDGE - IN - CREEP * (ENTER - POSE)) * Math.pow((t - POSE) / (ENTER - POSE), 2);
-        else if (t < SLOW) d = IN - 1.8 * (t - ENTER) / (SLOW - ENTER);
-        else if (t < SLOW + 4 / HASTE) d = IN - 1.8 - 0.36 * skid(t, SLOW, SLOW + 4 / HASTE);
-        else if (t < PUNCH) d = Mth.lerp((t - SLOW - 4 / HASTE) / (PUNCH - SLOW - 4 / HASTE), IN - 1.8 - 0.36, STRIKE);
+        else if (t < PUNCH) d = film(way(t));
         else if (t < BOOM) d = Mth.lerp(ease(t, PUNCH, FIST), STRIKE, 1.45);
         else d = Mth.lerp(skid(t, BOOM, KNEEL - 2), 1.45, GONE);
         return new double[]{he, d, 0.02 * ease(t, PULL, PULL + 5) * (1 - ease(t, FIST - 1, FIST))};
+    }
+
+    /** How far in front of him the film has it while it is drawn to him; t in the ticks of 0.200 (way). */
+    private static double film(double t) {
+        double d;
+        if (t < POSE_0) {
+            // faster and faster; out of the picture very slowly (0.97)
+            double from = PART6_0 - 2, creep = EDGE + CREEP * (POSE_0 - Math.max(t, from));
+            d = t < from ? AWAY - (AWAY - creep - BRAKED) * Math.pow((t - PULL) / (from - PULL), 2.2) : creep + BRAKED * (1 - skid(t, from, from + BRAKE));
+        }
+        // (then in it comes, and time slows down)
+        else if (t < ENTER_0) d = EDGE - CREEP * (t - POSE_0) - (EDGE - IN - CREEP * (ENTER_0 - POSE_0)) * Math.pow((t - POSE_0) / (ENTER_0 - POSE_0), 2);
+        else if (t < SLOW_0) d = IN - 0.18 * (t - ENTER_0);
+        else if (t < SLOW_0 + 4) d = IN - 1.8 - 0.36 * skid(t, SLOW_0, SLOW_0 + 4);
+        else d = Mth.lerp((t - SLOW_0 - 4) / (PUNCH_0 - SLOW_0 - 4), IN - 1.8 - 0.36, STRIKE);
+        return d;
     }
 
     /** How far away it is (d as in plan) when something stopped it 'far' from him: pulled, it comes all the way from there. */
@@ -279,6 +307,7 @@ public final class GojoPullSystem {
         // (from here on by the clock of the world)
         float before = world(t - 1), w = Math.min(world(t), KNEEL);
         double[] pl = plan(c.d0, w);
+        if (w >= PULL && w < PUNCH) pl[1] = drawn(w);
         // from where he really is when something stopped him
         double along = a.position().subtract(c.origin).dot(c.fwd), he = Math.abs(pl[0] - along) > 0.8 ? along : pl[0];
         double was = v.position().subtract(c.origin).dot(c.fwd), to = he + (w < BOOM ? within(pl[1], c.wall - he, w) : pl[1]);

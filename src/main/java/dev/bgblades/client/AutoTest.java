@@ -1233,6 +1233,10 @@ public final class AutoTest {
             at(t + 34 + k, () -> {
                 boolean film = e >= 30 && e < 85, all = name.equals("red") ? e >= -4 && (film || e >= 0 && e < 15 || e % 2 == 0 || e > 82 && e < 100) : e % 9 == 0 || (outside || wall) && e > 0 && e % 4 == 0 || (watch || struck) && e % 3 == 0;
                 if (all) shot(mc, String.format("%s_e%03d", name, e));
+                if (watch && kk < 130) { // (0.203: how far apart the two are, every tick)
+                    var two = mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(24));
+                    if (two.size() == 2) BGBlades.LOGGER.info(String.format(java.util.Locale.ROOT, "pull %s k=%d d=%.3f", name, kk, two.get(0).distanceTo(two.get(1))));
+                }
                 if (kk % 5 != 0) return;
                 net.minecraft.client.Camera c = mc.gameRenderer.getMainCamera();
                 logLocal(mc, String.format(java.util.Locale.ROOT, "%s e=%d action=%s film=%s cam=%.2f/%.2f pitch %.1f/%.1f yaw=%.1f him=%.2f,%.2f,%.2f cdX=%d cdC=%d [%s] husk=%s", name, e, AnimationSystem.current(mc.player), CamLock.filming(),

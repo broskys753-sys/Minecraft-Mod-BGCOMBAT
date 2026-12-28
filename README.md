@@ -183,7 +183,7 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
      via di circa 7 blocchi e mezzo restando in piedi, con i detriti ai lati dei piedi, e si inginocchia sul ginocchio destro;
   3. gamba e braccio destro indietro: una piccola esplosione azzurra accende la **mano destra**; correnti azzurre e filamenti
      neri, come quelli della Sfera blu ma corti, corrono da ogni lato verso le fiamme (0.199, al posto del tornado; anche nella X + C). Telecamera bassa dietro la spalla destra;
-  4. l'avversario prende un **contorno azzurro** e viene **attirato** verso Gojo sempre più veloce (0.202: 1,2 volte più di prima, rallentatore compreso), a un soffio da terra, finché
+  4. l'avversario prende un **contorno azzurro** e viene **attirato** verso Gojo sempre più veloce (1,2 volte più che nella 0.200; dalla 0.203 scende piano a 1,1 poco prima del rallentatore), a un soffio da terra, finché
      esce dall'inquadratura. La telecamera è ferma sul **lato sinistro dell'avversario** (0.89), con lui al centro e intero.
      Fuori dall'inquadratura non si ferma mai: continua ad avvicinarsi molto piano (0.97);
   5. Gojo è già nella posa del pugno caricato quando l'avversario rientra nell'inquadratura; mezzo secondo dopo **tutto va al
@@ -204,7 +204,8 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   3. di nuovo di fianco: sulla mano c'è la **stessa sfera, tridimensionale**; Gojo **spara il rosso** e l'avversario scivola via lontano quanto alla fine della X, sempre in piedi, e finisce
      in ginocchio. Gojo si rigira e scende piano un blocco più indietro, poi la telecamera torna alla visuale di prima.
 - **Tempi della X per gli altri (0.136)**: dall'attrazione in poi l'avversario colpito e chi guarda da fuori vedono la mossa, normale o rossa,
-  molto più veloce, quasi senza rallentatore. Per chi la esegue la cinematica resta com'era.
+  molto più veloce. Dalla 0.203 per loro l'attrazione è a **velocità costante**, senza rallentatore: il pugno arriva poco più di un secondo
+  dopo l'inizio dell'attrazione (3,5 secondi nella cinematica di chi la esegue).
 - **X + C, 0.137**: alla fine l'avversario resta immobilizzato in ginocchio un secondo oltre la fine della cinematica. Per lui e per chi guarda, Gojo
   si teletrasporta appena si preme C, senza la lunga attesa dopo l'esplosione azzurra.
 
