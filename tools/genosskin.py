@@ -203,8 +203,12 @@ def squares(p):
     return (c + .5) * PIX, h - np.floor(h)
 
 
+GROW = None  # (0.212) the piece of the arm being made is this much bigger: ((point that stays, how much) for x, y, z)
+
+
 def block(name, x, y, z, light=1.0, shine=True, fire=None):
     """A box of the arm (his right one, the left one mirrored): black metal in little squares, its upper edge lit, one short streak. fire(p) = how far from the middle of the crack: it burns when the arms are alight."""
+    if GROW: x, y, z = (tuple(o + (v - o) * k for v in q) for q, (o, k) in zip((x, y, z), GROW))
     lo, hi = np.array([x[0], y[0], z[0]], float), np.array([x[1], y[1], z[1]], float); last = np.maximum(np.ceil((hi - lo) / PIX - 1e-6) - 1, 0)
     def paint(a):
         q, h = squares(a.p); n = a.n
@@ -230,20 +234,24 @@ def lamp(pre, x, y, z, r):
 def arms():
     """0.210, more in the style of Minecraft (the user's wish): blocks and little squares, no round shells; the crack of fire of the user's three pictures goes down in steps from the lamp on the shoulder to the wrist.
     (Before: git tag braccia-genos-lisce = round shells, braccia-genos-prima = blades, thorns and claws. No thorns: the user's wish.)"""
+    global GROW
     G.K = 11; flat = lambda p: .3 + 0 * p[..., 0]
     # ------------------------------------------------------------- the shoulder: a wide block in steps, fire under its edge, a second block, the lamp at the front towards the chest
+    GROW = ((3.7, 1.10), (22.6, 1.08), (0, 1.09))  # 0.212: shoulders and forearms a little bigger than Akaza's, not much (the user's wish); the inner side stays against the chest
     block("pauldron_top", (4.3, 8.1), (24.3, 24.75), (-1.95, 1.95), light=1.4)
     block("pauldron_cap", (3.7, 8.7), (23.0, 24.4), (-2.5, 2.5), light=1.3)
     block("pauldron_side", (8.55, 9.1), (22.75, 24.05), (-1.9, 1.9), light=1.6)
     block("pauldron_ember_band", (3.95, 8.35), (22.3, 23.1), (-2.2, 2.2), fire=flat)
     block("pauldron_under", (3.8, 8.6), (21.55, 22.55), (-2.36, 2.36))
     lamp("pauldron_", 5.4, 22.4, -2.52, 1.15)
+    GROW = None
     # ------------------------------------------------------------- the burning core and the blocks over it; the gap between them moves aside halfway down
     X = lambda p: np.abs(p[..., 0]); step = lambda y, m, a, b: np.where(y > m, a, b)
     block("up_ember_core", (4.4, 7.6), (17.8, 21.9), (-1.75, 1.75), fire=lambda p: np.abs(X(p) - step(p[..., 1], 19.9, 6.1, 5.75)) / .75)
     block("up_out_a", (6.42, 8.25), (19.9, 21.45), (-2.2, 2.2)); block("up_out_b", (6.07, 8.05), (18.35, 19.9), (-2.08, 2.08), light=.8)
     block("up_in_a", (3.95, 5.78), (19.9, 21.45), (-2.08, 2.08), light=.8); block("up_in_b", (4.1, 5.43), (18.35, 19.9), (-1.98, 1.98), light=.7)
     # the elbow
+    GROW = ((5.9, 1.10), (16, 1), (0, 1.10))
     lamp("low_", 6.0, 17.55, -1.92, .92); block("low_cap", (4.7, 7.3), (16.75, 18.4), (1.2, 2.3), light=1.2); block("low_elbow_side", (7.4, 8.0), (17.2, 18.15), (-.85, 1.0), light=1.2)
     # ------------------------------------------------------------- the forearm: the crack at the front and behind, another on the outside
     block("low_ember_core", (4.35, 7.65), (14.3, 18.1), (-1.7, 1.7), fire=lambda p: np.minimum(np.abs(X(p) - step(p[..., 1], 15.85, 6.05, 5.7)), np.abs(p[..., 2] - .1) + 3 * (X(p) < 7.2)) / .75)
@@ -251,12 +259,15 @@ def arms():
     block("low_rear_a", (6.38, 8.3), (15.85, 17.05), (.4, 2.15)); block("low_rear_b", (6.03, 8.05), (14.85, 15.85), (.4, 2.02), light=.8)
     block("low_in_a", (3.85, 5.72), (15.85, 17.05), (-2.12, 2.12), light=.8); block("low_in_b", (4.05, 5.37), (14.85, 15.85), (-2.0, 2.0), light=.7)
     hand()
+    GROW = None
 
 
 def hand():
     """The closed fist in blocks: cuff, a line of fire, palm, four folded fingers, the thumb across them. The fingers face his side, as the others' (x small = the palm, y small = the knuckles)."""
+    global GROW
     G.K = 14
     block("low_cuff", (4.0, 8.0), (14.2, 14.95), (-1.95, 1.95), light=1.5); block("low_ember_wrist", (4.3, 7.7), (13.75, 14.25), (-1.72, 1.72), fire=lambda p: .3 + 0 * p[..., 0])
+    GROW = None
     block("low_palm", (4.4, 7.75), (12.2, 13.85), (-2.0, 2.0), light=.8); block("low_back", (7.7, 8.1), (12.75, 13.7), (-1.75, 1.75), light=1.5)
     for i in range(4):
         z = -1.545 + i * 1.03; w = (z - .475, z + .475); k = (.0, .1, .08, .0)[i]
