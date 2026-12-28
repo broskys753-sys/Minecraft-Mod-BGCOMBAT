@@ -169,7 +169,7 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
 - **Z – prima mossa (0.85)**, da terra, con un bersaglio entro circa 4 blocchi. Due fasi:
   1. **pugno destro nello stomaco**: danno e stordimento; l'avversario resta piegato con la mano destra sullo stomaco e Gojo fa un
      saltello indietro. La telecamera è di lato (90° verso sinistra), a metà tra i due e un po' più lontana;
-  2. **Gojo avanza e lo riempie di pugni**: 19 colpi al viso e al corpo più quello finale, con le inquadrature del video: di
+  2. **Gojo avanza e lo riempie di pugni**: 19 colpi al viso e al corpo in 3,7 secondi (0.200: raffica 1,1 volte più veloce) più quello finale, con le inquadrature del video: di
      lato, dall'alto, da dietro la spalla dell'avversario, e l'ultimo pugno in bianco e nero che lo
      scaraventa via.
 
