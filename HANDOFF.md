@@ -238,7 +238,7 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 
 0.218 (richiesta dell'utente): nella X di Gojo l'avversario a volte ruotava o finiva fuori posto rispetto all'inquadratura. Causa: client e server calcolavano due direzioni diverse quando la mossa partiva in movimento; in salita e in discesa la telecamera non seguiva il dislivello. Spiegazione in CLAUDE.md.
 
-**Stato 0.218.0**: consegnata, codice su GitHub. Misurato prima e dopo in 9 situazioni (corsa, di lato, attaccati, dopo una M1, gradini in su e in giù, muro): rotazione sbagliata da 60° a 0° dopo il primo pugno, scarto del server da 4 blocchi a 0,2. Riprovati `gojox` `back,struck,red,watch`. Non provato: due giocatori veri, connessione lenta. Prossimo passo: chiedere se controllare allo stesso modo la Z.
+**Stato 0.218.0**: consegnata, codice su GitHub. Misurato prima e dopo in 9 situazioni (corsa, di lato, attaccati, dopo una M1, gradini in su e in giù, muro): rotazione sbagliata da 60° a 0° dopo il primo pugno, scarto del server da 4 blocchi a 0,2. Riprovati `gojox` `back,struck,red,watch`. Non provato: due giocatori veri, connessione lenta. L'utente ha deciso di non toccare la Z ("va bene così"): non riproporlo. Prossimo passo: le sue prossime richieste.
 
 0.217 (richiesta dell'utente con un'immagine): lampi della X di Gojo ridisegnati: irregolari, a volte curvi, con rami che rientrano oppure no. Quelli di prima: tag git `x-gojo-lampi-prima`. Confronti in `build/anteprima/x_gojo_1_azzurra_e_lampi_vecchi.gif`, `x_gojo_2_azzurra_e_lampi_nuovi.gif`, `x_gojo_3_lampi_vecchi_e_nuovi.gif` (solo in locale).
 
