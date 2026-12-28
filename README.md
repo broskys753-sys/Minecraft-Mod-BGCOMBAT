@@ -227,9 +227,8 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
 - **C – la sfera rossa (due versioni dalla 0.162)**, da terra. Dalla 0.195 la sfera ha il disegno di quella viola, in rosso e senza nucleo bianco. Si preme C e **dopo un secondo parte da sola**:
   1. **carica**: Gojo si mette di lato e stende il braccio destro; in poco più di mezzo secondo sul palmo si forma una sfera di
      energia tridimensionale rosso corallo con chiazze bordeaux addensate verso il bordo, un lato in luce e uno in ombra, una linea
-     scura sottile attorno e un alone rosso acceso; gira su sé stessa veloce, la sua grandezza non cambia, e ne partono fili spezzati
-     di scintille. È più piccola del 30 % di quella dell'ultimate (0.167). Attorno: lunghe scie di luce, filamenti che colano dalla mano fino a
-     terra e si ramificano, scintille ambra sulle dita, fumo ai piedi, luce rossa sui contorni dei vestiti e sfondo rosso scuro. Gojo
+     scura sottile attorno e un alone rosso acceso; gira su sé stessa veloce e la sua grandezza non cambia. È più piccola del 30 % di quella dell'ultimate (0.167). Dalla 0.219 non ha più
+     filamenti attorno (li ha solo quella dell'ultimate). Restano: scintille ambra sulle dita, fumo ai piedi, luce rossa sui contorni dei vestiti e sfondo rosso scuro. Gojo
      non può camminare, ma **si gira liberamente per mirare**, anche in alto e in basso. Se viene colpito, la perde;
   2. **un secondo dopo aver premuto il tasto** (tenerlo o lasciarlo non cambia niente) la sfera parte verso il punto mirato a 140
      blocchi al secondo, fino a 77 blocchi, e dietro a Gojo esplode uno sfondo di raggi rossi. In volo **corregge un po' la

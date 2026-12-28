@@ -88,9 +88,8 @@ public final class GojoShotFx {
     /** While the one of the ultimate is held whole: the view of him and of whoever is this near to him trembles, by about so many degrees. */
     private static final double QUAKE = 3;
     private static final float TREMBLE = 0.58f;
-    /** 0.163: the strokes that swing round it: how thick without the ultimate; how many and how fast with it. */
-    private static final double SLIM = 0.5;
-    private static final int STROKES = 9, STROKES_ULT = 16;
+    /** 0.163: the strokes that swing round the one of the ultimate: how many, how fast (0.219: the other one has none, nor strands or threads; as it was: git tag c-gojo-filamenti). */
+    private static final int STROKES = 16;
     private static final float FAST = 1.8f;
     /** 0.214 (the user's wish: "a little slower"): the pace of all that moves round the sphere of the ultimate: strokes, threads, strands, smoke. The sphere itself turns as before. */
     private static final float CALM = 0.72f;
@@ -829,11 +828,12 @@ public final class GojoShotFx {
         card(p.subtract(f.scale(0.20 * k)), 0.95 * k * on, 0.12, AMBER, 0, 0, 0.55f * fade);
         if (!eyes) card(p.subtract(f.scale(0.50)), 0.7 * on, 0.15, AMBER, 0, 0, 0.35f * fade);
         if (c.ult) wave(p, f, out, k, fade);
-        strokes(p, f, t, k, (c.ult ? 1 : on) * fade, c.ult, out);
-        if (!eyes) strands(p, feet, f, side, t, fade);
+        // (0.219, the user's wish: no filaments at all round the sphere without the ultimate: neither strokes, strands nor threads)
+        if (c.ult) strokes(p, f, t, k, fade, out);
+        if (c.ult && !eyes) strands(p, feet, f, side, t, fade);
         // last and drawn before the fist: it is what has to be seen (as big as where it really is)
         double near = eyes ? 0.02 : Math.min(0.40, away * 0.3);
-        if (c.left < 0) threads(p, t, (eyes ? 0.6 : 1) * size(c.ult) * (c.ult ? Math.max(1, swell(out)) : 1), near);
+        if (c.ult && c.left < 0) threads(p, t, (eyes ? 0.6 : 1) * size(true) * Math.max(1, swell(out)), near);
         if (c.ult) {
             flush(time * CALM, 0, 0, true);
             begin();
@@ -1002,12 +1002,12 @@ public final class GojoShotFx {
     }
 
     /** Long exposures: each swings through on a flat ellipse that passes right by the sphere, its tail wiped off behind it. */
-    private static void strokes(Vec3 p, Vec3 f, float t, double k, float all, boolean ult, float out) {
-        for (int i = 0; i < (ult ? STROKES_ULT : STROKES); i++) {
-            // (with the ultimate they are all there from the beginning)
-            float turn = (15 + 2.3f * (i % 4)) / (ult ? FAST : 1), at = ult ? t + i * 2.4f : t - 2 - i * 2.4f;
+    private static void strokes(Vec3 p, Vec3 f, float t, double k, float all, float out) {
+        for (int i = 0; i < STROKES; i++) {
+            // (they are all there from the beginning)
+            float turn = (15 + 2.3f * (i % 4)) / FAST, at = t + i * 2.4f;
             // (one after the other they unwind out of the sphere: thin, faint and close to it at first)
-            float grown = ult ? mix(i * 0.7f, i * 0.7f + 9, out) : 1, force = all * grown;
+            float grown = mix(i * 0.7f, i * 0.7f + 9, out), force = all * grown;
             if (grown <= 0) continue;
             if (at < 0) continue;
             int n = (int) (at / turn);
@@ -1025,7 +1025,7 @@ public final class GojoShotFx {
                 double g = a0 + sweep * (tail + (head - tail) * s / 40.0);
                 q.add(mid.add(x.scale(Math.cos(g) * rx)).add(y.scale(Math.sin(g) * ry)));
             }
-            double w = (0.20 + 0.18 * r.nextDouble()) * near * (ult ? 1 : SLIM);
+            double w = (0.20 + 0.18 * r.nextDouble()) * near;
             ribbon(q, u -> w * (0.35 + 0.65 * Math.sin(Math.PI * Math.min(1, 0.12 + 0.88 * u))), STROKE, r.nextFloat(), 0, force);
         }
     }

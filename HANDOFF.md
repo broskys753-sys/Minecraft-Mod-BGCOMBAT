@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.218.0 (branch `blades`)
+# HANDOFF – bgblades 0.219.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -236,9 +236,13 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 
 0.198 (richiesta dell'utente): tre gamerule. `shortCooldowns` (ogni ricarica un secondo), `noUltimateAnimation` (ultimate senza animazione), `ultimateType` (`none` = barra chiusa da lucchetto e catene; `onlyHeal` = cura e basta; `normal`, anche con durata 60-100 secondi o `infinite`, che finisce ripremendo il tasto). Scelte di Claude, l'utente può volerle diverse: il secondo si conta dalla fine della mossa; vale anche per lo scatto; `normal` senza numero dura 75 secondi come prima; senza animazione Gojo cura e spinge via lo stesso; l'ultimate infinita non si spegne durante una mossa né nel primo secondo; passando a `none` o `onlyHeal` quella attiva finisce; il dominio di Gojo resta una volta sola per ultimate anche se è infinita.
 
+0.219 (richiesta dell'utente): nella C normale di Gojo non ci sono più filamenti rossi attorno alla sfera (scie, filamenti dalla mano a terra, fili di scintille). La C dell'ultimate e la X + C non cambiano. Versione di prima: tag git `c-gojo-filamenti`.
+
+**Stato 0.219.0**: consegnata, codice su GitHub. Provate in gioco: `gojoc` normale (`back,first,outside,close`, confrontata con le stesse immagini di prima) e dell'ultimate (`back`: filamenti ancora presenti). Non provato: due giocatori veri. Le strisce rosse nell'istante del lancio (`around`, `behind`) sono rimaste: fanno parte del lancio, non della sfera; toglierle solo se l'utente lo chiede. Prossimo passo: le sue osservazioni.
+
 0.218 (richiesta dell'utente): nella X di Gojo l'avversario a volte ruotava o finiva fuori posto rispetto all'inquadratura. Causa: client e server calcolavano due direzioni diverse quando la mossa partiva in movimento; in salita e in discesa la telecamera non seguiva il dislivello. Spiegazione in CLAUDE.md.
 
-**Stato 0.218.0**: consegnata, codice su GitHub. Misurato prima e dopo in 9 situazioni (corsa, di lato, attaccati, dopo una M1, gradini in su e in giù, muro): rotazione sbagliata da 60° a 0° dopo il primo pugno, scarto del server da 4 blocchi a 0,2. Riprovati `gojox` `back,struck,red,watch`. Non provato: due giocatori veri, connessione lenta. L'utente ha deciso di non toccare la Z ("va bene così"): non riproporlo. Prossimo passo: le sue prossime richieste.
+**Stato precedente 0.218.0**: consegnata, codice su GitHub. Misurato prima e dopo in 9 situazioni (corsa, di lato, attaccati, dopo una M1, gradini in su e in giù, muro): rotazione sbagliata da 60° a 0° dopo il primo pugno, scarto del server da 4 blocchi a 0,2. Riprovati `gojox` `back,struck,red,watch`. Non provato: due giocatori veri, connessione lenta. L'utente ha deciso di non toccare la Z ("va bene così"): non riproporlo. Prossimo passo: le sue prossime richieste.
 
 0.217 (richiesta dell'utente con un'immagine): lampi della X di Gojo ridisegnati: irregolari, a volte curvi, con rami che rientrano oppure no. Quelli di prima: tag git `x-gojo-lampi-prima`. Confronti in `build/anteprima/x_gojo_1_azzurra_e_lampi_vecchi.gif`, `x_gojo_2_azzurra_e_lampi_nuovi.gif`, `x_gojo_3_lampi_vecchi_e_nuovi.gif` (solo in locale).
 
@@ -457,6 +461,8 @@ Cartella di lavoro sul PC dell'utente (`Minecraft-Mod-BGCOMBAT`): il rifacimento
 **Stato precedente**: 0.145.0 consegnata, codice su GitHub. Provata in gioco (`igris`, casi `still,sword,move,world,rest`): spada e tre pose, salto, dash, acquattato, prima persona, inventario, muro, temporale, teletrasporto; punta del cimiero ferma entro circa 6 cm in tre secondi da fermo (soffio di vento), stoffa mai dentro i blocchi, allungamento massimo 11 %, 60 fps. `gojoskin` eseguito senza errori prima dell'ultima riduzione, che tocca solo `IgrisCloth`. Non provati: due giocatori veri, molti Igris insieme, mantello in acqua, mosse altrui che lo buttano a terra. Limiti noti: passando da fermo a corsa la punta della spada può entrare un istante nel terreno; contro i muri la lama li attraversa (è solo grafica); nell'inventario la spada esce un po' dal riquadro. Prossimo passo: osservazioni dell'utente, poi i colpi con la spada quando li chiede.
 
 ## 2. File modificati e perché
+
+**0.218.0 → 0.219.0**: solo `client/fx/GojoShotFx.java` (e i documenti).
 
 **0.217.0 → 0.218.0**: `GojoPullSystem`, `GojoPullFx`, `AkazaFx` (`onBarrage`), `NetworkManager` (protocollo 47), `AutoTest` (`gojoXLineScene`).
 
