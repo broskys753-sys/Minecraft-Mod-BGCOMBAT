@@ -240,6 +240,8 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 
 **Stato 0.222.0**: consegnata, codice su GitHub. Provata in gioco (`genos`, tutta la scena: ogni lato, braccia nere e accese, camminata, prima persona, inventario, ruota). Non provata tra due giocatori veri; gli altri personaggi non riprovati (`FighterSkin.box` legge ora i prefissi `glow_`, `ember_`, `pauldron_`, che nei loro cubi non ci sono). Prossimo passo: osservazioni dell'utente sull'aspetto; poi, **solo quando li chiede**, M1 con le braccia che si accendono (`FighterSkin.kindle`), fumo, fessure sul petto.
 
+28/12/2026, sessione successiva, nessuna modifica alla mod: 0.222.0 ricompilata (`gradlew.bat build` riuscito) e avviata con `runClient` per la prova dell'utente: arriva alla schermata iniziale senza crash. Osservazioni dell'utente da aspettare.
+
 0.221 (**Genos**, richiesta dell'utente con un'immagine a blocchi: "devi copiarlo uguale", solo gli addominali più stretti del petto): aspetto rifatto da capo su una sola griglia di quadretti: capelli a listelli, iride gialla, placche sulla mascella, maglietta strappata sui fianchi, fascia gialla, pantaloni neri strappati, braccia a piastre, accenno di naso e bocca, proporzioni dell'immagine (quelle di Minecraft, non più il corpo di Akaza). Rifiutati prima della consegna: un adattamento del modello di prima e braccia più grosse. Da tenere per dopo, detto dall'utente: fessure arancioni sul petto, fuoco sulle braccia, fumo. Prima versione: tag git `genos-prima`.
 
 **Stato precedente 0.221.0**: consegnata, codice su GitHub. Provata in gioco (`genos`, tutta la scena: ogni lato, braccia nere e accese, prima persona, inventario, ruota). Non provata tra due giocatori veri; gli altri personaggi non sono stati riprovati (è cambiata solo `shapeGenos`). Prossimo passo: osservazioni dell'utente sull'aspetto; poi, **solo quando li chiede**, M1 con le braccia che si accendono (`FighterSkin.kindle`), fumo, fessure sul petto.
@@ -740,6 +742,7 @@ Cartella di lavoro sul PC dell'utente (`Minecraft-Mod-BGCOMBAT`): il rifacimento
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
+00000. **Genos (0.222)**: osservazioni dell'utente sull'aspetto; poi, solo quando li chiede, M1 con le braccia che si accendono, fumo e fessure arancioni sul petto; prova tra due giocatori veri.
 00000. **X di Gojo (0.213)**: osservazioni dell'utente sui due andamenti dell'attrazione (film e altri giocatori); prova tra due giocatori veri.
 0000. **Gamerule (0.198)**: osservazioni dell'utente su lucchetto e catene, secondo contato dalla fine della mossa e dominio una sola volta nell'ultimate infinita; prova su server dedicato con due giocatori.
 0000. **G e X dell'ultimate di Gojo (0.197)**: osservazioni dell'utente su passaggio nei blocchi, altezza della viola e tremito; prova tra due giocatori veri.
