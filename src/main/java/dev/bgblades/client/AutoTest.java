@@ -3093,10 +3093,10 @@ public final class AutoTest {
     private int genosZ(Minecraft mc, int t, Vec3 at) {
         final String some = System.getenv("BGCOMBAT_AUTOTEST_VIEW");
         final int x = Mth.floor(at.x), y = Mth.floor(at.y), z = Mth.floor(at.z);
-        for (String view : new String[]{"side", "back", "front", "first", "miss", "run", "strafe", "far", "wall", "up", "kill", "struck", "hurt"}) {
+        for (String view : new String[]{"side", "back", "front", "first", "miss", "run", "strafe", "far", "wall", "up", "kill", "struck", "hurt", "video"}) {
             if (some != null && !java.util.List.of(some.split(",")).contains(view)) continue;
             final boolean struck = view.equals("struck"), first = view.equals("first"), awake = view.equals("run");
-            final boolean cam = java.util.List.of("side", "miss", "wall", "up", "kill").contains(view), every = cam || view.equals("back") || view.equals("front") || first || struck;
+            final boolean cam = java.util.List.of("side", "miss", "wall", "up", "kill", "video").contains(view), every = cam || view.equals("back") || view.equals("front") || first || struck;
             final double hx = view.equals("strafe") ? 1.0 : 0, hz = view.equals("far") ? 7.0 : view.equals("strafe") ? 3.5 : struck ? 3.5 : 4.5;
             at(t, () -> {
                 camReset(mc);
@@ -3115,6 +3115,7 @@ public final class AutoTest {
                     view.equals("kill") ? 40 : 400, view.equals("kill") ? 6 : 400)));
             at(t + 24, () -> {
                 if (cam) camAt(mc, at.add(-7.0, 0.1, 5.0), at.add(0, 1.0, 5.0));
+                if (view.equals("video")) camAt(mc, at.add(-3.6, 1.9, 1.6), at.add(0.3, 0.9, 4.9)); // (as in the user's clip of 0.225)
                 if (view.equals("front")) camAt(mc, at.add(3.4, 0.5, 9.0), at.add(0, 0.9, 3.0));
                 if (view.equals("run")) mc.options.keyUp.setDown(true);
                 if (view.equals("run") || view.equals("strafe")) mc.options.keyLeft.setDown(true);
@@ -3141,7 +3142,7 @@ public final class AutoTest {
             for (int k = 1; k < 100; k++) {
                 final int kk = k;
                 at(s + k, () -> {
-                    if (kk < 62 && (every || kk % 4 == 0) || kk % 6 == 0) shot(mc, String.format("ge_z_%s_%02d", view, kk));
+                    if (kk < 68 && (every || kk % 4 == 0) || kk % 6 == 0) shot(mc, String.format("ge_z_%s_%02d", view, kk));
                     var h = mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(40)).stream().findFirst().orElse(null);
                     final String here = String.format(java.util.Locale.ROOT, "[autotest] ge z %s %d: %s %s his=%.2f,%.2f,%.2f yaw=%.0f life=%.1f target=%s cd=%d %s", view, kk, AnimationSystem.current(mc.player), AnimationSystem.age(mc.player),
                             mc.player.getX() - at.x, mc.player.getY() - at.y, mc.player.getZ() - at.z, mc.player.getYRot(), mc.player.getHealth(),

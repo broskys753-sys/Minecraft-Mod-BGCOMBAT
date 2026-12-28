@@ -85,7 +85,7 @@ strappata alla cintura. Si sceglie dalla ruota (**V**, spicchio a destra) o con 
 - **Fumo della spada (0.148)**: nella quarta M1, mentre la lama è rossa, nuvole strappate rosse e fumo nero la avvolgono e restano indietro quando la cala.
 - Può camminare, correre, saltare e fare lo scatto. **Non ha ancora parata, pugno dello scatto, abilità né ultimate.**
 
-## Genos (aspetto 0.222, M1 0.223, abilità Z 0.224)
+## Genos (aspetto 0.222, M1 0.223, abilità Z 0.225)
 Un cyborg biondo dalle braccia di metallo. Si sceglie dalla ruota (**V**, spicchio in basso a destra) o con `/bgblades character genos`.
 
 - **Braccia** meccaniche a piastre grigio scuro, con spalle squadrate e pugni chiusi.
@@ -100,11 +100,12 @@ Un cyborg biondo dalle braccia di metallo. Si sceglie dalla ruota (**V**, spicch
   4. calcio rotante con i propulsori della gamba: fiammata all'impatto, l'avversario vola via e finisce a terra.
 - **Braccia calde**: le linee restano accese per 5 secondi dopo l'ultima M1, con piccoli sbuffi di fumo bianco, poi si spengono piano mentre le braccia si raffreddano.
 - In prima persona si vedono le sue braccia che colpiscono e la gamba nel calcio.
-- **Abilità 1 (Z), raffica di pugni (0.224)**: abbassa il baricentro con le braccia un po' indietro, i propulsori dei gomiti si accendono e scatta verso il nemico che ha davanti
-  (fino a 7,5 blocchi). Sferra 6 pugni alternati, sinistro e destro: i primi cinque velocissimi, ognuno con scintille, una piccola esplosione e cerchi d'urto; per il sesto tutta la
-  propulsione va sul braccio destro, l'esplosione è molto più grande e il nemico vola via (circa 11 blocchi un mob, 8 un giocatore).
-  Le braccia lasciano immagini residue e scie arancioni e bianche; la telecamera si muove appena, al ritmo dei colpi.
-  Danno totale 25 % della vita massima (`genosS1DamagePercent`), metà con l'ultimo pugno; se basta a ucciderlo, muore quando ricade. Ricarica 15 s (`genosS1CooldownTicks`),
+- **Abilità 1 (Z), raffica di pugni (0.225)**: abbassa il baricentro con le braccia un po' indietro, i propulsori dei gomiti si accendono e scatta verso il nemico che ha davanti
+  (fino a 7,5 blocchi). Parte una raffica di quasi un secondo, un colpo a tick: il corpo si piega in avanti e ruota da una parte all'altra mentre attorno al nemico partono braccia
+  accese da ogni lato, in alto e in basso, ognuna con una scia arancione (alcune anche bianca) e una palla di fuoco che si apre in un anello. Poi tutta la
+  propulsione va sul braccio destro per il colpo finale: l'esplosione è molto più grande e il nemico vola via (circa 11 blocchi un mob, 8 un giocatore).
+  Il colpo finale lascia immagini residue del braccio; la telecamera si muove appena, al ritmo dei colpi.
+  Danno totale 25 % della vita massima (`genosS1DamagePercent`), metà con la raffica e metà con l'ultimo pugno; se basta a ucciderlo, muore quando ricade. Ricarica 15 s (`genosS1CooldownTicks`),
   4 s a vuoto o se viene interrotto (`genosS1MissCooldownTicks`). Si usa da terra. Mentre si carica (0,4 s) può essere colpito e fermato; dallo scatto in poi, se ha preso qualcuno, no.
 - Può camminare, correre, saltare e fare lo scatto. **Non ha ancora parata, pugno dello scatto, le altre abilità né ultimate.**
 

@@ -583,7 +583,7 @@ public final class FighterSkin {
     }
 
     /** 0.223: which parts of the model Genos sees of himself (GenosHand). */
-    static boolean ofArm(int joint, boolean right) {
+    public static boolean ofArm(int joint, boolean right) {
         return right ? joint == 2 || joint == 3 || joint == SHOULDER_R : joint == 4 || joint == 5 || joint == SHOULDER_L;
     }
 
@@ -614,7 +614,7 @@ public final class FighterSkin {
     }
 
     /** One limb of Genos as it is at rest, straight, where ps has put it. */
-    static void limb(PoseStack.Pose ps, MultiBufferSource buffer, java.util.function.IntPredicate joints, float heat, float open, int light, float seen) {
+    public static void limb(PoseStack.Pose ps, MultiBufferSource buffer, java.util.function.IntPredicate joints, float heat, float open, int light, float seen) {
         for (int pass = 0; pass < (heat > 0 ? 2 : 1); pass++) {
             VertexConsumer vc = buffer.getBuffer(pass == 1 ? RenderType.entityTranslucent(EMBERS) : seen < 1 ? RenderType.entityTranslucent(GENOS.parts) : RenderType.entityCutoutNoCull(GENOS.parts));
             for (Side s : sides(GENOS)) {

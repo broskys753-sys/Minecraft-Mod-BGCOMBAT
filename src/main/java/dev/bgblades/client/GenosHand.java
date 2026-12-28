@@ -21,6 +21,10 @@ import net.minecraftforge.fml.common.Mod;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
+import static dev.bgblades.combat.GenosRushSystem.BLOWS;
+import static dev.bgblades.combat.GenosRushSystem.FIN;
+import static dev.bgblades.combat.GenosRushSystem.LEN;
+
 /** 0.223: Genos before his own eyes: his own arms, out of his model, striking, alight, their plates opening; the right leg in the turning kick. */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
 public final class GenosHand {
@@ -33,9 +37,21 @@ public final class GenosHand {
             {f(0, D0), {3, .16f, -.48f, .74f, -.68f, -.44f, .50f}, {6, .66f, -.44f, .60f, -.30f, -.50f, .74f}, {10, .74f, -.40f, .52f, -.24f, -.48f, .80f}, {15, .52f, -.46f, .66f, -.40f, -.50f, .72f}, f(24, REST)}};
     /** 0.224: the first ability: both back, off, left and right in turn, the right wound up, through. */
     private static final float[] L = {.66f, -.44f, .46f, -.06f, -.20f, 1.18f}, R = {.08f, -.22f, 1.18f, -.66f, -.44f, .46f};
-    private static final float[][] RUSH = {f(0, REST), {4, .62f, -.50f, .66f, -.62f, -.50f, .66f}, {8, .66f, -.52f, .58f, -.66f, -.52f, .58f}, {10, .68f, -.50f, .56f, -.68f, -.50f, .56f}, f(12, L), f(13, L), f(15, R), f(16, R),
-            {18, .66f, -.42f, .46f, -.10f, -.28f, 1.18f}, f(19, L), {21, .10f, -.15f, 1.18f, -.66f, -.42f, .46f}, f(22, R), f(24, L), {25.4f, .66f, -.44f, .46f, -.10f, -.25f, 1.08f}, {30, .68f, -.34f, .62f, -.26f, -.40f, .92f},
-            {34.2f, .70f, -.33f, .58f, -.26f, -.41f, .92f}, {36, .04f, -.15f, 1.42f, -.70f, -.62f, .38f}, {40, .06f, -.20f, 1.34f, -.70f, -.62f, .38f}, {47, .34f, -.50f, .86f, -.62f, -.70f, .48f}, f(56, REST)};
+    private static final float[][] RUSH = rush();
+
+    private static float[][] rush() {
+        java.util.List<float[]> k = new java.util.ArrayList<>(java.util.List.of(f(0, REST), new float[]{4, .62f, -.50f, .66f, -.62f, -.50f, .66f}, new float[]{8, .66f, -.52f, .58f, -.66f, -.52f, .58f}, new float[]{10, .68f, -.50f, .56f, -.68f, -.50f, .56f}));
+        for (int i = 0; i < BLOWS.length; i++) for (int j = 0; j < 2; j++) {
+            float[] q = f(BLOWS[i] + j, i % 2 == 0 ? L : R);
+            q[i % 2 == 0 ? 5 : 2] += (i % 4 < 2 ? 0 : -.07f); // (not twice at one height)
+            k.add(q);
+        }
+        float n = FIN;
+        java.util.Collections.addAll(k, new float[]{n - 10.4f, .66f, -.44f, .46f, -.10f, -.25f, 1.08f}, new float[]{n - 6, .68f, -.34f, .62f, -.26f, -.40f, .92f}, new float[]{n - 1.8f, .70f, -.33f, .58f, -.26f, -.41f, .92f},
+                new float[]{n, .04f, -.15f, 1.42f, -.70f, -.62f, .38f}, new float[]{n + 4, .06f, -.20f, 1.34f, -.70f, -.62f, .38f}, new float[]{n + 11, .34f, -.50f, .86f, -.62f, -.70f, .48f}, f(LEN, REST));
+        return k.toArray(new float[0][]);
+    }
+
     /** The right foot in the fourth. */
     private static final float[][] KICK = {{5.5f, 1.55f, -1.0f, .20f}, {7.5f, 1.15f, -.50f, .75f}, {9, .16f, -.42f, 1.45f}, {10.4f, .06f, -.44f, 1.42f}, {12, -.95f, -.62f, .95f}, {13.5f, -1.6f, -1.3f, .30f}};
 
@@ -62,7 +78,7 @@ public final class GenosHand {
 
     private static float[] fists(CombatAction a, float t) {
         float[] k = a == CombatAction.GENOS_S1 ? at(RUSH, t) : a != null && a.isGenosM1() ? at(FISTS[a.comboIndex()], t) : f(0, REST);
-        if (a == CombatAction.GENOS_M1_3 && t > 3 && t < 6.4f || a == CombatAction.GENOS_S1 && (t > 4.5f && t < 8 || t > 28 && t < 34.4f)) { // (the thrusters shake it)
+        if (a == CombatAction.GENOS_M1_3 && t > 3 && t < 6.4f || a == CombatAction.GENOS_S1 && (t > 4.5f && t < 8 || t > FIN - 8 && t < FIN - 1.6f)) { // (the thrusters shake it)
             k[1] += 0.012f * Mth.sin(t * 9);
             k[2] += 0.012f * Mth.sin(t * 13);
         }

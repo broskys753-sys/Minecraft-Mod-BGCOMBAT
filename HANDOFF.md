@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.224.0 (branch `blades`)
+# HANDOFF – bgblades 0.225.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -236,13 +236,19 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 
 0.198 (richiesta dell'utente): tre gamerule. `shortCooldowns` (ogni ricarica un secondo), `noUltimateAnimation` (ultimate senza animazione), `ultimateType` (`none` = barra chiusa da lucchetto e catene; `onlyHeal` = cura e basta; `normal`, anche con durata 60-100 secondi o `infinite`, che finisce ripremendo il tasto). Scelte di Claude, l'utente può volerle diverse: il secondo si conta dalla fine della mossa; vale anche per lo scatto; `normal` senza numero dura 75 secondi come prima; senza animazione Gojo cura e spinge via lo stesso; l'ultimate infinita non si spegne durante una mossa né nel primo secondo; passando a `none` o `onlyHeal` quella attiva finisce; il dominio di Gojo resta una volta sola per ultimate anche se è infinita.
 
+0.225 (**Genos**, Z, richiesta dell'utente con un suo video: "la raffica di pugni deve essere più simile a questa", senza copiare gli ultimi due pugni del video): raffica rifatta, un colpo a tick per 19 tick, corpo che ruota piegato in avanti, braccia piene e accese attorno al bersaglio con scie, palle e anelli arancioni. Colpo finale, danno totale (25 %) e ricarica come prima. Nel video le fiamme stanno dietro le spalle: qui restano ai gomiti, per la regola "niente di acceso su petto e schiena"; l'utente può volerle diverse.
+
+File: `GenosRushSystem` (`RUSH0/1`, tempi, `ON`/`DIST`), `GenosRushFx` (`Arm`, `flurry`, `arms`, `streaks`), `GenosFx`, `GenosFire` e `ge_fire.fsh` (tipi 10 e 11), `GenosHand` (`rush()`), `CineCam`, `FighterSkin` (`limb`/`ofArm` pubblici), `AutoTest` (vista `video`); `genos_ik.py`, `genos_poses.py` (`z_l*`, `z_r*`), `anims_genos_m1.py`, clip `ge_s1`, `ge_s1_victim`. Attenzione: ricalcolare con `genos_ik.py ... z_l,z_r` cambia anche `z_rest` (comincia per `z_r`) e la rovina: rimetterla da git.
+
+**Stato 0.225.0**: consegnata, codice su GitHub. Provata in gioco (`z`): di lato, dall'inquadratura del video, da dietro, prima persona, a vuoto, muro, uccisione, subita dal giocatore, in corsa, di lato in movimento, da 7 blocchi, gradino, interrotta. Non provati: due giocatori veri. Prossimo passo: osservazioni dell'utente sulla raffica; poi, **solo quando li chiede**, X, C, G, parata, pugno del dash, ultimate, fessure arancioni sul petto.
+
 0.224 (**Genos**, richiesta dell'utente in 5 fasi più gli effetti): prima abilità, Z: baricentro basso e braccia indietro, propulsori dei gomiti che si accendono, scatto, 6 pugni alternati con scintille, piccole esplosioni e cerchi d'urto, l'ultimo con tutta la propulsione sul braccio destro, esplosione grande e nemico lanciato lontano; immagini residue delle braccia, scie arancioni e bianche, telecamera al ritmo dei colpi. Scelte di Claude, l'utente può volerle diverse: ordine sinistro-destro (così il sesto è il destro), danno 25 %, ricarica 15 s (4 s a vuoto), portata 7,5 blocchi, lancio di circa 11 blocchi per un mob e 8 per un giocatore, può essere fermato solo mentre si carica.
 
 File: nuovi `combat/GenosRushSystem`, `client/fx/GenosRushFx`, clip `ge_s1`, `ge_s1_victim`, `ge_s1_dead`; toccati `CombatAction`, `CharacterType` (`abilities()`), `CombatConfig` (`genosS1*`), `NetworkManager` (protocollo 49), `BGAnimations`, `AnimationSystem`, `ClientCombatController`, `CombatHud` (un quadrato, Z), `CineCam`, `AkazaFx`, `GenosFx`, `GenosFire`, `ge_fire.fsh` (tipo 9), `GenosHand`, `FighterSkin` (`arm`), `SrComboFx`, `SrM1Fx`, `AkazaM1` (`wide`), `AutoTest` (`genosZ`), i sistemi che scelgono un bersaglio (saltano chi è nella mossa: `CombatSystem`, `SrRushSystem`, `SrUltimateSystem`, `GojoBlueSystem`, `GojoCounterSystem`, `GojoPurpleSystem`, `GojoVoidSystem`); `anims_genos_m1.py`, `genos_ik.py`, `genos_poses.py`.
 
 Difetti trovati e corretti nelle prove: chi doveva morire restava con 0,6 di vita (la caduta di Epic Fight rende intoccabili); un giocatore lanciato cadeva dopo 2 blocchi invece di 8; contro un muro Genos finiva addosso al bersaglio.
 
-**Stato 0.224.0**: consegnata, codice su GitHub. Provata in gioco (`genos`, `z`): di lato, da dietro, di fronte, prima persona, a vuoto, in corsa, di lato in movimento, da 7 blocchi, muro, gradino, uccisione, subita dal giocatore, interrotta durante la carica; riprovate `m1` di lato e `look`. Non provati: due giocatori veri; gli altri personaggi (toccati solo i punti in comune). Prossimo passo: osservazioni dell'utente sulla Z; poi, **solo quando li chiede**, X, C, G, parata, pugno del dash, ultimate, fessure arancioni sul petto.
+**Stato precedente 0.224.0**: consegnata, codice su GitHub. Provata in gioco (`genos`, `z`): di lato, da dietro, di fronte, prima persona, a vuoto, in corsa, di lato in movimento, da 7 blocchi, muro, gradino, uccisione, subita dal giocatore, interrotta durante la carica; riprovate `m1` di lato e `look`. Non provati: due giocatori veri; gli altri personaggi (toccati solo i punti in comune). Prossimo passo: osservazioni dell'utente sulla Z; poi, **solo quando li chiede**, X, C, G, parata, pugno del dash, ultimate, fessure arancioni sul petto.
 
 0.223 (**Genos**, richiesta dell'utente): le quattro M1 spinte dai propulsori (diretto destro, sinistro veloce con scia, destro caricato con esplosione, calcio rotante che lancia via), piastre delle braccia che si aprono, linee arancioni accese durante le M1 e per 5 secondi dopo, poi si spengono piano fumando. Fiamme lungo le braccia: fatte e **tolte dall'utente durante il lavoro** ("al massimo piccoli effetti di fumo bianco"). Aggiunte da Claude: braccia e gamba del modello in prima persona (prima la mano restava ferma).
 
@@ -758,7 +764,7 @@ Cartella di lavoro sul PC dell'utente (`Minecraft-Mod-BGCOMBAT`): il rifacimento
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
-00000. **Genos (0.224)**: osservazioni dell'utente sulla Z (danno, distanza del lancio, ricarica, immagini residue) e sulle quattro M1; poi, solo quando li chiede, X, C, G, parata, pugno del dash, ultimate e fessure arancioni sul petto; prova tra due giocatori veri.
+00000. **Genos (0.225)**: osservazioni dell'utente sulla Z (raffica come nel suo video, danno, distanza del lancio, ricarica) e sulle quattro M1; poi, solo quando li chiede, X, C, G, parata, pugno del dash, ultimate e fessure arancioni sul petto; prova tra due giocatori veri.
 00000. **X di Gojo (0.213)**: osservazioni dell'utente sui due andamenti dell'attrazione (film e altri giocatori); prova tra due giocatori veri.
 0000. **Gamerule (0.198)**: osservazioni dell'utente su lucchetto e catene, secondo contato dalla fine della mossa e dominio una sola volta nell'ultimate infinita; prova su server dedicato con due giocatori.
 0000. **G e X dell'ultimate di Gojo (0.197)**: osservazioni dell'utente su passaggio nei blocchi, altezza della viola e tremito; prova tra due giocatori veri.

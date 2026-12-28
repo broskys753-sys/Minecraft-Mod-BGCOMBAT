@@ -100,7 +100,7 @@ public final class GenosFx {
                 case GENOS_M1_1 -> i == 0 ? bump(t, 0, 1, 4, 7) : 0;
                 case GENOS_M1_2 -> i == 1 ? bump(t, 0, 1, 4, 7) : 0;
                 case GENOS_M1_3 -> i == 0 ? bump(t, 0.5f, 3, 9.5f, 13) : 0;
-                case GENOS_S1 -> i == 0 ? Math.max(bump(t, 1, 4, 24, 27), bump(t, 26, 31, 39, 46)) : bump(t, 1, 4, 24, 28);
+                case GENOS_S1 -> i == 0 ? Math.max(bump(t, 1, 4, FIN - 12, FIN - 9), bump(t, FIN - 10, FIN - 5, FIN + 3, FIN + 10)) : bump(t, 1, 4, FIN - 12, FIN - 8);
                 default -> bump(t, 1, 4, 10, 16);
             };
             h.open[i] += (Math.max(want, vent) - h.open[i]) * (1 - (float) Math.exp(-dt * 1.5));
@@ -175,8 +175,9 @@ public final class GenosFx {
             if (limb > 1) return 0;
             float most = Math.max((0.25f + 0.09f * Math.max(0, t - 4)) * bump(t, 3.4f, 4.2f, 7.4f, 8.2f), 1.55f * bump(t, 7.6f, 8.4f, 10.4f, 12));
             for (int i = limb == 0 ? 1 : 0; i < BLOWS.length; i += 2) most = Math.max(most, 0.95f * bump(t, BLOWS[i] - 2.2f, BLOWS[i] - 1.2f, BLOWS[i] + 0.4f, BLOWS[i] + 1.6f));
+            most = Math.max(most, 0.60f * bump(t, 10.5f, 11.5f, GenosRushSystem.RUSH1 + 0.5f, GenosRushSystem.RUSH1 + 2)); // (0.225: both burn on all through the flurry)
             // all of it on the right: it grows and grows, then lets go
-            return limb == 1 ? most : Math.max(most, Math.max((0.35f + 0.10f * Math.max(0, t - 27)) * bump(t, 26, 27.5f, 33.8f, 34.6f), 2.6f * bump(t, 33.8f, 34.6f, FIN + 0.8f, FIN + 5)));
+            return limb == 1 ? most : Math.max(most, Math.max((0.35f + 0.10f * Math.max(0, t - FIN + 9)) * bump(t, FIN - 10, FIN - 8.5f, FIN - 2.2f, FIN - 1.4f), 2.6f * bump(t, FIN - 2.2f, FIN - 1.4f, FIN + 0.8f, FIN + 5)));
         }
         if (a == CombatAction.GENOS_M1_1) return limb == 0 ? 0.75f * bump(t, 0.9f, 1.8f, 3.2f, 5) : 0;
         if (a == CombatAction.GENOS_M1_2) return limb == 1 ? 0.95f * bump(t, 0.7f, 1.6f, 3.2f, 5) : 0;
@@ -200,6 +201,10 @@ public final class GenosFx {
     static void landed(ClientLevel level, Entity attacker, Entity target, Vec3 at, CombatAction a) {
         SrM1Fx.landed(attacker, target, a);
         if (a == CombatAction.GENOS_M1_4 && target != null) THROWN.put(target.getId(), 0);
+    }
+
+    static float now() {
+        return clock;
     }
 
     static GenosFire.Bit bit(int kind, Vec3 at, float s0, float s1, float after, float life, float strength) {
@@ -483,6 +488,7 @@ public final class GenosFx {
         }
         if (HEATS.isEmpty() && GenosFire.idle() || !GenosFire.ready()) return;
         float partial = event.getPartialTick(), time = clock + partial;
+        GenosRushFx.arms(event.getPoseStack(), event.getCamera().getPosition(), time);
         GenosFire.begin(event.getPoseStack().last().pose(), event.getCamera().getPosition());
         HEATS.forEach((id, h) -> {
             if (!(mc.level.getEntity(id) instanceof LivingEntity e)) return;
@@ -491,6 +497,7 @@ public final class GenosFx {
             if (h.at == null || time - h.posed > 1.5f || e.isInvisible()) return;
             burning(h, e, time, partial, event.getCamera().getPosition(), first);
         });
+        GenosRushFx.streaks(time);
         GenosFire.bits(time);
         GenosFire.end(time);
         GenosRushFx.ghosts(event.getPoseStack().last().pose(), event.getCamera().getPosition(), time);

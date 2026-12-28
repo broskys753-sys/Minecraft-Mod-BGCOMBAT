@@ -20,7 +20,7 @@ import java.util.List;
 
 /** 0.223: the fire, the sparks and the smoke of Genos' thrusters: one shader (shaders/core/ge_fire, its kinds are listed there), one batch. What burns when: GenosFx. */
 final class GenosFire {
-    static final int GLOW = 0, JET = 2, BURST = 3, SMOKE = 4, SPARK = 5, RING = 6, TRAIL = 7, STEAM = 8, WHITE = 9;
+    static final int GLOW = 0, JET = 2, BURST = 3, SMOKE = 4, SPARK = 5, RING = 6, TRAIL = 7, STEAM = 8, WHITE = 9, BALL = 10, HOOP = 11;
     private static final Vec3 UP = new Vec3(0, 1, 0);
 
     /** One thing left to itself. s0 -> s1 = its size (JET, SPARK: its length); dir = which way it points (JET), or across what it lies (RING); null = turned to whoever looks. */
@@ -88,7 +88,7 @@ final class GenosFire {
         b.life = life;
         b.strength = strength;
         b.seed = (float) Math.random();
-        if (BITS.size() < 700) BITS.add(b);
+        if (BITS.size() < 900) BITS.add(b);
         return b;
     }
 
@@ -127,11 +127,15 @@ final class GenosFire {
                     if (fast > 1e-4) along(SPARK, q, w.scale(-(size * (0.35 + 1.6 * fast)) / fast), b.wide, b.seed, k, b.strength, true);
                 }
                 case JET -> along(JET, q, b.dir.scale(size), b.wide * size, b.seed, k, b.strength * Mth.clamp((1 - k) * 1.6f, 0, 1) * Mth.clamp(k * 6, 0, 1), false);
-                case RING -> {
-                    Vec3 x = Math.abs(b.dir.y) < 0.95 ? b.dir.cross(UP).normalize() : new Vec3(1, 0, 0), y = b.dir.cross(x).normalize();
-                    card(RING, q, x.scale(size / 2), y.scale(size / 2), b.seed, k, b.strength);
+                case GLOW -> { // (with a way: light lying on the ground)
+                    if (b.dir == null) facing(GLOW, q, size, 0, b.seed, k, b.strength * (1 - k));
+                    else card(GLOW, q, new Vec3(size / 2, 0, 0), new Vec3(0, 0, size / 2), b.seed, k, b.strength * (1 - k));
                 }
-                default -> facing(b.kind, q, size, b.kind == GLOW ? 0 : b.seed * 6.283f + (b.kind == SMOKE || b.kind == STEAM ? (b.seed - 0.5f) * 0.05f * age : 0), b.seed, k, b.kind == GLOW ? b.strength * (1 - k) : b.strength);
+                case RING, HOOP -> {
+                    Vec3 x = Math.abs(b.dir.y) < 0.95 ? b.dir.cross(UP).normalize() : new Vec3(1, 0, 0), y = b.dir.cross(x).normalize();
+                    card(b.kind, q, x.scale(size / 2), y.scale(size / 2), b.seed, k, b.strength);
+                }
+                default -> facing(b.kind, q, size, b.seed * 6.283f + (b.kind == SMOKE || b.kind == STEAM ? (b.seed - 0.5f) * 0.05f * age : 0), b.seed, k, b.strength);
             }
         }
     }

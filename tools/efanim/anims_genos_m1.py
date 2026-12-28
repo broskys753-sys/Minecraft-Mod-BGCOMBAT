@@ -79,30 +79,32 @@ def ge_m1_v4():
 
 
 # ============================================================================ 0.224: the first ability (combat/GenosRushSystem: the same ticks)
-S1_DASH, S1_BLOWS, S1_FIN, S1_LEN = 8, (12, 15, 18, 21, 24), 36, 56
+S1_DASH, S1_BLOWS, S1_FIN, S1_LEN = 8, (12, 15, 18, 21, 24, 27, 30), 42, 62
+S1_POSES = ("z_l1", "z_r1", "z_l2", "z_r2", "z_l1", "z_r2", "z_l3")
 S1_FLIGHT = 40
 
 
 def ge_s1():
-    """Low, the arms behind him (the thrusters light at 4); off at 8; left, right, left, right, left; the right wound up while every thruster of that arm gathers; through."""
+    """Low, the arms behind him (the thrusters light at 4); off at 8; the flurry, left and right in turn (the other arms round him: client/fx/GenosRushFx); the right wound up while every thruster of that arm gathers; through."""
     k = [(0, IDLE(), None), (3.4, "z_low", None), (6.6, "z_deep", None), (S1_DASH, "z_deep", None), (9.6, "z_dash", "snap"), (10.7, "z_dash", None)]
-    k += [(t, p, "snap") for t, p in zip(S1_BLOWS, ("z_l1", "z_r1", "z_l2", "z_r2", "z_l3"))]
+    k += [(t, p, "snap") for t, p in zip(S1_BLOWS, S1_POSES)]
     # (a blow stays out for an instant before the other arm goes)
-    k += [(t + .8, p, None) for t, p in zip(S1_BLOWS, ("z_l1", "z_r1", "z_l2", "z_r2", "z_l3"))]
-    k += [(28, "z_wind", None), (31, "z_hold", None), (34.2, "z_hold", None), (S1_FIN, "z_fin", "snap"), (38.5, "z_thru", None), (43, "z_thru", None), (48, "z_rest", None), (S1_LEN, IDLE(), "slow")]
+    k += [(t + .8, p, None) for t, p in zip(S1_BLOWS, S1_POSES)]
+    k += [(34, "z_wind", None), (37, "z_hold", None), (40.2, "z_hold", None), (S1_FIN, "z_fin", "snap"), (44.5, "z_thru", None), (49, "z_thru", None), (54, "z_rest", None), (S1_LEN, IDLE(), "slow")]
     return _clip("ge_s1", S1_LEN, sorted(k, key=lambda q: q[0]))
 
 
 def ge_s1_victim():
     """From the first blow on (its tick 0 = 12): the head and the chest thrown to and fro, never up again in between; sagging as he winds up; folded round the last one and gone."""
-    g = [reel(18, turn=20, side=-8, head=40, look=24, knees=.4, arms=(20, 44, 50), step=12), reel(-26, turn=-16, side=6, head=-6, look=-14, knees=.45, arms=(56, 24, 40), step=14),
-         reel(-34, turn=20, side=-12, head=-16, look=20, knees=.55, arms=(60, 30, 30), step=10), reel(30, turn=-20, side=8, head=56, look=-20, knees=.4, arms=(10, 56, 36), step=16),
-         reel(20, turn=30, side=-16, head=26, look=36, knees=.5, arms=(30, 60, 30), arms_l=(-10, 54, 34), step=14)]
+    # (0.225, the user's video: up on its feet, laid back, the arms flung out, shaken by a blow a tick: back and forth between the big ones)
+    def g(i, u):
+        s = 1 if i % 2 == 0 else -1
+        return reel((20, 12, 24, 14, 18, 26, 16)[i] * u, turn=22 * s * u, side=-9 * s * u, head=(34, 16, 40, 20, 30, 44, 24)[i] * u, look=22 * s * u, knees=.40 + .02 * i, arms=(26, 46 + 10 * u, 34), arms_l=(14, 50 + 12 * u, 38), step=14)
     k = [(0, reel(-4, head=-4, knees=.35, arms=(46, 18, 84), step=12), None)]
-    for i, p in enumerate(g):
-        k += [(3 * i + .7, p, "snap"), (3 * i + 1.6, p, None)]
+    for i in range(len(S1_BLOWS)):
+        k += [(3 * i + .6, g(i, 1), "snap"), (3 * i + 1.3, g(i, .45), None), (3 * i + 1.9, g(i, .85), None), (3 * i + 2.5, g(i, .35), None)]
     n = S1_FIN - S1_BLOWS[0]
-    k += [(16, reel(-14, turn=16, side=10, head=-20, look=10, knees=.75, arms=(12, 30, 30), step=16), None), (20, reel(-20, turn=4, side=-8, head=-30, knees=.9, arms=(8, 24, 26), step=16), None), (n, reel(-16, turn=0, side=-4, head=-24, knees=.85, arms=(10, 24, 26), step=16), None)]
+    k += [(n - 8, reel(-14, turn=16, side=10, head=-20, look=10, knees=.75, arms=(12, 30, 30), step=16), None), (n - 4, reel(-20, turn=4, side=-8, head=-30, knees=.9, arms=(8, 24, 26), step=16), None), (n, reel(-16, turn=0, side=-4, head=-24, knees=.85, arms=(10, 24, 26), step=16), None)]
     fold = reel(-62, turn=-10, head=-24, knees=.35, arms=(84, 24, 12), step=6, lift=.08)
     out = reel(-58, turn=-14, head=-30, knees=.1, arms=(92, 26, 8), step=4).merged(Pose(Thigh_R=J(pitch=70, roll=-10), Leg_R=J(flex=16), Thigh_L=J(pitch=58, roll=12), Leg_L=J(flex=24), Root=J(pitch=10, lift=.22)))
     air = out.merged(Pose(Root=J(pitch=44, yaw=-20, roll=8, lift=.24)))

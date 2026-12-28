@@ -2,7 +2,7 @@
 
 // 0.223: the fire of Genos' thrusters (client/fx/GenosFire): deep orange, orange, yellow, white where it is hottest, in flat tones with torn edges.
 // colour = (seed, how far burnt 0..1, kind / 16, strength). Ult.x = the time in ticks. Premultiplied: alpha 0 = pure light.
-// kinds: 0 glow, 2 jet (u 0 = the nozzle, 1 = the point), 3 burst, 4 smoke, 5 spark (u 1 = its head), 6 ring of pressure, 7 trail (u 1 = the fist, 0 = its end), 8 white smoke, 9 white trail (as 7)
+// kinds: 0 glow, 2 jet (u 0 = the nozzle, 1 = the point), 3 burst, 4 smoke, 5 spark (u 1 = its head), 6 ring of pressure, 7 trail (u 1 = the fist, 0 = its end), 8 white smoke, 9 white trail (as 7), 10 ball at the end of a punch of the flurry, 11 the hoop it opens into
 in vec2 texCoord0;
 in vec4 vertexColor;
 
@@ -83,6 +83,16 @@ void main() {
         float w = 0.17 * (1.0 - k) + 0.015, r = 0.90 - w - 0.05 * n, h = 1.0 - abs(d - r) / (w * (0.55 + 0.9 * n));
         float a = smoothstep(0.0, 0.5, h) * (1.0 - smoothstep(0.35, 1.0, k)) * s;
         o = vec4(mix(vec3(1.0, 0.45, 0.10), vec3(1.0, 0.93, 0.78), smoothstep(0.3, 0.9, h)) * a, a * 0.45);
+    } else if (kind == 10) {
+        // flat orange, as in the user's video; a hole opens in it at the end
+        float n = cloud(p * 2.6 + seed), e = d + (n - 0.5) * 0.22;
+        float a = smoothstep(0.88, 0.78, e) * smoothstep(0.0, 0.12, e - 0.85 * smoothstep(0.45, 1.0, k) + 0.12) * s;
+        o = vec4(mix(vec3(1.0, 0.70, 0.20), vec3(1.0, 0.44, 0.05), smoothstep(0.15, 0.75, e + 0.35 * k)) * a, a * 0.85);
+    } else if (kind == 11) {
+        float an = atan(p.y, p.x), n = mix(0.5, grain(vec2(an * 2.6 + seed, k * 2.0)), smoothstep(3.14159, 2.7, abs(an)));
+        float w = 0.26 * (1.0 - k) + 0.05, h = 1.0 - abs(d - (0.92 - w)) / (w * (0.6 + 0.7 * n));
+        float a = smoothstep(0.0, 0.35, h) * (1.0 - smoothstep(0.45, 1.0, k)) * s;
+        o = vec4(mix(vec3(1.0, 0.36, 0.05), vec3(1.0, 0.60, 0.16), smoothstep(0.4, 1.0, h) * (1.0 - k)) * a, a * 0.7);
     } else if (kind == 9) {
         float x = uv.x, y = abs(p.y), n = cloud(vec2(x * 5.0 + seed + t * 0.3, p.y * 1.5 + seed));
         float h = (1.0 - y / (0.10 + 0.70 * x)) * (0.45 + 0.55 * x) + (n - 0.5) * 0.55;

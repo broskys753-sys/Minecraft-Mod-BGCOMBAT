@@ -28,8 +28,8 @@ import java.util.WeakHashMap;
 
 /**
  * 0.224: Genos' first ability (Z), the user's description: he goes down low with both arms a little behind him, the thrusters of
- * his elbows light, at DASH they throw him at whoever is in front of him; six punches, left and right in turn: five fast ones
- * (BLOWS), then all the thrust on the right arm (from the fifth on) and the last one (FIN), which flings the target far away.
+ * his elbows light, at DASH they throw him at whoever is in front of him; a flurry, left and right in turn
+ * (0.225, from the user's video: one hit a tick, RUSH0-RUSH1), then all the thrust on the right arm and the last one (FIN), which flings the target far away.
  * Whom he goes for is settled at DASH, not when the key is pressed: till then the target may walk out of it, and a blow stops
  * him. Nobody there: the same into the air, a short cooldown. Where the two stand is in plan, read by the client too
  * (client/fx/GenosRushFx); the ticks are those of the clips (tools/efanim/anims_genos_m1.py, S1_*). Damage: genosS1DamagePercent
@@ -39,18 +39,19 @@ import java.util.WeakHashMap;
 public final class GenosRushSystem {
     /** Phases on the SrBarrageMsg: he goes down; off he goes, at that target (-1 = nobody, or it has been lost); over. */
     public static final int START = 55, GO = 56, END = 57;
-    /** Left, right, left, right, left. */
-    public static final int[] BLOWS = {12, 15, 18, 21, 24};
-    public static final int DASH = 8, FIN = 36, LEN = 56;
+    /** The flurry, 0.225 (the user's video): a hit every tick from RUSH0 to RUSH1; his own body strikes on BLOWS, left and right in turn. */
+    public static final int RUSH0 = 12, RUSH1 = 30;
+    public static final int[] BLOWS = {12, 15, 18, 21, 24, 27, 30};
+    public static final int DASH = 8, FIN = 42, LEN = 62;
     /** He is out of reach of everything from DASH to here, if he has somebody. */
     private static final int SAFE = FIN + 4;
     /** How far he goes for somebody; how far from it he stops; how far he flies with nobody there. */
-    private static final double REACH = 7.5, NEAR = 1.40, EMPTY = 4.6;
+    private static final double REACH = 7.5, NEAR = 1.52, EMPTY = 4.6;
     /** The speed the last punch gives (blocks a tick). */
     private static final double OUT = 1.45, UP = 0.40;
     /** {tick, how far he has come since the first punch}, {.., how far in front of him the target is}. */
-    private static final double[][] ON = {{12, 0}, {15, 0.3}, {18, 0.6}, {21, 0.9}, {24, 1.2}, {27, 1.2}, {32, 0.9}, {34.2, 0.9}, {FIN, 1.45}, {40, 1.95}},
-            DIST = {{12, NEAR}, {24, 1.44}, {28, 1.72}, {32, 2.10}, {34.2, 2.10}, {FIN, 1.62}};
+    private static final double[][] ON = {{12, 0}, {30, 1.5}, {33, 1.5}, {38, 1.2}, {40.2, 1.2}, {FIN, 1.75}, {46, 2.25}},
+            DIST = {{12, NEAR}, {30, 1.56}, {34, 1.80}, {38, 2.10}, {40.2, 2.10}, {FIN, 1.62}};
 
     private static double at(double[][] table, float t) {
         if (t <= table[0][0]) return table[0][1];
@@ -73,8 +74,7 @@ public final class GenosRushSystem {
     /** How hard the blow of a tick is (0 = none). */
     private static float weight(int t) {
         if (t == FIN) return 5f;
-        for (int b : BLOWS) if (b == t) return 1f;
-        return 0f;
+        return t >= RUSH0 && t <= RUSH1 ? 5f / (RUSH1 - RUSH0 + 1) : 0f;
     }
 
     private static final class Beat {

@@ -5,6 +5,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.bgblades.BGBlades;
@@ -13,6 +14,9 @@ import dev.bgblades.combat.GenosRushSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -24,6 +28,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -36,16 +41,17 @@ import static dev.bgblades.combat.GenosRushSystem.BLOWS;
 import static dev.bgblades.combat.GenosRushSystem.DASH;
 import static dev.bgblades.combat.GenosRushSystem.FIN;
 import static dev.bgblades.combat.GenosRushSystem.LEN;
+import static dev.bgblades.combat.GenosRushSystem.RUSH0;
+import static dev.bgblades.combat.GenosRushSystem.RUSH1;
 
 /**
  * 0.224: Genos' first ability as it is seen (combat/GenosRushSystem; the user's description): where the two of them stand, tick by tick; sparks, a small
- * explosion and small rings at each punch, a big one at the last; the after-images of the arms (ghosts). Trails, jets and the light of his arms: GenosFx.
+ * explosion and small rings at each punch, a big one at the last; 0.225 (the user's video) arms beyond number in the flurry (Arm): whole ones, alight,
+ * shooting past and into the target, an orange streak behind each, a ball at its end that opens into a hoop; behind the last punch its after-images (ghosts). Trails, jets and the light of his arms: GenosFx.
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
 public final class GenosRushFx {
     private static final Vec3 UP = new Vec3(0, 1, 0);
-    /** How high each of the five lands, how far to his right. */
-    private static final double[] HIGH = {1.56, 1.22, 1.12, 1.58, 1.36}, SIDE = {-0.06, 0.08, -0.08, 0.06, -0.08};
 
     private static final class Run {
         final int owner;
@@ -103,6 +109,7 @@ public final class GenosRushFx {
         if (mc.level == null) {
             ALL.clear();
             GHOSTS.clear();
+            ARMS.clear();
             return;
         }
         for (Iterator<Run> it = ALL.values().iterator(); it.hasNext(); ) {
@@ -201,16 +208,17 @@ public final class GenosRushFx {
         }
         double d = v == null ? 1.4 : GenosRushSystem.plan(c.d0, t, v)[1];
         for (int i = 0; i < BLOWS.length; i++) {
-            if (t == BLOWS[i] - 1) GojoFx.sound(level, o, SoundEvents.FIREWORK_ROCKET_LAUNCH, 0.26f, 1.7f + 0.06f * i);
-            if (t == BLOWS[i]) punch(level, r, o, f, rt, d, i, v != null, k);
+            if (t == BLOWS[i] - 1) GojoFx.sound(level, o, SoundEvents.FIREWORK_ROCKET_LAUNCH, 0.24f, 1.6f + 0.05f * i);
+            if (t == BLOWS[i]) punch(level, r, a, o, f, rt, d, i, v != null, k);
         }
-        if (t > BLOWS[4] && t <= FIN + 4) last(level, c, a, v, o, f, rt, d, t, k, r);
+        if (t >= RUSH0 && t <= RUSH1) flurry(level, r, a, o, f, rt, d, t, v != null, k);
+        if (t > RUSH1 && t <= FIN + 4) last(level, c, a, v, o, f, rt, d, t, k, r);
     }
 
-    /** One of the five: sparks, a small explosion, small rings. */
-    private static void punch(ClientLevel level, RandomSource r, Vec3 o, Vec3 f, Vec3 rt, double d, int i, boolean hits, float k) {
+    /** One of his own two fists: sparks, a small explosion, small rings. */
+    private static void punch(ClientLevel level, RandomSource r, LivingEntity a, Vec3 o, Vec3 f, Vec3 rt, double d, int i, boolean hits, float k) {
         int s = i % 2 == 0 ? -1 : 1;
-        Vec3 p = o.add(f.scale(d - 0.26)).add(rt.scale(SIDE[i])).add(0, HIGH[i], 0);
+        Vec3 p = o.add(f.scale(d - 0.26)).add(rt.scale(0.07 * s)).add(0, i % 2 == 0 ? 1.18 : 1.42, 0);
         GojoFx.sound(level, p, SoundEvents.PLAYER_ATTACK_SWEEP, 0.4f, 1.5f);
         GenosFx.bit(GenosFire.RING, p, 0.2f * k, (hits ? 1.7f : 1.2f) * k, 0, 5, hits ? 0.9f : 0.45f).dir(f);
         if (!hits) {
@@ -218,28 +226,126 @@ public final class GenosRushFx {
             return;
         }
         GenosFx.bit(GenosFire.RING, p.add(f.scale(0.22)), 0.15f * k, 1.15f * k, 1.2f, 5, 0.65f).dir(f.add(rt.scale(0.35 * s)));
-        GenosFx.bit(GenosFire.BURST, p, 0.5f * k, 1.25f * k, 0, 6, 1).vel(f.scale(0.03), 0, 0);
-        GenosFx.bit(GenosFire.GLOW, p, 2.0f * k, 1.4f * k, 0, 4, 0.8f);
-        GenosFx.sparks(r, p, f.scale(0.25).add(rt.scale(-0.55 * s)).add(0, 0.3, 0), 15, 0.27, 0.75, 0.14f);
+        GenosFx.bit(GenosFire.BURST, p, 0.4f * k, 1.0f * k, 0, 5, 1).vel(f.scale(0.03), 0, 0);
+        GenosFx.bit(GenosFire.GLOW, p, 1.8f * k, 1.3f * k, 0, 4, 0.7f);
+        GenosFx.sparks(r, p, f.scale(0.25).add(rt.scale(-0.55 * s)).add(0, 0.3, 0), 11, 0.27, 0.75, 0.14f);
         GenosFx.smoke(r, p.add(0, 0.15, 0), f.scale(0.03).add(0, 0.03, 0), 0.38f * k, 2, 12, 0.4f);
         Distortion.add(p, f, 0.25f * k, 1.7f * k, GojoFx.real(), 5, 0.5f);
-        EffectsManager.shakeOnly(p, 0.30f + 0.03f * i, 3);
+        EffectsManager.shakeOnly(p, 0.28f + 0.02f * i, 3);
         GojoFx.sound(level, p, SoundEvents.PLAYER_ATTACK_STRONG, 0.85f, 0.95f + 0.05f * i);
         GojoFx.sound(level, p, SoundEvents.ANVIL_LAND, 0.10f, 1.8f + 0.04f * i); // (metal)
         GojoFx.sound(level, p, SoundEvents.GENERIC_EXPLODE, 0.14f, 1.9f);
     }
 
-    /** All the thrust on the right arm (27-34), he is thrown in behind it (34), the explosion (36). */
+    // ================================================================== the arms of the flurry
+    /** One arm shot out: from his shoulder to where its fist stops (world; the pair moves on along 'go' meanwhile). */
+    private record Arm(boolean right, float born, Vec3 from, Vec3 to, Vec3 go, float roll, float seed, boolean white) {
+        Vec3 way() {
+            return to.subtract(from).normalize();
+        }
+
+        /** How far the fist is out, 0..1. */
+        float out(float age) {
+            float u = Mth.clamp(age / FLIGHT, 0, 1);
+            return 1 - (1 - u) * (1 - u);
+        }
+
+        Vec3 fist(float age) {
+            double all = to.distanceTo(from), at = Mth.lerp(out(age), Math.min(0.45, all), all);
+            return from.add(way().scale(at)).add(go.scale(age));
+        }
+    }
+
+    private static final List<Arm> ARMS = new ArrayList<>();
+    /** Ticks: on its way, there, gone. */
+    private static final float FLIGHT = 0.8f, STAYS = 2.5f, GONE = 3.1f;
+
+    /** One tick of it: two arms, half a tick apart, left and right, high and low, into the target and past it on both sides. */
+    private static void flurry(ClientLevel level, RandomSource r, LivingEntity a, Vec3 o, Vec3 f, Vec3 rt, double d, int t, boolean hits, float k) {
+        Vec3 go = f.scale(1.5 / (RUSH1 - RUSH0));
+        for (int j = 0; j < 2; j++) {
+            boolean right = (t + j) % 2 == 0;
+            int s = right ? 1 : -1, n = (t - RUSH0) * 2 + j;
+            // (spread evenly over a place 1.3 wide and 1.2 high, never two in a row at one end of it)
+            double x = (n * 0.618 % 1.0 - 0.5) * 1.5 + (r.nextDouble() - 0.5) * 0.14, y = 0.55 + 1.35 * ((n * 0.382 + 0.3 * (n % 3)) % 1.0);
+            if (x * s < -0.42) x *= 0.5; // (not right across him)
+            boolean into = Math.abs(x) < 0.25;
+            Vec3 from = o.add(f.scale(0.34)).add(rt.scale(0.36 * s)).add(0, 1.18 + 0.14 * r.nextDouble(), 0);
+            Vec3 to = o.add(f.scale(into ? d - 0.22 : d + 0.18 + 0.45 * r.nextDouble())).add(rt.scale(x)).add(0, y, 0);
+            Arm arm = new Arm(right, GenosFx.now() + 0.5f * j, from, to, go, r.nextFloat() * 1.2f - 0.6f, r.nextFloat(), n % 3 == 0);
+            ARMS.add(arm);
+            Vec3 end = to.add(arm.way().scale(into ? 0.02 : 0.20)).add(go);
+            float at = 0.5f * j + 0.55f;
+            GenosFx.bit(GenosFire.BALL, end, 0.26f * k, 0.58f * k, at, 1.9f, 1);
+            GenosFx.bit(GenosFire.HOOP, end.add(arm.way().scale(0.08)), 0.44f * k, 0.98f * k, at + 1.4f, 4.4f, 0.95f).dir(arm.way());
+            if (hits && into) {
+                GenosFx.bit(GenosFire.GLOW, to, 1.3f * k, 0.9f * k, at, 3, 0.55f);
+                GenosFx.sparks(r, to, f.scale(-0.2).add(rt.scale(0.4 * s)).add(0, 0.3, 0), 5, 0.22, 0.8, 0.11f);
+            }
+        }
+        if (!hits) {
+            GojoFx.sound(level, o, SoundEvents.PLAYER_ATTACK_SWEEP, 0.22f, 1.5f + 0.4f * r.nextFloat());
+            return;
+        }
+        // the light of it on the ground, on the target
+        Vec3 mid = o.add(f.scale(d * 0.75));
+        GenosFx.bit(GenosFire.GLOW, mid.add(0, 0.05, 0), 5.0f, 5.6f, r.nextFloat() * 0.5f, 3.5f, 0.22f + 0.16f * r.nextFloat()).dir(UP);
+        GenosFx.sparks(r, o.add(f.scale(d - 0.2)).add(0, 1.2, 0), UP.scale(0.4), 3, 0.18, 0.9, 0.09f);
+        if (t % 4 == 0) GenosFx.dust(level, r, mid, f, 2);
+        EffectsManager.rumble(0.14f);
+        GojoFx.sound(level, mid.add(0, 1.2, 0), SoundEvents.PLAYER_ATTACK_STRONG, 0.42f, 1.15f + 0.35f * r.nextFloat());
+        if (t % 2 == 0) GojoFx.sound(level, mid.add(0, 1.2, 0), SoundEvents.ANVIL_LAND, 0.06f, 1.75f + 0.2f * r.nextFloat());
+    }
+
+    /** The arms themselves: his own, straight, their lines alight. */
+    static void arms(PoseStack ps, Vec3 cam, float time) {
+        ARMS.removeIf(g -> time - g.born > GONE + 1.5f || g.born > time + 3);
+        Minecraft mc = Minecraft.getInstance();
+        if (ARMS.isEmpty() || mc.level == null) return;
+        MultiBufferSource.BufferSource buffer = mc.renderBuffers().bufferSource();
+        for (Arm g : ARMS) {
+            float age = time - g.born, seen = 1 - Mth.clamp((age - STAYS) / (GONE - STAYS), 0, 1);
+            if (age < 0.05f || seen <= 0.02f) continue;
+            Vec3 way = g.way(), p = g.fist(age), mid = p.subtract(way.scale(0.4));
+            double near = Math.min(p.distanceTo(cam), Math.min(mid.distanceTo(cam), p.subtract(way.scale(0.75)).distanceTo(cam)));
+            if (near < 0.70) continue; // (it would fill the picture)
+            ps.pushPose();
+            ps.translate(p.x - cam.x, p.y - cam.y, p.z - cam.z);
+            ps.mulPose(new Quaternionf().rotationTo(0, -1, 0, (float) way.x, (float) way.y, (float) way.z));
+            ps.mulPose(new Quaternionf().rotationY(g.roll));
+            ps.scale(0.94f, 0.94f, 0.94f);
+            ps.translate((g.right ? -6.0f : 6.0f) / 16, -11.9f / 16, 0);
+            FighterSkin.limb(ps.last(), buffer, j -> FighterSkin.ofArm(j, g.right), 1, 0, LevelRenderer.getLightColor(mc.level, BlockPos.containing(mid)), seen);
+            ps.popPose();
+        }
+        buffer.endBatch();
+    }
+
+    /** What each leaves behind it: orange from the shoulder to the wrist, white beside some. (between GenosFire.begin and end) */
+    static void streaks(float time) {
+        for (Arm g : ARMS) {
+            float age = time - g.born;
+            if (age < 0.1f) continue;
+            float s = Mth.clamp((GONE + 0.6f - age) / 1.6f, 0, 1);
+            if (s <= 0.02f) continue;
+            Vec3 way = g.way(), tail = g.from.add(g.go.scale(age)).add(way.scale(0.35 * Mth.clamp(age - FLIGHT, 0, 2))), run = g.fist(age).subtract(way.scale(0.10)).subtract(tail);
+            if (run.lengthSqr() < 0.04) continue;
+            GenosFire.along(GenosFire.TRAIL, tail, run, 0.66f, g.seed, 0, s, false);
+            if (g.white) GenosFire.along(GenosFire.WHITE, tail.add(0, 0.17, 0), run, 0.15f, g.seed, 0, 0.8f * s, false);
+        }
+    }
+
+    /** All the thrust on the right arm (33-40), he is thrown in behind it (40), the explosion (42). */
     private static void last(ClientLevel level, Run c, LivingEntity a, LivingEntity v, Vec3 o, Vec3 f, Vec3 rt, double d, int t, float k, RandomSource r) {
         Vec3 back = f.scale(-1), elbow = GenosFx.elbow(a, 0, o.add(rt.scale(0.45)).add(0, 1.2, 0).subtract(f.scale(0.4)));
-        if (t == 27) {
+        if (t == FIN - 9) {
             GojoFx.sound(level, o, SoundEvents.PISTON_EXTEND, 0.35f, 1.2f);
             GojoFx.sound(level, elbow, SoundEvents.BLAZE_SHOOT, 0.35f, 1.4f);
         }
-        if (t >= 27 && t < 34) {
+        if (t >= FIN - 9 && t < FIN - 2) {
             // it gathers: light running in to the fist from all round, the nozzles howling
             Vec3 fist = GenosFx.fist(a, 0, elbow);
-            float u = (t - 26) / 8f;
+            float u = (t - FIN + 10) / 8f;
             GenosFx.bit(GenosFire.GLOW, fist, (0.7f + 1.5f * u) * k, 0.5f * k, 0, 2.5f, 0.35f + 0.35f * u);
             for (int i = 0; i < 3; i++) {
                 Vec3 from = GojoFx.sph(r, 1).normalize().scale((0.75 + 0.35 * r.nextDouble()) * k);
@@ -248,9 +354,9 @@ public final class GenosRushFx {
             GenosFx.sparks(r, elbow, back.add(0, -0.1, 0), 3 + (int) (4 * u), 0.22, 0.35, 0.10f);
             if (t % 2 == 0) GenosFx.dust(level, r, o, back, 2);
             EffectsManager.rumble(0.12f + 0.22f * u);
-            if (t == 30) GojoFx.sound(level, elbow, SoundEvents.BLAZE_SHOOT, 0.40f, 1.75f);
+            if (t == FIN - 6) GojoFx.sound(level, elbow, SoundEvents.BLAZE_SHOOT, 0.40f, 1.75f);
         }
-        if (t == 34) {
+        if (t == FIN - 2) {
             GenosFx.blast(r, elbow, back, 1.9f * k);
             GenosFx.bit(GenosFire.RING, elbow, 0.4f * k, 3.0f * k, 0, 7, 0.9f).dir(f);
             Distortion.add(elbow, back, 0.4f * k, 3.0f * k, GojoFx.real(), 7, 0.8f);
@@ -305,7 +411,7 @@ public final class GenosRushFx {
 
     /** Every frame he is drawn in (GenosFx.posed): time = GenosFx's clock, t = the tick of the clip. */
     static void trace(LivingEntity e, float time, float t, BiFunction<Integer, Vec3, Vec3> to) {
-        if (!busy(e.getId())) return;
+        if (!busy(e.getId()) || t < RUSH1 + 2) return;
         for (int s = 0; s < 2; s++) {
             float bright = GenosFx.trail(dev.bgblades.combat.CombatAction.GENOS_S1, s, t);
             if (bright < 0.3f) continue;
@@ -368,6 +474,6 @@ public final class GenosRushFx {
     /** For the test run's log. */
     public static String debug(LivingEntity e) {
         Run run = ALL.get(e.getId());
-        return (run == null ? "no run" : "run t=" + run.t + " off=" + run.off + " target=" + run.target) + " ghosts=" + GHOSTS.size();
+        return (run == null ? "no run" : "run t=" + run.t + " off=" + run.off + " target=" + run.target) + " ghosts=" + GHOSTS.size() + " arms=" + ARMS.size();
     }
 }

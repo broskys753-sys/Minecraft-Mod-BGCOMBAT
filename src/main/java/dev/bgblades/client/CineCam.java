@@ -80,8 +80,8 @@ public final class CineCam {
         shot(CombatAction.GENOS_M1_3, k(0, 1, 0, 0, 0), k(5.5, 0.95, 0.6, 0, 0), k(7.5, 1.07, 0, 0, 0.35), k(9, 0.95, -0.6, 0, 0.2), k(15, 1, 0, 0, 0));
         shot(CombatAction.GENOS_M1_4, k(0, 1, 0, 0, 0), k(5, 1.05, -1.5, 0, 0), k(9, 0.92, 1.5, 0, 0.3), k(11, 0.95, 1, 0, 0), k(13.5, 1.06, 0, 0, 0.3), k(22, 1, 0, 0, 0));
         // 0.224: his first: in as he goes down, open as he is off, a nudge from side to side with each punch, in on the right arm, flung open by it
-        shot(CombatAction.GENOS_S1, k(0, 1, 0, 0, 0), k(7, 0.95, 0, 0, 0), k(9.5, 1.08, 0, 0, 0.5), k(12, 0.99, 1, 0, 0.1), k(15, 0.97, -1, 0, 0), k(18, 0.96, 1.1, 0, 0), k(21, 0.95, -1.1, 0, 0), k(24, 0.94, 1.2, 0, 0),
-                k(29, 0.93, -0.8, 0, 0), k(34, 0.88, -1.8, 0, 0.1), k(36, 1.05, 1.2, 0, 0.6), k(39, 1.09, 0.6, 0, 0.3), k(46, 1.02, 0, 0, 0), k(56, 1, 0, 0, 0));
+        shot(CombatAction.GENOS_S1, k(0, 1, 0, 0, 0), k(7, 0.95, 0, 0, 0), k(9.5, 1.08, 0, 0, 0.5), k(12, 0.99, 1, 0, 0.1), k(15, 0.97, -1, 0, 0), k(18, 0.96, 1.1, 0, 0), k(21, 0.95, -1.1, 0, 0), k(24, 0.945, 1.2, 0, 0), k(27, 0.94, -1.2, 0, 0), k(30, 0.935, 1.2, 0, 0),
+                k(35, 0.93, -0.8, 0, 0), k(40, 0.88, -1.8, 0, 0.1), k(42, 1.05, 1.2, 0, 0.6), k(45, 1.09, 0.6, 0, 0.3), k(52, 1.02, 0, 0, 0), k(62, 1, 0, 0, 0));
         shot(CombatAction.GOJO_M1_4, k(0, 1, 0, 0, 0), k(4, 1.05, 1.5, 0, 0), k(7, 0.92, -1.5, 0, 0.3), k(10, 0.94, -1, 0, 0), k(12.5, 1.07, 0, 0, 0.3), k(20, 1, 0, 0, 0));
         // Akaza: the camera goes round them both (third person)
         // 0.66: the combo of the video: from his right, him on the left and the target on the right, closer on the first
