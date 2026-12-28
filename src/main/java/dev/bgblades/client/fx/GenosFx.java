@@ -7,6 +7,7 @@ import dev.bgblades.client.animation.AnimationSystem;
 import dev.bgblades.combat.AkazaM1;
 import dev.bgblades.combat.CharacterType;
 import dev.bgblades.combat.CombatAction;
+import dev.bgblades.combat.GenosGrabSystem;
 import dev.bgblades.combat.GenosRushSystem;
 import dev.bgblades.registry.ModSounds;
 import net.minecraft.client.Minecraft;
@@ -29,6 +30,9 @@ import java.util.Iterator;
 import java.util.Map;
 import java.util.function.BiFunction;
 
+import static dev.bgblades.combat.GenosGrabSystem.P1;
+import static dev.bgblades.combat.GenosGrabSystem.P2;
+import static dev.bgblades.combat.GenosGrabSystem.SHOT;
 import static dev.bgblades.combat.GenosRushSystem.BLOWS;
 import static dev.bgblades.combat.GenosRushSystem.FIN;
 
@@ -59,6 +63,7 @@ public final class GenosFx {
         float from, lit, until, posed = -99, eased = -99;
         final float[] open = new float[2];
         Vec3[] at;
+        Vec3 stood;
         boolean hissed;
         @SuppressWarnings("unchecked")
         final ArrayDeque<Mark>[] trails = new ArrayDeque[]{new ArrayDeque<Mark>(), new ArrayDeque<Mark>(), new ArrayDeque<Mark>()};
@@ -102,6 +107,8 @@ public final class GenosFx {
                 case GENOS_M1_3 -> i == 0 ? bump(t, 0.5f, 3, 9.5f, 13) : 0;
                 case GENOS_S1 -> i == 0 ? Math.max(bump(t, 1, 4, FIN - 12, FIN - 9), bump(t, FIN - 10, FIN - 5, FIN + 3, FIN + 10)) : bump(t, 1, 4, FIN - 12, FIN - 8);
                 case GENOS_S1_MORE -> bump(t, 0, 3, 20, 27);
+                case GENOS_S2 -> i == 0 ? Math.max(bump(t, 1, 3, P1, P1 + 4), bump(t, P2 + 2, P2 + 6, SHOT + 3, SHOT + 10)) : bump(t, P1 + 1, P1 + 4, P2, P2 + 5);
+                case GENOS_S2_PULL -> i == 0 ? bump(t, -1, 0, GenosGrabSystem.SLAM + 4, GenosGrabSystem.SLAM + 14) : bump(t, GenosGrabSystem.LIGHT, GenosGrabSystem.LIGHT + 3, GenosGrabSystem.SLAM, GenosGrabSystem.SLAM + 8);
                 default -> bump(t, 1, 4, 10, 16);
             };
             h.open[i] += (Math.max(want, vent) - h.open[i]) * (1 - (float) Math.exp(-dt * 1.5));
@@ -121,13 +128,20 @@ public final class GenosFx {
             if (at[i] == null) return;
         }
         place(h, e, at, clock + partial, partial);
+        GenosGrabFx.posed(e, to);
         GenosRushFx.trace(e, clock + partial, AnimationSystem.age(e) + partial, to);
     }
 
     private static void place(Heat h, LivingEntity e, Vec3[] at, float time, float partial) {
         if (time - h.posed < 0.001f && time >= h.posed) return;
+        // 0.227: the right arm is somewhere else: its fire and smoke go with it
+        if (GenosGrabFx.apart(e, partial)) for (int i = 0; i < ARM; i++) {
+            Vec3 p = GenosGrabFx.onArm(e, partial, REST[i][1], REST[i][2], REST[i][3]);
+            if (p != null) at[i] = p;
+        }
         h.at = at;
         h.posed = time;
+        h.stood = e.getPosition(partial);
         float t = AnimationSystem.age(e) + partial;
         for (int i = 0; i < 3; i++) {
             Vec3 p = at[i == 0 ? FIST : i == 1 ? ARM + FIST : FOOT];
@@ -136,6 +150,16 @@ public final class GenosFx {
             l.add(new Mark(time, p, trail(AnimationSystem.current(e), i, t)));
             while (time - l.peekFirst().time > 5) l.removeFirst();
         }
+    }
+
+    /** 0.227: his arm is seen while he himself is outside the picture, and not drawn: it burns on (the rest of him goes along with him). */
+    static void flying(LivingEntity e, float partial) {
+        Heat h = HEATS.get(e.getId());
+        if (h == null || h.at == null || h.stood == null || clock + partial - h.posed < 0.001f && clock + partial >= h.posed) return;
+        Vec3[] at = h.at.clone();
+        Vec3 by = e.getPosition(partial).subtract(h.stood);
+        for (int i = 0; i < at.length; i++) at[i] = at[i].add(by);
+        place(h, e, at, clock + partial, partial);
     }
 
     /** Before his own eyes his body is not drawn: where he sees his arms and his leg (GenosHand). */
@@ -165,6 +189,8 @@ public final class GenosFx {
             return most;
         }
         if (a == CombatAction.GENOS_S1_MORE) return limb == 2 ? bump(t, 14.5f, 16.5f, 22, 25) : 0.6f * bump(t, 10.2f, 11.2f, 15, 17);
+        if (a == CombatAction.GENOS_S2) return limb == 0 ? Math.max(bump(t, P1 - 2.2f, P1 - 1.4f, P1 + 1.4f, P1 + 3), bump(t, SHOT - 1.6f, SHOT - 0.8f, SHOT + 0.6f, SHOT + 2)) : limb == 1 ? bump(t, P2 - 1.8f, P2 - 1, P2 + 1, P2 + 2.6f) : 0;
+        if (a == CombatAction.GENOS_S2_PULL) return limb != 0 ? 0 : t < GenosGrabSystem.MEET ? 0.9f : bump(t, GenosGrabSystem.DIVE + 0.5f, GenosGrabSystem.DIVE + 2, GenosGrabSystem.SLAM, GenosGrabSystem.SLAM + 2);
         if (a == CombatAction.GENOS_M1_1) return limb == 0 ? 0.55f * bump(t, 1.9f, 2.5f, 3.2f, 4) : 0;
         if (a == CombatAction.GENOS_M1_2) return limb == 1 ? bump(t, 1.7f, 2.3f, 3.4f, 4.6f) : 0;
         if (a == CombatAction.GENOS_M1_3) return limb == 0 ? bump(t, 6, 6.8f, 8.6f, 10) : 0;
@@ -184,6 +210,11 @@ public final class GenosFx {
         // (0.226: gathering, up, the leg round, a breath to land on)
         if (a == CombatAction.GENOS_S1_MORE) return limb == 2 ? 1.6f * bump(t, 14, 16, 19.4f, 21.5f)
                 : Math.max((0.25f + 0.12f * Math.max(0, t - 2)) * bump(t, 1, 2.5f, 8.8f, 9.6f), Math.max(2.3f * bump(t, 9.3f, 10.1f, 14, 17.5f), 0.7f * bump(t, 28.5f, 30, 32.5f, 34.5f)));
+        // (0.227: up, across, everything on the right; then the arm on its own way out and back, both down with it)
+        if (a == CombatAction.GENOS_S2) return limb == 0 ? Math.max(1.0f * bump(t, P1 - 2.6f, P1 - 1.6f, P1 + 0.6f, P1 + 3), Math.max((0.35f + 0.09f * Math.max(0, t - SHOT + 10)) * bump(t, SHOT - 10, SHOT - 8.5f, SHOT - 2, SHOT - 1.2f), 2.4f * bump(t, SHOT - 2, SHOT - 1.2f, SHOT + 0.8f, SHOT + 5)))
+                : limb == 1 ? 1.0f * bump(t, P2 - 2.6f, P2 - 1.6f, P2 + 0.6f, P2 + 3) : 0;
+        if (a == CombatAction.GENOS_S2_PULL) return limb > 1 ? 0 : limb == 0 && t < GenosGrabSystem.MEET ? t < GenosGrabSystem.OFF ? 1.9f - 0.07f * t : 1.5f * bump(t, GenosGrabSystem.OFF, GenosGrabSystem.OFF + 2, GenosGrabSystem.MEET - 3, GenosGrabSystem.MEET + 1)
+                : Math.max(limb == 1 ? 1.2f * bump(t, GenosGrabSystem.OFF - 1, GenosGrabSystem.OFF + 1, GenosGrabSystem.MEET - 3, GenosGrabSystem.MEET) : 0, 1.6f * bump(t, GenosGrabSystem.DIVE, GenosGrabSystem.DIVE + 1.5f, GenosGrabSystem.SLAM - 0.5f, GenosGrabSystem.SLAM + 1.5f));
         if (a == CombatAction.GENOS_M1_1) return limb == 0 ? 0.75f * bump(t, 0.9f, 1.8f, 3.2f, 5) : 0;
         if (a == CombatAction.GENOS_M1_2) return limb == 1 ? 0.95f * bump(t, 0.7f, 1.6f, 3.2f, 5) : 0;
         if (a == CombatAction.GENOS_M1_3) return limb == 0 ? Math.max(0.42f * bump(t, 2.4f, 4.5f, 6, 7), 1.7f * bump(t, 5.6f, 6.5f, 8.6f, 12)) : 0;
@@ -197,7 +228,7 @@ public final class GenosFx {
         Heat h = HEATS.computeIfAbsent(e.getId(), k -> new Heat());
         h.from = h.until > 0 ? heat(h, clock) : 0;
         h.lit = clock;
-        h.until = clock + (a == CombatAction.GENOS_S1 ? GenosRushSystem.LEN : a == CombatAction.GENOS_S1_MORE ? dev.bgblades.combat.GenosRiseSystem.LEN : AkazaM1.total(a)) + STAY;
+        h.until = clock + (a == CombatAction.GENOS_S1 ? GenosRushSystem.LEN : a == CombatAction.GENOS_S1_MORE ? dev.bgblades.combat.GenosRiseSystem.LEN : a == CombatAction.GENOS_S2 ? GenosGrabSystem.LEN1 : a == CombatAction.GENOS_S2_PULL ? GenosGrabSystem.LEN2 : AkazaM1.total(a)) + STAY;
         h.hissed = false;
         if (h.from < 0.3f) GojoFx.sound(level, e.position(), SoundEvents.FIRECHARGE_USE, 0.35f, 1.35f); // (they light up)
         if (a.isGenosM1()) SrM1Fx.start(level, e, a); // (walks him up to the target; the effects come back to m1())
@@ -498,6 +529,7 @@ public final class GenosFx {
         if (HEATS.isEmpty() && GenosFire.idle() || !GenosFire.ready()) return;
         float partial = event.getPartialTick(), time = clock + partial;
         GenosRushFx.arms(event.getPoseStack(), event.getCamera().getPosition(), time);
+        GenosGrabFx.arms(event.getPoseStack(), event.getCamera().getPosition(), partial);
         GenosFire.begin(event.getPoseStack().last().pose(), event.getCamera().getPosition());
         HEATS.forEach((id, h) -> {
             if (!(mc.level.getEntity(id) instanceof LivingEntity e)) return;
@@ -507,6 +539,7 @@ public final class GenosFx {
             burning(h, e, time, partial, event.getCamera().getPosition(), first);
         });
         GenosRushFx.streaks(time);
+        GenosGrabFx.jets(time, partial);
         GenosFire.bits(time);
         GenosFire.end(time);
         GenosRushFx.ghosts(event.getPoseStack().last().pose(), event.getCamera().getPosition(), time);
@@ -516,15 +549,24 @@ public final class GenosFx {
     private static void burning(Heat h, LivingEntity e, float time, float partial, Vec3 cam, boolean first) {
         CombatAction a = AnimationSystem.current(e);
         float t = AnimationSystem.age(e) + partial, heat = heat(h, time), k = first ? 0.55f : 1;
-        for (int i = 0; i < 3; i++) ribbon(h.trails[i], time, cam, (i == 2 ? 0.50f : i == 1 ? 0.24f : 0.22f) * k, i == 2 ? 3.6f : 2.4f, (e.getId() * 0.37f + i * 0.21f) % 1f, GenosFire.TRAIL, Vec3.ZERO);
+        for (int i = 0; i < 3; i++) if (!first || a != CombatAction.GENOS_S2_PULL || t < GenosGrabSystem.MEET) ribbon(h.trails[i], time, cam, (i == 2 ? 0.50f : i == 1 ? 0.24f : 0.22f) * k, i == 2 ? 3.6f : 2.4f, (e.getId() * 0.37f + i * 0.21f) % 1f, GenosFire.TRAIL, Vec3.ZERO);
         // 0.224: white ones beside the orange, in the flurry
         if (a == CombatAction.GENOS_S1) for (int i = 0; i < 2; i++) for (int j = -1; j < 2; j += 2)
             ribbon(h.trails[i], time, cam, 0.085f * k, 4.2f, (0.17f + 0.31f * i + 0.13f * j + 1) % 1f, GenosFire.WHITE, new Vec3(0, 0.17 * j * k, 0));
         for (int i = 0; i < 2; i++) {
             float len = push(a, i, t) * k;
-            if (len < 0.05f) continue;
+            if (len < 0.05f || first && a == CombatAction.GENOS_S2_PULL && t >= GenosGrabSystem.MEET) continue; // (up past his own eyes)
             // backwards: out behind him while he punches, along the forearm while he turns
             Vec3 fore = h.at[i * ARM + 2].subtract(h.at[i * ARM + FIST]).normalize().scale(0.45), back = a == CombatAction.GENOS_M1_4 ? Vec3.ZERO : a == CombatAction.GENOS_S1_MORE ? UP.scale(-1.6) : a == CombatAction.GENOS_S1 && i == 0 && t > FIN - 2.5f ? AkazaFx.fwd(e).scale(-0.5).add(0, -1.2, 0) : AkazaFx.fwd(e).scale(-0.9);
+            if (a == CombatAction.GENOS_S2 && t < P2 + 4) back = i == 0 ? UP.scale(-1.3).add(AkazaFx.fwd(e).scale(-0.4)) : AkazaFx.fwd(e).scale(-0.5).add(new Vec3(AkazaFx.fwd(e).z, 0, -AkazaFx.fwd(e).x));
+            if (a == CombatAction.GENOS_S2_PULL && t > GenosGrabSystem.OFF) {
+                // the arm is on its way back: it blows the other way; then down with it
+                if (t >= GenosGrabSystem.MEET) back = UP.scale(1.6);
+                else if (i == 0) {
+                    fore = fore.scale(-1);
+                    back = AkazaFx.fwd(e).scale(0.9);
+                }
+            }
             for (int j = REAR; j <= OUTER; j += 2) {
                 Vec3 n = h.at[i * ARM + j], w = h.at[i * ARM + j + 1].subtract(n).normalize().scale(0.3).add(fore).add(back).normalize();
                 float l = len * (j == REAR ? 1 : 0.62f) * (0.92f + 0.16f * (float) Math.sin(time * 5.1 + j));

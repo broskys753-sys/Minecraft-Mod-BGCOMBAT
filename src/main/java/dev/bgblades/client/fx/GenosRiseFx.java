@@ -83,10 +83,12 @@ public final class GenosRiseFx {
         ALL.put(owner, new Run(owner, target, a.position(), Vec3.directionFromRotation(0, yaw).normalize()));
         LocalPlayer me = Minecraft.getInstance().player;
         if (me != null && me.getId() == owner) thrown = -1;
+        GenosCam.start(a, target, Vec3.directionFromRotation(0, yaw).normalize(), LEN - 11);
     }
 
     static void end(int owner) {
         ALL.remove(owner);
+        GenosCam.stop(owner);
     }
 
     static void unred(ClientLevel level) {
@@ -143,7 +145,7 @@ public final class GenosRiseFx {
         LocalPlayer p = mc.player;
         if (p == null || mc.level == null || mc.isPaused()) return;
         Run run = ALL.get(p.getId());
-        int id = run != null ? run.t < LAND ? run.target : -1 : thrown >= 0 && since > GenosRushSystem.FIN && since < GenosRushSystem.FIN + 15 ? thrown : -1;
+        int id = GenosCam.active() ? -1 : run != null ? run.t < LAND ? run.target : -1 : thrown >= 0 && since > GenosRushSystem.FIN && since < GenosRushSystem.FIN + 15 ? thrown : -1;
         if (run != null && run.t < LAND) {
             float by = Mth.wrapDegrees((float) (Mth.atan2(run.fwd.z, run.fwd.x) * Mth.RAD_TO_DEG) - 90f - p.getYRot()) * (1f - (float) Math.exp(-22f * dt));
             p.setYRot(p.getYRot() + by);

@@ -110,7 +110,7 @@ public final class GenosRushSystem {
     private GenosRushSystem() {}
 
     public static boolean isBusy(LivingEntity e) {
-        return ACTIVE.containsKey(e) || GenosRiseSystem.isBusy(e);
+        return ACTIVE.containsKey(e) || GenosRiseSystem.isBusy(e) || GenosGrabSystem.isBusy(e);
     }
 
     /** Nothing else reaches it: he, once he is on his way to somebody, or the one he has. */
@@ -119,7 +119,7 @@ public final class GenosRushSystem {
             Beat c = q.getValue();
             if (c.target != null && (c.target == e && c.ticks <= FIN || q.getKey() == e && c.ticks < SAFE)) return true;
         }
-        return GenosRiseSystem.filmed(e);
+        return GenosRiseSystem.filmed(e) || GenosGrabSystem.filmed(e);
     }
 
     public static int cooldownLeft(LivingEntity e) {
@@ -185,8 +185,8 @@ public final class GenosRushSystem {
     }
 
     /** The nearest in front of him; the further away it is the more exactly he has to look at it. */
-    private static LivingEntity find(LivingEntity a, Vec3 fwd) {
-        LivingEntity t = SrRushSystem.find(a, fwd, REACH);
+    static LivingEntity find(LivingEntity a, Vec3 fwd, double reach) {
+        LivingEntity t = SrRushSystem.find(a, fwd, reach);
         if (t != null) {
             Vec3 d = t.position().subtract(a.position()).multiply(1, 0, 1);
             if (d.length() > 3 && d.normalize().dot(fwd) < Math.cos(Math.toRadians(40))) t = SrRushSystem.find(a, fwd, 3);
@@ -198,7 +198,7 @@ public final class GenosRushSystem {
     private static void go(LivingEntity a, Beat c) {
         c.fwd = Vec3.directionFromRotation(0, a.getYRot()).multiply(1, 0, 1).normalize();
         c.origin = a.position();
-        LivingEntity t = c.target = find(a, c.fwd);
+        LivingEntity t = c.target = find(a, c.fwd, REACH);
         if (t == null) {
             lost(a, c);
             return;
@@ -388,7 +388,7 @@ public final class GenosRushSystem {
     public static void onAttacked(LivingAttackEvent event) {
         if (event.getEntity().level().isClientSide || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY) || !filmed(event.getEntity())) return;
         Beat own = event.getSource().getEntity() instanceof LivingEntity by ? ACTIVE.get(by) : null;
-        if (event.getSource().getEntity() instanceof LivingEntity by && GenosRiseSystem.has(by, event.getEntity())) return;
+        if (event.getSource().getEntity() instanceof LivingEntity by && (GenosRiseSystem.has(by, event.getEntity()) || GenosGrabSystem.has(by, event.getEntity()))) return;
         if (own == null || own.target != event.getEntity()) event.setCanceled(true);
     }
 

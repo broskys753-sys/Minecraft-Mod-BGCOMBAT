@@ -133,6 +133,19 @@ public final class AkazaFx {
         GojoCounterFx.start(mc.level, owner, target, frame);
     }
 
+    /** 0.227: Genos' arm has somebody by the throat and goes off. */
+    public static void onGrab(int owner, int target, int cooldown, dev.bgblades.combat.GenosGrabSystem.Frame frame) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        long now = mc.level.getGameTime();
+        if (mc.player != null && mc.player.getId() == owner) genos2Until = now + cooldown;
+        BUSY.put(owner, now + dev.bgblades.combat.GenosGrabSystem.LEN2);
+        BARRAGE_TARGET.put(owner, target);
+        HELD.put(target, now + dev.bgblades.combat.GenosGrabSystem.SLAM);
+        if (mc.player != null && mc.player.getId() == target) look(frame.yaw() + 180, mc.player.getXRot());
+        GenosGrabFx.grab(mc.level, owner, target, frame);
+    }
+
     /** 0.136: the red variant of Gojo's second ability begins. */
     public static void onRed(int owner, int target, dev.bgblades.combat.GojoRedSystem.Frame frame) {
         Minecraft mc = Minecraft.getInstance();
@@ -271,6 +284,26 @@ public final class AkazaFx {
                 }
             }
             GojoComboFx.start(mc.level, owner, miss ? -1 : target);
+            return;
+        }
+        // 0.227: Genos' second (from the throat on: onGrab)
+        if (phase >= dev.bgblades.combat.GenosGrabSystem.START && phase <= dev.bgblades.combat.GenosGrabSystem.END) {
+            if (mc.player != null && mc.player.getId() == owner) genos2Until = now + cooldown;
+            Integer held = BARRAGE_TARGET.remove(owner);
+            if (held != null) HELD.remove(held);
+            if (phase == dev.bgblades.combat.GenosGrabSystem.END) {
+                BUSY.remove(owner);
+                GenosGrabFx.end(owner);
+                return;
+            }
+            BUSY.put(owner, now + dev.bgblades.combat.GenosGrabSystem.LEN1);
+            if (target >= 0) {
+                BARRAGE_TARGET.put(owner, target);
+                HELD.put(target, now + dev.bgblades.combat.GenosGrabSystem.SHOT + 4);
+                if (mc.player != null && mc.player.getId() == target) look(yaw + 180, mc.player.getXRot());
+            }
+            if (phase == dev.bgblades.combat.GenosGrabSystem.START) GenosGrabFx.start(mc.level, owner, target, yaw);
+            else GenosGrabFx.lost(owner);
             return;
         }
         // 0.226: the same key again: up after it
@@ -666,6 +699,7 @@ public final class AkazaFx {
         blueUntil = Math.min(blueUntil, till);
         purpleUntil = Math.min(purpleUntil, till);
         genosUntil = Math.min(genosUntil, till);
+        genos2Until = Math.min(genos2Until, till);
     }
 
     private static long cooldown2Until, cooldown3Until, cooldown4Until;
@@ -673,7 +707,7 @@ public final class AkazaFx {
     /** Ticks left before ability 0..3 (Z, X, C, G) is ready. */
     public static int cooldown(int ability) {
         if (dev.bgblades.client.ClientCharacters.of(Minecraft.getInstance().player) == dev.bgblades.combat.CharacterType.GENOS)
-            return ability > 0 || Minecraft.getInstance().level == null ? 0 : (int) Math.max(0, genosUntil - Minecraft.getInstance().level.getGameTime()); // (0.224)
+            return ability > 1 || Minecraft.getInstance().level == null ? 0 : (int) Math.max(0, (ability == 0 ? genosUntil : genos2Until) - Minecraft.getInstance().level.getGameTime()); // (0.224)
         if (dev.bgblades.client.ClientCharacters.of(Minecraft.getInstance().player) == dev.bgblades.combat.CharacterType.GOJO) return ability == 0 ? dev.bgblades.client.hud.UltimateHud.running() ? GojoVoidFx.used() ? USED : 0 : gojoLeft() : ability == 1 ? dev.bgblades.client.hud.UltimateHud.running() ? blueLeft() : gojo2Left() : ability == 2 ? gojo3Left() : dev.bgblades.client.hud.UltimateHud.running() ? purpleLeft() : gojo4Left();
         return switch (ability) {
             case 0 -> dev.bgblades.client.hud.UltimateHud.running() ? punishLeft() : cooldownLeft();
@@ -683,7 +717,7 @@ public final class AkazaFx {
         };
     }
 
-    private static long punishUntil, legsUntil, redUntil, novaUntil, gojoUntil, gojo2Until, gojo3Until, gojo4Until, blueUntil, purpleUntil, genosUntil;
+    private static long punishUntil, legsUntil, redUntil, novaUntil, gojoUntil, gojo2Until, gojo3Until, gojo4Until, blueUntil, purpleUntil, genosUntil, genos2Until;
 
     /** 0.190: the last of his ultimate. */
     private static int purpleLeft() {

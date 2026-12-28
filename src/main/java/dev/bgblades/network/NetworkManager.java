@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "50";
+    private static final String VERSION = "51";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGBlades.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -193,9 +193,10 @@ public final class NetworkManager {
                 else dev.bgblades.combat.GojoCounterSystem.request(p, m.seq);
                 return;
             }
-            // 0.224: Genos: the first only
-            if (dev.bgblades.combat.CharacterSystem.of(p) == dev.bgblades.combat.CharacterType.GENOS && m.ability == 0) {
-                dev.bgblades.combat.GenosRushSystem.request(p, m.seq);
+            // 0.224: Genos: the first; 0.227: and the second
+            if (dev.bgblades.combat.CharacterSystem.of(p) == dev.bgblades.combat.CharacterType.GENOS && (m.ability == 0 || m.ability == 1)) {
+                if (m.ability == 0) dev.bgblades.combat.GenosRushSystem.request(p, m.seq);
+                else dev.bgblades.combat.GenosGrabSystem.request(p, m.seq);
                 return;
             }
             if (m.ability == dev.bgblades.combat.GenosRiseSystem.MORE) { // 0.226: the same key while the one he threw up is there
@@ -361,6 +362,27 @@ public final class NetworkManager {
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> owner), new CounterMsg(owner.getId(), target.getId(), cooldown, frame));
     }
 
+    /** 0.227: Genos' arm has its target by the throat and goes off (GenosGrabSystem). */
+    public record GrabMsg(int owner, int target, int cooldown, dev.bgblades.combat.GenosGrabSystem.Frame frame) {
+        static void encode(GrabMsg m, FriendlyByteBuf b) {
+            b.writeVarInt(m.owner); b.writeVarInt(m.target); b.writeVarInt(m.cooldown);
+            var f = m.frame;
+            b.writeDouble(f.x()); b.writeDouble(f.y()); b.writeDouble(f.z());
+            for (float q : new float[]{f.yaw(), f.wide(), f.far(), f.over(), f.mid(), f.rise(), f.own(), f.floor()}) b.writeFloat(q);
+        }
+        static GrabMsg decode(FriendlyByteBuf b) {
+            return new GrabMsg(b.readVarInt(), b.readVarInt(), b.readVarInt(), new dev.bgblades.combat.GenosGrabSystem.Frame(b.readDouble(), b.readDouble(), b.readDouble(),
+                    b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat()));
+        }
+        static void handle(GrabMsg m, Supplier<NetworkEvent.Context> ctx) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.fx.AkazaFx.onGrab(m.owner(), m.target(), m.cooldown(), m.frame()));
+        }
+    }
+
+    public static void sendGrab(LivingEntity owner, LivingEntity target, int cooldown, dev.bgblades.combat.GenosGrabSystem.Frame frame) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> owner), new GrabMsg(owner.getId(), target.getId(), cooldown, frame));
+    }
+
     /** 0.131: Gojo's ultimate begins (GojoHonoredSystem): where he stands, which way he faces, how high he can rise there. */
     public record HonoredMsg(int owner, Vec3 at, float yaw, float top) {
         static void encode(HonoredMsg m, FriendlyByteBuf b) {
@@ -491,6 +513,7 @@ public final class NetworkManager {
         CHANNEL.messageBuilder(RedMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(RedMsg::encode).decoder(RedMsg::decode).consumerMainThread(RedMsg::handle).add();
         CHANNEL.messageBuilder(ShotMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(ShotMsg::encode).decoder(ShotMsg::decode).consumerMainThread(ShotMsg::handle).add();
         CHANNEL.messageBuilder(VoidMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(VoidMsg::encode).decoder(VoidMsg::decode).consumerMainThread(VoidMsg::handle).add();
+        CHANNEL.messageBuilder(GrabMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(GrabMsg::encode).decoder(GrabMsg::decode).consumerMainThread(GrabMsg::handle).add();
         CHANNEL.messageBuilder(RulesMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(RulesMsg::encode).decoder(RulesMsg::decode).consumerMainThread(RulesMsg::handle).add();
     }
 

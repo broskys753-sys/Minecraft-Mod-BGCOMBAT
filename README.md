@@ -85,7 +85,7 @@ strappata alla cintura. Si sceglie dalla ruota (**V**, spicchio a destra) o con 
 - **Fumo della spada (0.148)**: nella quarta M1, mentre la lama è rossa, nuvole strappate rosse e fumo nero la avvolgono e restano indietro quando la cala.
 - Può camminare, correre, saltare e fare lo scatto. **Non ha ancora parata, pugno dello scatto, abilità né ultimate.**
 
-## Genos (aspetto 0.222, M1 0.223, abilità Z 0.226)
+## Genos (aspetto 0.222, M1 0.223, abilità Z 0.226, abilità X 0.227)
 Un cyborg biondo dalle braccia di metallo. Si sceglie dalla ruota (**V**, spicchio in basso a destra) o con `/bgblades character genos`.
 
 - **Braccia** meccaniche a piastre grigio scuro, con spalle squadrate e pugni chiusi.
@@ -109,8 +109,14 @@ Un cyborg biondo dalle braccia di metallo. Si sceglie dalla ruota (**V**, spicch
   4 s a vuoto o se viene interrotto (`genosS1MissCooldownTicks`). Si usa da terra. Mentre si carica (0,4 s) può essere colpito e fermato; dallo scatto in poi, se ha preso qualcuno, no.
 - **Z premuta di nuovo (0.226), calcio in aria**: da quando carica il montante fino a quando il nemico sta per toccare terra (circa un secondo e mezzo). Genos si carica per mezzo secondo
   con i propulsori accesi, vola fino al nemico, gira su se stesso e lo colpisce con un calcio destro rotante che lo scaglia a terra lontano da lui; poi ricade in piedi, senza farsi male.
-  Il calcio toglie un altro 8 % della vita massima (`genosS1MorePercent`). La visuale segue il nemico in alto e torna com'era.
-- Può camminare, correre, saltare e fare lo scatto. **Non ha ancora parata, pugno dello scatto, le altre abilità né ultimate.**
+  Il calcio toglie un altro 8 % della vita massima (`genosS1MorePercent`). La visuale si sposta di fianco (0.227), con tutti e due sempre nell'inquadratura, e alla fine torna com'era.
+- **Abilità 2 (X), braccio volante (0.227)**: tre colpi al nemico che ha davanti (entro 4,5 blocchi): destro dal basso verso l'alto, sinistro da sinistra verso destra, poi un destro caricato.
+  Sull'ultimo il braccio destro si stacca, afferra il nemico per il collo e lo porta via in orizzontale per 15 blocchi. Genos accende i propulsori di schiena e gambe e parte in obliquo, salendo di
+  5 blocchi, mentre il braccio torna indietro trascinando il nemico: si incontrano in aria, il braccio si riattacca e Genos sbatte il nemico a terra. Finché è tenuto, il nemico si aggrappa al
+  braccio con le mani e muove le gambe avanti e indietro. Con muri o soffitti bassi il percorso si accorcia.
+  La visuale si sposta di fianco e si allontana quanto serve per far vedere tutti e due, poi torna com'era (si spegne con `cinematicCamera`; in un corridoio stretto resta dietro di lui).
+  Danno totale 28 % della vita massima (`genosS2DamagePercent`), metà con i colpi e metà con lo schianto, l'unico che può uccidere. Ricarica 18 s (`genosS2CooldownTicks`), 4 s a vuoto (`genosS2MissCooldownTicks`).
+- Può camminare, correre, saltare e fare lo scatto. **Non ha ancora parata, pugno dello scatto, le abilità C e G né ultimate.**
 
 ## Muichiro (aspetto 0.187, M1 0.173, parata 0.174, spadata del dash 0.175)
 Uno spadaccino dai capelli lunghi, con la katana al fianco. Si sceglie dalla ruota (**V**, spicchio a sinistra) o con `/bgblades character muichiro`.

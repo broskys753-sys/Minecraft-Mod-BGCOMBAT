@@ -185,6 +185,7 @@ public final class SrM1Fx {
         GojoComboFx.unred(mc.level);
         GenosRushFx.unred(mc.level);
         GenosRiseFx.unred(mc.level);
+        GenosGrabFx.unred(mc.level);
         GojoPullFx.unred(mc.level);
         GojoRedFx.unred(mc.level);
         GojoShotFx.face(mc.level);

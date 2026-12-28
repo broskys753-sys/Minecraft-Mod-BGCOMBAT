@@ -3018,6 +3018,7 @@ public final class AutoTest {
             }
             t += 255;
         }
+        if (on.test("x")) t = genosX(mc, t, at);
         if (on.test("z")) t = genosZ(mc, t, at);
         if (!on.test("look")) return t + 4;
         Object[][] views = {{"front", 0.0, 1.2, 2.9, 1.0}, {"front2", -1.6, 1.5, 2.2, 1.0}, {"left", 2.7, 1.3, 0.4, 1.0}, {"right", -2.7, 1.3, 0.2, 1.0}, {"back", 0.4, 1.6, -2.9, 1.0}, {"face", 0.0, 1.75, 1.35, 1.65}, {"face2", -0.8, 1.75, 1.1, 1.65}, {"crown", -0.5, 2.7, 0.9, 1.75},
@@ -3075,11 +3076,11 @@ public final class AutoTest {
             shot(mc, "ge_inventory");
             mc.setScreen(null);
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-            KeyMapping.click(KeybindManager.ABILITY_2.getKey()); // (0.224: he has the first; the others not yet)
+            KeyMapping.click(KeybindManager.ABILITY_3.getKey()); // (0.227: he has the first two; the others not yet)
             KeyMapping.click(KeybindManager.ULTIMATE.getKey());
         });
         at(t + 33, () -> {
-            logLocal(mc, "genos has no second and no ultimate: character=" + ClientCharacters.of(mc.player) + " action=" + AnimationSystem.current(mc.player));
+            logLocal(mc, "genos has no third and no ultimate: character=" + ClientCharacters.of(mc.player) + " action=" + AnimationSystem.current(mc.player));
             mc.player.connection.sendCommand("gamemode creative");
             character(mc, "gojo"); // (from one to the other, and back)
         });
@@ -3170,6 +3171,90 @@ public final class AutoTest {
         at(t, () -> {
             camReset(mc);
             mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air", x - 4, y, z - 3, x + 4, y + 6, z + 16));
+        });
+        return t + 2;
+    }
+
+    /** 0.227: his second ability (BGCOMBAT_AUTOTEST_CASES=x; BGCOMBAT_AUTOTEST_VIEW = which): close = the punches, chase = beside the arm on its way, meet = where they come together. */
+    private int genosX(Minecraft mc, int t, Vec3 from) {
+        final Vec3 at = new Vec3(from.x, -60, from.z); // (the flat world's ground: once in a while the player starts inside it)
+        final String some = System.getenv("BGCOMBAT_AUTOTEST_VIEW");
+        final int x = Mth.floor(at.x), y = Mth.floor(at.y), z = Mth.floor(at.z);
+        for (String view : new String[]{"side", "close", "chase", "meet", "back", "front", "first", "miss", "run", "strafe", "wall", "near", "roof", "up", "hole", "kill", "struck", "hurt", "hurtlate", "view", "viewfirst", "viewwall", "viewhouse"}) {
+            if (some != null && !java.util.List.of(some.split(",")).contains(view)) continue;
+            final boolean struck = view.equals("struck"), first = view.endsWith("first"), awake = view.equals("run");
+            final boolean cam = java.util.List.of("side", "miss", "wall", "near", "roof", "up", "hole", "kill").contains(view), every = view.equals("side") || view.equals("close") || view.equals("chase") || view.equals("meet") || view.equals("back") || view.equals("front") || first || struck || view.startsWith("view");
+            final double hx = view.equals("strafe") ? 0.8 : 0, hz = view.equals("strafe") ? 2.8 : 3.2;
+            at(t, () -> {
+                camReset(mc);
+                dev.bgblades.config.CombatConfig.get().genosS2CooldownTicks = dev.bgblades.config.CombatConfig.get().genosS2MissCooldownTicks = 20;
+                mc.options.setCameraType(first ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK);
+                mc.options.hideGui = !first && !view.equals("back");
+                mc.gui.getChat().clearMessages(true);
+                mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air", x - 4, y, z - 3, x + 4, y + 9, z + 26));
+                int[] b = view.equals("wall") ? new int[]{y, z + 11, y + 4, z + 11} : view.equals("near") ? new int[]{y, z + 5, y + 4, z + 5} : view.equals("roof") ? new int[]{y + 3, z - 1, y + 3, z + 24} : view.equals("up") ? new int[]{y, z + 7, y, z + 26} : null;
+                if (b != null) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:stone", x - 3, b[0], b[1], x + 3, b[2], b[3]));
+                if (view.equals("viewwall") || view.equals("viewhouse")) for (int q : view.equals("viewwall") ? new int[]{-3} : new int[]{-3, 3}) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:stone", x + q, y, z - 1, x + q, y + 8, z + 24));
+                if (view.equals("kill")) for (int d = 1; d < 4; d++) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:%s", x - 3, y - d, z + 7, x + 3, y - d, z + 14, d == 1 ? "grass_block" : "dirt"));
+                if (view.equals("hole")) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air", x - 3, y - 3, z + 7, x + 3, y - 1, z + 14));
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 8", at.x, at.y, at.z));
+            });
+            if (!view.equals("miss")) at(t + 18, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
+                    "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,%sRotation:[180f,0f],Attributes:[{Name:\"generic.max_health\",Base:%d}],Health:%df}", at.x + hx, at.y, at.z + hz, awake ? "" : "NoAI:1b,",
+                    view.equals("kill") ? 40 : 400, view.equals("kill") ? 6 : 400)));
+            at(t + 24, () -> {
+                if (cam) camAt(mc, at.add(-15.5, 3.0, 10.0), at.add(0, 2.6, 10.0));
+                if (view.equals("miss") || view.equals("near")) camAt(mc, at.add(-6.0, 0.8, 3.5), at.add(0, 1.4, 3.5));
+                if (view.equals("close")) camAt(mc, at.add(3.6, 0.0, 3.4), at.add(0, 1.2, 2.9));
+                if (view.equals("meet")) camAt(mc, at.add(4.8, 3.2, 10.6), at.add(0, 4.4, 10.9));
+                if (view.equals("front")) camAt(mc, at.add(3.6, 1.2, 15.5), at.add(0, 2.6, 6.0));
+                if (view.equals("run")) mc.options.keyUp.setDown(true);
+                if (view.equals("run") || view.equals("strafe")) mc.options.keyLeft.setDown(true);
+            });
+            int s = t + 28;
+            at(s, () -> {
+                if (!struck) KeyMapping.click(KeybindManager.ABILITY_2.getKey());
+                else serverRun(mc, server -> {
+                    var p = server.getPlayerList().getPlayer(mc.player.getUUID());
+                    for (var h : p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(9))) {
+                        h.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.FEET, p.position());
+                        dev.bgblades.combat.GenosGrabSystem.act(h);
+                    }
+                });
+            });
+            if (view.startsWith("hurt")) at(s + (view.equals("hurt") ? 4 : 50), () -> serverRun(mc, server -> {
+                var p = server.getPlayerList().getPlayer(mc.player.getUUID());
+                if (view.equals("hurt")) dev.bgblades.combat.state.CombatStates.get(p).setType(dev.bgblades.combat.state.CombatStateType.HITSTUN, 12);
+                else for (var h : p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(40))) h.discard(); // (gone out of his hand)
+            }));
+            at(s + 12, () -> {
+                mc.options.keyUp.setDown(false);
+                mc.options.keyLeft.setDown(false);
+            });
+            for (int k = 1; k < 124; k++) {
+                final int kk = k;
+                at(s + k, () -> {
+                    var h = mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(40)).stream().findFirst().orElse(null);
+                    if (view.equals("chase") && h != null && kk > 24) camAt(mc, h.position().add(3.4, -0.6, 0.6), h.position().add(0, 1.1, -0.5));
+                    if ((view.equals("close") ? kk < 38 : view.equals("chase") ? kk > 25 && kk < 60 : view.equals("meet") ? kk > 46 && kk < 80 : kk < 90) && (every || kk % 4 == 0) || kk % 12 == 0) shot(mc, String.format("ge_x_%s_%02d", view, kk));
+                    final String here = String.format(java.util.Locale.ROOT, "[autotest] ge x %s %d: %s %s his=%.2f,%.2f,%.2f yaw=%.0f life=%.1f target=%s cd=%d%s", view, kk, AnimationSystem.current(mc.player), AnimationSystem.age(mc.player),
+                            mc.player.getX() - at.x, mc.player.getY() - at.y, mc.player.getZ() - at.z, mc.player.getYRot(), mc.player.getHealth(),
+                            h == null ? "-" : String.format(java.util.Locale.ROOT, "%.2f,%.2f,%.2f d=%.2f life=%.1f %s", h.getX() - at.x, h.getY() - at.y, h.getZ() - at.z, h.position().subtract(mc.player.position()).horizontalDistance(), h.getHealth(), AnimationSystem.current(h)),
+                            dev.bgblades.client.fx.AkazaFx.cooldown(1), dev.bgblades.client.fx.GenosGrabFx.debug(struck && h != null ? h : mc.player));
+                    final int id = h == null ? -1 : h.getId();
+                    serverRun(mc, server -> {
+                        var p = server.getPlayerList().getPlayer(mc.player.getUUID());
+                        var e = p.level().getEntity(id);
+                        BGBlades.LOGGER.info(here + String.format(java.util.Locale.ROOT, " | server his %.2f,%.2f fly=%s", p.getY() - at.y, p.getZ() - at.z, p.getAbilities().mayfly) + (e == null ? "" : String.format(java.util.Locale.ROOT, " its %.2f,%.2f", e.getY() - at.y, e.getZ() - at.z)));
+                    });
+                });
+            }
+            t = s + 126;
+        }
+        at(t, () -> {
+            camReset(mc);
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air", x - 4, y, z - 3, x + 4, y + 9, z + 26));
         });
         return t + 2;
     }

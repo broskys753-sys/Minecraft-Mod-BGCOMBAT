@@ -186,9 +186,9 @@ public final class FighterSkin {
 
     // ================================================================== the parts in relief
     /** One side of a box at rest (model space, 1 = 16 px): four corners, the way it faces, its picture; joint = what it follows (-1 = the trunk: chest and waist share it by height; KNEE_R/L = halfway between thigh and shin, SHOULDER_R/L = halfway between chest and arm); glow = always in full light; ember = catches fire (Genos' arms: kindle);
-     *  open = where a plate of Genos' arms goes when it opens (0.223: fx/GenosFx.open), vent = what then burns in its place (null = it does not open, there is nothing under it);
+     *  open = where a plate of Genos' arms goes when it opens (0.223: fx/GenosFx.open), vent = what then burns in its place (null = it does not open, there is nothing under it); rear = a mouth of the thrusters on his back (0.227: alight only in his second ability: fx/GenosGrabFx.back);
      *  sway = how much the wind moves each corner (0.131: the locks of the hair, more towards the tip; null = not at all). */
-    record Side(int joint, boolean painted, Vec3[] at, Vec3 normal, float[] u, float[] v, float[] sway, float seed, boolean glow, boolean ember, Vec3[] round, Vec3 open, Vec3[] vent) {
+    record Side(int joint, boolean painted, Vec3[] at, Vec3 normal, float[] u, float[] v, float[] sway, float seed, boolean glow, boolean ember, Vec3[] round, Vec3 open, Vec3[] vent, boolean rear) {
         /** Which way the light sees a corner: rounded pieces (round, 0.178) have a normal for each. */
         Vec3 facing(int i) {
             return round == null ? normal : round[i];
@@ -286,7 +286,7 @@ public final class FighterSkin {
                 v[i] = uv.get(1).getAsFloat() / res;
                 if (soft != null) soft[i] = round.get(id).normalize();
             }
-            out.add(new Side(joint, face.get("texture").getAsInt() == 0, p, p[2].subtract(p[0]).cross(p[3].subtract(p[1])).normalize(), u, v, null, 0, name.startsWith("glow"), name.contains("ember_"), soft, null, null));
+            out.add(new Side(joint, face.get("texture").getAsInt() == 0, p, p[2].subtract(p[0]).cross(p[3].subtract(p[1])).normalize(), u, v, null, 0, name.startsWith("glow"), name.contains("ember_"), soft, null, null, false));
         }
     }
 
@@ -346,7 +346,7 @@ public final class FighterSkin {
                 float a = k / (float) cuts, b = (k + 1) / (float) cuts;
                 out.add(new Side(joint, face.get("texture").getAsInt() == 0,
                         new Vec3[]{on(look, build, at[0], at[3], a), on(look, build, at[1], at[2], a), on(look, build, at[1], at[2], b), on(look, build, at[0], at[3], b)}, new Vec3(n),
-                        new float[]{u0, u1, u1, u0}, new float[]{v0 + (v1 - v0) * a, v0 + (v1 - v0) * a, v0 + (v1 - v0) * b, v0 + (v1 - v0) * b}, sway, seed, name.startsWith("glow"), name.contains("ember_") && joint >= 0, null, open, vent));
+                        new float[]{u0, u1, u1, u0}, new float[]{v0 + (v1 - v0) * a, v0 + (v1 - v0) * a, v0 + (v1 - v0) * b, v0 + (v1 - v0) * b}, sway, seed, name.startsWith("glow"), name.contains("ember_") && joint >= 0, null, open, vent, look == GENOS && name.startsWith("vent_ember")));
             }
         }
     }
@@ -614,6 +614,11 @@ public final class FighterSkin {
     }
 
     /** One limb of Genos as it is at rest, straight, where ps has put it. */
+    /** His whole right arm, the cap of the shoulder too. */
+    public static boolean right(int joint) {
+        return joint == 2 || joint == 3 || joint == SHOULDER_R;
+    }
+
     public static void limb(PoseStack.Pose ps, MultiBufferSource buffer, java.util.function.IntPredicate joints, float heat, float open, int light, float seen) {
         for (int pass = 0; pass < (heat > 0 ? 2 : 1); pass++) {
             VertexConsumer vc = buffer.getBuffer(pass == 1 ? RenderType.entityTranslucent(EMBERS) : seen < 1 ? RenderType.entityTranslucent(GENOS.parts) : RenderType.entityCutoutNoCull(GENOS.parts));
@@ -665,6 +670,9 @@ public final class FighterSkin {
         // (0.203: the third: the fire on the black parts of Genos' arms, over them)
         float heat = look == GENOS ? Math.max(KINDLED.getOrDefault(e.getId(), 0f), dev.bgblades.client.fx.GenosFx.heat(e, partial)) : 0;
         float[] open = look == GENOS ? dev.bgblades.client.fx.GenosFx.open(e, partial) : null;
+        // 0.227: his right arm is on its way without him; the thrusters on his back burn
+        boolean apart = look == GENOS && dev.bgblades.client.fx.GenosGrabFx.apart(e, partial);
+        float back = look == GENOS ? dev.bgblades.client.fx.GenosGrabFx.back(e, partial) : 0;
         if (look == GENOS) {
             OpenMatrix4f model = patch.getModelMatrix(partial);
             Vec3 base = new Vec3(net.minecraft.util.Mth.lerp(partial, e.xo, e.getX()), net.minecraft.util.Mth.lerp(partial, e.yo, e.getY()), net.minecraft.util.Mth.lerp(partial, e.zo, e.getZ()));
@@ -672,13 +680,15 @@ public final class FighterSkin {
         }
         for (int pass = 0; pass < (heat > 0 ? 3 : 2); pass++) {
             VertexConsumer vc = buffer.getBuffer(pass == 2 ? RenderType.entityTranslucent(EMBERS) : RenderType.entityCutoutNoCull(pass == 0 ? eyes != null ? eyes : look.skin : look.parts));
-            float seen = pass == 2 ? tint.w * heat : tint.w;
             if (trace && pass < 2) vc = GuardFx.trace(vc);
             if (pass == 0 && !BODY.isEmpty()) body(look, a, poses, vc, m, nm, tint, overlay, shine);
             for (Side s : sides(look)) {
+                float seen = pass == 2 ? tint.w * heat : tint.w;
                 float wide = open == null || s.open == null ? 0 : open[s.joint == 2 || s.joint == 3 || s.joint == SHOULDER_R ? 0 : 1];
                 boolean vent = pass == 2 && s.vent != null && wide > 0.02f;
-                if (pass == 2 && !s.ember && !vent) continue;
+                boolean rear = pass == 2 && s.rear && back > 0.02f;
+                if (pass == 2 && !s.ember && !vent && !rear || apart && right(s.joint)) continue;
+                if (rear) seen = tint.w * back;
                 if (s.painted != (pass == 0) || face && s.joint != 0 && s.joint != 2 && s.joint != 3) continue;
                 if (s.joint >= KNEE_R) {
                     Bend b = knees[s.joint - KNEE_R];
@@ -701,7 +711,7 @@ public final class FighterSkin {
                     Vec3 p = OpenMatrix4f.transform(by, wind > 0 && s.sway != null ? blown(s, i, wind, time) : vent ? s.vent[i] : wide > 0 ? s.at[i].add(s.open.scale(wide)) : s.at[i]);
                     if (s.round != null) n = OpenMatrix4f.transform(by, s.facing(i)).subtract(zero).normalize();
                     if (s.joint < 0) p = OpenMatrix4f.transform(d[TORSO], s.at[i]).lerp(p, chest(s.at[i].y));
-                    vc.vertex(m, (float) p.x, (float) p.y, (float) p.z).color(tint.x, tint.y, tint.z, seen).uv(vent ? hot[0] : s.u[i], vent ? hot[1] : s.v[i]).overlayCoords(overlay).uv2(bright)
+                    vc.vertex(m, (float) p.x, (float) p.y, (float) p.z).color(tint.x, tint.y, tint.z, seen).uv(vent || rear ? hot[0] : s.u[i], vent || rear ? hot[1] : s.v[i]).overlayCoords(overlay).uv2(bright)
                             .normal(nm, (float) n.x, (float) n.y, (float) n.z).endVertex();
                 }
             }

@@ -59,6 +59,11 @@ public final class GenosRiseSystem {
         return false;
     }
 
+    /** He comes down from somewhere: no harm from it. */
+    static void soft(LivingEntity a) {
+        SOFT.put(a, 80);
+    }
+
     static boolean has(LivingEntity a, LivingEntity v) {
         Rise c = ACTIVE.get(a);
         return c != null && c.target == v;

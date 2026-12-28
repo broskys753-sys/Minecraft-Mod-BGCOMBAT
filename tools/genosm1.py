@@ -3,7 +3,7 @@ import os, sys
 import numpy as np
 os.environ["BGWHO"] = "genos"
 H = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [H, os.path.join(H, "efanim")]
-import akazapreview as sp, rig as R, author as A, anims_genos_m1 as G
+import akazapreview as sp, rig as R, author as A, anims_genos_m1 as G, anims_genos_grab as H2
 from PIL import Image, ImageDraw
 C = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float)  # model -> the space of the clips
 rig = R.Rig(sys.argv[1]) if len(sys.argv) > 1 else None
@@ -35,7 +35,7 @@ def quads(D, rest):
 
 
 def shot(v):
-    name, yaw, pitch, zoom, cy, tick = v; rg = R.Rig(sys.argv[1]); c = getattr(G, name)(); c.bind_ground(rg); g = rg.fk(A.local_matrices(rg, c.pose_at(tick / 20)))
+    name, yaw, pitch, zoom, cy, tick = v; rg = R.Rig(sys.argv[1]); c = (getattr(G, name, None) or getattr(H2, name))(); c.bind_ground(rg); g = rg.fk(A.local_matrices(rg, c.pose_at(tick / 20)))
     D = {n: (C.T @ (g[n] @ rg.bind_inv[n])[:3, :3] @ C, C.T @ (g[n] @ rg.bind_inv[n])[:3, 3] * 16) for n in rg.joints}; re = rest(); sp.quads = lambda pose: quads(D, re)
     im = sp.render(yaw, pitch, None, zoom, cy, 330, 330); ImageDraw.Draw(im).text((6, 4), "%s t%g" % (name, tick), fill=(255, 255, 255)); return im
 

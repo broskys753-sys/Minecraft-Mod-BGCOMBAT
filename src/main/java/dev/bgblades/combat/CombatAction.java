@@ -230,7 +230,12 @@ public enum CombatAction {
     GENOS_S1_DEAD("ge_s1_dead"),
     /** 0.226: the same key again (GenosRiseSystem): up after it, the turning kick; the one it hits. */
     GENOS_S1_MORE("ge_s1_more"),
-    GENOS_S1_STRUCK("ge_s1_struck");
+    GENOS_S1_STRUCK("ge_s1_struck"),
+    /** 0.227: his second (GenosGrabSystem): the three punches; the arm off, after it, down; the one they land on, the one the arm has by the throat. */
+    GENOS_S2("ge_s2"),
+    GENOS_S2_PULL("ge_s2_pull"),
+    GENOS_S2_HIT("ge_s2_hit"),
+    GENOS_S2_HELD("ge_s2_held");
 
     private static final CombatAction[] VALUES = values();
 
@@ -296,7 +301,7 @@ public enum CombatAction {
 
     /** 0.224: one of those his thrusters throw (client/fx/GenosFx). */
     public boolean isGenosBlow() {
-        return isGenosM1() || this == GENOS_S1 || this == GENOS_S1_MORE;
+        return isGenosM1() || this == GENOS_S1 || this == GENOS_S1_MORE || this == GENOS_S2 || this == GENOS_S2_PULL;
     }
 
     public boolean isMuichiroM1() {
