@@ -32,8 +32,8 @@ import java.util.WeakHashMap;
  * 0.92, done again in 0.94: Gojo's fourth ability (G), a counter. The stance (SET, held till WINDOW): nobody strikes him in it, he
  * goes back to idle (IDLE), open to anything, and can do nothing for a moment more (LOCK). Somebody strikes: the blow does nothing
  * and, a tick later, the film begins (ticks from there). One: all black (BLACK, gone at SHOWN). Two ("Counter-Video1.mp4"): he hangs
- * in the air behind whoever struck, which stands on the ground all along; out of its eyes the camera is torn back (ZOOM). Three
- * (TURN): it looks behind it, over its right shoulder. Four ("Counter-Video2.mp4", tick = KICK + frame / 1.5): in the air at its side,
+ * in the air behind whoever struck, which stands on the ground all along; out of its eyes the camera is torn back (ZOOM). (Three,
+ * where it looked behind it, is gone: it has its back to him from the first tick to the last.) Four ("Counter-Video2.mp4", tick = KICK + frame / 1.5): in the air at its side,
  * he turns to the left with his right leg in it (HIT), takes it round on the leg and lets go (FLING): it flies off, SWEEP degrees to
  * the left, into the ground seven blocks away (LAND). Five (DROP): straight down (DOWN), up again (UP), the camera back (LEN). Where
  * the two are: Frame, the same for the client (client/fx/GojoCounterFx). What would kill it waits for LAND.
@@ -43,8 +43,8 @@ public final class GojoCounterSystem {
     /** Phases on the SrBarrageMsg: the stance, the end of either; the film has its own message (CounterMsg). */
     public static final int STANCE = 39, END = 40;
     public static final int SET = 4, WINDOW = 14, IDLE = 20, LOCK = 24;
-    public static final int BLACK = 6, SHOWN = 10, ZOOM = 20, TURN = 44, TURNED = 63, KICK = 68, HIT = 79, FLING = 86, LAND = 97, DROP = 101, DOWN = 103, UP = 114, LEN = 138,
-            GETUP = 126, VLEN = 142;
+    public static final int BLACK = 6, SHOWN = 10, ZOOM = 20, KICK = 44, HIT = 55, FLING = 62, LAND = 73, DROP = 77, DOWN = 79, UP = 90, LEN = 114,
+            GETUP = 102, VLEN = 118;
     static final int ALL_BLOWS = 2;
     /** How far behind it he is, how far from him it is as the leg takes it and as it is let go of, and where it falls. */
     public static final double BEHIND = 1.5, INTO = 0.42, HELD = 1.15, THROWN = 7.3;

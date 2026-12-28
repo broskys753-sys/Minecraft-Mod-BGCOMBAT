@@ -48,14 +48,13 @@ import static dev.bgblades.combat.GojoCounterSystem.LAND;
 import static dev.bgblades.combat.GojoCounterSystem.LEN;
 import static dev.bgblades.combat.GojoCounterSystem.SHOWN;
 import static dev.bgblades.combat.GojoCounterSystem.SWEEP;
-import static dev.bgblades.combat.GojoCounterSystem.TURN;
 import static dev.bgblades.combat.GojoCounterSystem.UP;
 import static dev.bgblades.combat.GojoCounterSystem.ZOOM;
 
 /**
  * 0.92, done again in 0.94: Gojo's counter on the client (GojoCounterSystem). The film is on both screens, his and that of the one who struck
  * (0.96): black; out of the black the eyes of that one, very close, then the camera
- * torn back and there he is, over its shoulder, fire running off his right eye ("Counter-Video1.mp4"); its head from behind, turning;
+ * torn back and there he is, over its shoulder, fire running off his right eye ("Counter-Video1.mp4"); then at once
  * the kick from his right side, the trail of his eye breaking up, the great white
  * strokes of the leg ("Counter-Video2.mp4"); the camera goes down with him and back to the view it was taken from. Positions are in
  * the Frame's own terms: x = his right as he hangs behind it, y = over the ground, z = towards it. The shots were found outside the
@@ -187,22 +186,14 @@ public final class GojoCounterFx {
     }
 
     /** Where the camera stands, what it looks at, a point it must be seen from: in the frame's terms. */
-    /** How far behind its head the camera is while it turns round (0.181, the user's wish: a little nearer; before 1.38). */
-    private static final double NEAR = 1.14;
-
     private static Vec3[] shot(Run c, float t) {
         double d = BEHIND + c.f.wide(), e = tall(c);
-        if (t < TURN) {
+        if (t < KICK) {
             // its eyes; torn back; from before it he is there, over its shoulder; a slow drift
-            double u = torn(t), v = mix(ZOOM + 3, TURN, t), w = mix(SHOWN - 4, ZOOM, t);
+            double u = torn(t), v = mix(ZOOM + 3, KICK, t), w = mix(SHOWN - 4, ZOOM, t);
             Vec3 at = lerp(u, new Vec3(0.03, 1.70 + e, d + 0.60 - 0.03 * w), new Vec3(0.80 + 0.03 * v, 2.05 + e, d + 1.00 + 0.04 * v));
             Vec3 look = lerp(u, new Vec3(0, 1.70 + e, d), new Vec3(0.38, 1.81 + 0.02 * v + e * 0.8 - c.f.low() * 0.3, d - 0.10));
             return new Vec3[]{at, look, new Vec3(0, 1.6 + e, d + 0.3)};
-        }
-        if (t < KICK) {
-            // from right behind it: its head, whole, in the middle, and no more than its shoulders
-            double u = mix(TURN, KICK, t);
-            return new Vec3[]{new Vec3(0, 1.84 + e, d - NEAR + 0.06 * u), new Vec3(0, 1.72 + e, d), new Vec3(0, 1.9 + e, d - 0.4)};
         }
         // from his right side, the one he kicks to the right of the picture; as it is let go of, a little higher and round after
         // it; down with him (he is drawn a tick behind)
@@ -246,7 +237,7 @@ public final class GojoCounterFx {
         Run run = filming();
         if (run == null || !event.usedConfiguredFov()) return;
         float t = (float) (run.t + event.getPartialTick());
-        double fov = t < TURN ? Mth.lerp(torn(t), 47, 55) : t < KICK ? 45 : 50;
+        double fov = t < KICK ? Mth.lerp(torn(t), 47, 55) : 50;
         event.setFOV(Mth.lerp(Mth.clamp((t - UP) / (LEN - 1 - UP), 0f, 1f), fov, event.getFOV()));
     }
 
@@ -256,17 +247,16 @@ public final class GojoCounterFx {
         if (run == null) return;
         float t = (float) (run.t + event.getPartialTick());
         // (askew, as in the video)
-        if (t < TURN) event.setRoll((float) (12 * torn(t)));
+        if (t < KICK) event.setRoll((float) (12 * torn(t)));
     }
 
-    /** Nobody else is in the picture; and he is not either, when the camera is in his own eyes. */
+    /** Nobody else is in the picture. */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onLiving(RenderLivingEvent.Pre<?, ?> event) {
         Run run = filming();
         if (run == null) return;
         Minecraft mc = Minecraft.getInstance();
         LivingEntity e = event.getEntity();
-        if (e.getId() == run.owner && run.t >= TURN && run.t < KICK) event.setCanceled(true); // (its head and nothing else)
         if (e == mc.player) {
             if (run.view.isFirstPerson() && run.t >= UP && mc.gameRenderer.getMainCamera().getPosition().distanceTo(e.getEyePosition(event.getPartialTick())) < 0.8) event.setCanceled(true);
         } else if (e.getId() != run.owner && e.getId() != run.target && run.t < UP) event.setCanceled(true);
@@ -430,12 +420,11 @@ public final class GojoCounterFx {
             GojoFx.sound(level, f.at(0, 1.6, d), SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.5f);
             GojoFx.sound(level, f.at(0, 1.6, d), SoundEvents.WARDEN_SONIC_CHARGE, 0.6f, 0.8f);
         }
-        if (t >= ZOOM && t < TURN) eyes(c, t, r);
-        if (t == TURN + 2 || t == TURN + 13) GojoFx.sound(level, f.at(0, 1.6, d), SoundEvents.WARDEN_HEARTBEAT, 1.1f, 0.65f);
+        if (t >= ZOOM && t < KICK) eyes(c, t, r);
         if (t >= KICK) kick(level, c, a, v, t, r);
     }
 
-    /** His right eye from where he stands, from the pose he is drawn in (gojo_s4_hit): ZOOM...TURN, then KICK, + 1... */
+    /** His right eye from where he stands, from the pose he is drawn in (gojo_s4_hit): ZOOM...KICK, then KICK, + 1... */
     private static final double[][] EYE = {{0.14, 1.72, 0.30}, {0.14, 1.72, 0.28}, {0.14, 1.72, 0.28}, {0.14, 1.72, 0.28}, {0.14, 1.72, 0.28}, {0.14, 1.72, 0.27}, {0.15, 1.73, 0.25}, {0.15, 1.73, 0.22}};
 
     private static Vec3 eye(Run c, float t) {
@@ -498,16 +487,16 @@ public final class GojoCounterFx {
     private static final int TORN = KICK + 4;
 
     static boolean lit() {
-        for (Run c : ALL.values()) if (c.t >= ZOOM - 1 && c.t < TURN || c.t >= KICK && c.t < TORN) return true;
+        for (Run c : ALL.values()) if (c.t >= ZOOM - 1 && c.t < TORN) return true;
         return false;
     }
 
     /** Every frame: a ball of light blue over his right eye, and the fire that streams from it. */
     static void fire(Vec3 cam, float partial) {
         for (Run c : ALL.values()) {
-            float t = c.t + partial, on = t < TURN ? Mth.clamp((t - ZOOM + 1) / 3f, 0f, 1f) : 1f;
-            if (on <= 0 || t >= TURN && t < KICK || t >= TORN) continue;
-            if (t < TURN) {
+            float t = c.t + partial, on = t < KICK ? Mth.clamp((t - ZOOM + 1) / 3f, 0f, 1f) : 1f;
+            if (on <= 0 || t >= TORN) continue;
+            if (t < KICK) {
                 near(face(c, t), cam, t, on);
                 continue;
             }

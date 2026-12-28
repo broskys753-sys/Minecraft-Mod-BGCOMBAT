@@ -464,7 +464,7 @@ def gojo_s2_red_victim():
 
 # ============================================================================ 0.94: ability 4, the counter, done again (ticks = combat/GojoCounterSystem.java)
 S4_SET, S4_WINDOW, S4_IDLE, S4_LOCK = 4, 14, 20, 24
-S4_ZOOM, S4_TURN, S4_TURNED, S4_KICK, S4_HIT, S4_FLING, S4_LAND, S4_DROP, S4_DOWN, S4_UP, S4_LEN, S4_GETUP, S4_VLEN = 20, 44, 63, 68, 79, 86, 97, 101, 103, 114, 138, 126, 142
+S4_ZOOM, S4_KICK, S4_HIT, S4_FLING, S4_LAND, S4_DROP, S4_DOWN, S4_UP, S4_LEN, S4_GETUP, S4_VLEN = 20, 44, 55, 62, 73, 77, 79, 90, 114, 102, 118
 S4_SWEEP = 125  # how far to the left the kick takes it; he faces that way from the first tick
 
 
@@ -501,7 +501,7 @@ def gojo_s4_hit():
     """Behind it, off the ground (two); the stride, wound up, the right leg into it and round to the left with it, let go of (four);
     straight down, on bent knees, his open hands at his sides (five); up again."""
     f = s4_frame
-    k = [(0, _aside("g_loom"), None), (S4_ZOOM, _aside("g_loom"), None), (S4_TURN + 2, _aside("g_loom2"), None), (S4_TURN + 8, _aside("g_run"), None),  # (out of the picture)
+    k = [(0, _aside("g_loom"), None), (S4_ZOOM, _aside("g_loom"), None), (S4_KICK - 0.95, _aside("g_loom2"), None), (S4_KICK - 0.9, _aside("g_run"), None),  # (the picture cuts here: from one pose to the other at once; he is drawn a tick behind)
          (S4_KICK, _aside("g_run"), None), (f(5), _aside("g_run"), None), (f(12), _aside("g_run2"), None), (f(15), _aside("g_wind"), None),
          (S4_HIT, _aside("g_hit"), "snap"), (f(18.6), _aside("g_hit"), None), (f(20.5), _aside("g_carry"), None), (f(23.5), _aside("g_carry2"), None),
          (f(25.3), _aside("g_carry3"), None), (S4_FLING, _aside("g_out"), "snap"), (S4_LAND, _aside("g_out2"), None), (S4_DROP - 1, _aside("g_out2"), None),
@@ -511,7 +511,7 @@ def gojo_s4_hit():
 
 
 def gojo_s4_victim():
-    """On its feet, not a sound; its head comes slowly round to the right, the chest with it, till it looks behind it, and so it stays; the leg in its
+    """On its feet, not a sound; its back to him all along, without a move; the leg in its
     back: bent over it, round, away through the air, on its face. It is turned with the leg by the game (Frame.itsYaw)."""
     k = []
 
@@ -526,10 +526,8 @@ def gojo_s4_victim():
 
     key(0, stand())
     key(S4_ZOOM, stand(head=-8, back=-8))
-    key(S4_TURN + 1, stand(sway=2))
-    # (there it stays, without a move, till the leg is in it)
-    key(S4_TURNED, stand(look=110, head=0, sway=5))
-    key(S4_HIT - 0.3, stand(look=110, head=0, sway=5))
+    # (so it stays till the leg is in it)
+    key(S4_HIT - 0.3, stand(head=-8, back=-8))
 
     def bent(back, arms, legs, head=26, lift=0.0, turn=0.0, side=0.0):
         """Bent backwards over the leg, whatever hangs on it left behind."""
