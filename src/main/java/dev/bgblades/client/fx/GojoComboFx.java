@@ -62,7 +62,9 @@ public final class GojoComboFx {
     private static final float[] DARK = {0.02f, 0.02f, 0.03f}, RED = {0.42f, 0.03f, 0.07f}, WHITE = GojoFx.WHITE;
     private static final Vec3 UP = new Vec3(0, 1, 0);
     /** The cuts: from above, over its shoulder. The black and white: the two of them, scraps, white strokes, over. */
-    private static final float ABOVE = 69.3f, FACE = 94.7f, INK = 125.5f, SCRAPS = 127.2f, STROKES = 128.6f, CLEAR = 132.6f;
+    private static final float ABOVE = GojoComboSystem.quick(69.3f), FACE = GojoComboSystem.quick(94.7f), INK = FIN + 0.5f, SCRAPS = FIN + 2.2f, STROKES = FIN + 3.6f, CLEAR = FIN + 7.6f;
+    /** The swing from one of its shoulders to the other and back. */
+    private static final float OVER0 = GojoComboSystem.quick(98.6f), OVER1 = GojoComboSystem.quick(101f), OVER2 = GojoComboSystem.quick(103.6f), OVER3 = GojoComboSystem.quick(105.6f);
     /** Which of BLOWS go to the body. */
     private static final String WHERE = "ffbfbfbbffbffffffff";
 
@@ -196,8 +198,8 @@ public final class GojoComboFx {
             look = new Vec3(0, 1.0, z);
         } else {
             // over the target's shoulder, into his face; it swings from one side to the other with the blows
-            double over = mix(98.6f, 101f, t) * (1 - mix(103.6f, 105.6f, t)), after = t < SCRAPS ? 0 : 1;
-            double x = -0.98 + 1.96 * over + 0.10 * mix(106, 124, t) + 1.13 * after, aim = (0.22 + 0.16 * mix(117, 121, t)) * (1 - 2 * over) - 0.75 * after;
+            double over = mix(OVER0, OVER1, t) * (1 - mix(OVER2, OVER3, t)), after = t < SCRAPS ? 0 : 1;
+            double x = -0.98 + 1.96 * over + 0.10 * mix(OVER3, FIN - 1, t) + 1.13 * after, aim = (0.22 + 0.16 * mix(FIN - 8, FIN - 4, t)) * (1 - 2 * over) - 0.75 * after;
             at = new Vec3(x, 1.66, 2.42 + 0.25 * after);
             look = new Vec3(aim, 1.46, 0.15);
         }
@@ -361,7 +363,7 @@ public final class GojoComboFx {
                 GojoFx.sweep(at(c, a, 0.12 * s, low ? 1.0 : 1.38, d * 0.42), c.dir(s, low ? -0.25 : 0.12, 0), c.dir(0, 0, 1), UP, 0.45f, 0.62f, 0.1f, 1.45f, 0.20f, 0.2f, 0.9f, 3f, 0.55f);
                 GojoFx.sound(level, a.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.5f, 1.1f + 0.3f * r.nextFloat());
             }
-            if (t == BLOWS[i]) blow(level, c, a, d, right, low, BLOWS[i] == 33 || BLOWS[i] == 64 || t >= 98, t, r);
+            if (t == BLOWS[i]) blow(level, c, a, d, right, low, i == 0 || i == 8 || i >= 16, t, r);
         }
         if (t == FIN - 6) GojoFx.sound(level, a.position(), SoundEvents.WARDEN_SONIC_CHARGE, 0.4f, 1.9f);
         if (t == FIN) {
@@ -376,7 +378,7 @@ public final class GojoComboFx {
             GojoFx.sound(level, p, SoundEvents.PLAYER_ATTACK_CRIT, 1.0f, 0.55f);
         }
         if (t > FIN && t < LAND && v != null && t % 2 == 0) GojoFx.puff(r, v.position().add(0, 0.6, 0), Vec3.ZERO, 0.7f, 9, 0.35f);
-        if (t == 132) {
+        if (t == FIN + 7) {
             // what flies after it
             Vec3 from = at(c, a, -0.35, 1.55, 0.75);
             for (int i = 0; i < 26; i++) {

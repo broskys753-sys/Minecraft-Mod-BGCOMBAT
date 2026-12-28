@@ -30,7 +30,7 @@ import java.util.WeakHashMap;
  * on it, and he hops back a little. Phase two (from PART2) is the user's "Mossa1.mp4" (30 frames a second, tick = PART2 +
  * (frame - 2) / 1.5): he comes on and beats it with nineteen blows (BLOWS), and with a last one (FIN) knocks it away to his
  * left, where it falls (LAND). From RETURN to LEN the camera goes back to where it was. Where the two stand is in plan, read by
- * the client too (client/fx/GojoComboFx). Nobody in reach: only the first punch, a short cooldown. Damage: gojoS1DamagePercent
+ * the client too (client/fx/GojoComboFx). 0.199 (the user's wish): the nineteen blows come 1.3 times as fast as in the video (quick). Nobody in reach: only the first punch, a short cooldown. Damage: gojoS1DamagePercent
  * of the target's life bar; what would kill it waits for the fall.
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID)
@@ -38,16 +38,21 @@ public final class GojoComboSystem {
     /** Phases on the SrBarrageMsg. */
     public static final int START = 33, END = 34, MISS = 35;
     /** Which of them are of the right hand; the rest of the left. */
-    public static final int[] BLOWS = {33, 41, 45, 48, 51, 55, 57, 61, 64, 71, 73, 80, 84, 87, 89, 93, 98, 105, 114};
+    public static final int[] BLOWS = {33, 39, 42, 44, 47, 50, 51, 54, 57, 62, 64, 69, 72, 74, 76, 79, 83, 88, 95};
     public static final String ARMS = "RRLRLLRLRLRLRLRLRLL";
-    public static final int HIT = 6, PART2 = 26, FIN = 125, LAND = 139, RETURN = 134, LEN = 156, GETUP = 162, VLEN = 178, MISS_LEN = 24;
+    public static final int HIT = 6, PART2 = 26, FIN = 106, LAND = 120, RETURN = 115, LEN = 137, GETUP = 143, VLEN = 159, MISS_LEN = 24;
     /** How many blows it all is. */
     static final int ALL_BLOWS = BLOWS.length + 2;
     private static final double REACH = 3.8, NEAR = 1.30;
     /** {tick, how far from him the target is}, {.., how far to his right}, {.., how high}. */
     private static final double[][] DIST = {{HIT, NEAR}, {12, NEAR}, {18, 2.15}, {PART2, 2.15}, {31, 1.32}, {FIN, 1.32}, {LAND, 3.1}, {LAND + 4, 3.3}},
             SIDE = {{FIN, 0}, {LAND, -3.0}, {LAND + 4, -3.4}},
-            HIGH = {{FIN, 0}, {127, 0.45}, {130, 0.95}, {133, 1.0}, {136, 0.6}, {LAND, 0}};
+            HIGH = {{FIN, 0}, {FIN + 2, 0.45}, {FIN + 5, 0.95}, {FIN + 8, 1.0}, {FIN + 11, 0.6}, {LAND, 0}};
+
+    /** The tick of the move for a tick of the video's own pace (the first blow at 33, the nineteenth at 114, the last one at 125): anims_gojo.S1_NOW is the same. */
+    public static float quick(float t) {
+        return t <= 33 ? t : t < 114 ? 33 + (t - 33) * 62 / 81f : t - 19;
+    }
 
     private static double at(double[][] table, float t) {
         if (t <= table[0][0]) return table[0][1];

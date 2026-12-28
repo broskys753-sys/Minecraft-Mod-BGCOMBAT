@@ -232,6 +232,19 @@ S1_BLOWS = ((33, "R", "z_rload", "z_rwide", "z_rend"), (41, "R", "z_rload", "z_r
             (87, "L", None, "h1_hit", None), (89, "R", None, "h1_hit", "h1_end"), (93, "L", "z_rload", "h1_hit", None),
             (98, "R", "z_rload", "z_rwide", "z_rend"), (105, "L", "z_rload", "z_rwide", "z_rend"), (114, "L", "z_rup", "z_rwide", "z_rend"))
 S1_HIT, S1_FIN, S1_LAND, S1_LEN, S1_GETUP, S1_VLEN, S1_MISS = 6, 125, 139, 156, 162, 178, 24
+#: 0.199 (the user's wish): the blows 1.3 times as fast: all of the above is written at the pace of the video, S1_NOW = the ticks of
+#: GojoComboSystem.BLOWS at which they really fall; what comes after them (the fist held back, the last blow...) is 19 ticks sooner.
+S1_NOW = (33, 39, 42, 44, 47, 50, 51, 54, 57, 62, 64, 69, 72, 74, 76, 79, 83, 88, 95)
+
+
+def _quick(t):
+    was = [b[0] for b in S1_BLOWS]
+    if t <= was[0]:
+        return t
+    if t >= was[-1]:
+        return t - (was[-1] - S1_NOW[-1])
+    i = max(n for n, b in enumerate(was) if b <= t)
+    return S1_NOW[i] + (S1_NOW[i + 1] - S1_NOW[i]) * (t - was[i]) / (was[i + 1] - was[i])
 
 
 def gojo_s1():
@@ -261,7 +274,7 @@ def gojo_s1():
             k += [(110, _p("z_rup").mirrored(), None)]
             last = 111
     k += [(119.5, "z_cock", None), (123.6, "z_cock2", None), (S1_FIN, "z_big", "snap"), (127.5, "z_big2", None), (132, "z_look", None), (144, "z_look", None), (S1_LEN, IDLE(), None)]
-    return _keys("gojo_s1", S1_LEN, k)
+    return _keys("gojo_s1", _quick(S1_LEN), [(_quick(t), p, e) for t, p, e in k])
 
 
 def gojo_s1_miss():
@@ -277,7 +290,7 @@ def gojo_s1_victim():
     k = []
 
     def key(t, p, shape=None):
-        k.append((s(t), _p(p) if isinstance(p, str) else p, shape))
+        k.append((s(_quick(t)), _p(p) if isinstance(p, str) else p, shape))
 
     key(0, reel(-6, knees=0.35, arms=(48, 16, 90), step=12))
     key(5.6, reel(-6, knees=0.35, arms=(48, 16, 90), step=12))
@@ -334,7 +347,7 @@ def gojo_s1_victim():
                                           Arm_L=J(pitch=-30, roll=30), Hand_L=J(flex=18), Thigh_R=J(pitch=112, roll=-12), Leg_R=J(flex=104), Thigh_L=J(pitch=86, roll=14), Leg_L=J(flex=40))), "slow")
     key(S1_GETUP + 10.5, reel(-50, head=-8, knees=0.95, arms=(44, 16, 30), step=34), "slow")
     key(S1_VLEN, reel(0, knees=0.3, arms=(40, 14, 84), step=12), "slow")
-    return Clip("gojo_s1_victim", s(S1_VLEN), k, delays=QUICK)
+    return Clip("gojo_s1_victim", s(_quick(S1_VLEN)), k, delays=QUICK)
 
 
 def gojo_s1_dead():
