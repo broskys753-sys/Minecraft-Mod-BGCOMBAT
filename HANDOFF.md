@@ -238,7 +238,7 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 
 0.217 (richiesta dell'utente con un'immagine): lampi della X di Gojo ridisegnati: irregolari, a volte curvi, con rami che rientrano oppure no. Quelli di prima: tag git `x-gojo-lampi-prima`. Confronti in `build/anteprima/x_gojo_1_azzurra_e_lampi_vecchi.gif`, `x_gojo_2_azzurra_e_lampi_nuovi.gif`, `x_gojo_3_lampi_vecchi_e_nuovi.gif` (solo in locale).
 
-**Stato 0.217.0**: consegnata, codice su GitHub. Provate in gioco con i lampi: `gojox` `film,first,red` (versione finale) e `back,struck` (stesso disegno, prima dell'ultimo ritocco allo spessore vicino alla telecamera); danno uguale (200 → 131,1). Non provato: due giocatori veri. Primo tentativo scartato: tratti troppo lisci e lunghi, punte tagliate dritte. Prossimo passo: osservazioni dell'utente sui lampi nuovi.
+**Stato 0.217.0**: consegnata, codice su GitHub. Provate in gioco con i lampi: `gojox` `film,first,red` (versione finale) e `back,struck` (stesso disegno, prima dell'ultimo ritocco allo spessore vicino alla telecamera); danno uguale (200 → 131,1). Non provato: due giocatori veri. Primo tentativo scartato: tratti troppo lisci e lunghi, punte tagliate dritte. L'utente ha scelto i lampi nuovi e prova la mod di persona. Prossimo passo: le sue osservazioni.
 
 0.216 (richieste dell'utente): la X di Gojo a volte finisce con un'esplosione di lampi neri e rossi, con il suo suono, al posto di quella azzurra. Regole della probabilità in CLAUDE.md e in `combat/BlackFlash`. L'audio non si interrompe più nella X + C. Confronto in `build/anteprima/x_gojo_lampi.gif` e `x_gojo_lampi_lento.gif` (solo in locale).
 
