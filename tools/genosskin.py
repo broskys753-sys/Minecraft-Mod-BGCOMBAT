@@ -207,27 +207,10 @@ def steel(light=1.7, rim=0., ribs=0., shine=True):
     return paint
 
 
-def edge(light=1.5, bright=5.2):
-    """A blade: black sides, its cutting edge and its ridge drawn in pale lines, paler towards the point."""
-    def paint(a):
-        n = a.n; full = a.d[1] + a.d[3]; e = np.minimum(a.d[1], a.d[3]); q = np.full(a.t.shape, light - .4 + .9 * n[1] - .5 * n[2] + .5 * abs(n[0])); q = np.where(a.d[1] < a.d[3], q + .9, q)
-        q = np.where(e < .045 + .05 * a.t, bright, q); q = np.where((a.t > .82) & (full < .5), np.maximum(q, 4.2), q)
-        return tones(METAL, q)
-    return paint
-
-
 def ember(a):
     m = np.minimum(np.minimum(a.d[1], a.d[3]), 9); full = np.maximum(a.d[1] + a.d[3], 1e-6); k = np.minimum(1, 2 * m / full)
     if HOT: return tones(FIRE, 1.1 + 2.6 * k + .4 * np.sin(a.t * 40 + a.seed))
     return tones(COLD, 1.0 + 1.2 * a.n[1] + .7 * abs(a.n[0]) + 1.0 * (k < .25))
-
-
-def horn(group, name, pts, thick, paint=None, both=True):
-    """A flat curved blade: pts = (point, half width, half thickness); thick = the way its flat side looks."""
-    P = [np.array(p, float) for p, _, _ in pts]; n = len(P) - 1; rings = []
-    for i, (p, w, d) in enumerate(pts):
-        v = P[min(n, i + 1)] - P[max(0, i - 1)]; t = np.array(thick, float); a = np.cross(v, t); rings.append(blade(p, a, np.cross(a, v), w, d))
-    (pair if both else loft)(group, name, rings, paint or edge())
 
 
 def ringed(group, name, at, look, up, r0, r1, deep, N=14, squash=1.):
@@ -241,95 +224,91 @@ def ringed(group, name, at, look, up, r0, r1, deep, N=14, squash=1.):
     pair(group, pre + "bed_" + name[len(pre):], [disc(r1 * 1.22, -deep * 2.0), disc(r1 * 1.16, -deep * .25), disc(r1 * .98, deep * .05)], steel(1.9, shine=False), (False, True))
 
 
-def dot(group, name, at, look, r):
-    at, n = np.array(at, float), np.array(look, float); n /= np.linalg.norm(n); u = np.cross(n, (0, 0, 1.)); u /= np.linalg.norm(u); s = np.cross(n, u)
-    c = lambda k, h: [at + (s * math.cos(i * math.pi / 4) + u * math.sin(i * math.pi / 4)) * r * k + n * h for i in range(8)]
-    low = "low_" if name.startswith("low_") else ""; nm = name[len(low):]
-    pair(group, low + "bolt_" + nm, [c(1.7, -.25), c(1.5, .10)], steel(2.3, shine=False), (False, True)); pair(group, low + "ember_" + nm, [c(1, 0), c(.85, .2)], ember, (False, True))
+def egg(y, cx, cz, w, f, N=12, lean=0.):
+    """A round ring, a little squared; lean: its front higher (+) or lower (-)."""
+    P = []
+    for i in range(N):
+        t = i * 2 * math.pi / N; x, z = math.sin(t), -math.cos(t); k = (abs(x) ** 2.4 + abs(z) ** 2.4) ** (-1 / 2.4); P.append([cx + x * k * w, y - z * k * lean, cz + z * k * f])
+    return P
 
 
-def cable(group, name, pts, r, thorn, both=True, out=None):
-    """A black cord of rings, with thorns along its back."""
-    import muichirohair as h
-    P = h.curve(pts, 9); rings = []; mid = P.mean(0)
-    for i, p in enumerate(P):
-        v = P[min(9, i + 1)] - P[max(0, i - 1)]; v /= np.linalg.norm(v); o = p - mid if out is None else np.array(out, float); o = o - v * (o @ v); o /= np.linalg.norm(o); a = np.cross(v, o); k = r * (1.12 if i % 2 else .88)
-        rings.append([p + (o * math.cos(j * math.pi / 3) + a * math.sin(j * math.pi / 3)) * k for j in range(6)])
-        if 0 < i < 9: horn(group, name + "_thorn_%d" % i, [(p + o * r * .5 - v * .10, .26, .12), (p + o * (r + thorn) + v * .30, .02, .02)], a, both=both)
-    (pair if both else loft)(group, name, rings, steel(1.6, shine=False), (True, True))
+def gloss(light=1.0, streak=5.0):
+    """Smooth black shells: nearly black all over, one hard streak of light down the side that looks ahead and outwards, a thin one behind, a pale lip at the end."""
+    def paint(a):
+        n = a.n; out = 1 if a.p[..., 0].mean() > 0 else -1; x = n[0] * out; q = np.full(a.t.shape, light + 1.1 * n[1] - .5 * n[2] + .3 * x)
+        full = np.maximum(a.d[1] + a.d[3], 1e-6); u = a.d[1] / full; k = x * .52 - n[2] * .85
+        if k > .86: q = np.where((np.abs(u - .5) < .30) & (full > .25), q + 1.5, q + .5); q = np.where((np.abs(u - .45) < .13) & (full > .35) & (a.t > .08), streak, q)
+        elif x * .5 + n[2] * .86 > .9: q = np.where(np.abs(u - .5) < .14, q + 1.7, q)
+        if a.last: q = np.where(a.d[2] < .10, 3.6, q)
+        return tones(METAL, q)
+    return paint
+
+
+def lava(line, wide):
+    """What burns between the shells: white-yellow along the line of the crack (line(p) = how far from it), orange, then red at its edges; cold: a black groove."""
+    def paint(a):
+        d = np.abs(line(a.p)) / wide; y = a.p[..., 1]; q = 4.7 - 2.3 * d + .45 * np.sin(y * 5.3 + a.seed) * np.sin(y * 2.1 + 1)
+        if HOT: return tones(FIRE, np.clip(q, .6, 4))
+        return tones(COLD, .4 + .9 * (d < .22) + .8 * a.n[1])
+    return paint
 
 
 def arms():
-    A = "arm"; G.K = 9; c = 6.0; b = lambda y, w, f, k=.0, dx=0., back=None, tilt=0.: body(y, w, f, f if back is None else back, k, cx=c + dx, tilt=tilt)
-    # ------------------------------------------------------------- the shoulder: a black shell, the great ring on it (the straight blades that stood round it were taken off: the user's wish; only the crescent stays)
-    pair(A, "pauldron_shell", [b(25.0, .9, .9, dx=-.2), b(24.6, 2.0, 1.95), b(23.4, 2.6, 2.6, .2, .1), b(21.9, 2.55, 2.6, .25, .15), b(20.9, 2.15, 2.2, .1, .1)], steel(1.5, .16), (True, True))
-    ringed(A, "pauldron_ring", (8.62, 22.75, -.95), (1, .28, -.42), (.1, 1, .1), 1.0, 1.72, .30, squash=.86)
-    # the crescent on the outside: one point up, the other hanging beside the elbow
-    horn(A, "pauldron_crescent", [((9.0, 27.6, .9), .02, .02), ((9.75, 25.8, .9), .62, .22), ((10.35, 23.6, 1.0), .95, .30), ((10.35, 21.4, 1.0), .85, .28), ((9.85, 19.4, .9), .45, .2), ((9.1, 17.7, .7), .02, .02)], (0, 0, 1))
-    horn(A, "pauldron_crescent_arm", [((7.9, 23.2, 1.2), .75, .4), ((9.0, 23.9, 1.1), .6, .34), ((10.2, 23.6, 1.0), .5, .3)], (0, 0, 1), steel(1.8))
-    horn(A, "pauldron_crescent_barb", [((10.6, 24.4, 1.0), .42, .2), ((11.3, 25.5, 1.1), .02, .02)], (0, 0, 1))
-    # ------------------------------------------------------------- the upper arm: sinews of metal, plates with points hanging over each other
-    pair(A, "up_core", [b(22.2, 1.9, 1.9), b(20.0, 1.85, 1.95, .1), b(18.6, 1.6, 1.65), b(17.6, 1.45, 1.5)], steel(1.2, ribs=.62, shine=False), (False, True))
-    pair(A, "up_biceps", [body(y, w, f, f, .1, cx=5.75, cz=z) for y, w, f, z in ((21.6, .9, .6, -1.35), (20.5, 1.35, .95, -1.5), (19.2, 1.15, .85, -1.4), (18.3, .5, .4, -1.2))], steel(1.9))
-    for i, (x, z, y, L, w, tx, tz) in enumerate(((7.9, -1.0, 21.7, 3.9, .95, .9, -.45), (8.05, .8, 21.6, 3.3, .95, 1, .3), (6.6, 2.0, 21.8, 3.7, 1.0, .1, 1), (4.7, 1.7, 21.4, 2.8, .8, -.5, .8), (4.35, -1.3, 21.2, 2.6, .7, -.9, -.5))):
-        o = np.array([tx, 0, tz]) / math.hypot(tx, tz); p = np.array([x, y, z])
-        horn(A, "up_plate_%d" % i, [(p, w * .8, .3), (p + o * .28 + [0, -L * .3, 0], w, .34), (p + o * .22 + [0, -L * .66, 0], w * .72, .26), (p + o * .40 + [0, -L, 0], .02, .02)], o)
-    # ------------------------------------------------------------- the elbow and the forearm
-    pair(A, "low_elbow", [b(18.9, 1.2, 1.2), b(18.4, 1.75, 1.8), b(17.5, 1.9, 1.95, .1), b(16.8, 1.6, 1.7)], steel(1.7), (True, False))
-    pair(A, "low_core", [b(17.4, 1.75, 1.8), b(16.2, 2.0, 2.05, .1), b(14.8, 1.8, 1.85, .1), b(13.6, 1.45, 1.6)], steel(1.3, ribs=.55, shine=False), (False, True))
-    # the great plate on the outside, its point rising past the elbow; the ring lies on it
-    horn(A, "low_guard", [((8.0, 13.5, -.2), .75, .35), ((8.35, 15.2, -.2), 1.75, .55), ((8.6, 17.0, -.1), 1.55, .50), ((9.15, 18.9, .3), .85, .34), ((9.9, 21.2, .8), .02, .02)], (1, -.12, 0))
-    ringed(A, "low_ring", (8.98, 15.75, -.35), (1, -.05, -.38), (0, 1, 0), .62, 1.18, .26, squash=.82)
-    horn(A, "low_guard_front", [((7.0, 13.6, -1.9), .6, .3), ((7.1, 15.3, -2.35), 1.0, .4), ((7.3, 17.0, -2.4), .75, .3), ((7.7, 18.9, -2.75), .02, .02)], (.35, 0, -1))
-    horn(A, "low_guard_back", [((6.6, 13.8, 1.75), .7, .3), ((6.7, 15.6, 2.3), 1.15, .42), ((6.8, 17.4, 2.55), .85, .32), ((7.0, 19.4, 3.3), .02, .02)], (.1, 0, 1))
-    horn(A, "low_guard_in", [((4.6, 13.9, -.3), .7, .26), ((4.05, 15.5, -.3), 1.1, .34), ((4.0, 17.0, -.2), .6, .24), ((3.8, 18.0, -.1), .02, .02)], (1, 0, 0))
-    for i, (p, q) in enumerate((((8.55, 14.2, 1.1), (9.7, 14.9, 1.9)), ((7.3, 16.4, 2.3), (8.3, 17.5, 3.3)), ((8.5, 13.9, -1.3), (9.35, 14.5, -2.0)))): horn(A, "low_barb_%d" % i, [(p, .5, .22), (q, .02, .02)], (0, 1, 1))
-    # points of the cuff, over the back of the hand
-    for i, (x, z, tx, tz, L) in enumerate(((7.75, -.9, 1, -.25, 1.5), (7.85, .5, 1, .1, 1.9), (7.2, 1.7, .5, 1, 1.4), (6.4, -1.9, .3, -1, 1.2))):
-        o = np.array([tx, 0, tz]) / math.hypot(tx, tz); p = np.array([x, 14.4, z]); horn(A, "low_cuff_%d" % i, [(p, .7, .28), (p + o * .22 + [0, -L * .5, 0], .62, .26), (p + o * .30 + [0, -L, 0], .02, .02)], o)
-    dot(A, "dot_a", (7.35, 19.55, -1.95), (.55, 0, -1), .26); dot(A, "dot_b", (5.0, 22.3, -2.75), (-.2, .1, -1), .24); dot(A, "low_dot_c", (6.25, 17.55, -2.05), (.1, 0, -1), .28); dot(A, "low_dot_d", (5.5, 16.2, -2.15), (-.15, 0, -1), .22)
-    # the thorny cords: one behind the arm, one over the shoulder from the nape
-    cable(A, "up_cable", [(5.6, 22.9, 2.3), (5.3, 22.2, 3.9), (5.2, 20.4, 4.4), (5.5, 18.7, 3.4), (5.9, 18.2, 1.6)], .40, .42)
-    cable("torso", "cable_nape", [(1.5, 24.2, 2.2), (2.7, 24.9, 2.75), (4.1, 25.0, 2.5), (5.4, 24.0, 1.7)], .42, .40, out=(0, 1, .5))
+    """0.209, the user's three pictures: smooth black shells over a burning core. The crack starts from the ring at the front of the shoulder, runs down the arm, opens round the elbow and goes on to the wrist.
+    (The arms of before, blades and thorns: git tag braccia-genos-prima.)"""
+    A = "arm"; G.K = 11
+    # ------------------------------------------------------------- the shoulder: a wide cap whose edge stands out over the arm, fire under it, a second shell below, the ring at the front towards the chest
+    pair(A, "pauldron_cap", [egg(25.45, 6.2, .1, .8, .8), egg(25.2, 6.35, .1, 1.75, 1.65), egg(24.6, 6.5, .1, 2.5, 2.35), egg(23.9, 6.65, .1, 2.95, 2.7), egg(23.45, 6.75, .1, 3.12, 2.8), egg(23.2, 6.7, .1, 2.8, 2.5)], gloss(1.3), (True, True))
+    pair(A, "pauldron_ridge", [egg(25.62, 6.75, .1, .9, .5), egg(25.35, 7.1, .1, 1.45, .72), egg(24.6, 7.5, .1, 1.85, .85), egg(23.85, 7.8, .1, 2.12, .92), egg(23.45, 7.85, .1, 2.15, .8)], gloss(1.9))
+    pair(A, "pauldron_ember_band", [egg(23.4, 6.4, .1, 2.45, 2.3), egg(22.8, 6.4, .1, 2.4, 2.25), egg(22.0, 6.35, .1, 2.2, 2.05)], lava(lambda p: p[..., 1] - 22.95, .42), (False, False))
+    pair(A, "pauldron_under", [egg(22.75, 6.45, .1, 2.3, 2.15), egg(22.55, 6.5, .1, 2.62, 2.42), egg(21.95, 6.45, .1, 2.5, 2.3), egg(21.6, 6.4, .1, 2.1, 1.95)], gloss(.9), (True, True))
+    ringed(A, "pauldron_ring", (5.15, 22.45, -2.78), (-.20, .08, -1), (0, 1, 0), .98, 1.50, .30, N=18)
+    at, n = np.array([5.15, 22.45, -2.78]), np.array([-.20, .08, -1.]); n /= np.linalg.norm(n); u = np.array([0, 1., 0]); u = u - n * (u @ n); u /= np.linalg.norm(u); v = np.cross(n, u)
+    pair(A, "pauldron_ball", [[at + (v * math.cos(i * math.pi / 6) + u * math.sin(i * math.pi / 6)) * r + n * h for i in range(12)] for r, h in ((.97, -.05), (.85, .22), (.45, .40))], gloss(1.0), (False, True))
+    # ------------------------------------------------------------- the burning core, then the shells that leave it bare between them
+    X = lambda p: np.abs(p[..., 0]); front = lambda y: 5.95 + .14 * np.sin(y * 1.9)
+    pair(A, "up_ember_core", [egg(22.4, 6.1, 0, 2.05, 1.95), egg(21.4, 6.1, 0, 2.0, 1.95), egg(20.0, 6.0, 0, 1.75, 1.85), egg(18.6, 6.0, 0, 1.6, 1.7), egg(17.9, 6.0, 0, 1.45, 1.55)], lava(lambda p: X(p) - front(p[..., 1]), .62), (False, True))
+    pair(A, "up_shell_out", [egg(21.8, 7.35, .0, .4, .8), egg(21.3, 7.2, .0, 1.15, 1.75), egg(20.2, 7.15, .0, 1.42, 2.22), egg(19.0, 7.1, .0, 1.28, 2.06), egg(18.1, 7.1, .05, .85, 1.45), egg(17.75, 7.2, .1, .35, .7)], gloss())
+    pair(A, "up_shell_in", [egg(21.5, 4.65, .1, .4, .9), egg(21.0, 4.75, .05, 1.0, 1.75), egg(19.9, 4.8, 0, 1.22, 2.15), egg(18.9, 4.88, 0, 1.05, 1.88), egg(18.25, 4.9, .1, .45, .95)], gloss(.8))
+    # the elbow: a ring round a black ball at the front, a round cap behind
+    ringed(A, "low_ring", (6.0, 17.55, -1.86), (0, .05, -1), (0, 1, 0), .60, 1.02, .28, N=16)
+    pair(A, "low_ball", [[[6.0 + r * math.cos(i * math.pi / 6), 17.55 + r * math.sin(i * math.pi / 6), -1.86 - h] for i in range(12)] for r, h in ((.60, -.05), (.50, .16), (.24, .27))], gloss(1.0), (False, True))
+    pair(A, "low_cap", [egg(18.7, 6.0, .75, .8, .75), egg(18.2, 6.0, .7, 1.45, 1.3), egg(17.4, 6.0, .7, 1.65, 1.45), egg(16.7, 6.0, .75, 1.2, 1.1)], gloss(.9))
+    side = lambda y: .15 + .12 * np.sin(y * 2.3)
+    crack = lambda p: np.minimum(np.abs(X(p) - front(p[..., 1])), np.abs(p[..., 2] - side(p[..., 1])) + 4 * (X(p) < 6.6))
+    pair(A, "low_ember_core", [egg(18.1, 6.0, 0, 1.5, 1.6), egg(17.2, 6.0, 0, 1.75, 1.75), egg(16.0, 6.05, 0, 1.92, 1.88), egg(14.9, 6.05, 0, 1.68, 1.68), egg(13.8, 6.0, 0, 1.42, 1.5)], lava(crack, .58), (False, True))
+    pair(A, "low_shell_front", [egg(17.35, 7.3, -.85, .3, .4), egg(16.95, 7.2, -.9, .92, .98), egg(16.0, 7.12, -.95, 1.24, 1.32), egg(14.9, 6.98, -.85, 1.08, 1.16), egg(14.1, 6.9, -.8, .62, .7), egg(13.85, 6.9, -.8, .25, .35)], gloss())
+    pair(A, "low_shell_back", [egg(17.6, 7.2, 1.2, .35, .4), egg(17.1, 7.1, 1.2, .95, .98), egg(16.1, 7.0, 1.2, 1.3, 1.24), egg(14.9, 6.9, 1.05, 1.12, 1.08), egg(14.0, 6.85, .95, .5, .55)], gloss(.8))
+    pair(A, "low_shell_in", [egg(17.2, 4.8, .1, .3, .7), egg(16.8, 4.8, .1, .88, 1.55), egg(15.9, 4.85, .05, 1.2, 2.12), egg(14.8, 4.98, .0, 1.02, 1.86), egg(14.0, 5.1, 0, .5, 1.05)], gloss(.8))
     hand()
 
 
 def hand():
-    """The closed fist, the talons of each finger bent back over the palm. The fingers face his side, as the others' (x small = the palm, y small = the knuckles)."""
+    """The closed fist: smooth black plates, no thorns and no claws (0.209, the user's wish). The fingers face his side, as the others' (x small = the palm, y small = the knuckles)."""
     A = "arm"; G.K = 14; q = lambda y, x0, x1, z0, z1: [[x1, y, z0], [x1, y, z1], [x0, y, z1], [x0, y, z0]]
-    pair(A, "low_wrist", [body(14.6, 1.5, 1.65, 1.65, .1, cx=6), body(13.7, 1.35, 1.5, 1.5, cx=6)], steel(1.2, ribs=.36, shine=False), (False, False))
-    pair(A, "low_palm", [q(14.1, 4.9, 7.4, -1.6, 1.6), q(13.4, 4.6, 7.75, -2.05, 2.05), q(12.35, 4.7, 7.7, -2.15, 2.15)], steel(1.2, shine=False))
-    # a pointed plate over the back of the hand
-    horn(A, "low_back", [((7.6, 14.2, 0), .9, .28), ((7.95, 13.4, 0), 1.45, .36), ((8.05, 12.6, 0), .9, .26), ((8.2, 11.7, 0), .02, .02)], (1, 0, 0))
-    G.K = 22
-    def joint(n, p, q, out, w, h, lip=1.14):
-        """One plated joint of a finger from p to q: a ridged shell (out = away from the palm), its far end standing over the next one."""
+    # the cuff, a line of fire under it, the hand
+    pair(A, "low_cuff", [egg(15.0, 6.0, 0, 1.45, 1.5), egg(14.75, 6.0, 0, 1.78, 1.86), egg(14.4, 6.0, 0, 1.80, 1.88), egg(14.25, 6.0, 0, 1.6, 1.68)], gloss(1.5))
+    pair(A, "low_ember_wrist", [egg(14.4, 6.0, 0, 1.55, 1.62), egg(13.8, 6.05, 0, 1.52, 1.62)], lava(lambda p: p[..., 1] - 14.12, .2), (False, False))
+    pair(A, "low_palm", [q(14.0, 4.85, 7.35, -1.65, 1.65), q(13.4, 4.55, 7.6, -2.05, 2.05), q(12.2, 4.7, 7.6, -2.1, 2.1)], steel(1.0, shine=False))
+    pair(A, "low_back", [egg(14.0, 7.3, 0, .35, 1.25), egg(13.75, 7.45, 0, .62, 1.75), egg(13.2, 7.62, 0, .66, 2.08), egg(12.85, 7.7, 0, .52, 2.1)], gloss(1.5))
+    G.K = 20
+    def joint(n, p, q, out, w, h, tip=.94):
+        """One plate of a finger from p to q, its corners rounded; out = away from the palm. A lit edge on each side, a black seam where the next one starts."""
         p, q, o = (np.array(k, float) for k in (p, q, out)); v = (q - p) / np.linalg.norm(q - p); o = o - v * (o @ v); o /= np.linalg.norm(o); a = np.cross(v, o); r = []
-        for t, kw, kh in ((0, .80, .70), (.22, .98, 1.0), (.80, .94, .92), (1.0, 1.0, lip)):
-            c = p + (q - p) * t; r.append([c + a * w * kw * x + o * h * kh * y for x, y in ((-.92, -.8), (-1, .1), (-.45, .92), (.45, .92), (1, .1), (.92, -.8))])
+        for t, k in ((0, .74), (.12, .98), (.86, 1.0), (1.0, .80 * tip)):
+            c = p + (q - p) * t; r.append([c + a * w * k * x + o * h * k * y for x, y in ((-.92, -.8), (-1, .35), (-.58, .95), (.58, .95), (1, .35), (.92, -.8))])
         def paint(k):
-            t = 1.25 + 1.5 * (k.n @ o) + .35 * abs(k.n @ a); e = np.minimum(k.d[1], k.d[3]); t = np.where(e < .05, t + 1.0, t); t = np.where((k.t > .30) & (k.t < .40), 0, t); return tones(METAL, np.where(k.last & (k.d[2] < .10), 5.0, t))
-        pair(A, n, r, paint)
-    def talon(n, pts, side, wide):
-        """The claw: thick at its root, bent, ending in a needle; dark at the root, polished towards the point, its two edges almost white."""
-        P = [np.array(k, float) for k in pts]; m = len(P) - 1; r = []
-        for k, c in enumerate(P):
-            v = P[min(m, k + 1)] - P[max(0, k - 1)]; v /= np.linalg.norm(v); b = np.array(side, float); b = b - v * (b @ v); b /= np.linalg.norm(b); u = np.cross(v, b); g = (1 - (k / m) ** 1.35) * (1 if k else .86) + .02
-            r.append([c + b * wide * g, c + u * wide * 1.05 * g, c - b * wide * g, c - u * wide * 1.05 * g])
-        def paint(k):
-            e = np.minimum(k.d[1], k.d[3]); t = 2.0 + 2.6 * k.t + .8 * k.n[1] + .5 * (k.d[1] < k.d[3]); t = np.where(e < .05, t + 1.3, t); return tones(METAL, np.minimum(t, 6))
+            t = 1.2 + 1.7 * (k.n @ o) + .3 * abs(k.n @ a); e = np.minimum(k.d[1], k.d[3]); t = np.where((e < .05) & (k.n @ o > .3), t + 1.4, t); return tones(METAL, np.where(k.first | k.last, .4, t))
         pair(A, n, r, paint, (True, True))
-    for i, (z, k) in enumerate(((-1.62, .97), (-.54, 1.06), (.54, 1.03), (1.62, .88))):
-        w = .475; d = .55 * (k - 1)
-        # the knuckle: a cap with one thorn; then the three joints, folded; then the talon, driven back into the palm
-        horn(A, "low_knuckle_%d" % i, [((7.55, 13.35, z), .44, .30), ((8.10, 12.75, z), .52, .43), ((8.30, 12.10, z), .36, .32), ((8.85, 11.45, z), .02, .02)], (0, 0, 1), edge(2.0))
-        joint("low_finger_%d_a" % i, (8.0, 12.55, z), (6.35, 11.78 - d, z), (.45, -1, 0), w, .50 * k)
-        joint("low_finger_%d_b" % i, (6.45, 11.86 - d, z), (4.35, 11.72 - d, z), (-.05, -1, 0), w, .50 * k)
-        joint("low_finger_%d_c" % i, (4.50, 11.62 - d, z), (3.98, 13.02 + d, z), (-1, -.30, 0), w * .97, .46 * k)
-        talon("low_claw_%d" % i, [(4.02, 12.80 + d, z), (3.62, 13.45 + d, z), (3.42, 14.10 + d, z), (3.50, 14.75 + d * 1.5, z), (3.90, 15.30 + d * 2, z), (4.45, 15.62 + d * 2, z)], (0, 0, 1), .43 * (.92 + .08 * k))
-    # the thumb: folded across the first two fingers, its talon lying over them
-    joint("low_thumb_a", (7.15, 14.15, -1.75), (6.25, 13.15, -2.45), (.35, .25, -1), .56, .44); joint("low_thumb_b", (6.35, 13.25, -2.42), (5.25, 12.55, -2.62), (0, .2, -1), .52, .44)
-    talon("low_thumb_claw", [(5.40, 12.65, -2.58), (4.70, 12.30, -2.78), (4.00, 12.12, -2.78), (3.35, 12.18, -2.55), (2.80, 12.45, -2.10)], (.3, 1, 0), .47)
+    for i, (z, k) in enumerate(((-1.60, .97), (-.535, 1.05), (.535, 1.03), (1.60, .92))):
+        w = .50; d = .5 * (k - 1)
+        pair(A, "low_knuckle_%d" % i, [egg(13.15, 7.85, z, .22, .25, 8), egg(12.95, 7.9, z, .52, .47, 8), egg(12.45, 7.95, z, .62 * k, .52, 8), egg(12.05, 7.85, z, .5 * k, .46, 8), egg(11.85, 7.75, z, .22, .22, 8)], gloss(2.0, 5))
+        joint("low_finger_%d_a" % i, (7.75, 12.12, z), (6.05, 11.80 - d, z), (.2, -1, 0), w, .56 * k)
+        joint("low_finger_%d_b" % i, (6.02, 11.80 - d, z), (4.35, 11.90 - d, z), (-.1, -1, 0), w, .56 * k)
+        joint("low_finger_%d_c" % i, (4.42, 11.75 - d, z), (4.36, 13.35 + d, z), (-1, 0, 0), w * .97, .52 * k)
+    # the thumb: folded across the first two fingers
+    pair(A, "low_thumb_root", [egg(14.05, 7.0, -1.75, .35, .3, 8), egg(13.75, 6.95, -1.95, .72, .5, 8), egg(13.2, 6.7, -2.1, .75, .55, 8), egg(12.8, 6.4, -2.1, .4, .35, 8)], gloss(1.5))
+    joint("low_thumb_a", (6.75, 13.2, -2.38), (5.45, 12.62, -2.52), (0, .2, -1), .56, .42); joint("low_thumb_b", (5.45, 12.62, -2.52), (4.15, 12.38, -2.42), (0, .15, -1), .54, .40, .85)
 
 
 # ================================================================= the jeans and the shoes
