@@ -37,12 +37,7 @@ def shape(g, p):
         if g.startswith("arm"): return [math.copysign(5.5 + (abs(x) - 6) * .80, x), y, z * .80]
         if g.startswith("leg"): return [math.copysign(2.0 + (abs(x) - 2) * .84, x), y, z * .86]
         return p
-    if WHO == "genos":  # 0.221: the proportions of the user's picture 12 = Minecraft's own (head 8, trunk 8 x 12, legs 12), only the belly narrower than the chest (the user's wish)
-        if g == "torso": k = (19.5 - y) / 3; return [x * mix(.98, .84, k), y, z * mix(.92, .86, k)]
-        if g == "root": return [x * .83, y, z * .90]
-        if g.startswith("arm"): return [math.copysign(4.15 + (abs(x) - 3.7) * .77, x), 24 + (y - 24) * .96, z * .78]
-        if g.startswith("leg"): return [x * .94, y, z * .94]
-        return [x, y, z]
+    if WHO == "genos": return [x * .9, 24 + (y - 24) * .9, z * .9] if g == "head" else p  # 0.222: his model already has its true measures, only the head a little smaller (FighterSkin.shapeGenos)
     if WHO == "muichiro":  # 0.169: slim, Gojo's arms, the head on a neck
         if g == "head": return [x * .84, 24.75 + (y - 24) * .84, z * .84]
         if g == "torso": k = (20 - y) / 5; return [x * mix(.90, .78, k), y, z * mix(.92, .86, k)]
@@ -130,7 +125,6 @@ def quads(pose):
                     U = rot([t / 2 for t in up] if nm.startswith("pauldron") else up); p = (p - HINGE[g][0]) @ U.T + HINGE[g][0]; n = U @ n
                 yield p, np.array([0, 1, 0]) if nm.startswith("glow") or "ember" in nm and os.environ.get("BGHOT") else n, [f["uv"][i] for i in ids], int(f["texture"])
             continue
-        if WHO == "genos" and ("arm" in e["name"] or "leg" in e["name"] or "head" in e["name"]): continue  # (pieces of their own)
         if WHO == "muichiro" and ("leg" in e["name"] or "head" in e["name"]): continue  # (his head is a piece of its own, his legs are all trousers, wraps and sandals)
         a, b, o, R = np.array(e["from"]), np.array(e["to"]), np.array(e["origin"]), rot(e["rotation"])
         parts = [(a, b, 0, 1)]
@@ -155,7 +149,8 @@ def quads(pose):
                     knee = e["name"].startswith("knee")  # (half of the bend, as in the game)
                     if knee or (a[1] + b[1]) / 2 < HINGE[g][1][1]:
                         L = rot([t / 2 for t in low] if knee else low); p = (p - HINGE[g][1]) @ L.T + HINGE[g][1]; n = L @ n
-                    U = rot(up); p = (p - HINGE[g][0]) @ U.T + HINGE[g][0]; n = U @ n
+                    U = rot([t / 2 for t in up] if e["name"].startswith("pauldron") else up); p = (p - HINGE[g][0]) @ U.T + HINGE[g][0]; n = U @ n
+                if e["name"].startswith("glow") or "ember_" in e["name"] and os.environ.get("BGHOT"): n = np.array([0, 1, 0])
                 u0, w0, u1, w1 = f["uv"]
                 if s not in ("up", "down"): w0, w1 = w0 + (w1 - w0) * v0, w0 + (w1 - w0) * v1
                 yield p, n, [(u0, w0), (u1, w0), (u1, w1), (u0, w1)], int(f["texture"])

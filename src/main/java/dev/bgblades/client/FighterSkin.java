@@ -79,7 +79,7 @@ public final class FighterSkin {
 
     private static final Look AKAZA = new Look("akaza"), GOJO = new Look("gojo"), IGRIS = new Look("igris"), SWORD = new Look("igris_sword"), KATANA = new Look("muichiro_katana"),
             MUICHIRO = new Look("muichiro"), // (0.169; tools/muichiroskin.py; his haori and long hair: MuichiroCloth)
-            GENOS = new Look("genos"); // (0.203; tools/genosskin.py)
+            GENOS = new Look("genos"); // (0.222; tools/genosmodel.js in Blockbench, tools/genosexport.py)
     private static final ResourceLocation EMBERS = tex("genos_embers");
     /** 0.203: how much the rings and bolts of Genos' arms burn, by the player's id: 0 (not in here) = black, 1 = fire. Nothing lights them yet: his M1s will. */
     private static final Map<Integer, Float> KINDLED = new HashMap<>();
@@ -309,6 +309,7 @@ public final class FighterSkin {
         int build = joint < 0 ? TRUNK : joint == 0 ? HEAD : joint == 1 ? WAIST : joint < 6 ? ARM : LEG;
         String name = e.get("name").getAsString();
         if (group.startsWith("leg") && name.startsWith("knee")) joint = right ? KNEE_R : KNEE_L;
+        if (group.startsWith("arm") && name.startsWith("pauldron")) joint = right ? SHOULDER_R : SHOULDER_L;
         boolean hair = name.startsWith("hair") || name.startsWith("fringe") || name.startsWith("lock");
         for (Map.Entry<String, JsonElement> f : e.getAsJsonObject("faces").entrySet()) {
             JsonObject face = f.getValue().getAsJsonObject();
@@ -332,7 +333,7 @@ public final class FighterSkin {
                 float a = k / (float) cuts, b = (k + 1) / (float) cuts;
                 out.add(new Side(joint, face.get("texture").getAsInt() == 0,
                         new Vec3[]{on(look, build, at[0], at[3], a), on(look, build, at[1], at[2], a), on(look, build, at[1], at[2], b), on(look, build, at[0], at[3], b)}, new Vec3(n),
-                        new float[]{u0, u1, u1, u0}, new float[]{v0 + (v1 - v0) * a, v0 + (v1 - v0) * a, v0 + (v1 - v0) * b, v0 + (v1 - v0) * b}, sway, seed, false, false, null));
+                        new float[]{u0, u1, u1, u0}, new float[]{v0 + (v1 - v0) * a, v0 + (v1 - v0) * a, v0 + (v1 - v0) * b, v0 + (v1 - v0) * b}, sway, seed, name.startsWith("glow"), name.contains("ember_"), null));
             }
         }
     }
@@ -399,18 +400,9 @@ public final class FighterSkin {
         return p;
     }
 
-    /** 0.221: Genos: the proportions of the user's picture (Minecraft's own: head 8, trunk 8 x 12, legs 12), only the belly narrower than the chest: the user's wish (also in tools/akazapreview.py: change both). */
+    /** 0.222: Genos: his model (made in Blockbench, tools/genosmodel.js) already has its true measures, the narrow belly too; only the head is a little smaller: the user's wish (also in tools/akazapreview.py: change both). */
     private static Vector3f shapeGenos(int build, Vector3f p) {
-        switch (build) {
-            case HEAD -> { }
-            case TRUNK -> {
-                float k = Mth.clamp((19.5f - p.y) / 3, 0, 1);
-                p.mul(Mth.lerp(k, 0.98f, 0.84f), 1, Mth.lerp(k, 0.92f, 0.86f));
-            }
-            case WAIST -> p.mul(0.83f, 1, 0.90f);
-            case ARM -> p.set(Math.copySign(4.15f + (Math.abs(p.x) - 3.7f) * 0.77f, p.x), 24 + (p.y - 24) * 0.96f, p.z * 0.78f); // (as thick as in the picture, 4 pixels; thicker ones: "too big", the user)
-            default -> p.mul(0.94f, 1, 0.94f);
-        }
+        if (build == HEAD) p.set(p.x * 0.9f, 24 + (p.y - 24) * 0.9f, p.z * 0.9f);
         return p;
     }
 
@@ -465,7 +457,7 @@ public final class FighterSkin {
         take(m.rightLeg, LEG);
         take(m.leftLeg, LEG);
         if (look(e) == MUICHIRO) BODY.values().removeIf(b -> b == LEG || b == HEAD); // (his head is a piece of its own, his legs are all trousers, wraps and sandals)
-        if (look(e) == GENOS) BODY.values().removeIf(b -> b != TRUNK); // (all the rest are pieces of their own)
+        if (look(e) == GENOS) BODY.clear(); // (0.222: he is all pieces of his own)
         for (SkinnedMesh.SkinnedMeshPart p : new SkinnedMesh.SkinnedMeshPart[]{m.hat, m.jacket, m.rightSleeve, m.leftSleeve, m.rightPants, m.leftPants}) if (p != null) p.setHidden(true); // (empty in their skins)
     }
 

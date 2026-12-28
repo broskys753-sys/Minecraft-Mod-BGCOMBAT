@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.221.0 (branch `blades`)
+# HANDOFF – bgblades 0.222.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -236,9 +236,13 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 
 0.198 (richiesta dell'utente): tre gamerule. `shortCooldowns` (ogni ricarica un secondo), `noUltimateAnimation` (ultimate senza animazione), `ultimateType` (`none` = barra chiusa da lucchetto e catene; `onlyHeal` = cura e basta; `normal`, anche con durata 60-100 secondi o `infinite`, che finisce ripremendo il tasto). Scelte di Claude, l'utente può volerle diverse: il secondo si conta dalla fine della mossa; vale anche per lo scatto; `normal` senza numero dura 75 secondi come prima; senza animazione Gojo cura e spinge via lo stesso; l'ultimate infinita non si spegne durante una mossa né nel primo secondo; passando a `none` o `onlyHeal` quella attiva finisce; il dominio di Gojo resta una volta sola per ultimate anche se è infinita.
 
+0.222 (**Genos**, richiesta dell'utente con quattro nuove tavole: "cancella quello che hai fatto ora e ricrealo da capo, devi utilizzare Blockbench", alto come gli altri, addominali più stretti del petto): modello nuovo costruito in Blockbench. Durante il lavoro ha chiesto anche: occhi copiati nel dettaglio (misurati sulle tavole) e testa un po' più piccola, "non troppo" (0,9). Sempre da tenere per dopo: fessure arancioni sul petto, fuoco sulle braccia, fumo. Versione di prima: tag git `genos-0.221`.
+
+**Stato 0.222.0**: consegnata, codice su GitHub. Provata in gioco (`genos`, tutta la scena: ogni lato, braccia nere e accese, camminata, prima persona, inventario, ruota). Non provata tra due giocatori veri; gli altri personaggi non riprovati (`FighterSkin.box` legge ora i prefissi `glow_`, `ember_`, `pauldron_`, che nei loro cubi non ci sono). Prossimo passo: osservazioni dell'utente sull'aspetto; poi, **solo quando li chiede**, M1 con le braccia che si accendono (`FighterSkin.kindle`), fumo, fessure sul petto.
+
 0.221 (**Genos**, richiesta dell'utente con un'immagine a blocchi: "devi copiarlo uguale", solo gli addominali più stretti del petto): aspetto rifatto da capo su una sola griglia di quadretti: capelli a listelli, iride gialla, placche sulla mascella, maglietta strappata sui fianchi, fascia gialla, pantaloni neri strappati, braccia a piastre, accenno di naso e bocca, proporzioni dell'immagine (quelle di Minecraft, non più il corpo di Akaza). Rifiutati prima della consegna: un adattamento del modello di prima e braccia più grosse. Da tenere per dopo, detto dall'utente: fessure arancioni sul petto, fuoco sulle braccia, fumo. Prima versione: tag git `genos-prima`.
 
-**Stato 0.221.0**: consegnata, codice su GitHub. Provata in gioco (`genos`, tutta la scena: ogni lato, braccia nere e accese, prima persona, inventario, ruota). Non provata tra due giocatori veri; gli altri personaggi non sono stati riprovati (è cambiata solo `shapeGenos`). Prossimo passo: osservazioni dell'utente sull'aspetto; poi, **solo quando li chiede**, M1 con le braccia che si accendono (`FighterSkin.kindle`), fumo, fessure sul petto.
+**Stato precedente 0.221.0**: consegnata, codice su GitHub. Provata in gioco (`genos`, tutta la scena: ogni lato, braccia nere e accese, prima persona, inventario, ruota). Non provata tra due giocatori veri; gli altri personaggi non sono stati riprovati (è cambiata solo `shapeGenos`). Prossimo passo: osservazioni dell'utente sull'aspetto; poi, **solo quando li chiede**, M1 con le braccia che si accendono (`FighterSkin.kindle`), fumo, fessure sul petto.
 
 0.220 (scelta dell'utente dopo il confronto): anche la C dell'ultimate di Gojo è senza filamenti rossi attorno alla sfera. Quella con i filamenti resta salvata nel tag git `c-ultimate-gojo-filamenti`: l'utente pensa di aggiungere in futuro effetti simili.
 
@@ -473,6 +477,8 @@ Cartella di lavoro sul PC dell'utente (`Minecraft-Mod-BGCOMBAT`): il rifacimento
 **Stato precedente**: 0.145.0 consegnata, codice su GitHub. Provata in gioco (`igris`, casi `still,sword,move,world,rest`): spada e tre pose, salto, dash, acquattato, prima persona, inventario, muro, temporale, teletrasporto; punta del cimiero ferma entro circa 6 cm in tre secondi da fermo (soffio di vento), stoffa mai dentro i blocchi, allungamento massimo 11 %, 60 fps. `gojoskin` eseguito senza errori prima dell'ultima riduzione, che tocca solo `IgrisCloth`. Non provati: due giocatori veri, molti Igris insieme, mantello in acqua, mosse altrui che lo buttano a terra. Limiti noti: passando da fermo a corsa la punta della spada può entrare un istante nel terreno; contro i muri la lama li attraversa (è solo grafica); nell'inventario la spada esce un po' dal riquadro. Prossimo passo: osservazioni dell'utente, poi i colpi con la spada quando li chiede.
 
 ## 2. File modificati e perché
+
+**0.221.0 → 0.222.0**: nuovi `tools/genosmodel.js`, `tools/genos_blockbench.bbmodel`, `tools/genosexport.py`; tolto `tools/genosskin.py`; `FighterSkin` (`shapeGenos`, `box`, corpo dipinto di Genos nascosto), `tools/akazapreview.py`, risorse `genos*`, icona di Genos.
 
 **0.220.0 → 0.221.0**: `tools/genosskin.py`, `tools/akazapreview.py`, `FighterSkin` (`shapeGenos`), risorse `genos*`, icona di Genos.
 
