@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.222.0 (branch `blades`)
+# HANDOFF – bgblades 0.223.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -236,9 +236,15 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 
 0.198 (richiesta dell'utente): tre gamerule. `shortCooldowns` (ogni ricarica un secondo), `noUltimateAnimation` (ultimate senza animazione), `ultimateType` (`none` = barra chiusa da lucchetto e catene; `onlyHeal` = cura e basta; `normal`, anche con durata 60-100 secondi o `infinite`, che finisce ripremendo il tasto). Scelte di Claude, l'utente può volerle diverse: il secondo si conta dalla fine della mossa; vale anche per lo scatto; `normal` senza numero dura 75 secondi come prima; senza animazione Gojo cura e spinge via lo stesso; l'ultimate infinita non si spegne durante una mossa né nel primo secondo; passando a `none` o `onlyHeal` quella attiva finisce; il dominio di Gojo resta una volta sola per ultimate anche se è infinita.
 
+0.223 (**Genos**, richiesta dell'utente): le quattro M1 spinte dai propulsori (diretto destro, sinistro veloce con scia, destro caricato con esplosione, calcio rotante che lancia via), piastre delle braccia che si aprono, linee arancioni accese durante le M1 e per 5 secondi dopo, poi si spengono piano fumando. Fiamme lungo le braccia: fatte e **tolte dall'utente durante il lavoro** ("al massimo piccoli effetti di fumo bianco"). Aggiunte da Claude: braccia e gamba del modello in prima persona (prima la mano restava ferma).
+
+File: `AkazaM1` (`G_*`), `CombatAction`, `CharacterType`, `CombatSystem`, `M1System`, `BGAnimations`, `NetworkManager` (protocollo 48), `client/`: `FighterSkin` (`opening`, `limb`), `GenosHand`, `CineCam`, `AutoTest` (`genosScenes`), `fx/GenosFx`, `fx/GenosFire`, `fx/SrM1Fx`, `fx/BladeFx`, shader `ge_fire`; `tools/efanim/anims_genos_m1.py`, `genos_ik.py`, `genos_poses.py`, `tools/genosm1.py`; clip `ge_m1_*`.
+
+**Stato 0.223.0**: consegnata, codice su GitHub. Provata in gioco (`genos`: `m1` di lato, da vicino, da dietro, di fronte, a vuoto e in prima persona, `cool`, `look`); con il fumo bianco riprovate di lato, da vicino, da dietro, in prima persona e il raffreddamento. Non provati: due giocatori veri; gli altri personaggi (toccati solo i punti in comune: tabelle delle M1, `SrM1Fx`, `FighterSkin`). Prossimo passo: osservazioni dell'utente sulle M1; poi, **solo quando li chiede**, parata, pugno del dash, abilità, ultimate, fessure arancioni sul petto.
+
 0.222 (**Genos**, richiesta dell'utente con quattro nuove tavole: "cancella quello che hai fatto ora e ricrealo da capo, devi utilizzare Blockbench", alto come gli altri, addominali più stretti del petto): modello nuovo costruito in Blockbench. Durante il lavoro ha chiesto anche: occhi copiati nel dettaglio (misurati sulle tavole) e testa un po' più piccola, "non troppo" (0,9). Sempre da tenere per dopo: fessure arancioni sul petto, fuoco sulle braccia, fumo. Versione di prima: tag git `genos-0.221`.
 
-**Stato 0.222.0**: consegnata, codice su GitHub. Provata in gioco (`genos`, tutta la scena: ogni lato, braccia nere e accese, camminata, prima persona, inventario, ruota). Non provata tra due giocatori veri; gli altri personaggi non riprovati (`FighterSkin.box` legge ora i prefissi `glow_`, `ember_`, `pauldron_`, che nei loro cubi non ci sono). Prossimo passo: osservazioni dell'utente sull'aspetto; poi, **solo quando li chiede**, M1 con le braccia che si accendono (`FighterSkin.kindle`), fumo, fessure sul petto.
+**Stato precedente 0.222.0**: consegnata, codice su GitHub. Provata in gioco (`genos`, tutta la scena: ogni lato, braccia nere e accese, camminata, prima persona, inventario, ruota). Non provata tra due giocatori veri; gli altri personaggi non riprovati (`FighterSkin.box` legge ora i prefissi `glow_`, `ember_`, `pauldron_`, che nei loro cubi non ci sono). Prossimo passo: osservazioni dell'utente sull'aspetto; poi, **solo quando li chiede**, M1 con le braccia che si accendono (`FighterSkin.kindle`), fumo, fessure sul petto.
 
 28/12/2026, sessione successiva, nessuna modifica alla mod: 0.222.0 ricompilata (`gradlew.bat build` riuscito) e avviata con `runClient` per la prova dell'utente: arriva alla schermata iniziale senza crash. Osservazioni dell'utente da aspettare.
 

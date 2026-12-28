@@ -1,0 +1,531 @@
+package dev.bgblades.client.fx;
+
+import dev.bgblades.BGBlades;
+import dev.bgblades.client.ClientCharacters;
+import dev.bgblades.client.GenosHand;
+import dev.bgblades.client.animation.AnimationSystem;
+import dev.bgblades.combat.AkazaM1;
+import dev.bgblades.combat.CharacterType;
+import dev.bgblades.combat.CombatAction;
+import dev.bgblades.registry.ModSounds;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.ArrayDeque;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.function.BiFunction;
+
+/**
+ * 0.223: Genos' M1s, all of them thrown by his thrusters (the user's description): with the first blow the lines of his arms light up (the arms only, never the chest;
+ * no flames along them, only small white smoke: the user's wishes), the plates of the arm that is getting ready open, jets push the fist (or the right leg) on its way, and where it lands sparks, a wave,
+ * after the heavy ones an explosion and shimmering heat. They glow on for STAY ticks after the last blow, then cool down slowly, smoking.
+ * The pieces of fire: GenosFire; what glows and opens on his body: FighterSkin (heat, open).
+ */
+@Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
+public final class GenosFx {
+    /** How long the arms burn on after an M1 (five seconds: the user's wish), how long they take to go out, how long they smoke after that. */
+    private static final int STAY = 100, COOL = 70, SMOKING = 24;
+    private static final Vec3 UP = new Vec3(0, 1, 0);
+
+    /** Points of his body at rest: the joint they follow (FighterSkin.JOINTS), then pixels (x = his right, -z = ahead). The right arm; the left one = the same, mirrored (+ARM). */
+    private static final float[][] REST = {
+            {3, 6.1f, 11.9f, 0}, {3, 5.9f, 14.5f, 0}, {3, 5.9f, 16.6f, 0}, // the fist, the forearm
+            {3, 5.75f, 17.9f, 1.8f}, {3, 5.9f, 20.6f, 4.0f}, {3, 7.6f, 18.1f, 0}, {3, 9.3f, 20.9f, 1.1f}, // the nozzles behind and outside the elbow, and where each blows to
+            {2, 5.8f, 20.5f, 0}, {2, 6.6f, 24.0f, 0}}; // the upper arm, the shoulder
+    private static final int ARM = 9, FIST = 0, REAR = 3, OUTER = 5, UPPER = 7, SHOULDER = 8, CALF = 18, HEEL = 19, FOOT = 20;
+    private static final float[][] LEG = {{7, 1.9f, 4.9f, 1.8f}, {7, 1.9f, 1.8f, 2.0f}, {7, 1.9f, 1.4f, -1.0f}};
+
+    /** Where a limb was a moment ago, and how bright its trail was there. */
+    private record Mark(float time, Vec3 at, float bright) {}
+
+    private static final class Heat {
+        float from, lit, until, posed = -99, eased = -99;
+        final float[] open = new float[2];
+        Vec3[] at;
+        boolean hissed;
+        @SuppressWarnings("unchecked")
+        final ArrayDeque<Mark>[] trails = new ArrayDeque[]{new ArrayDeque<Mark>(), new ArrayDeque<Mark>(), new ArrayDeque<Mark>()};
+    }
+
+    private static final Map<Integer, Heat> HEATS = new HashMap<>();
+    /** Thrown away by the kick: entity id -> ticks since. */
+    private static final Map<Integer, Integer> THROWN = new HashMap<>();
+    /** Where the air still shimmers: place -> ticks left. */
+    private static final Map<Vec3, Integer> SHIMMER = new HashMap<>();
+    /** The time of all this (the level's is put right by the server now and then, and jumps). */
+    private static int clock;
+
+    private GenosFx() {}
+
+    // ================================================================== what his body shows (FighterSkin)
+    private static float heat(Heat h, float time) {
+        if (time < h.until) return Mth.clamp(h.from + (time - h.lit) / 2.5f, 0, 1);
+        float k = Mth.clamp((time - h.until) / COOL, 0, 1);
+        return (1 - k * k * (3 - 2 * k)) * (1 - 0.22f * (float) Math.pow(Math.sin(time * 0.9 + 2 * Math.sin(time * 0.37)), 2) * Math.min(1, k * 5));
+    }
+
+    /** How much his arms glow, 0..1. */
+    public static float heat(LivingEntity e, float partial) {
+        Heat h = HEATS.get(e.getId());
+        return h == null ? 0 : heat(h, clock + partial);
+    }
+
+    /** How far the plates of his right and left arm stand open, 0..1: while a blow gets ready, and to let the heat out as they cool. */
+    public static float[] open(LivingEntity e, float partial) {
+        Heat h = HEATS.get(e.getId());
+        if (h == null) return null;
+        float time = clock + partial, dt = Mth.clamp(time - h.eased, 0, 3), t = AnimationSystem.age(e) + partial;
+        h.eased = time;
+        CombatAction a = AnimationSystem.current(e);
+        float vent = 0.7f * bump(time - h.until, 0, 6, COOL * 0.7f, COOL);
+        for (int i = 0; i < 2; i++) {
+            float want = a == null || !a.isGenosM1() ? 0 : switch (a) {
+                case GENOS_M1_1 -> i == 0 ? bump(t, 0, 1, 4, 7) : 0;
+                case GENOS_M1_2 -> i == 1 ? bump(t, 0, 1, 4, 7) : 0;
+                case GENOS_M1_3 -> i == 0 ? bump(t, 0.5f, 3, 9.5f, 13) : 0;
+                default -> bump(t, 1, 4, 10, 16);
+            };
+            h.open[i] += (Math.max(want, vent) - h.open[i]) * (1 - (float) Math.exp(-dt * 1.5));
+        }
+        return h.open;
+    }
+
+    /** As he is drawn in this frame: to = a point at rest (joint, pixels / 16) -> the world. */
+    public static void posed(LivingEntity e, float partial, BiFunction<Integer, Vec3, Vec3> to) {
+        Heat h = HEATS.get(e.getId());
+        if (h == null || Minecraft.getInstance().screen != null) return; // (the one in the inventory stands elsewhere)
+        Vec3[] at = new Vec3[21];
+        for (int i = 0; i < at.length; i++) {
+            float[] r = i < ARM ? REST[i] : i < 2 * ARM ? REST[i - ARM] : LEG[i - 2 * ARM];
+            boolean left = i >= ARM && i < 2 * ARM;
+            at[i] = to.apply((int) r[0] + (left ? 2 : 0), new Vec3((left ? -r[1] : r[1]) / 16, r[2] / 16, r[3] / 16));
+            if (at[i] == null) return;
+        }
+        place(h, e, at, clock + partial, partial);
+    }
+
+    private static void place(Heat h, LivingEntity e, Vec3[] at, float time, float partial) {
+        if (time - h.posed < 0.001f && time >= h.posed) return;
+        h.at = at;
+        h.posed = time;
+        float t = AnimationSystem.age(e) + partial;
+        for (int i = 0; i < 3; i++) {
+            Vec3 p = at[i == 0 ? FIST : i == 1 ? ARM + FIST : FOOT];
+            ArrayDeque<Mark> l = h.trails[i];
+            if (!l.isEmpty() && (l.peekLast().at.distanceToSqr(p) > 9 || l.peekLast().time > time)) l.clear();
+            l.add(new Mark(time, p, trail(AnimationSystem.current(e), i, t)));
+            while (time - l.peekFirst().time > 5) l.removeFirst();
+        }
+    }
+
+    /** Before his own eyes his body is not drawn: where he sees his arms and his leg (GenosHand). */
+    private static void guess(Heat h, net.minecraft.client.player.LocalPlayer e, float partial) {
+        Vec3[] at = new Vec3[21], see = GenosHand.world(e, partial);
+        for (int s = 0; s < 2; s++) {
+            Vec3 fist = see[s * 2], arm = see[s * 2 + 1], up = new Vec3(0, 0.12, 0), elbow = fist.lerp(arm, 0.5), back = arm.subtract(fist).scale(0.3);
+            Vec3[] p = {fist, fist.lerp(arm, 0.2), fist.lerp(arm, 0.38), elbow, elbow.add(back), elbow, elbow.add(back).add(up), fist.lerp(arm, 0.7), arm};
+            System.arraycopy(p, 0, at, s * ARM, ARM);
+        }
+        at[CALF] = see[4].lerp(see[5], 0.35);
+        at[HEEL] = at[FOOT] = see[4];
+        place(h, e, at, clock + partial, partial);
+    }
+
+    /** 0 before a, up to 1 at b, there till c, 0 again at d. */
+    private static float bump(float t, float a, float b, float c, float d) {
+        return Mth.clamp(Math.min((t - a) / (b - a), (d - t) / (d - c)), 0, 1);
+    }
+
+    /** How bright the trail of the right fist, the left fist, the right foot is. */
+    private static float trail(CombatAction a, int limb, float t) {
+        if (a == CombatAction.GENOS_M1_1) return limb == 0 ? 0.55f * bump(t, 1.9f, 2.5f, 3.2f, 4) : 0;
+        if (a == CombatAction.GENOS_M1_2) return limb == 1 ? bump(t, 1.7f, 2.3f, 3.4f, 4.6f) : 0;
+        if (a == CombatAction.GENOS_M1_3) return limb == 0 ? bump(t, 6, 6.8f, 8.6f, 10) : 0;
+        return a == CombatAction.GENOS_M1_4 && limb == 2 ? bump(t, 4.5f, 6.5f, 11.5f, 13) : 0;
+    }
+
+    /** How hard the thrusters of the right arm, the left arm, the right leg push: the length of their jets (blocks). */
+    private static float push(CombatAction a, int limb, float t) {
+        if (a == CombatAction.GENOS_M1_1) return limb == 0 ? 0.75f * bump(t, 0.9f, 1.8f, 3.2f, 5) : 0;
+        if (a == CombatAction.GENOS_M1_2) return limb == 1 ? 0.95f * bump(t, 0.7f, 1.6f, 3.2f, 5) : 0;
+        if (a == CombatAction.GENOS_M1_3) return limb == 0 ? Math.max(0.42f * bump(t, 2.4f, 4.5f, 6, 7), 1.7f * bump(t, 5.6f, 6.5f, 8.6f, 12)) : 0;
+        if (a == CombatAction.GENOS_M1_4) return limb == 2 ? 1.45f * bump(t, 3.8f, 6, 9.6f, 12.5f) : 0.55f * bump(t, 1, 2.2f, 5, 7.5f);
+        return 0;
+    }
+
+    // ================================================================== what starts them
+    public static void onAction(LivingEntity e, CombatAction a) {
+        if (!(e.level() instanceof ClientLevel level)) return;
+        Heat h = HEATS.computeIfAbsent(e.getId(), k -> new Heat());
+        h.from = h.until > 0 ? heat(h, clock) : 0;
+        h.lit = clock;
+        h.until = clock + AkazaM1.total(a) + STAY;
+        h.hissed = false;
+        if (h.from < 0.3f) GojoFx.sound(level, e.position(), SoundEvents.FIRECHARGE_USE, 0.35f, 1.35f); // (they light up)
+        SrM1Fx.start(level, e, a); // (walks him up to the target; the effects come back to m1())
+    }
+
+    static void landed(ClientLevel level, Entity attacker, Entity target, Vec3 at, CombatAction a) {
+        SrM1Fx.landed(attacker, target, a);
+        if (a == CombatAction.GENOS_M1_4 && target != null) THROWN.put(target.getId(), 0);
+    }
+
+    private static GenosFire.Bit bit(int kind, Vec3 at, float s0, float s1, float after, float life, float strength) {
+        return GenosFire.add(kind, at, s0, s1, clock + after, life, strength);
+    }
+
+    private static void sparks(RandomSource r, Vec3 p, Vec3 way, int n, double speed, double spread, float size) {
+        for (int i = 0; i < n; i++) {
+            Vec3 v = way.scale(speed * (0.3 + r.nextDouble())).add(GojoFx.sph(r, speed * spread * 2));
+            bit(GenosFire.SPARK, p.add(GojoFx.sph(r, 0.12)), size * (0.7f + 0.8f * r.nextFloat()), size * 0.4f, r.nextFloat() * 0.8f, 6 + r.nextInt(9), 1).wide(0.045f + 0.03f * r.nextFloat()).vel(v, 0.10f, 0.018f);
+        }
+    }
+
+    private static void smoke(RandomSource r, Vec3 p, Vec3 vel, float size, float after, float life, float strength) {
+        bit(GenosFire.SMOKE, p, size * 0.6f, size * 1.7f, after, life * (0.8f + 0.4f * r.nextFloat()), strength).vel(vel.add(GojoFx.sph(r, 0.02)), 0.08f, -0.0008f);
+    }
+
+    /** White, off his arms. */
+    private static void steam(RandomSource r, Vec3 p, Vec3 vel, float size, float after, float life, float strength) {
+        bit(GenosFire.STEAM, p.add(GojoFx.sph(r, 0.16)), size * 0.6f, size * 1.7f, after, life * (0.8f + 0.4f * r.nextFloat()), strength).vel(vel.add(GojoFx.sph(r, 0.015)), 0.08f, -0.0008f);
+    }
+
+    /** The blast of a thruster into the open, blowing towards 'way'. */
+    private static void blast(RandomSource r, Vec3 p, Vec3 way, float size) {
+        bit(GenosFire.BURST, p, size * 0.5f, size, 0, 5, 0.95f).vel(way.scale(0.05), 0, 0);
+        bit(GenosFire.GLOW, p, size * 1.8f, size * 1.4f, 0, 4, 0.7f);
+        sparks(r, p, way, 6, 0.22, 0.35, 0.10f);
+        smoke(r, p.add(way.scale(0.25)), way.scale(0.07), size * 0.6f, 1.5f, 13, 0.45f);
+    }
+
+    private static Vec3 point(LivingEntity a, int i, Vec3 or) {
+        Heat h = HEATS.get(a.getId());
+        return h != null && h.at != null && h.at[i] != null && clock - h.posed < 2.5f ? h.at[i] : or;
+    }
+
+    // ================================================================== the M1s (SrM1Fx: tick by tick)
+    /** f = towards the target, d = how far it is, v = it (null: nobody there). */
+    static void m1(ClientLevel level, LivingEntity a, LivingEntity v, Vec3 f, double d, CombatAction action, int t) {
+        RandomSource r = level.random;
+        Vec3 o = a.position(), rt = new Vec3(-f.z, 0, f.x);
+        float k = GojoFx.near(a);
+        switch (action) {
+            case GENOS_M1_1, GENOS_M1_2 -> {
+                boolean first = action == CombatAction.GENOS_M1_1;
+                int arm = first ? 0 : ARM, s = first ? 1 : -1;
+                if (t == 1) {
+                    GojoFx.sound(level, o, SoundEvents.PISTON_EXTEND, 0.16f, 2f); // (the plates)
+                    GojoFx.sound(level, o, SoundEvents.PLAYER_ATTACK_SWEEP, 0.55f, first ? 1.3f : 1.5f);
+                }
+                if (t == 2) {
+                    Vec3 elbow = point(a, arm + REAR, o.add(rt.scale(0.35 * s)).add(0, 1.2, 0).subtract(f.scale(0.2)));
+                    blast(r, elbow, f.scale(-1).add(0, -0.15, 0).normalize(), (first ? 0.6f : 0.75f) * k);
+                    GojoFx.sound(level, elbow, SoundEvents.FIREWORK_ROCKET_LAUNCH, 0.35f, first ? 1.6f : 1.8f);
+                    if (!first) dust(level, r, o, f.scale(-1), 5);
+                }
+                if (t == 3 && v != null) {
+                    Vec3 p = o.add(f.scale(d - 0.27)).add(rt.scale(0.08 * s)).add(0, first ? 1.50 : 1.42, 0);
+                    bit(GenosFire.BURST, p, 0.55f * k, (first ? 1.15f : 1.05f) * k, 0, 6, 1).vel(f.scale(0.02), 0, 0);
+                    bit(GenosFire.GLOW, p, 1.9f * k, 1.4f * k, 0, 5, 0.8f);
+                    bit(GenosFire.RING, p, 0.3f * k, 1.9f * k, 0.2f, 6, 0.85f).dir(f);
+                    sparks(r, p, first ? f.scale(-0.35).add(0, 0.25, 0) : f.scale(0.2).add(rt.scale(0.5)).add(0, 0.25, 0), first ? 16 : 13, 0.24, 0.75, 0.13f);
+                    Distortion.add(p, f, 0.3f * k, 2.0f * k, GojoFx.real(), 6, 0.6f);
+                    EffectsManager.shakeOnly(p, 0.35f, 4);
+                    GojoFx.sound(level, p, SoundEvents.PLAYER_ATTACK_STRONG, 0.9f, first ? 0.95f : 1.05f);
+                    GojoFx.sound(level, p, SoundEvents.ANVIL_LAND, 0.12f, first ? 1.8f : 2f); // (metal)
+                }
+            }
+            case GENOS_M1_3 -> loaded(level, a, v, o, f, rt, d, t, k, r);
+            default -> kick(level, a, v, o, f, rt, d, t, k < 1 ? 0.42f : 1, r);
+        }
+    }
+
+    /** The right loaded with the thrusters: the plates open (1), they light (3-6), he is thrown in (6), the explosion (8). */
+    private static void loaded(ClientLevel level, LivingEntity a, LivingEntity v, Vec3 o, Vec3 f, Vec3 rt, double d, int t, float k, RandomSource r) {
+        Vec3 elbow = point(a, REAR, o.add(rt.scale(0.45)).add(0, 1.2, 0).subtract(f.scale(0.4))), back = f.scale(-1);
+        if (t == 1) GojoFx.sound(level, o, SoundEvents.PISTON_EXTEND, 0.28f, 1.6f);
+        if (t == 2) for (int i = 0; i < 4; i++) smoke(r, elbow.add(GojoFx.sph(r, 0.15)), back.scale(0.05).add(0, 0.03, 0), 0.32f * k, r.nextFloat(), 11, 0.4f);
+        if (t == 3) GojoFx.sound(level, elbow, SoundEvents.BLAZE_SHOOT, 0.28f, 1.7f);
+        if (t >= 3 && t <= 6) {
+            // it gathers on the fist
+            Vec3 fist = point(a, FIST, elbow);
+            bit(GenosFire.GLOW, fist, (0.5f + 0.22f * t) * k, 0.4f * k, 0, 2.5f, 0.45f);
+            sparks(r, elbow, back.add(0, -0.1, 0), 3, 0.16, 0.4, 0.08f);
+        }
+        if (t == 6) {
+            blast(r, elbow, back, 1.35f * k);
+            bit(GenosFire.RING, elbow, 0.3f * k, 2.0f * k, 0, 7, 0.7f).dir(back);
+            Distortion.add(elbow, back, 0.3f * k, 2.2f * k, GojoFx.real(), 7, 0.6f);
+            dust(level, r, o, back, 12);
+            GojoFx.sound(level, elbow, SoundEvents.FIREWORK_ROCKET_LAUNCH, 0.8f, 0.9f);
+            GojoFx.sound(level, elbow, SoundEvents.PLAYER_ATTACK_SWEEP, 0.9f, 0.75f);
+        }
+        if (t != 8 || v == null) return;
+        Vec3 p = o.add(f.scale(d - 0.25)).add(rt.scale(0.05)).add(0, 1.25, 0);
+        bit(GenosFire.BURST, p, 1.1f * k, 2.5f * k, 0, 10, 1).vel(f.scale(0.03), 0, 0);
+        bit(GenosFire.BURST, p.add(f.scale(0.25)).add(0, 0.12, 0), 0.6f * k, 1.7f * k, 1.2f, 9, 0.95f).vel(f.scale(0.05).add(0, 0.02, 0), 0, 0);
+        bit(GenosFire.GLOW, p, 4.2f * k, 3.0f * k, 0, 7, 0.9f);
+        bit(GenosFire.RING, p, 0.6f * k, 3.4f * k, 0, 8, 1).dir(f);
+        for (int i = 0; i < 5; i++) { // tongues forced out between fist and body
+            double g = (i + 0.6 * r.nextDouble()) * Math.PI * 2 / 5;
+            Vec3 out = rt.scale(Math.cos(g)).add(0, Math.sin(g), 0).add(f.scale(0.25));
+            bit(GenosFire.JET, p.add(out.scale(0.1)), 0.7f * k, (1.0f + 0.5f * r.nextFloat()) * k, 0.3f, 5, 0.9f).dir(out).wide(0.42f);
+        }
+        sparks(r, p, f.scale(0.4).add(0, 0.35, 0), 30, 0.30, 0.8, 0.16f);
+        for (int i = 0; i < 7; i++) smoke(r, p.add(GojoFx.sph(r, 0.5)), f.scale(0.03).add(GojoFx.sph(r, 0.08)).add(0, 0.035, 0), 0.6f * k, 3 + r.nextFloat() * 4, 20, 0.55f);
+        SHIMMER.put(p, 24);
+        Distortion.add(p, f, 0.6f, 3.6f, GojoFx.real(), 9, 1f);
+        EffectsManager.shakeOnly(p, 0.8f, 7);
+        GojoFx.sound(level, p, SoundEvents.GENERIC_EXPLODE, 0.55f, 1.35f);
+        GojoFx.sound(level, p, SoundEvents.PLAYER_ATTACK_STRONG, 1.1f, 0.7f);
+        GojoFx.sound(level, p, SoundEvents.ANVIL_LAND, 0.18f, 1.3f);
+    }
+
+    /** The turning kick: the arms' thrusters start the turn (1-5), the leg's take it round (4-10), the flame on the blow (9). */
+    private static void kick(ClientLevel level, LivingEntity a, LivingEntity v, Vec3 o, Vec3 f, Vec3 rt, double d, int t, float k, RandomSource r) {
+        if (t == 1) {
+            GojoFx.sound(level, o, SoundEvents.PISTON_EXTEND, 0.28f, 1.5f);
+            GojoFx.sound(level, o, SoundEvents.PLAYER_ATTACK_SWEEP, 0.5f, 0.9f);
+        }
+        if (t == 2) dust(level, r, o, UP, 8);
+        if (t == 5) {
+            Vec3 calf = point(a, CALF, o.add(0, 0.7, 0));
+            blast(r, calf, f.scale(-0.5).add(0, -0.6, 0).normalize(), 0.95f * k);
+            bit(GenosFire.RING, o.add(0, 0.08, 0), 0.5f, 3.0f, 0, 8, 0.6f).dir(UP);
+            GojoFx.sound(level, calf, SoundEvents.FIREWORK_ROCKET_LAUNCH, 0.8f, 0.8f);
+        }
+        if (t == 7) GojoFx.sound(level, o, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.65f);
+        if (t >= 5 && t <= 10) sparks(r, point(a, HEEL, o.add(0, 0.9, 0)), GojoFx.sph(r, 0.6), 4, 0.12, 0.5, 0.10f);
+        if (t == 9 && v != null) {
+            Vec3 p = o.add(f.scale(d - 0.25)).add(rt.scale(0.05)).add(0, 1.15, 0), way = f.scale(0.8).subtract(rt.scale(0.6)); // (the leg comes from his right)
+            bit(GenosFire.BURST, p, 1.4f * k, 3.3f * k, 0, 11, 1).vel(way.scale(0.04), 0, 0);
+            bit(GenosFire.BURST, p.add(way.scale(0.5)), 0.8f * k, 2.4f * k, 1.0f, 10, 0.95f).vel(way.scale(0.09), 0, 0);
+            bit(GenosFire.GLOW, p, 5.5f * k, 4.0f * k, 0, 8, 0.95f);
+            bit(GenosFire.RING, p, 0.8f * k, 4.6f * k, 0, 9, 1).dir(way);
+            // the flame goes through and out on the other side
+            for (int i = 0; i < 8; i++) {
+                Vec3 out = way.add(GojoFx.sph(r, 0.9));
+                bit(GenosFire.JET, p.add(out.scale(0.1)), 1.2f * k, (1.9f + 0.9f * r.nextFloat()) * k, r.nextFloat(), 6 + r.nextInt(3), 0.95f).dir(out).wide(0.36f);
+            }
+            sparks(r, p, way.scale(0.8).add(0, 0.3, 0), 44, 0.40, 0.6, 0.18f);
+            for (int i = 0; i < 10; i++) smoke(r, p.add(GojoFx.sph(r, 0.8)), way.scale(0.05).add(GojoFx.sph(r, 0.10)).add(0, 0.035, 0), 0.8f * k, 3 + r.nextFloat() * 5, 24, 0.55f);
+            bit(GenosFire.RING, o.add(f.scale(0.6)).add(0, 0.07, 0), 0.8f, 5.0f, 0.5f, 9, 0.6f).dir(UP);
+            SHIMMER.put(p, 30);
+            Distortion.add(p, f, 0.8f, 5.0f, GojoFx.real(), 10, 1f);
+            dust(level, r, o.add(f.scale(0.8)), UP, 14);
+            EffectsManager.shakeOnly(p, 1.0f, 9);
+            GojoFx.sound(level, p, SoundEvents.GENERIC_EXPLODE, 0.8f, 1.1f);
+            GojoFx.sound(level, p, SoundEvents.PLAYER_ATTACK_STRONG, 1.2f, 0.55f);
+            GojoFx.sound(level, p, SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.0f, 0.7f);
+            GojoFx.sound(level, p, SoundEvents.BLAZE_SHOOT, 0.45f, 0.8f);
+        }
+        if (t == 15) dust(level, r, o, UP, 6); // (the foot is down again)
+    }
+
+    private static void dust(ClientLevel level, RandomSource r, Vec3 feet, Vec3 way, int n) {
+        for (int i = 0; i < n; i++) GojoFx.puff(r, feet.add(GojoFx.sph(r, 0.5)).add(0, 0.1, 0), new Vec3(way.x * 0.10, 0.012, way.z * 0.10).add(GojoFx.sph(r, 0.10)), 0.5f, 9 + r.nextInt(5), 0.45f);
+        GojoFx.stones(level, feet, n, 0.12);
+    }
+
+    /** Whoever the kick threw away hits the ground, smoking. */
+    private static void crash(ClientLevel level, LivingEntity v) {
+        RandomSource r = level.random;
+        Vec3 c = v.position();
+        for (int i = 0; i < 18; i++) {
+            double g = (i + r.nextDouble()) * Math.PI / 9;
+            Vec3 o = new Vec3(Math.cos(g), 0, Math.sin(g));
+            GojoFx.puff(r, c.add(o.scale(0.5)).add(0, 0.15, 0), o.scale(0.13 + 0.05 * r.nextDouble()).add(0, 0.025, 0), 0.9f, 12 + r.nextInt(6), 0.55f);
+        }
+        sparks(r, c.add(0, 0.3, 0), UP.scale(0.6), 16, 0.22, 0.7, 0.12f);
+        for (int i = 0; i < 6; i++) smoke(r, c.add(GojoFx.sph(r, 0.8)).add(0, 0.35, 0), UP.scale(0.04), 0.5f, r.nextFloat() * 10, 26, 0.5f);
+        Distortion.add(c.add(0, 0.3, 0), UP, 0.8f, 4.5f, GojoFx.real(), 9, 0.7f);
+        GojoFx.stones(level, c, 22, 0.22);
+        EffectsManager.groundFractureDark(level, c, 2.0, false);
+        EffectsManager.shakeOnly(c, 0.7f, 7);
+        GojoFx.sound(level, c, ModSounds.LAND_HEAVY.get(), 1.0f, 0.8f);
+    }
+
+    // ================================================================== tick
+    @SubscribeEvent
+    public static void onTick(TickEvent.ClientTickEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (event.phase != TickEvent.Phase.END || mc.isPaused()) return;
+        ClientLevel level = mc.level;
+        if (level == null) {
+            clear();
+            return;
+        }
+        clock++;
+        // (read before the first blow, which would stop the picture)
+        for (var p : level.players()) if (ClientCharacters.of(p) == CharacterType.GENOS && GenosFire.ready()) break;
+        for (Iterator<Map.Entry<Integer, Integer>> it = THROWN.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<Integer, Integer> en = it.next();
+            int t = en.getValue() + 1;
+            en.setValue(t);
+            if (!(level.getEntity(en.getKey()) instanceof LivingEntity v) || t > 60) {
+                it.remove();
+                continue;
+            }
+            if (t > 2 && t < 14) smoke(level.random, v.position().add(0, 0.7, 0).add(GojoFx.sph(level.random, 0.4)), Vec3.ZERO, 0.42f, 0, 16, 0.5f);
+            if (t > 5 && !level.noCollision(v, v.getBoundingBox().move(0, -0.15, 0))) {
+                crash(level, v);
+                it.remove();
+            }
+        }
+        SHIMMER.replaceAll((p, left) -> left - 1);
+        SHIMMER.keySet().removeIf(p -> SHIMMER.get(p) < 0);
+        Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
+        SHIMMER.forEach((p, left) -> {
+            // the air above the blow, still hot
+            if (left % 3 == 0) Distortion.add(p.add(GojoFx.sph(level.random, 0.5)).add(0, 0.9 - left * 0.03, 0), eye.subtract(p), 0.5f, 1.5f, GojoFx.real(), 13, 0.10f + 0.012f * left);
+        });
+        for (Iterator<Map.Entry<Integer, Heat>> it = HEATS.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<Integer, Heat> en = it.next();
+            Heat h = en.getValue();
+            float past = clock - h.until;
+            if (!(level.getEntity(en.getKey()) instanceof LivingEntity e) || !e.isAlive() || past > COOL + SMOKING || ClientCharacters.of(e) != CharacterType.GENOS) {
+                it.remove();
+                continue;
+            }
+            if (h.at == null || clock - h.posed > 2.5f) continue;
+            RandomSource r = level.random;
+            float k = GojoFx.near(e);
+            if (past < 0) {
+                // hot: small breaths of white smoke, a few more while he strikes
+                CombatAction now = AnimationSystem.current(e);
+                for (int s = 0; s < 2; s++) if (r.nextFloat() < (now != null && now.isGenosM1() && past < -STAY ? 0.55f : 0.32f)) steam(r, on(h, s, r.nextFloat()), new Vec3(0, 0.03, 0), (0.15f + 0.09f * r.nextFloat()) * k, r.nextFloat(), 15, 0.50f);
+                continue;
+            }
+            if (!h.hissed) {
+                h.hissed = true;
+                GojoFx.sound(level, e.position(), SoundEvents.FIRE_EXTINGUISH, 0.30f, 0.7f);
+                GojoFx.sound(level, e.position(), SoundEvents.PISTON_CONTRACT, 0.15f, 1.8f);
+            }
+            // cooling down: smoke out of the open plates, thick at first, thinner and thinner
+            float thick = past < COOL ? 1 : 1 - (past - COOL) / SMOKING;
+            for (int s = 0; s < 2; s++) {
+                if (r.nextFloat() < 0.65f * thick) steam(r, on(h, s, r.nextFloat()), new Vec3(0, 0.035, 0), (0.16f + 0.09f * r.nextFloat()) * k, r.nextFloat(), 24, 0.62f * thick);
+                if (past % 14 < 3 && past < COOL) { // breaths of steam from the elbows
+                    Vec3 n = h.at[s * ARM + REAR], w = h.at[s * ARM + REAR + 1].subtract(n).normalize();
+                    steam(r, n, w.scale(0.10), 0.15f * k, r.nextFloat(), 12, 0.6f * thick);
+                }
+            }
+        }
+    }
+
+    /** A place on an arm (0 right, 1 left): u = 0 the fist, 1 the shoulder. */
+    private static Vec3 on(Heat h, int side, float u) {
+        int b = side * ARM;
+        int[] way = {FIST, 1, 2, UPPER, SHOULDER};
+        float x = Mth.clamp(u, 0, 0.999f) * 4;
+        int i = (int) x;
+        return h.at[b + way[i]].lerp(h.at[b + way[i + 1]], x - i);
+    }
+
+    // ================================================================== drawing
+    @SubscribeEvent
+    public static void onRender(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) {
+            clear();
+            return;
+        }
+        if (HEATS.isEmpty() && GenosFire.idle() || !GenosFire.ready()) return;
+        float partial = event.getPartialTick(), time = clock + partial;
+        GenosFire.begin(event.getPoseStack().last().pose(), event.getCamera().getPosition());
+        HEATS.forEach((id, h) -> {
+            if (!(mc.level.getEntity(id) instanceof LivingEntity e)) return;
+            boolean first = e == mc.player && mc.getCameraEntity() == e && mc.options.getCameraType().isFirstPerson();
+            if (first) guess(h, mc.player, partial);
+            if (h.at == null || time - h.posed > 1.5f || e.isInvisible()) return;
+            burning(h, e, time, partial, event.getCamera().getPosition(), first);
+        });
+        GenosFire.bits(time);
+        GenosFire.end(time);
+    }
+
+    /** The fire on him in this frame: the trails, the jets, the flames along both arms. */
+    private static void burning(Heat h, LivingEntity e, float time, float partial, Vec3 cam, boolean first) {
+        CombatAction a = AnimationSystem.current(e);
+        float t = AnimationSystem.age(e) + partial, heat = heat(h, time), k = first ? 0.55f : 1;
+        for (int i = 0; i < 3; i++) ribbon(h.trails[i], time, cam, (i == 2 ? 0.50f : i == 1 ? 0.24f : 0.22f) * k, i == 2 ? 3.6f : 2.4f, (e.getId() * 0.37f + i * 0.21f) % 1f);
+        for (int i = 0; i < 2; i++) {
+            float len = push(a, i, t) * k;
+            if (len < 0.05f) continue;
+            // backwards: out behind him while he punches, along the forearm while he turns
+            Vec3 fore = h.at[i * ARM + 2].subtract(h.at[i * ARM + FIST]).normalize().scale(0.45), back = a == CombatAction.GENOS_M1_4 ? Vec3.ZERO : AkazaFx.fwd(e).scale(-0.9);
+            for (int j = REAR; j <= OUTER; j += 2) {
+                Vec3 n = h.at[i * ARM + j], w = h.at[i * ARM + j + 1].subtract(n).normalize().scale(0.3).add(fore).add(back).normalize();
+                float l = len * (j == REAR ? 1 : 0.62f) * (0.92f + 0.16f * (float) Math.sin(time * 5.1 + j));
+                GenosFire.along(GenosFire.JET, n, w.scale(l), 0.16f * k + l * 0.24f, 0.31f * j % 1f, 0, Math.min(1, 0.4f + len), false);
+                GenosFire.facing(GenosFire.GLOW, n, 0.5f * k + 0.5f * l, 0, 0, 0, 0.55f);
+            }
+        }
+        float len = push(a, 2, t) * k;
+        if (len > 0.05f && h.trails[2].size() > 1) {
+            // against the way the leg goes
+            Mark old = null, now = h.trails[2].peekLast();
+            for (Mark m : h.trails[2]) if (now.time - m.time < 0.9f) {
+                old = m;
+                break;
+            }
+            Vec3 go = old == null ? Vec3.ZERO : now.at.subtract(old.at);
+            Vec3 w = go.lengthSqr() < 0.004 ? h.at[HEEL].subtract(h.at[CALF]).normalize() : go.normalize().scale(-1);
+            for (int j = CALF; j <= HEEL; j++) {
+                float l = len * (j == HEEL ? 1 : 0.75f) * (0.92f + 0.16f * (float) Math.sin(time * 5.3 + j));
+                GenosFire.along(GenosFire.JET, h.at[j], w.scale(l), 0.18f * k + l * 0.26f, 0.29f * j % 1f, 0, Math.min(1, 0.4f + len), false);
+                GenosFire.facing(GenosFire.GLOW, h.at[j], 0.6f * k + 0.5f * l, 0, 0, 0, 0.6f);
+            }
+        }
+        if (heat < 0.03f) return;
+        // (0.223, the user's wish: no flames along the arms, only the light of their lines and small white smoke: onTick)
+        for (int s = 0; s < 2; s++)
+            for (int i = 0; i < 3; i++) GenosFire.facing(GenosFire.GLOW, on(h, s, 0.1f + 0.38f * i), 0.75f * k, 0, 0, 0, 0.26f * heat);
+    }
+
+    private static void ribbon(ArrayDeque<Mark> l, float time, Vec3 cam, float wide, float last, float seed) {
+        Mark[] p = l.stream().filter(x -> time - x.time < last).toArray(Mark[]::new);
+        if (p.length < 3) return;
+        float top = 0;
+        for (Mark x : p) top = Math.max(top, x.bright);
+        if (top < 0.02f) return;
+        Vec3 before = null, half = null;
+        for (int i = 0; i < p.length; i++) {
+            Vec3 way = p[Math.min(i + 1, p.length - 1)].at.subtract(p[Math.max(i - 1, 0)].at), side = way.cross(p[i].at.subtract(cam));
+            half = side.lengthSqr() < 1e-8 ? before == null ? UP.scale(wide) : before : side.normalize().scale(wide);
+            if (i > 0) {
+                float u0 = 1 - (time - p[i - 1].time) / last, u1 = 1 - (time - p[i].time) / last;
+                if (before.dot(half) < 0) half = half.scale(-1);
+                GenosFire.stretch(p[i - 1].at, before, u0, p[i - 1].bright, p[i].at, half, u1, p[i].bright, seed);
+            }
+            before = half;
+        }
+    }
+
+    public static void clear() {
+        HEATS.clear();
+        THROWN.clear();
+        SHIMMER.clear();
+        GenosFire.clear();
+    }
+
+    /** For the test run's log. */
+    public static String debug(LivingEntity e) {
+        Heat h = HEATS.get(e.getId());
+        return h == null ? "cold bits=" + GenosFire.count() : String.format(java.util.Locale.ROOT, "heat=%.2f open=%.2f/%.2f left=%.0f bits=%d", heat(h, clock), h.open[0], h.open[1], h.until - clock, GenosFire.count());
+    }
+}

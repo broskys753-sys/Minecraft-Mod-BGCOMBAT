@@ -120,7 +120,12 @@ public final class SrM1Fx {
 
     /** He walks up to the target and on with it; once a blow has landed the target is drawn at its distance from him. */
     private static void place(Minecraft mc, Run run, LivingEntity a, LivingEntity v, int t) {
-        if (v == null) return;
+        if (v == null) {
+            // 0.223: Genos' thrusters throw him forward with nobody there too
+            double by = run.action.isGenosM1() && a == mc.player && a.onGround() ? AkazaM1.advance(run.action, 0, t + 1, null) - AkazaM1.advance(run.action, 0, t, null) : 0;
+            if (by > 0.02) a.setDeltaMovement(run.fwd.x * by, a.getDeltaMovement().y, run.fwd.z * by);
+            return;
+        }
         if (a == mc.player) {
             double along = a.position().subtract(run.origin).dot(run.fwd);
             double step = Mth.clamp(AkazaM1.advance(run.action, run.d0, t + 1, v) - along, -0.2, 1.2);
@@ -146,7 +151,7 @@ public final class SrM1Fx {
             return;
         }
         // (0.84: Gojo's kick has let it go: it flies where the server says; 0.140: Akaza's last straight too)
-        if (run.action == CombatAction.SR_M1_4 && t > AkazaM1.SR_FLING || run.action == CombatAction.MUICHIRO_M1_4 && t > AkazaM1.U_FLING || run.action == CombatAction.IGRIS_M1_4) return; // (0.147: it lies where it was beaten down)
+        if (run.action == CombatAction.SR_M1_4 && t > AkazaM1.SR_FLING || run.action == CombatAction.MUICHIRO_M1_4 && t > AkazaM1.U_FLING || run.action == CombatAction.GENOS_M1_4 && t > AkazaM1.G_FLING || run.action == CombatAction.IGRIS_M1_4) return; // (0.147: it lies where it was beaten down)
         if (run.action == CombatAction.GOJO_M1_4 && t > AkazaM1.FLING || run.action == CombatAction.GOJO_M1_4_AIR) return;
         if (v != mc.player) {
             Vec3 to = a.position().add(run.fwd.scale(AkazaM1.distance(run.action, t, v)));
@@ -214,6 +219,10 @@ public final class SrM1Fx {
         float k = a == mc.player && mc.getCameraEntity() == a && mc.options.getCameraType().isFirstPerson() ? 0.6f : 1f;
         if (c.action.isMuichiroM1()) {
             MuichiroFx.m1(level, a, v, c.fwd, c.action, t);
+            return;
+        }
+        if (c.action.isGenosM1()) {
+            GenosFx.m1(level, a, v, c.fwd, d, c.action, t);
             return;
         }
         if (c.action.isIgrisM1()) {

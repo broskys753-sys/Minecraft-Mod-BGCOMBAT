@@ -214,7 +214,16 @@ public enum CombatAction {
     MUICHIRO_BLOCK_HOLD("mu_block_hold"),
     MUICHIRO_BLOCK_IMPACT("mu_block_impact"),
     /** 0.175: whoever the cut of his dash lands on: held folded over the blade, then flung back. */
-    MUICHIRO_DASH_V("mu_dash_v");
+    MUICHIRO_DASH_V("mu_dash_v"),
+    /** 0.223: Genos' M1s, thrown by his thrusters (AkazaM1): straight right, straight left, the right loaded, the turning kick; whoever each of them lands on. */
+    GENOS_M1_1("ge_m1_1"),
+    GENOS_M1_2("ge_m1_2"),
+    GENOS_M1_3("ge_m1_3"),
+    GENOS_M1_4("ge_m1_4"),
+    GENOS_M1_V1("ge_m1_v1"),
+    GENOS_M1_V2("ge_m1_v2"),
+    GENOS_M1_V3("ge_m1_v3"),
+    GENOS_M1_V4("ge_m1_v4");
 
     private static final CombatAction[] VALUES = values();
 
@@ -274,6 +283,10 @@ public enum CombatAction {
         return this == IGRIS_M1_1 || this == IGRIS_M1_2 || this == IGRIS_M1_3 || this == IGRIS_M1_4;
     }
 
+    public boolean isGenosM1() {
+        return this == GENOS_M1_1 || this == GENOS_M1_2 || this == GENOS_M1_3 || this == GENOS_M1_4;
+    }
+
     public boolean isMuichiroM1() {
         return this == MUICHIRO_M1_1 || this == MUICHIRO_M1_2 || this == MUICHIRO_M1_3 || this == MUICHIRO_M1_4;
     }
@@ -310,8 +323,8 @@ public enum CombatAction {
             case SR_M1_4 -> window % 2 == 0 ? STUN_HEAD_L : STUN_HEAD_R;
             case IGRIS_M1_1, MUICHIRO_M1_1 -> STUN_BODY;
             case MUICHIRO_M1_3 -> window == 0 ? STUN_HEAD_L : window == 1 ? STUN_BODY : STUN_HEAD_R;
-            case GOJO_M1_1 -> STUN_HEAD_R;
-            case GOJO_M1_2, IGRIS_M1_2, MUICHIRO_M1_2 -> STUN_HEAD_L;
+            case GOJO_M1_1, GENOS_M1_1 -> STUN_HEAD_R;
+            case GOJO_M1_2, IGRIS_M1_2, MUICHIRO_M1_2, GENOS_M1_2 -> STUN_HEAD_L;
             case SR_DASH_PUNCH, GOJO_DASH_PUNCH -> STUN_DAZED;
             case MUICHIRO_DASH_SLASH -> MUICHIRO_DASH_V;
             default -> STUN_GUT;
@@ -323,16 +336,16 @@ public enum CombatAction {
     }
 
     public boolean isFinisher() {
-        return this == SR_M1_4 || this == GOJO_M1_4 || this == GOJO_M1_4_AIR || this == IGRIS_M1_4 || this == MUICHIRO_M1_4;
+        return this == SR_M1_4 || this == GOJO_M1_4 || this == GOJO_M1_4_AIR || this == IGRIS_M1_4 || this == MUICHIRO_M1_4 || this == GENOS_M1_4;
     }
 
     /** 0..3 position in the combo for the M1s, -1 otherwise. */
     public int comboIndex() {
         return switch (this) {
-            case SR_M1_1, GOJO_M1_1, IGRIS_M1_1, MUICHIRO_M1_1 -> 0;
-            case SR_M1_2, GOJO_M1_2, IGRIS_M1_2, MUICHIRO_M1_2 -> 1;
-            case SR_M1_3, GOJO_M1_3, IGRIS_M1_3, MUICHIRO_M1_3 -> 2;
-            case SR_M1_4, GOJO_M1_4, GOJO_M1_4_AIR, IGRIS_M1_4, MUICHIRO_M1_4 -> 3;
+            case SR_M1_1, GOJO_M1_1, IGRIS_M1_1, MUICHIRO_M1_1, GENOS_M1_1 -> 0;
+            case SR_M1_2, GOJO_M1_2, IGRIS_M1_2, MUICHIRO_M1_2, GENOS_M1_2 -> 1;
+            case SR_M1_3, GOJO_M1_3, IGRIS_M1_3, MUICHIRO_M1_3, GENOS_M1_3 -> 2;
+            case SR_M1_4, GOJO_M1_4, GOJO_M1_4_AIR, IGRIS_M1_4, MUICHIRO_M1_4, GENOS_M1_4 -> 3;
             default -> -1;
         };
     }
@@ -360,6 +373,12 @@ public enum CombatAction {
             case 1 -> MUICHIRO_M1_2;
             case 2 -> MUICHIRO_M1_3;
             default -> MUICHIRO_M1_4;
+        };
+        if (c == CharacterType.GENOS) return switch (index) {
+            case 0 -> GENOS_M1_1;
+            case 1 -> GENOS_M1_2;
+            case 2 -> GENOS_M1_3;
+            default -> GENOS_M1_4;
         };
         if (c == CharacterType.GOJO) return switch (index) {
             case 0 -> GOJO_M1_1;

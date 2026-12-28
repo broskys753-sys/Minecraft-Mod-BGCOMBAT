@@ -1,0 +1,116 @@
+package dev.bgblades.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import dev.bgblades.BGBlades;
+import dev.bgblades.client.animation.AnimationSystem;
+import dev.bgblades.client.fx.GenosFx;
+import dev.bgblades.combat.CharacterType;
+import dev.bgblades.combat.CombatAction;
+import dev.bgblades.combat.LimbSystem;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RenderHandEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+/** 0.223: Genos before his own eyes: his own arms, out of his model, striking, alight, their plates opening; the right leg in the turning kick. */
+@Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
+public final class GenosHand {
+    /** {tick, the right fist: right, up, ahead; the left one} (view space, blocks). */
+    private static final float[] REST = {.46f, -.50f, .74f, -.62f, -1.15f, .55f}, B0 = {.52f, -.46f, .60f, -.60f, -.44f, .50f}, C0 = {.72f, -.40f, .45f, -.34f, -.46f, .82f}, D0 = {.40f, -.50f, .80f, -.60f, -.52f, .52f};
+    private static final float[][][] FISTS = {
+            {f(0, REST), {1.5f, .64f, -.42f, .48f, -.42f, -.50f, .72f}, {3, .10f, -.22f, 1.18f, -.52f, -.52f, .56f}, {4.6f, .13f, -.27f, 1.08f, -.54f, -.52f, .54f}, f(7, B0), f(13, REST)},
+            {f(0, B0), {1.4f, .50f, -.46f, .66f, -.66f, -.42f, .44f}, {3, .64f, -.52f, .50f, -.08f, -.22f, 1.18f}, {4.4f, .66f, -.52f, .48f, -.11f, -.27f, 1.08f}, f(7, C0), f(13, REST)},
+            {f(0, C0), {3.2f, .78f, -.34f, .40f, -.26f, -.40f, .92f}, {6.2f, .80f, -.33f, .38f, -.26f, -.41f, .92f}, {8, .05f, -.17f, 1.36f, -.66f, -.58f, .42f}, {10, .08f, -.24f, 1.24f, -.66f, -.58f, .42f}, f(13, D0), f(20, REST)},
+            {f(0, D0), {3, .16f, -.48f, .74f, -.68f, -.44f, .50f}, {6, .66f, -.44f, .60f, -.30f, -.50f, .74f}, {10, .74f, -.40f, .52f, -.24f, -.48f, .80f}, {15, .52f, -.46f, .66f, -.40f, -.50f, .72f}, f(24, REST)}};
+    /** The right foot in the fourth. */
+    private static final float[][] KICK = {{5.5f, 1.55f, -1.0f, .20f}, {7.5f, 1.15f, -.50f, .75f}, {9, .16f, -.42f, 1.45f}, {10.4f, .06f, -.44f, 1.42f}, {12, -.95f, -.62f, .95f}, {13.5f, -1.6f, -1.3f, .30f}};
+
+    private GenosHand() {}
+
+    private static float[] f(float t, float[] at) {
+        return new float[]{t, at[0], at[1], at[2], at[3], at[4], at[5]};
+    }
+
+    private static float[] at(float[][] k, float t) {
+        int i = 0;
+        while (i < k.length - 2 && t > k[i + 1][0]) i++;
+        float u = Mth.clamp((t - k[i][0]) / (k[i + 1][0] - k[i][0]), 0, 1);
+        u = u * u * (3 - 2 * u);
+        float[] out = new float[k[0].length];
+        for (int j = 0; j < out.length; j++) out[j] = Mth.lerp(u, k[i][j], k[i + 1][j]);
+        return out;
+    }
+
+    private static float[] fists(LocalPlayer p, float partial) {
+        CombatAction a = AnimationSystem.current(p);
+        float t = AnimationSystem.age(p) + partial;
+        float[] k = a != null && a.isGenosM1() ? at(FISTS[a.comboIndex()], t) : f(0, REST);
+        if (a == CombatAction.GENOS_M1_3 && t > 3 && t < 6.4f) { // (the thrusters shake it)
+            k[1] += 0.012f * Mth.sin(t * 9);
+            k[2] += 0.012f * Mth.sin(t * 13);
+        }
+        return k;
+    }
+
+    private static Vector3f shoulder(boolean right) {
+        return new Vector3f(right ? .72f : -.72f, -.95f, .20f);
+    }
+
+    /** Where his fists and elbows are seen, in the world: for the fire (fx/GenosFx): right fist, right shoulder, left fist, left shoulder, foot, hip. */
+    public static Vec3[] world(LocalPlayer p, float partial) {
+        Minecraft mc = Minecraft.getInstance();
+        Camera c = mc.gameRenderer.getMainCamera();
+        // (the hand is drawn with an angle of view of its own)
+        double wide = Math.tan(Math.toRadians(mc.options.fov().get() / 2.0)) / Math.tan(Math.toRadians(35));
+        float[] k = fists(p, partial);
+        CombatAction a = AnimationSystem.current(p);
+        float[] foot = at(KICK, a == CombatAction.GENOS_M1_4 ? AnimationSystem.age(p) + partial : 0);
+        Vector3f[] v = {new Vector3f(k[1], k[2], k[3]), shoulder(true), new Vector3f(k[4], k[5], k[6]), shoulder(false), new Vector3f(foot[1], foot[2], foot[3]), new Vector3f(.35f, -1.25f, .10f)};
+        Vec3 left = new Vec3(c.getLeftVector()), up = new Vec3(c.getUpVector()), look = new Vec3(c.getLookVector());
+        Vec3[] out = new Vec3[v.length];
+        for (int i = 0; i < v.length; i++) out[i] = c.getPosition().add(left.scale(-v[i].x * wide)).add(up.scale(v[i].y * wide)).add(look.scale(v[i].z));
+        return out;
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onHand(RenderHandEvent event) {
+        LocalPlayer p = Minecraft.getInstance().player;
+        if (p == null || event.getHand() != InteractionHand.MAIN_HAND || !event.getItemStack().isEmpty() || p.isInvisible() || p.isScoping() || ClientCharacters.of(p) != CharacterType.GENOS) return;
+        event.setCanceled(true);
+        float partial = event.getPartialTick();
+        float[] k = fists(p, partial);
+        float[] open = GenosFx.open(p, partial);
+        float heat = GenosFx.heat(p, partial), low = event.getEquipProgress() * 0.6f;
+        for (int s = 0; s < 2; s++) {
+            boolean right = s == 0;
+            if (!right && k[5] < -1.0f || ClientLimbs.shownCut(p, right ? LimbSystem.ARM_R : LimbSystem.ARM_L, 0f) != LimbSystem.INTACT) continue;
+            draw(event, new Vector3f(k[1 + 3 * s], k[2 + 3 * s] - low, k[3 + 3 * s]), shoulder(right), new Vector3f(right ? 6.0f : -6.0f, 11.9f, 0), j -> FighterSkin.ofArm(j, right), heat, open == null ? 0 : open[s]);
+        }
+        CombatAction a = AnimationSystem.current(p);
+        float t = AnimationSystem.age(p) + partial;
+        if (a != CombatAction.GENOS_M1_4 || t < KICK[0][0] || t > KICK[KICK.length - 1][0]) return;
+        float[] foot = at(KICK, t);
+        draw(event, new Vector3f(foot[1], foot[2], foot[3]), new Vector3f(.35f, -1.25f, .10f), new Vector3f(1.9f, 1.2f, 0), FighterSkin::ofRightLeg, 0, 0);
+    }
+
+    /** A straight limb of the model from 'from' to 'end' (view space, z = ahead); rest = its end in the model (pixels). */
+    private static void draw(RenderHandEvent event, Vector3f end, Vector3f from, Vector3f rest, java.util.function.IntPredicate joints, float heat, float open) {
+        Vector3f way = new Vector3f(end).sub(from).mul(1, 1, -1).normalize();
+        PoseStack ps = event.getPoseStack();
+        ps.pushPose();
+        ps.translate(end.x, end.y, -end.z);
+        ps.mulPose(new Quaternionf().rotationTo(new Vector3f(0, -1, 0), way));
+        ps.translate(-rest.x / 16, -rest.y / 16, -rest.z / 16);
+        FighterSkin.limb(ps.last(), event.getMultiBufferSource(), joints, heat, open, event.getPackedLight());
+        ps.popPose();
+    }
+}

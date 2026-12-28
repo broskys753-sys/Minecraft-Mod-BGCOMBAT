@@ -85,15 +85,22 @@ strappata alla cintura. Si sceglie dalla ruota (**V**, spicchio a destra) o con 
 - **Fumo della spada (0.148)**: nella quarta M1, mentre la lama è rossa, nuvole strappate rosse e fumo nero la avvolgono e restano indietro quando la cala.
 - Può camminare, correre, saltare e fare lo scatto. **Non ha ancora parata, pugno dello scatto, abilità né ultimate.**
 
-## Genos (0.222, per ora solo l'aspetto)
+## Genos (aspetto 0.222, M1 0.223)
 Un cyborg biondo dalle braccia di metallo. Si sceglie dalla ruota (**V**, spicchio in basso a destra) o con `/bgblades character genos`.
 
 - **Braccia** meccaniche a piastre grigio scuro, con spalle squadrate e pugni chiusi.
-- **Linee e giunture** tra le piastre sono nere: si accenderanno color fuoco quando avrà le sue M1.
+- **Linee e giunture** tra le piastre sono nere: si accendono color fuoco con la prima M1.
 - **Viso**: iride gialla con la pupilla arancione nel nero, sopracciglia inclinate, placche di metallo lungo la mascella. Capelli biondi a listelli quadrati, con la frangia a gradini.
 - **Schiena**: spina dorsale di metallo e due prese d'aria.
 - Maglietta bianca senza maniche strappata sui fianchi, fascia gialla in vita, pantaloni neri strappati sulla gamba destra, stivali scuri.
-- Può camminare, correre, saltare e fare lo scatto. **Non ha ancora M1, parata, abilità né ultimate.**
+- **M1** (clic sinistro), quattro colpi spinti dai propulsori; prima di ognuno le piastre del braccio si aprono:
+  1. diretto destro rapido, con una piccola fiammata dal gomito, scintille e una piccola onda;
+  2. sinistro velocissimo con una breve scia arancione, che sbilancia l'avversario;
+  3. destro caricato: i propulsori si accendono, scatto in avanti ed esplosione sul punto colpito, che spinge indietro;
+  4. calcio rotante con i propulsori della gamba: fiammata all'impatto, l'avversario vola via e finisce a terra.
+- **Braccia calde**: le linee restano accese per 5 secondi dopo l'ultima M1, con piccoli sbuffi di fumo bianco, poi si spengono piano mentre le braccia si raffreddano.
+- In prima persona si vedono le sue braccia che colpiscono e la gamba nel calcio.
+- Può camminare, correre, saltare e fare lo scatto. **Non ha ancora parata, pugno dello scatto, abilità né ultimate.**
 
 ## Muichiro (aspetto 0.187, M1 0.173, parata 0.174, spadata del dash 0.175)
 Uno spadaccino dai capelli lunghi, con la katana al fianco. Si sceglie dalla ruota (**V**, spicchio a sinistra) o con `/bgblades character muichiro`.

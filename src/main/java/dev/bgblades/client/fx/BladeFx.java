@@ -64,6 +64,7 @@ public final class BladeFx {
     /** A blow of Akaza's that landed: no blood - a flash of blue where it lands. */
     public static void landed(ClientLevel level, Entity attacker, Entity target, Vec3 at, CombatAction action, int window) {
         if (action.isMuichiroM1() || action == CombatAction.MUICHIRO_DASH_SLASH) MuichiroFx.landed(level, attacker, target, at, action);
+        else if (action.isGenosM1()) GenosFx.landed(level, attacker, target, at, action);
         else if (action.isIgrisM1()) IgrisFx.landed(level, attacker, target, at, action);
         else if (action.isGojos()) GojoFx.landed(level, attacker, target, at, action);
         else AkazaFx.landed(level, attacker, at, action, window);

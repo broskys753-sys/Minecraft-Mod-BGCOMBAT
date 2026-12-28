@@ -344,14 +344,14 @@ public final class CombatSystem {
         HitKind kind;
         CombatAction reaction = null;
         switch (action) {
-            case SR_M1_1, SR_M1_2, SR_M1_3, SR_M1_4, GOJO_M1_1, GOJO_M1_2, GOJO_M1_3, GOJO_M1_4, GOJO_M1_4_AIR, IGRIS_M1_1, IGRIS_M1_2, IGRIS_M1_3, IGRIS_M1_4, MUICHIRO_M1_1, MUICHIRO_M1_2, MUICHIRO_M1_3, MUICHIRO_M1_4 -> {
+            case SR_M1_1, SR_M1_2, SR_M1_3, SR_M1_4, GOJO_M1_1, GOJO_M1_2, GOJO_M1_3, GOJO_M1_4, GOJO_M1_4_AIR, IGRIS_M1_1, IGRIS_M1_2, IGRIS_M1_3, IGRIS_M1_4, MUICHIRO_M1_1, MUICHIRO_M1_2, MUICHIRO_M1_3, MUICHIRO_M1_4, GENOS_M1_1, GENOS_M1_2, GENOS_M1_3, GENOS_M1_4 -> {
                 // 0.67: the one he has hold of goes where the video has it (AkazaM1.hold), one clip for the whole M1; the
                 // others caught by the blow are stunned and pushed
                 boolean last = AkazaM1.isLast(action, window), had = AkazaM1.holds(attacker, target, action);
                 boolean held = AkazaM1.take(attacker, target, action);
-                if (action == CombatAction.GOJO_M1_4 || action == CombatAction.MUICHIRO_M1_4 || action == CombatAction.SR_M1_4 && last) AkazaM1.caught(attacker, target);
+                if (action == CombatAction.GOJO_M1_4 || action == CombatAction.MUICHIRO_M1_4 || action == CombatAction.GENOS_M1_4 || action == CombatAction.SR_M1_4 && last) AkazaM1.caught(attacker, target);
                 kind = last ? HitKind.FINISHER : HitKind.HIT;
-                ts.setType(CombatStateType.HITSTUN, last ? AkazaM1.LAST_STUN : action == CombatAction.IGRIS_M1_3 ? cfg.m1Hitstun + 4 : cfg.m1Hitstun);
+                ts.setType(CombatStateType.HITSTUN, last ? AkazaM1.LAST_STUN : action == CombatAction.IGRIS_M1_3 || action == CombatAction.GENOS_M1_3 ? cfg.m1Hitstun + 4 : cfg.m1Hitstun);
                 if (action.isMuichiroM1()) ts.setType(CombatStateType.HITSTUN, (last ? AkazaM1.LAST_STUN : cfg.m1Hitstun) + AkazaM1.LEAD); // (0.147: his fourth comes later)
                 ts.blockHeld = false;
                 if (action == CombatAction.GOJO_M1_4_AIR || action == CombatAction.IGRIS_M1_4) {
@@ -363,9 +363,9 @@ public final class CombatSystem {
                 else if (action == CombatAction.SR_M1_4 && last) reaction = CombatAction.SR_M1_V5;
                 else if (held) reaction = window == 0 ? AkazaM1.reaction(action) : had ? null : action.stunReaction(window);
                 else {
-                    reaction = action == CombatAction.GOJO_M1_4 || action == CombatAction.MUICHIRO_M1_4 ? AkazaM1.reaction(action) : action.stunReaction(window);
+                    reaction = action == CombatAction.GOJO_M1_4 || action == CombatAction.MUICHIRO_M1_4 || action == CombatAction.GENOS_M1_4 ? AkazaM1.reaction(action) : action.stunReaction(window);
                     // (0.84: Gojo's kick throws all it catches, a moment later: AkazaM1.fling)
-                    if (action != CombatAction.GOJO_M1_4 && action != CombatAction.MUICHIRO_M1_4) pushAway(attacker, target, (last ? 0.9 : action == CombatAction.IGRIS_M1_3 ? 0.5 : cfg.m1SmallPush) * kbScale, 0.0);
+                    if (action != CombatAction.GOJO_M1_4 && action != CombatAction.MUICHIRO_M1_4 && action != CombatAction.GENOS_M1_4) pushAway(attacker, target, (last ? 0.9 : action == CombatAction.IGRIS_M1_3 || action == CombatAction.GENOS_M1_3 ? 0.5 : cfg.m1SmallPush) * kbScale, 0.0);
                 }
                 playReaction(target, reaction);
             }

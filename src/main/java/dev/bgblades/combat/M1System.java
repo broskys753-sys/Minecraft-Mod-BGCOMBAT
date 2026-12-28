@@ -79,7 +79,7 @@ public final class M1System {
         boolean akaza = AkazaM1.is(def.action());
         if (akaza) AkazaM1.hold(attacker, def.action(), t);
         if (def.action() == CombatAction.GOJO_M1_4 && t == AkazaM1.FLING) AkazaM1.fling(attacker);
-        if (def.action() == CombatAction.SR_M1_4 && t >= AkazaM1.SR_FLING || def.action() == CombatAction.MUICHIRO_M1_4 && t >= AkazaM1.U_FLING) AkazaM1.fling(attacker);
+        if (def.action() == CombatAction.SR_M1_4 && t >= AkazaM1.SR_FLING || def.action() == CombatAction.MUICHIRO_M1_4 && t >= AkazaM1.U_FLING || def.action() == CombatAction.GENOS_M1_4 && t >= AkazaM1.G_FLING) AkazaM1.fling(attacker);
         if (def.action() == CombatAction.MUICHIRO_DASH_SLASH) DashSystem.muichiro(attacker, s, t);
         AttackDefinition.HitWindow[] hits = def.hits();
         for (int w = 0; w < hits.length; w++) {

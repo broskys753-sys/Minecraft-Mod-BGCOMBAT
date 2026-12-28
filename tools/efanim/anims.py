@@ -25,6 +25,7 @@ import anims_gojo
 import anims_igris
 import anims_igris_m1
 import anims_muichiro_m1
+import anims_genos_m1
 from anims_base import GUARD, GUARD_UPPER
 
 # lag (seconds) of each joint behind the key timing: the body "unwinds" from the ground up
@@ -136,7 +137,7 @@ def combat_stance():
 
 
 ALL = (anims_akaza.AKAZA + anims_akaza_combo.COMBO + anims_akaza_after.AFTER + anims_akaza_m1.M1S + anims_akaza_rush.RUSH2 + anims_akaza_compass.COMPASS
-       + anims_akaza_dragon.DRAGON + anims_akaza_air.AIR + anims_akaza_ult.ULT + anims_akaza_claws.CLAWS + anims_akaza_ruin.RUIN + anims_akaza_legs.LEGS + anims_akaza_nova.NOVA_CLIPS + anims_limbs.LIMBS + anims_m1.DASHES + [anims_m1.blast_flying] + anims_m1.STUNS + anims_gojo.GOJO + anims_igris_m1.M1S + anims_muichiro_m1.M1S) + [
+       + anims_akaza_dragon.DRAGON + anims_akaza_air.AIR + anims_akaza_ult.ULT + anims_akaza_claws.CLAWS + anims_akaza_ruin.RUIN + anims_akaza_legs.LEGS + anims_akaza_nova.NOVA_CLIPS + anims_limbs.LIMBS + anims_m1.DASHES + [anims_m1.blast_flying] + anims_m1.STUNS + anims_gojo.GOJO + anims_igris_m1.M1S + anims_muichiro_m1.M1S + anims_genos_m1.M1S) + [
        block_start, block_hold, block_impact, guard_break,  # block: the v0.3.0 one (anims.py), as asked
        hit_react_1, hit_react_2, knockback, knockdown_getup, combat_stance]
 

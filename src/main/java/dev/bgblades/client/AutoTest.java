@@ -2955,7 +2955,7 @@ public final class AutoTest {
         return t;
     }
 
-    /** 0.203: Genos: his looks from all round, the closed fists with their talons, the arms black and alight, walking and running, first person, inventory, wheel. */
+    /** 0.203: Genos: his looks from all round, the closed fists with their talons, the arms black and alight, walking and running, first person, inventory, wheel (case look); 0.223: his M1s (m1; BGCOMBAT_AUTOTEST_VIEW), the arms burning on and cooling down (cool). */
     private int genosScenes(Minecraft mc, int t, Vec3 at) {
         java.util.function.BiConsumer<KeyMapping, Boolean> key = (k, down) -> KeyMapping.set(k.getKey(), down);
         Runnable home = () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", at.x, at.y, at.z));
@@ -2967,6 +2967,58 @@ public final class AutoTest {
         });
         at(t + 5, () -> character(mc, "genos"));
         t += 30;
+        String cases = System.getenv("BGCOMBAT_AUTOTEST_CASES");
+        java.util.function.Predicate<String> on = c -> cases == null || java.util.List.of(cases.split(",")).contains(c);
+        if (on.test("m1")) for (String view : System.getenv("BGCOMBAT_AUTOTEST_VIEW") != null ? System.getenv("BGCOMBAT_AUTOTEST_VIEW").split(",") : new String[]{"side", "back", "front", "first", "air", "close"}) {
+            boolean outside = java.util.List.of("side", "air", "close").contains(view);
+            at(t, () -> {
+                camReset(mc);
+                mc.options.setCameraType(view.equals("first") ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK);
+                mc.options.hideGui = !view.equals("first");
+                mc.gui.getChat().clearMessages(true);
+                mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+                home.run();
+            });
+            int s = t + 25;
+            if (!view.equals("air")) at(t + 18, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
+                    "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],Attributes:[{Name:\"generic.max_health\",Base:400}],Health:400f}", at.x, at.y, at.z + 2.6)));
+            at(s - 3, () -> {
+                if (view.equals("side") || view.equals("air")) camAt(mc, at.add(-5.2, -0.1, 1.8), at.add(0, 1.0, 1.8));
+                if (view.equals("close")) camAt(mc, at.add(-2.6, -0.1, 1.0), at.add(0, 1.15, 1.3));
+                if (view.equals("front")) camAt(mc, at.add(3.6, 0.4, 5.4), at.add(0, 0.9, 1.4));
+            });
+            for (int k = 0; k < 44; k += 2) at(s + k, () -> ClientCombatController.INSTANCE.interceptAttack());
+            for (int k = 1; k < 80; k++) {
+                final int kk = k;
+                if (k < 62 || k % 4 == 0) at(s + k, () -> {
+                    shot(mc, String.format("ge_m1_%s_%02d", view, kk));
+                    if (!outside) return;
+                    var h = mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(20)).stream().findFirst().orElse(null);
+                    BGBlades.LOGGER.info(String.format(java.util.Locale.ROOT, "[autotest] ge m1 %s %d: %s %s his=%.2f target=%s %s", view, kk, AnimationSystem.current(mc.player), AnimationSystem.age(mc.player), mc.player.getZ() - at.z,
+                            h == null ? "-" : String.format(java.util.Locale.ROOT, "%.2f y=%.2f life=%.1f %s", h.getZ() - at.z, h.getY() - at.y, h.getHealth(), AnimationSystem.current(h)), dev.bgblades.client.fx.GenosFx.debug(mc.player)));
+                });
+            }
+            t = s + 84;
+        }
+        if (on.test("cool")) {
+            at(t, () -> {
+                camReset(mc);
+                mc.options.hideGui = true;
+                mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+                home.run();
+            });
+            at(t + 22, () -> camAt(mc, at.add(-1.7, -0.2, 2.6), at.add(0, 1.1, 0.4)));
+            at(t + 25, () -> ClientCombatController.INSTANCE.interceptAttack());
+            for (int k = 15; k < 225; k += k < 105 ? 15 : 6) {
+                final int kk = k;
+                at(t + 25 + k, () -> {
+                    shot(mc, String.format("ge_cool_%03d", kk));
+                    BGBlades.LOGGER.info("[autotest] ge cool {}: {}", kk, dev.bgblades.client.fx.GenosFx.debug(mc.player));
+                });
+            }
+            t += 255;
+        }
+        if (!on.test("look")) return t + 4;
         Object[][] views = {{"front", 0.0, 1.2, 2.9, 1.0}, {"front2", -1.6, 1.5, 2.2, 1.0}, {"left", 2.7, 1.3, 0.4, 1.0}, {"right", -2.7, 1.3, 0.2, 1.0}, {"back", 0.4, 1.6, -2.9, 1.0}, {"face", 0.0, 1.75, 1.35, 1.65}, {"face2", -0.8, 1.75, 1.1, 1.65}, {"crown", -0.5, 2.7, 0.9, 1.75},
                 {"fist", -1.25, 0.95, 0.75, 0.75}, {"fist2", -0.35, 0.65, 1.15, 0.75}, {"shoulder", -1.5, 1.6, 0.5, 1.35}, {"feet", 0.7, 0.8, 1.6, 0.35}};
         for (boolean lit : new boolean[]{false, true}) for (Object[] v : views) {
@@ -3022,12 +3074,11 @@ public final class AutoTest {
             shot(mc, "ge_inventory");
             mc.setScreen(null);
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-            ClientCombatController.INSTANCE.interceptAttack();
             KeyMapping.click(KeybindManager.ABILITY_1.getKey());
             KeyMapping.click(KeybindManager.ULTIMATE.getKey());
         });
         at(t + 33, () -> {
-            logLocal(mc, "genos has only his looks: character=" + ClientCharacters.of(mc.player) + " action=" + AnimationSystem.current(mc.player));
+            logLocal(mc, "genos has only his M1s: character=" + ClientCharacters.of(mc.player) + " action=" + AnimationSystem.current(mc.player));
             mc.player.connection.sendCommand("gamemode creative");
             character(mc, "gojo"); // (from one to the other, and back)
         });

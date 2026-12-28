@@ -12,7 +12,7 @@ public enum CharacterType {
     IGRIS("Igris"),
     /** 0.169: the swordsman of the mist: his looks (haori and long hair that move; 0.171: his katana, sheathed at his hip), since 0.173 his four M1s, since 0.174 his parry and the cut at the end of his dash; nothing else yet. */
     MUICHIRO("Muichiro"),
-    /** 0.203: the cyborg: for now only his looks (black arms with talons, whose rings will burn while he strikes: FighterSkin.kindle): he walks, jumps and dashes. */
+    /** 0.203: the cyborg: his looks; since 0.223 his four M1s, thrown by his thrusters, his arms alight (client/fx/GenosFx); nothing else yet. */
     GENOS("Genos");
 
     public final String displayName;
@@ -28,7 +28,7 @@ public enum CharacterType {
 
     /** Has M1s of his own. */
     public boolean strikes() {
-        return this != DEFAULT && this != GENOS;
+        return this != DEFAULT;
     }
 
     /** 0.174: has a parry and a blow at the end of the forward dash (Muichiro: these, without the rest). */

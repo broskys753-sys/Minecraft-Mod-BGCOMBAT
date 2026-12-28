@@ -100,6 +100,7 @@ public final class AnimationSystem {
         animator.playAnimation(anim, 0.0F);
         if (action.isGojos()) dev.bgblades.client.fx.GojoFx.onAction(entity, action); // 0.84: his own effects
         else if (action.isMuichiroM1() || action == CombatAction.MUICHIRO_DASH_SLASH) dev.bgblades.client.fx.MuichiroFx.onAction(entity, action); // 0.173
+        else if (action.isGenosM1()) dev.bgblades.client.fx.GenosFx.onAction(entity, action); // 0.223
         else if (action.isIgrisM1()) dev.bgblades.client.fx.IgrisFx.onAction(entity, action); // 0.147
         else if (dev.bgblades.combat.AkazaM1.is(action) || action == CombatAction.SR_TRANSFORM || action == CombatAction.SR_S1 || action == CombatAction.SR_S1_MISS || action == CombatAction.SR_DASH_PUNCH || action == CombatAction.SR_S2 || action == CombatAction.SR_S2_MISS || action == CombatAction.SR_S3 || action == CombatAction.SR_S3_MISS || action == CombatAction.SR_S4 || action == CombatAction.SR_S4_MISS) dev.bgblades.client.fx.AkazaFx.onAction(entity, action);
         CURRENT.put(entity, action);

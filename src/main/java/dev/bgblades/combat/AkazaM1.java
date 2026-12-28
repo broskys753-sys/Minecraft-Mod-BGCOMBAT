@@ -108,6 +108,16 @@ public final class AkazaM1 {
      *  every client in time; each of them shows it when the blade it draws touches the target (MuichiroFx.await). */
     public static final int LEAD = 3;
 
+    // ---- Genos (0.223): a straight right, a straight left, the right loaded with the thrusters, the turning kick
+    private static final W[] G_1 = {new W(3, 5, 0, 1.4, 1.3, 1.5, 1f)}, G_2 = {new W(3, 5, 0, 1.4, 1.3, 1.5, 1f)},
+            G_3 = {new W(8, 10, 0, 1.6, 1.2, 1.7, 2.4f)}, G_4 = {new W(9, 11, 0, 1.5, 1.0, 1.8, 1.6f)};
+    private static final float[][][] G_DIST = {
+            {{3, 1.32f}, {8, 1.45f}}, {{3, 1.34f}, {8, 1.55f}}, {{8, 1.5f}, {9.5f, 1.6f}, {13, 2.3f}}, {{9, 1.2f}, {11, 1.25f}}};
+    private static final float[][][] G_ADVANCE = {
+            {{0, 0}, {1, 0}, {3, 0.3f}}, {{0, 0}, {1, 0}, {3, 0.45f}}, {{0, 0}, {6, 0}, {8, 0.9f}}, {{0, 0}, {3, 0}, {9, 0.6f}}};
+    /** The tick of his kick at which the target leaves the shin. */
+    public static final int G_FLING = 10;
+
     /** How far in front of him a target is looked for. */
     private static final double REACH = 3.2, SWORD_REACH = 4.2;
     /** How long the target of the last blow is out of it (ticks). */
@@ -116,7 +126,7 @@ public final class AkazaM1 {
     private AkazaM1() {}
 
     public static boolean is(CombatAction a) {
-        return a == CombatAction.SR_M1_1 || a == CombatAction.SR_M1_2 || a == CombatAction.SR_M1_3 || a == CombatAction.SR_M1_4 || a != null && (a.isGojoM1() || a.isIgrisM1() || a.isMuichiroM1());
+        return a == CombatAction.SR_M1_1 || a == CombatAction.SR_M1_2 || a == CombatAction.SR_M1_3 || a == CombatAction.SR_M1_4 || a != null && (a.isGojoM1() || a.isIgrisM1() || a.isMuichiroM1() || a.isGenosM1());
     }
 
     private static W[] of(CombatAction a) {
@@ -138,6 +148,10 @@ public final class AkazaM1 {
             case MUICHIRO_M1_2 -> U_2;
             case MUICHIRO_M1_3 -> U_3;
             case MUICHIRO_M1_4 -> U_4;
+            case GENOS_M1_1 -> G_1;
+            case GENOS_M1_2 -> G_2;
+            case GENOS_M1_3 -> G_3;
+            case GENOS_M1_4 -> G_4;
             default -> new W[0];
         };
     }
@@ -158,6 +172,9 @@ public final class AkazaM1 {
             case MUICHIRO_M1_1 -> 11; // (his clips run on, the katana back into its scabbard)
             case MUICHIRO_M1_2 -> 10;
             case MUICHIRO_M1_3 -> 17;
+            case GENOS_M1_1, GENOS_M1_2 -> 10; // (his clips run on, back to how he stands)
+            case GENOS_M1_3 -> 15;
+            case GENOS_M1_4 -> 22;
             default -> 31;
         };
     }
@@ -176,7 +193,7 @@ public final class AkazaM1 {
     }
 
     public static boolean isLast(CombatAction a, int window) {
-        return a == CombatAction.SR_M1_4 && window == M1_4.length - 1 || a == CombatAction.GOJO_M1_4 || a == CombatAction.GOJO_M1_4_AIR || a == CombatAction.IGRIS_M1_4 || a == CombatAction.MUICHIRO_M1_4;
+        return a == CombatAction.SR_M1_4 && window == M1_4.length - 1 || a == CombatAction.GOJO_M1_4 || a == CombatAction.GOJO_M1_4_AIR || a == CombatAction.IGRIS_M1_4 || a == CombatAction.MUICHIRO_M1_4 || a == CombatAction.GENOS_M1_4;
     }
 
     /** The share of the M1's damage each window deals. */
@@ -195,7 +212,7 @@ public final class AkazaM1 {
 
     /** The distance between their centres at tick t of an M1 (wide: how much wider than a man the target is). */
     public static double distance(CombatAction a, float t, LivingEntity target) {
-        return at(a == CombatAction.GOJO_M1_4_AIR ? N_AIR_DIST : (a.isMuichiroM1() ? U_DIST : a.isIgrisM1() ? I_DIST : a.isGojoM1() ? N_DIST : DIST)[a.comboIndex()], t) + wide(target);
+        return at(a == CombatAction.GOJO_M1_4_AIR ? N_AIR_DIST : (a.isMuichiroM1() ? U_DIST : a.isIgrisM1() ? I_DIST : a.isGojoM1() ? N_DIST : a.isGenosM1() ? G_DIST : DIST)[a.comboIndex()], t) + wide(target);
     }
 
     private static double wide(LivingEntity target) {
@@ -204,9 +221,10 @@ public final class AkazaM1 {
 
     /** How far he has come at tick t: the step in, from d0 to the distance of the first blow, and the M1's own advance. */
     public static double advance(CombatAction a, double d0, float t, LivingEntity target) {
-        float u = Mth.clamp(t / firstHit(a), 0f, 1f);
+        float from = a == CombatAction.GENOS_M1_3 ? 5.5f : 0; // (he stands while he loads it, then the thrusters throw him in)
+        float u = Mth.clamp((t - from) / (firstHit(a) - from), 0f, 1f);
         double in = u * u * (3 - 2 * u);
-        return Math.max(0, d0 - distance(a, firstHit(a), target)) * in + at(a == CombatAction.GOJO_M1_4_AIR ? N_AIR_ADVANCE : (a.isMuichiroM1() ? U_ADVANCE : a.isIgrisM1() ? I_ADVANCE : a.isGojoM1() ? N_ADVANCE : ADVANCE)[a.comboIndex()], t);
+        return Math.max(0, d0 - distance(a, firstHit(a), target)) * in + at(a == CombatAction.GOJO_M1_4_AIR ? N_AIR_ADVANCE : (a.isMuichiroM1() ? U_ADVANCE : a.isIgrisM1() ? I_ADVANCE : a.isGojoM1() ? N_ADVANCE : a.isGenosM1() ? G_ADVANCE : ADVANCE)[a.comboIndex()], t);
     }
 
     /** The nearest living thing in front of him within reach (a 60 degree cone each side). */
@@ -331,6 +349,10 @@ public final class AkazaM1 {
             case MUICHIRO_M1_2 -> CombatAction.MUICHIRO_M1_V2;
             case MUICHIRO_M1_3 -> CombatAction.MUICHIRO_M1_V3;
             case MUICHIRO_M1_4 -> CombatAction.MUICHIRO_M1_V4;
+            case GENOS_M1_1 -> CombatAction.GENOS_M1_V1;
+            case GENOS_M1_2 -> CombatAction.GENOS_M1_V2;
+            case GENOS_M1_3 -> CombatAction.GENOS_M1_V3;
+            case GENOS_M1_4 -> CombatAction.GENOS_M1_V4;
             default -> CombatAction.SR_M1_V4;
         };
     }
@@ -362,7 +384,7 @@ public final class AkazaM1 {
             double k = 1.0 - Mth.clamp(v.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0.0, 1.0);
             if (k < 0.1) continue;
             SrRushSystem.falling(v);
-            CombatStates.get(v).quietLanding = h == null || h.action.isGojoM1(); // (GojoFx shows the crash)
+            CombatStates.get(v).quietLanding = h == null || h.action.isGojoM1() || h.action.isGenosM1(); // (GojoFx, GenosFx show the crash)
             // (a player loses nearly half of it to the ground he stands on at the first step, a mob under MobControl does not)
             double speed = FLING_OUT * (v instanceof ServerPlayer && v.onGround() ? 1.55 : 1.0) * k;
             CombatSystem.setVelocity(v, new Vec3(out.x * speed, FLING_UP * k, out.z * speed));
