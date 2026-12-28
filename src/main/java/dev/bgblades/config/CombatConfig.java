@@ -119,6 +119,8 @@ public final class CombatConfig {
     public int srTransformTicks = 18;
     /** 0.224: Genos' first ability: percent of the target's life bar (half of it the last punch), cooldowns. */
     public float genosS1DamagePercent = 25f;
+    /** 0.226: the kick up there (the key again): percent of the life bar. */
+    public float genosS1MorePercent = 8f;
     public int genosS1CooldownTicks = 300;
     public int genosS1MissCooldownTicks = 80;
     /** 0.85: Gojo's ability 1: % of the target's life bar for all of it, cooldowns (ticks). */

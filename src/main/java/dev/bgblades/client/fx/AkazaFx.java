@@ -273,6 +273,23 @@ public final class AkazaFx {
             GojoComboFx.start(mc.level, owner, miss ? -1 : target);
             return;
         }
+        // 0.226: the same key again: up after it
+        if (phase == dev.bgblades.combat.GenosRiseSystem.START || phase == dev.bgblades.combat.GenosRiseSystem.END) {
+            if (mc.player != null && mc.player.getId() == owner) genosUntil = now + cooldown;
+            Integer held = BARRAGE_TARGET.remove(owner);
+            if (held != null) HELD.remove(held);
+            GenosRushFx.end(owner);
+            if (phase == dev.bgblades.combat.GenosRiseSystem.END) {
+                BUSY.remove(owner);
+                GenosRiseFx.end(owner);
+                return;
+            }
+            BUSY.put(owner, now + dev.bgblades.combat.GenosRiseSystem.LEN);
+            BARRAGE_TARGET.put(owner, target);
+            HELD.put(target, now + dev.bgblades.combat.GenosRiseSystem.HIT);
+            GenosRiseFx.start(mc.level, owner, target, yaw);
+            return;
+        }
         // 0.224: Genos' first
         if (phase >= dev.bgblades.combat.GenosRushSystem.START && phase <= dev.bgblades.combat.GenosRushSystem.END) {
             boolean mine = mc.player != null && mc.player.getId() == owner;

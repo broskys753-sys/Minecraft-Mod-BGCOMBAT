@@ -3093,28 +3093,29 @@ public final class AutoTest {
     private int genosZ(Minecraft mc, int t, Vec3 at) {
         final String some = System.getenv("BGCOMBAT_AUTOTEST_VIEW");
         final int x = Mth.floor(at.x), y = Mth.floor(at.y), z = Mth.floor(at.z);
-        for (String view : new String[]{"side", "back", "front", "first", "miss", "run", "strafe", "far", "wall", "up", "kill", "struck", "hurt", "video"}) {
+        for (String view : new String[]{"side", "back", "front", "first", "miss", "run", "strafe", "far", "wall", "up", "kill", "struck", "hurt", "video", "more", "moreback", "morefirst", "morelate", "morekill", "morestruck", "morewall", "moreroof"}) {
             if (some != null && !java.util.List.of(some.split(",")).contains(view)) continue;
-            final boolean struck = view.equals("struck"), first = view.equals("first"), awake = view.equals("run");
-            final boolean cam = java.util.List.of("side", "miss", "wall", "up", "kill", "video").contains(view), every = cam || view.equals("back") || view.equals("front") || first || struck;
+            final boolean struck = view.endsWith("struck"), first = view.endsWith("first"), more = view.startsWith("more"), awake = view.equals("run");
+            final boolean cam = java.util.List.of("side", "miss", "wall", "up", "kill", "video", "more", "morelate", "morekill", "morewall", "moreroof").contains(view), every = cam || view.endsWith("back") || view.equals("front") || first || struck;
             final double hx = view.equals("strafe") ? 1.0 : 0, hz = view.equals("far") ? 7.0 : view.equals("strafe") ? 3.5 : struck ? 3.5 : 4.5;
             at(t, () -> {
                 camReset(mc);
                 dev.bgblades.config.CombatConfig.get().genosS1CooldownTicks = dev.bgblades.config.CombatConfig.get().genosS1MissCooldownTicks = 20;
                 mc.options.setCameraType(first ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK);
-                mc.options.hideGui = !first && !view.equals("back");
+                mc.options.hideGui = !first && !view.endsWith("back");
                 mc.gui.getChat().clearMessages(true);
                 mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
-                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air", x - 4, y, z - 3, x + 4, y + 4, z + 16));
-                if (view.equals("wall")) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:stone", x - 3, y, z + 6, x + 3, y + 3, z + 6));
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air", x - 4, y, z - 3, x + 4, y + 6, z + 16));
+                if (view.equals("moreroof")) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:stone", x - 3, y + 6, z + 2, x + 3, y + 6, z + 14));
+                if (view.endsWith("wall")) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:stone", x - 3, y, z + 6, x + 3, y + 3, z + 6));
                 if (view.equals("up")) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:stone", x - 3, y, z + 3, x + 3, y, z + 14));
                 mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 8", at.x, at.y, at.z));
             });
             if (!view.equals("miss")) at(t + 18, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
                     "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,%sRotation:[180f,0f],Attributes:[{Name:\"generic.max_health\",Base:%d}],Health:%df}", at.x + hx, at.y + (view.equals("up") ? 1 : 0), at.z + hz, awake ? "" : "NoAI:1b,",
-                    view.equals("kill") ? 40 : 400, view.equals("kill") ? 6 : 400)));
+                    view.endsWith("kill") ? 40 : 400, view.equals("kill") ? 6 : view.equals("morekill") ? 12 : 400)));
             at(t + 24, () -> {
-                if (cam) camAt(mc, at.add(-7.0, 0.1, 5.0), at.add(0, 1.0, 5.0));
+                if (cam) camAt(mc, at.add(view.equals("video") || view.equals("miss") ? -7.0 : -10.5, more ? 2.6 : 2.2, 5.5), at.add(0, more ? 3.6 : 3.2, 5.5));
                 if (view.equals("video")) camAt(mc, at.add(-3.6, 1.9, 1.6), at.add(0.3, 0.9, 4.9)); // (as in the user's clip of 0.225)
                 if (view.equals("front")) camAt(mc, at.add(3.4, 0.5, 9.0), at.add(0, 0.9, 3.0));
                 if (view.equals("run")) mc.options.keyUp.setDown(true);
@@ -3131,6 +3132,14 @@ public final class AutoTest {
                     }
                 });
             });
+            // 0.226: the key again
+            if (more) at(s + (view.equals("morelate") ? 62 : 45), () -> {
+                if (!struck) KeyMapping.click(KeybindManager.ABILITY_1.getKey());
+                else serverRun(mc, server -> {
+                    var p = server.getPlayerList().getPlayer(mc.player.getUUID());
+                    for (var h : p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(16))) dev.bgblades.combat.GenosRushSystem.again(h);
+                });
+            });
             if (view.equals("hurt")) at(s + 5, () -> serverRun(mc, server -> {
                 var p = server.getPlayerList().getPlayer(mc.player.getUUID());
                 dev.bgblades.combat.state.CombatStates.get(p).setType(dev.bgblades.combat.state.CombatStateType.HITSTUN, 12);
@@ -3139,10 +3148,10 @@ public final class AutoTest {
                 mc.options.keyUp.setDown(false);
                 mc.options.keyLeft.setDown(false);
             });
-            for (int k = 1; k < 100; k++) {
+            for (int k = 1; k < (more ? 124 : 100); k++) {
                 final int kk = k;
                 at(s + k, () -> {
-                    if (kk < 68 && (every || kk % 4 == 0) || kk % 6 == 0) shot(mc, String.format("ge_z_%s_%02d", view, kk));
+                    if ((!more || kk > 38) && kk < (more ? 108 : 76) && (every || kk % 4 == 0) || kk % 6 == 0) shot(mc, String.format("ge_z_%s_%02d", view, kk));
                     var h = mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(40)).stream().findFirst().orElse(null);
                     final String here = String.format(java.util.Locale.ROOT, "[autotest] ge z %s %d: %s %s his=%.2f,%.2f,%.2f yaw=%.0f life=%.1f target=%s cd=%d %s", view, kk, AnimationSystem.current(mc.player), AnimationSystem.age(mc.player),
                             mc.player.getX() - at.x, mc.player.getY() - at.y, mc.player.getZ() - at.z, mc.player.getYRot(), mc.player.getHealth(),
@@ -3156,11 +3165,11 @@ public final class AutoTest {
                     });
                 });
             }
-            t = s + 102;
+            t = s + (more ? 126 : 102);
         }
         at(t, () -> {
             camReset(mc);
-            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air", x - 4, y, z - 3, x + 4, y + 4, z + 16));
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air", x - 4, y, z - 3, x + 4, y + 6, z + 16));
         });
         return t + 2;
     }

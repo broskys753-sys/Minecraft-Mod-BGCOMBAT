@@ -101,6 +101,7 @@ public final class GenosFx {
                 case GENOS_M1_2 -> i == 1 ? bump(t, 0, 1, 4, 7) : 0;
                 case GENOS_M1_3 -> i == 0 ? bump(t, 0.5f, 3, 9.5f, 13) : 0;
                 case GENOS_S1 -> i == 0 ? Math.max(bump(t, 1, 4, FIN - 12, FIN - 9), bump(t, FIN - 10, FIN - 5, FIN + 3, FIN + 10)) : bump(t, 1, 4, FIN - 12, FIN - 8);
+                case GENOS_S1_MORE -> bump(t, 0, 3, 20, 27);
                 default -> bump(t, 1, 4, 10, 16);
             };
             h.open[i] += (Math.max(want, vent) - h.open[i]) * (1 - (float) Math.exp(-dt * 1.5));
@@ -163,6 +164,7 @@ public final class GenosFx {
             for (int i = limb == 0 ? 1 : 0; limb < 2 && i < BLOWS.length; i += 2) most = Math.max(most, bump(t, BLOWS[i] - 1.7f, BLOWS[i] - 1.1f, BLOWS[i] + 0.4f, BLOWS[i] + 1.5f));
             return most;
         }
+        if (a == CombatAction.GENOS_S1_MORE) return limb == 2 ? bump(t, 14.5f, 16.5f, 22, 25) : 0.6f * bump(t, 10.2f, 11.2f, 15, 17);
         if (a == CombatAction.GENOS_M1_1) return limb == 0 ? 0.55f * bump(t, 1.9f, 2.5f, 3.2f, 4) : 0;
         if (a == CombatAction.GENOS_M1_2) return limb == 1 ? bump(t, 1.7f, 2.3f, 3.4f, 4.6f) : 0;
         if (a == CombatAction.GENOS_M1_3) return limb == 0 ? bump(t, 6, 6.8f, 8.6f, 10) : 0;
@@ -179,6 +181,9 @@ public final class GenosFx {
             // all of it on the right: it grows and grows, then lets go
             return limb == 1 ? most : Math.max(most, Math.max((0.35f + 0.10f * Math.max(0, t - FIN + 9)) * bump(t, FIN - 10, FIN - 8.5f, FIN - 2.2f, FIN - 1.4f), 2.6f * bump(t, FIN - 2.2f, FIN - 1.4f, FIN + 0.8f, FIN + 5)));
         }
+        // (0.226: gathering, up, the leg round, a breath to land on)
+        if (a == CombatAction.GENOS_S1_MORE) return limb == 2 ? 1.6f * bump(t, 14, 16, 19.4f, 21.5f)
+                : Math.max((0.25f + 0.12f * Math.max(0, t - 2)) * bump(t, 1, 2.5f, 8.8f, 9.6f), Math.max(2.3f * bump(t, 9.3f, 10.1f, 14, 17.5f), 0.7f * bump(t, 28.5f, 30, 32.5f, 34.5f)));
         if (a == CombatAction.GENOS_M1_1) return limb == 0 ? 0.75f * bump(t, 0.9f, 1.8f, 3.2f, 5) : 0;
         if (a == CombatAction.GENOS_M1_2) return limb == 1 ? 0.95f * bump(t, 0.7f, 1.6f, 3.2f, 5) : 0;
         if (a == CombatAction.GENOS_M1_3) return limb == 0 ? Math.max(0.42f * bump(t, 2.4f, 4.5f, 6, 7), 1.7f * bump(t, 5.6f, 6.5f, 8.6f, 12)) : 0;
@@ -192,7 +197,7 @@ public final class GenosFx {
         Heat h = HEATS.computeIfAbsent(e.getId(), k -> new Heat());
         h.from = h.until > 0 ? heat(h, clock) : 0;
         h.lit = clock;
-        h.until = clock + (a == CombatAction.GENOS_S1 ? GenosRushSystem.LEN : AkazaM1.total(a)) + STAY;
+        h.until = clock + (a == CombatAction.GENOS_S1 ? GenosRushSystem.LEN : a == CombatAction.GENOS_S1_MORE ? dev.bgblades.combat.GenosRiseSystem.LEN : AkazaM1.total(a)) + STAY;
         h.hissed = false;
         if (h.from < 0.3f) GojoFx.sound(level, e.position(), SoundEvents.FIRECHARGE_USE, 0.35f, 1.35f); // (they light up)
         if (a.isGenosM1()) SrM1Fx.start(level, e, a); // (walks him up to the target; the effects come back to m1())
@@ -242,6 +247,10 @@ public final class GenosFx {
 
     static Vec3 fist(LivingEntity a, int side, Vec3 or) {
         return point(a, side * ARM + FIST, or);
+    }
+
+    static Vec3 foot(LivingEntity a, Vec3 or) {
+        return point(a, FOOT, or);
     }
 
     /** The air there is hot for so many ticks; that one has been flung away (it smokes, it crashes). */
@@ -515,7 +524,7 @@ public final class GenosFx {
             float len = push(a, i, t) * k;
             if (len < 0.05f) continue;
             // backwards: out behind him while he punches, along the forearm while he turns
-            Vec3 fore = h.at[i * ARM + 2].subtract(h.at[i * ARM + FIST]).normalize().scale(0.45), back = a == CombatAction.GENOS_M1_4 ? Vec3.ZERO : AkazaFx.fwd(e).scale(-0.9);
+            Vec3 fore = h.at[i * ARM + 2].subtract(h.at[i * ARM + FIST]).normalize().scale(0.45), back = a == CombatAction.GENOS_M1_4 ? Vec3.ZERO : a == CombatAction.GENOS_S1_MORE ? UP.scale(-1.6) : a == CombatAction.GENOS_S1 && i == 0 && t > FIN - 2.5f ? AkazaFx.fwd(e).scale(-0.5).add(0, -1.2, 0) : AkazaFx.fwd(e).scale(-0.9);
             for (int j = REAR; j <= OUTER; j += 2) {
                 Vec3 n = h.at[i * ARM + j], w = h.at[i * ARM + j + 1].subtract(n).normalize().scale(0.3).add(fore).add(back).normalize();
                 float l = len * (j == REAR ? 1 : 0.62f) * (0.92f + 0.16f * (float) Math.sin(time * 5.1 + j));

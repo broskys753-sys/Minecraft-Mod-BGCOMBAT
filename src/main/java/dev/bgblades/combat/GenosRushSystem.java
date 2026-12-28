@@ -29,7 +29,8 @@ import java.util.WeakHashMap;
 /**
  * 0.224: Genos' first ability (Z), the user's description: he goes down low with both arms a little behind him, the thrusters of
  * his elbows light, at DASH they throw him at whoever is in front of him; a flurry, left and right in turn
- * (0.225, from the user's video: one hit a tick, RUSH0-RUSH1), then all the thrust on the right arm and the last one (FIN), which flings the target far away.
+ * (0.225, from the user's video: one hit a tick, RUSH0-RUSH1), then all the thrust on the right arm and the last one (FIN), 0.226 up under the chin: it flies TOP blocks high;
+ * the same key again while it is up there: GenosRiseSystem.
  * Whom he goes for is settled at DASH, not when the key is pressed: till then the target may walk out of it, and a blow stops
  * him. Nobody there: the same into the air, a short cooldown. Where the two stand is in plan, read by the client too
  * (client/fx/GenosRushFx); the ticks are those of the clips (tools/efanim/anims_genos_m1.py, S1_*). Damage: genosS1DamagePercent
@@ -47,11 +48,15 @@ public final class GenosRushSystem {
     private static final int SAFE = FIN + 4;
     /** How far he goes for somebody; how far from it he stops; how far he flies with nobody there. */
     private static final double REACH = 7.5, NEAR = 1.52, EMPTY = 4.6;
-    /** The speed the last punch gives (blocks a tick). */
-    private static final double OUT = 1.45, UP = 0.40;
+    /** 0.226: how high the last punch sends it (the user's wish), the speed that takes (blocks a tick: up there after 13 ticks, down again after 27), and a little forwards. */
+    public static final double TOP = 7;
+    private static final double OUT = 0.25, UP = 1.0987;
+    /** The key again is heard from here on (before NEXT it waits for it), as long as the target is this high. */
+    public static final int ASK = FIN - 8, NEXT = FIN + 7;
+    public static final double LOW = 2.5;
     /** {tick, how far he has come since the first punch}, {.., how far in front of him the target is}. */
-    private static final double[][] ON = {{12, 0}, {30, 1.5}, {33, 1.5}, {38, 1.2}, {40.2, 1.2}, {FIN, 1.75}, {46, 2.25}},
-            DIST = {{12, NEAR}, {30, 1.56}, {34, 1.80}, {38, 2.10}, {40.2, 2.10}, {FIN, 1.62}};
+    private static final double[][] ON = {{12, 0}, {30, 1.5}, {33, 1.5}, {38, 1.2}, {40.2, 1.2}, {FIN, 1.80}, {46, 1.85}},
+            DIST = {{12, NEAR}, {30, 1.56}, {34, 1.80}, {38, 2.10}, {40.2, 1.85}, {FIN, 1.22}};
 
     private static double at(double[][] table, float t) {
         if (t <= table[0][0]) return table[0][1];
@@ -83,24 +88,29 @@ public final class GenosRushSystem {
         double d0, baseY;
         float share, owed;
         int ticks;
+        /** The key has been pressed again. */
+        boolean more;
     }
 
     /** Whoever the last punch sent flying: by whom, what is still owed to it, since when. */
     private static final class Flight {
         LivingEntity by;
         float owed;
+        double ground;
         int ticks;
         boolean killed, up;
     }
 
     private static final Map<LivingEntity, Beat> ACTIVE = new WeakHashMap<>();
+    /** Thrown down, not up: nothing to go after. */
+    private static final double NOWHERE = -1e9;
     private static final Map<LivingEntity, Flight> FLIGHTS = new WeakHashMap<>();
     private static final Map<LivingEntity, Long> READY_AT = MoveRules.cooldowns();
 
     private GenosRushSystem() {}
 
     public static boolean isBusy(LivingEntity e) {
-        return ACTIVE.containsKey(e);
+        return ACTIVE.containsKey(e) || GenosRiseSystem.isBusy(e);
     }
 
     /** Nothing else reaches it: he, once he is on his way to somebody, or the one he has. */
@@ -109,7 +119,7 @@ public final class GenosRushSystem {
             Beat c = q.getValue();
             if (c.target != null && (c.target == e && c.ticks <= FIN || q.getKey() == e && c.ticks < SAFE)) return true;
         }
-        return false;
+        return GenosRiseSystem.filmed(e);
     }
 
     public static int cooldownLeft(LivingEntity e) {
@@ -119,7 +129,7 @@ public final class GenosRushSystem {
 
     public static void request(ServerPlayer player, int seq) {
         CombatState s = CombatStates.get(player);
-        if (!s.combatMode || !CombatSystem.canUseCombat(player, s) || ACTIVE.containsKey(player) || cooldownLeft(player) > 0 || SrUltimateSystem.isBusy(player)
+        if (!s.combatMode || !CombatSystem.canUseCombat(player, s) || isBusy(player) || cooldownLeft(player) > 0 || SrUltimateSystem.isBusy(player)
                 || !player.onGround() || player.isPassenger() || CharacterSystem.of(player) != CharacterType.GENOS
                 || !PlayerStateManager.canStartAbility(s.type(), s.stateTicks, s.attack)) {
             NetworkManager.sendReject(player, seq);
@@ -129,6 +139,38 @@ public final class GenosRushSystem {
         s.blockHeld = false;
         s.bufferedM1 = false;
         act(player);
+    }
+
+    /** 0.226: the key again: up after the one he has thrown there. */
+    public static void more(ServerPlayer player) {
+        Beat c = ACTIVE.get(player);
+        if (c != null) c.more = c.target != null && c.ticks >= ASK;
+        else {
+            CombatState s = CombatStates.get(player);
+            if (s.combatMode && CombatSystem.canUseCombat(player, s) && !SrUltimateSystem.isBusy(player) && !player.isPassenger() && PlayerStateManager.canStartAbility(s.type(), s.stateTicks, s.attack)) rise(player);
+        }
+    }
+
+    /** For the test run. */
+    public static void again(LivingEntity a) {
+        if (ACTIVE.get(a) != null) ACTIVE.get(a).more = true;
+    }
+
+    /** Off after it, if it is still up there. */
+    private static boolean rise(LivingEntity a) {
+        if (!a.onGround() && a instanceof ServerPlayer || GenosRiseSystem.isBusy(a)) return false;
+        for (Map.Entry<LivingEntity, Flight> q : FLIGHTS.entrySet()) {
+            LivingEntity v = q.getKey();
+            Flight f = q.getValue();
+            if (f.by != a || f.ground == NOWHERE || !v.isAlive() || v.isRemoved() || v.level() != a.level() || v.getY() - f.ground < LOW || v.onGround() || v.position().subtract(a.position()).horizontalDistance() > 9
+                    || SrUltimateSystem.safe(v) || GojoCounterSystem.filmed(v) || GojoComboSystem.filmed(v) || GojoPullSystem.filmed(v)) continue;
+            FLIGHTS.remove(v);
+            ACTIVE.remove(a);
+            // (going up it does the rest of its way, coming down it is caught a little lower)
+            GenosRiseSystem.begin(a, v, f.ticks <= 13 ? Math.max(v.getY(), f.ground + TOP) : v.getY() - 0.4, f.owed);
+            return true;
+        }
+        return false;
     }
 
     /** He goes down. (Also the test run's: a husk does it to the player.) */
@@ -195,6 +237,7 @@ public final class GenosRushSystem {
         int t = ++c.ticks;
         LivingEntity v = c.target;
         CombatState s = CombatStates.get(a);
+        if (c.more && t >= NEXT && rise(a)) return;
         boolean has = v != null && t <= SAFE;
         if (!a.isAlive() || a.isRemoved() || LimbSystem.isDowned(a) || t >= LEN || !has && s.type().isIncapacitated()) {
             if (v != null && t <= FIN && v.isAlive() && !v.isRemoved()) SrRushSystem.falling(v);
@@ -247,20 +290,38 @@ public final class GenosRushSystem {
         if (dmg > 0) SrRushSystem.hit(a, v, dmg);
     }
 
-    /** The last punch: far away, flat. */
+    /** The last punch: straight up. */
     private static void fling(LivingEntity a, LivingEntity v, Beat c) {
         if (!v.isAlive() || v.isRemoved()) return;
         double k = 1.0 - Mth.clamp(v.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0.0, 1.0);
         Flight f = new Flight();
         f.by = a;
         f.owed = c.owed;
+        f.ground = v.getY();
         FLIGHTS.put(v, f);
         if (k < 0.1) return; // (nothing moves it)
         SrRushSystem.falling(v);
         CombatStates.get(v).quietLanding = true; // (GenosFx shows the crash)
-        // (a player loses nearly half of it to the ground he stands on at the first step, a mob under MobControl does not)
+        // (a player loses nearly half of it to the ground he stands on at the first step, and a tick of gravity, a mob under MobControl does not)
         double speed = OUT * (v instanceof ServerPlayer && v.onGround() ? 1.5 : 1.0) * k;
-        CombatSystem.setVelocity(v, new Vec3(c.fwd.x * speed, UP * k, c.fwd.z * speed));
+        CombatSystem.setVelocity(v, new Vec3(c.fwd.x * speed, (v instanceof ServerPlayer ? UP / 0.98 + 0.08 : UP) * k, c.fwd.z * speed));
+    }
+
+    /** GenosRiseSystem lets go of it, that fast: it falls like the others. */
+    static void flight(LivingEntity a, LivingEntity v, float owed, Vec3 speed) {
+        Flight f = new Flight();
+        f.by = a;
+        f.owed = owed;
+        f.up = true;
+        f.ground = NOWHERE;
+        FLIGHTS.put(v, f);
+        SrRushSystem.falling(v);
+        CombatStates.get(v).quietLanding = true;
+        CombatSystem.setVelocity(v, speed);
+    }
+
+    static void over(LivingEntity a) {
+        MoveRules.over(READY_AT, a);
     }
 
     /** What would have killed it comes as it hits the ground. */
@@ -268,6 +329,7 @@ public final class GenosRushSystem {
         Flight f = FLIGHTS.get(v);
         if (f == null) return;
         f.ticks++;
+        v.fallDistance = 0; // (0.226: from up there: the damage is that of the blows alone)
         // (Epic Fight's own fall, played on landing, lets no damage through: the one that is to die lies there as its own clip has it)
         if (f.owed > 0 && f.ticks > 1 && !v.onGround()) CombatStates.get(v).fallOnLanding = false;
         if (f.killed) {
@@ -280,9 +342,13 @@ public final class GenosRushSystem {
             if (f.ticks < 3 || MobControl.isFlying(m) && f.ticks < 80) return;
         } else {
             // a player takes off when his own client has heard of it: till then he has not landed
-            if (!v.onGround()) f.up = true;
-            else if (!f.up && f.ticks < 10) CombatStates.get(v).stateTicks = 0;
-            if (f.ticks < 80 && (!v.onGround() || !f.up && f.ticks < 10)) return;
+            // (0.226: by how high he is: after a teleport his client says "in the air" once, then "on the ground" again)
+            if (v.getY() - f.ground > 0.5) f.up = true;
+            if (!f.up && f.ticks < 10) {
+                CombatStates.get(v).stateTicks = 0;
+                return;
+            }
+            if (f.ticks < 80 && !v.onGround()) return;
         }
         if (f.owed > 0 && v.isAlive()) {
             SrRushSystem.hit(f.by, v, f.owed + 1f);
@@ -320,19 +386,20 @@ public final class GenosRushSystem {
     // ================================================================== nothing reaches the two of them
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onAttacked(LivingAttackEvent event) {
-        if (ACTIVE.isEmpty() || event.getEntity().level().isClientSide || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY) || !filmed(event.getEntity())) return;
+        if (event.getEntity().level().isClientSide || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY) || !filmed(event.getEntity())) return;
         Beat own = event.getSource().getEntity() instanceof LivingEntity by ? ACTIVE.get(by) : null;
+        if (event.getSource().getEntity() instanceof LivingEntity by && GenosRiseSystem.has(by, event.getEntity())) return;
         if (own == null || own.target != event.getEntity()) event.setCanceled(true);
     }
 
     @SubscribeEvent
     public static void onTargeted(LivingChangeTargetEvent event) {
-        if (!ACTIVE.isEmpty() && event.getNewTarget() != null && filmed(event.getNewTarget())) event.setCanceled(true);
+        if (event.getNewTarget() != null && filmed(event.getNewTarget())) event.setCanceled(true);
     }
 
     @SubscribeEvent
     public static void onEffect(MobEffectEvent.Applicable event) {
         MobEffect e = event.getEffectInstance().getEffect();
-        if (!ACTIVE.isEmpty() && !e.isBeneficial() && filmed(event.getEntity())) event.setResult(Event.Result.DENY);
+        if (!e.isBeneficial() && filmed(event.getEntity())) event.setResult(Event.Result.DENY);
     }
 }

@@ -47,9 +47,18 @@ public final class GenosHand {
             k.add(q);
         }
         float n = FIN;
-        java.util.Collections.addAll(k, new float[]{n - 10.4f, .66f, -.44f, .46f, -.10f, -.25f, 1.08f}, new float[]{n - 6, .68f, -.34f, .62f, -.26f, -.40f, .92f}, new float[]{n - 1.8f, .70f, -.33f, .58f, -.26f, -.41f, .92f},
-                new float[]{n, .04f, -.15f, 1.42f, -.70f, -.62f, .38f}, new float[]{n + 4, .06f, -.20f, 1.34f, -.70f, -.62f, .38f}, new float[]{n + 11, .34f, -.50f, .86f, -.62f, -.70f, .48f}, f(LEN, REST));
+        java.util.Collections.addAll(k, new float[]{n - 10.4f, .66f, -.44f, .46f, -.10f, -.25f, 1.08f}, new float[]{n - 6, .62f, -.62f, .66f, -.26f, -.40f, .92f}, new float[]{n - 1.8f, .62f, -.68f, .62f, -.26f, -.41f, .92f},
+                new float[]{n, .08f, -.10f, 1.20f, -.70f, -.62f, .38f}, new float[]{n + 1.6f, .16f, .42f, 1.02f, -.70f, -.62f, .38f}, new float[]{n + 6, .18f, .38f, 1.0f, -.70f, -.66f, .40f}, new float[]{n + 13, .34f, -.50f, .86f, -.62f, -.70f, .48f}, f(LEN, REST));
         return k.toArray(new float[0][]);
+    }
+
+    /** 0.226: up after it: both down behind him, the turn, the kick, down again. */
+    private static final float[][] RISE = {{0, .46f, -.50f, .74f, -.62f, -.62f, .60f}, {4, .64f, -.50f, .56f, -.64f, -.50f, .56f}, {9, .66f, -.53f, .52f, -.66f, -.53f, .52f}, {11.2f, .70f, -.60f, .46f, -.70f, -.60f, .46f}, {15, .40f, -.46f, .72f, -.36f, -.44f, .74f},
+            {19, .74f, -.40f, .52f, -.24f, -.48f, .80f}, {23, .70f, -.42f, .56f, -.30f, -.48f, .76f}, {30, .60f, -.40f, .66f, -.60f, -.40f, .66f}, {34, .50f, -.62f, .70f, -.64f, -.66f, .56f}, {42, .46f, -.50f, .74f, -.62f, -1.15f, .55f}};
+
+    /** The tick of the kick of the fourth M1 (the kick up there is the same one, seen from here). */
+    private static float kicks(CombatAction a, float t) {
+        return a == CombatAction.GENOS_M1_4 ? t : a == CombatAction.GENOS_S1_MORE ? t - dev.bgblades.combat.GenosRiseSystem.HIT + 9 : 0;
     }
 
     /** The right foot in the fourth. */
@@ -77,8 +86,8 @@ public final class GenosHand {
     }
 
     private static float[] fists(CombatAction a, float t) {
-        float[] k = a == CombatAction.GENOS_S1 ? at(RUSH, t) : a != null && a.isGenosM1() ? at(FISTS[a.comboIndex()], t) : f(0, REST);
-        if (a == CombatAction.GENOS_M1_3 && t > 3 && t < 6.4f || a == CombatAction.GENOS_S1 && (t > 4.5f && t < 8 || t > FIN - 8 && t < FIN - 1.6f)) { // (the thrusters shake it)
+        float[] k = a == CombatAction.GENOS_S1 ? at(RUSH, t) : a == CombatAction.GENOS_S1_MORE ? at(RISE, t) : a != null && a.isGenosM1() ? at(FISTS[a.comboIndex()], t) : f(0, REST);
+        if (a == CombatAction.GENOS_M1_3 && t > 3 && t < 6.4f || a == CombatAction.GENOS_S1_MORE && t > 2 && t < 14 || a == CombatAction.GENOS_S1 && (t > 4.5f && t < 8 || t > FIN - 8 && t < FIN - 1.6f)) { // (the thrusters shake it)
             k[1] += 0.012f * Mth.sin(t * 9);
             k[2] += 0.012f * Mth.sin(t * 13);
         }
@@ -97,7 +106,7 @@ public final class GenosHand {
         double wide = Math.tan(Math.toRadians(mc.options.fov().get() / 2.0)) / Math.tan(Math.toRadians(35));
         float[] k = fists(p, partial);
         CombatAction a = AnimationSystem.current(p);
-        float[] foot = at(KICK, a == CombatAction.GENOS_M1_4 ? AnimationSystem.age(p) + partial : 0);
+        float[] foot = at(KICK, kicks(a, AnimationSystem.age(p) + partial));
         Vector3f[] v = {new Vector3f(k[1], k[2], k[3]), shoulder(true), new Vector3f(k[4], k[5], k[6]), shoulder(false), new Vector3f(foot[1], foot[2], foot[3]), new Vector3f(.35f, -1.25f, .10f)};
         Vec3 left = new Vec3(c.getLeftVector()), up = new Vec3(c.getUpVector()), look = new Vec3(c.getLookVector());
         Vec3[] out = new Vec3[v.length];
@@ -129,7 +138,8 @@ public final class GenosHand {
             boolean right = s == 0;
             draw(event, new Vector3f(w[1 + 3 * s], w[2 + 3 * s] - low, w[3 + 3 * s]), shoulder(right), new Vector3f(right ? 6.0f : -6.0f, 11.9f, 0), i -> FighterSkin.ofArm(i, right), 1, 0, seen);
         }
-        if (a != CombatAction.GENOS_M1_4 || t < KICK[0][0] || t > KICK[KICK.length - 1][0]) return;
+        t = kicks(a, t);
+        if (t < KICK[0][0] || t > KICK[KICK.length - 1][0]) return;
         float[] foot = at(KICK, t);
         draw(event, new Vector3f(foot[1], foot[2], foot[3]), new Vector3f(.35f, -1.25f, .10f), new Vector3f(1.9f, 1.2f, 0), FighterSkin::ofRightLeg, 0, 0, 1);
     }

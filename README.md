@@ -85,7 +85,7 @@ strappata alla cintura. Si sceglie dalla ruota (**V**, spicchio a destra) o con 
 - **Fumo della spada (0.148)**: nella quarta M1, mentre la lama è rossa, nuvole strappate rosse e fumo nero la avvolgono e restano indietro quando la cala.
 - Può camminare, correre, saltare e fare lo scatto. **Non ha ancora parata, pugno dello scatto, abilità né ultimate.**
 
-## Genos (aspetto 0.222, M1 0.223, abilità Z 0.225)
+## Genos (aspetto 0.222, M1 0.223, abilità Z 0.226)
 Un cyborg biondo dalle braccia di metallo. Si sceglie dalla ruota (**V**, spicchio in basso a destra) o con `/bgblades character genos`.
 
 - **Braccia** meccaniche a piastre grigio scuro, con spalle squadrate e pugni chiusi.
@@ -103,10 +103,13 @@ Un cyborg biondo dalle braccia di metallo. Si sceglie dalla ruota (**V**, spicch
 - **Abilità 1 (Z), raffica di pugni (0.225)**: abbassa il baricentro con le braccia un po' indietro, i propulsori dei gomiti si accendono e scatta verso il nemico che ha davanti
   (fino a 7,5 blocchi). Parte una raffica di quasi un secondo, un colpo a tick: il corpo si piega in avanti e ruota da una parte all'altra mentre attorno al nemico partono braccia
   accese da ogni lato, in alto e in basso, ognuna con una scia arancione (alcune anche bianca) e una palla di fuoco che si apre in un anello. Poi tutta la
-  propulsione va sul braccio destro per il colpo finale: l'esplosione è molto più grande e il nemico vola via (circa 11 blocchi un mob, 8 un giocatore).
+  propulsione va sul braccio destro per il colpo finale (0.226): un montante con un'esplosione molto più grande, che butta il nemico in aria a 7 blocchi di altezza.
   Il colpo finale lascia immagini residue del braccio; la telecamera si muove appena, al ritmo dei colpi.
   Danno totale 25 % della vita massima (`genosS1DamagePercent`), metà con la raffica e metà con l'ultimo pugno; se basta a ucciderlo, muore quando ricade. Ricarica 15 s (`genosS1CooldownTicks`),
   4 s a vuoto o se viene interrotto (`genosS1MissCooldownTicks`). Si usa da terra. Mentre si carica (0,4 s) può essere colpito e fermato; dallo scatto in poi, se ha preso qualcuno, no.
+- **Z premuta di nuovo (0.226), calcio in aria**: da quando carica il montante fino a quando il nemico sta per toccare terra (circa un secondo e mezzo). Genos si carica per mezzo secondo
+  con i propulsori accesi, vola fino al nemico, gira su se stesso e lo colpisce con un calcio destro rotante che lo scaglia a terra lontano da lui; poi ricade in piedi, senza farsi male.
+  Il calcio toglie un altro 8 % della vita massima (`genosS1MorePercent`). La visuale segue il nemico in alto e torna com'era.
 - Può camminare, correre, saltare e fare lo scatto. **Non ha ancora parata, pugno dello scatto, le altre abilità né ultimate.**
 
 ## Muichiro (aspetto 0.187, M1 0.173, parata 0.174, spadata del dash 0.175)
