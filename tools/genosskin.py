@@ -194,121 +194,76 @@ def trunk():
 
 
 # ================================================================= the arms
-def steel(light=1.7, rim=0., ribs=0., shine=True):
-    """Black metal as in picture 3: flat black, hard grey streaks, thin pale edges."""
+PIX = .42  # the side of the little squares the arms are painted with
+
+
+def squares(p):
+    """The points brought to the middle of their little square, and a chance number for each square."""
+    c = np.floor(np.stack([np.abs(p[..., 0]), p[..., 1], p[..., 2]], -1) / PIX + 1e-4); h = np.sin(c @ np.array([12.99, 78.23, 37.72])) * 43758.5
+    return (c + .5) * PIX, h - np.floor(h)
+
+
+def block(name, x, y, z, light=1.0, shine=True, fire=None):
+    """A box of the arm (his right one, the left one mirrored): black metal in little squares, its upper edge lit, one short streak. fire(p) = how far from the middle of the crack: it burns when the arms are alight."""
+    lo, hi = np.array([x[0], y[0], z[0]], float), np.array([x[1], y[1], z[1]], float); last = np.maximum(np.ceil((hi - lo) / PIX - 1e-6) - 1, 0)
     def paint(a):
-        n = a.n; q = np.full(a.t.shape, light + 1.0 * n[1] - .45 * n[2] + .25 * abs(n[0]))
-        full = a.d[1] + a.d[3]; e = np.minimum(a.d[1], a.d[3]); u = a.d[1] / np.maximum(full, 1e-6)
-        if shine: k = np.abs(u - (.62 + .10 * np.sin(a.p[..., 1] * 1.3 + a.seed))); q = np.where((k < .10) & (np.sin(a.p[..., 1] * .9 + a.seed) > .25) & (a.n[2] < .3), q + 1.8, q)
-        if ribs: k = (a.p[..., 1] / ribs + .12 * np.sin(a.p[..., 0] * 2)) % 1; q = np.where(k < .22, 0, np.where(k > .78, q + 1.6, q))
-        q = np.where((e < .06) & (full > .3), q + .7, q)
-        if rim: q = np.where((a.d[2] < rim) & a.last, q + 2.4, np.where((a.d[2] < rim * 2) & a.last, .2, q))
-        return tones(METAL, q)
-    return paint
+        q, h = squares(a.p); n = a.n
+        if fire is not None:
+            d = fire(q)
+            return tones(FIRE, np.clip(4.4 - 2.0 * d + .9 * (h - .5), 1, 4)) if HOT else tones(COLD, .6 + .9 * (h > .7) + .8 * n[1])
+        c = np.clip(np.floor((np.stack([np.abs(a.p[..., 0]), a.p[..., 1], a.p[..., 2]], -1) - lo) / PIX + 1e-4), 0, last)
+        t = light + .45 + 1.0 * n[1] - .35 * n[2] + .3 * abs(n[0]) + .5 * (h > .90)
+        if abs(n[1]) < .5:
+            k = 2 if abs(n[0]) > .5 else 0; t = np.where(c[..., 1] == last[1], 3.6 + .5 * (n[2] < -.5), np.where((c[..., 1] == 0) & (last[1] > 1), .2, t))
+            if shine and last[k] > 2 and last[1] > 2 and n[2] < .5: w = last[k] - 1 if k == 0 else 1; t = np.where((c[..., k] == w) & (c[..., 1] < last[1]) & (c[..., 1] > last[1] * .3), 4.6, t)
+        return tones(METAL, t)
+    r = lambda h: [[x[1], h, z[0]], [x[1], h, z[1]], [x[0], h, z[1]], [x[0], h, z[0]]]
+    pair("arm", name, [r(y[0]), r(y[1])], paint)
 
 
-def ember(a):
-    m = np.minimum(np.minimum(a.d[1], a.d[3]), 9); full = np.maximum(a.d[1] + a.d[3], 1e-6); k = np.minimum(1, 2 * m / full)
-    if HOT: return tones(FIRE, 1.1 + 2.6 * k + .4 * np.sin(a.t * 40 + a.seed))
-    return tones(COLD, 1.0 + 1.2 * a.n[1] + .7 * abs(a.n[0]) + 1.0 * (k < .25))
-
-
-def ringed(group, name, at, look, up, r0, r1, deep, N=14, squash=1.):
-    """A ring of fire lying on a plate (look = the way it faces), and the black eye within it."""
-    at, n, u = (np.array(q, float) for q in (at, look, up)); n /= np.linalg.norm(n); u = u - n * (u @ n); u /= np.linalg.norm(u); s = np.cross(n, u); pre = name.split("ring")[0]
-    way = lambda i: (s * squash * math.cos(i * 2 * math.pi / N) + u * math.sin(i * 2 * math.pi / N))
-    rings = [[at + way(i) * r1 - n * deep, at + way(i) * r1 * .97 + n * deep * .45, at + way(i) * (r0 + r1) / 2 + n * deep, at + way(i) * r0 + n * deep * .35, at + way(i) * r0 - n * deep] for i in range(N + 1)]
-    pair(group, pre + "ember_" + name[len(pre):], rings, ember, (False, False))
-    disc = lambda r, h: [at + way(i) * r + n * h for i in range(N)]
-    pair(group, pre + "eye_" + name[len(pre):], [disc(r0 * 1.02, -deep), disc(r0 * 1.0, deep * .12), disc(r0 * .55, -deep * .1)], steel(1.0, shine=False), (False, True))
-    pair(group, pre + "bed_" + name[len(pre):], [disc(r1 * 1.22, -deep * 2.0), disc(r1 * 1.16, -deep * .25), disc(r1 * .98, deep * .05)], steel(1.9, shine=False), (False, True))
-
-
-def egg(y, cx, cz, w, f, N=12, lean=0.):
-    """A round ring, a little squared; lean: its front higher (+) or lower (-)."""
-    P = []
-    for i in range(N):
-        t = i * 2 * math.pi / N; x, z = math.sin(t), -math.cos(t); k = (abs(x) ** 2.4 + abs(z) ** 2.4) ** (-1 / 2.4); P.append([cx + x * k * w, y - z * k * lean, cz + z * k * f])
-    return P
-
-
-def gloss(light=1.0, streak=5.0):
-    """Smooth black shells: nearly black all over, one hard streak of light down the side that looks ahead and outwards, a thin one behind, a pale lip at the end."""
-    def paint(a):
-        n = a.n; out = 1 if a.p[..., 0].mean() > 0 else -1; x = n[0] * out; q = np.full(a.t.shape, light + 1.1 * n[1] - .5 * n[2] + .3 * x)
-        full = np.maximum(a.d[1] + a.d[3], 1e-6); u = a.d[1] / full; k = x * .52 - n[2] * .85
-        if k > .86: q = np.where((np.abs(u - .5) < .30) & (full > .25), q + 1.5, q + .5); q = np.where((np.abs(u - .45) < .13) & (full > .35) & (a.t > .08), streak, q)
-        elif x * .5 + n[2] * .86 > .9: q = np.where(np.abs(u - .5) < .14, q + 1.7, q)
-        if a.last: q = np.where(a.d[2] < .10, 3.6, q)
-        return tones(METAL, q)
-    return paint
-
-
-def lava(line, wide):
-    """What burns between the shells: white-yellow along the line of the crack (line(p) = how far from it), orange, then red at its edges; cold: a black groove."""
-    def paint(a):
-        d = np.abs(line(a.p)) / wide; y = a.p[..., 1]; q = 4.7 - 2.3 * d + .45 * np.sin(y * 5.3 + a.seed) * np.sin(y * 2.1 + 1)
-        if HOT: return tones(FIRE, np.clip(q, .6, 4))
-        return tones(COLD, .4 + .9 * (d < .22) + .8 * a.n[1])
-    return paint
+def lamp(pre, x, y, z, r):
+    """A square of fire round a black eye, on its plate; z = how far ahead the plate starts."""
+    b = lambda n, k, d, **o: block(pre + n, (x - k, x + k), (y - k, y + k), (z - d, z + .4), **o)
+    b("bed", r * 1.28, .22, shine=False, light=1.6); b("ember_lamp", r, .40, fire=lambda p: .55 + 0 * p[..., 0]); b("eye", r * .58, .54, shine=False, light=.8); b("pupil", r * .22, .64, shine=False, light=3.2)
 
 
 def arms():
-    """0.209, the user's three pictures: smooth black shells over a burning core. The crack starts from the ring at the front of the shoulder, runs down the arm, opens round the elbow and goes on to the wrist.
-    (The arms of before, blades and thorns: git tag braccia-genos-prima.)"""
-    A = "arm"; G.K = 11
-    # ------------------------------------------------------------- the shoulder: a wide cap whose edge stands out over the arm, fire under it, a second shell below, the ring at the front towards the chest
-    pair(A, "pauldron_cap", [egg(25.45, 6.2, .1, .8, .8), egg(25.2, 6.35, .1, 1.75, 1.65), egg(24.6, 6.5, .1, 2.5, 2.35), egg(23.9, 6.65, .1, 2.95, 2.7), egg(23.45, 6.75, .1, 3.12, 2.8), egg(23.2, 6.7, .1, 2.8, 2.5)], gloss(1.3), (True, True))
-    pair(A, "pauldron_ridge", [egg(25.62, 6.75, .1, .9, .5), egg(25.35, 7.1, .1, 1.45, .72), egg(24.6, 7.5, .1, 1.85, .85), egg(23.85, 7.8, .1, 2.12, .92), egg(23.45, 7.85, .1, 2.15, .8)], gloss(1.9))
-    pair(A, "pauldron_ember_band", [egg(23.4, 6.4, .1, 2.45, 2.3), egg(22.8, 6.4, .1, 2.4, 2.25), egg(22.0, 6.35, .1, 2.2, 2.05)], lava(lambda p: p[..., 1] - 22.95, .42), (False, False))
-    pair(A, "pauldron_under", [egg(22.75, 6.45, .1, 2.3, 2.15), egg(22.55, 6.5, .1, 2.62, 2.42), egg(21.95, 6.45, .1, 2.5, 2.3), egg(21.6, 6.4, .1, 2.1, 1.95)], gloss(.9), (True, True))
-    ringed(A, "pauldron_ring", (5.15, 22.45, -2.78), (-.20, .08, -1), (0, 1, 0), .98, 1.50, .30, N=18)
-    at, n = np.array([5.15, 22.45, -2.78]), np.array([-.20, .08, -1.]); n /= np.linalg.norm(n); u = np.array([0, 1., 0]); u = u - n * (u @ n); u /= np.linalg.norm(u); v = np.cross(n, u)
-    pair(A, "pauldron_ball", [[at + (v * math.cos(i * math.pi / 6) + u * math.sin(i * math.pi / 6)) * r + n * h for i in range(12)] for r, h in ((.97, -.05), (.85, .22), (.45, .40))], gloss(1.0), (False, True))
-    # ------------------------------------------------------------- the burning core, then the shells that leave it bare between them
-    X = lambda p: np.abs(p[..., 0]); front = lambda y: 5.95 + .14 * np.sin(y * 1.9)
-    pair(A, "up_ember_core", [egg(22.4, 6.1, 0, 2.05, 1.95), egg(21.4, 6.1, 0, 2.0, 1.95), egg(20.0, 6.0, 0, 1.75, 1.85), egg(18.6, 6.0, 0, 1.6, 1.7), egg(17.9, 6.0, 0, 1.45, 1.55)], lava(lambda p: X(p) - front(p[..., 1]), .62), (False, True))
-    pair(A, "up_shell_out", [egg(21.8, 7.35, .0, .4, .8), egg(21.3, 7.2, .0, 1.15, 1.75), egg(20.2, 7.15, .0, 1.42, 2.22), egg(19.0, 7.1, .0, 1.28, 2.06), egg(18.1, 7.1, .05, .85, 1.45), egg(17.75, 7.2, .1, .35, .7)], gloss())
-    pair(A, "up_shell_in", [egg(21.5, 4.65, .1, .4, .9), egg(21.0, 4.75, .05, 1.0, 1.75), egg(19.9, 4.8, 0, 1.22, 2.15), egg(18.9, 4.88, 0, 1.05, 1.88), egg(18.25, 4.9, .1, .45, .95)], gloss(.8))
-    # the elbow: a ring round a black ball at the front, a round cap behind
-    ringed(A, "low_ring", (6.0, 17.55, -1.86), (0, .05, -1), (0, 1, 0), .60, 1.02, .28, N=16)
-    pair(A, "low_ball", [[[6.0 + r * math.cos(i * math.pi / 6), 17.55 + r * math.sin(i * math.pi / 6), -1.86 - h] for i in range(12)] for r, h in ((.60, -.05), (.50, .16), (.24, .27))], gloss(1.0), (False, True))
-    pair(A, "low_cap", [egg(18.7, 6.0, .75, .8, .75), egg(18.2, 6.0, .7, 1.45, 1.3), egg(17.4, 6.0, .7, 1.65, 1.45), egg(16.7, 6.0, .75, 1.2, 1.1)], gloss(.9))
-    side = lambda y: .15 + .12 * np.sin(y * 2.3)
-    crack = lambda p: np.minimum(np.abs(X(p) - front(p[..., 1])), np.abs(p[..., 2] - side(p[..., 1])) + 4 * (X(p) < 6.6))
-    pair(A, "low_ember_core", [egg(18.1, 6.0, 0, 1.5, 1.6), egg(17.2, 6.0, 0, 1.75, 1.75), egg(16.0, 6.05, 0, 1.92, 1.88), egg(14.9, 6.05, 0, 1.68, 1.68), egg(13.8, 6.0, 0, 1.42, 1.5)], lava(crack, .58), (False, True))
-    pair(A, "low_shell_front", [egg(17.35, 7.3, -.85, .3, .4), egg(16.95, 7.2, -.9, .92, .98), egg(16.0, 7.12, -.95, 1.24, 1.32), egg(14.9, 6.98, -.85, 1.08, 1.16), egg(14.1, 6.9, -.8, .62, .7), egg(13.85, 6.9, -.8, .25, .35)], gloss())
-    pair(A, "low_shell_back", [egg(17.6, 7.2, 1.2, .35, .4), egg(17.1, 7.1, 1.2, .95, .98), egg(16.1, 7.0, 1.2, 1.3, 1.24), egg(14.9, 6.9, 1.05, 1.12, 1.08), egg(14.0, 6.85, .95, .5, .55)], gloss(.8))
-    pair(A, "low_shell_in", [egg(17.2, 4.8, .1, .3, .7), egg(16.8, 4.8, .1, .88, 1.55), egg(15.9, 4.85, .05, 1.2, 2.12), egg(14.8, 4.98, .0, 1.02, 1.86), egg(14.0, 5.1, 0, .5, 1.05)], gloss(.8))
+    """0.210, more in the style of Minecraft (the user's wish): blocks and little squares, no round shells; the crack of fire of the user's three pictures goes down in steps from the lamp on the shoulder to the wrist.
+    (Before: git tag braccia-genos-lisce = round shells, braccia-genos-prima = blades, thorns and claws. No thorns: the user's wish.)"""
+    G.K = 11; flat = lambda p: .3 + 0 * p[..., 0]
+    # ------------------------------------------------------------- the shoulder: a wide block in steps, fire under its edge, a second block, the lamp at the front towards the chest
+    block("pauldron_top", (4.3, 8.5), (25.2, 25.75), (-2.1, 2.1), light=1.4)
+    block("pauldron_cap", (3.65, 9.3), (23.6, 25.25), (-2.7, 2.7), light=1.3)
+    block("pauldron_side", (9.1, 9.85), (23.2, 24.8), (-2.05, 2.05), light=1.6)
+    block("pauldron_ember_band", (3.95, 8.9), (22.7, 23.7), (-2.35, 2.35), fire=flat)
+    block("pauldron_under", (3.8, 9.15), (21.7, 22.95), (-2.52, 2.52))
+    lamp("pauldron_", 5.45, 22.75, -2.72, 1.30)
+    # ------------------------------------------------------------- the burning core and the blocks over it; the gap between them moves aside halfway down
+    X = lambda p: np.abs(p[..., 0]); step = lambda y, m, a, b: np.where(y > m, a, b)
+    block("up_ember_core", (4.4, 7.6), (17.8, 21.9), (-1.75, 1.75), fire=lambda p: np.abs(X(p) - step(p[..., 1], 19.9, 6.1, 5.75)) / .75)
+    block("up_out_a", (6.42, 8.25), (19.9, 21.45), (-2.2, 2.2)); block("up_out_b", (6.07, 8.05), (18.35, 19.9), (-2.08, 2.08), light=.8)
+    block("up_in_a", (3.95, 5.78), (19.9, 21.45), (-2.08, 2.08), light=.8); block("up_in_b", (4.1, 5.43), (18.35, 19.9), (-1.98, 1.98), light=.7)
+    # the elbow
+    lamp("low_", 6.0, 17.55, -1.92, .92); block("low_cap", (4.7, 7.3), (16.75, 18.4), (1.2, 2.3), light=1.2); block("low_elbow_side", (7.4, 8.0), (17.2, 18.15), (-.85, 1.0), light=1.2)
+    # ------------------------------------------------------------- the forearm: the crack at the front and behind, another on the outside
+    block("low_ember_core", (4.35, 7.65), (14.3, 18.1), (-1.7, 1.7), fire=lambda p: np.minimum(np.abs(X(p) - step(p[..., 1], 15.85, 6.05, 5.7)), np.abs(p[..., 2] - .1) + 3 * (X(p) < 7.2)) / .75)
+    block("low_out_a", (6.38, 8.35), (15.85, 17.05), (-2.2, -.2)); block("low_out_b", (6.03, 8.1), (14.85, 15.85), (-2.08, -.12), light=.8)
+    block("low_rear_a", (6.38, 8.3), (15.85, 17.05), (.4, 2.15)); block("low_rear_b", (6.03, 8.05), (14.85, 15.85), (.4, 2.02), light=.8)
+    block("low_in_a", (3.85, 5.72), (15.85, 17.05), (-2.12, 2.12), light=.8); block("low_in_b", (4.05, 5.37), (14.85, 15.85), (-2.0, 2.0), light=.7)
     hand()
 
 
 def hand():
-    """The closed fist: smooth black plates, no thorns and no claws (0.209, the user's wish). The fingers face his side, as the others' (x small = the palm, y small = the knuckles)."""
-    A = "arm"; G.K = 14; q = lambda y, x0, x1, z0, z1: [[x1, y, z0], [x1, y, z1], [x0, y, z1], [x0, y, z0]]
-    # the cuff, a line of fire under it, the hand
-    pair(A, "low_cuff", [egg(15.0, 6.0, 0, 1.45, 1.5), egg(14.75, 6.0, 0, 1.78, 1.86), egg(14.4, 6.0, 0, 1.80, 1.88), egg(14.25, 6.0, 0, 1.6, 1.68)], gloss(1.5))
-    pair(A, "low_ember_wrist", [egg(14.4, 6.0, 0, 1.55, 1.62), egg(13.8, 6.05, 0, 1.52, 1.62)], lava(lambda p: p[..., 1] - 14.12, .2), (False, False))
-    pair(A, "low_palm", [q(14.0, 4.85, 7.35, -1.65, 1.65), q(13.4, 4.55, 7.6, -2.05, 2.05), q(12.2, 4.7, 7.6, -2.1, 2.1)], steel(1.0, shine=False))
-    pair(A, "low_back", [egg(14.0, 7.3, 0, .35, 1.25), egg(13.75, 7.45, 0, .62, 1.75), egg(13.2, 7.62, 0, .66, 2.08), egg(12.85, 7.7, 0, .52, 2.1)], gloss(1.5))
-    G.K = 20
-    def joint(n, p, q, out, w, h, tip=.94):
-        """One plate of a finger from p to q, its corners rounded; out = away from the palm. A lit edge on each side, a black seam where the next one starts."""
-        p, q, o = (np.array(k, float) for k in (p, q, out)); v = (q - p) / np.linalg.norm(q - p); o = o - v * (o @ v); o /= np.linalg.norm(o); a = np.cross(v, o); r = []
-        for t, k in ((0, .74), (.12, .98), (.86, 1.0), (1.0, .80 * tip)):
-            c = p + (q - p) * t; r.append([c + a * w * k * x + o * h * k * y for x, y in ((-.92, -.8), (-1, .35), (-.58, .95), (.58, .95), (1, .35), (.92, -.8))])
-        def paint(k):
-            t = 1.2 + 1.7 * (k.n @ o) + .3 * abs(k.n @ a); e = np.minimum(k.d[1], k.d[3]); t = np.where((e < .05) & (k.n @ o > .3), t + 1.4, t); return tones(METAL, np.where(k.first | k.last, .4, t))
-        pair(A, n, r, paint, (True, True))
-    for i, (z, k) in enumerate(((-1.60, .97), (-.535, 1.05), (.535, 1.03), (1.60, .92))):
-        w = .50; d = .5 * (k - 1)
-        pair(A, "low_knuckle_%d" % i, [egg(13.15, 7.85, z, .22, .25, 8), egg(12.95, 7.9, z, .52, .47, 8), egg(12.45, 7.95, z, .62 * k, .52, 8), egg(12.05, 7.85, z, .5 * k, .46, 8), egg(11.85, 7.75, z, .22, .22, 8)], gloss(2.0, 5))
-        joint("low_finger_%d_a" % i, (7.75, 12.12, z), (6.05, 11.80 - d, z), (.2, -1, 0), w, .56 * k)
-        joint("low_finger_%d_b" % i, (6.02, 11.80 - d, z), (4.35, 11.90 - d, z), (-.1, -1, 0), w, .56 * k)
-        joint("low_finger_%d_c" % i, (4.42, 11.75 - d, z), (4.36, 13.35 + d, z), (-1, 0, 0), w * .97, .52 * k)
-    # the thumb: folded across the first two fingers
-    pair(A, "low_thumb_root", [egg(14.05, 7.0, -1.75, .35, .3, 8), egg(13.75, 6.95, -1.95, .72, .5, 8), egg(13.2, 6.7, -2.1, .75, .55, 8), egg(12.8, 6.4, -2.1, .4, .35, 8)], gloss(1.5))
-    joint("low_thumb_a", (6.75, 13.2, -2.38), (5.45, 12.62, -2.52), (0, .2, -1), .56, .42); joint("low_thumb_b", (5.45, 12.62, -2.52), (4.15, 12.38, -2.42), (0, .15, -1), .54, .40, .85)
+    """The closed fist in blocks: cuff, a line of fire, palm, four folded fingers, the thumb across them. The fingers face his side, as the others' (x small = the palm, y small = the knuckles)."""
+    G.K = 14
+    block("low_cuff", (4.0, 8.0), (14.2, 14.95), (-1.95, 1.95), light=1.5); block("low_ember_wrist", (4.3, 7.7), (13.75, 14.25), (-1.72, 1.72), fire=lambda p: .3 + 0 * p[..., 0])
+    block("low_palm", (4.4, 7.75), (12.2, 13.85), (-2.0, 2.0), light=.8); block("low_back", (7.7, 8.1), (12.75, 13.7), (-1.75, 1.75), light=1.5)
+    for i in range(4):
+        z = -1.545 + i * 1.03; w = (z - .475, z + .475); k = (.0, .1, .08, .0)[i]
+        block("low_knuckle_%d" % i, (7.35, 8.3 + k), (11.75 - k, 12.65), w, light=1.9, shine=False)
+        block("low_finger_%d_a" % i, (5.75, 7.4), (11.6 - k, 12.4), w, light=1.3, shine=False); block("low_finger_%d_b" % i, (4.0, 5.68), (11.68 - k, 12.4), w, light=1.0, shine=False)
+        block("low_finger_%d_c" % i, (3.92 - k, 4.45), (12.35, 13.35 + k), w, light=1.2, shine=False)
+    block("low_thumb_a", (5.75, 7.3), (12.75, 13.6), (-2.5, -1.9), light=1.6, shine=False); block("low_thumb_b", (4.2, 5.68), (12.6, 13.35), (-2.44, -1.9), light=1.3, shine=False)
 
 
 # ================================================================= the jeans and the shoes
@@ -383,9 +338,9 @@ def paint_skin():
     limb(16, 16, 8, 12, 4, lambda n, X, Y, w: np.where((Y > 9.6)[..., None], JEANS[2], WHITE[3]))
     def arm(n, X, Y, w):
         if n == "top": return flat(METAL[1], X)
-        if n == "bottom": return tones(METAL, 2 - 2 * (X % 1 < .26) + 2 * (Y % 2 < .3))
-        u = np.abs(X - w / 2); q = 1.6 - 1.4 * ((Y + .9 * u) % 2.4 < .3) + 2.4 * (((Y + .9 * u) % 2.4 > .3) & ((Y + .9 * u) % 2.4 < .56)) + .8 * (u < .3)          # pointed plates
-        q = np.where(Y > 9.2, 2.2 - 2.2 * (X % 1 < .26) - 1.6 * ((Y - 9.2) % .95 < .25) + 3.0 * ((Y > 11.2) & (np.abs(X % 1 - .62) < .16)), q)                      # the talons
+        if n == "bottom": return tones(METAL, 2.2 - 1.8 * (X % 1 < .26) + 1.2 * (Y % 2 < .5))
+        X, Y = (np.floor(X * 2) + .5) / 2, (np.floor(Y * 2) + .5) / 2; k = Y % 3; q = np.where(k < .5, 3.6, np.where(k > 2.5, .2, 1.5)); q = np.where((k > .5) & (k < 2) & (np.abs(X - w + .75) < .3), 4.6, q)  # blocks one below the other, as arms()
+        q = np.where(Y > 9.5, np.where(X % 1 < .5, 2.0, 1.3) - 1.2 * (np.abs(Y - 10.75) < .3) + 1.6 * (Y < 10), q)                                                                                          # the fingers
         return tones(METAL, q)
     limb(40, 16, 4, 12, 4, arm); limb(32, 48, 4, 12, 4, arm)
     leg = lambda n, X, Y, w: np.where((Y > 10.6)[..., None], tones(SHOE, 1 + 0 * X), tones(JEANS, 2 + 0 * X)); limb(0, 16, 4, 12, 4, leg); limb(16, 48, 4, 12, 4, leg)
