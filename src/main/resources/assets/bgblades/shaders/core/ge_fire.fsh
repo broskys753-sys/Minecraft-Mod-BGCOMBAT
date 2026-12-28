@@ -2,7 +2,7 @@
 
 // 0.223: the fire of Genos' thrusters (client/fx/GenosFire): deep orange, orange, yellow, white where it is hottest, in flat tones with torn edges.
 // colour = (seed, how far burnt 0..1, kind / 16, strength). Ult.x = the time in ticks. Premultiplied: alpha 0 = pure light.
-// kinds: 0 glow, 2 jet (u 0 = the nozzle, 1 = the point), 3 burst, 4 smoke, 5 spark (u 1 = its head), 6 ring of pressure, 7 trail (u 1 = the fist, 0 = its end), 8 white smoke
+// kinds: 0 glow, 2 jet (u 0 = the nozzle, 1 = the point), 3 burst, 4 smoke, 5 spark (u 1 = its head), 6 ring of pressure, 7 trail (u 1 = the fist, 0 = its end), 8 white smoke, 9 white trail (as 7)
 in vec2 texCoord0;
 in vec4 vertexColor;
 
@@ -83,6 +83,11 @@ void main() {
         float w = 0.17 * (1.0 - k) + 0.015, r = 0.90 - w - 0.05 * n, h = 1.0 - abs(d - r) / (w * (0.55 + 0.9 * n));
         float a = smoothstep(0.0, 0.5, h) * (1.0 - smoothstep(0.35, 1.0, k)) * s;
         o = vec4(mix(vec3(1.0, 0.45, 0.10), vec3(1.0, 0.93, 0.78), smoothstep(0.3, 0.9, h)) * a, a * 0.45);
+    } else if (kind == 9) {
+        float x = uv.x, y = abs(p.y), n = cloud(vec2(x * 5.0 + seed + t * 0.3, p.y * 1.5 + seed));
+        float h = (1.0 - y / (0.10 + 0.70 * x)) * (0.45 + 0.55 * x) + (n - 0.5) * 0.55;
+        float a = smoothstep(0.05, 0.22, h) * smoothstep(0.0, 0.65, x) * smoothstep(1.0, 0.82, x) * s;
+        o = vec4(mix(vec3(0.86, 0.90, 0.96), vec3(1.0), smoothstep(0.2, 0.6, h)) * a, a * 0.75);
     } else {
         float x = uv.x, y = abs(p.y), n = cloud(vec2(x * 4.0 + seed + t * 0.25, p.y * 2.2 + seed)), lines = grain(vec2(x * 2.0 + seed, p.y * 9.0 + seed));
         float h = (1.0 - y / (0.08 + 0.62 * x)) * (0.35 + 0.65 * x) + (n - 0.5) * 0.7 + (lines - 0.5) * 0.45 * (1.2 - x);

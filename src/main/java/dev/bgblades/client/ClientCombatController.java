@@ -471,12 +471,12 @@ public final class ClientCombatController {
     /** Abilities 1-4 (Z, X, C, G): asked to the server, which finds the target and runs the whole move. */
     private void tryAbility(LocalPlayer player, int ability) {
         boolean nul = ClientCharacters.of(player) == dev.bgblades.combat.CharacterType.GOJO;
-        if (!(ClientCharacters.isAkaza(player) || nul)) return;
+        if (ability >= ClientCharacters.of(player).abilities()) return;
         if (!PlayerStateManager.canStartAbility(type, stateTicks, attack)) {
             if (PlayerStateManager.isGojoThird(type, attack)) gojoNext = ability + 1;
             return;
         }
-        if ((nul || ability == 2 || ability == 3 && dev.bgblades.config.CombatConfig.get().srDragonsOnG && !dev.bgblades.client.hud.UltimateHud.running() || ability > 3 || ability <= 1 && dev.bgblades.client.hud.UltimateHud.running()) && !player.onGround()) return;
+        if ((nul || ClientCharacters.of(player) == dev.bgblades.combat.CharacterType.GENOS || ability == 2 || ability == 3 && dev.bgblades.config.CombatConfig.get().srDragonsOnG && !dev.bgblades.client.hud.UltimateHud.running() || ability > 3 || ability <= 1 && dev.bgblades.client.hud.UltimateHud.running()) && !player.onGround()) return;
         if (dev.bgblades.client.fx.AkazaFx.cooldown(ability) > 0 || dev.bgblades.client.fx.AkazaFx.isBusy(player)) return;
         seq++;
         NetworkManager.sendToServer(new NetworkManager.AbilityMsg(ability, seq));

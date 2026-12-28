@@ -41,6 +41,11 @@ public enum CharacterType {
         return this == AKAZA || this == GOJO;
     }
 
+    /** 0.224: how many of the four abilities (Z, X, C, G) it has so far. */
+    public int abilities() {
+        return moves() ? 4 : this == GENOS ? 1 : 0;
+    }
+
     public static CharacterType byId(int id) {
         CharacterType[] v = values();
         return id >= 0 && id < v.length ? v[id] : DEFAULT;

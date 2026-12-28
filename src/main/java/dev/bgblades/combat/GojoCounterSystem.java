@@ -173,7 +173,7 @@ public final class GojoCounterSystem {
         if (c == null || c.target != null || c.by == null && c.ticks > WINDOW) return false;
         if (c.by != null) return true; // (the tick between the blow and the film)
         if (by == null || by == e || !by.isAlive() || by.isRemoved() || by.level() != e.level() || by.distanceTo(e) > RANGE || by.getBbHeight() > 5 || by.isMultipartEntity()
-                || by instanceof Player p && (p.isSpectator() || p.isSleeping()) || filmed(by) || GojoComboSystem.filmed(by) || GojoPullSystem.filmed(by) || SrUltimateSystem.isBusy(by)) return false;
+                || by instanceof Player p && (p.isSpectator() || p.isSleeping()) || filmed(by) || GojoComboSystem.filmed(by) || GenosRushSystem.filmed(by) || GojoPullSystem.filmed(by) || SrUltimateSystem.isBusy(by)) return false;
         c.by = by;
         return true;
     }

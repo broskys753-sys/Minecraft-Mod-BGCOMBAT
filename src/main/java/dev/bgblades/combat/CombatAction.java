@@ -223,7 +223,11 @@ public enum CombatAction {
     GENOS_M1_V1("ge_m1_v1"),
     GENOS_M1_V2("ge_m1_v2"),
     GENOS_M1_V3("ge_m1_v3"),
-    GENOS_M1_V4("ge_m1_v4");
+    GENOS_M1_V4("ge_m1_v4"),
+    /** 0.224: Genos' first ability (GenosRushSystem; into the air it is the same); its target from the first punch on, dead. */
+    GENOS_S1("ge_s1"),
+    GENOS_S1_VICTIM("ge_s1_victim"),
+    GENOS_S1_DEAD("ge_s1_dead");
 
     private static final CombatAction[] VALUES = values();
 
@@ -285,6 +289,11 @@ public enum CombatAction {
 
     public boolean isGenosM1() {
         return this == GENOS_M1_1 || this == GENOS_M1_2 || this == GENOS_M1_3 || this == GENOS_M1_4;
+    }
+
+    /** 0.224: one of those his thrusters throw (client/fx/GenosFx). */
+    public boolean isGenosBlow() {
+        return isGenosM1() || this == GENOS_S1;
     }
 
     public boolean isMuichiroM1() {

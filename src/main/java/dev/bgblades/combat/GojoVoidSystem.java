@@ -366,7 +366,7 @@ public final class GojoVoidSystem {
                 v.setDeltaMovement(0, Math.min(0, m.y), 0);
             }
             v.fallDistance = 0;
-            if (d.t == OPEN || !s.type().isIncapacitated() && !GojoComboSystem.filmed(v) && !GojoPullSystem.filmed(v) && !GojoCounterSystem.filmed(v)) nail(d, v, CombatAction.GOJO_U1_BOWED);
+            if (d.t == OPEN || !s.type().isIncapacitated() && !GojoComboSystem.filmed(v) && !GenosRushSystem.filmed(v) && !GojoPullSystem.filmed(v) && !GojoCounterSystem.filmed(v)) nail(d, v, CombatAction.GOJO_U1_BOWED);
         }
     }
 
@@ -425,7 +425,7 @@ public final class GojoVoidSystem {
             SPARED.put(v, now);
             CombatState s = CombatStates.get(v);
             // (0.154: not at one bound: they come out of it slowly, and only then can they move. In a film of his other moves: that goes on)
-            if (s.is(CombatStateType.HITSTUN) && !GojoBlueSystem.holds(v) && !GojoPurpleSystem.rests(v) && !GojoComboSystem.filmed(v) && !GojoPullSystem.filmed(v) && !GojoCounterSystem.filmed(v)) {
+            if (s.is(CombatStateType.HITSTUN) && !GojoBlueSystem.holds(v) && !GojoPurpleSystem.rests(v) && !GojoComboSystem.filmed(v) && !GenosRushSystem.filmed(v) && !GojoPullSystem.filmed(v) && !GojoCounterSystem.filmed(v)) {
                 s.setType(CombatStateType.HITSTUN, WAKE);
                 CombatSystem.playAbilityReaction(v, CombatAction.GOJO_U1_WAKE);
             }

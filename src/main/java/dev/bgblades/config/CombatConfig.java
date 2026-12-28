@@ -117,6 +117,10 @@ public final class CombatConfig {
 
     /** Akaza: into his stance / out of it (ticks; the clips sr_transform / sr_sheathe). */
     public int srTransformTicks = 18;
+    /** 0.224: Genos' first ability: percent of the target's life bar (half of it the last punch), cooldowns. */
+    public float genosS1DamagePercent = 25f;
+    public int genosS1CooldownTicks = 300;
+    public int genosS1MissCooldownTicks = 80;
     /** 0.85: Gojo's ability 1: % of the target's life bar for all of it, cooldowns (ticks). */
     @SerializedName(value = "gojoS1DamagePercent", alternate = "nullS1DamagePercent") public float gojoS1DamagePercent = 30f;
     @SerializedName(value = "gojoS1CooldownTicks", alternate = "nullS1CooldownTicks") public int gojoS1CooldownTicks = 300;

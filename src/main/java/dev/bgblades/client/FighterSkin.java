@@ -587,21 +587,43 @@ public final class FighterSkin {
         return right ? joint == 2 || joint == 3 || joint == SHOULDER_R : joint == 4 || joint == 5 || joint == SHOULDER_L;
     }
 
+    /** 0.224: an arm of Genos as it is drawn in this frame, for its after-image (fx/GenosRushFx): four corners a side, each x, y, z from 'from', u, v. to = fx/GenosFx.posed's. */
+    public static float[] arm(boolean right, java.util.function.BiFunction<Integer, Vec3, Vec3> to, Vec3 from) {
+        List<Side> of = new ArrayList<>();
+        for (Side s : sides(GENOS)) if (!s.painted && (right ? s.joint == 2 || s.joint == 3 : s.joint == 4 || s.joint == 5)) of.add(s);
+        float[] out = new float[of.size() * 20];
+        int n = 0;
+        for (Side s : of) for (int i = 0; i < 4; i++) {
+            Vec3 p = to.apply(s.joint, s.at[i]);
+            if (p == null) return new float[0];
+            out[n++] = (float) (p.x - from.x);
+            out[n++] = (float) (p.y - from.y);
+            out[n++] = (float) (p.z - from.z);
+            out[n++] = s.u[i];
+            out[n++] = s.v[i];
+        }
+        return out;
+    }
+
+    public static ResourceLocation genosParts() {
+        return GENOS.parts;
+    }
+
     static boolean ofRightLeg(int joint) {
         return joint == 6 || joint == 7 || joint == KNEE_R;
     }
 
     /** One limb of Genos as it is at rest, straight, where ps has put it. */
-    static void limb(PoseStack.Pose ps, MultiBufferSource buffer, java.util.function.IntPredicate joints, float heat, float open, int light) {
+    static void limb(PoseStack.Pose ps, MultiBufferSource buffer, java.util.function.IntPredicate joints, float heat, float open, int light, float seen) {
         for (int pass = 0; pass < (heat > 0 ? 2 : 1); pass++) {
-            VertexConsumer vc = buffer.getBuffer(pass == 1 ? RenderType.entityTranslucent(EMBERS) : RenderType.entityCutoutNoCull(GENOS.parts));
+            VertexConsumer vc = buffer.getBuffer(pass == 1 ? RenderType.entityTranslucent(EMBERS) : seen < 1 ? RenderType.entityTranslucent(GENOS.parts) : RenderType.entityCutoutNoCull(GENOS.parts));
             for (Side s : sides(GENOS)) {
                 boolean vent = pass == 1 && s.vent != null && open > 0.02f;
                 if (s.painted || !joints.test(s.joint) || pass == 1 && !s.ember && !vent) continue;
                 Vector3f n = pass == 1 ? new Vector3f(0, 1, 0) : ps.normal().transform(new Vector3f((float) s.normal.x, (float) s.normal.y, (float) s.normal.z)); // (the fire is not shaded)
                 for (int i = 0; i < 4; i++) {
                     Vec3 p = vent ? s.vent[i] : s.open != null ? s.at[i].add(s.open.scale(open)) : s.at[i];
-                    vc.vertex(ps.pose(), (float) p.x, (float) p.y, (float) p.z).color(1f, 1f, 1f, pass == 1 ? heat : 1f).uv(vent ? hot[0] : s.u[i], vent ? hot[1] : s.v[i]).overlayCoords(OverlayTexture.NO_OVERLAY)
+                    vc.vertex(ps.pose(), (float) p.x, (float) p.y, (float) p.z).color(1f, 1f, 1f, pass == 1 ? heat * seen : seen).uv(vent ? hot[0] : s.u[i], vent ? hot[1] : s.v[i]).overlayCoords(OverlayTexture.NO_OVERLAY)
                             .uv2(pass == 1 ? LightTexture.FULL_BRIGHT : light).normal(n.x, n.y, n.z).endVertex();
                 }
             }

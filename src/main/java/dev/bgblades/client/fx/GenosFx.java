@@ -7,6 +7,7 @@ import dev.bgblades.client.animation.AnimationSystem;
 import dev.bgblades.combat.AkazaM1;
 import dev.bgblades.combat.CharacterType;
 import dev.bgblades.combat.CombatAction;
+import dev.bgblades.combat.GenosRushSystem;
 import dev.bgblades.registry.ModSounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -27,6 +28,9 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.function.BiFunction;
+
+import static dev.bgblades.combat.GenosRushSystem.BLOWS;
+import static dev.bgblades.combat.GenosRushSystem.FIN;
 
 /**
  * 0.223: Genos' M1s, all of them thrown by his thrusters (the user's description): with the first blow the lines of his arms light up (the arms only, never the chest;
@@ -92,10 +96,11 @@ public final class GenosFx {
         CombatAction a = AnimationSystem.current(e);
         float vent = 0.7f * bump(time - h.until, 0, 6, COOL * 0.7f, COOL);
         for (int i = 0; i < 2; i++) {
-            float want = a == null || !a.isGenosM1() ? 0 : switch (a) {
+            float want = a == null || !a.isGenosBlow() ? 0 : switch (a) {
                 case GENOS_M1_1 -> i == 0 ? bump(t, 0, 1, 4, 7) : 0;
                 case GENOS_M1_2 -> i == 1 ? bump(t, 0, 1, 4, 7) : 0;
                 case GENOS_M1_3 -> i == 0 ? bump(t, 0.5f, 3, 9.5f, 13) : 0;
+                case GENOS_S1 -> i == 0 ? Math.max(bump(t, 1, 4, 24, 27), bump(t, 26, 31, 39, 46)) : bump(t, 1, 4, 24, 28);
                 default -> bump(t, 1, 4, 10, 16);
             };
             h.open[i] += (Math.max(want, vent) - h.open[i]) * (1 - (float) Math.exp(-dt * 1.5));
@@ -115,6 +120,7 @@ public final class GenosFx {
             if (at[i] == null) return;
         }
         place(h, e, at, clock + partial, partial);
+        GenosRushFx.trace(e, clock + partial, AnimationSystem.age(e) + partial, to);
     }
 
     private static void place(Heat h, LivingEntity e, Vec3[] at, float time, float partial) {
@@ -150,7 +156,13 @@ public final class GenosFx {
     }
 
     /** How bright the trail of the right fist, the left fist, the right foot is. */
-    private static float trail(CombatAction a, int limb, float t) {
+    public static float trail(CombatAction a, int limb, float t) {
+        if (a == CombatAction.GENOS_S1) {
+            // (0.224: left and right in turn, then the right alone)
+            float most = limb == 0 ? bump(t, FIN - 1.9f, FIN - 1.1f, FIN + 0.6f, FIN + 2.2f) : 0;
+            for (int i = limb == 0 ? 1 : 0; limb < 2 && i < BLOWS.length; i += 2) most = Math.max(most, bump(t, BLOWS[i] - 1.7f, BLOWS[i] - 1.1f, BLOWS[i] + 0.4f, BLOWS[i] + 1.5f));
+            return most;
+        }
         if (a == CombatAction.GENOS_M1_1) return limb == 0 ? 0.55f * bump(t, 1.9f, 2.5f, 3.2f, 4) : 0;
         if (a == CombatAction.GENOS_M1_2) return limb == 1 ? bump(t, 1.7f, 2.3f, 3.4f, 4.6f) : 0;
         if (a == CombatAction.GENOS_M1_3) return limb == 0 ? bump(t, 6, 6.8f, 8.6f, 10) : 0;
@@ -159,6 +171,13 @@ public final class GenosFx {
 
     /** How hard the thrusters of the right arm, the left arm, the right leg push: the length of their jets (blocks). */
     private static float push(CombatAction a, int limb, float t) {
+        if (a == CombatAction.GENOS_S1) {
+            if (limb > 1) return 0;
+            float most = Math.max((0.25f + 0.09f * Math.max(0, t - 4)) * bump(t, 3.4f, 4.2f, 7.4f, 8.2f), 1.55f * bump(t, 7.6f, 8.4f, 10.4f, 12));
+            for (int i = limb == 0 ? 1 : 0; i < BLOWS.length; i += 2) most = Math.max(most, 0.95f * bump(t, BLOWS[i] - 2.2f, BLOWS[i] - 1.2f, BLOWS[i] + 0.4f, BLOWS[i] + 1.6f));
+            // all of it on the right: it grows and grows, then lets go
+            return limb == 1 ? most : Math.max(most, Math.max((0.35f + 0.10f * Math.max(0, t - 27)) * bump(t, 26, 27.5f, 33.8f, 34.6f), 2.6f * bump(t, 33.8f, 34.6f, FIN + 0.8f, FIN + 5)));
+        }
         if (a == CombatAction.GENOS_M1_1) return limb == 0 ? 0.75f * bump(t, 0.9f, 1.8f, 3.2f, 5) : 0;
         if (a == CombatAction.GENOS_M1_2) return limb == 1 ? 0.95f * bump(t, 0.7f, 1.6f, 3.2f, 5) : 0;
         if (a == CombatAction.GENOS_M1_3) return limb == 0 ? Math.max(0.42f * bump(t, 2.4f, 4.5f, 6, 7), 1.7f * bump(t, 5.6f, 6.5f, 8.6f, 12)) : 0;
@@ -172,10 +191,10 @@ public final class GenosFx {
         Heat h = HEATS.computeIfAbsent(e.getId(), k -> new Heat());
         h.from = h.until > 0 ? heat(h, clock) : 0;
         h.lit = clock;
-        h.until = clock + AkazaM1.total(a) + STAY;
+        h.until = clock + (a == CombatAction.GENOS_S1 ? GenosRushSystem.LEN : AkazaM1.total(a)) + STAY;
         h.hissed = false;
         if (h.from < 0.3f) GojoFx.sound(level, e.position(), SoundEvents.FIRECHARGE_USE, 0.35f, 1.35f); // (they light up)
-        SrM1Fx.start(level, e, a); // (walks him up to the target; the effects come back to m1())
+        if (a.isGenosM1()) SrM1Fx.start(level, e, a); // (walks him up to the target; the effects come back to m1())
     }
 
     static void landed(ClientLevel level, Entity attacker, Entity target, Vec3 at, CombatAction a) {
@@ -183,32 +202,50 @@ public final class GenosFx {
         if (a == CombatAction.GENOS_M1_4 && target != null) THROWN.put(target.getId(), 0);
     }
 
-    private static GenosFire.Bit bit(int kind, Vec3 at, float s0, float s1, float after, float life, float strength) {
+    static GenosFire.Bit bit(int kind, Vec3 at, float s0, float s1, float after, float life, float strength) {
         return GenosFire.add(kind, at, s0, s1, clock + after, life, strength);
     }
 
-    private static void sparks(RandomSource r, Vec3 p, Vec3 way, int n, double speed, double spread, float size) {
+    static void sparks(RandomSource r, Vec3 p, Vec3 way, int n, double speed, double spread, float size) {
         for (int i = 0; i < n; i++) {
             Vec3 v = way.scale(speed * (0.3 + r.nextDouble())).add(GojoFx.sph(r, speed * spread * 2));
             bit(GenosFire.SPARK, p.add(GojoFx.sph(r, 0.12)), size * (0.7f + 0.8f * r.nextFloat()), size * 0.4f, r.nextFloat() * 0.8f, 6 + r.nextInt(9), 1).wide(0.045f + 0.03f * r.nextFloat()).vel(v, 0.10f, 0.018f);
         }
     }
 
-    private static void smoke(RandomSource r, Vec3 p, Vec3 vel, float size, float after, float life, float strength) {
+    static void smoke(RandomSource r, Vec3 p, Vec3 vel, float size, float after, float life, float strength) {
         bit(GenosFire.SMOKE, p, size * 0.6f, size * 1.7f, after, life * (0.8f + 0.4f * r.nextFloat()), strength).vel(vel.add(GojoFx.sph(r, 0.02)), 0.08f, -0.0008f);
     }
 
     /** White, off his arms. */
-    private static void steam(RandomSource r, Vec3 p, Vec3 vel, float size, float after, float life, float strength) {
+    static void steam(RandomSource r, Vec3 p, Vec3 vel, float size, float after, float life, float strength) {
         bit(GenosFire.STEAM, p.add(GojoFx.sph(r, 0.16)), size * 0.6f, size * 1.7f, after, life * (0.8f + 0.4f * r.nextFloat()), strength).vel(vel.add(GojoFx.sph(r, 0.015)), 0.08f, -0.0008f);
     }
 
     /** The blast of a thruster into the open, blowing towards 'way'. */
-    private static void blast(RandomSource r, Vec3 p, Vec3 way, float size) {
+    static void blast(RandomSource r, Vec3 p, Vec3 way, float size) {
         bit(GenosFire.BURST, p, size * 0.5f, size, 0, 5, 0.95f).vel(way.scale(0.05), 0, 0);
         bit(GenosFire.GLOW, p, size * 1.8f, size * 1.4f, 0, 4, 0.7f);
         sparks(r, p, way, 6, 0.22, 0.35, 0.10f);
         smoke(r, p.add(way.scale(0.25)), way.scale(0.07), size * 0.6f, 1.5f, 13, 0.45f);
+    }
+
+    /** The nozzle behind an elbow (0 right, 1 left), a fist; 'or' = if he is not drawn. */
+    static Vec3 elbow(LivingEntity a, int side, Vec3 or) {
+        return point(a, side * ARM + REAR, or);
+    }
+
+    static Vec3 fist(LivingEntity a, int side, Vec3 or) {
+        return point(a, side * ARM + FIST, or);
+    }
+
+    /** The air there is hot for so many ticks; that one has been flung away (it smokes, it crashes). */
+    static void shimmer(Vec3 p, int ticks) {
+        SHIMMER.put(p, ticks);
+    }
+
+    static void thrown(int id) {
+        THROWN.put(id, 0);
     }
 
     private static Vec3 point(LivingEntity a, int i, Vec3 or) {
@@ -335,7 +372,7 @@ public final class GenosFx {
         if (t == 15) dust(level, r, o, UP, 6); // (the foot is down again)
     }
 
-    private static void dust(ClientLevel level, RandomSource r, Vec3 feet, Vec3 way, int n) {
+    static void dust(ClientLevel level, RandomSource r, Vec3 feet, Vec3 way, int n) {
         for (int i = 0; i < n; i++) GojoFx.puff(r, feet.add(GojoFx.sph(r, 0.5)).add(0, 0.1, 0), new Vec3(way.x * 0.10, 0.012, way.z * 0.10).add(GojoFx.sph(r, 0.10)), 0.5f, 9 + r.nextInt(5), 0.45f);
         GojoFx.stones(level, feet, n, 0.12);
     }
@@ -406,7 +443,7 @@ public final class GenosFx {
             if (past < 0) {
                 // hot: small breaths of white smoke, a few more while he strikes
                 CombatAction now = AnimationSystem.current(e);
-                for (int s = 0; s < 2; s++) if (r.nextFloat() < (now != null && now.isGenosM1() && past < -STAY ? 0.55f : 0.32f)) steam(r, on(h, s, r.nextFloat()), new Vec3(0, 0.03, 0), (0.15f + 0.09f * r.nextFloat()) * k, r.nextFloat(), 15, 0.50f);
+                for (int s = 0; s < 2; s++) if (r.nextFloat() < (now != null && now.isGenosBlow() && past < -STAY ? 0.55f : 0.32f)) steam(r, on(h, s, r.nextFloat()), new Vec3(0, 0.03, 0), (0.15f + 0.09f * r.nextFloat()) * k, r.nextFloat(), 15, 0.50f);
                 continue;
             }
             if (!h.hissed) {
@@ -456,13 +493,17 @@ public final class GenosFx {
         });
         GenosFire.bits(time);
         GenosFire.end(time);
+        GenosRushFx.ghosts(event.getPoseStack().last().pose(), event.getCamera().getPosition(), time);
     }
 
     /** The fire on him in this frame: the trails, the jets, the flames along both arms. */
     private static void burning(Heat h, LivingEntity e, float time, float partial, Vec3 cam, boolean first) {
         CombatAction a = AnimationSystem.current(e);
         float t = AnimationSystem.age(e) + partial, heat = heat(h, time), k = first ? 0.55f : 1;
-        for (int i = 0; i < 3; i++) ribbon(h.trails[i], time, cam, (i == 2 ? 0.50f : i == 1 ? 0.24f : 0.22f) * k, i == 2 ? 3.6f : 2.4f, (e.getId() * 0.37f + i * 0.21f) % 1f);
+        for (int i = 0; i < 3; i++) ribbon(h.trails[i], time, cam, (i == 2 ? 0.50f : i == 1 ? 0.24f : 0.22f) * k, i == 2 ? 3.6f : 2.4f, (e.getId() * 0.37f + i * 0.21f) % 1f, GenosFire.TRAIL, Vec3.ZERO);
+        // 0.224: white ones beside the orange, in the flurry
+        if (a == CombatAction.GENOS_S1) for (int i = 0; i < 2; i++) for (int j = -1; j < 2; j += 2)
+            ribbon(h.trails[i], time, cam, 0.085f * k, 4.2f, (0.17f + 0.31f * i + 0.13f * j + 1) % 1f, GenosFire.WHITE, new Vec3(0, 0.17 * j * k, 0));
         for (int i = 0; i < 2; i++) {
             float len = push(a, i, t) * k;
             if (len < 0.05f) continue;
@@ -497,7 +538,7 @@ public final class GenosFx {
             for (int i = 0; i < 3; i++) GenosFire.facing(GenosFire.GLOW, on(h, s, 0.1f + 0.38f * i), 0.75f * k, 0, 0, 0, 0.26f * heat);
     }
 
-    private static void ribbon(ArrayDeque<Mark> l, float time, Vec3 cam, float wide, float last, float seed) {
+    private static void ribbon(ArrayDeque<Mark> l, float time, Vec3 cam, float wide, float last, float seed, int kind, Vec3 off) {
         Mark[] p = l.stream().filter(x -> time - x.time < last).toArray(Mark[]::new);
         if (p.length < 3) return;
         float top = 0;
@@ -510,7 +551,7 @@ public final class GenosFx {
             if (i > 0) {
                 float u0 = 1 - (time - p[i - 1].time) / last, u1 = 1 - (time - p[i].time) / last;
                 if (before.dot(half) < 0) half = half.scale(-1);
-                GenosFire.stretch(p[i - 1].at, before, u0, p[i - 1].bright, p[i].at, half, u1, p[i].bright, seed);
+                GenosFire.stretch(kind, p[i - 1].at.add(off), before, u0, p[i - 1].bright, p[i].at.add(off), half, u1, p[i].bright, seed);
             }
             before = half;
         }

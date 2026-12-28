@@ -171,7 +171,7 @@ public final class SrUltimateSystem {
     // ================================================================== the bar
     /** Which ability of his is under way (-1 = none). */
     private static int ability(LivingEntity e) {
-        return SrBarrageSystem.isBusy(e) ? 0 : SrRushSystem.isBusy(e) ? 1 : SrCompassSystem.isBusy(e) || GojoShotSystem.isBusy(e) ? 2 : GojoComboSystem.isBusy(e) ? 0 : GojoPullSystem.isBusy(e) || GojoBlueSystem.isBusy(e) ? 1 : SrDragonSystem.isBusy(e) || SrAirSystem.isBusy(e) || GojoCounterSystem.isBusy(e) || GojoPurpleSystem.isBusy(e) ? 3 : -1;
+        return SrBarrageSystem.isBusy(e) ? 0 : SrRushSystem.isBusy(e) ? 1 : SrCompassSystem.isBusy(e) || GojoShotSystem.isBusy(e) ? 2 : GojoComboSystem.isBusy(e) || GenosRushSystem.isBusy(e) ? 0 : GojoPullSystem.isBusy(e) || GojoBlueSystem.isBusy(e) ? 1 : SrDragonSystem.isBusy(e) || SrAirSystem.isBusy(e) || GojoCounterSystem.isBusy(e) || GojoPurpleSystem.isBusy(e) ? 3 : -1;
     }
 
     /** Any move of the mod under way, his ultimate's film included. */

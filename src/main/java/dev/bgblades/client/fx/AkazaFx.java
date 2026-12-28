@@ -273,6 +273,28 @@ public final class AkazaFx {
             GojoComboFx.start(mc.level, owner, miss ? -1 : target);
             return;
         }
+        // 0.224: Genos' first
+        if (phase >= dev.bgblades.combat.GenosRushSystem.START && phase <= dev.bgblades.combat.GenosRushSystem.END) {
+            boolean mine = mc.player != null && mc.player.getId() == owner;
+            if (mine) genosUntil = now + cooldown;
+            Integer held = BARRAGE_TARGET.remove(owner);
+            if (held != null) HELD.remove(held);
+            if (phase == dev.bgblades.combat.GenosRushSystem.END) {
+                BUSY.remove(owner);
+                GenosRushFx.end(owner);
+            } else if (phase == dev.bgblades.combat.GenosRushSystem.START) {
+                BUSY.put(owner, now + dev.bgblades.combat.GenosRushSystem.LEN);
+                GenosRushFx.start(owner);
+            } else {
+                if (target >= 0) {
+                    BARRAGE_TARGET.put(owner, target);
+                    HELD.put(target, now + dev.bgblades.combat.GenosRushSystem.FIN - dev.bgblades.combat.GenosRushSystem.DASH);
+                    if (mc.player != null && mc.player.getId() == target) look(yaw + 180, mc.player.getXRot());
+                }
+                GenosRushFx.go(mc.level, owner, target, yaw);
+            }
+            return;
+        }
         // 0.92: Gojo's fourth: the stance; over (the film of it: onCounter)
         if (phase == GojoCounterSystem.STANCE || phase == GojoCounterSystem.END) {
             if (mc.player != null && mc.player.getId() == owner) gojo4Until = now + cooldown;
@@ -626,12 +648,15 @@ public final class AkazaFx {
         gojo4Until = Math.min(gojo4Until, till);
         blueUntil = Math.min(blueUntil, till);
         purpleUntil = Math.min(purpleUntil, till);
+        genosUntil = Math.min(genosUntil, till);
     }
 
     private static long cooldown2Until, cooldown3Until, cooldown4Until;
 
     /** Ticks left before ability 0..3 (Z, X, C, G) is ready. */
     public static int cooldown(int ability) {
+        if (dev.bgblades.client.ClientCharacters.of(Minecraft.getInstance().player) == dev.bgblades.combat.CharacterType.GENOS)
+            return ability > 0 || Minecraft.getInstance().level == null ? 0 : (int) Math.max(0, genosUntil - Minecraft.getInstance().level.getGameTime()); // (0.224)
         if (dev.bgblades.client.ClientCharacters.of(Minecraft.getInstance().player) == dev.bgblades.combat.CharacterType.GOJO) return ability == 0 ? dev.bgblades.client.hud.UltimateHud.running() ? GojoVoidFx.used() ? USED : 0 : gojoLeft() : ability == 1 ? dev.bgblades.client.hud.UltimateHud.running() ? blueLeft() : gojo2Left() : ability == 2 ? gojo3Left() : dev.bgblades.client.hud.UltimateHud.running() ? purpleLeft() : gojo4Left();
         return switch (ability) {
             case 0 -> dev.bgblades.client.hud.UltimateHud.running() ? punishLeft() : cooldownLeft();
@@ -641,7 +666,7 @@ public final class AkazaFx {
         };
     }
 
-    private static long punishUntil, legsUntil, redUntil, novaUntil, gojoUntil, gojo2Until, gojo3Until, gojo4Until, blueUntil, purpleUntil;
+    private static long punishUntil, legsUntil, redUntil, novaUntil, gojoUntil, gojo2Until, gojo3Until, gojo4Until, blueUntil, purpleUntil, genosUntil;
 
     /** 0.190: the last of his ultimate. */
     private static int purpleLeft() {

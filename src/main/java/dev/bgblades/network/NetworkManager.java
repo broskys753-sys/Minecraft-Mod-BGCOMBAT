@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "48";
+    private static final String VERSION = "49";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGBlades.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -191,6 +191,11 @@ public final class NetworkManager {
                 // 0.190: while the ultimate runs: the purple sphere
                 else if (dev.bgblades.combat.SrUltimateSystem.isActive(p)) dev.bgblades.combat.GojoPurpleSystem.request(p, m.seq);
                 else dev.bgblades.combat.GojoCounterSystem.request(p, m.seq);
+                return;
+            }
+            // 0.224: Genos: the first only
+            if (dev.bgblades.combat.CharacterSystem.of(p) == dev.bgblades.combat.CharacterType.GENOS && m.ability == 0) {
+                dev.bgblades.combat.GenosRushSystem.request(p, m.seq);
                 return;
             }
             if (m.ability == dev.bgblades.combat.GojoBlueSystem.AGAIN) { // 0.188: the same key while the blue sphere is there

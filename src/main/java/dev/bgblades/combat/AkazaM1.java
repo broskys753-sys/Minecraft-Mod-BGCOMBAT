@@ -215,7 +215,7 @@ public final class AkazaM1 {
         return at(a == CombatAction.GOJO_M1_4_AIR ? N_AIR_DIST : (a.isMuichiroM1() ? U_DIST : a.isIgrisM1() ? I_DIST : a.isGojoM1() ? N_DIST : a.isGenosM1() ? G_DIST : DIST)[a.comboIndex()], t) + wide(target);
     }
 
-    private static double wide(LivingEntity target) {
+    static double wide(LivingEntity target) {
         return target == null ? 0 : Math.max(0, target.getBbWidth() * 0.5 - 0.3);
     }
 

@@ -57,13 +57,14 @@ public final class CombatHud {
         // ability 1 (Z): a square slot right of the dashes, the seconds left while it recharges (the blade demon's)
         int ax = x0 + total + GAP + 2, asz = 16, ay = barY - 10;
         boolean nul = dev.bgblades.client.ClientCharacters.of(mc.player) == dev.bgblades.combat.CharacterType.GOJO;
-        if (nul || dev.bgblades.client.ClientCharacters.isAkaza(mc.player)) {
+        int has = dev.bgblades.client.ClientCharacters.of(mc.player).abilities();
+        if (has > 0) {
             // 0.57: Akaza's ability 1 (Z); 0.63: and ability 2 (X) next to it; 0.69: and 3 (C); 0.71: and 4 (G)
             var cfg = dev.bgblades.config.CombatConfig.get();
-            for (int k = 0; k < 4; k++) {
+            for (int k = 0; k < has; k++) {
                 int left = k == 0 ? dev.bgblades.client.fx.AkazaFx.cooldown(0) : k == 1 ? dev.bgblades.client.fx.AkazaFx.cooldown(1)
                         : k == 2 ? dev.bgblades.client.fx.AkazaFx.cooldown(2) : dev.bgblades.client.fx.AkazaFx.cooldown(3);
-                float full = Math.max(dev.bgblades.combat.MoveRules.ticks(nul ? k == 0 ? cfg.gojoS1CooldownTicks : k == 1 ? UltimateHud.running() ? cfg.gojoU2CooldownTicks : cfg.gojoS2CooldownTicks : k == 2 ? cfg.gojoS3CooldownTicks : UltimateHud.running() ? cfg.gojoU4CooldownTicks : cfg.gojoS4CooldownTicks : k == 0 ? UltimateHud.running() ? cfg.srU1CooldownTicks : cfg.srS1CooldownTicks : k == 1 ? UltimateHud.running() ? cfg.srU2CooldownTicks : cfg.srS2CooldownTicks : k == 2 ? UltimateHud.running() ? cfg.srU3CooldownTicks : cfg.srS3CooldownTicks : UltimateHud.running() ? cfg.srU4CooldownTicks : cfg.srDragonsOnG ? cfg.srS4CooldownTicks : cfg.srS5CooldownTicks), left);
+                float full = Math.max(dev.bgblades.combat.MoveRules.ticks(has == 1 ? cfg.genosS1CooldownTicks : nul ? k == 0 ? cfg.gojoS1CooldownTicks : k == 1 ? UltimateHud.running() ? cfg.gojoU2CooldownTicks : cfg.gojoS2CooldownTicks : k == 2 ? cfg.gojoS3CooldownTicks : UltimateHud.running() ? cfg.gojoU4CooldownTicks : cfg.gojoS4CooldownTicks : k == 0 ? UltimateHud.running() ? cfg.srU1CooldownTicks : cfg.srS1CooldownTicks : k == 1 ? UltimateHud.running() ? cfg.srU2CooldownTicks : cfg.srS2CooldownTicks : k == 2 ? UltimateHud.running() ? cfg.srU3CooldownTicks : cfg.srS3CooldownTicks : UltimateHud.running() ? cfg.srU4CooldownTicks : cfg.srDragonsOnG ? cfg.srS4CooldownTicks : cfg.srS5CooldownTicks), left);
                 int bx = ax + k * (asz + 6);
                 String key = k == 0 ? "Z" : k == 1 ? "X" : k == 2 ? "C" : "G";
                 g.fill(bx - 1, ay - 1, bx + asz + 1, ay + asz + 1, BACK);

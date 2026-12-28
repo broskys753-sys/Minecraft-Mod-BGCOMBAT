@@ -286,7 +286,7 @@ public final class GojoPurpleSystem {
 
     private static boolean takes(Ball b, LivingEntity v) {
         return !b.met.contains(v) && SrAirSystem.prey(v, b.owner) && GojoVoidSystem.holds(b.owner) == GojoVoidSystem.holds(v) && !SrUltimateSystem.safe(v)
-                && !GojoCounterSystem.filmed(v) && !GojoPullSystem.filmed(v) && !GojoComboSystem.filmed(v);
+                && !GojoCounterSystem.filmed(v) && !GojoPullSystem.filmed(v) && !GojoComboSystem.filmed(v) && !GenosRushSystem.filmed(v);
     }
 
     /** Whoever it has run over between the two points. */

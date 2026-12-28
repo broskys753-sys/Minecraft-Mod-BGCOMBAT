@@ -194,7 +194,7 @@ public final class GojoBlueSystem {
 
     private static boolean takes(LivingEntity a, LivingEntity v) {
         // (0.189: not through the wall of a domain)
-        return SrAirSystem.prey(v, a) && GojoVoidSystem.holds(a) == GojoVoidSystem.holds(v) && !SrUltimateSystem.safe(v) && !GojoCounterSystem.filmed(v) && !GojoPullSystem.filmed(v) && !GojoComboSystem.filmed(v);
+        return SrAirSystem.prey(v, a) && GojoVoidSystem.holds(a) == GojoVoidSystem.holds(v) && !SrUltimateSystem.safe(v) && !GojoCounterSystem.filmed(v) && !GojoPullSystem.filmed(v) && !GojoComboSystem.filmed(v) && !GenosRushSystem.filmed(v);
     }
 
     /** One tick of it: everybody near is drawn in and worn down. */
