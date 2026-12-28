@@ -90,6 +90,9 @@ public final class GojoPullFx {
         boolean black;
         /** Where the film last had the target: how far from him, how high (the server has it elsewhere by then). */
         double last, y;
+        /** 0.218: how far beside the line the target was as it began (gone by the first hook); how it was turned; how much higher than he it is, for the camera (now, a tick ago). */
+        Vec3 beside = Vec3.ZERO;
+        double high, highO;
         float time(float partial) {
             return own ? t + partial : Mth.lerp(partial, GojoPullSystem.world(real), GojoPullSystem.world(real + 1));
         }
@@ -122,6 +125,12 @@ public final class GojoPullFx {
     // ================================================================== who, where
     static boolean busy(int id) {
         return ALL.containsKey(id);
+    }
+
+    /** For the test run: {the way of the film x, z; how far away it should have the target now; its tick}; null = not running. */
+    public static double[] line(int owner) {
+        Run c = ALL.get(owner);
+        return c == null || c.target < 0 ? null : new double[]{c.fwd.x, c.fwd.z, c.away(c.time(0)), c.t};
     }
 
     public static boolean playing(LivingEntity e) {
@@ -175,7 +184,7 @@ public final class GojoPullFx {
         KEPT.clear();
     }
 
-    static void start(ClientLevel level, int owner, int target, boolean black) {
+    static void start(ClientLevel level, int owner, int target, boolean black, float yaw) {
         if (!(level.getEntity(owner) instanceof LivingEntity a)) return;
         Minecraft mc = Minecraft.getInstance();
         Entity v = target < 0 ? null : level.getEntity(target);
@@ -183,11 +192,17 @@ public final class GojoPullFx {
         double d0 = 1.2;
         if (v != null) {
             Vec3 d = v.position().subtract(a.position()).multiply(1, 0, 1);
-            d0 = d.length();
-            if (d0 > 0.03) fwd = d.normalize();
+            // (0.218: the server says which way: worked out here, from where this client has the two, it was another one whenever they were on the move)
+            fwd = Vec3.directionFromRotation(0, yaw);
+            d0 = Math.max(0, d.dot(fwd));
         }
         Run run = new Run(owner, target, a.position(), fwd, d0, a.getYRot(), CamLock.typeBefore(mc));
         run.black = black;
+        if (v != null) {
+            run.beside = v.position().subtract(a.position()).multiply(1, 0, 1).subtract(fwd.scale(d0));
+            run.last = d0;
+            run.y = v.getY();
+        }
         ALL.put(owner, run);
         if (target >= 0 && a == mc.player) GojoRedFx.ready(); // (loaded now, not as the red variant begins)
         if (target >= 0 && a == mc.player && CombatConfig.get().cinematicCamera) CamLock.film(mc, partial -> camera(mc, run, a, partial), LEN + 2);
@@ -249,7 +264,7 @@ public final class GojoPullFx {
     }
 
     /** Where the camera stands and what it looks at, in the pair's frame. */
-    private static Vec3[] shot(Run c, float t) {
+    private static Vec3[] shot(Run c, float t, double high) {
         Vec3 by = Vec3.ZERO;
         for (int b : new int[]{HOOK1, HOOK2}) if (t >= b && t < b + 7) by = jolt(t - b, 0.05);
         if (t >= ELBOW && t < ELBOW + 8) by = jolt(t - ELBOW, 0.08);
@@ -260,8 +275,9 @@ public final class GojoPullFx {
         if (t < PART4) {
             // from his right, square to the two of them, whole (as part one of the first ability); as the target slides off it draws back with it
             double d = c.away(t), z = 0.5 * d;
-            at = new Vec3(Math.max(3.5 + 0.55 * mix(HOOK1, 26, t), (0.5 * d + 1.05) / 0.9), 1.25, z);
-            look = new Vec3(0, 1.0, z);
+            // (0.218: sent up or down a slope: in the middle between the two of them, further off)
+            at = new Vec3(Math.max(3.5 + 0.55 * mix(HOOK1, 26, t), (0.5 * d + 1.05) / 0.9) + 0.6 * Math.abs(high), 1.25 + high / 2, z);
+            look = new Vec3(0, 1.0 + high / 2, z);
         } else if (t < PART5) {
             // low behind him on his right, up at the right shoulder; a slow push
             double u = (t - PART4) / (PART5 - PART4);
@@ -270,8 +286,9 @@ public final class GojoPullFx {
         } else if (t < PART6) {
             // beside the target, on its left (0.89), square to it: it is in the middle, whole; the camera does not go after it
             double z = c.far >= GojoPullSystem.AWAY ? GojoPullSystem.AWAY + 0.05 : c.far;
-            at = new Vec3(3.15, 1.08, z);
-            look = new Vec3(0, 0.99, z);
+            // (0.218: as high as it is itself)
+            at = new Vec3(3.15, 1.08 + high, z);
+            look = new Vec3(0, 0.99 + high, z);
         } else if (t < PUNCH) {
             at = new Vec3(4.05, 1.25, 0.65);
             look = new Vec3(0, 1.0, 0.65);
@@ -292,11 +309,12 @@ public final class GojoPullFx {
         float t = run.t + partial;
         Vec3 feet = a.getPosition(partial), eye = a.getEyePosition(partial);
         float in = mix(0, 4.5f, t), out = Mth.clamp((t - RETURN) / (LEN - 1 - RETURN), 0f, 1f);
-        Vec3[] s = shot(run, Math.min(t, RETURN));
+        double high = Mth.lerp(partial, run.highO, run.high);
+        Vec3[] s = shot(run, Math.min(t, RETURN), high);
         Vec3 at = feet.add(run.dir(s[0].x, s[0].y, s[0].z)), look = feet.add(run.dir(s[1].x, s[1].y, s[1].z));
         float own = in < 1f ? 1f - in : out;
         if (own <= 0f) {
-            at = clear(mc, t >= PART4 && t < PART5 ? feet.add(run.dir(0.2, 1.2, 0)) : t < PART6 && t >= PART5 ? feet.add(run.dir(0, 1.2, Math.min(GojoPullSystem.AWAY, run.far))) : feet.add(run.dir(0, 1.3, 0.3)), at);
+            at = clear(mc, t >= PART4 && t < PART5 ? feet.add(run.dir(0.2, 1.2, 0)) : t < PART6 && t >= PART5 ? feet.add(run.dir(0, 1.2 + high, Math.min(GojoPullSystem.AWAY, run.far))) : feet.add(run.dir(0, 1.3, 0.3)), at);
             return new Vec3[]{at, look};
         }
         Vec3 d = look.subtract(at).normalize();
@@ -485,8 +503,12 @@ public final class GojoPullFx {
         v.hurtTime = 0;
         float w = c.time(0);
         if (GojoPullSystem.passed(before, w, ELBOW) || GojoPullSystem.passed(before, w, BOOM)) c.far = 99;
-        if (c.own && t >= PULL) {
+        turn(c, v, t);
+        // (0.218: from the beginning: before, till PULL, the server and this client each drew it their own way)
+        if (c.own) {
             film(mc, c, a, v, t);
+            c.highO = c.high;
+            if (t < PULL) c.high = Mth.lerp(0.35, c.high, c.y - a.getY());
             return;
         }
         double was = v.position().subtract(a.position()).dot(c.fwd), now = c.away(w);
@@ -498,22 +520,33 @@ public final class GojoPullFx {
                 c.far = now = Math.max(was, x - 0.25);
                 break;
             }
-        Vec3 to = a.position().add(c.dir(0, 0, now));
+        Vec3 to = a.position().add(c.dir(0, 0, now)).add(c.beside.scale(1 - mix(0, HOOK1 - 1, t)));
         Vec3 by = new Vec3(to.x - v.getX(), 0, to.z - v.getZ());
         if (by.horizontalDistanceSqr() < 9 && mc.level.noCollision(v, v.getBoundingBox().move(by).deflate(1e-3))) v.setPos(to.x, v.getY(), to.z);
+    }
+
+    /** 0.218: turned to him along the line, body and head, whatever it did before and wherever it is moved (the game turns a body the way it goes). */
+    private static void turn(Run c, LivingEntity v, int t) {
+        float to = (float) (Mth.atan2(-c.fwd.z, -c.fwd.x) * Mth.RAD_TO_DEG) - 90f, k = t >= 4 ? 1f : 1f / (5 - t);
+        float body = v.yBodyRotO + Mth.wrapDegrees(to - v.yBodyRotO) * k, head = v.yHeadRotO + Mth.wrapDegrees(to - v.yHeadRotO) * k;
+        v.setYRot(body);
+        v.setYBodyRot(body);
+        v.setYHeadRot(head);
+        v.lerpHeadTo(head, 1);
+        if (t > 4) v.yRotO = v.yBodyRotO = v.yHeadRotO = body;
     }
 
     /** The target where the film has it, whatever the server says. */
     private static void film(Minecraft mc, Run c, LivingEntity a, LivingEntity v, int t) {
         double now = c.away(t);
-        if (t > BOOM) for (double x = c.last + 0.25; x < now; x += 0.25) {
+        if (t > BOOM || t > ELBOW && t < PULL) for (double x = c.last + 0.25; x < now; x += 0.25) {
             Vec3 p = a.position().add(c.dir(0, 0, x));
             if (Double.isNaN(ground(mc, v, p, c.y))) {
                 c.far = now = Math.max(c.last, x - 0.25);
                 break;
             }
         }
-        Vec3 to = a.position().add(c.dir(0, 0, now));
+        Vec3 to = a.position().add(c.dir(0, 0, now)).add(c.beside.scale(1 - mix(0, HOOK1 - 1, t)));
         double y = ground(mc, v, to, c.y);
         if (!Double.isNaN(y)) c.y = y;
         c.last = now;

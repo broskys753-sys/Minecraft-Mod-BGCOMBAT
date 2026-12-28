@@ -142,6 +142,7 @@ public final class AutoTest {
     /** =gojoc: only his third ability (0.98). */
     private static final boolean GOJOC_ONLY = "gojoc".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
     /** =gojox: only his second ability (0.88). */
+    private static final boolean GOJOX_LINE = "true".equals(System.getenv("BGCOMBAT_AUTOTEST_LINE"));
     private static final boolean GOJOX_ONLY = "gojox".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
     /** =gojoz: only his first ability (0.85). */
     private static final boolean GOJOZ_ONLY = "gojoz".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
@@ -511,7 +512,7 @@ public final class AutoTest {
         final int airFrom = t;
         t = gojoAirScene(mc, t, sr);
         final int pullFrom = t;
-        t = gojoXScene(mc, t, sr);
+        t = GOJOX_LINE ? gojoXLineScene(mc, t, sr) : gojoXScene(mc, t, sr);
         final int shotFrom = t;
         t = gojoCScene(mc, t, sr);
         final int swapFrom = t;
@@ -1176,6 +1177,79 @@ public final class AutoTest {
             }
             at(t + 34 + len, () -> dev.bgblades.config.CombatConfig.get().cinematicCamera = true);
             t += 38 + len;
+        }
+        return t;
+    }
+
+    /** 0.218: BGCOMBAT_AUTOTEST_LINE=true with gojox: used on the move, from the side, body to body, after M1s, over steps: does the target
+     *  stay in the line of the film and turned to him? (lines "line ...": every tick, where it is on this client and on the server) */
+    private int gojoXLineScene(Minecraft mc, int t, Vec3 at) {
+        at(t, () -> {
+            dev.bgblades.config.CombatConfig.get().gojoS2CooldownTicks = 20;
+            dev.bgblades.combat.BlackFlash.forced = false;
+            camReset(mc);
+            character(mc, "gojo");
+        });
+        String[] names = {"run", "strafe", "near", "side", "m1", "up", "down", "wall", "back"};
+        double[][] husk = {{0.4, 4.2}, {0.5, 1.3}, {0.25, 0.5}, {2.0, 1.2}, {0, 1.6}, {0, 2.4}, {0, 2.0}, {0.8, 2.0}, {-0.3, 1.8}};
+        final String some = System.getenv("BGCOMBAT_AUTOTEST_CASES");
+        for (int i = 0; i < names.length; i++) {
+            final String name = names[i];
+            if (some != null && !java.util.Arrays.asList(some.split(",")).contains(name)) continue;
+            final double hx = husk[i][0], hz = husk[i][1];
+            final boolean awake = name.equals("run") || name.equals("near") || name.equals("m1") || name.equals("back");
+            final int x = Mth.floor(at.x), y = Mth.floor(at.y), z = Mth.floor(at.z);
+            final double up = name.equals("down") ? 2 : 0;
+            at(t + 2, () -> {
+                camReset(mc);
+                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                mc.player.connection.sendCommand("time set midnight"); // (a husk does not burn, but let it be the same for all)
+                mc.player.connection.sendCommand("time set noon");
+                mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air", x - 6, y, z - 4, x + 6, y + 4, z + 14));
+                if (name.equals("up")) for (int q = 0; q < 3; q++)
+                    mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:stone", x - 4, y + q, z + 4 + q * 2, x + 4, y + q, z + 13));
+                if (name.equals("down")) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:stone", x - 4, y, z - 3, x + 4, y + 1, z + 3));
+                if (name.equals("wall")) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:stone", x - 4, y, z + 7, x + 4, y + 3, z + 7));
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 8", at.x, at.y + up, at.z));
+            });
+            at(t + 20, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,%sRotation:[180f,0f],"
+                    + "Attributes:[{Name:\"generic.max_health\",Base:200}],Health:200f}", at.x + hx, at.y + up, at.z + hz, awake ? "" : "NoAI:1b,")));
+            at(t + 27, () -> {
+                mc.gui.getChat().clearMessages(false);
+                if (name.equals("run")) mc.options.keyUp.setDown(true);
+                if (name.equals("run")) mc.options.keyLeft.setDown(true);
+                if (name.equals("strafe")) mc.options.keyRight.setDown(true);
+                if (name.equals("back")) mc.options.keyDown.setDown(true);
+                if (name.equals("m1")) KeyMapping.click(mc.options.keyAttack.getKey());
+            });
+            int press = name.equals("m1") ? 41 : 32;
+            at(t + press, () -> KeyMapping.click(KeybindManager.ABILITY_2.getKey()));
+            at(t + press + 6, () -> {
+                for (KeyMapping k : new KeyMapping[]{mc.options.keyUp, mc.options.keyLeft, mc.options.keyRight, mc.options.keyDown}) k.setDown(false);
+            });
+            final int far = up > 0 || name.equals("up") || name.equals("wall") ? 190 : 112; // (the others are over once it has been drawn to him)
+            for (int k = 0; k < far; k++) {
+                at(t + press + 1 + k, () -> {
+                    double[] line = dev.bgblades.client.fx.GojoPullFx.line(mc.player.getId());
+                    var h = mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(24)).stream().findFirst().orElse(null);
+                    if (line == null || h == null) return;
+                    int tick = (int) line[3];
+                    if (tick == 1 || tick == 30 || tick == 44 || tick == 64 || tick >= 69 && tick < 86 && tick % 5 == 0 || tick == 97 || tick == 150) shot(mc, "line_" + name + "_t" + tick);
+                    float face = (float) (Mth.atan2(-line[1], -line[0]) * Mth.RAD_TO_DEG) - 90f;
+                    Vec3 d = h.position().subtract(mc.player.position());
+                    final String here = String.format(java.util.Locale.ROOT, "t=%d away=%.2f want=%.2f lat=%.2f dy=%.2f body=%.1f bodyO=%.1f head=%.1f his=%.1f", tick, d.x * line[0] + d.z * line[1], line[2], -d.x * line[1] + d.z * line[0], d.y,
+                            Mth.wrapDegrees(h.yBodyRot - face), Mth.wrapDegrees(h.yBodyRotO - face), Mth.wrapDegrees(h.yHeadRot - face), Mth.wrapDegrees(mc.player.yBodyRot - face - 180));
+                    final int id = h.getId();
+                    serverRun(mc, server -> {
+                        var p = server.getPlayerList().getPlayer(mc.player.getUUID());
+                        if (!(p.level().getEntity(id) instanceof net.minecraft.world.entity.LivingEntity s)) return;
+                        Vec3 q = s.position().subtract(p.position());
+                        BGBlades.LOGGER.info(String.format(java.util.Locale.ROOT, "line %s %s | server away=%.2f lat=%.2f dy=%.2f body=%.1f", name, here, q.x * line[0] + q.z * line[1], -q.x * line[1] + q.z * line[0], q.y, Mth.wrapDegrees(s.yBodyRot - face)));
+                    });
+                });
+            }
+            t += press + far + 6;
         }
         return t;
     }

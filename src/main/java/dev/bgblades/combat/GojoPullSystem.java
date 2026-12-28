@@ -254,6 +254,7 @@ public final class GojoPullSystem {
         for (int k = 0; k <= LEN; k++) total += weight(k);
         c.share = t.getMaxHealth() * CombatConfig.get().gojoS2DamagePercent / 100f / total;
         AkazaM1.release(t);
+        if (t instanceof Mob m) MobControl.carry(m); // (0.218: from the very first tick it neither turns nor walks nor flies on by itself)
         SrRushSystem.face(t, player);
         SrRushSystem.stun(t, KNEEL);
         for (Mob m : player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(24), m -> m.getTarget() == player)) m.setTarget(null);
@@ -312,6 +313,14 @@ public final class GojoPullSystem {
         float before = world(t - 1), w = Math.min(world(t), KNEEL);
         double[] pl = plan(c.d0, w);
         if (w >= PULL && w < PUNCH) pl[1] = drawn(w);
+        // 0.218: he was still on the move as it began (on his own client he is somewhere else than here): the line goes through where he really is
+        if (a instanceof ServerPlayer) {
+            Vec3 off = a.position().subtract(c.origin);
+            double on = off.dot(c.fwd);
+            off = new Vec3(off.x - c.fwd.x * on, 0, off.z - c.fwd.z * on);
+            c.origin = c.origin.add(off);
+            if (t <= HOOK1 + 2) c.origin = c.origin.add(c.fwd.scale(on - pl[0]));
+        }
         // from where he really is when something stopped him
         double along = a.position().subtract(c.origin).dot(c.fwd), he = Math.abs(pl[0] - along) > 0.8 ? along : pl[0];
         double was = v.position().subtract(c.origin).dot(c.fwd), to = he + (w < BOOM ? within(pl[1], c.wall - he, w) : pl[1]);

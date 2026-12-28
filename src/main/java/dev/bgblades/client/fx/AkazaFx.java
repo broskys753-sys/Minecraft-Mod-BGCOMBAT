@@ -206,7 +206,7 @@ public final class AkazaFx {
     }
 
     /** SrBarrageMsg: START (target), MISS, END. */
-    public static void onBarrage(int owner, int phase, int cooldown, int target) {
+    public static void onBarrage(int owner, int phase, int cooldown, int target, float yaw) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         long now = mc.level.getGameTime();
@@ -305,18 +305,14 @@ public final class AkazaFx {
                 BARRAGE_TARGET.put(owner, target);
                 HELD.put(target, now + GojoPullSystem.KNEEL);
                 if (mine || mc.player != null && mc.player.getId() == target) {
-                    net.minecraft.world.entity.Entity other = mc.level.getEntity(mine ? target : owner);
-                    lockYaw = mc.player.getYRot();
-                    if (other != null) {
-                        Vec3 d = other.position().subtract(mc.player.position());
-                        lockYaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90f;
-                    }
+                    // (0.218: along the line of the server, not the one between where this client has the two)
+                    lockYaw = Mth.wrapDegrees(mine ? yaw : yaw + 180);
                     // (he looks up or down as before: the camera goes back there)
                     lockPitch = mc.player.getXRot();
                     viewLocked = true;
                 }
             }
-            GojoPullFx.start(mc.level, owner, miss ? -1 : target, phase == GojoPullSystem.BLACK);
+            GojoPullFx.start(mc.level, owner, miss ? -1 : target, phase == GojoPullSystem.BLACK, yaw);
             return;
         }
         // 0.126: Gojo's third ability: the sphere filling, held; let go; over (the sphere itself: GojoShotFx.onShot)

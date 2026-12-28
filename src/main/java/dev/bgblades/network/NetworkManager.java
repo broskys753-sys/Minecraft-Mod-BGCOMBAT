@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "46";
+    private static final String VERSION = "47";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGBlades.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -246,25 +246,26 @@ public final class NetworkManager {
     }
 
     /** Akaza's ability 1 - the barrage: phase (SrBarrageSystem.*: START / END / MISS), the cooldown left, its target. */
-    public record SrBarrageMsg(int ownerId, int phase, int cooldown, int target) {
+    /** (yaw = the way the owner is turned on the server: 0.218, the one line both sides put the two on) */
+    public record SrBarrageMsg(int ownerId, int phase, int cooldown, int target, float yaw) {
         static void encode(SrBarrageMsg m, FriendlyByteBuf b) {
-            b.writeVarInt(m.ownerId); b.writeByte(m.phase); b.writeVarInt(m.cooldown); b.writeVarInt(m.target);
+            b.writeVarInt(m.ownerId); b.writeByte(m.phase); b.writeVarInt(m.cooldown); b.writeVarInt(m.target); b.writeFloat(m.yaw);
         }
         static SrBarrageMsg decode(FriendlyByteBuf b) {
-            return new SrBarrageMsg(b.readVarInt(), b.readByte(), b.readVarInt(), b.readVarInt());
+            return new SrBarrageMsg(b.readVarInt(), b.readByte(), b.readVarInt(), b.readVarInt(), b.readFloat());
         }
         static void handle(SrBarrageMsg m, Supplier<NetworkEvent.Context> ctx) {
-            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.fx.AkazaFx.onBarrage(m.ownerId(), m.phase(), m.cooldown(), m.target()));
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.fx.AkazaFx.onBarrage(m.ownerId(), m.phase(), m.cooldown(), m.target(), m.yaw()));
         }
     }
 
     public static void sendSrBarrage(LivingEntity owner, int phase, int cooldown, int target) {
-        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> owner), new SrBarrageMsg(owner.getId(), phase, cooldown, target));
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> owner), new SrBarrageMsg(owner.getId(), phase, cooldown, target, owner.getYRot()));
     }
 
     /** The same to one player only. */
     public static void sendSrBarrageTo(ServerPlayer to, LivingEntity owner, int phase, int cooldown) {
-        CHANNEL.send(PacketDistributor.PLAYER.with(() -> to), new SrBarrageMsg(owner.getId(), phase, cooldown, -1));
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> to), new SrBarrageMsg(owner.getId(), phase, cooldown, -1, owner.getYRot()));
     }
 
     /** 0.76: a sphere of Akaza's ability 4. what: 0-15 a big one leaves (its number), 16-31 a small one; -1 it has turned;
