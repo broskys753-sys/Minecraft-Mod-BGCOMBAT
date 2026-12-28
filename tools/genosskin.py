@@ -232,12 +232,12 @@ def arms():
     (Before: git tag braccia-genos-lisce = round shells, braccia-genos-prima = blades, thorns and claws. No thorns: the user's wish.)"""
     G.K = 11; flat = lambda p: .3 + 0 * p[..., 0]
     # ------------------------------------------------------------- the shoulder: a wide block in steps, fire under its edge, a second block, the lamp at the front towards the chest
-    block("pauldron_top", (4.3, 8.5), (25.2, 25.75), (-2.1, 2.1), light=1.4)
-    block("pauldron_cap", (3.65, 9.3), (23.6, 25.25), (-2.7, 2.7), light=1.3)
-    block("pauldron_side", (9.1, 9.85), (23.2, 24.8), (-2.05, 2.05), light=1.6)
-    block("pauldron_ember_band", (3.95, 8.9), (22.7, 23.7), (-2.35, 2.35), fire=flat)
-    block("pauldron_under", (3.8, 9.15), (21.7, 22.95), (-2.52, 2.52))
-    lamp("pauldron_", 5.45, 22.75, -2.72, 1.30)
+    block("pauldron_top", (4.3, 8.1), (24.3, 24.75), (-1.95, 1.95), light=1.4)
+    block("pauldron_cap", (3.7, 8.7), (23.0, 24.4), (-2.5, 2.5), light=1.3)
+    block("pauldron_side", (8.55, 9.1), (22.75, 24.05), (-1.9, 1.9), light=1.6)
+    block("pauldron_ember_band", (3.95, 8.35), (22.3, 23.1), (-2.2, 2.2), fire=flat)
+    block("pauldron_under", (3.8, 8.6), (21.55, 22.55), (-2.36, 2.36))
+    lamp("pauldron_", 5.4, 22.4, -2.52, 1.15)
     # ------------------------------------------------------------- the burning core and the blocks over it; the gap between them moves aside halfway down
     X = lambda p: np.abs(p[..., 0]); step = lambda y, m, a, b: np.where(y > m, a, b)
     block("up_ember_core", (4.4, 7.6), (17.8, 21.9), (-1.75, 1.75), fire=lambda p: np.abs(X(p) - step(p[..., 1], 19.9, 6.1, 5.75)) / .75)

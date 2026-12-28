@@ -399,16 +399,13 @@ public final class FighterSkin {
         return p;
     }
 
-    /** 0.204: Genos: Muichiro's build with a broad chest (the user's wish) the arms further out for it, a small head (also in tools/akazapreview.py: change both). */
+    /** 0.211: Genos: Akaza's body and arms (the user's wish), measured over Genos' own thicker pieces; his head stays small (also in tools/akazapreview.py: change both). */
     private static Vector3f shapeGenos(int build, Vector3f p) {
         switch (build) {
-            case TRUNK -> {
-                float k = Mth.clamp((21.5f - p.y) / 6f, 0, 1);
-                p.set(p.x * Mth.lerp(k, 0.97f, 0.71f), 12 + (p.y - 12) * 0.95f, p.z * Mth.lerp(k, 0.97f, 0.82f)); // (0.206: less broad, shorter, and a slim belly)
-            }
-            case ARM -> p.set(Math.copySign(5.59f + (Math.abs(p.x) - 6) * 0.77f, p.x), 21.4f + (p.y - 22) * 0.985f, p.z * 0.79f); // (0.208, the user's wish: halfway between 0.70, too small, and 0.84, too big)
-            case HEAD -> p.set(p.x * 0.75f, 24.15f + (p.y - 24) * 0.75f, p.z * 0.75f); // (0.205: this too)
-            default -> shapeMuichiro(build, p);
+            case HEAD -> p.set(p.x * 0.75f, 24.6f + (p.y - 24) * 0.75f, p.z * 0.75f); // (0.205: the user's wish)
+            case WAIST -> p.mul(0.78f, 1, 0.90f);
+            case ARM -> p.set(Math.copySign(5.31f + (Math.abs(p.x) - 6) * 0.754f, p.x), 24 + (p.y - 24) * 0.968f, p.z * 0.78f); // (his blocks, 4.35 x 4.3, end up as wide, deep and long as Akaza's arm: 3.28 x 3.36 x 12)
+            default -> shape(AKAZA, build, p);
         }
         return p;
     }
