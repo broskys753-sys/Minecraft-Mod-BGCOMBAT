@@ -100,6 +100,12 @@ def katana():
             n = np.cross(p[2] - p[0], p[3] - p[1]); yield p, n / max(1e-9, np.linalg.norm(n)), [f["uv"][i] for i in ids], 4
 
 
+def shown(name, g):
+    """0.228: Genos' right hand: closed; BGOPEN=1 = open (as FighterSkin.java)."""
+    if name.startswith("low_open"): return bool(os.environ.get("BGOPEN"))
+    return not (os.environ.get("BGOPEN") and g == "arm_R" and name.startswith(("low_hand", "low_finger", "low_thumb")))
+
+
 def quads(pose):
     if os.environ.get("BGSWORD"): yield from katana(); return
     if WHO == "muichiro" and pose == "stand": yield from katana()
@@ -126,6 +132,7 @@ def quads(pose):
                 yield p, np.array([0, 1, 0]) if nm.startswith("glow") or "ember" in nm and os.environ.get("BGHOT") else n, [f["uv"][i] for i in ids], int(f["texture"])
             continue
         if WHO == "muichiro" and ("leg" in e["name"] or "head" in e["name"]): continue  # (his head is a piece of its own, his legs are all trousers, wraps and sandals)
+        if not shown(e["name"], g): continue
         a, b, o, R = np.array(e["from"]), np.array(e["to"]), np.array(e["origin"]), rot(e["rotation"])
         parts = [(a, b, 0, 1)]
         if g == "base" and e["name"][5:8] in ("arm", "leg"):

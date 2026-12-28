@@ -31,9 +31,9 @@ public enum CharacterType {
         return this != DEFAULT;
     }
 
-    /** 0.174: has a parry and a blow at the end of the forward dash (Muichiro: these, without the rest). */
+    /** 0.174: has a parry and a blow at the end of the forward dash (Muichiro, 0.228 Genos: these, without the rest). */
     public boolean parries() {
-        return moves() || this == MUICHIRO;
+        return moves() || this == MUICHIRO || this == GENOS;
     }
 
     /** Has a parry, a blow at the end of the dash, abilities and an ultimate of his own. */
@@ -43,7 +43,7 @@ public enum CharacterType {
 
     /** 0.224: how many of the four abilities (Z, X, C, G) it has so far. */
     public int abilities() {
-        return moves() ? 4 : this == GENOS ? 2 : 0;
+        return moves() ? 4 : this == GENOS ? 3 : 0;
     }
 
     public static CharacterType byId(int id) {

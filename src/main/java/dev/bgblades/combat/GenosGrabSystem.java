@@ -32,7 +32,7 @@ public final class GenosGrabSystem {
     /** Phases on the SrBarrageMsg: the key (with whom he has), nobody any more, over. */
     public static final int START = 60, LOST = 61, END = 62;
     public static final int GO = 2, P1 = 6, P2 = 13, SHOT = 27, LEN1 = 46;
-    public static final int LIGHT = 12, OFF = 17, MEET = 30, DIVE = 38, SLAM = 44, LEN2 = 64, STANDS = 88;
+    public static final int LIGHT = 12, OFF = 17, MEET = 24, DIVE = 32, SLAM = 38, LEN2 = 58, STANDS = 82;
     public static final double FAR = 15, RISE = 5;
     /** From how far he takes it on; how far in front of him it is at SHOT (centre to centre). */
     private static final double REACH = 4.5, AT = 1.42;
@@ -41,8 +41,8 @@ public final class GenosGrabSystem {
     /** {tick, how far in front of him it is} in the first part; {tick, how far the punches carry him}. */
     private static final double[][] DIST = {{P1, 1.12}, {P1 + 3, 1.3}, {P2 - 1, 1.3}, {P2, 1.16}, {P2 + 3, 1.42}, {SHOT, AT}}, ON = {{P1, 0}, {P2 - 2, 0}, {P2 + 1, 0.35}};
     /** Its throat against his fist (anims_genos_grab.py prints it): {tick, in front of him, up, to his right}. */
-    private static final double[][] HOLD = {{MEET, 1.38, 0.07, 0.14}, {32, 1.24, 0, 0.15}, {33, 0.99, 0.08, 0.19}, {34, 0.77, 0.20, 0.25}, {35, 0.67, 0.21, 0.29}, {DIVE, 0.63, 0.21, 0.29},
-            {39, 0.71, 0.10, 0.24}, {40, 0.71, -0.48, 0.23}, {41, 0.60, -0.50, 0.22}, {42, 0.53, -0.38, 0.22}, {43, 0.47, -0.26, 0.22}, {SLAM, 0.39, -0.13, 0.14}};
+    private static final double[][] HOLD = {{MEET, 1.38, 0.07, 0.14}, {26, 1.24, 0, 0.15}, {27, 0.99, 0.08, 0.19}, {28, 0.77, 0.20, 0.25}, {29, 0.67, 0.21, 0.29}, {DIVE, 0.63, 0.21, 0.29},
+            {33, 0.71, 0.10, 0.24}, {34, 0.71, -0.48, 0.23}, {35, 0.60, -0.50, 0.22}, {36, 0.53, -0.38, 0.22}, {37, 0.47, -0.26, 0.22}, {SLAM, 0.39, -0.13, 0.14}};
     /** What each blow is worth: the ground has the rest. */
     private static final float W1 = 0.15f, W2 = 0.15f, W3 = 0.20f;
 

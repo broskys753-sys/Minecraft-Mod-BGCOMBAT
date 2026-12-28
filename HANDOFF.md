@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.227.0 (branch `blades`)
+# HANDOFF – bgblades 0.228.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -236,13 +236,21 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 
 0.198 (richiesta dell'utente): tre gamerule. `shortCooldowns` (ogni ricarica un secondo), `noUltimateAnimation` (ultimate senza animazione), `ultimateType` (`none` = barra chiusa da lucchetto e catene; `onlyHeal` = cura e basta; `normal`, anche con durata 60-100 secondi o `infinite`, che finisce ripremendo il tasto). Scelte di Claude, l'utente può volerle diverse: il secondo si conta dalla fine della mossa; vale anche per lo scatto; `normal` senza numero dura 75 secondi come prima; senza animazione Gojo cura e spinge via lo stesso; l'ultimate infinita non si spegne durante una mossa né nel primo secondo; passando a `none` o `onlyHeal` quella attiva finisce; il dominio di Gojo resta una volta sola per ultimate anche se è infinita.
 
+0.228 (**Genos**, richieste dell'utente): pugno alla fine dello scatto in avanti, parata di Akaza, volo della X da 13 a 7 tick, terza abilità (C): braccio steso, mano aperta con cerchio arancione nel palmo, sfera di fuoco tenuta finché il tasto è premuto, lancio, bruciature nere su terreno e muri. Mentre si lavorava ha chiesto: sfera "piccolissima, grande quanto il cerchio" in mano e grande solo da lanciata; energia che si incanala nel palmo. Prime prove scartate: sfera di raggio 0,36, 0,29 e 0,16; correnti larghe e corte (sembravano fiammelle staccate). "deve essere più veloce e un po lenta" sulla X è stato letto come "è un po' lenta": da correggere se intendeva altro.
+
+Scelte di Claude, l'utente può volerle diverse: danno 20 % (metà ai vicini), ricarica 12 s / 3 s se interrotta, carica di 1,2 s, bruciature per 30 s senza cambiare i blocchi.
+
+File: nuovi `combat/GenosShotSystem`, `client/fx/GenosShotFx`, clip `ge_dash_punch`, `ge_s3*` (con `data/`); toccati `FighterSkin` (mano aperta), `GenosHand`, `GenosFx`, `GenosFire`, `ge_fire.fsh`, `GenosGrabSystem`, `GenosGrabFx`, `anims_genos_grab.py`, `anims_genos_m1.py`, `genos_ik.py`, `genosmodel.js` e modello esportato, `akazapreview.py`, `genosm1.py`, `BGAnimations`, `CombatAction`, `CharacterType`, `CombatConfig`, `NetworkManager` (protocollo 52), `AkazaFx`, `CombatHud`, `ShoulderCam`, `CineCam`, `AutoTest`.
+
+**Stato 0.228.0**: consegnata, codice su GitHub. Provata in gioco: `c` (`back,palm,hand,first,ground,wall,stairs,up,down,tap,hurt,struck,run,splash`), `dash` (tutte), `x` (`side,view,viewfirst,struck,wall,roof,hole,kill`). Non provati: due giocatori veri. Prossimo passo: osservazioni dell'utente.
+
 0.227 (**Genos**, X nuova e visuale, due richieste dell'utente): X = tre colpi, braccio destro che si stacca e porta via il nemico per il collo per 15 blocchi, volo obliquo di Genos (5 blocchi in alto), incontro, braccio riattaccato, schianto a terra; il nemico si aggrappa al braccio e scalcia. Poi "sposta la visuale in modo che le mosse si vedano bene": nella Z premuta di nuovo e nella X la visuale va di fianco e torna. Scelte di Claude, l'utente può volerle diverse: danno 28 %, ricarica 18 s / 4 s a vuoto, distanza e lato della visuale.
 
 File: nuovi `combat/GenosGrabSystem`, `client/fx/GenosGrabFx`, `client/fx/GenosCam`, `tools/efanim/anims_genos_grab.py`, clip `ge_s2*` (con `data/`); toccati `GenosRiseSystem`, `GenosRushSystem`, `GenosRiseFx`, `GenosFx`, `GenosHand`, `FighterSkin`, `CineCam`, `CharacterType`, `CombatAction`, `BGAnimations`, `SrUltimateSystem`, `CombatConfig`, `NetworkManager` (protocollo 51), `CombatHud`, `AkazaFx`, `SrComboFx`, `SrM1Fx`, `AutoTest`, `anims.py`, `genos_ik.py`, `genos_poses.py`, `genosm1.py`.
 
 Difetti trovati e corretti nelle prove: nemico finito in cima a un muro; braccio in volo che sembrava un moncone; getti spariti con Genos fuori vista; in prima persona la visuale usciva dalla nuca; in un corridoio la visuale finiva addosso al muro.
 
-**Stato 0.227.0**: consegnata, codice su GitHub. Provata in gioco (`x`: tutte le viste elencate in CLAUDE.md; `z`: `first,more,moreback,morefirst`; `m1`: `first`). Non provati: due giocatori veri. Prossimo passo: osservazioni dell'utente.
+**Stato precedente 0.227.0**: consegnata, codice su GitHub. Provata in gioco (`x`: tutte le viste elencate in CLAUDE.md; `z`: `first,more,moreback,morefirst`; `m1`: `first`). Non provati: due giocatori veri. Prossimo passo: osservazioni dell'utente.
 
 0.226 (**Genos**, Z, due richieste dell'utente): l'ultimo pugno è un montante che butta il nemico in aria a 7 blocchi (prima lo lanciava via); premendo di nuovo Z Genos si carica, vola da lui e lo scaglia a terra con un calcio destro rotante. Scelte di Claude, l'utente può volerle diverse: calcio 8 % della vita massima, nemico scagliato a terra in diagonale, visuale che segue in alto, circa un secondo e mezzo per premere.
 
@@ -780,7 +788,7 @@ Cartella di lavoro sul PC dell'utente (`Minecraft-Mod-BGCOMBAT`): il rifacimento
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
-00000. **Genos (0.227)**: osservazioni dell'utente sulla X (percorso, danno, ricarica), sulla visuale spostata, sulla Z (raffica, montante a 7 blocchi, calcio in aria: danno, tempo per premere, visuale, ricarica) e sulle quattro M1; poi, solo quando li chiede, C, G, parata, pugno del dash, ultimate e fessure arancioni sul petto; prova tra due giocatori veri.
+00000. **Genos (0.228)**: osservazioni dell'utente sulla C (sfera, correnti, bruciature, danno), sul pugno dello scatto, sulla X (percorso, danno, ricarica), sulla visuale spostata, sulla Z (raffica, montante a 7 blocchi, calcio in aria: danno, tempo per premere, visuale, ricarica) e sulle quattro M1; poi, solo quando li chiede, G, ultimate e fessure arancioni sul petto; prova tra due giocatori veri.
 00000. **X di Gojo (0.213)**: osservazioni dell'utente sui due andamenti dell'attrazione (film e altri giocatori); prova tra due giocatori veri.
 0000. **Gamerule (0.198)**: osservazioni dell'utente su lucchetto e catene, secondo contato dalla fine della mossa e dominio una sola volta nell'ultimate infinita; prova su server dedicato con due giocatori.
 0000. **G e X dell'ultimate di Gojo (0.197)**: osservazioni dell'utente su passaggio nei blocchi, altezza della viola e tremito; prova tra due giocatori veri.

@@ -20,7 +20,7 @@ import java.util.List;
 
 /** 0.223: the fire, the sparks and the smoke of Genos' thrusters: one shader (shaders/core/ge_fire, its kinds are listed there), one batch. What burns when: GenosFx. */
 final class GenosFire {
-    static final int GLOW = 0, JET = 2, BURST = 3, SMOKE = 4, SPARK = 5, RING = 6, TRAIL = 7, STEAM = 8, WHITE = 9, BALL = 10, HOOP = 11;
+    static final int GLOW = 0, JET = 2, BURST = 3, SMOKE = 4, SPARK = 5, RING = 6, TRAIL = 7, STEAM = 8, WHITE = 9, BALL = 10, HOOP = 11, ORB = 12, SCAR = 13, STREAM = 14;
     private static final Vec3 UP = new Vec3(0, 1, 0);
 
     /** One thing left to itself. s0 -> s1 = its size (JET, SPARK: its length); dir = which way it points (JET), or across what it lies (RING); null = turned to whoever looks. */
@@ -173,6 +173,11 @@ final class GenosFire {
         corner(b.subtract(wb), ub, 0, kind, seed, 0, sb);
         corner(b.add(wb), ub, 1, kind, seed, 0, sb);
         corner(a.add(wa), ua, 1, kind, seed, 0, sa);
+    }
+
+    /** 0.228: a flat piece of its own shape: four corners and where each is in the picture. */
+    static void tile(int kind, Vec3[] p, float[] u, float[] v, float seed, float k, float strength) {
+        for (int i = 0; i < 4; i++) corner(p[i], u[i], v[i], kind, seed, k, strength);
     }
 
     private static void corner(Vec3 p, float u, float v, int kind, float seed, float k, float strength) {

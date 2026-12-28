@@ -235,7 +235,13 @@ public enum CombatAction {
     GENOS_S2("ge_s2"),
     GENOS_S2_PULL("ge_s2_pull"),
     GENOS_S2_HIT("ge_s2_hit"),
-    GENOS_S2_HELD("ge_s2_held");
+    GENOS_S2_HELD("ge_s2_held"),
+    /** 0.228: his forward dash run into a target: the right, thrown by its thrusters. */
+    GENOS_DASH_PUNCH("ge_dash_punch"),
+    /** 0.228: his third (GenosShotSystem): the arm out, the hand open, the fire gathers in the palm; as long as the key is held; the shot. */
+    GENOS_S3_CHARGE("ge_s3_charge"),
+    GENOS_S3_HOLD("ge_s3_hold"),
+    GENOS_S3("ge_s3");
 
     private static final CombatAction[] VALUES = values();
 
@@ -251,12 +257,12 @@ public enum CombatAction {
 
     /** The forward dash ended in a blow: Akaza's, Gojo's or (0.174) Muichiro's. */
     public boolean isDashPunch() {
-        return this == SR_DASH_PUNCH || this == GOJO_DASH_PUNCH || this == MUICHIRO_DASH_SLASH;
+        return this == SR_DASH_PUNCH || this == GOJO_DASH_PUNCH || this == MUICHIRO_DASH_SLASH || this == GENOS_DASH_PUNCH;
     }
 
     /** 0.174: the blow at the end of that character's forward dash. */
     public static CombatAction dashBlow(CharacterType c) {
-        return c == CharacterType.GOJO ? GOJO_DASH_PUNCH : c == CharacterType.MUICHIRO ? MUICHIRO_DASH_SLASH : SR_DASH_PUNCH;
+        return c == CharacterType.GOJO ? GOJO_DASH_PUNCH : c == CharacterType.MUICHIRO ? MUICHIRO_DASH_SLASH : c == CharacterType.GENOS ? GENOS_DASH_PUNCH : SR_DASH_PUNCH;
     }
 
     /** 0.83: the clip that shows this action for that character (Gojo has his own parry and forward dash). */
@@ -301,7 +307,12 @@ public enum CombatAction {
 
     /** 0.224: one of those his thrusters throw (client/fx/GenosFx). */
     public boolean isGenosBlow() {
-        return isGenosM1() || this == GENOS_S1 || this == GENOS_S1_MORE || this == GENOS_S2 || this == GENOS_S2_PULL;
+        return isGenosM1() || this == GENOS_S1 || this == GENOS_S1_MORE || this == GENOS_S2 || this == GENOS_S2_PULL || this == GENOS_DASH_PUNCH || isGenosShot();
+    }
+
+    /** 0.228: one of the clips of his third. */
+    public boolean isGenosShot() {
+        return this == GENOS_S3_CHARGE || this == GENOS_S3_HOLD || this == GENOS_S3;
     }
 
     public boolean isMuichiroM1() {
@@ -342,7 +353,7 @@ public enum CombatAction {
             case MUICHIRO_M1_3 -> window == 0 ? STUN_HEAD_L : window == 1 ? STUN_BODY : STUN_HEAD_R;
             case GOJO_M1_1, GENOS_M1_1 -> STUN_HEAD_R;
             case GOJO_M1_2, IGRIS_M1_2, MUICHIRO_M1_2, GENOS_M1_2 -> STUN_HEAD_L;
-            case SR_DASH_PUNCH, GOJO_DASH_PUNCH -> STUN_DAZED;
+            case SR_DASH_PUNCH, GOJO_DASH_PUNCH, GENOS_DASH_PUNCH -> STUN_DAZED;
             case MUICHIRO_DASH_SLASH -> MUICHIRO_DASH_V;
             default -> STUN_GUT;
         };

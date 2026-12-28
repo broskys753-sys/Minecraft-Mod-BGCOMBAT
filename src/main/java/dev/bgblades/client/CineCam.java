@@ -86,7 +86,9 @@ public final class CineCam {
         shot(CombatAction.GENOS_S1_MORE, k(0, 1.05, 0, 0, 0), k(8, 0.93, 0, 0, 0), k(11, 1.13, 0, 0, 0.7), k(16, 1.05, -2, 0, 0.35), k(19, 0.90, 2.2, 0, 0.3), k(22, 0.95, 1, 0, 0), k(26, 1.08, 0, 0, 0.2), k(34, 1.02, 0, 0, 0), k(42, 1, 0, 0, 0));
         // 0.227: his second: a nudge with each of the two, in as he loads, flung open as the arm goes; in while he crouches, open as he is off, in on the grip, down with the slam
         shot(CombatAction.GENOS_S2, k(0, 1, 0, 0, 0), k(4, 0.97, 0, 0, 0), k(6, 0.93, -1.4, 0, 0.2), k(10, 0.97, 0, 0, 0), k(13, 0.93, 1.6, 0, 0.2), k(17, 0.96, 0, 0, 0), k(25, 0.89, -1.6, 0, 0), k(27, 1.05, 1.0, 0, 0.4), k(46, 1, 0, 0, 0));
-        shot(CombatAction.GENOS_S2_PULL, k(0, 1.05, 1.0, 0, 0.5), k(4, 1.1, 0, 0, 0.3), k(11, 1.0, 0, 0, 0), k(16, 0.93, 0, 0, 0), k(19, 1.14, 0, 0, 0.8), k(27, 1.08, -1.5, 0, 0.4), k(30, 0.94, 1.5, 0, 0.2), k(37, 0.97, 0, 0, 0), k(41, 1.1, 0, 0, 0.7), k(44, 0.92, 2.4, 0, 0.3), k(49, 0.98, 0, 0, 0), k(64, 1, 0, 0, 0));
+        shot(CombatAction.GENOS_DASH_PUNCH, k(0, 1, 0, 0, 0), k(3, 1.05, 0, 0, 0.3), k(5, 0.93, 1.2, 0, 0.3), k(9, 0.98, 0, 0, 0), k(16, 1, 0, 0, 0));
+        shot(CombatAction.GENOS_S3, k(0, 1, 0, 0, 0), k(2, 0.96, 0, 0, 0), k(4, 1.09, -0.8, 0, 0.4), k(10, 1.02, 0, 0, 0), k(24, 1, 0, 0, 0));
+        shot(CombatAction.GENOS_S2_PULL, k(0, 1.05, 1.0, 0, 0.5), k(4, 1.1, 0, 0, 0.3), k(11, 1.0, 0, 0, 0), k(16, 0.93, 0, 0, 0), k(18.5, 1.16, 0, 0, 0.9), k(22, 1.10, -1.5, 0, 0.5), k(24, 0.94, 1.5, 0, 0.2), k(31, 0.97, 0, 0, 0), k(35, 1.1, 0, 0, 0.7), k(38, 0.92, 2.4, 0, 0.3), k(43, 0.98, 0, 0, 0), k(58, 1, 0, 0, 0));
         shot(CombatAction.GOJO_M1_4, k(0, 1, 0, 0, 0), k(4, 1.05, 1.5, 0, 0), k(7, 0.92, -1.5, 0, 0.3), k(10, 0.94, -1, 0, 0), k(12.5, 1.07, 0, 0, 0.3), k(20, 1, 0, 0, 0));
         // Akaza: the camera goes round them both (third person)
         // 0.66: the combo of the video: from his right, him on the left and the target on the right, closer on the first

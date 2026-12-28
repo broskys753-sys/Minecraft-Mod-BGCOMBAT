@@ -13,8 +13,8 @@ from anims_gojo import IDLE, QUICK, _down
 from anims_genos_m1 import _p, _clip
 
 P1, P2, SHOT, LEN1 = 6, 13, 27, 46
-LIGHT, OFF, MEET, DIVE, SLAM, LEN2 = 12, 17, 30, 38, 44, 64
-UP_AT, STANDS = 66, 88
+LIGHT, OFF, MEET, DIVE, SLAM, LEN2 = 12, 17, 24, 32, 38, 58  # (0.228: across in 7 ticks, not 13: the user's wish)
+UP_AT, STANDS = 60, 82
 
 
 def ge_s2():
@@ -23,7 +23,7 @@ def ge_s2():
 
 
 def ge_s2_pull():
-    return _clip("ge_s2_pull", LEN2, [(0, "x_grab", None), (1.4, "x_grab", None), (5, "x_brace", None), (LIGHT - 2, "x_brace", None), (LIGHT + 2, "x_crouch", None), (OFF - .6, "x_crouch", None), (OFF + 2, "x_fly", "snap"), (MEET - 4, "x_fly", None),
+    return _clip("ge_s2_pull", LEN2, [(0, "x_grab", None), (1.4, "x_grab", None), (5, "x_brace", None), (LIGHT - 2, "x_brace", None), (LIGHT + 2, "x_crouch", None), (OFF - .6, "x_crouch", None), (OFF + 1.6, "x_fly", "snap"), (MEET - 2.6, "x_fly", None),
                                       (MEET - .4, "x_meet", None), (MEET + 1.4, "x_meet", None), (MEET + 5.4, "x_lift", None), (DIVE, "x_lift", None), (DIVE + 2.4, "x_dive", None), (SLAM - .8, "x_dive", None), (SLAM, "x_slam", "snap"), (SLAM + 7, "x_slam", None),
                                       (SLAM + 13, "x_rest", None), (LEN2, IDLE(), "slow")])
 
@@ -77,7 +77,7 @@ def main():
         return (g[joint] @ rg.bind_inv[joint] @ p)[:3] * K
     a, h, one = ge_s2_pull(), ge_s2_held(), ge_s2()
     print("fist at SHOT", at(one, SHOT, "Hand_R", (6, 11.9, 0)).round(2), "P1", at(one, P1, "Hand_R", (6, 11.9, 0)).round(2), "P2", at(one, P2, "Hand_L", (-6, 11.9, 0)).round(2))
-    for t in [0, 1, 2, 3, 5, 8, 12, 17, 20, 24, 28, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 43.5, 44, 45, 50]:
+    for t in [0, 1, 2, 3, 5, 8, 12, 17, 18, 20, 22, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 37.5, 38, 39, 44]:
         f, n, sh = at(a, t, "Hand_R", (6, 11.4, 0)), at(h, t, "Chest", (0, 23.4, 2.2)), at(a, t, "Arm_R", (6, 22, 0))
         hr, hl = at(h, t, "Hand_R", (6, 12, 0)), at(h, t, "Hand_L", (-6, 12, 0))
         # (it faces him: its ahead is his back)

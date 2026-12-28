@@ -62,6 +62,11 @@ public final class GenosHand {
     private static final float[][] PULL = {{0, .06f, -.16f, 1.34f, -.66f, -.58f, .42f}, {1.4f, .06f, -.16f, 1.34f, -.60f, -.58f, .46f}, {5, .20f, -.20f, 1.2f, .10f, -.56f, .66f}, {11, .20f, -.20f, 1.2f, .10f, -.57f, .66f}, {15, .20f, -.20f, 1.2f, -.66f, -.62f, .48f}, {29, .16f, -.20f, 1.24f, -.62f, -.60f, .50f},
             {31.5f, .16f, -.22f, 1.18f, -.62f, -.58f, .50f}, {35.5f, .18f, .02f, 1.16f, -.62f, -.50f, .54f}, {38, .18f, .03f, 1.16f, -.62f, -.50f, .54f}, {41, .10f, -.42f, 1.12f, -.70f, -.30f, .44f}, {44, .10f, -.58f, 1.04f, -.72f, -.24f, .42f}, {51, .10f, -.58f, 1.04f, -.72f, -.26f, .42f}, f(64, REST)};
 
+    /** 0.228: the end of the dash; the parry; the third ability: drawn back, out (the open hand stays there), thrown up by the shot. */
+    private static final float[][] DASH = {{0, .68f, -.50f, .46f, -.30f, -.40f, .86f}, {2.4f, .72f, -.48f, .40f, -.28f, -.40f, .88f}, {4, .06f, -.18f, 1.34f, -.66f, -.58f, .42f}, {8, .09f, -.22f, 1.26f, -.66f, -.58f, .42f}, f(16, REST)};
+    private static final float[] GUARD = {.27f, -.27f, .74f, -.27f, -.30f, .70f}, PALM = {.40f, -.30f, 1.16f, -.30f, -.62f, .80f};
+    private static final float[][] CHARGE = {f(0, REST), {2.6f, .60f, -.56f, .56f, -.36f, -.62f, .74f}, f(6.4f, PALM), f(20, PALM)}, SHOT3 = {f(0, PALM), f(1.6f, PALM), {3.2f, .46f, -.02f, .92f, -.44f, -.62f, .66f}, {7, .46f, -.06f, .94f, -.44f, -.64f, .66f}, {14, .46f, -.44f, .80f, -.56f, -.90f, .58f}, f(24, REST)};
+
     /** The tick of the kick of the fourth M1 (the kick up there is the same one, seen from here). */
     private static float kicks(CombatAction a, float t) {
         return a == CombatAction.GENOS_M1_4 ? t : a == CombatAction.GENOS_S1_MORE ? t - dev.bgblades.combat.GenosRiseSystem.HIT + 9 : 0;
@@ -92,7 +97,7 @@ public final class GenosHand {
     }
 
     private static float[] fists(CombatAction a, float t) {
-        float[] k = a == CombatAction.GENOS_S1 ? at(RUSH, t) : a == CombatAction.GENOS_S1_MORE ? at(RISE, t) : a == CombatAction.GENOS_S2 ? at(GRAB, t) : a == CombatAction.GENOS_S2_PULL ? at(PULL, t) : a != null && a.isGenosM1() ? at(FISTS[a.comboIndex()], t) : f(0, REST);
+        float[] k = a == CombatAction.GENOS_DASH_PUNCH ? at(DASH, t) : a == CombatAction.GENOS_S3_CHARGE ? at(CHARGE, t) : a == CombatAction.GENOS_S3_HOLD ? f(0, PALM) : a == CombatAction.GENOS_S3 ? at(SHOT3, t) : a == CombatAction.BLOCK_START || a == CombatAction.BLOCK_HOLD || a == CombatAction.BLOCK_IMPACT ? f(0, GUARD) : a == CombatAction.GENOS_S1 ? at(RUSH, t) : a == CombatAction.GENOS_S1_MORE ? at(RISE, t) : a == CombatAction.GENOS_S2 ? at(GRAB, t) : a == CombatAction.GENOS_S2_PULL ? at(PULL, t) : a != null && a.isGenosM1() ? at(FISTS[a.comboIndex()], t) : f(0, REST);
         if (a == CombatAction.GENOS_M1_3 && t > 3 && t < 6.4f || a == CombatAction.GENOS_S1_MORE && t > 2 && t < 14 || a == CombatAction.GENOS_S2 && t > 18 && t < 25.4f || a == CombatAction.GENOS_S1 && (t > 4.5f && t < 8 || t > FIN - 8 && t < FIN - 1.6f)) { // (the thrusters shake it)
             k[1] += 0.012f * Mth.sin(t * 9);
             k[2] += 0.012f * Mth.sin(t * 13);
@@ -133,7 +138,7 @@ public final class GenosHand {
             boolean right = s == 0;
             if (right && dev.bgblades.client.fx.GenosGrabFx.apart(p, partial)) continue; // (0.227)
             if (!right && k[5] < -1.0f || ClientLimbs.shownCut(p, right ? LimbSystem.ARM_R : LimbSystem.ARM_L, 0f) != LimbSystem.INTACT) continue;
-            draw(event, new Vector3f(k[1 + 3 * s], k[2 + 3 * s] - low, k[3 + 3 * s]), shoulder(right), new Vector3f(right ? 6.0f : -6.0f, 11.9f, 0), j -> FighterSkin.ofArm(j, right), heat, open == null ? 0 : open[s], 1);
+            draw(event, new Vector3f(k[1 + 3 * s], k[2 + 3 * s] - low, k[3 + 3 * s]), shoulder(right), new Vector3f(right ? 6.0f : -6.0f, 11.9f, 0), j -> FighterSkin.ofArm(j, right), heat, open == null ? 0 : open[s], 1, right ? dev.bgblades.client.fx.GenosShotFx.open(p, partial) : 0);
         }
         CombatAction a = AnimationSystem.current(p);
         float t = AnimationSystem.age(p) + partial;
@@ -143,23 +148,23 @@ public final class GenosHand {
             float[] w = fists(a, then);
             if (seen < 0.05f || new Vector3f(w[1 + 3 * s], w[2 + 3 * s], w[3 + 3 * s]).distance(k[1 + 3 * s], k[2 + 3 * s], k[3 + 3 * s]) < 0.06f) continue;
             boolean right = s == 0;
-            draw(event, new Vector3f(w[1 + 3 * s], w[2 + 3 * s] - low, w[3 + 3 * s]), shoulder(right), new Vector3f(right ? 6.0f : -6.0f, 11.9f, 0), i -> FighterSkin.ofArm(i, right), 1, 0, seen);
+            draw(event, new Vector3f(w[1 + 3 * s], w[2 + 3 * s] - low, w[3 + 3 * s]), shoulder(right), new Vector3f(right ? 6.0f : -6.0f, 11.9f, 0), i -> FighterSkin.ofArm(i, right), 1, 0, seen, 0);
         }
         t = kicks(a, t);
         if (t < KICK[0][0] || t > KICK[KICK.length - 1][0]) return;
         float[] foot = at(KICK, t);
-        draw(event, new Vector3f(foot[1], foot[2], foot[3]), new Vector3f(.35f, -1.25f, .10f), new Vector3f(1.9f, 1.2f, 0), FighterSkin::ofRightLeg, 0, 0, 1);
+        draw(event, new Vector3f(foot[1], foot[2], foot[3]), new Vector3f(.35f, -1.25f, .10f), new Vector3f(1.9f, 1.2f, 0), FighterSkin::ofRightLeg, 0, 0, 1, 0);
     }
 
     /** A straight limb of the model from 'from' to 'end' (view space, z = ahead); rest = its end in the model (pixels). */
-    private static void draw(RenderHandEvent event, Vector3f end, Vector3f from, Vector3f rest, java.util.function.IntPredicate joints, float heat, float open, float seen) {
+    private static void draw(RenderHandEvent event, Vector3f end, Vector3f from, Vector3f rest, java.util.function.IntPredicate joints, float heat, float open, float seen, float palm) {
         Vector3f way = new Vector3f(end).sub(from).mul(1, 1, -1).normalize();
         PoseStack ps = event.getPoseStack();
         ps.pushPose();
         ps.translate(end.x, end.y, -end.z);
         ps.mulPose(new Quaternionf().rotationTo(new Vector3f(0, -1, 0), way));
         ps.translate(-rest.x / 16, -rest.y / 16, -rest.z / 16);
-        FighterSkin.limb(ps.last(), event.getMultiBufferSource(), joints, heat, open, event.getPackedLight(), seen);
+        FighterSkin.limb(ps.last(), event.getMultiBufferSource(), joints, heat, open, event.getPackedLight(), seen, palm);
         ps.popPose();
     }
 }

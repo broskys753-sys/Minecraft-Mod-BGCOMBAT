@@ -485,7 +485,7 @@ public final class GenosGrabFx {
             Vec3 to = back.add(0, -0.6, 0).normalize();
             GenosFx.sparks(r, o.add(0, 0.4, 0), to, 7, 0.30, 0.35, 0.11f);
             GenosFx.smoke(r, o.add(0, 0.4, 0).add(to.scale(0.6)), to.scale(0.05), 0.55f * k, 0, 18, 0.45f);
-            if (t < MEET - 4 && t % 2 == 0) GenosFx.bit(GenosFire.RING, o.add(0, 0.7, 0), 0.4f * k, 2.4f * k, 0, 7, 0.6f).dir(to);
+            if (t < MEET - 1 && t % 2 == 0) GenosFx.bit(GenosFire.RING, o.add(0, 0.7, 0), 0.4f * k, 2.4f * k, 0, 7, 0.6f).dir(to);
             if (t % 4 == 0) GojoFx.sound(level, o, SoundEvents.BLAZE_SHOOT, 0.3f, 0.8f);
         }
         if (t == MEET) {

@@ -55,7 +55,7 @@ public final class BGAnimations {
                 BY_ACTION.put(action, byName.get(action.animation));
                 continue;
             }
-            boolean repeat = action == CombatAction.BLOCK_HOLD || action == CombatAction.GOJO_BLOCK_HOLD || action == CombatAction.GOJO_S3_HOLD || action == CombatAction.GOJO_U1_BOWED || action == CombatAction.GOJO_U2_HOLD || action == CombatAction.GOJO_U2_VICTIM || action == CombatAction.GOJO_U4_HOLD || action == CombatAction.GOJO_U4_STAND || action == CombatAction.COMBAT_STANCE || action == CombatAction.DOWNED;
+            boolean repeat = action == CombatAction.BLOCK_HOLD || action == CombatAction.GOJO_BLOCK_HOLD || action == CombatAction.GOJO_S3_HOLD || action == CombatAction.GENOS_S3_HOLD || action == CombatAction.GOJO_U1_BOWED || action == CombatAction.GOJO_U2_HOLD || action == CombatAction.GOJO_U2_VICTIM || action == CombatAction.GOJO_U4_HOLD || action == CombatAction.GOJO_U4_STAND || action == CombatAction.COMBAT_STANCE || action == CombatAction.DOWNED;
             float transition = transitionFor(action);
             AnimationAccessor<StaticAnimation> accessor = builder.nextAccessor("combat/" + action.animation,
                     acc -> {
@@ -63,6 +63,9 @@ public final class BGAnimations {
                         // 0.76: he throws where he looks: the chest and the arms lean with his eyes, the head stays on the target
                         if (action == CombatAction.SR_S5 || action == CombatAction.SR_S5_AIR || action == CombatAction.SR_U4 || action == CombatAction.SR_U4_AIR) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, BGAnimations::aim);
                         if (action == CombatAction.GOJO_S3_CHARGE || action == CombatAction.GOJO_S3_HOLD || action == CombatAction.GOJO_S3) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, BGAnimations::aimSideOn);
+                        // 0.228: Genos' third: the open hand where he looks, from the moment the arm is out
+                        if (action.isGenosShot()) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, (self, pose, patch, time, partial) ->
+                                aimSideOn(pose, patch, partial, action == CombatAction.GENOS_S3_CHARGE ? soft((time * 20f - 2) / 5) : action == CombatAction.GENOS_S3 ? 1 - soft((time * 20f - 8) / 9) : 1, 60));
                         // 0.163: the film before the one of the ultimate: straight to the camera; then more and more where he looks
                         if (action == CombatAction.GOJO_U3_FACE) {
                             a.addProperty(StaticAnimationProperty.POSE_MODIFIER, (self, pose, patch, time, partial) -> flow(pose, patch, time * 20f, 10));
@@ -202,14 +205,14 @@ public final class BGAnimations {
             case COMBAT_STANCE -> 0.2f;
             case BLAST_FLYING -> 0.03f;
             case STUN_HEAD_R, STUN_HEAD_L, STUN_BODY, STUN_GUT, STUN_DAZED -> 0.03f;
-            case SR_DASH_PUNCH, GOJO_DASH_PUNCH, MUICHIRO_DASH_SLASH -> 0.04f;
+            case SR_DASH_PUNCH, GOJO_DASH_PUNCH, MUICHIRO_DASH_SLASH, GENOS_DASH_PUNCH -> 0.04f;
             case GOJO_DASH -> 0.05f;
             case GOJO_TRANSFORM -> 0.1f;
             case GOJO_U3_FACE, GOJO_U2, GOJO_U2_HOLD, GOJO_U2_END -> 0.05f; // (0.168: how the hand comes up: flow)
             case GOJO_M1_1, GOJO_M1_2, GOJO_M1_3, GOJO_M1_4, GOJO_M1_4_AIR -> 0.05f;
             case GOJO_M1_V1, GOJO_M1_V2, GOJO_M1_V3, GOJO_M1_V4, GOJO_M1_V5 -> 0.03f;
             case GOJO_S1, GOJO_S1_MISS, GOJO_S1_VICTIM, GOJO_S2, GOJO_S2_MISS, GOJO_S2_VICTIM, GOJO_S3_CHARGE, GOJO_S3_HOLD, GOJO_S3, GOJO_U3_DRAW, GOJO_S4, GOJO_ULT, GOJO_ULT_SELF, GOJO_U1 -> 0.05f;
-            case IGRIS_M1_1, IGRIS_M1_2, IGRIS_M1_3, IGRIS_M1_4, MUICHIRO_M1_1, MUICHIRO_M1_2, MUICHIRO_M1_3, MUICHIRO_M1_4, GENOS_M1_1, GENOS_M1_2, GENOS_M1_3, GENOS_M1_4, GENOS_S1, GENOS_S1_MORE, GENOS_S2 -> 0.05f;
+            case IGRIS_M1_1, IGRIS_M1_2, IGRIS_M1_3, IGRIS_M1_4, MUICHIRO_M1_1, MUICHIRO_M1_2, MUICHIRO_M1_3, MUICHIRO_M1_4, GENOS_M1_1, GENOS_M1_2, GENOS_M1_3, GENOS_M1_4, GENOS_S1, GENOS_S1_MORE, GENOS_S2, GENOS_S3_CHARGE, GENOS_S3_HOLD, GENOS_S3 -> 0.05f;
             case IGRIS_M1_V1, IGRIS_M1_V2, IGRIS_M1_V3, IGRIS_M1_V4, GENOS_M1_V1, GENOS_M1_V2, GENOS_M1_V3, GENOS_M1_V4, GENOS_S1_VICTIM, GENOS_S2_HIT, GENOS_S2_HELD -> 0.03f;
             case GENOS_S1_STRUCK -> 0.1f;
             case MUICHIRO_M1_V1, MUICHIRO_M1_V2, MUICHIRO_M1_V3, MUICHIRO_M1_V4, MUICHIRO_DASH_V -> 0.01f; // (0.176: at once, as the blade touches)

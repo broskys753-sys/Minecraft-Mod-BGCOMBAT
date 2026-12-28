@@ -127,6 +127,10 @@ public final class CombatConfig {
     public float genosS2DamagePercent = 28f;
     public int genosS2CooldownTicks = 360;
     public int genosS2MissCooldownTicks = 80;
+    /** 0.228: his third: percent of the life bar (those next to the blast: half), cooldown; struck out of it. */
+    public float genosS3DamagePercent = 20f;
+    public int genosS3CooldownTicks = 240;
+    public int genosS3MissCooldownTicks = 60;
     /** 0.85: Gojo's ability 1: % of the target's life bar for all of it, cooldowns (ticks). */
     @SerializedName(value = "gojoS1DamagePercent", alternate = "nullS1DamagePercent") public float gojoS1DamagePercent = 30f;
     @SerializedName(value = "gojoS1CooldownTicks", alternate = "nullS1CooldownTicks") public int gojoS1CooldownTicks = 300;

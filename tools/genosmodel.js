@@ -1,5 +1,5 @@
 /* 0.222: Genos' looks, made again from nothing after the user's four sheets (the pieces apart, the textures, the four sides, the poses).
- * Runs INSIDE Blockbench (it opens its own "Generic Model" project): GEN.start(); GEN.head(); GEN.body(); GEN.arms(); GEN.legs(); GEN.finish(),
+ * Runs INSIDE Blockbench (it opens its own "Generic Model" project): GEN.start(); GEN.head(); GEN.body(); GEN.arms(); GEN.legs(); GEN.open(); GEN.finish(),
  * then the project is saved as tools/genos_blockbench.bbmodel and tools/genosexport.py puts it into the mod.
  * Model space, in pixels: +Y up, +X HIS RIGHT, -Z ahead. Groups are named after what they follow (FighterSkin.java). In the arms "low_" = forearm, "pauldron_" = shoulder,
  * "ember_" anywhere in a name = black at rest, fire when FighterSkin.kindle lights him (genos_embers.png, the same places).
@@ -156,6 +156,28 @@ GEN.arms = () => {
     a('low_cuff', [4.2, 13.45, -1.68], [7.4, 14.1, 1.68], plate(3.1, false)); a('low_hand', [4.9, 11.6, -1.75], [7.4, 13.6, 1.75], plate(2.4)); a('low_hand_back', [7.3, 12.1, -1.3], [7.62, 13.4, 1.3], plate(3.2, false));
     for (let i = 0; i < 4; i++) { const z = -1.8 + i * .91; a('low_finger_' + i, [4.75, 10.95, z], [7.5, 11.75, z + .84], plate(2.0 + .7 * (i % 2), false)); a('low_finger_tip_' + i, [4.2, 11.05, z], [5.0, 12.5, z + .84], plate(2.6 - .6 * (i % 2), false)); }
     a('low_thumb', [4.1, 12.2, -2.05], [5.2, 13.9, -1.2], plate(2.8), { rot: [0, 0, 24], pivot: [4.9, 13.8, -1.6] });
+};
+
+// ================================================================= 0.228: his right hand open, for the third ability: bent back from the wrist (the palm down along the arm, the fingers ahead, spread apart, the
+// thumb to his body); in the palm the mouth of the fire. Hidden but then (FighterSkin.java: "open_" = shown in the closed hand's stead; "open_finger", "open_thumb" unfold)
+GEN.open = () => {
+    const A = 'arm_R', o = (n, f, t, p, q) => cube(A, 'low_open_' + n, f, t, p, q);
+    o('wrist', [4.75, 12.75, -1.05], [6.95, 13.75, 1.2], plate(1.3, false));
+    o('palm', [4.15, 12.15, -1.95], [7.45, 13.15, 1.45], plate(2.3)); o('palm_back', [4.75, 13.1, -1.4], [6.85, 13.42, .7], plate(3.2, false));
+    // the mouth: a dark rim, the orange circle in it, round (its corners are holes)
+    const disc = (r, f) => (p, n) => { const d = Math.hypot(p[0] - 5.8, p[2] + .2); return n !== 'down' ? null : d < r ? f(d) : null; };
+    o('rim', [4.4, 11.98, -1.6], [7.2, 12.16, 1.2], disc(1.38, d => at(METAL, d > 1.2 ? 4.2 : .4)), { fine: 24, not: ['up', 'north', 'south', 'east', 'west'] });
+    o('ember_circle', [4.6, 11.93, -1.4], [7.0, 12.1, 1.0], disc(1.12, d => [at(COLD, 1), d > .86 ? FIRE[0] : d > .62 ? FIRE[1] : d > .5 ? FIRE[0] : d > .3 ? FIRE[2] : FIRE[4]]), { fine: 24, not: ['up', 'north', 'south', 'east', 'west'] });
+    // the fingers: two plates each, a dark joint between
+    [[6.78, -13, 2.5], [5.94, -4, 2.85], [5.1, 4, 2.7], [4.26, 12, 2.2]].forEach(([x, turn, len], i) => {
+        const q = { rot: [0, turn, 0], pivot: [x + .3, 12.6, -1.9] }, z = -1.9, half = len * .52;
+        o('finger_root_' + i, [x + .06, 12.32, z - .35], [x + .58, 12.92, z + .15], () => METAL[0], q);
+        o('finger_' + i, [x, 12.22, z - half], [x + .66, 12.98, z - .16], plate(2.0 + .7 * (i % 2), false), q);
+        o('finger_joint_' + i, [x + .07, 12.32, z - half - .2], [x + .59, 12.88, z - half], () => METAL[0], q);
+        o('finger_tip_' + i, [x + .03, 12.18, z - len], [x + .63, 12.86, z - half - .16], plate(2.9 - .6 * (i % 2), false), q);
+    });
+    const th = { rot: [0, 38, 0], pivot: [4.3, 12.6, .3] };
+    o('thumb_root', [3.75, 12.3, -.05], [4.4, 12.95, .7], () => METAL[0], th); o('thumb', [2.75, 12.2, -.1], [3.9, 13.0, .74], plate(2.4, false), th); o('thumb_tip', [1.75, 12.16, -.04], [2.7, 12.84, .66], plate(3.0, false), th);
 };
 
 // ================================================================= the trousers, torn on his right leg, and the boots

@@ -204,7 +204,8 @@ public final class ClientCombatController {
         while (mc.options.keySwapOffhand.consumeClick()) { }
 
         // 0.126: Gojo's third stays on his hand till the key comes up
-        if (dev.bgblades.client.fx.GojoShotFx.letGo(player, !inGui && KeybindManager.ABILITY_3.isDown()))
+        boolean third = !inGui && KeybindManager.ABILITY_3.isDown();
+        if (dev.bgblades.client.fx.GojoShotFx.letGo(player, third) | dev.bgblades.client.fx.GenosShotFx.letGo(player, third)) // (0.228: so does Genos')
             NetworkManager.sendToServer(new NetworkManager.AbilityMsg(dev.bgblades.combat.GojoShotSystem.RELEASE, ++seq));
 
         // in the middle of an ability: nothing else

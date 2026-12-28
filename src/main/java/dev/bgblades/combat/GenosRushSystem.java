@@ -110,7 +110,7 @@ public final class GenosRushSystem {
     private GenosRushSystem() {}
 
     public static boolean isBusy(LivingEntity e) {
-        return ACTIVE.containsKey(e) || GenosRiseSystem.isBusy(e) || GenosGrabSystem.isBusy(e);
+        return ACTIVE.containsKey(e) || GenosRiseSystem.isBusy(e) || GenosGrabSystem.isBusy(e) || GenosShotSystem.isBusy(e);
     }
 
     /** Nothing else reaches it: he, once he is on his way to somebody, or the one he has. */

@@ -187,8 +187,9 @@ public final class FighterSkin {
     // ================================================================== the parts in relief
     /** One side of a box at rest (model space, 1 = 16 px): four corners, the way it faces, its picture; joint = what it follows (-1 = the trunk: chest and waist share it by height; KNEE_R/L = halfway between thigh and shin, SHOULDER_R/L = halfway between chest and arm); glow = always in full light; ember = catches fire (Genos' arms: kindle);
      *  open = where a plate of Genos' arms goes when it opens (0.223: fx/GenosFx.open), vent = what then burns in its place (null = it does not open, there is nothing under it); rear = a mouth of the thrusters on his back (0.227: alight only in his second ability: fx/GenosGrabFx.back);
+     *  hand = 0.228, Genos' right one: CLOSED, OPEN (shown in its stead: fx/GenosShotFx.open), FINGER and THUMB of the open one, which unfold; 0 = neither;
      *  sway = how much the wind moves each corner (0.131: the locks of the hair, more towards the tip; null = not at all). */
-    record Side(int joint, boolean painted, Vec3[] at, Vec3 normal, float[] u, float[] v, float[] sway, float seed, boolean glow, boolean ember, Vec3[] round, Vec3 open, Vec3[] vent, boolean rear) {
+    record Side(int joint, boolean painted, Vec3[] at, Vec3 normal, float[] u, float[] v, float[] sway, float seed, boolean glow, boolean ember, Vec3[] round, Vec3 open, Vec3[] vent, boolean rear, int hand) {
         /** Which way the light sees a corner: rounded pieces (round, 0.178) have a normal for each. */
         Vec3 facing(int i) {
             return round == null ? normal : round[i];
@@ -286,7 +287,7 @@ public final class FighterSkin {
                 v[i] = uv.get(1).getAsFloat() / res;
                 if (soft != null) soft[i] = round.get(id).normalize();
             }
-            out.add(new Side(joint, face.get("texture").getAsInt() == 0, p, p[2].subtract(p[0]).cross(p[3].subtract(p[1])).normalize(), u, v, null, 0, name.startsWith("glow"), name.contains("ember_"), soft, null, null, false));
+            out.add(new Side(joint, face.get("texture").getAsInt() == 0, p, p[2].subtract(p[0]).cross(p[3].subtract(p[1])).normalize(), u, v, null, 0, name.startsWith("glow"), name.contains("ember_"), soft, null, null, false, 0));
         }
     }
 
@@ -346,7 +347,7 @@ public final class FighterSkin {
                 float a = k / (float) cuts, b = (k + 1) / (float) cuts;
                 out.add(new Side(joint, face.get("texture").getAsInt() == 0,
                         new Vec3[]{on(look, build, at[0], at[3], a), on(look, build, at[1], at[2], a), on(look, build, at[1], at[2], b), on(look, build, at[0], at[3], b)}, new Vec3(n),
-                        new float[]{u0, u1, u1, u0}, new float[]{v0 + (v1 - v0) * a, v0 + (v1 - v0) * a, v0 + (v1 - v0) * b, v0 + (v1 - v0) * b}, sway, seed, name.startsWith("glow"), name.contains("ember_") && joint >= 0, null, open, vent, look == GENOS && name.startsWith("vent_ember")));
+                        new float[]{u0, u1, u1, u0}, new float[]{v0 + (v1 - v0) * a, v0 + (v1 - v0) * a, v0 + (v1 - v0) * b, v0 + (v1 - v0) * b}, sway, seed, name.startsWith("glow"), name.contains("ember_") && joint >= 0, null, open, vent, look == GENOS && name.startsWith("vent_ember"), look == GENOS && right ? hand(name) : 0));
             }
         }
     }
@@ -354,6 +355,35 @@ public final class FighterSkin {
     /** How much smaller than its plate the fire under it is (pixels); where the picture of the fire is brightest. */
     private static final float VENT = 0.13f;
     private static float[] hot = {0, 0};
+
+    private static final int CLOSED = 1, OPEN = 2, FINGER = 3, THUMB = 4;
+
+    private static int hand(String name) {
+        return name.startsWith("low_open_finger") ? FINGER : name.startsWith("low_open_thumb") ? THUMB : name.startsWith("low_open") ? OPEN : name.startsWith("low_hand") || name.startsWith("low_finger") || name.startsWith("low_thumb") ? CLOSED : 0;
+    }
+
+    /** Not to be seen: the open hand while it is closed, the closed one while it is not. */
+    private static boolean hidden(Side s, float palm) {
+        return s.hand != 0 && (s.hand == CLOSED) == (palm > 0.01f);
+    }
+
+    /** The open hand at rest is bent back from the wrist, the fingers spread; k = how far it has got to that out of a fist. way = p is a direction, not a place. */
+    private static Vec3 unfold(Side s, Vec3 p, float k, boolean way) {
+        if (s.hand < OPEN || k >= 1) return p;
+        if (s.hand == FINGER) p = hinge(p, 12.6 / 16, -1.9 / 16, (1 - k) * 1.8, way);
+        if (s.hand == THUMB) {
+            double a = (1 - k) * 1.1, c = Math.cos(a), n = Math.sin(a), x = p.x - (way ? 0 : 4.3 / 16), y = p.y - (way ? 0 : 12.6 / 16);
+            p = new Vec3(x * c - y * n + (way ? 0 : 4.3 / 16), y * c + x * n + (way ? 0 : 12.6 / 16), p.z);
+        }
+        return hinge(p, 13.3 / 16, 0, (1 - k) * 1.3, way);
+    }
+
+    /** What points ahead goes down. */
+    private static Vec3 hinge(Vec3 p, double y0, double z0, double a, boolean way) {
+        if (way) y0 = z0 = 0;
+        double c = Math.cos(a), n = Math.sin(a), y = p.y - y0, z = p.z - z0;
+        return new Vec3(p.x, y0 + y * c + z * n, z0 + z * c - y * n);
+    }
 
     /** 0.223: the plates of Genos' arms that open while a blow gets ready, and how far (pixels; the lines on them go along). */
     private static Vec3 opening(String name, boolean right) {
@@ -590,7 +620,7 @@ public final class FighterSkin {
     /** 0.224: an arm of Genos as it is drawn in this frame, for its after-image (fx/GenosRushFx): four corners a side, each x, y, z from 'from', u, v. to = fx/GenosFx.posed's. */
     public static float[] arm(boolean right, java.util.function.BiFunction<Integer, Vec3, Vec3> to, Vec3 from) {
         List<Side> of = new ArrayList<>();
-        for (Side s : sides(GENOS)) if (!s.painted && (right ? s.joint == 2 || s.joint == 3 : s.joint == 4 || s.joint == 5)) of.add(s);
+        for (Side s : sides(GENOS)) if (!s.painted && s.hand < OPEN && (right ? s.joint == 2 || s.joint == 3 : s.joint == 4 || s.joint == 5)) of.add(s);
         float[] out = new float[of.size() * 20];
         int n = 0;
         for (Side s : of) for (int i = 0; i < 4; i++) {
@@ -620,14 +650,20 @@ public final class FighterSkin {
     }
 
     public static void limb(PoseStack.Pose ps, MultiBufferSource buffer, java.util.function.IntPredicate joints, float heat, float open, int light, float seen) {
+        limb(ps, buffer, joints, heat, open, light, seen, 0);
+    }
+
+    /** palm = how far the right hand is open. */
+    static void limb(PoseStack.Pose ps, MultiBufferSource buffer, java.util.function.IntPredicate joints, float heat, float open, int light, float seen, float palm) {
         for (int pass = 0; pass < (heat > 0 ? 2 : 1); pass++) {
             VertexConsumer vc = buffer.getBuffer(pass == 1 ? RenderType.entityTranslucent(EMBERS) : seen < 1 ? RenderType.entityTranslucent(GENOS.parts) : RenderType.entityCutoutNoCull(GENOS.parts));
             for (Side s : sides(GENOS)) {
                 boolean vent = pass == 1 && s.vent != null && open > 0.02f;
-                if (s.painted || !joints.test(s.joint) || pass == 1 && !s.ember && !vent) continue;
-                Vector3f n = pass == 1 ? new Vector3f(0, 1, 0) : ps.normal().transform(new Vector3f((float) s.normal.x, (float) s.normal.y, (float) s.normal.z)); // (the fire is not shaded)
+                if (s.painted || !joints.test(s.joint) || pass == 1 && !s.ember && !vent || hidden(s, palm)) continue;
+                Vec3 facing = unfold(s, s.normal, palm, true);
+                Vector3f n = pass == 1 ? new Vector3f(0, 1, 0) : ps.normal().transform(new Vector3f((float) facing.x, (float) facing.y, (float) facing.z)); // (the fire is not shaded)
                 for (int i = 0; i < 4; i++) {
-                    Vec3 p = vent ? s.vent[i] : s.open != null ? s.at[i].add(s.open.scale(open)) : s.at[i];
+                    Vec3 p = vent ? s.vent[i] : s.open != null ? s.at[i].add(s.open.scale(open)) : unfold(s, s.at[i], palm, false);
                     vc.vertex(ps.pose(), (float) p.x, (float) p.y, (float) p.z).color(1f, 1f, 1f, pass == 1 ? heat * seen : seen).uv(vent ? hot[0] : s.u[i], vent ? hot[1] : s.v[i]).overlayCoords(OverlayTexture.NO_OVERLAY)
                             .uv2(pass == 1 ? LightTexture.FULL_BRIGHT : light).normal(n.x, n.y, n.z).endVertex();
                 }
@@ -678,6 +714,7 @@ public final class FighterSkin {
             Vec3 base = new Vec3(net.minecraft.util.Mth.lerp(partial, e.xo, e.getX()), net.minecraft.util.Mth.lerp(partial, e.yo, e.getY()), net.minecraft.util.Mth.lerp(partial, e.zo, e.getZ()));
             dev.bgblades.client.fx.GenosFx.posed(e, partial, (j, p) -> d[j] == null ? null : BladeRenderer.toWorld(model, base, OpenMatrix4f.transform(d[j], p)));
         }
+        float palm = look == GENOS ? dev.bgblades.client.fx.GenosShotFx.open(e, partial) : 0; // (0.228)
         for (int pass = 0; pass < (heat > 0 ? 3 : 2); pass++) {
             VertexConsumer vc = buffer.getBuffer(pass == 2 ? RenderType.entityTranslucent(EMBERS) : RenderType.entityCutoutNoCull(pass == 0 ? eyes != null ? eyes : look.skin : look.parts));
             if (trace && pass < 2) vc = GuardFx.trace(vc);
@@ -687,7 +724,7 @@ public final class FighterSkin {
                 float wide = open == null || s.open == null ? 0 : open[s.joint == 2 || s.joint == 3 || s.joint == SHOULDER_R ? 0 : 1];
                 boolean vent = pass == 2 && s.vent != null && wide > 0.02f;
                 boolean rear = pass == 2 && s.rear && back > 0.02f;
-                if (pass == 2 && !s.ember && !vent && !rear || apart && right(s.joint)) continue;
+                if (pass == 2 && !s.ember && !vent && !rear || apart && right(s.joint) || hidden(s, palm)) continue;
                 if (rear) seen = tint.w * back;
                 if (s.painted != (pass == 0) || face && s.joint != 0 && s.joint != 2 && s.joint != 3) continue;
                 if (s.joint >= KNEE_R) {
@@ -703,12 +740,12 @@ public final class FighterSkin {
                 }
                 OpenMatrix4f by = s.joint < 0 ? d[CHEST] : d[s.joint];
                 if (by == null || s.joint < 0 && d[TORSO] == null) continue;
-                Vec3 zero = OpenMatrix4f.transform(by, Vec3.ZERO), n = OpenMatrix4f.transform(by, s.normal).subtract(zero);
+                Vec3 zero = OpenMatrix4f.transform(by, Vec3.ZERO), n = OpenMatrix4f.transform(by, unfold(s, s.normal, palm, true)).subtract(zero);
                 if (n.lengthSqr() < 1e-4) continue; // (a limb that has been cut off)
                 n = s.glow || pass == 2 ? new Vec3(0, 1, 0) : n.normalize();
                 int bright = s.glow || pass == 2 ? LightTexture.FULL_BRIGHT : shine;
                 for (int i = 0; i < 4; i++) {
-                    Vec3 p = OpenMatrix4f.transform(by, wind > 0 && s.sway != null ? blown(s, i, wind, time) : vent ? s.vent[i] : wide > 0 ? s.at[i].add(s.open.scale(wide)) : s.at[i]);
+                    Vec3 p = OpenMatrix4f.transform(by, wind > 0 && s.sway != null ? blown(s, i, wind, time) : vent ? s.vent[i] : wide > 0 ? s.at[i].add(s.open.scale(wide)) : unfold(s, s.at[i], palm, false));
                     if (s.round != null) n = OpenMatrix4f.transform(by, s.facing(i)).subtract(zero).normalize();
                     if (s.joint < 0) p = OpenMatrix4f.transform(d[TORSO], s.at[i]).lerp(p, chest(s.at[i].y));
                     vc.vertex(m, (float) p.x, (float) p.y, (float) p.z).color(tint.x, tint.y, tint.z, seen).uv(vent || rear ? hot[0] : s.u[i], vent || rear ? hot[1] : s.v[i]).overlayCoords(overlay).uv2(bright)

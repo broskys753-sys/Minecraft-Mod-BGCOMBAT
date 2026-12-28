@@ -147,4 +147,29 @@ def ge_s1_dead():
     return Clip("ge_s1_dead", s(40), [(0.0, _down(), None), (s(40), _down(), None)])
 
 
-M1S = [ge_m1_1, ge_m1_2, ge_m1_3, ge_m1_4, ge_m1_v1, ge_m1_v2, ge_m1_v3, ge_m1_v4, ge_s1, ge_s1_victim, ge_s1_dead, ge_s1_more, ge_s1_struck]
+# ============================================================================ 0.228: the end of his forward dash; the third ability (combat/GenosShotSystem: the same ticks)
+def ge_dash_punch():
+    """Out of the run (what he runs in is Akaza's dash): the elbow far back, its thrusters light (2), the right driven through (4)."""
+    return _clip("ge_dash_punch", 16, [(0, "z_l1", None), (2.4, "z_l1", None), (4, "z_fin", "snap"), (6, "z_thru", None), (9, "z_thru", None), (16, IDLE(), "slow")])
+
+
+S3_READY, S3_HOLD, S3_AFTER = 24, 40, 24
+
+
+def ge_s3_charge():
+    """The arm out (6), the hand opens on the way (FighterSkin, GenosShotFx.open); the fire gathers in the palm (longer than needed: ge_s3_hold takes over at S3_READY)."""
+    return _clip("ge_s3_charge", 40, [(0, IDLE(), None), (2.6, "s_pull", None), (6.4, "s_aim", None), (40, "s_aim", None)])
+
+
+def ge_s3_hold():
+    a = _p("s_aim")
+    heavy = a.merged(Pose(Root=dict(a["Root"], pitch=a["Root"].get("pitch", 0) - 1.6, z=a["Root"].get("z", 0))))
+    return Clip("ge_s3_hold", s(S3_HOLD), [(0, a, None), (s(S3_HOLD / 2), heavy, None), (s(S3_HOLD), a, None)], loop=True)
+
+
+def ge_s3():
+    """It leaves at 2: the arm thrown up, the whole of him pushed back."""
+    return _clip("ge_s3", S3_AFTER, [(0, "s_aim", None), (1.6, "s_aim", None), (3.2, "s_kick", "snap"), (7, "s_kick", None), (14, "s_rest", None), (S3_AFTER, IDLE(), "slow")])
+
+
+M1S = [ge_dash_punch, ge_s3_charge, ge_s3_hold, ge_s3, ge_m1_1, ge_m1_2, ge_m1_3, ge_m1_4, ge_m1_v1, ge_m1_v2, ge_m1_v3, ge_m1_v4, ge_s1, ge_s1_victim, ge_s1_dead, ge_s1_more, ge_s1_struck]

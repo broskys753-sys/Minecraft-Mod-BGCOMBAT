@@ -13,7 +13,7 @@ def rest():
     grp = {u: g["name"] for g in sp.M["outliner"] for u in g["children"]}; out = []
     for e in sp.M["elements"]:
         g, nm = grp[e["uuid"]], e["name"]
-        if g == "base": continue
+        if g == "base" or not sp.shown(nm, g): continue
         a, b, o, T = np.array(e["from"], float), np.array(e["to"], float), np.array(e["origin"], float), sp.rot(e["rotation"]); y = (a[1] + b[1]) / 2; s = g[-2:]
         by = {"head": "Head", "root": "Root", "torso": "trunk"}.get(g) or ("shoulder" + s if nm.startswith("pauldron") else "knee" + s if nm.startswith("knee") else ("Hand" if y < 18 else "Arm") + s if g.startswith("arm") else ("Leg" if y < 6 else "Thigh") + s)
         for k, f in e["faces"].items():

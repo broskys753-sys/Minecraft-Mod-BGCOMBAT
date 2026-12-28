@@ -2,7 +2,7 @@
 
 // 0.223: the fire of Genos' thrusters (client/fx/GenosFire): deep orange, orange, yellow, white where it is hottest, in flat tones with torn edges.
 // colour = (seed, how far burnt 0..1, kind / 16, strength). Ult.x = the time in ticks. Premultiplied: alpha 0 = pure light.
-// kinds: 0 glow, 2 jet (u 0 = the nozzle, 1 = the point), 3 burst, 4 smoke, 5 spark (u 1 = its head), 6 ring of pressure, 7 trail (u 1 = the fist, 0 = its end), 8 white smoke, 9 white trail (as 7), 10 ball at the end of a punch of the flurry, 11 the hoop it opens into
+// kinds: 0 glow, 2 jet (u 0 = the nozzle, 1 = the point), 3 burst, 4 smoke, 5 spark (u 1 = its head), 6 ring of pressure, 7 trail (u 1 = the fist, 0 = its end), 8 white smoke, 9 white trail (as 7), 10 ball at the end of a punch of the flurry, 11 the hoop it opens into, 12 the ball of fire of his third ability (0.228), 13 what it leaves on a block: soot (k = how far its embers have cooled), 14 a stream of fire drawn into his palm (u 1 = its head)
 in vec2 texCoord0;
 in vec4 vertexColor;
 
@@ -24,6 +24,19 @@ float grain(vec2 p) {
 
 float cloud(vec2 p) {
     return grain(p) * 0.55 + grain(p * 2.1 + 17.0) * 0.30 + grain(p * 4.3 + 41.0) * 0.15;
+}
+
+float hash3(vec3 p) {
+    p = fract(p * vec3(0.1031, 0.1130, 0.1377));
+    p += dot(p, p.yzx + 33.33);
+    return fract((p.x + p.y) * p.z);
+}
+
+float grain3(vec3 p) {
+    vec3 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mix(hash3(i), hash3(i + vec3(1, 0, 0)), f.x), mix(hash3(i + vec3(0, 1, 0)), hash3(i + vec3(1, 1, 0)), f.x), f.y),
+               mix(mix(hash3(i + vec3(0, 0, 1)), hash3(i + vec3(1, 0, 1)), f.x), mix(hash3(i + vec3(0, 1, 1)), hash3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
 
 // h = how hot: 0 = the very edge, 1 = white
@@ -93,6 +106,44 @@ void main() {
         float w = 0.26 * (1.0 - k) + 0.05, h = 1.0 - abs(d - (0.92 - w)) / (w * (0.6 + 0.7 * n));
         float a = smoothstep(0.0, 0.35, h) * (1.0 - smoothstep(0.45, 1.0, k)) * s;
         o = vec4(mix(vec3(1.0, 0.36, 0.05), vec3(1.0, 0.60, 0.16), smoothstep(0.4, 1.0, h) * (1.0 - k)) * a, a * 0.7);
+    } else if (kind == 12) {
+        // a round body (its radius: BODY in GenosShotFx) turning, veined with darker fire, white where it bulges to the eye; tongues all round, drawn upwards
+        float body = 0.62, an = atan(p.y, p.x), r = d / body;
+        vec3 n = vec3(p / body, sqrt(max(0.0, 1.0 - r * r)));
+        float w = t * 0.11 + seed, c1 = cos(w), s1 = sin(w);
+        vec3 q = vec3(n.x * c1 + n.z * s1, n.y * 0.94 - n.x * 0.2, n.z * c1 - n.x * s1) * 2.7 + seed * 40.0;
+        q += (vec3(grain3(q + t * 0.05), grain3(q + 9.0), grain3(q - t * 0.05 + 21.0)) - 0.5) * 1.3;
+        float flow = grain3(q) * 0.62 + grain3(q * 2.3 + 5.0) * 0.38;
+        float veins = 1.0 - smoothstep(0.0, 0.16, abs(flow - 0.5));
+        float h = 0.34 + 0.62 * n.z * n.z + (flow - 0.5) * 0.55 - 0.42 * veins * (1.0 - 0.75 * n.z);
+        float solid = smoothstep(1.0, 0.965, r);
+        vec2 up = vec2(p.x, p.y - 0.10 * smoothstep(0.4, 1.0, d));
+        float lick = cloud(vec2(p.x * 4.2 + seed * 9.0, p.y * 3.0 - t * 0.16)) * 0.6 + grain(vec2(p.x * 9.0 - seed, p.y * 6.0 - t * 0.27)) * 0.4;
+        float tongue = 1.0 - (length(up) - body * 0.92) / (0.10 + 0.34 * lick * (0.75 + 0.35 * p.y)) ;
+        float flame = smoothstep(0.02, 0.18, tongue) * smoothstep(1.0, 0.93, d);
+        vec3 c = mix(fire(clamp(tongue * 0.42, 0.0, 0.62)) * flame, fire(clamp(h, 0.06, 1.0)), solid);
+        float a = max(flame * 0.72, solid);
+        o = vec4(c + vec3(1.0, 0.38, 0.06) * pow(max(0.0, 1.0 - d), 1.6) * 0.45 * (1.0 - a), a) * s;
+    } else if (kind == 13) {
+        // black in the middle, thrown out in rays, thinner and thinner; for a while embers in its cracks
+        float an = atan(p.y, p.x), seam = smoothstep(3.14159, 2.8, abs(an));
+        float ray = mix(0.5, grain(vec2(an * 4.5 + seed, seed)) * 0.6 + grain(vec2(an * 11.0 - seed, 7.0)) * 0.4, seam);
+        vec2 cell = floor(p * 26.0) / 26.0; // (in little squares, as the blocks under it)
+        float n = cloud(cell * 4.0 + seed), e = length(cell) / (0.56 + 0.46 * ray) + (n - 0.5) * 0.55;
+        float a = (1.0 - smoothstep(0.30, 1.0, e)) * smoothstep(1.0, 0.94, d);
+        a = floor(a * 6.0 + 0.5) / 6.0 * 0.94;
+        float crack = 1.0 - smoothstep(0.0, 0.07, abs(cloud(cell * 6.5 - seed) - 0.5));
+        float hot = crack * smoothstep(0.75, 0.15, e) * (1.0 - smoothstep(0.0, 1.0, k)) * (0.75 + 0.25 * sin(t * 0.35 + n * 20.0));
+        o = vec4((vec3(0.028, 0.024, 0.022) * a + fire(0.12 + 0.45 * hot) * hot) , a) * s;
+    } else if (kind == 14) {
+        // strands twisting round each other, running towards the head; thin at both ends, white along the heart
+        float x = uv.x, w = smoothstep(0.0, 0.55, x) * (1.0 - 0.55 * smoothstep(0.7, 1.0, x)), run = x * 5.0 - t * 0.55;
+        float y = p.y + (grain(vec2(run, seed * 31.0)) - 0.5) * 0.5;
+        float body = 1.0 - abs(y) / (0.62 * w + 0.02) + (cloud(vec2(run * 1.4, p.y * 2.0 + seed * 17.0)) - 0.5) * 0.9;
+        float strand = 1.0 - smoothstep(0.0, 0.22, abs(y - 0.42 * w * sin(run * 2.2 + seed * 6.3)));
+        float h = body * 0.72 + strand * 0.35 * w;
+        float a = smoothstep(0.03, 0.22, h) * smoothstep(0.0, 0.12, x) * s;
+        o = vec4(fire(clamp(h, 0.0, 1.0)) * a, a * 0.6);
     } else if (kind == 9) {
         float x = uv.x, y = abs(p.y), n = cloud(vec2(x * 5.0 + seed + t * 0.3, p.y * 1.5 + seed));
         float h = (1.0 - y / (0.10 + 0.70 * x)) * (0.45 + 0.55 * x) + (n - 0.5) * 0.55;

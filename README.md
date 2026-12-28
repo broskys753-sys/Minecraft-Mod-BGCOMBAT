@@ -83,9 +83,15 @@ strappata alla cintura. Si sceglie dalla ruota (**V**, spicchio a destra) o con 
 - **Scie della spada (0.147)**: nere nei primi tre colpi, dove si accende di rosso solo la punta; nel quarto tutta la lama diventa rossa e la scia è
   rossa e nera. Anche in prima persona braccia e spada fanno i quattro colpi.
 - **Fumo della spada (0.148)**: nella quarta M1, mentre la lama è rossa, nuvole strappate rosse e fumo nero la avvolgono e restano indietro quando la cala.
-- Può camminare, correre, saltare e fare lo scatto. **Non ha ancora parata, pugno dello scatto, abilità né ultimate.**
+- **Abilità 3 (C), sfera di fuoco (0.228)**: Genos stende il braccio destro e apre la mano, con le dita separate. Nel palmo c'è un cerchio arancione: correnti di fuoco vi entrano da ogni lato e formano una sfera piccola quanto il cerchio.
+  Resta lì finché si tiene premuto C; Genos sta fermo ma si gira per mirare. Al rilascio la sfera parte dritta e diventa grande (serve poco più di un secondo per caricarla: lasciando prima, parte appena è pronta).
+  Arriva a 72 blocchi ed esplode su quello che incontra. Se colpisce il terreno o un muro lascia una **bruciatura nera**, con braci che si spengono, per 30 secondi: è solo disegnata, i blocchi non cambiano.
+  Danno 20 % della vita massima (`genosS3DamagePercent`), metà a chi è entro 3 blocchi dall'esplosione. Ricarica 12 s (`genosS3CooldownTicks`). Se viene stordito mentre la tiene, la perde e aspetta 3 s (`genosS3MissCooldownTicks`).
+- **Pugno dello scatto (0.228)**: se lo scatto in avanti tocca qualcuno, Genos lo colpisce con un destro spinto dai propulsori. **Parata (0.228)**: la stessa di Akaza.
+- **Volo della X più veloce (0.228)**: Genos raggiunge il nemico in circa metà del tempo.
+- **Non ha ancora l'abilità G né ultimate.**
 
-## Genos (aspetto 0.222, M1 0.223, abilità Z 0.226, abilità X 0.227)
+## Genos (aspetto 0.222, M1 0.223, abilità Z 0.226, abilità X 0.227, abilità C, parata e pugno dello scatto 0.228)
 Un cyborg biondo dalle braccia di metallo. Si sceglie dalla ruota (**V**, spicchio in basso a destra) o con `/bgblades character genos`.
 
 - **Braccia** meccaniche a piastre grigio scuro, con spalle squadrate e pugni chiusi.

@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "51";
+    private static final String VERSION = "52";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGBlades.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -194,8 +194,9 @@ public final class NetworkManager {
                 return;
             }
             // 0.224: Genos: the first; 0.227: and the second
-            if (dev.bgblades.combat.CharacterSystem.of(p) == dev.bgblades.combat.CharacterType.GENOS && (m.ability == 0 || m.ability == 1)) {
+            if (dev.bgblades.combat.CharacterSystem.of(p) == dev.bgblades.combat.CharacterType.GENOS && m.ability >= 0 && m.ability < 3) {
                 if (m.ability == 0) dev.bgblades.combat.GenosRushSystem.request(p, m.seq);
+                else if (m.ability == 2) dev.bgblades.combat.GenosShotSystem.request(p, m.seq); // (0.228)
                 else dev.bgblades.combat.GenosGrabSystem.request(p, m.seq);
                 return;
             }
@@ -221,6 +222,7 @@ public final class NetworkManager {
             }
             if (m.ability == dev.bgblades.combat.GojoShotSystem.RELEASE) { // 0.126: the key of Gojo's third has come up
                 dev.bgblades.combat.GojoShotSystem.release(p);
+                dev.bgblades.combat.GenosShotSystem.release(p); // (0.228: Genos' the same)
                 return;
             }
             switch (m.ability) {
@@ -311,7 +313,8 @@ public final class NetworkManager {
         }
         static void handle(ShotMsg m, Supplier<NetworkEvent.Context> ctx) {
             DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
-                if (m.what() <= dev.bgblades.combat.GojoPurpleSystem.LEAVES) dev.bgblades.client.fx.GojoPurpleFx.onShot(m.owner(), m.id(), m.what(), m.pos(), m.dir()); // (0.190)
+                if (m.id() >= dev.bgblades.combat.GenosShotSystem.IDS) dev.bgblades.client.fx.GenosShotFx.onShot(m.owner(), m.id(), m.what(), m.pos(), m.dir()); // (0.228)
+                else if (m.what() <= dev.bgblades.combat.GojoPurpleSystem.LEAVES) dev.bgblades.client.fx.GojoPurpleFx.onShot(m.owner(), m.id(), m.what(), m.pos(), m.dir()); // (0.190)
                 else dev.bgblades.client.fx.GojoShotFx.onShot(m.owner(), m.id(), m.what(), m.pos(), m.dir());
             });
         }
