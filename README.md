@@ -228,7 +228,7 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   1. **carica**: Gojo si mette di lato e stende il braccio destro; in poco più di mezzo secondo sul palmo si forma una sfera di
      energia tridimensionale rosso corallo con chiazze bordeaux addensate verso il bordo, un lato in luce e uno in ombra, una linea
      scura sottile attorno e un alone rosso acceso; gira su sé stessa veloce e la sua grandezza non cambia. È più piccola del 30 % di quella dell'ultimate (0.167). Dalla 0.219 non ha più
-     filamenti attorno (li ha solo quella dell'ultimate). Restano: scintille ambra sulle dita, fumo ai piedi, luce rossa sui contorni dei vestiti e sfondo rosso scuro. Gojo
+     filamenti attorno (dalla 0.220 nemmeno quella dell'ultimate). Restano: scintille ambra sulle dita, fumo ai piedi, luce rossa sui contorni dei vestiti e sfondo rosso scuro. Gojo
      non può camminare, ma **si gira liberamente per mirare**, anche in alto e in basso. Se viene colpito, la perde;
   2. **un secondo dopo aver premuto il tasto** (tenerlo o lasciarlo non cambia niente) la sfera parte verso il punto mirato a 140
      blocchi al secondo, fino a 77 blocchi, e dietro a Gojo esplode uno sfondo di raggi rossi. In volo **corregge un po' la
@@ -317,10 +317,10 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   - Comincia con un'**animazione di 2,5 secondi**, resa più fluida nella 0.168 (ogni movimento parte e si ferma in modo morbido e si lega al successivo): la telecamera gira veloce davanti a Gojo (mezzo busto) e tutto dietro di lui diventa nero
     mentre porta la mano destra davanti al mento; vicino alla mano compare, con una piccola esplosione di energia rossa (0.165), una piccola sfera rossa; poi il braccio si stende, il nero
     svanisce e la telecamera torna alla visuale di prima (prima persona, da dietro o da davanti). Quando il braccio è steso la sfera
-    si gonfia oltre la sua misura emettendo una sottile **onda d'urto**, poi torna alla grandezza normale (0.166), e le scie le nascono attorno poco alla volta. Gli altri giocatori vedono solo i gesti.
+    si gonfia oltre la sua misura emettendo una sottile **onda d'urto**, poi torna alla grandezza normale (0.166). Gli altri giocatori vedono solo i gesti.
   - Durante l'animazione e per **un secondo dopo** Gojo è **intoccabile**: niente danni, niente spinte. Da lì in poi, se viene ferito prima
     di aver lanciato la sfera, la mossa **si annulla e va in ricarica** (intera).
-  - Scie, fili di scintille e fumo attorno alla sfera si muovono un po' più lenti (0.214).
+  - Dalla 0.220 attorno alla sfera non ci sono più scie né filamenti rossi: restano alone, scintille ambra, fumo e onda d'urto.
   - Mentre la sfera carica viene tenuta, **lo schermo trema** a Gojo e a chi è entro 3 blocchi da lui.
   - In volo corregge la traiettoria **molto di più** della C normale (fino a 18° di errore di mira), sempre senza inseguire.
   - **Più danno** (50 % della vita massima, `gojoU3DamagePercent`), avversario **scagliato più lontano**, **esplosione più grande** (metà

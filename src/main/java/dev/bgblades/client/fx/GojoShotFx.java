@@ -61,8 +61,7 @@ import static dev.bgblades.combat.GojoShotSystem.SPARE;
 
 /**
  * 0.126: Gojo's third ability on the client (GojoShotSystem), all that is in the user's picture: the sphere of dark red glass off the
- * fingers of his outstretched right hand; long strokes of light swinging past it; strands
- * of paler glass running down from the hand to the ground, knotted and branching; amber sparks at the fingers; smoke at his
+ * fingers of his outstretched right hand; amber sparks at the fingers; smoke at his
  * feet; the red light along the edges of his clothes (GuardFx.redden); the dark red behind it all. Every one of them comes, goes
  * and comes again, another each time, as long as the key is down. The shot: the red behind everybody rushes out of the point
  * he aims at (only for him), the white hot line of its way, the burst.
@@ -88,10 +87,7 @@ public final class GojoShotFx {
     /** While the one of the ultimate is held whole: the view of him and of whoever is this near to him trembles, by about so many degrees. */
     private static final double QUAKE = 3;
     private static final float TREMBLE = 0.58f;
-    /** 0.163: the strokes that swing round the one of the ultimate: how many, how fast (0.219: the other one has none, nor strands or threads; as it was: git tag c-gojo-filamenti). */
-    private static final int STROKES = 16;
-    private static final float FAST = 1.8f;
-    /** 0.214 (the user's wish: "a little slower"): the pace of all that moves round the sphere of the ultimate: strokes, threads, strands, smoke. The sphere itself turns as before. */
+    /** 0.214 (the user's wish: "a little slower"): the pace of all that moves round the sphere of the ultimate (since 0.220 only the smoke). The sphere itself turns as before. */
     private static final float CALM = 0.72f;
     /** The film of the one of the ultimate: how high the middle of the picture is over the ground, how far off the camera stands, how wide it sees. */
     private static final double MIDDLE = 1.44, AWAY = 2.0, FOV = 38;
@@ -828,12 +824,9 @@ public final class GojoShotFx {
         card(p.subtract(f.scale(0.20 * k)), 0.95 * k * on, 0.12, AMBER, 0, 0, 0.55f * fade);
         if (!eyes) card(p.subtract(f.scale(0.50)), 0.7 * on, 0.15, AMBER, 0, 0, 0.35f * fade);
         if (c.ult) wave(p, f, out, k, fade);
-        // (0.219, the user's wish: no filaments at all round the sphere without the ultimate: neither strokes, strands nor threads)
-        if (c.ult) strokes(p, f, t, k, fade, out);
-        if (c.ult && !eyes) strands(p, feet, f, side, t, fade);
+        // (0.219, 0.220, the user's wish: no filaments round the sphere, neither strokes, strands nor threads; as they were: git tags c-gojo-filamenti, c-ultimate-gojo-filamenti)
         // last and drawn before the fist: it is what has to be seen (as big as where it really is)
         double near = eyes ? 0.02 : Math.min(0.40, away * 0.3);
-        if (c.ult && c.left < 0) threads(p, t, (eyes ? 0.6 : 1) * size(true) * Math.max(1, swell(out)), near);
         if (c.ult) {
             flush(time * CALM, 0, 0, true);
             begin();
@@ -1001,35 +994,6 @@ public final class GojoShotFx {
         }
     }
 
-    /** Long exposures: each swings through on a flat ellipse that passes right by the sphere, its tail wiped off behind it. */
-    private static void strokes(Vec3 p, Vec3 f, float t, double k, float all, float out) {
-        for (int i = 0; i < STROKES; i++) {
-            // (they are all there from the beginning)
-            float turn = (15 + 2.3f * (i % 4)) / FAST, at = t + i * 2.4f;
-            // (one after the other they unwind out of the sphere: thin, faint and close to it at first)
-            float grown = mix(i * 0.7f, i * 0.7f + 9, out), force = all * grown;
-            if (grown <= 0) continue;
-            if (at < 0) continue;
-            int n = (int) (at / turn);
-            float h = at / turn - n, head = mix(0f, 0.50f, h), tail = mix(0.42f, 1f, h);
-            if (head - tail < 0.06f) continue;
-            Random r = chance(1, i, n);
-            // mostly across his way, as in the picture
-            Vec3 x = unit(r).add(f.cross(UP).scale(r.nextBoolean() ? 1.1 : -1.1)).normalize(), y = x.cross(unit(r)).normalize();
-            double near = k * (0.2 + 0.8 * grown), rx = (1.0 + 1.6 * r.nextDouble()) * near, ry = (0.35 + 0.75 * r.nextDouble()) * near, a0 = r.nextDouble() * Math.PI * 2, by = a0 + 2.0 + 0.6 * r.nextDouble();
-            double sweep = r.nextBoolean() ? 4.3 : -4.3;
-            if (sweep < 0) by = a0 - 2.0 - 0.6 * r.nextDouble();
-            Vec3 mid = p.add(unit(r).scale(0.16 * k)).subtract(x.scale(Math.cos(by) * rx)).subtract(y.scale(Math.sin(by) * ry));
-            List<Vec3> q = new ArrayList<>();
-            for (int s = 0; s <= 40; s++) {
-                double g = a0 + sweep * (tail + (head - tail) * s / 40.0);
-                q.add(mid.add(x.scale(Math.cos(g) * rx)).add(y.scale(Math.sin(g) * ry)));
-            }
-            double w = (0.20 + 0.18 * r.nextDouble()) * near;
-            ribbon(q, u -> w * (0.35 + 0.65 * Math.sin(Math.PI * Math.min(1, 0.12 + 0.88 * u))), STROKE, r.nextFloat(), 0, force);
-        }
-    }
-
     /** Hooks of red glass: they shoot out, close round the sphere like claws, draw off. */
     static void hooks(Vec3 p, float t, double k, float force) {
         for (int i = 0; i < 4; i++) {
@@ -1048,44 +1012,6 @@ public final class GojoShotFx {
             }
             double w = (0.052 + 0.040 * r.nextDouble()) * k;
             ribbon(q, u -> w * Math.pow(Math.sin(Math.PI * Mth.clamp(0.03 + 0.94 * u, 0, 1)), 0.8), GLASS, r.nextFloat(), 0, force);
-        }
-    }
-
-    /** Strands of pale glass running down from the hand to the ground by his feet, thick and thin, with a knot that throws out branches. */
-    private static void strands(Vec3 p, Vec3 feet, Vec3 f, Vec3 side, float t, float force) {
-        Vec3 flat = new Vec3(f.x, 0, f.z).normalize();
-        for (int i = 0; i < 4; i++) {
-            float turn = 46 + 5 * i, at = t - 6 - i * 9f;
-            if (at < 0) continue;
-            int n = (int) (at / turn);
-            float h = at / turn - n, head = mix(0f, 0.24f, h), tail = mix(0.72f, 1f, h);
-            if (head - tail < 0.02f) continue;
-            Random r = chance(3, i, n);
-            Vec3 from = p.subtract(f.scale(0.16 + 0.14 * r.nextDouble())).add(0, -0.07, 0);
-            Vec3 to = feet.add(flat.scale(0.15 + 0.75 * r.nextDouble())).add(side.scale((r.nextDouble() - 0.35) * 0.8)).add(0, 0.03, 0);
-            Vec3 pull = flat.scale(0.10 + 0.25 * r.nextDouble()).add(side.scale((r.nextDouble() - 0.5) * 0.5));
-            double s1 = r.nextDouble() * 6.28, s2 = 5 + 4 * r.nextDouble(), knot = 0.50 + 0.22 * r.nextDouble(), w = 0.034 + 0.026 * r.nextDouble();
-            float seed = r.nextFloat();
-            java.util.function.DoubleFunction<Vec3> line = u -> from.lerp(to, u).add(pull.scale(Math.sin(Math.PI * u)))
-                    .add(side.scale(0.045 * Math.sin(s1 + u * s2 + t * 0.05))).add(flat.scale(0.04 * Math.cos(s1 * 2 + u * s2 * 1.3 - t * 0.04)));
-            List<Vec3> q = new ArrayList<>();
-            for (int s = 0; s <= 28; s++) q.add(line.apply(tail + (head - tail) * s / 28.0));
-            float hd = head, tl = tail;
-            ribbon(q, u -> {
-                double g = tl + (hd - tl) * u, d = (g - knot) / 0.05;
-                return w * (0.55 + 0.45 * Math.sin(s1 + g * 21)) * Math.min(1, Math.min(u, 1 - u) * 9 + 0.12) + 0.075 * Math.exp(-d * d);
-            }, PALE, seed, 0, force);
-            // the branches of the knot
-            float grown = mix(0.18f, 0.36f, h) * (1 - mix(0.72f, 0.90f, h));
-            if (grown < 0.05f || head < knot) continue;
-            Vec3 at0 = line.apply(knot);
-            for (int b = 0; b < 4; b++) {
-                double g = r.nextDouble() * 6.28, len = (0.28 + 0.34 * r.nextDouble()) * grown, bend = (r.nextDouble() - 0.5) * 0.24;
-                Vec3 o = flat.scale(Math.cos(g)).add(side.scale(Math.sin(g))).add(0, (r.nextDouble() - 0.45) * 1.5, 0).normalize();
-                List<Vec3> s = new ArrayList<>();
-                for (int j = 0; j <= 10; j++) s.add(at0.add(o.scale(len * j / 10.0)).add(0, bend * j * j / 100.0 * grown, 0));
-                ribbon(s, u -> 0.062 * Math.pow(1 - u, 1.5) + 0.004, PALE, (seed + 0.2f * b) % 1f, 0, force);
-            }
         }
     }
 
