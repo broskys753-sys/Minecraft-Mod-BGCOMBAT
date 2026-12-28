@@ -240,7 +240,7 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 
 **Stato 0.202.0**: consegnata, codice su GitHub. Provata in gioco (`gojox`: `back,wall,outside,first,miss,redwatch,redwall`, e prima nella copia della 1,2 `film,red,struck,watch`): danno, posizioni e ritorno della telecamera come prima. Non provata tra due giocatori veri. Prossimo passo: osservazioni dell'utente.
 
-28/12/2026, nessuna modifica alla mod: 0.202.0 scaricata da GitHub su richiesta dell'utente (jar della CI di `96b2d40f`, risorse uguali ai sorgenti); zip in `releases/`. Non avviata in questa sessione. Sul PC dell'utente la cartella è ancora alla 0.180.0 con il rifacimento di Muichiro non salvato: chiesta conferma in chat prima di cancellarlo.
+28/12/2026, nessuna modifica alla mod: 0.202.0 scaricata da GitHub su richiesta dell'utente (jar della CI di `96b2d40f`, risorse uguali ai sorgenti); zip in `releases/`. Non avviata in questa sessione. Cartella del progetto sul PC dell'utente portata dalla 0.180.0 alla 0.202.0.
 
 0.201 (richiesta dell'utente; quanto dice sull'attrazione è superato dalla 0.202): nella X (e X + C) di Gojo i nastri azzurri e neri attorno alle fiamme svaniscono quando lo sfondo diventa nero; le fiamme restano. **Attrazione dell'avversario: nella mod è quella di prima** (tag `x-gojo-prima`); preparate quattro versioni solo da confrontare, 1,1 / 1,2 / 1,3 / 1,4 volte più veloci (tag `x-gojo-1.1` … `x-gojo-1.4`), filmati in `build/anteprima/x_gojo_confronto_1_1.gif` … `_1_4.gif`. Dall'inizio dell'attrazione al pugno: 3,95 s ora, poi 3,60 / 3,30 / 3,05 / 2,80 s.
 
@@ -292,7 +292,7 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 
 27/12/2026, sessione successiva, nessuna modifica alla mod: 0.187.0 ricompilata (`gradlew.bat build` riuscito) e avviata con `runClient` per la prova dell'utente: si avvia senza crash e l'utente ha aperto un mondo. Qui `git status` è pulito e il rifacimento di Muichiro da cancellare non c'è. Osservazioni dell'utente da aspettare.
 
-**Attenzione, cartella di lavoro sul PC dell'utente** (`Minecraft-Mod-BGCOMBAT`): è ferma alla 0.180.0 e contiene un altro rifacimento di Muichiro **non salvato su git** (corpo scolpito, capelli sciolti; `tools/muichirofigure.py`, `tools/muichiromodel.js`; file delle 17:40 del 27/12/2026, autore non trovato). Non è in nessuna versione. La 0.187 è stata fatta in una copia separata (`git worktree`) partendo dalla 0.186.0, per non toccarlo: **l'utente ha deciso: va cancellato** (27/12/2026). Ancora da fare, solo su quel PC: controllare con `git status` che le modifiche non salvate siano solo quelle di Muichiro (`muichirofigure.py`, `muichiromodel.js`, `muichiroskin.py`, `FighterSkin`, texture e file generati), eliminarle, poi `git pull` di `blades`. Se c'è altro, chiedere prima. Non toccare i `muichiro*` della versione su GitHub: sono quelli in uso.
+Cartella di lavoro sul PC dell'utente (`Minecraft-Mod-BGCOMBAT`): il rifacimento di Muichiro mai salvato su git (`muichirofigure.py`, `muichiromodel.js`, corpo scolpito) è stato cancellato il 28/12/2026 su conferma dell'utente e la cartella allineata alla 0.202.0. Non è recuperabile e non va cercato.
 
 **Stato precedente 0.186.0**: consegnata, codice su GitHub. Provata in gioco (`gojohead`, caso `block`): parata tenuta guardando a livello e 60° in su e in giù, la testa segue; tutte le altre clip ferme come nella 0.185. La guardia della G è una mossa: lì la testa resta ferma. File: `CombatAction` (`keepsHead`), `BGAnimations`, `AutoTest`. Prossimo passo: osservazioni dell'utente.
 
@@ -616,7 +616,6 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 0000. **Gamerule (0.198)**: osservazioni dell'utente su lucchetto e catene, secondo contato dalla fine della mossa e dominio una sola volta nell'ultimate infinita; prova su server dedicato con due giocatori.
 0000. **G e X dell'ultimate di Gojo (0.197)**: osservazioni dell'utente su passaggio nei blocchi, altezza della viola e tremito; prova tra due giocatori veri.
 0000. **X dell'ultimate di Gojo (0.189)**: osservazioni dell'utente su distanze, nastri da ogni direzione e schermo azzurro; prova tra due giocatori veri, contro un muro e al chiuso.
-0000. **Sull'altro PC**: cancellare il rifacimento di Muichiro non salvato (deciso dall'utente, istruzioni sotto "Attenzione, cartella di lavoro") e allineare la cartella a GitHub.
 000. **Gojo, testa (0.185-0.186)**: osservazioni dell'utente dopo la prova.
 000. **Gojo (0.181-0.184)**: osservazioni dell'utente su fase 4, ronzio della fase 5 e inquadratura della G.
 000. **Muichiro (0.187)**: osservazioni dell'utente su cappello e occhi nuovi; correzioni dell'utente sulla spadata del dash dopo averla provata; prova tra due giocatori veri e su terreno irregolare. Abilità e ultimate solo quando le chiede.
