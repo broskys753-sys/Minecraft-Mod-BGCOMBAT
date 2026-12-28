@@ -410,6 +410,14 @@ public final class GojoPullFx {
         return run != null && run.t >= PART4 && run.t < PART5 ? 0.62f : 1f;
     }
 
+    /** 0.201 (the user's wish): how much of the bands round the lit fist is seen: gone within half a second as the background turns black, for him who sees the black only. */
+    static float bands(LivingEntity a, float partial) {
+        Run run = filming();
+        if (run == null || run.owner != a.getId()) return 1f;
+        float t = run.t + partial;
+        return t >= PUNCH ? 1f : 1f - Mth.clamp((t - DARK0) / 10f, 0f, 1f);
+    }
+
     static void fists(float partial, BiConsumer<LivingEntity, Float> each) {
         Minecraft mc = Minecraft.getInstance();
         for (Run c : ALL.values()) {

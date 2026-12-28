@@ -1113,11 +1113,11 @@ public final class AutoTest {
             camReset(mc);
             character(mc, "gojo");
         });
-        String[] names = {"back", "first", "outside", "wall", "miss", "struck", "red", "redfirst", "redfront", "redoutside", "redwall", "redkill", "redstruck", "redno", "watch", "redwatch"};
+        String[] names = {"back", "first", "outside", "wall", "miss", "struck", "red", "redfirst", "redfront", "redoutside", "redwall", "redkill", "redstruck", "redno", "watch", "redwatch", "film"}; // (0.201: film = every tick from the pull on, for a comparison)
         final String some = System.getenv("BGCOMBAT_AUTOTEST_CASES");
         for (int i = 0; i < names.length; i++) {
             if (some != null && !java.util.Arrays.asList(some.split(",")).contains(names[i])) continue;
-            if (i >= 6) { // 0.136: the red variant
+            if (i >= 6 && i < 16) { // 0.136: the red variant
                 t = redScene(mc, t, at, names[i]);
                 continue;
             }
@@ -1147,7 +1147,7 @@ public final class AutoTest {
                 was[3] = c.getYRot();
                 was[4] = c.getXRot();
                 if (n == 2) dev.bgblades.config.CombatConfig.get().cinematicCamera = false;
-                if (n < 5) KeyMapping.click(KeybindManager.ABILITY_2.getKey());
+                if (n < 5 || n == 16) KeyMapping.click(KeybindManager.ABILITY_2.getKey());
                 else serverRun(mc, server -> { // 0.97: he is the one it is done to, by the husk
                     var p = server.getPlayerList().getPlayer(mc.player.getUUID());
                     for (var h : p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(8))) dev.bgblades.combat.GojoPullSystem.act(h, p);
@@ -1158,8 +1158,8 @@ public final class AutoTest {
                 final int kk = k;
                 at(t + 34 + k, () -> {
                     boolean all = n == 0 && (kk < 58 ? kk % 2 == 0 : kk < 124 ? kk % 2 == 0 : kk < 152 ? kk % 4 == 0 : kk < 200);
-                    if (all || n == 1 && kk > 168 && kk < 200 && kk % 3 == 0 || n > 0 && kk % 10 == 5) shot(mc, "gojox_" + names[n] + "_t" + kk);
-                    if ((n == 0 || n == 5) && kk > 70 && kk < 116) mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(16)).stream().findFirst()
+                    if (all || n == 16 && kk >= 66 && kk < 206 || n == 1 && kk > 168 && kk < 200 && kk % 3 == 0 || n > 0 && n < 16 && kk % 10 == 5) shot(mc, "gojox_" + names[n] + "_t" + kk);
+                    if ((n == 0 || n == 5 || n == 16) && kk > 70 && kk < 160) mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(16)).stream().findFirst()
                             .ifPresent(h -> BGBlades.LOGGER.info(String.format(java.util.Locale.ROOT, "pull %s k=%d d=%.3f", names[n], kk, h.distanceTo(mc.player))));
                     if (kk % 6 != 0) return;
                     net.minecraft.client.Camera c = mc.gameRenderer.getMainCamera();

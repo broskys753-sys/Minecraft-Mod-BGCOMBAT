@@ -721,7 +721,8 @@ public final class GojoBlueFx {
     private static void fist(LivingEntity a, float g, float time, float partial) {
         Vec3 hand = AkazaFx.limb(a, 1, partial), elbow = AkazaFx.limb(a, 0, partial);
         if (hand == null) return;
-        double k = GojoPullFx.size() < 1 ? 0.85 : 1, force = g * Mth.clamp((hand.distanceTo(cam) - 0.5) / 0.6, 0, 1);
+        double k = GojoPullFx.size() < 1 ? 0.85 : 1, force = g * GojoPullFx.bands(a, partial) * Mth.clamp((hand.distanceTo(cam) - 0.5) / 0.6, 0, 1);
+        if (force <= 0.002) return;
         for (int i = 0; i < FIST; i++) {
             boolean black = i % 2 == 1;
             float life = 8 + i % 5, round = life * 1.35f, at = time + i * 23.7f;

@@ -187,7 +187,8 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
      esce dall'inquadratura. La telecamera è ferma sul **lato sinistro dell'avversario** (0.89), con lui al centro e intero.
      Fuori dall'inquadratura non si ferma mai: continua ad avvicinarsi molto piano (0.97);
   5. Gojo è già nella posa del pugno caricato quando l'avversario rientra nell'inquadratura; mezzo secondo dopo **tutto va al
-     rallentatore** e lo sfondo, pavimento compreso, diventa **nero** gradualmente;
+     rallentatore** e lo sfondo, pavimento compreso, diventa **nero** gradualmente; appena comincia a scurirsi, i nastri azzurri e neri attorno alle fiamme svaniscono e restano solo
+     le fiamme (0.201, anche nella X + C);
   6. lo sfondo torna di colpo e parte il **pugno azzurro**: mezzo secondo di hitlag, poi un'esplosione azzurra spinge via
      l'avversario di circa 7 blocchi, sempre in piedi; cade in ginocchio e resta stordito circa 1 secondo.
 
