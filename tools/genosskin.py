@@ -6,7 +6,7 @@ Writes skins/genos.bbmodel (opens in Blockbench), genos_skin.png (the painted bo
 Pieces with "ember" in their name are the parts of the arms that catch fire: black in genos_parts.png, fire in genos_embers.png (same places on both sheets), which
 FighterSkin lays over them as much as FighterSkin.kindle says (his M1s will: the user's wish).
 STILL TO COME, when the user asks: the slits of fire on the chest (picture 6; VENTS says where they go): the shirt is left smooth there.
-Model space, in pixels: +Y up, +X HIS RIGHT, -Z ahead; everything goes through his build (FighterSkin.shapeMuichiro). Uses the tools of igrisskin.py.
+Model space, in pixels: +Y up, +X HIS RIGHT, -Z ahead; everything goes through his build (FighterSkin.shapeGenos). Uses the tools of igrisskin.py.
 """
 import json, math, os, sys
 import numpy as np
@@ -127,6 +127,10 @@ def hair():
     # the crown: short ones standing up and back
     for i, (x, z, dx, dz, L) in enumerate(((-.7, -.9, -.35, -.25, 2.3), (1.0, -.6, .55, -.15, 2.5), (-1.8, .6, -.75, .35, 2.7), (.2, .7, .10, .60, 3.1), (1.9, 1.0, .80, .50, 2.6), (-.7, 2.0, -.30, .95, 2.7), (.4, -2.2, .30, -.75, 1.9), (-2.5, -1.0, -.95, -.15, 2.1), (2.6, -1.0, .95, -.10, 2.2), (1.2, 2.5, .40, 1.0, 2.4), (-2.3, 2.1, -.80, .75, 2.2))):
         b = np.array([x, 32.55, z]); lock("tuft_%d" % i, [b + np.array([dx * L * k ** 1.5, L * (k - .30 * k * k), dz * L * k ** 1.5]) for k in np.linspace(0, 1, 5)], 1.6, .7, 3.3)
+    # more of them (0.204, the user's wish): higher ones in the middle, thin ones between, others lying back and to the sides: (x, height, z, dx, dz, length, width, tone)
+    for i, (x, y, z, dx, dz, L, w, tone) in enumerate(((.3, 32.6, -.4, .12, -.05, 3.5, 1.35, 3.7), (-.9, 32.6, .3, -.28, .22, 3.9, 1.45, 3.4), (.9, 32.6, 1.5, .30, .55, 3.7, 1.4, 3.1), (-1.3, 32.5, -1.7, -.50, -.45, 2.7, 1.1, 3.8), (1.7, 32.5, -1.7, .60, -.40, 2.9, 1.15, 3.6),
+                                                       (-2.7, 32.2, .4, -1.05, .10, 3.0, 1.3, 3.0), (2.8, 32.2, .2, 1.05, .20, 2.8, 1.25, 3.3), (-1.3, 32.3, 2.9, -.45, 1.15, 3.2, 1.4, 2.9), (.2, 32.3, 3.1, .05, 1.10, 3.0, 1.45, 3.2), (2.3, 32.2, 2.7, .80, .95, 2.9, 1.25, 2.9), (-.4, 32.4, -2.8, -.15, -.85, 2.2, 1.0, 3.9))):
+        b = np.array([x, y, z]); lock("tuft_high_%d" % i, [b + np.array([dx * L * k ** 1.5, L * (k - .30 * k * k), dz * L * k ** 1.5]) for k in np.linspace(0, 1, 6)], w, .6, tone)
 
 
 # ================================================================= the shirt
@@ -165,7 +169,7 @@ def trunk():
         if a.n[1] > .7: q = np.where((np.abs(a.p[..., 0]) < 2.3)[..., None], METAL[1], q)
         if abs(a.n[0]) > .7: q = np.where(((a.p[..., 1] > 19.2) & (np.abs(a.p[..., 2]) < 1.75))[..., None], METAL[1], q)
         return q
-    loft(T, "shirt", [rect(y, w, f) for y, w, f in ((24.02, 4.15, 2.15), (23.0, 4.2, 2.3), (21.2, 4.22, 2.5), (19.4, 4.2, 2.42), (17.6, 4.15, 2.25), (15.6, 4.2, 2.25), (13.9, 4.4, 2.4), (12.7, 4.55, 2.55), (12.3, 4.35, 2.4))], shirt, (True, True))
+    loft(T, "shirt", [rect(y, w, f) for y, w, f in ((24.02, 4.15, 2.15), (23.0, 4.2, 2.3), (21.2, 4.22, 2.5), (19.4, 4.2, 2.42), (17.6, 4.15, 2.25), (15.6, 4.2, 2.25), (13.9, 4.45, 2.4), (12.8, 4.75, 2.6), (12.35, 4.72, 2.62))], shirt, (True, True))
     G.K = 10
     def neck(a):
         x = a.p[..., 0] if abs(a.n[2]) > .5 else a.p[..., 2]; k = (x * 1.35 + .5) % 1
@@ -328,8 +332,8 @@ def jeans_pictures():
     for which in range(3):
         s = Sheet(5, 12, JEANS[3], 12, 4); P = lambda pts, c: s.poly(pts, JEANS[c])
         if which == 0:
-            P([(0, 0), (.55, 0), (.45, 12), (0, 12)], 1); P([(1.6, 1.5), (3.3, 1.8), (3.0, 6.5), (2.0, 7.0)], 4)
-            for a, b, w, l in ((.2, 2.8, .32, .35), (1.05, 3.3, .3, .8)): P([(0, a), (b, a + l), (0, a + w + .15)], 1)   # from the crotch
+            P([(0, 0), (.22, 0), (.5, 3), (.45, 12), (0, 12)], 1); P([(1.6, 1.5), (3.3, 1.8), (3.0, 6.5), (2.0, 7.0)], 4)
+            for a, b, w, l in ((1.9, 2.6, .26, -.5), (2.6, 2.0, .2, -.1)): P([(0, a), (b, a + l), (0, a + w + .15)], 1)   # from the crotch
             P([(5, 2.6), (3.2, 3.4), (3.7, 3.5), (3.3, 4.0), (4.2, 3.6), (5, 3.5)], 0)                               # the torn edge of the pocket
             s.line([(3.2, .3), (3.1, 3.4), (2.9, 4.9), (4.0, 5.1), (4.3, 3.7)], JEANS[1], .09)
             for y, k in ((6.6, .8), (7.9, 1), (9.0, .7), (10.6, .8)): P([(.4, y), (2.3, y + .75 * k), (4.6, y - .15), (2.4, y + 1.05 * k), (1.6, y + .75)], 1); s.line([(.7, y + .55), (2.3, y + 1.2 * k), (4.0, y + .4)], JEANS[4], .10)
@@ -355,7 +359,7 @@ def legs():
         if a.n[0] * a.p[..., 0].mean() > .5: return read(side, np.clip((z + 2.5), 0, 4.99), y, 5, 12)
         return tones(JEANS, 1 + 0 * a.t)
     r = lambda y, w, f, b=None, dx=0.: rect(y, w, f, b, cx=c + dx)
-    pair(L, "thigh", [r(12.45, 2.2, 2.35), r(9.5, 2.18, 2.35, dx=.16), r(6.2, 1.92, 2.1, dx=.10)], jeans, (False, False))
+    pair(L, "thigh", [r(12.45, 2.22, 2.36, dx=.10), r(9.5, 2.18, 2.36, dx=.16), r(6.2, 1.92, 2.1, dx=.10)], jeans, (False, False))
     pair(L, "knee_cloth", [r(7.7, 2.08, 2.24, dx=.12), r(6.1, 2.04, 2.28, 2.12, dx=.10), r(4.5, 1.94, 2.08, dx=.08)], jeans, (False, False))
     pair(L, "shin_cloth", [r(5.6, 1.92, 2.04, dx=.08), r(3.4, 1.84, 2.0, dx=.05), r(2.3, 1.96, 2.12, dx=.04), r(1.55, 1.88, 2.02, dx=.04)], jeans, (False, True))
     foot = lambda z, w, h, y0=.0: [[c - w, y0, z], [c - w, y0 + h * .62, z], [c - w * .6, y0 + h, z], [c + w * .6, y0 + h, z], [c + w, y0 + h * .62, z], [c + w, y0, z]]
@@ -365,18 +369,13 @@ def legs():
 
 
 def waist():
+    """The jeans are one pair (0.204: the block of the hips stood out from the legs: the user did not want it): the thighs go up to a thin belt; between them only a filling, lower than their cloth."""
     R = "root"; G.K = 12
-    def top(a):
-        q = 3 + .6 * a.n[1] - .8 * (a.n[2] > .5) - .8 * (np.minimum(a.d[0], a.d[2]) < .12); x = a.p[..., 0] if abs(a.n[2]) > .5 else a.p[..., 2]
-        q = np.where(np.abs((np.abs(x) - 2.6)) < .22, q + 1, q); return tones(JEANS, q)
-    loft(R, "band", [rect(13.0, 4.42, 2.5), rect(11.9, 4.6, 2.62)], top, (True, False))
-    def hips(a):
-        x, y = np.abs(a.p[..., 0]), a.p[..., 1]; q = np.full(a.t.shape, 3. - (a.n[2] > .5) + .1 * a.n[0])
-        if a.n[2] < -.5: k = (y - 10.2) - .32 * x; q = np.where((k % .78 < .2) & (x < 3.3), 1, q); q = np.where(np.abs(a.p[..., 0]) < .09, 0, q); q = np.where(np.abs(x - 3.1 - .5 * (11.9 - y)) < .08, 1, q)
-        if abs(a.n[0]) > .5: q = np.where(np.abs(a.p[..., 2]) < .07, 1, q)
-        return tones(JEANS, q)
-    loft(R, "hips", [rect(12.0, 4.58, 2.55), rect(10.6, 4.72, 2.66), rect(9.9, 4.62, 2.55)], hips, (False, False))
-    loft(R, "button", [[[.26 * math.cos(i * math.pi / 3), 12.45 + .26 * math.sin(i * math.pi / 3), z] for i in range(6)] for z in (-2.5, -2.72)], lambda a: tones(METAL, 5 - 2 * abs(a.n[0]) + a.n[1]), (False, True))
+    loft(R, "filling", [rect(12.3, 4.2, 2.22), rect(11.0, 3.9, 2.18), rect(10.5, 2.4, 1.6)], lambda a: tones(JEANS, 2. - (a.n[2] > .5) - (np.abs(a.p[..., 0]) < .1)), (False, True))
+    def belt(a):
+        x = a.p[..., 0] if abs(a.n[2]) > .5 else a.p[..., 2]; q = 1.9 + .8 * a.n[1] - .5 * (a.n[2] > .5) + 1.3 * (np.minimum(a.d[0], a.d[2]) < .10); q = np.where(np.abs(np.abs(x) - 2.4) < .2, 3.6, q); return tones(SHOE, q)
+    loft(R, "belt", [rect(12.5, 4.8, 2.46), rect(11.75, 4.92, 2.46)], belt, (True, True))
+    loft(R, "buckle", [[[x, y, z] for x, y in ((.5, 12.4), (-.5, 12.4), (-.5, 11.85), (.5, 11.85))] for z in (-2.4, -2.62)], lambda a: tones(METAL, 4.6 - 1.5 * abs(a.n[0]) + a.n[1]), (False, True))
 
 
 # ================================================================= the painted body (what is seen in first person: the right arm)

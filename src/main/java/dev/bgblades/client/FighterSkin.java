@@ -351,7 +351,8 @@ public final class FighterSkin {
     private static Vector3f shape(Look look, int build, Vector3f p) {
         if (look == GOJO) return shapeGojo(build, p);
         if (look == IGRIS) return shapeIgris(build, p);
-        if (look == MUICHIRO || look == GENOS) return shapeMuichiro(build, p); // (Genos: the same build)
+        if (look == MUICHIRO) return shapeMuichiro(build, p);
+        if (look == GENOS) return shapeGenos(build, p);
         switch (build) {
             case HEAD -> p.set(p.x * 0.82f, 24 + (p.y - 24) * 0.82f, p.z * 0.82f);
             case TRUNK -> {
@@ -394,6 +395,19 @@ public final class FighterSkin {
             case WAIST -> p.mul(0.82f, 1, 0.90f);
             case ARM -> shapeGojo(ARM, p);
             default -> p.set(Math.copySign(1.9f + (Math.abs(p.x) - 2) * 0.86f, p.x), p.y, p.z * 0.88f);
+        }
+        return p;
+    }
+
+    /** 0.204: Genos: Muichiro's build with a broad chest (the user's wish) and the arms further out for it (also in tools/akazapreview.py: change both). */
+    private static Vector3f shapeGenos(int build, Vector3f p) {
+        switch (build) {
+            case TRUNK -> {
+                float k = Mth.clamp((21.5f - p.y) / 7.5f, 0, 1);
+                p.mul(Mth.lerp(k, 1.08f, 0.80f), 1, Mth.lerp(k, 1.02f, 0.86f));
+            }
+            case ARM -> p.set(Math.copySign(5.8f + (Math.abs(p.x) - 6) * 0.66f, p.x), 22 + (p.y - 22) * 0.94f, p.z * 0.68f); // (small: the user's wish)
+            default -> shapeMuichiro(build, p);
         }
         return p;
     }

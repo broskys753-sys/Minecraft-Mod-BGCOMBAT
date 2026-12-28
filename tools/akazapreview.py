@@ -37,6 +37,9 @@ def shape(g, p):
         if g.startswith("arm"): return [math.copysign(5.5 + (abs(x) - 6) * .80, x), y, z * .80]
         if g.startswith("leg"): return [math.copysign(2.0 + (abs(x) - 2) * .84, x), y, z * .86]
         return p
+    if WHO == "genos":  # 0.204: a broad chest over a narrow waist, the arms further out for it
+        if g == "torso": k = (21.5 - y) / 7.5; return [x * mix(1.08, .80, k), y, z * mix(1.02, .86, k)]
+        if g.startswith("arm"): return [math.copysign(5.8 + (abs(x) - 6) * .66, x), 22 + (y - 22) * .94, z * .68]
     if WHO in ("muichiro", "genos"):  # 0.169: slim, Gojo's arms, the head on a neck
         if g == "head": return [x * .84, 24.75 + (y - 24) * .84, z * .84]
         if g == "torso": k = (20 - y) / 5; return [x * mix(.90, .78, k), y, z * mix(.92, .86, k)]

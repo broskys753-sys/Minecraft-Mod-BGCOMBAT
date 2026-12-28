@@ -85,13 +85,13 @@ strappata alla cintura. Si sceglie dalla ruota (**V**, spicchio a destra) o con 
 - **Fumo della spada (0.148)**: nella quarta M1, mentre la lama è rossa, nuvole strappate rosse e fumo nero la avvolgono e restano indietro quando la cala.
 - Può camminare, correre, saltare e fare lo scatto. **Non ha ancora parata, pugno dello scatto, abilità né ultimate.**
 
-## Genos (0.203, per ora solo l'aspetto)
+## Genos (0.204, per ora solo l'aspetto)
 Un cyborg biondo dalle braccia nere. Si sceglie dalla ruota (**V**, spicchio in basso a destra) o con `/bgblades character genos`.
 
 - **Braccia** meccaniche nere a piastre appuntite, con una lama a mezzaluna sulla spalla e cavi spinati; le mani sono chiuse a pugno, con le dita ad artiglio.
 - **Anelli e puntini** delle braccia sono neri: si accenderanno color fuoco quando avrà le sue M1.
-- **Occhi** neri e stretti con l'iride color fuoco, niente naso né bocca; capelli biondi a ciocche, più lunghi dietro.
-- Maglietta bianca senza maniche con il colletto aperto, jeans blu allacciati di lato, scarpe scure.
+- **Occhi** neri e stretti con l'iride color fuoco, niente naso né bocca; capelli biondi a ciocche, con i ciuffi dritti in cima e più lunghi dietro.
+- Maglietta bianca senza maniche con il colletto aperto, jeans blu allacciati di lato con una cintura nera, scarpe scure.
 - Può camminare, correre, saltare e fare lo scatto. **Non ha ancora M1, parata, abilità né ultimate.**
 
 ## Muichiro (aspetto 0.187, M1 0.173, parata 0.174, spadata del dash 0.175)
