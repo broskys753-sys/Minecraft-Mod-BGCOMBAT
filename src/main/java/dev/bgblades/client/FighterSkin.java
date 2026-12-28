@@ -403,11 +403,11 @@ public final class FighterSkin {
     private static Vector3f shapeGenos(int build, Vector3f p) {
         switch (build) {
             case TRUNK -> {
-                float k = Mth.clamp((21.5f - p.y) / 7.5f, 0, 1);
-                p.mul(Mth.lerp(k, 1.08f, 0.80f), 1, Mth.lerp(k, 1.02f, 0.86f));
+                float k = Mth.clamp((21.5f - p.y) / 6f, 0, 1);
+                p.set(p.x * Mth.lerp(k, 0.97f, 0.71f), 12 + (p.y - 12) * 0.95f, p.z * Mth.lerp(k, 0.97f, 0.82f)); // (0.206: less broad, shorter, and a slim belly)
             }
-            case ARM -> p.set(Math.copySign(6 + (Math.abs(p.x) - 6) * 0.76f, p.x), p.y, p.z * 0.78f); // (0.205: smaller ones were tried and taken back)
-            case HEAD -> p.set(p.x * 0.75f, 24.75f + (p.y - 24) * 0.75f, p.z * 0.75f); // (0.205: this too)
+            case ARM -> p.set(Math.copySign(5.45f + (Math.abs(p.x) - 6) * 0.70f, p.x), 21.4f + (p.y - 22) * 0.97f, p.z * 0.72f); // (0.206: between the two sizes tried before, 0.66 and 0.76)
+            case HEAD -> p.set(p.x * 0.75f, 24.15f + (p.y - 24) * 0.75f, p.z * 0.75f); // (0.205: this too)
             default -> shapeMuichiro(build, p);
         }
         return p;

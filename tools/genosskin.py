@@ -22,7 +22,7 @@ HOT = False
 METAL = [hx(c) for c in ("060609", "0E0F13", "181A20", "272A32", "42464F", "777C86", "C3C8CF")]
 COLD = [hx(c) for c in ("050507", "0C0C10", "15161B", "23252C")]
 FIRE = [hx(c) for c in ("D93A00", "FF6A08", "FF9718", "FFC22E", "FFEC86")]
-BLOND = [hx(c) for c in ("5E4722", "8C6E37", "B7964F", "D6B86C", "EBD593", "F8ECBE")]
+BLOND = [hx(c) for c in ("5A4729", "8A7143", "B69C64", "D6BF86", "EBDAA8", "F8EFCE")]  # (light, towards sand: the user's wish)
 SKIN = [hx(c) for c in ("A97D66", "D0A68C", "EBC8AE", "F6DCC6")]
 WHITE = [hx(c) for c in ("7F8794", "A9B0BC", "CDD2DA", "E6E9EE", "F8F9FB")]
 JEANS = [hx(c) for c in ("0B1020", "151E38", "212E52", "2F406C", "415586", "5A6F9F")]
@@ -33,10 +33,11 @@ VENTS = [((1.0, 21.9), (2.3, 22.8)), ((1.1, 20.7), (2.9, 21.7)), ((1.2, 19.5), (
 # ================================================================= the face
 def eye_rows():
     """Half of the face from its middle outwards, four pixels to a unit, as Gojo's eyes: k black, o/y fire, p pupil, b brow, s shade."""
-    return {14: "..........bbbbb.", 15: ".......bbbbbbb..", 16: "..sbbbbbb.kkkkk.", 17: "..sskkkkkkkkkkkk", 18: "...kkywwykkkkk..", 19: "....koyyokkk....", 20: ".....skkkss....."}  # (narrow: the user's wish)
+# 0.206, the user's picture: a thick straight brow lying on the eye, low by the nose and high outside; black, wide, round below; the iris near the nose, cut by the brow
+    return {15: "..........bbbb..", 16: ".......bbbbbbb..", 17: "....bbbbbkkkkk..", 18: "...bbkyyokkkk...", 19: "...kkywpyokk....", 20: "....kkoyokk....."}  # (narrow and short: the user's wish)
 
 
-INK = dict(k=hx("08070A"), o=FIRE[1], y=FIRE[3], w=hx("FFF3B0"), b=BLOND[1], s=SKIN[1])
+INK = dict(k=hx("08070A"), p=hx("1A0A06"), o=FIRE[1], y=FIRE[3], w=hx("FFF3B0"), b=hx("4A3620"), s=SKIN[1])
 
 
 def face_picture():
@@ -54,7 +55,7 @@ def head():
     H = "head"; G.K = 32; f = face_picture()
     def side(a):
         if a.n[1] < -.35: return tones(SKIN, 1.1 + 0 * a.t)
-        y, z = a.p[..., 1], a.p[..., 2]; dark = y > 24.3 if a.n[2] > .5 else (y > 28.6) | (z > .8) & (y > 26.2)
+        y, z = a.p[..., 1], a.p[..., 2]; dark = y > 25.4 if a.n[2] > .5 else (y > 28.6) | (z > 1.2) & (y > 26.2)
         return np.where(np.broadcast_to(dark, a.t.shape)[..., None], BLOND[0], tones(SKIN, 1.7 + 0 * a.t))
     loft(H, "face", [rect(31.9, 3.4, 3.3), rect(30.9, 4.0, 4.0), rect(24, 4.0, 4.0)], lambda a: np.where((a.p[..., 1] > 30.6)[..., None], BLOND[0], read(f, 4 - a.p[..., 0], 32 - a.p[..., 1], 8, 8)) if a.n[2] < -.45 else side(a), (False, True))
     # the irises: always alight
@@ -73,68 +74,70 @@ def skull(n, grow):
     return np.array([0, 28.1, .1]) + n * (np.abs(n / r) ** e).sum() ** (-1 / e)
 
 
-def strand(seed_tone):
+def strand(seed_tone, root=.55):  # (root: how dark it starts)
     def paint(a):
-        q = seed_tone + .9 * a.n[1] - .25 * a.n[2] - .55 * (a.t < .16) + .5 * (a.t > .45) - 1.0 * (a.t > .9)
-        e = np.minimum(a.d[1], a.d[3]); q = np.where(e < .13, q - 1.6, q)
+        q = seed_tone + .9 * a.n[1] - .25 * a.n[2] - root * (a.t < .16) - (root - .55) * .5 * ((a.t >= .16) & (a.t < .32)) + .5 * (a.t > .45) - 1.0 * (a.t > .9)
+        e = np.minimum(a.d[1], a.d[3]); q = np.where(e < .15, q - 1.9, q)
         full = a.d[1] + a.d[3]; q = np.where((np.abs(a.d[1] / np.maximum(full, 1e-6) - .42) < .09) & (a.t < .8) & (full > .7), q + .9, q)
         return tones(BLOND, q)
     return paint
 
 
-def lock(name, P, wide, thick, tone):
+def lock(name, P, wide, thick, tone, root=.55):
     """A flat lock along its points: broad at the root, ending in a point. The flat side looks away from the head."""
     P = [np.array(p, float) for p in P]; n = len(P) - 1; rings = []; mid = np.array([0, 28.1, .1])
     for i, p in enumerate(P):
         v = P[min(n, i + 1)] - P[max(0, i - 1)]; v /= np.linalg.norm(v); o = p - mid; o = o - v * (o @ v); o /= max(1e-6, np.linalg.norm(o)); a = np.cross(v, o); g = i / n
-        w = wide * (.82 + .36 * g / .35 if g < .35 else 1.18 * (1 - ((g - .35) / .65) ** 1.5)) / 2 + .015; h = thick * (1 - .75 * g) / 2 + .01
+        w = wide * (.82 + .36 * g / .35 if g < .35 else 1.18 * (1 - ((g - .35) / .65) ** 1.5)) / 2 + .015; h = thick * (1 - .97 * g ** 1.3) / 2 + .01
         rings.append([p + a * w - o * h, p + a * w * .72 + o * h, p - a * w * .72 + o * h, p - a * w - o * h])
-    loft("head", name, rings, strand(tone), (False, False))
+    loft("head", name, rings, strand(tone, root), (False, False))
+
+
+# Every lock by hand (0.206, the user's wish: no even mass, no points strewn at random), after the two drawings of the user: short, in layers, each with its own shape and direction.
+# (way round at the root, at the tip: 0 = ahead, 90 = his right, 180 = the nape; elevation at the root, at the tip; how far it bows off the head, how far the point stands off; width; tone)
+LOCKS = dict(
+    # short on the neck, close to it
+    nape=[(128, 124, 4, -30, .20, .25, 1.25, 2.3), (142, 139, 6, -38, .22, .18, 1.35, 2.7), (155, 158, 3, -33, .25, .30, 1.2, 2.2), (168, 165, 5, -42, .20, .15, 1.4, 2.6), (181, 184, 4, -36, .25, .28, 1.25, 2.1),
+          (194, 192, 6, -43, .20, .15, 1.35, 2.7), (207, 211, 3, -34, .24, .30, 1.25, 2.3), (220, 222, 6, -38, .20, .20, 1.35, 2.6), (233, 238, 4, -29, .20, .26, 1.2, 2.2)],
+    # the sides: the shortest, lying on the head; a thin point before each ear
+    side=[(70, 72, 20, -33, .12, .02, .95, 2.9), (84, 80, 26, -8, .16, .12, 1.35, 2.5), (98, 102, 24, -14, .18, .20, 1.4, 2.9), (113, 116, 22, -24, .20, .22, 1.35, 2.4),
+          (-70, -73, 20, -35, .12, .02, .95, 2.7), (-83, -80, 26, -6, .16, .14, 1.3, 2.9), (-97, -101, 25, -15, .18, .18, 1.4, 2.4), (-112, -117, 21, -23, .20, .24, 1.35, 2.8)],
+    # the back, three layers one over the other
+    back_low=[(122, 116, 32, -9, .42, 0.74, 1.45, 3.0), (138, 141, 30, -19, .45, 0.60, 1.6, 2.5), (153, 148, 34, -12, .50, 0.84, 1.45, 3.3), (169, 173, 31, -22, .45, 0.58, 1.65, 2.8), (184, 179, 33, -13, .52, 0.86, 1.5, 3.2),
+              (200, 204, 30, -21, .45, 0.60, 1.6, 2.6), (215, 211, 34, -11, .50, 0.82, 1.5, 3.1), (229, 234, 31, -17, .45, 0.66, 1.5, 2.6), (243, 247, 32, -8, .42, 0.74, 1.4, 3.1)],
+    back_mid=[(112, 106, 54, 14, .62, 1.19, 1.5, 2.8), (130, 134, 52, 5, .65, 1.06, 1.65, 3.4), (149, 143, 55, 13, .70, 1.31, 1.5, 2.7), (166, 170, 53, 3, .65, 1.06, 1.7, 3.3), (185, 190, 56, 12, .72, 1.31, 1.55, 2.8),
+              (203, 197, 52, 4, .65, 1.10, 1.65, 3.5), (221, 227, 55, 14, .70, 1.27, 1.5, 2.8), (240, 236, 53, 6, .65, 1.10, 1.6, 3.2), (252, 258, 54, 15, .60, 1.19, 1.4, 2.7)],
+    back_high=[(118, 110, 74, 36, .85, 1.49, 1.55, 3.5), (141, 147, 72, 27, .88, 1.30, 1.7, 2.9), (163, 156, 75, 35, .92, 1.62, 1.55, 3.6), (187, 194, 73, 26, .90, 1.37, 1.75, 3.0), (210, 204, 75, 36, .92, 1.59, 1.55, 3.6), (236, 243, 72, 29, .86, 1.37, 1.65, 3.0)],
+    # above the ears: the points that make the outline from the front, outwards and a little down, then outwards, then a little up
+    wing_low=[(62, 66, 44, -2, .34, 0.55, 1.35, 3.1), (78, 74, 48, 9, .42, 0.88, 1.45, 2.6), (95, 99, 46, 3, .45, 0.81, 1.5, 3.3), (-62, -65, 44, 0, .34, 0.52, 1.35, 2.8), (-77, -82, 47, 7, .42, 0.86, 1.45, 3.3), (-95, -91, 46, 2, .45, 0.83, 1.5, 2.6)],
+    wing_mid=[(55, 60, 64, 22, .62, 0.97, 1.4, 3.6), (73, 69, 66, 29, .70, 1.42, 1.5, 3.0), (92, 97, 64, 22, .72, 1.35, 1.55, 3.6), (-54, -58, 64, 24, .62, 1.00, 1.4, 3.2), (-72, -77, 66, 27, .70, 1.42, 1.5, 3.7), (-91, -87, 64, 23, .72, 1.35, 1.55, 3.0)],
+    wing_high=[(60, 66, 79, 45, .92, 1.61, 1.5, 3.8), (88, 82, 78, 41, .95, 1.75, 1.6, 3.2), (-59, -66, 79, 44, .92, 1.61, 1.5, 3.4), (-87, -82, 78, 42, .95, 1.75, 1.6, 3.8)],
+    # the fringe: single locks with the forehead between them; the middle ones come down between the eyes, those over the eyes end on the brows, the outermost pass beside them
+    fringe=[(-55, -54, 56, -24, .40, .06, 1.35, 2.5), (-42, -40, 60, -7, .46, .14, 1.25, 3.1), (-30, -26, 61, 2, .50, .22, 1.25, 2.6), (-18, -16, 60, -9, .46, .12, 1.25, 3.3), (-7, -2, 62, -22, .50, .08, 1.3, 2.8),
+            (5, 9, 60, -15, .46, .16, 1.15, 3.4), (17, 15, 61, -4, .50, .20, 1.3, 2.7), (28, 32, 60, 1, .48, .18, 1.25, 3.2), (41, 38, 59, -9, .44, .12, 1.25, 2.6), (55, 53, 56, -26, .40, .06, 1.35, 3.0)],
+    # over it the curved ones of the forehead, the lightest
+    brow=[(-44, -36, 76, 18, .74, .30, 1.60, 3.9), (-27, -31, 78, 10, .80, .26, 1.50, 4.4), (-13, -6, 77, 20, .84, .36, 1.55, 3.8), (3, -3, 79, 8, .80, .24, 1.55, 4.5), (17, 25, 77, 19, .84, .34, 1.55, 4.0), (31, 27, 78, 9, .80, .26, 1.50, 4.5), (46, 40, 76, 17, .74, .30, 1.60, 3.8)],
+    crest=[(-36, -48, 85, 53, 1.05, 0.72, 1.4, 4.2), (-10, -18, 86, 49, 1.10, 0.59, 1.45, 3.6), (14, 9, 86, 55, 1.12, 0.78, 1.35, 4.3), (38, 50, 85, 51, 1.05, 0.72, 1.4, 3.7)])
+# the top: from the middle outwards to both sides and a little upwards, bent over; none like the next: (x, z of the root, lean in x, in z, length, rise, width, tone)
+TOP = [(-.9, -.9, -.86, -.30, 3.3, .62, 1.45, 3.5), (.1, -1.0, -.34, -.42, 2.7, .84, 1.3, 4.1), (.9, -.9, .78, -.34, 3.2, .66, 1.45, 3.3), (-1.2, .5, -.95, .12, 3.5, .56, 1.55, 3.9), (-.4, .4, -.52, .10, 3.0, .88, 1.4, 3.1), (.4, .3, .44, .04, 2.9, .94, 1.35, 4.0),
+       (1.2, .5, .94, .14, 3.4, .58, 1.55, 3.6), (-.9, 1.7, -.74, .62, 3.3, .58, 1.5, 3.2), (.1, 1.5, .10, .66, 2.9, .82, 1.45, 3.7), (.9, 1.8, .70, .68, 3.4, .56, 1.5, 3.0)]
 
 
 def hair():
-    G.K = 7; r = np.random.default_rng(203); cap = lambda a: tones(BLOND, 1.1 + .8 * a.n[1] + .6 * np.sin(a.p[..., 0] * 5 + a.p[..., 2] * 4 + a.seed))
-    loft("head", "cap_top", [rect(32.5, 2.6, 2.6, 2.8), rect(32.0, 3.7, 3.6, 3.8), rect(30.2, 4.25, 4.2, 4.35)], cap, (True, False))
-    loft("head", "cap_back", [rect(30.4, 4.25, -.6, 4.35), rect(27.2, 4.2, -1.0, 4.3), rect(26.0, 3.7, -2.0, 4.2)], cap, (False, True))
-    # how far down it falls, by the way round: 0 = ahead, 90 = his right, 180 = the nape
-    def low(ph):
-        g = abs((ph + 180) % 360 - 180); return np.interp(g, [0, 38, 52, 75, 100, 130, 180], [28.0, 27.7, 26.8, 27.2, 26.0, 22.6, 21.3])
-    def fall(name, ph, top, up, wide, thick, stand, flick, tone):
-        """From an elevation (degrees) down to a height, standing off the head, the tip turned out by flick."""
-        el = np.radians(np.linspace(88, -45, 60)); az = math.radians(ph); side = r.uniform(-9, 9)
-        n = lambda e, d: np.array([math.cos(e) * math.sin(az + d), math.sin(e), -math.cos(e) * math.cos(az + d)])
-        end = low(ph) + up; e0 = math.radians(top); way = []  # down the head, then (0.203, longer behind: the user's wish) hanging straight over the nape
-        for e in np.linspace(e0, math.radians(-45), 60):
-            q = skull(n(e, 0), 0)
-            if q[1] < max(end, 26): break
-            way.append(q)
-        if end < 26: way += [np.array([way[-1][0], y, way[-1][2]]) for y in np.linspace(way[-1][1], end, 12)[1:]]
-        way = np.array(way); d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(way, axis=0), axis=1))]); P = []; o = n(0, 0); a = math.radians(side)
-        for k in np.linspace(0, 1, 10) ** .85:
-            q = np.array([np.interp(d[-1] * k, d, way[:, c]) for c in range(3)]); t = a * k * k; q[0], q[2] = q[0] * math.cos(t) - q[2] * math.sin(t), q[0] * math.sin(t) + q[2] * math.cos(t)
-            r0 = q - np.array([0, 28.1, .1]); r0 /= np.linalg.norm(r0); f = np.clip(r0[1] * 1.4, 0, 1)
-            P.append(q + (r0 * f + o * (1 - f)) * (.25 + .35 * f + stand * math.sin(math.pi * min(1, k * 1.05) * .62) + flick * k ** 3))
-        lock(name, P, wide, thick, tone)
-    # from the lowest layer to the crown; (elevation of the roots, how much shorter, locks round, width, stand-off, flick)
-    LAYERS = [(44, 0, 22, 1.75, .35, .12), (58, 1.0, 20, 1.8, .62, .22), (70, 2.1, 17, 1.8, .80, .35), (80, 3.3, 13, 1.75, .85, .45)]
-    for l, (top, up, n, wide, stand, flick) in enumerate(LAYERS):
-        for i in range(n):
-            ph = (i + .5 * (l % 2)) * 360 / n + r.uniform(-5, 5); g = abs((ph + 180) % 360 - 180); front = g < 48
-            fall("hair_%d_%d" % (l, i), ph, top + r.uniform(-5, 5), up + r.uniform(-.55, .55) * (1 if l else .8), wide * r.uniform(.82, 1.18), .55, stand + r.uniform(-.08, .12), flick * (.4 if front else 1) * r.uniform(.2, 1.2) + (.7 if r.random() < .14 and not front else 0), r.choice([2.6, 3.0, 3.4]) + .1 * l)
-    # long thin points over the fringe, and before the ears
-    for i, (ph, up) in enumerate(((-33, -.4), (-14, -.7), (4, -.1), (17, -.75), (31, -.3), (47, -.7), (-49, -.6))): fall("fringe_%d" % i, ph, 66, up, 1.05, .4, .75, .1, 3.7)
-    for s in (1, -1): fall("temple_%s" % "rl"[s < 0], s * 66, 40, -1.1, 1.35, .45, .22, -.05, 3.0)
-    # the crown (0.205: the tufts that stood straight up in a ring made no sense to the user): locks that start from one whorl, a little back on the head, and lie down along it
-    # the way the rest of the hair falls, turning slightly, only their points lifted. (way round, how far down they reach, lift, lift of the point, width, tone)
-    whorl = np.array([.35, 0, 1.3])
-    def crown(name, ph, reach, lift, tip, wide, tone, turn=16):
-        P = []
-        for k in np.linspace(0, 1, 8):
-            e = math.radians(86 - (86 - reach) * k); az = math.radians(ph + turn * k * k); u = np.array([math.cos(e) * math.sin(az), math.sin(e), -math.cos(e) * math.cos(az)]); q = skull(u, 0); r0 = q - np.array([0, 28.1, .1]); r0 /= np.linalg.norm(r0)
-            P.append(q + whorl * (1 - k) ** 1.4 + r0 * (.35 + lift * math.sin(math.pi * min(1, .15 + k * .7)) + tip * k ** 2.5))
-        lock(name, P, wide, .6, tone)
-    for i, (ph, reach, tip, wide) in enumerate(((-6, 24, .30, 1.7), (28, 20, .45, 1.6), (62, 26, .75, 1.7), (98, 18, .55, 1.8), (135, 24, .85, 1.7), (172, 16, .60, 1.8), (208, 22, .90, 1.7), (246, 18, .60, 1.7), (283, 26, .85, 1.7), (320, 20, .45, 1.6))): crown("crown_low_%d" % i, ph, reach, .75, tip, wide, 2.9 + .4 * (i % 3))
-    for i, (ph, reach, tip, wide) in enumerate(((12, 44, .55, 1.55), (58, 40, .80, 1.45), (112, 42, .95, 1.55), (160, 38, .80, 1.6), (215, 42, 1.0, 1.5), (262, 38, .80, 1.5), (318, 44, .70, 1.5))): crown("crown_high_%d" % i, ph, reach, 1.0, tip, wide, 3.2 + .4 * (i % 2), 24)
+    G.K = 7; cap = lambda a: tones(BLOND, .5 + .7 * a.n[1] + .4 * np.sin(a.p[..., 0] * 5 + a.p[..., 2] * 4 + a.seed))
+    loft("head", "cap_top", [rect(32.9, 2.3, 2.3, 2.5), rect(32.0, 3.7, 3.6, 3.8), rect(30.2, 4.2, 4.15, 4.3)], cap, (True, False))
+    loft("head", "cap_back", [rect(30.4, 4.2, -.6, 4.3), rect(27.4, 4.12, -.9, 4.22), rect(25.7, 4.06, -2.4, 4.12)], cap, (False, True))
+    whorl = np.array([.2, 0, 1.0])  # (where the hair turns: a little back on the head)
+    for group, rows in LOCKS.items():
+        for i, (ph0, ph1, el0, el1, bow, tip, wide, tone) in enumerate(rows):
+            P = []
+            for k in np.linspace(0, 1, 8):
+                e = math.radians(el0 + (el1 - el0) * k); az = math.radians(ph0 + (ph1 - ph0) * k ** 1.6); u = np.array([math.cos(e) * math.sin(az), math.sin(e), -math.cos(e) * math.cos(az)])
+                q = skull(u, 0); r0 = q - np.array([0, 28.1, .1]); r0 /= np.linalg.norm(r0); up = max(0, math.sin(e)); corner = .95 * abs(math.sin(2 * az)) ** 3 * math.cos(e) ** .5  # (the head is a cube: over its corners too)
+                P.append(q + corner * np.array([u[0], 0, u[2]]) + np.array([0, 1.7 * up ** 4, 0]) + whorl * up ** 6 + r0 * (.18 + bow * math.sin(math.pi * min(1, .12 + k * .72)) + tip * k ** 1.8))
+            lock("%s_%d" % (group, i), P, wide, .5, tone - .35, 1.5)
+    for i, (x, z, dx, dz, L, up, wide, tone) in enumerate(TOP):
+        lock("top_%d" % i, [np.array([x + dx * L * k ** 1.2, 33.4 + L * up * (1.35 * k - .40 * k * k), z + dz * L * k ** 1.2]) for k in np.linspace(0, 1, 7)], wide * 1.2, 1.35, tone - .2, 2.0)
 
 
 # ================================================================= the shirt
@@ -173,7 +176,7 @@ def trunk():
         if a.n[1] > .7: q = np.where((np.abs(a.p[..., 0]) < 2.3)[..., None], METAL[1], q)
         if abs(a.n[0]) > .7: q = np.where(((a.p[..., 1] > 19.2) & (np.abs(a.p[..., 2]) < 1.75))[..., None], METAL[1], q)
         return q
-    loft(T, "shirt", [rect(y, w, f) for y, w, f in ((24.02, 4.15, 2.15), (23.0, 4.2, 2.3), (21.2, 4.22, 2.5), (19.4, 4.2, 2.42), (17.6, 4.15, 2.25), (15.6, 4.2, 2.25), (13.9, 4.45, 2.4), (12.8, 4.75, 2.6), (12.35, 4.72, 2.62))], shirt, (True, True))
+    loft(T, "shirt", [rect(y, w, f) for y, w, f in ((24.02, 4.15, 2.15), (23.0, 4.2, 2.3), (21.2, 4.22, 2.5), (19.4, 4.2, 2.42), (17.6, 4.15, 2.25), (15.6, 4.2, 2.25), (14.6, 4.5, 2.42), (13.95, 4.72, 2.56), (13.9, 4.3, 2.2), (12.6, 4.2, 2.1))], shirt, (True, True))
     G.K = 10
     def neck(a):
         x = a.p[..., 0] if abs(a.n[2]) > .5 else a.p[..., 2]; k = (x * 1.35 + .5) % 1
@@ -355,13 +358,18 @@ def jeans_pictures():
     return out
 
 
-def legs():
-    L = "leg"; c = 2.1; G.K = 12; front, side, rear = jeans_pictures()
+def denim():
+    front, side, rear = jeans_pictures()
     def jeans(a):
-        y = 12.4 - a.p[..., 1]; x = np.abs(a.p[..., 0]); z = a.p[..., 2]
+        y = np.clip(12.4 - a.p[..., 1], .04, 11.9); x = np.abs(a.p[..., 0]); z = a.p[..., 2]
         if abs(a.n[2]) > .5: return read(front if a.n[2] < 0 else rear, np.clip(x / 4.5 * 5, 0, 4.99), y, 5, 12)
         if a.n[0] * a.p[..., 0].mean() > .5: return read(side, np.clip((z + 2.5), 0, 4.99), y, 5, 12)
         return tones(JEANS, 1 + 0 * a.t)
+    return jeans
+
+
+def legs():
+    L = "leg"; c = 2.1; G.K = 12; jeans = denim()
     r = lambda y, w, f, b=None, dx=0.: rect(y, w, f, b, cx=c + dx)
     pair(L, "thigh", [r(12.45, 2.22, 2.36, dx=.10), r(9.5, 2.18, 2.36, dx=.16), r(6.2, 1.92, 2.1, dx=.10)], jeans, (False, False))
     pair(L, "knee_cloth", [r(7.7, 2.08, 2.24, dx=.12), r(6.1, 2.04, 2.28, 2.12, dx=.10), r(4.5, 1.94, 2.08, dx=.08)], jeans, (False, False))
@@ -376,10 +384,12 @@ def waist():
     """The jeans are one pair (0.204: the block of the hips stood out from the legs: the user did not want it): the thighs go up to a thin belt; between them only a filling, lower than their cloth."""
     R = "root"; G.K = 12
     loft(R, "filling", [rect(12.3, 4.2, 2.22), rect(11.0, 3.9, 2.18), rect(10.5, 2.4, 1.6)], lambda a: tones(JEANS, 2. - (a.n[2] > .5) - (np.abs(a.p[..., 0]) < .1)), (False, True))
+    # 0.206: the waist sits higher, for a shorter trunk (the user's wish): the same cloth as the thighs, flush with them (it must not stand out: see above)
+    loft(R, "waist", [rect(13.6, 4.27, 2.28), rect(12.5, 4.62, 2.34), rect(11.85, 4.80, 2.34)], denim(), (False, False))
     def belt(a):
         x = a.p[..., 0] if abs(a.n[2]) > .5 else a.p[..., 2]; q = 1.9 + .8 * a.n[1] - .5 * (a.n[2] > .5) + 1.3 * (np.minimum(a.d[0], a.d[2]) < .10); q = np.where(np.abs(np.abs(x) - 2.4) < .2, 3.6, q); return tones(SHOE, q)
-    loft(R, "belt", [rect(12.5, 4.8, 2.46), rect(11.75, 4.92, 2.46)], belt, (True, True))
-    loft(R, "buckle", [[[x, y, z] for x, y in ((.5, 12.4), (-.5, 12.4), (-.5, 11.85), (.5, 11.85))] for z in (-2.4, -2.62)], lambda a: tones(METAL, 4.6 - 1.5 * abs(a.n[0]) + a.n[1]), (False, True))
+    loft(R, "belt", [rect(14.0, 4.27, 2.42), rect(13.3, 4.42, 2.44)], belt, (True, True))
+    loft(R, "buckle", [[[x, y, z] for x, y in ((.5, 13.92), (-.5, 13.92), (-.5, 13.38), (.5, 13.38))] for z in (-2.4, -2.62)], lambda a: tones(METAL, 4.6 - 1.5 * abs(a.n[0]) + a.n[1]), (False, True))
 
 
 # ================================================================= the painted body (what is seen in first person: the right arm)
@@ -391,7 +401,7 @@ def paint_skin():
         for n, (a, b, W, H) in dict(right=(u, v + d, d, h), front=(u + d, v + d, w, h), left=(u + d + w, v + d, d, h), back=(u + 2 * d + w, v + d, w, h), top=(u + d, v, w, d), bottom=(u + d + w, v, w, d)).items(): region(a, b, W, H, lambda X, Y, n=n, W=W: fn(n, X, Y, W))
     face = face_picture(); flat = lambda c, X: np.broadcast_to(c, X.shape + (3,))
     limb(0, 0, 8, 8, 8, lambda n, X, Y, w: read(face, X, Y, 8, 8) if n == "front" else flat(SKIN[1], X) if n == "bottom" else flat(BLOND[1], X))
-    limb(16, 16, 8, 12, 4, lambda n, X, Y, w: flat(WHITE[3], X))
+    limb(16, 16, 8, 12, 4, lambda n, X, Y, w: np.where((Y > 9.6)[..., None], JEANS[2], WHITE[3]))
     def arm(n, X, Y, w):
         if n == "top": return flat(METAL[1], X)
         if n == "bottom": return tones(METAL, 2 - 2 * (X % 1 < .26) + 2 * (Y % 2 < .3))
