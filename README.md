@@ -190,14 +190,13 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   1. **gancio destro** e poi **gancio sinistro** alla testa: danno e stordimento;
   2. si gira di 90° a destra, poi solo la testa verso l'avversario, e colpisce con il **gomito sinistro**: l'avversario scivola
      via di circa 7 blocchi e mezzo restando in piedi, con i detriti ai lati dei piedi, e si inginocchia sul ginocchio destro;
-  3. gamba e braccio destro indietro: una piccola esplosione azzurra accende la **mano destra**; correnti
-     azzurre, come quelle della Sfera blu ma corte, corrono da ogni lato verso le fiamme (0.199; dalla 0.214 tutte azzurre, senza più filamenti neri; anche nella X + C). Telecamera bassa dietro la spalla destra;
+  3. gamba e braccio destro indietro: una piccola esplosione azzurra accende la **mano destra**, che resta
+     avvolta dalle fiamme (dalla 0.215 senza più filamenti attorno, anche nella X + C). Telecamera bassa dietro la spalla destra;
   4. l'avversario prende un **contorno azzurro** e viene **attirato** verso Gojo sempre più veloce (1,2 volte più che nella 0.200; dalla 0.213 scende piano a 1,1 poco prima del rallentatore), a un soffio da terra, finché
      esce dall'inquadratura. La telecamera è ferma sul **lato sinistro dell'avversario** (0.89), con lui al centro e intero.
      Fuori dall'inquadratura non si ferma mai: continua ad avvicinarsi molto piano (0.97);
   5. Gojo è già nella posa del pugno caricato quando l'avversario rientra nell'inquadratura; mezzo secondo dopo **tutto va al
-     rallentatore** e lo sfondo, pavimento compreso, diventa **nero** gradualmente; appena comincia a scurirsi, i nastri azzurri attorno alle fiamme svaniscono e restano solo
-     le fiamme (0.201, anche nella X + C);
+     rallentatore** e lo sfondo, pavimento compreso, diventa **nero** gradualmente;
   6. lo sfondo torna di colpo e parte il **pugno azzurro**: mezzo secondo di hitlag, poi un'esplosione azzurra spinge via
      l'avversario di circa 7 blocchi, sempre in piedi; cade in ginocchio e resta stordito circa 1 secondo.
 

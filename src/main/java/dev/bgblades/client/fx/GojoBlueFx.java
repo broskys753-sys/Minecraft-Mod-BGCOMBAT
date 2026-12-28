@@ -73,9 +73,6 @@ public final class GojoBlueFx {
     private static final float BORN = 1.5f;
     /** How many bands of each colour run into it, how many blocks. */
     private static final int WHIRL = 42, BITS = 105;
-    /** 0.199: those running into the burning fist of his second ability: how many, from how far. */
-    private static final int FIST = 34;
-    private static final double FIST_REACH = 0.95;
     /** How long the wave runs. */
     private static final float RUN = 15;
 
@@ -524,7 +521,7 @@ public final class GojoBlueFx {
     @SubscribeEvent
     public static void onRender(RenderLevelStageEvent event) {
         boolean solid = event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES;
-        if (!solid && event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || ALL.isEmpty() && BURSTS.isEmpty() && !GojoPullFx.lit()) return;
+        if (!solid && event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || ALL.isEmpty() && BURSTS.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || !ready()) return;
         float partial = event.getPartialTick(), time = clock + partial;
@@ -545,15 +542,6 @@ public final class GojoBlueFx {
                 orb(c, a, t, time, partial, shrink);
             }
             flush(time, hot);
-        }
-        if (!solid && GojoPullFx.lit()) {
-            begin();
-            float slow = GojoFx.paced(partial);
-            GojoPullFx.fists(partial, (a, g) -> {
-                if (!GojoVoidFx.parted(a.position())) fist(a, g, slow, partial);
-            });
-            var made = out.endOrDiscardIfEmpty();
-            if (made != null) send(made, slow, 0);
         }
         if (solid || BURSTS.isEmpty()) return;
         begin();
@@ -714,27 +702,6 @@ public final class GojoBlueFx {
         }
     }
 
-    /**
-     * 0.199 (the user's wish, in place of the small tornado): the fist alight of his second ability (GojoPullFx): the same azure
-     * ones as run into the sphere (0.214, the user's wish: no black ones among them any more, azure in their place), much shorter, from all round into the fire: most to the fist, some to the forearm. time = the slowed clock.
-     */
-    private static void fist(LivingEntity a, float g, float time, float partial) {
-        Vec3 hand = AkazaFx.limb(a, 1, partial), elbow = AkazaFx.limb(a, 0, partial);
-        if (hand == null) return;
-        double k = GojoPullFx.size() < 1 ? 0.85 : 1, force = g * GojoPullFx.bands(a, partial) * Mth.clamp((hand.distanceTo(cam) - 0.5) / 0.6, 0, 1);
-        if (force <= 0.002) return;
-        for (int i = 0; i < FIST; i++) {
-            boolean slim = i % 2 == 1; // (where the black ones were)
-            float life = 8 + i % 5, round = life * 1.35f, at = time + i * 23.7f;
-            int n = (int) (at / round);
-            Random r = chance(5, i, n);
-            float h = (at - n * round - (round - life) * r.nextFloat()) / life;
-            if (h <= 0 || h >= 1) continue;
-            Vec3 to = (i % 8 > 5 && elbow != null ? elbow.lerp(hand, 0.45) : hand).add(0, 0.06, 0);
-            spiral(to, r, h, FIST_REACH * k * (0.75 + 0.5 * r.nextDouble()), 0.09, (slim ? 0.22 : 0.32) * k * (0.75 + 0.6 * r.nextDouble()), BLUE, force, 0, true);
-        }
-    }
-
     /** The whirl: as many black ones as azure ones, slimmer and a little shorter. */
     private static void whirl(Vec3 p, double from, double k, float time, double force, float shrink, int half) {
         double reach = (from + 0.8) * (0.25 + 0.75 * Math.min(1, k * 1.1));
@@ -752,11 +719,6 @@ public final class GojoBlueFx {
 
     /** One band on its way in, from anywhere at all (0.189, the user: from any direction, by chance): above, below, all round, turning any way. */
     private static void spiral(Vec3 p, Random r, float h, double reach, double heart, double wide, float l, double force, int half) {
-        spiral(p, r, h, reach, heart, wide, l, force, half, false);
-    }
-
-    /** bare: seen from near by too, and right before what it runs into (there is no sphere to be hidden). */
-    private static void spiral(Vec3 p, Random r, float h, double reach, double heart, double wide, float l, double force, int half, boolean bare) {
         double up = r.nextDouble() * 2 - 1, dir = r.nextDouble() * Math.PI * 2, way = r.nextDouble() * Math.PI * 2, turn = 0.5 + 0.9 * r.nextDouble(), flat = Math.sqrt(1 - up * up), long1 = l == BLACK ? 0.26 : 0.36;
         // x = where it comes from (every direction as likely as any other), z = the side it bends to
         Vec3 x = new Vec3(Math.cos(dir) * flat, up, Math.sin(dir) * flat), e = (Math.abs(up) < 0.9 ? x.cross(UP) : x.cross(new Vec3(1, 0, 0))).normalize(), z = e.scale(Math.cos(way)).add(x.cross(e).scale(Math.sin(way)));
@@ -765,7 +727,7 @@ public final class GojoBlueFx {
             double u = Mth.clamp(h * (1 + long1) - long1 * (1 - j / 26.0), 0, 1), d = heart + (reach - heart) * Math.pow(1 - u, 1.35), g = turn * (1.5 * Math.log(reach / d) + 0.7 * u);
             q.add(p.add(x.scale(Math.cos(g) * d)).add(z.scale(Math.sin(g) * d)));
         }
-        band(q, wide, r.nextFloat(), l, force * Mth.clamp(h * 5, 0, 1) * Mth.clamp((1 - h) * 6, 0, 1), bare ? null : p, half);
+        band(q, wide, r.nextFloat(), l, force * Mth.clamp(h * 5, 0, 1) * Mth.clamp((1 - h) * 6, 0, 1), p, half);
     }
 
     // ------------------------------------------------------------------ the wave

@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.214.0 (branch `blades`)
+# HANDOFF – bgblades 0.215.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -236,11 +236,15 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 
 0.198 (richiesta dell'utente): tre gamerule. `shortCooldowns` (ogni ricarica un secondo), `noUltimateAnimation` (ultimate senza animazione), `ultimateType` (`none` = barra chiusa da lucchetto e catene; `onlyHeal` = cura e basta; `normal`, anche con durata 60-100 secondi o `infinite`, che finisce ripremendo il tasto). Scelte di Claude, l'utente può volerle diverse: il secondo si conta dalla fine della mossa; vale anche per lo scatto; `normal` senza numero dura 75 secondi come prima; senza animazione Gojo cura e spinge via lo stesso; l'ultimate infinita non si spegne durante una mossa né nel primo secondo; passando a `none` o `onlyHeal` quella attiva finisce; il dominio di Gojo resta una volta sola per ultimate anche se è infinita.
 
+0.215 (scelta dell'utente dopo il confronto): la X di Gojo (e la X + C) non ha più filamenti attorno alla mano, solo le fiamme. La versione con i filamenti azzurri è nel tag `x-gojo-filamenti`.
+
+**Stato 0.215.0**: consegnata, codice su GitHub. Provate in gioco: `gojox` (`film,red`) e `gojoblue` (`back`, perché il file dei filamenti è lo stesso della Sfera blu). Non provato: due giocatori veri. Prossimo passo: osservazioni dell'utente.
+
 0.214 (richieste dell'utente): 1) C dell'ultimate di Gojo: effetti attorno alla sfera più lenti (`CALM` 0,72); 2) X di Gojo: i filamenti neri attorno alle fiamme sono diventati azzurri; 3) G: salvata com'è (tag `g-gojo-prima`) e fatta una seconda versione con l'avversario sempre di schiena (tag `g-gojo-schiena`), scartata: l'utente ha scelto **quella di prima**, che è quella nella mod. Confronto in `build/anteprima/g_gojo_confronto.gif` e `.png` (solo in locale).
 
 Dopo la 0.214 (richiesta dell'utente, mod non cambiata): X di Gojo salvata com'è (tag `x-gojo-filamenti`) e confrontata con una versione senza filamenti azzurri (tag `x-gojo-senza-filamenti`, solo `GojoBlueFx.FIST` 0), tutte e due riprese in gioco con `gojox` caso `film`. Confronto in `build/anteprima/x_gojo_filamenti.gif` e `.png` (solo in locale).
 
-**Stato 0.214.0**: consegnata, codice su GitHub. Provate in gioco: `gojoc` con l'ultimate (`back,first`), `gojox` (`back`; `red` con lo stesso cambio dei filamenti), `gojog` vecchia (`film`) e nuova (`film,first,struck,outside`; dopo l'ultimo ritocco al taglio solo `film`). Danno e punto d'arrivo dell'avversario uguali nelle due G. Non provato: due giocatori veri. Tentativo rifiutato: togliere anche le punte scure delle esplosioni della X (stella in luce additiva = riquadro bianco): l'utente vuole cambiati solo i filamenti. Prossimo passo: scelta dell'utente tra la X con i filamenti azzurri e quella senza.
+**Stato precedente 0.214.0**: consegnata, codice su GitHub. Provate in gioco: `gojoc` con l'ultimate (`back,first`), `gojox` (`back`; `red` con lo stesso cambio dei filamenti), `gojog` vecchia (`film`) e nuova (`film,first,struck,outside`; dopo l'ultimo ritocco al taglio solo `film`). Danno e punto d'arrivo dell'avversario uguali nelle due G. Non provato: due giocatori veri. Tentativo rifiutato: togliere anche le punte scure delle esplosioni della X (stella in luce additiva = riquadro bianco): l'utente vuole cambiati solo i filamenti. Scelta fatta nella 0.215: senza filamenti.
 
 0.213 (richiesta dell'utente): l'attrazione della X di Gojo (e della X + C) ha due andamenti. Per chi la esegue è 1,2 finché l'avversario non sta per arrivare al rallentatore, poi scende gradualmente a 1,1 (tick 84-104) e il rallentatore va a 1,1: dall'inizio dell'attrazione al pugno 3,5 s. Per l'avversario e per chi guarda è a velocità costante, senza rallentatore, 0,31 blocchi a tick: pugno dopo 1,15 s (nella 0.202 circa 1,45). Scelta di Claude: "la velocità della 1,2" per gli altri = quella media con cui nel film l'avversario esce dall'inquadratura.
 
@@ -441,6 +445,8 @@ Cartella di lavoro sul PC dell'utente (`Minecraft-Mod-BGCOMBAT`): il rifacimento
 **Stato precedente**: 0.145.0 consegnata, codice su GitHub. Provata in gioco (`igris`, casi `still,sword,move,world,rest`): spada e tre pose, salto, dash, acquattato, prima persona, inventario, muro, temporale, teletrasporto; punta del cimiero ferma entro circa 6 cm in tre secondi da fermo (soffio di vento), stoffa mai dentro i blocchi, allungamento massimo 11 %, 60 fps. `gojoskin` eseguito senza errori prima dell'ultima riduzione, che tocca solo `IgrisCloth`. Non provati: due giocatori veri, molti Igris insieme, mantello in acqua, mosse altrui che lo buttano a terra. Limiti noti: passando da fermo a corsa la punta della spada può entrare un istante nel terreno; contro i muri la lama li attraversa (è solo grafica); nell'inventario la spada esce un po' dal riquadro. Prossimo passo: osservazioni dell'utente, poi i colpi con la spada quando li chiede.
 
 ## 2. File modificati e perché
+
+**0.214.0 → 0.215.0**: `GojoBlueFx` (tolto `fist`), `GojoPullFx` (tolto `bands`).
 
 **0.213.0 → 0.214.0**: `GojoShotFx` (`CALM`), `GojoBlueFx` (`fist`), `AutoTest` (caso `film` di `gojog`). Solo nel tag `g-gojo-schiena`: `GojoCounterSystem`, `GojoCounterFx`, `anims_gojo.py`, clip `gojo_s4_hit`, `gojo_s4_victim`.
 
@@ -688,7 +694,6 @@ Cartella di lavoro sul PC dell'utente (`Minecraft-Mod-BGCOMBAT`): il rifacimento
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
-000000. **X di Gojo**: l'utente deve scegliere se tenere i filamenti azzurri attorno alle fiamme.
 00000. **X di Gojo (0.213)**: osservazioni dell'utente sui due andamenti dell'attrazione (film e altri giocatori); prova tra due giocatori veri.
 0000. **Gamerule (0.198)**: osservazioni dell'utente su lucchetto e catene, secondo contato dalla fine della mossa e dominio una sola volta nell'ultimate infinita; prova su server dedicato con due giocatori.
 0000. **G e X dell'ultimate di Gojo (0.197)**: osservazioni dell'utente su passaggio nei blocchi, altezza della viola e tremito; prova tra due giocatori veri.
