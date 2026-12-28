@@ -399,14 +399,15 @@ public final class FighterSkin {
         return p;
     }
 
-    /** 0.204: Genos: Muichiro's build with a broad chest (the user's wish) and the arms further out for it (also in tools/akazapreview.py: change both). */
+    /** 0.204: Genos: Muichiro's build with a broad chest (the user's wish) the arms further out for it, a small head (also in tools/akazapreview.py: change both). */
     private static Vector3f shapeGenos(int build, Vector3f p) {
         switch (build) {
             case TRUNK -> {
                 float k = Mth.clamp((21.5f - p.y) / 7.5f, 0, 1);
                 p.mul(Mth.lerp(k, 1.08f, 0.80f), 1, Mth.lerp(k, 1.02f, 0.86f));
             }
-            case ARM -> p.set(Math.copySign(5.8f + (Math.abs(p.x) - 6) * 0.66f, p.x), 22 + (p.y - 22) * 0.94f, p.z * 0.68f); // (small: the user's wish)
+            case ARM -> p.set(Math.copySign(6 + (Math.abs(p.x) - 6) * 0.76f, p.x), p.y, p.z * 0.78f); // (0.205: smaller ones were tried and taken back)
+            case HEAD -> p.set(p.x * 0.75f, 24.75f + (p.y - 24) * 0.75f, p.z * 0.75f); // (0.205: this too)
             default -> shapeMuichiro(build, p);
         }
         return p;

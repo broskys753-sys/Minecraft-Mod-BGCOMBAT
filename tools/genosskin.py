@@ -124,13 +124,17 @@ def hair():
     # long thin points over the fringe, and before the ears
     for i, (ph, up) in enumerate(((-33, -.4), (-14, -.7), (4, -.1), (17, -.75), (31, -.3), (47, -.7), (-49, -.6))): fall("fringe_%d" % i, ph, 66, up, 1.05, .4, .75, .1, 3.7)
     for s in (1, -1): fall("temple_%s" % "rl"[s < 0], s * 66, 40, -1.1, 1.35, .45, .22, -.05, 3.0)
-    # the crown: short ones standing up and back
-    for i, (x, z, dx, dz, L) in enumerate(((-.7, -.9, -.35, -.25, 2.3), (1.0, -.6, .55, -.15, 2.5), (-1.8, .6, -.75, .35, 2.7), (.2, .7, .10, .60, 3.1), (1.9, 1.0, .80, .50, 2.6), (-.7, 2.0, -.30, .95, 2.7), (.4, -2.2, .30, -.75, 1.9), (-2.5, -1.0, -.95, -.15, 2.1), (2.6, -1.0, .95, -.10, 2.2), (1.2, 2.5, .40, 1.0, 2.4), (-2.3, 2.1, -.80, .75, 2.2))):
-        b = np.array([x, 32.55, z]); lock("tuft_%d" % i, [b + np.array([dx * L * k ** 1.5, L * (k - .30 * k * k), dz * L * k ** 1.5]) for k in np.linspace(0, 1, 5)], 1.6, .7, 3.3)
-    # more of them (0.204, the user's wish): higher ones in the middle, thin ones between, others lying back and to the sides: (x, height, z, dx, dz, length, width, tone)
-    for i, (x, y, z, dx, dz, L, w, tone) in enumerate(((.3, 32.6, -.4, .12, -.05, 3.5, 1.35, 3.7), (-.9, 32.6, .3, -.28, .22, 3.9, 1.45, 3.4), (.9, 32.6, 1.5, .30, .55, 3.7, 1.4, 3.1), (-1.3, 32.5, -1.7, -.50, -.45, 2.7, 1.1, 3.8), (1.7, 32.5, -1.7, .60, -.40, 2.9, 1.15, 3.6),
-                                                       (-2.7, 32.2, .4, -1.05, .10, 3.0, 1.3, 3.0), (2.8, 32.2, .2, 1.05, .20, 2.8, 1.25, 3.3), (-1.3, 32.3, 2.9, -.45, 1.15, 3.2, 1.4, 2.9), (.2, 32.3, 3.1, .05, 1.10, 3.0, 1.45, 3.2), (2.3, 32.2, 2.7, .80, .95, 2.9, 1.25, 2.9), (-.4, 32.4, -2.8, -.15, -.85, 2.2, 1.0, 3.9))):
-        b = np.array([x, y, z]); lock("tuft_high_%d" % i, [b + np.array([dx * L * k ** 1.5, L * (k - .30 * k * k), dz * L * k ** 1.5]) for k in np.linspace(0, 1, 6)], w, .6, tone)
+    # the crown (0.205: the tufts that stood straight up in a ring made no sense to the user): locks that start from one whorl, a little back on the head, and lie down along it
+    # the way the rest of the hair falls, turning slightly, only their points lifted. (way round, how far down they reach, lift, lift of the point, width, tone)
+    whorl = np.array([.35, 0, 1.3])
+    def crown(name, ph, reach, lift, tip, wide, tone, turn=16):
+        P = []
+        for k in np.linspace(0, 1, 8):
+            e = math.radians(86 - (86 - reach) * k); az = math.radians(ph + turn * k * k); u = np.array([math.cos(e) * math.sin(az), math.sin(e), -math.cos(e) * math.cos(az)]); q = skull(u, 0); r0 = q - np.array([0, 28.1, .1]); r0 /= np.linalg.norm(r0)
+            P.append(q + whorl * (1 - k) ** 1.4 + r0 * (.35 + lift * math.sin(math.pi * min(1, .15 + k * .7)) + tip * k ** 2.5))
+        lock(name, P, wide, .6, tone)
+    for i, (ph, reach, tip, wide) in enumerate(((-6, 24, .30, 1.7), (28, 20, .45, 1.6), (62, 26, .75, 1.7), (98, 18, .55, 1.8), (135, 24, .85, 1.7), (172, 16, .60, 1.8), (208, 22, .90, 1.7), (246, 18, .60, 1.7), (283, 26, .85, 1.7), (320, 20, .45, 1.6))): crown("crown_low_%d" % i, ph, reach, .75, tip, wide, 2.9 + .4 * (i % 3))
+    for i, (ph, reach, tip, wide) in enumerate(((12, 44, .55, 1.55), (58, 40, .80, 1.45), (112, 42, .95, 1.55), (160, 38, .80, 1.6), (215, 42, 1.0, 1.5), (262, 38, .80, 1.5), (318, 44, .70, 1.5))): crown("crown_high_%d" % i, ph, reach, 1.0, tip, wide, 3.2 + .4 * (i % 2), 24)
 
 
 # ================================================================= the shirt

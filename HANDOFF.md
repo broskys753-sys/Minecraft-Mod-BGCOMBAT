@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.204.0 (branch `blades`)
+# HANDOFF – bgblades 0.205.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -242,7 +242,11 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 
 0.204 (**Genos**, richieste dell'utente con un'immagine segnata in rosso): tolto il blocco del bacino che sporgeva dalle cosce (ora cintura sottile e jeans in un pezzo solo), petto più largo, ciuffi in più in cima alla testa, braccia un po' più piccole.
 
-**Stato 0.204.0**: consegnata, codice su GitHub. Provata in gioco (`genos`, tutta la scena). Non provata tra due giocatori veri. File: `tools/genosskin.py` (`waist`, `jeans_pictures`, `hair`), `FighterSkin` e `tools/akazapreview.py` (`shapeGenos`), risorse generate. Prossimo passo: osservazioni dell'utente sull'aspetto; poi, **solo quando le chiede**, le M1 con le braccia che si accendono e le fessure arancioni sul petto.
+0.205 (**Genos**, richieste dell'utente): ciuffi in cima rifatti (quelli dritti a corona "non hanno senso"), testa più piccola, braccia riportate alla grandezza di prima (quelle rimpicciolite della 0.204 non sono piaciute).
+
+**Stato 0.205.0**: consegnata, codice su GitHub. Provata in gioco (`genos`, tutta la scena). Non provata tra due giocatori veri. File: `tools/genosskin.py` (`hair`: `crown`), `FighterSkin` e `tools/akazapreview.py` (`shapeGenos`), risorse generate. Prossimo passo: osservazioni dell'utente sull'aspetto; poi, **solo quando le chiede**, le M1 con le braccia che si accendono e le fessure arancioni sul petto.
+
+**Stato precedente 0.204.0**: consegnata, codice su GitHub. Provata in gioco (`genos`, tutta la scena). Non provata tra due giocatori veri. File: `tools/genosskin.py` (`waist`, `jeans_pictures`, `hair`), `FighterSkin` e `tools/akazapreview.py` (`shapeGenos`), risorse generate. Prossimo passo: osservazioni dell'utente sull'aspetto; poi, **solo quando le chiede**, le M1 con le braccia che si accendono e le fessure arancioni sul petto.
 
 **Stato precedente 0.203.0**: consegnata, codice su GitHub. Provata in gioco (`genos`): fermo da ogni lato, braccia nere e accese, camminata, corsa, salto, prima persona, ruota, inventario, passaggio a Gojo e ritorno; M1, Z e ultimate non partono. In prima persona si vede il braccio di Minecraft dipinto (niente rilievo). Non provati: due giocatori veri; gli altri personaggi non riprovati (toccati solo ruota e disegno in comune di `FighterSkin`). Prossimo passo: osservazioni dell'utente sull'aspetto, poi le M1 con le braccia che si accendono (`FighterSkin.kindle`) e le fessure arancioni sul petto (`VENTS` in `tools/genosskin.py`), **solo quando le chiede**.
 
@@ -399,6 +403,8 @@ Cartella di lavoro sul PC dell'utente (`Minecraft-Mod-BGCOMBAT`): il rifacimento
 **Stato precedente**: 0.145.0 consegnata, codice su GitHub. Provata in gioco (`igris`, casi `still,sword,move,world,rest`): spada e tre pose, salto, dash, acquattato, prima persona, inventario, muro, temporale, teletrasporto; punta del cimiero ferma entro circa 6 cm in tre secondi da fermo (soffio di vento), stoffa mai dentro i blocchi, allungamento massimo 11 %, 60 fps. `gojoskin` eseguito senza errori prima dell'ultima riduzione, che tocca solo `IgrisCloth`. Non provati: due giocatori veri, molti Igris insieme, mantello in acqua, mosse altrui che lo buttano a terra. Limiti noti: passando da fermo a corsa la punta della spada può entrare un istante nel terreno; contro i muri la lama li attraversa (è solo grafica); nell'inventario la spada esce un po' dal riquadro. Prossimo passo: osservazioni dell'utente, poi i colpi con la spada quando li chiede.
 
 ## 2. File modificati e perché
+
+**0.204.0 → 0.205.0**: `tools/genosskin.py`, `tools/akazapreview.py`, `FighterSkin` (`shapeGenos`), risorse `genos*`.
 
 **0.203.0 → 0.204.0**: `tools/genosskin.py`, `tools/akazapreview.py`, `FighterSkin` (`shapeGenos`), risorse `genos*`.
 
