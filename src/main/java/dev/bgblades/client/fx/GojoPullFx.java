@@ -617,7 +617,6 @@ public final class GojoPullFx {
                 GojoFx.Piece s = GojoFx.add(fist.add(GojoFx.sph(r, 0.5)), GojoFx.BIT, 0.05f, 0.02f, 0, 9, 0.9f, SKY);
                 s.vel = GojoFx.sph(r, 0.05).add(0, 0.05, 0);
             }
-            if (t < PUNCH && (!slow || t % 3 == 0)) twister(level, a, fist, t, t < PART6 ? 1f : 0.65f, r);
             if (t % 16 == 0 && t < ENTER) GojoFx.sound(level, fist, SoundEvents.FIRE_AMBIENT, 0.8f, 1.5f);
             if (t % 14 == 0 && t < PART6) GojoFx.sound(level, fist, SoundEvents.ELYTRA_FLYING, 0.10f, 1.9f);
         }
@@ -718,22 +717,6 @@ public final class GojoPullFx {
             s.fall = 0.004f;
             s.hold = 0.6f;
         }
-    }
-
-    /** Wind turning fast round the hand, narrow below and wider above: a very small tornado. */
-    private static void twister(ClientLevel level, LivingEntity a, Vec3 fist, int t, float k, RandomSource r) {
-        for (int i = 0; i < 3; i++) {
-            float h = -0.38f + 0.95f * r.nextFloat(), w = 0.13f + 0.34f * (h + 0.38f) / 0.95f;
-            double g = t * 1.9 + i * 2.1;
-            GojoFx.sweep(fist.add(0, h, 0), new Vec3(Math.cos(g), 0.10 * Math.sin(t * 0.7 + i), Math.sin(g)), new Vec3(-Math.sin(g), 0, Math.cos(g)), UP,
-                    w, w * 1.15f, 0, 3.7f, 0.045f + 0.05f * r.nextFloat(), 0, 2.2f, 5, 0.75f * k);
-        }
-        if (t % 4 == 0) {
-            double g = r.nextDouble() * Math.PI * 2;
-            GojoFx.Piece s = GojoFx.add(fist.add(Math.cos(g) * 0.35, -0.2, Math.sin(g) * 0.35), GojoFx.BIT, 0.045f, 0.03f, 0, 8, 0.8f * k, WHITE);
-            s.vel = new Vec3(-Math.sin(g) * 0.09, 0.06, Math.cos(g) * 0.09);
-        }
-        if (t < PART6 && t % 4 == 1) GojoFx.ring(a.position().add(0, 0.06, 0), UP, 2.0f, 0.7f, 0, 7, 0.28f, WHITE);
     }
 
     /** Skidding on its feet: the ground torn up on the outer side of each of them. */

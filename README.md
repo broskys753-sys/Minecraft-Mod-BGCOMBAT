@@ -181,8 +181,8 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   1. **gancio destro** e poi **gancio sinistro** alla testa: danno e stordimento;
   2. si gira di 90° a destra, poi solo la testa verso l'avversario, e colpisce con il **gomito sinistro**: l'avversario scivola
      via di circa 7 blocchi e mezzo restando in piedi, con i detriti ai lati dei piedi, e si inginocchia sul ginocchio destro;
-  3. gamba e braccio destro indietro: una piccola esplosione azzurra accende la **mano destra**, con un minuscolo tornado di
-     vento attorno. Telecamera bassa dietro la spalla destra;
+  3. gamba e braccio destro indietro: una piccola esplosione azzurra accende la **mano destra**; correnti azzurre e filamenti
+     neri, come quelli della Sfera blu ma corti, corrono da ogni lato verso le fiamme (0.199, al posto del tornado; anche nella X + C). Telecamera bassa dietro la spalla destra;
   4. l'avversario prende un **contorno azzurro** e viene **attirato** verso Gojo sempre più veloce, a un soffio da terra, finché
      esce dall'inquadratura. La telecamera è ferma sul **lato sinistro dell'avversario** (0.89), con lui al centro e intero.
      Fuori dall'inquadratura non si ferma mai: continua ad avvicinarsi molto piano (0.97);

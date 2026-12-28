@@ -1593,9 +1593,12 @@ public final class AutoTest {
             camReset(mc);
             character(mc, "gojo");
         });
-        String[] names = {"back", "front", "first", "outside", "miss"};
-        CameraType[] views = {CameraType.THIRD_PERSON_BACK, CameraType.THIRD_PERSON_FRONT, CameraType.FIRST_PERSON, CameraType.THIRD_PERSON_BACK, CameraType.THIRD_PERSON_BACK};
+        String[] names = {"back", "front", "first", "outside", "miss", "film"}; // (0.199: film = every tick of it, for a comparison)
+        CameraType[] views = {CameraType.THIRD_PERSON_BACK, CameraType.THIRD_PERSON_FRONT, CameraType.FIRST_PERSON, CameraType.THIRD_PERSON_BACK, CameraType.THIRD_PERSON_BACK, CameraType.THIRD_PERSON_BACK};
+        final String some = System.getenv("BGCOMBAT_AUTOTEST_CASES");
+        final int fin = dev.bgblades.combat.GojoComboSystem.FIN, last = dev.bgblades.combat.GojoComboSystem.LEN;
         for (int i = 0; i < names.length; i++) {
+            if (some == null ? i == 5 : !java.util.Arrays.asList(some.split(",")).contains(names[i])) continue;
             final int n = i;
             final double[] was = new double[5];
             at(t + 2, () -> {
@@ -1607,7 +1610,7 @@ public final class AutoTest {
             });
             at(t + 28, () -> {
                 mc.gui.getChat().clearMessages(false);
-                if (n < 4) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:%db,Rotation:[180f,0f],"
+                if (n != 4) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:%db,Rotation:[180f,0f],"
                         + "Attributes:[{Name:\"generic.max_health\",Base:200},{Name:\"generic.movement_speed\",Base:0}],Health:%df}", at.x, at.y, at.z + 2.4, n == 3 ? 0 : 1, n == 3 ? 40 : 200));
                 if (n == 3) camFollow(mc, new Vec3(-4.4, 0.3, 1.0));
             });
@@ -1622,13 +1625,13 @@ public final class AutoTest {
                 if (n == 3) dev.bgblades.config.CombatConfig.get().cinematicCamera = false;
                 KeyMapping.click(KeybindManager.ABILITY_1.getKey());
             });
-            int len = n == 4 ? 40 : 184;
+            int len = n == 4 ? 40 : last + 28;
             for (int k = 0; k < len; k++) {
                 final int kk = k;
                 at(t + 40 + k, () -> {
-                    boolean all = n == 0 && (kk < 30 && kk % 3 == 0 || kk >= 30 && kk < 124 && kk % 2 == 1 || kk >= 124 && kk < 160);
-                    if (all || n > 0 && n < 3 && kk > 130 && kk < 164 && kk % 3 == 0 || n > 0 && kk % 12 == 6) shot(mc, "gojoz_" + names[n] + "_t" + kk);
-                    if (kk % 6 != 0 && kk < 130) return;
+                    boolean all = n == 5 && kk < last + 6 || n == 0 && (kk < 30 && kk % 3 == 0 || kk >= 30 && kk < fin - 1 && kk % 2 == 1 || kk >= fin - 1 && kk < last + 4);
+                    if (all || n > 0 && n < 3 && kk > fin + 5 && kk < last + 8 && kk % 3 == 0 || n > 0 && kk % 12 == 6) shot(mc, "gojoz_" + names[n] + "_t" + kk);
+                    if (kk % 6 != 0 && kk < fin + 5) return;
                     net.minecraft.client.Camera c = mc.gameRenderer.getMainCamera();
                     logLocal(mc, String.format(java.util.Locale.ROOT, "gojoz %s k=%d action=%s film=%s off=(%.2f,%.2f,%.2f yaw %.1f pitch %.1f) yaw=%.1f husk=%s", names[n], kk, AnimationSystem.current(mc.player), CamLock.filming(),
                             c.getPosition().x - mc.player.getX() - was[0], c.getPosition().y - mc.player.getY() - was[1], c.getPosition().z - mc.player.getZ() - was[2], Mth.wrapDegrees(c.getYRot() - was[3]), c.getXRot() - was[4], mc.player.getYRot(),

@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.198.0 (branch `blades`)
+# HANDOFF – bgblades 0.199.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -236,7 +236,13 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 
 0.198 (richiesta dell'utente): tre gamerule. `shortCooldowns` (ogni ricarica un secondo), `noUltimateAnimation` (ultimate senza animazione), `ultimateType` (`none` = barra chiusa da lucchetto e catene; `onlyHeal` = cura e basta; `normal`, anche con durata 60-100 secondi o `infinite`, che finisce ripremendo il tasto). Scelte di Claude, l'utente può volerle diverse: il secondo si conta dalla fine della mossa; vale anche per lo scatto; `normal` senza numero dura 75 secondi come prima; senza animazione Gojo cura e spinge via lo stesso; l'ultimate infinita non si spegne durante una mossa né nel primo secondo; passando a `none` o `onlyHeal` quella attiva finisce; il dominio di Gojo resta una volta sola per ultimate anche se è infinita.
 
-**Stato 0.198.0**: consegnata, codice su GitHub. Provata in gioco (`rules`, 25 controlli su 25): G, scatto e X dell'ultimate di Gojo, Z a vuoto e ultimate di Akaza, tutti i valori di `ultimateType`, valori sbagliati rifiutati, salvataggio. Le altre mosse usano lo stesso codice ma non sono state riprovate una per una. Non provati: due giocatori veri, server dedicato, spegnimento dell'ultimate infinita dentro il dominio.
+0.199 (richieste dell'utente). X e X + C di Gojo: tolto il tornado attorno alla mano con le fiamme azzurre; al suo posto i nastri azzurri e neri della Sfera blu, più corti (`GojoBlueFx.fist`). Z di Gojo: **nella mod non è cambiata**. L'utente ha chiesto di salvarla (tag `z-gojo-prima`), di velocizzare la raffica dei pugni e di confrontarle, precisando che non vuol dire che vuole la nuova; la prima prova (1,6 volte più veloce) era troppo, la proposta attuale è 1,3 volte (raffica da 4,05 a 3,1 s, mossa intera da 7,8 a 6,85 s, stessi 19 colpi e stesso danno), nel tag `z-gojo-veloce`.
+
+**Stato 0.199.0**: consegnata, codice su GitHub. Provata in gioco: `gojox` (`back,red`, e `outside` con i nastri un po' più sottili), `gojoblue` (`back,outside`: la Sfera blu usa lo stesso disegno), `gojoz` caso `film` con la proposta in una copia a parte. Non provati: prima persona della X, due giocatori veri. Confronto delle due Z: `build/anteprima/z_gojo_confronto.gif`. **Prossimo passo: l'utente sceglie se tenere la Z vecchia, prendere la proposta o cambiarne ancora la velocità.** Se la sceglie: riprendere dal tag `z-gojo-veloce` i 5 file elencati in `CLAUDE.md`, aggiornare README e consegnare.
+
+**Stato 0.198.0** (superato dalla 0.199): consegnata, codice su GitHub. Provata in gioco (`rules`, 25 controlli su 25): G, scatto e X dell'ultimate di Gojo, Z a vuoto e ultimate di Akaza, tutti i valori di `ultimateType`, valori sbagliati rifiutati, salvataggio. Le altre mosse usano lo stesso codice ma non sono state riprovate una per una. Non provati: due giocatori veri, server dedicato, spegnimento dell'ultimate infinita dentro il dominio.
+
+28/12/2026, sessione successiva, nessuna modifica alla mod: 0.198.0 ricompilata (`gradlew.bat build` riuscito) e avviata con `runClient` per la prova dell'utente: arriva alla schermata iniziale senza crash. Osservazioni dell'utente da aspettare.
 
 **Stato 0.197.0** (superato dalla 0.198): consegnata, codice su GitHub. Provate in gioco `gojopurple` (`through,first,struck,inwall,outwall`) e `gojoblue` (`through,back,inwall,outwall`): muro di pietra intatto (540 blocchi su 540), avversari oltre il muro colpiti, nessuno oltre la parete del dominio toccato; tremito prima dello sparo 0,50 per l'avversario a 4 blocchi, 0,23 per Gojo. La sfera attraversa i blocchi, i corpi attirati no (restano contro il muro). Guardando in orizzontale la viola è in parte sotto il terreno. Non provati: due giocatori veri.
 
@@ -367,6 +373,8 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 **Stato precedente**: 0.145.0 consegnata, codice su GitHub. Provata in gioco (`igris`, casi `still,sword,move,world,rest`): spada e tre pose, salto, dash, acquattato, prima persona, inventario, muro, temporale, teletrasporto; punta del cimiero ferma entro circa 6 cm in tre secondi da fermo (soffio di vento), stoffa mai dentro i blocchi, allungamento massimo 11 %, 60 fps. `gojoskin` eseguito senza errori prima dell'ultima riduzione, che tocca solo `IgrisCloth`. Non provati: due giocatori veri, molti Igris insieme, mantello in acqua, mosse altrui che lo buttano a terra. Limiti noti: passando da fermo a corsa la punta della spada può entrare un istante nel terreno; contro i muri la lama li attraversa (è solo grafica); nell'inventario la spada esce un po' dal riquadro. Prossimo passo: osservazioni dell'utente, poi i colpi con la spada quando li chiede.
 
 ## 2. File modificati e perché
+
+**0.198.0 → 0.199.0**: `GojoPullFx` (tolto `twister`), `GojoBlueFx` (`fist`, `send`, `spiral` con `bare`), `AutoTest` (`gojoz`: `BGCOMBAT_AUTOTEST_CASES`, caso `film`).
 
 **0.197.0 → 0.198.0**: nuovi `combat/MoveRules`, `registry/UltimateRule`, `META-INF/accesstransformer.cfg` (e `build.gradle`); `ModGameRules`, `SrUltimateSystem` (`begin`, `without`, `endless`), tutti i sistemi con una ricarica, `DashDirection`, `NetworkManager` (`RulesMsg`, `UltimateMsg`, protocollo 44), `ClientNetworkHandler`, `ClientCombatController`, `AkazaFx` (`shorten`), `CombatHud`, `UltimateHud` (`chained`, ∞), lingue, `AutoTest` (`rules`).
 
