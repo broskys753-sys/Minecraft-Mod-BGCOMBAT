@@ -83,7 +83,7 @@ public final class AutoTest {
                 }
                 return;
             }
-            if (mc.screen != null && !(mc.screen instanceof dev.bgblades.client.hud.CharacterWheel) && !(MUICHIRO && mc.screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen)) mc.setScreen(null);
+            if (mc.screen != null && !(mc.screen instanceof dev.bgblades.client.hud.CharacterWheel) && !((MUICHIRO || GENOS) && mc.screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen)) mc.setScreen(null);
             ticksInWorld++;
             if (ticksInWorld == 0) {
                 buildScript(mc);
@@ -115,7 +115,7 @@ public final class AutoTest {
     /** =flake: the snow crystal in the four moves that open it (0.113); BGCOMBAT_AUTOTEST_CASES = only some of them. */
     /** =skin: Akaza's looks (0.114): from every side, fighting, in the inventory, in first person, and off again. */
     /** =skin: how Akaza looks (0.114); =gojoskin: how Gojo does (0.125). */
-    private static final boolean GOJOSKIN = "gojoskin".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")), IGRIS = "igris".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")), MUICHIRO = "muichiro".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")), SKIN_ONLY = IGRIS || MUICHIRO || GOJOSKIN || "skin".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
+    private static final boolean GOJOSKIN = "gojoskin".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")), IGRIS = "igris".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")), MUICHIRO = "muichiro".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")), GENOS = "genos".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")), SKIN_ONLY = GENOS || IGRIS || MUICHIRO || GOJOSKIN || "skin".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
     private static final boolean FLAKE_ONLY = "flake".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
     private static final boolean U3_ONLY = "u3".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")); // (=u3: the third)
     private static final boolean U2_ONLY = "u2".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY")); // (=u2: the second)
@@ -408,7 +408,7 @@ public final class AutoTest {
         // ---------------------------------------------------------------- 0.113: the snow crystal, wherever he opens it
         if (SKIN_ONLY || FLAKE_ONLY) {
             akazaFrom = t;
-            t = IGRIS ? igrisScenes(mc, t, sr) : MUICHIRO ? muichiroScenes(mc, t, sr) : SKIN_ONLY ? skinScenes(mc, t, sr) : flakeScenes(mc, t, sr);
+            t = IGRIS ? igrisScenes(mc, t, sr) : MUICHIRO ? muichiroScenes(mc, t, sr) : GENOS ? genosScenes(mc, t, sr) : SKIN_ONLY ? skinScenes(mc, t, sr) : flakeScenes(mc, t, sr);
         }
         final int flakeTo = t;
         // ---------------------------------------------------------------- 0.80: the third: the dark room and the star
@@ -768,7 +768,7 @@ public final class AutoTest {
                 KeyMapping.click(KeybindManager.TRANSFORM.getKey());
                 KeyMapping.set(KeybindManager.TRANSFORM.getKey(), true);
             });
-            int[][] slices = {{-40, -55}, {40, -55}, {60, 20}, {0, 60}};
+            int[][] slices = {{-40, -55}, {40, -55}, {60, 20}, {-30, 52}};
             for (int i = 0; i < slices.length; i++) {
                 final int[] p = slices[i];
                 final int s = i;
@@ -1754,7 +1754,7 @@ public final class AutoTest {
             mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
             mc.player.connection.sendCommand("clear @s");
         });
-        int[][] slices = {{0, 60}, {60, -35}, {-60, -35}, {60, -35}};
+        int[][] slices = {{-30, 52}, {30, -52}, {-30, -52}, {30, -52}};
         for (int side = 0; side < slices.length; side++) {
             final int s = side, t0 = t + 5 + side * 70;
             at(t0, () -> {
@@ -2565,7 +2565,7 @@ public final class AutoTest {
             });
             at(t + 12, () -> {
                 KeyMapping.set(KeybindManager.TRANSFORM.getKey(), false);
-                if (mc.screen instanceof dev.bgblades.client.hud.CharacterWheel w) w.point(45, 45);
+                if (mc.screen instanceof dev.bgblades.client.hud.CharacterWheel w) w.point(60, 0);
             });
             at(t + 18, () -> shot(mc, "igris_wheel"));
             at(t + 13, () -> mc.player.connection.sendCommand("gamemode survival"));
@@ -2869,6 +2869,88 @@ public final class AutoTest {
             t += 74;
         }
         return t;
+    }
+
+    /** 0.203: Genos: his looks from all round, the closed fists with their talons, the arms black and alight, walking and running, first person, inventory, wheel. */
+    private int genosScenes(Minecraft mc, int t, Vec3 at) {
+        java.util.function.BiConsumer<KeyMapping, Boolean> key = (k, down) -> KeyMapping.set(k.getKey(), down);
+        Runnable home = () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", at.x, at.y, at.z));
+        at(t, () -> {
+            camReset(mc);
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            home.run();
+        });
+        at(t + 5, () -> character(mc, "genos"));
+        t += 30;
+        Object[][] views = {{"front", 0.0, 1.2, 2.9, 1.0}, {"front2", -1.6, 1.5, 2.2, 1.0}, {"left", 2.7, 1.3, 0.4, 1.0}, {"right", -2.7, 1.3, 0.2, 1.0}, {"back", 0.4, 1.6, -2.9, 1.0}, {"face", 0.0, 1.75, 1.35, 1.65}, {"face2", -0.8, 1.75, 1.1, 1.65}, {"crown", -0.5, 2.7, 0.9, 1.75},
+                {"fist", -1.25, 0.95, 0.75, 0.75}, {"fist2", -0.35, 0.65, 1.15, 0.75}, {"shoulder", -1.5, 1.6, 0.5, 1.35}, {"feet", 0.7, 0.8, 1.6, 0.35}};
+        for (boolean lit : new boolean[]{false, true}) for (Object[] v : views) {
+            if (lit && !java.util.List.of("front2", "right", "fist", "shoulder").contains((String) v[0])) continue;
+            at(t, () -> {
+                dev.bgblades.client.FighterSkin.kindle(mc.player.getId(), lit ? 1 : 0);
+                double x = ((String) v[0]).startsWith("fist") || v[0].equals("shoulder") ? -0.33 : 0;
+                camAt(mc, at.add((double) v[1], (double) v[2] - 1.78, (double) v[3]), at.add(x, (double) v[4], 0));
+            });
+            at(t + 4, () -> shot(mc, "ge_" + v[0] + (lit ? "_lit" : "")));
+            t += 6;
+        }
+        at(t, () -> dev.bgblades.client.FighterSkin.kindle(mc.player.getId(), 0));
+        for (String view : new String[]{"side", "front"}) {
+            at(t, () -> {
+                camReset(mc);
+                home.run();
+                camFollow(mc, view.equals("side") ? new Vec3(-3.2, -0.4, -0.6) : new Vec3(1.4, -0.2, 3.0));
+            });
+            for (int k = 0; k < 48; k++) {
+                final int kk = k;
+                at(t + 8 + k, () -> {
+                    mc.player.setSprinting(kk >= 20 && kk < 42);
+                    key.accept(mc.options.keyUp, kk < 42);
+                    if (kk < 42) mc.player.setDeltaMovement(0, kk == 32 ? 0.42 : mc.player.getDeltaMovement().y, kk < 20 ? 0.216 : 0.281);
+                    if (kk % 5 == 0) shot(mc, String.format("ge_%s_%02d", view, kk));
+                });
+            }
+            t += 60;
+        }
+        at(t, () -> {
+            camReset(mc);
+            home.run();
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+            mc.options.hideGui = false;
+        });
+        at(t + 8, () -> shot(mc, "ge_first"));
+        at(t + 9, () -> {
+            KeyMapping.click(KeybindManager.TRANSFORM.getKey());
+            KeyMapping.set(KeybindManager.TRANSFORM.getKey(), true);
+        });
+        at(t + 13, () -> {
+            KeyMapping.set(KeybindManager.TRANSFORM.getKey(), false);
+            if (mc.screen instanceof dev.bgblades.client.hud.CharacterWheel w) w.point(30, 52);
+        });
+        at(t + 20, () -> {
+            shot(mc, "ge_wheel");
+            mc.setScreen(null);
+            mc.player.connection.sendCommand("gamemode survival");
+        });
+        at(t + 26, () -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
+        at(t + 29, () -> {
+            shot(mc, "ge_inventory");
+            mc.setScreen(null);
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            ClientCombatController.INSTANCE.interceptAttack();
+            KeyMapping.click(KeybindManager.ABILITY_1.getKey());
+            KeyMapping.click(KeybindManager.ULTIMATE.getKey());
+        });
+        at(t + 33, () -> {
+            logLocal(mc, "genos has only his looks: character=" + ClientCharacters.of(mc.player) + " action=" + AnimationSystem.current(mc.player));
+            mc.player.connection.sendCommand("gamemode creative");
+            character(mc, "gojo"); // (from one to the other, and back)
+        });
+        at(t + 75, () -> shot(mc, "ge_to_gojo"));
+        at(t + 76, () -> character(mc, "genos"));
+        at(t + 92, () -> shot(mc, "ge_again"));
+        return t + 96;
     }
 
     private int skinScenes(Minecraft mc, int t, Vec3 at) {

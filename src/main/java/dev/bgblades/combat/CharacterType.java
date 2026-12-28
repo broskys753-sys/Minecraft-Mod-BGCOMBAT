@@ -11,7 +11,9 @@ public enum CharacterType {
     /** 0.144: the red knight: for now only his looks (armour, cape, plume; 0.145: his greatsword and his own way of standing, walking and running): he walks, jumps and dashes; 0.147: his four M1s, nothing else yet. */
     IGRIS("Igris"),
     /** 0.169: the swordsman of the mist: his looks (haori and long hair that move; 0.171: his katana, sheathed at his hip), since 0.173 his four M1s, since 0.174 his parry and the cut at the end of his dash; nothing else yet. */
-    MUICHIRO("Muichiro");
+    MUICHIRO("Muichiro"),
+    /** 0.203: the cyborg: for now only his looks (black arms with talons, whose rings will burn while he strikes: FighterSkin.kindle): he walks, jumps and dashes. */
+    GENOS("Genos");
 
     public final String displayName;
 
@@ -26,7 +28,7 @@ public enum CharacterType {
 
     /** Has M1s of his own. */
     public boolean strikes() {
-        return this != DEFAULT;
+        return this != DEFAULT && this != GENOS;
     }
 
     /** 0.174: has a parry and a blow at the end of the forward dash (Muichiro: these, without the rest). */

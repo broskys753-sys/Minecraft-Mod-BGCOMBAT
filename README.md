@@ -8,7 +8,7 @@ Requisiti: Minecraft 1.20.1, Forge 47.x, Epic Fight 20.14.x, GeckoLib 4.4.x, Pho
 **Dalla 0.73 Malakor e il demone delle lame non ci sono più**: Akaza è l'unico personaggio (il tasto K non serve più).
 
 **Ruota dei personaggi (0.85)**: tieni premuto **V**, porta il mouse sullo spicchio e rilascia (al centro, o con Esc, non cambia
-niente). Si sceglie tra **Akaza**, **Gojo**, **Igris**, **Muichiro** e **Default**. (Akaza e Gojo fino alla 0.156 si chiamavano Seiran e Null: i vecchi nomi nel comando valgono ancora.) Vale anche il comando `/bgblades character akaza|gojo|igris|muichiro|default`.
+niente). Si sceglie tra **Akaza**, **Gojo**, **Igris**, **Muichiro**, **Genos** e **Default**. (Akaza e Gojo fino alla 0.156 si chiamavano Seiran e Null: i vecchi nomi nel comando valgono ancora.) Vale anche il comando `/bgblades character akaza|gojo|igris|muichiro|genos|default`.
 Mentre l'ultimate o una mossa è in corso non si può cambiare.
 
 - **Non c'è più la trasformazione**: chi scegli dalla ruota lo sei subito, e la sua vecchia animazione di trasformazione è ora
@@ -84,6 +84,15 @@ strappata alla cintura. Si sceglie dalla ruota (**V**, spicchio a destra) o con 
   rossa e nera. Anche in prima persona braccia e spada fanno i quattro colpi.
 - **Fumo della spada (0.148)**: nella quarta M1, mentre la lama è rossa, nuvole strappate rosse e fumo nero la avvolgono e restano indietro quando la cala.
 - Può camminare, correre, saltare e fare lo scatto. **Non ha ancora parata, pugno dello scatto, abilità né ultimate.**
+
+## Genos (0.203, per ora solo l'aspetto)
+Un cyborg biondo dalle braccia nere. Si sceglie dalla ruota (**V**, spicchio in basso a destra) o con `/bgblades character genos`.
+
+- **Braccia** meccaniche nere a piastre appuntite, con una lama a mezzaluna sulla spalla e cavi spinati; le mani sono chiuse a pugno, con le dita ad artiglio.
+- **Anelli e puntini** delle braccia sono neri: si accenderanno color fuoco quando avrà le sue M1.
+- **Occhi** neri e stretti con l'iride color fuoco, niente naso né bocca; capelli biondi a ciocche, più lunghi dietro.
+- Maglietta bianca senza maniche con il colletto aperto, jeans blu allacciati di lato, scarpe scure.
+- Può camminare, correre, saltare e fare lo scatto. **Non ha ancora M1, parata, abilità né ultimate.**
 
 ## Muichiro (aspetto 0.187, M1 0.173, parata 0.174, spadata del dash 0.175)
 Uno spadaccino dai capelli lunghi, con la katana al fianco. Si sceglie dalla ruota (**V**, spicchio a sinistra) o con `/bgblades character muichiro`.

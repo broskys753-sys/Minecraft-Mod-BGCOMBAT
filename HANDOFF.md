@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.202.0 (branch `blades`)
+# HANDOFF – bgblades 0.203.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -238,7 +238,11 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 
 0.202 (scelta dell'utente dopo i confronti): la X di Gojo (e la X + C) ha l'attrazione 1,2 volte più veloce: 3,30 s dall'inizio dell'attrazione al pugno invece di 3,95, mossa 9,05 s invece di 9,70. L'attrazione di prima è nel tag `x-gojo-prima`.
 
-**Stato 0.202.0**: consegnata, codice su GitHub. Provata in gioco (`gojox`: `back,wall,outside,first,miss,redwatch,redwall`, e prima nella copia della 1,2 `film,red,struck,watch`): danno, posizioni e ritorno della telecamera come prima. Non provata tra due giocatori veri. Prossimo passo: osservazioni dell'utente.
+0.203 (**Genos**, personaggio nuovo, richiesta dell'utente con sette immagini, "ispirandoti al design di Gojo e Akaza"): **solo l'aspetto**. Braccia nere dalla prima e terza immagine, pugni chiusi con dita ad artiglio (il dettaglio a cui tiene di più), capelli e occhi da tutte, jeans dalla prima, maglietta dalla sesta e settima. Durante il lavoro ha chiesto: occhi più stretti; via gli spuntoni dritti dalle spalle, solo la mezzaluna curva; capelli più lunghi dietro. Il nome "Genos" l'ha scelto Claude.
+
+**Stato 0.203.0**: consegnata, codice su GitHub. Provata in gioco (`genos`): fermo da ogni lato, braccia nere e accese, camminata, corsa, salto, prima persona, ruota, inventario, passaggio a Gojo e ritorno; M1, Z e ultimate non partono. In prima persona si vede il braccio di Minecraft dipinto (niente rilievo). Non provati: due giocatori veri; gli altri personaggi non riprovati (toccati solo ruota e disegno in comune di `FighterSkin`). Prossimo passo: osservazioni dell'utente sull'aspetto, poi le M1 con le braccia che si accendono (`FighterSkin.kindle`) e le fessure arancioni sul petto (`VENTS` in `tools/genosskin.py`), **solo quando le chiede**.
+
+**Stato precedente 0.202.0**: consegnata, codice su GitHub. Provata in gioco (`gojox`: `back,wall,outside,first,miss,redwatch,redwall`, e prima nella copia della 1,2 `film,red,struck,watch`): danno, posizioni e ritorno della telecamera come prima. Non provata tra due giocatori veri. Prossimo passo: osservazioni dell'utente.
 
 28/12/2026, nessuna modifica alla mod: 0.202.0 scaricata da GitHub su richiesta dell'utente (jar della CI di `96b2d40f`, risorse uguali ai sorgenti); zip in `releases/`. Non avviata in questa sessione. Cartella del progetto sul PC dell'utente portata dalla 0.180.0 alla 0.202.0.
 
@@ -391,6 +395,8 @@ Cartella di lavoro sul PC dell'utente (`Minecraft-Mod-BGCOMBAT`): il rifacimento
 **Stato precedente**: 0.145.0 consegnata, codice su GitHub. Provata in gioco (`igris`, casi `still,sword,move,world,rest`): spada e tre pose, salto, dash, acquattato, prima persona, inventario, muro, temporale, teletrasporto; punta del cimiero ferma entro circa 6 cm in tre secondi da fermo (soffio di vento), stoffa mai dentro i blocchi, allungamento massimo 11 %, 60 fps. `gojoskin` eseguito senza errori prima dell'ultima riduzione, che tocca solo `IgrisCloth`. Non provati: due giocatori veri, molti Igris insieme, mantello in acqua, mosse altrui che lo buttano a terra. Limiti noti: passando da fermo a corsa la punta della spada può entrare un istante nel terreno; contro i muri la lama li attraversa (è solo grafica); nell'inventario la spada esce un po' dal riquadro. Prossimo passo: osservazioni dell'utente, poi i colpi con la spada quando li chiede.
 
 ## 2. File modificati e perché
+
+**0.202.0 → 0.203.0**: nuovi `tools/genosskin.py`, `genos.bbmodel`, `genos_skin/parts/embers.png`, `character_genos.png`; `CharacterType`, `FighterSkin` (`GENOS`, `kindle`, terzo passaggio, `Side.ember`), `CharacterWheel` (6 spicchi), `NetworkManager` (45), lingue, `tools/akazapreview.py`, `AutoTest` (`genosScenes`, punti della ruota).
 
 **0.201.0 → 0.202.0**: `GojoPullSystem` (tempi, `HASTE`), `GojoPullFx` (`DARK0`, `DARK1`), `anims_gojo.py`, clip `gojo_s2`, `gojo_s2_victim`.
 

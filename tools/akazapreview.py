@@ -1,4 +1,4 @@
-"""A look at skins/akaza.bbmodel (or gojo.bbmodel: BGWHO=gojo, igris.bbmodel: BGWHO=igris, muichiro.bbmodel: BGWHO=muichiro, his haori and long hair at rest) without the game: python tools/akazapreview.py out.png [yaw,pitch,pose[,zoom,height] ...]   (pose: stand, guard, spread, cross)"""
+"""A look at skins/akaza.bbmodel (or gojo.bbmodel: BGWHO=gojo, igris.bbmodel: BGWHO=igris, genos.bbmodel: BGWHO=genos, BGHOT=1 = his arms alight; muichiro.bbmodel: BGWHO=muichiro, his haori and long hair at rest) without the game: python tools/akazapreview.py out.png [yaw,pitch,pose[,zoom,height] ...]   (pose: stand, guard, spread, cross)"""
 import json, math, os, sys
 import numpy as np
 from PIL import Image
@@ -8,6 +8,7 @@ WHO = os.environ.get("BGWHO", "akaza")
 M = json.load(open(A + "skins/%s.bbmodel" % WHO))
 TEX = [np.array(Image.open(A + "textures/entity/%s.png" % n).convert("RGBA")).astype(float) for n in (WHO + "_skin", WHO + "_parts")]
 RES = M["resolution"]["width"]
+if WHO == "genos" and os.environ.get("BGHOT"): TEX[1] = (lambda h: np.where(h[..., 3:] > 0, h, TEX[1]))(np.array(Image.open(A + "textures/entity/genos_embers.png").convert("RGBA")).astype(float))  # (0.203: the arms alight)
 
 
 def rot(e):
@@ -36,12 +37,12 @@ def shape(g, p):
         if g.startswith("arm"): return [math.copysign(5.5 + (abs(x) - 6) * .80, x), y, z * .80]
         if g.startswith("leg"): return [math.copysign(2.0 + (abs(x) - 2) * .84, x), y, z * .86]
         return p
-    if WHO == "muichiro":  # 0.169: slim, Gojo's arms, the head on a neck
+    if WHO in ("muichiro", "genos"):  # 0.169: slim, Gojo's arms, the head on a neck
         if g == "head": return [x * .84, 24.75 + (y - 24) * .84, z * .84]
         if g == "torso": k = (20 - y) / 5; return [x * mix(.90, .78, k), y, z * mix(.92, .86, k)]
         if g == "root": return [x * .82, y, z * .90]
         if g.startswith("leg"): return [math.copysign(1.9 + (abs(x) - 2) * .86, x), y, z * .88]
-    if WHO in ("gojo", "muichiro"):  # slim shoulders and arms, narrow waist
+    if WHO in ("gojo", "muichiro", "genos"):  # slim shoulders and arms, narrow waist
         if g == "head": return [x * .84, 24 + (y - 24) * .84, z * .84]
         if g == "torso": k = (20 - y) / 5; return [x * mix(.93, .8, k), y, z * mix(.95, .88, k)]
         if g == "root": return [x * .86, y, z * .92]
@@ -121,8 +122,9 @@ def quads(pose):
                     down = nm.startswith("low_") or g.startswith("leg") and (y < 6 or nm.startswith("knee"))
                     if down: L = rot([t / 2 for t in low] if nm.startswith("knee") else low); p = (p - HINGE[g][1]) @ L.T + HINGE[g][1]; n = L @ n
                     U = rot([t / 2 for t in up] if nm.startswith("pauldron") else up); p = (p - HINGE[g][0]) @ U.T + HINGE[g][0]; n = U @ n
-                yield p, n, [f["uv"][i] for i in ids], int(f["texture"])
+                yield p, np.array([0, 1, 0]) if nm.startswith("glow") or "ember" in nm and os.environ.get("BGHOT") else n, [f["uv"][i] for i in ids], int(f["texture"])
             continue
+        if WHO == "genos" and ("arm" in e["name"] or "leg" in e["name"] or "head" in e["name"]): continue  # (pieces of their own)
         if WHO == "muichiro" and ("leg" in e["name"] or "head" in e["name"]): continue  # (his head is a piece of its own, his legs are all trousers, wraps and sandals)
         a, b, o, R = np.array(e["from"]), np.array(e["to"]), np.array(e["origin"]), rot(e["rotation"])
         parts = [(a, b, 0, 1)]
