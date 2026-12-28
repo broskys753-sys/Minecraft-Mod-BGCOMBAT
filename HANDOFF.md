@@ -238,7 +238,9 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 
 0.201 (richiesta dell'utente): nella X (e X + C) di Gojo i nastri azzurri e neri attorno alle fiamme svaniscono quando lo sfondo diventa nero; le fiamme restano. **Attrazione dell'avversario: nella mod è quella di prima** (tag `x-gojo-prima`); preparate quattro versioni solo da confrontare, 1,1 / 1,2 / 1,3 / 1,4 volte più veloci (tag `x-gojo-1.1` … `x-gojo-1.4`), filmati in `build/anteprima/x_gojo_confronto_1_1.gif` … `_1_4.gif`. Dall'inizio dell'attrazione al pugno: 3,95 s ora, poi 3,60 / 3,30 / 3,05 / 2,80 s.
 
-**Stato 0.201.0**: consegnata, codice su GitHub. Provata in gioco (`gojox`: `film,back,red,first,outside`): nastri assenti nel nero, fiamme presenti, danno e telecamera come prima. Le quattro versioni dell'attrazione provate in copie a parte (`film` tutte; `back` la 1,1; `struck,wall` la 1,4): stesso danno, avversario fuori quadro fino al rientro. X + C non provata con l'attrazione più veloce (nel test il tasto C arriva a un tick fisso, troppo tardi per la 1,4). Non provata tra due giocatori veri.
+**Stato 0.201.0**: consegnata, codice su GitHub. Provata in gioco (`gojox`: `film,back,red,first,outside`): nastri assenti nel nero, fiamme presenti, danno e telecamera come prima. Le quattro versioni dell'attrazione provate in copie a parte (`film` tutte; `back` la 1,1; `struck,wall` la 1,4): stesso danno, avversario fuori quadro fino al rientro. X + C con l'attrazione 1,1 e 1,2: provata dopo, vedi sotto. Non provata tra due giocatori veri.
+
+28/12/2026, stessa sessione, nessuna modifica alla mod (0.201.0): l'utente ha ristretto la scelta dell'attrazione a **1,1 e 1,2**. Giocate la vecchia, la 1,1 e la 1,2 con `gojox` `film,red,struck,watch`: danno, posizioni finali, X + C e ritorno della telecamera uguali. Mossa intera 9,7 s / 9,35 s / 9,05 s. Filmati della mossa intera `build/anteprima/x_gojo_intera_vecchia_1_1.gif` e `_1_2.gif`. Nel test il tasto C della X + C ora segue `PUNCH`, e `film` scatta dall'inizio della mossa.
 
 0.200 (scelta dell'utente dopo i confronti): la Z di Gojo ha la raffica 1,1 volte più veloce (3,7 s invece di 4,05; mossa 7,45 s invece di 7,8); tutto il resto uguale. La Z di prima è nel tag `z-gojo-prima`.
 
@@ -602,7 +604,7 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
-00000. **Attrazione della X di Gojo**: aspettare quale velocità sceglie l'utente (attuale, 1,1, 1,2, 1,3 o 1,4) e solo allora metterla nella mod, controllando anche `red`, `redwatch`, `struck` e `wall`.
+00000. **Attrazione della X di Gojo**: aspettare quale velocità sceglie l'utente (candidati: 1,1 e 1,2; oppure l'attuale) e solo allora metterla nella mod, controllando anche `redwatch` e `wall`.
 0000. **Gamerule (0.198)**: osservazioni dell'utente su lucchetto e catene, secondo contato dalla fine della mossa e dominio una sola volta nell'ultimate infinita; prova su server dedicato con due giocatori.
 0000. **G e X dell'ultimate di Gojo (0.197)**: osservazioni dell'utente su passaggio nei blocchi, altezza della viola e tremito; prova tra due giocatori veri.
 0000. **X dell'ultimate di Gojo (0.189)**: osservazioni dell'utente su distanze, nastri da ogni direzione e schermo azzurro; prova tra due giocatori veri, contro un muro e al chiuso.

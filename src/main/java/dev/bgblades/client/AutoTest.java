@@ -1113,7 +1113,7 @@ public final class AutoTest {
             camReset(mc);
             character(mc, "gojo");
         });
-        String[] names = {"back", "first", "outside", "wall", "miss", "struck", "red", "redfirst", "redfront", "redoutside", "redwall", "redkill", "redstruck", "redno", "watch", "redwatch", "film"}; // (0.201: film = every tick from the pull on, for a comparison)
+        String[] names = {"back", "first", "outside", "wall", "miss", "struck", "red", "redfirst", "redfront", "redoutside", "redwall", "redkill", "redstruck", "redno", "watch", "redwatch", "film"}; // (0.201: film = every tick, for a comparison)
         final String some = System.getenv("BGCOMBAT_AUTOTEST_CASES");
         for (int i = 0; i < names.length; i++) {
             if (some != null && !java.util.Arrays.asList(some.split(",")).contains(names[i])) continue;
@@ -1158,7 +1158,7 @@ public final class AutoTest {
                 final int kk = k;
                 at(t + 34 + k, () -> {
                     boolean all = n == 0 && (kk < 58 ? kk % 2 == 0 : kk < 124 ? kk % 2 == 0 : kk < 152 ? kk % 4 == 0 : kk < 200);
-                    if (all || n == 16 && kk >= 66 && kk < 206 || n == 1 && kk > 168 && kk < 200 && kk % 3 == 0 || n > 0 && n < 16 && kk % 10 == 5) shot(mc, "gojox_" + names[n] + "_t" + kk);
+                    if (all || n == 16 && kk < 206 || n == 1 && kk > 168 && kk < 200 && kk % 3 == 0 || n > 0 && n < 16 && kk % 10 == 5) shot(mc, "gojox_" + names[n] + "_t" + kk);
                     if ((n == 0 || n == 5 || n == 16) && kk > 70 && kk < 160) mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(16)).stream().findFirst()
                             .ifPresent(h -> BGBlades.LOGGER.info(String.format(java.util.Locale.ROOT, "pull %s k=%d d=%.3f", names[n], kk, h.distanceTo(mc.player))));
                     if (kk % 6 != 0) return;
@@ -1219,7 +1219,7 @@ public final class AutoTest {
             else if (outside) dev.bgblades.network.NetworkManager.sendToServer(new dev.bgblades.network.NetworkManager.AbilityMsg(1, 9100));
             else KeyMapping.click(KeybindManager.ABILITY_2.getKey());
         });
-        at(t + 33 + (name.equals("redno") ? 120 : 160), () -> {
+        at(t + 33 + dev.bgblades.combat.GojoPullSystem.PUNCH + (name.equals("redno") ? -33 : 7), () -> {
             if (name.equals("watch")) return;
             if (struck || watch) serverRun(mc, server -> server.getAllLevels().forEach(l -> l.getEntities(net.minecraft.world.entity.EntityType.HUSK, h -> true).forEach(dev.bgblades.combat.GojoRedSystem::act)));
             else if (outside) dev.bgblades.network.NetworkManager.sendToServer(new dev.bgblades.network.NetworkManager.AbilityMsg(dev.bgblades.combat.GojoRedSystem.ASK, 9101));
