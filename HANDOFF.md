@@ -240,6 +240,8 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 
 **Stato 0.220.0**: consegnata, codice su GitHub. Provate in gioco: `gojoc` con l'ultimate (`film`; prima persona sulla stessa versione prima di togliere il codice inutilizzato) e `gojox` `red` (nessun errore; usa ancora `threads`). Danno uguale (200 → 101,6). Non provato: due giocatori veri. Prossimo passo: gli effetti nuovi attorno alla sfera, quando l'utente li chiede.
 
+28/12/2026, nessuna modifica alla mod: 0.220.0 scaricata da GitHub su richiesta dell'utente (jar della CI di `b29f7f1e`, risorse uguali ai sorgenti); zip in `releases/`, cartella del progetto allineata. Non avviata in questa sessione.
+
 0.219 (richiesta dell'utente): nella C normale di Gojo non ci sono più filamenti rossi attorno alla sfera (scie, filamenti dalla mano a terra, fili di scintille). La C dell'ultimate e la X + C non cambiano. Versione di prima: tag git `c-gojo-filamenti`.
 
 **Stato precedente 0.219.0**: consegnata, codice su GitHub. Provate in gioco: `gojoc` normale (`back,first,outside,close`, confrontata con le stesse immagini di prima) e dell'ultimate (`back`: filamenti ancora presenti). Non provato: due giocatori veri. Le strisce rosse nell'istante del lancio (`around`, `behind`) sono rimaste: fanno parte del lancio, non della sfera; toglierle solo se l'utente lo chiede. Prossimo passo: le sue osservazioni.
