@@ -244,6 +244,8 @@ File: nuovi `combat/GenosShotSystem`, `client/fx/GenosShotFx`, clip `ge_dash_pun
 
 **Stato 0.228.0**: consegnata, codice su GitHub. Provata in gioco: `c` (`back,palm,hand,first,ground,wall,stairs,up,down,tap,hurt,struck,run,splash`), `dash` (tutte), `x` (`side,view,viewfirst,struck,wall,roof,hole,kill`). Non provati: due giocatori veri. Prossimo passo: osservazioni dell'utente.
 
+28/12/2026, sessione successiva, nessuna modifica alla mod: cartella di questo PC portata dalla 0.220.0 alla 0.228.0, compilata (`gradlew.bat build` riuscito); zip in `releases/`, con anteprima di Genos fatta da `tools/akazapreview.py`. Non avviata.
+
 0.227 (**Genos**, X nuova e visuale, due richieste dell'utente): X = tre colpi, braccio destro che si stacca e porta via il nemico per il collo per 15 blocchi, volo obliquo di Genos (5 blocchi in alto), incontro, braccio riattaccato, schianto a terra; il nemico si aggrappa al braccio e scalcia. Poi "sposta la visuale in modo che le mosse si vedano bene": nella Z premuta di nuovo e nella X la visuale va di fianco e torna. Scelte di Claude, l'utente può volerle diverse: danno 28 %, ricarica 18 s / 4 s a vuoto, distanza e lato della visuale.
 
 File: nuovi `combat/GenosGrabSystem`, `client/fx/GenosGrabFx`, `client/fx/GenosCam`, `tools/efanim/anims_genos_grab.py`, clip `ge_s2*` (con `data/`); toccati `GenosRiseSystem`, `GenosRushSystem`, `GenosRiseFx`, `GenosFx`, `GenosHand`, `FighterSkin`, `CineCam`, `CharacterType`, `CombatAction`, `BGAnimations`, `SrUltimateSystem`, `CombatConfig`, `NetworkManager` (protocollo 51), `CombatHud`, `AkazaFx`, `SrComboFx`, `SrM1Fx`, `AutoTest`, `anims.py`, `genos_ik.py`, `genos_poses.py`, `genosm1.py`.
