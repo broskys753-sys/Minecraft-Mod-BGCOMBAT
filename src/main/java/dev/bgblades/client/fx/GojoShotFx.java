@@ -92,6 +92,8 @@ public final class GojoShotFx {
     private static final double SLIM = 0.5;
     private static final int STROKES = 9, STROKES_ULT = 16;
     private static final float FAST = 1.8f;
+    /** 0.214 (the user's wish: "a little slower"): the pace of all that moves round the sphere of the ultimate: strokes, threads, strands, smoke. The sphere itself turns as before. */
+    private static final float CALM = 0.72f;
     /** The film of the one of the ultimate: how high the middle of the picture is over the ground, how far off the camera stands, how wide it sees. */
     private static final double MIDDLE = 1.44, AWAY = 2.0, FOV = 38;
     /** 0.168: how much nearer the camera creeps all through the film: never quite still. */
@@ -805,6 +807,8 @@ public final class GojoShotFx {
         }
         // (0.163: the one of the ultimate: his arm is out: the sphere grows almost at once, all the rest of it springs up round it)
         float t = c.ult ? time - c.born - AIM + READY - 2 : time - c.born, fade = c.left < 0 ? 1f : 1f - (time - c.left) / 6f, out = c.ult ? time - c.born - AIM : 99, on = c.ult ? mix(0, 14, out) : mix(1, READY, t);
+        // (its own clock, the same as before in the moment the arm is out)
+        if (c.ult) t = READY - 2 + (t - READY + 2) * CALM;
         boolean eyes = ownEyes(a);
         double k = eyes ? 0.42 : 1;
         Vec3 p = palm(a, partial), feet = a.getPosition(partial), f = a.getViewVector(partial), side = Vec3.directionFromRotation(0, a.getViewYRot(partial) + 90);
@@ -813,6 +817,11 @@ public final class GojoShotFx {
             if (fade <= 0) return;
         }
         double away = p.distanceTo(cam);
+        if (c.ult) {
+            // (what is drawn from here on flows more slowly: a batch with a time of its own)
+            flush(time, 0, 0, true);
+            begin();
+        }
         if (!eyes) smoke(feet, t, on * Math.max(0, fade));
         // (the light goes on from the one it had in the film)
         if (c.ult) card(p, Mth.lerp(on, eyes ? 0.66 : 1.1, 2.3 * k * Math.max(1, swell(out))), 0, LIGHT, 0, 0, Mth.lerp(on, 0.45f, 0.60f) * fade);
@@ -825,6 +834,10 @@ public final class GojoShotFx {
         // last and drawn before the fist: it is what has to be seen (as big as where it really is)
         double near = eyes ? 0.02 : Math.min(0.40, away * 0.3);
         if (c.left < 0) threads(p, t, (eyes ? 0.6 : 1) * size(c.ult) * (c.ult ? Math.max(1, swell(out)) : 1), near);
+        if (c.ult) {
+            flush(time * CALM, 0, 0, true);
+            begin();
+        }
         if (c.left < 0) card(p, BALL / SHELL * (1 - near / away) * (c.ult ? swell(out) : 0.12 + 0.88 * mix(1, READY, t)) * (eyes ? 0.6 : 1) * size(c.ult), near, SOLID, 0.3f, 0f, 1f);
     }
 

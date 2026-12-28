@@ -715,8 +715,8 @@ public final class GojoBlueFx {
     }
 
     /**
-     * 0.199 (the user's wish, in place of the small tornado): the fist alight of his second ability (GojoPullFx): the same azure and black
-     * ones as run into the sphere, much shorter, from all round into the fire: most to the fist, some to the forearm. time = the slowed clock.
+     * 0.199 (the user's wish, in place of the small tornado): the fist alight of his second ability (GojoPullFx): the same azure
+     * ones as run into the sphere (0.214, the user's wish: no black ones among them any more, azure in their place), much shorter, from all round into the fire: most to the fist, some to the forearm. time = the slowed clock.
      */
     private static void fist(LivingEntity a, float g, float time, float partial) {
         Vec3 hand = AkazaFx.limb(a, 1, partial), elbow = AkazaFx.limb(a, 0, partial);
@@ -724,14 +724,14 @@ public final class GojoBlueFx {
         double k = GojoPullFx.size() < 1 ? 0.85 : 1, force = g * GojoPullFx.bands(a, partial) * Mth.clamp((hand.distanceTo(cam) - 0.5) / 0.6, 0, 1);
         if (force <= 0.002) return;
         for (int i = 0; i < FIST; i++) {
-            boolean black = i % 2 == 1;
+            boolean slim = i % 2 == 1; // (where the black ones were)
             float life = 8 + i % 5, round = life * 1.35f, at = time + i * 23.7f;
             int n = (int) (at / round);
             Random r = chance(5, i, n);
             float h = (at - n * round - (round - life) * r.nextFloat()) / life;
             if (h <= 0 || h >= 1) continue;
             Vec3 to = (i % 8 > 5 && elbow != null ? elbow.lerp(hand, 0.45) : hand).add(0, 0.06, 0);
-            spiral(to, r, h, FIST_REACH * k * (0.75 + 0.5 * r.nextDouble()), 0.09, (black ? 0.11 : 0.32) * k * (0.75 + 0.6 * r.nextDouble()), black ? BLACK : BLUE, force, 0, true);
+            spiral(to, r, h, FIST_REACH * k * (0.75 + 0.5 * r.nextDouble()), 0.09, (slim ? 0.22 : 0.32) * k * (0.75 + 0.6 * r.nextDouble()), BLUE, force, 0, true);
         }
     }
 

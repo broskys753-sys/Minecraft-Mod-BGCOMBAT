@@ -1039,11 +1039,11 @@ public final class AutoTest {
             camReset(mc);
             character(mc, "gojo");
         });
-        String[] names = {"none", "back", "first", "front", "outside", "low", "late", "struck", "struck1"};
+        String[] names = {"none", "back", "first", "front", "outside", "low", "late", "struck", "struck1", "film"}; // (0.214: film = every tick, for a comparison)
         final String some = System.getenv("BGCOMBAT_AUTOTEST_CASES"); // (e.g. "none,back": only those)
         for (int i = 0; i < names.length; i++) {
             final int n = i;
-            if (some == null ? i == 7 : !java.util.Arrays.asList(some.split(",")).contains(names[i])) continue;
+            if (some == null ? i == 7 || i == 9 : !java.util.Arrays.asList(some.split(",")).contains(names[i])) continue;
             final double[] was = new double[5];
             final int bx = Mth.floor(at.x), by = Mth.floor(at.y), bz = Mth.floor(at.z);
             at(t + 2, () -> {
@@ -1072,7 +1072,7 @@ public final class AutoTest {
                 was[3] = c.getYRot();
                 was[4] = c.getXRot();
                 if (n == 4) dev.bgblades.config.CombatConfig.get().cinematicCamera = false;
-                if (n < 7) KeyMapping.click(KeybindManager.ABILITY_4.getKey());
+                if (n < 7 || n == 9) KeyMapping.click(KeybindManager.ABILITY_4.getKey());
                 else serverRun(mc, server -> { // 0.96: he is the one it is done to: the husk counters him
                     var p = server.getPlayerList().getPlayer(mc.player.getUUID());
                     for (var h : p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(8))) dev.bgblades.combat.GojoCounterSystem.act(h, p);
@@ -1080,13 +1080,13 @@ public final class AutoTest {
             });
             if (n == 6) at(t + 26, () -> mc.player.connection.sendCommand("gamemode survival"));
             if (n == 6) at(t + 66, () -> mc.player.connection.sendCommand("gamemode creative"));
-            if (n > 0 && n < 7) at(t + 34 + (n == 6 ? 19 : 9), () -> mc.player.connection.sendCommand("damage @s 3 minecraft:mob_attack by @e[type=minecraft:husk,limit=1]"));
+            if (n > 0 && n < 7 || n == 9) at(t + 34 + (n == 6 ? 19 : 9), () -> mc.player.connection.sendCommand("damage @s 3 minecraft:mob_attack by @e[type=minecraft:husk,limit=1]"));
             int len = n == 0 || n == 6 ? 34 : 160;
             for (int k = 0; k < len; k++) {
                 final int kk = k;
                 at(t + 34 + k, () -> {
                     if (kk == 2) mc.gui.getChat().clearMessages(false);
-                    boolean all = n == 1 && (kk < 38 || kk < 78 && kk % 4 == 0 || kk >= 78 && kk < 120 || kk % 3 == 0) || n == 0 && kk % 3 == 0;
+                    boolean all = n == 9 || n == 1 && (kk < 38 || kk < 78 && kk % 4 == 0 || kk >= 78 && kk < 120 || kk % 3 == 0) || n == 0 && kk % 3 == 0;
                     if (all || (n == 2 || n == 3) && kk > 122 && kk % 3 == 0 || n == 5 && kk % 12 == 0 || n == 7 && kk % 4 == 0 || n == 7 && kk > 76 && kk < 104 || n == 8 && kk > 112 && kk % 3 == 0 || n > 1 && kk % 10 == 5) shot(mc, "gojog_" + names[n] + "_t" + kk);
                     if (kk % 6 != 0) return;
                     net.minecraft.client.Camera c = mc.gameRenderer.getMainCamera();
