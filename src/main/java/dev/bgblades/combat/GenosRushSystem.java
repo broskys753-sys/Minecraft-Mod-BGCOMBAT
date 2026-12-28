@@ -39,16 +39,16 @@ public final class GenosRushSystem {
     /** Phases on the SrBarrageMsg: he goes down; off he goes, at that target (-1 = nobody, or it has been lost); over. */
     public static final int START = 55, GO = 56, END = 57;
     /** The flurry, 0.225 (the user's video): a hit every tick from RUSH0 to RUSH1; his own body strikes on BLOWS, left and right in turn. */
-    public static final int RUSH0 = 12, RUSH1 = 30;
-    public static final int[] BLOWS = {12, 15, 18, 21, 24, 27, 30};
-    public static final int DASH = 8, FIN = 42, LEN = 62;
+    public static final int RUSH0 = 14, RUSH1 = 38; // (0.230: all of it a third slower, the user's wish)
+    public static final int[] BLOWS = {14, 18, 22, 26, 30, 34, 38};
+    public static final int DASH = 10, FIN = 52, LEN = 74;
     /** He is out of reach of everything from DASH to here, if he has somebody. */
     private static final int SAFE = FIN;
     /** How far he goes for somebody; how far from it he stops; how far he flies with nobody there. */
     private static final double REACH = 7.5, NEAR = 1.52, EMPTY = 4.6;
     /** {tick, how far he has come since the first punch}, {.., how far in front of him the target is}. */
-    private static final double[][] ON = {{12, 0}, {30, 1.5}, {33, 1.5}, {38, 1.2}, {40.2, 1.2}, {FIN, 1.75}, {46, 2.25}},
-            DIST = {{12, NEAR}, {30, 1.56}, {34, 1.80}, {38, 2.10}, {40.2, 2.10}, {FIN, 1.75}};
+    private static final double[][] ON = {{RUSH0, 0}, {RUSH1, 1.5}, {41, 1.5}, {47, 1.2}, {50.2, 1.2}, {FIN, 1.75}, {56, 2.25}},
+            DIST = {{RUSH0, NEAR}, {RUSH1, 1.56}, {42, 1.80}, {47, 2.10}, {50.2, 2.10}, {FIN, 1.75}};
 
     private static double at(double[][] table, float t) {
         if (t <= table[0][0]) return table[0][1];
@@ -98,7 +98,7 @@ public final class GenosRushSystem {
     private GenosRushSystem() {}
 
     public static boolean isBusy(LivingEntity e) {
-        return ACTIVE.containsKey(e) || GenosBlazeSystem.isBusy(e) || GenosGrabSystem.isBusy(e) || GenosShotSystem.isBusy(e);
+        return ACTIVE.containsKey(e) || GenosBlazeSystem.isBusy(e) || GenosGrabSystem.isBusy(e) || GenosShotSystem.isBusy(e) || GenosDropSystem.isBusy(e);
     }
 
     /** Nothing else reaches it: he, once he is on his way to somebody, or the one he has. */
@@ -107,7 +107,7 @@ public final class GenosRushSystem {
             Beat c = q.getValue();
             if (c.target != null && (c.target == e && c.ticks <= FIN || q.getKey() == e && c.ticks < SAFE)) return true;
         }
-        return GenosBlazeSystem.filmed(e) || GenosGrabSystem.filmed(e);
+        return GenosBlazeSystem.filmed(e) || GenosGrabSystem.filmed(e) || GenosDropSystem.filmed(e);
     }
 
     public static int cooldownLeft(LivingEntity e) {

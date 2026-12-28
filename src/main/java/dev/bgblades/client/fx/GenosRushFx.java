@@ -178,13 +178,13 @@ public final class GenosRushFx {
             GojoFx.sound(level, o, SoundEvents.PISTON_EXTEND, 0.30f, 1.5f); // (the plates of both arms)
             GenosFx.dust(level, r, o, UP, 4);
         }
-        if (t == 4) for (int s = 0; s < 2; s++) {
+        if (t == 5) for (int s = 0; s < 2; s++) {
             // the thrusters light
             Vec3 n = GenosFx.elbow(a, s, o.add(rt.scale(s == 0 ? 0.35 : -0.35)).add(0, 1.0, 0).subtract(f.scale(0.35)));
             GenosFx.blast(r, n, back.add(0, -0.12, 0).normalize(), 0.45f * k);
             GojoFx.sound(level, n, SoundEvents.BLAZE_SHOOT, 0.22f, 1.7f);
         }
-        if (t > 4 && t < DASH) for (int s = 0; s < 2; s++)
+        if (t > 5 && t < DASH) for (int s = 0; s < 2; s++)
             GenosFx.sparks(r, GenosFx.elbow(a, s, o.add(0, 1, 0)), back.add(0, -0.1, 0), 3, 0.18, 0.35, 0.09f);
         if (!c.off) return;
         if (t == DASH) {
@@ -258,12 +258,12 @@ public final class GenosRushFx {
 
     private static final List<Arm> ARMS = new ArrayList<>();
     /** Ticks: on its way, there, gone. */
-    private static final float FLIGHT = 0.8f, STAYS = 2.5f, GONE = 3.1f;
+    private static final float FLIGHT = 1.05f, STAYS = 3.2f, GONE = 4.0f;
 
     /** One tick of it: two arms, half a tick apart, left and right, high and low, into the target and past it on both sides. */
     private static void flurry(ClientLevel level, RandomSource r, LivingEntity a, Vec3 o, Vec3 f, Vec3 rt, double d, int t, boolean hits, float k) {
         Vec3 go = f.scale(1.5 / (RUSH1 - RUSH0));
-        for (int j = 0; j < 2; j++) {
+        for (int j = 0; j < (t % 2 == 0 ? 2 : 1); j++) { // (0.230: three in two ticks)
             boolean right = (t + j) % 2 == 0;
             int s = right ? 1 : -1, n = (t - RUSH0) * 2 + j;
             // (spread evenly over a place 1.3 wide and 1.2 high, never two in a row at one end of it)

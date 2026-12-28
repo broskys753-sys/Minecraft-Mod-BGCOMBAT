@@ -241,7 +241,9 @@ public enum CombatAction {
     /** 0.228: his third (GenosShotSystem): the arm out, the hand open, the fire gathers in the palm; as long as the key is held; the shot. */
     GENOS_S3_CHARGE("ge_s3_charge"),
     GENOS_S3_HOLD("ge_s3_hold"),
-    GENOS_S3("ge_s3");
+    GENOS_S3("ge_s3"),
+    /** 0.230: his fourth (GenosDropSystem): shot straight up, down with the right leg first. */
+    GENOS_S4("ge_s4");
 
     private static final CombatAction[] VALUES = values();
 
@@ -307,7 +309,7 @@ public enum CombatAction {
 
     /** 0.224: one of those his thrusters throw (client/fx/GenosFx). */
     public boolean isGenosBlow() {
-        return isGenosM1() || this == GENOS_S1 || this == GENOS_S1_BLAZE || this == GENOS_S2 || this == GENOS_S2_PULL || this == GENOS_DASH_PUNCH || isGenosShot();
+        return isGenosM1() || this == GENOS_S1 || this == GENOS_S1_BLAZE || this == GENOS_S2 || this == GENOS_S2_PULL || this == GENOS_DASH_PUNCH || this == GENOS_S4 || isGenosShot();
     }
 
     /** 0.228: one of the clips of his third. */

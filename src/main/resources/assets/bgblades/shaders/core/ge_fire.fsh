@@ -3,6 +3,7 @@
 // 0.223: the fire of Genos' thrusters (client/fx/GenosFire): deep orange, orange, yellow, white where it is hottest, in flat tones with torn edges.
 // colour = (seed, how far burnt 0..1, kind / 32, strength). Ult.x = the time in ticks. Premultiplied: alpha 0 = pure light.
 // kinds: 0 glow, 2 jet (u 0 = the nozzle, 1 = the point), 3 burst, 4 smoke, 5 spark (u 1 = its head), 6 ring of pressure, 7 trail (u 1 = the fist, 0 = its end), 8 white smoke, 9 white trail (as 7), 10 ball at the end of a punch of the flurry, 11 the hoop it opens into, 12 the ball of fire of his third ability (0.228), 13 what it leaves on a block: soot (k = how far its embers have cooled), 14 a stream of fire drawn into his palm (u 1 = its head), 15 a ball of the great flame (0.229), 16 reddish haze, 17 a thin bright ribbon (u 1 = its head)
+// 0.230: 18 a ball of the blast: white, yellow, orange, red, black smoke; 19 a great ring of white-hot gas, torn on its inner side; 20 the air it drives before it; 21 lightning; 22 a column of light (u 0 = the ground); 23 cracks in the ground, glowing
 in vec2 texCoord0;
 in vec4 vertexColor;
 
@@ -160,6 +161,58 @@ void main() {
     } else if (kind == 17) {
         float x = uv.x, w = (0.25 + 0.75 * x), h = 1.0 - abs(p.y) / w, a = smoothstep(0.0, 0.40, h) * smoothstep(0.0, 0.30, x) * smoothstep(1.0, 0.94, x) * s;
         o = vec4(mix(vec3(1.0, 0.56, 0.08), vec3(1.0, 0.97, 0.78), smoothstep(0.25, 0.65, h)) * a, a * 0.55);
+    } else if (kind == 18) {
+        float n = cloud(p * 1.8 + vec2(seed, seed - t * 0.05)), m = cloud(p * 4.2 - vec2(seed, t * 0.09));
+        float h = 1.08 - d * 1.22 + (n - 0.5) * 1.05 + (m - 0.5) * 0.45 - 1.2 * smoothstep(0.62, 1.0, k) * (0.6 + 0.8 * m);
+        float a = smoothstep(0.02, 0.30, h) * smoothstep(1.0, 0.88, d) * s;
+        float hot = 1.30 - 1.75 * k + 0.45 * h + (m - 0.5) * 0.5;
+        vec3 c = mix(vec3(0.075, 0.062, 0.058), vec3(0.62, 0.09, 0.02), smoothstep(0.06, 0.30, hot));
+        c = mix(c, vec3(1.00, 0.38, 0.05), smoothstep(0.28, 0.56, hot));
+        c = mix(c, vec3(1.00, 0.72, 0.18), smoothstep(0.62, 0.92, hot));
+        c = mix(c, vec3(1.00, 0.95, 0.72), smoothstep(1.10, 1.45, hot));
+        o = vec4(c * a * 0.86, a * mix(0.80, 0.66, smoothstep(0.2, 0.7, hot)));
+    } else if (kind == 19) {
+        float an = atan(p.y, p.x), seam = smoothstep(3.14159, 2.7, abs(an));
+        float n = mix(0.5, grain(vec2(an * 2.4 + seed, seed)), seam), f = mix(0.5, grain(vec2(an * 15.0 + seed, d * 3.0 - t * 0.05)), seam), thin = 1.0 - smoothstep(0.25, 1.0, k);
+        float outer = 0.90 - 0.05 * n, w = (0.05 + 0.13 * n) * (0.35 + 0.65 * thin);
+        float h = smoothstep(outer + 0.03, outer, d) * smoothstep(outer - w - 0.26 * f, outer - w * 0.4, d);
+        float strand = 1.0 - smoothstep(0.0, 0.016 + 0.02 * thin, abs(d - (outer - w - 0.07 - 0.06 * n)));
+        h = max(h, strand * 0.75);
+        float a = h * (1.0 - smoothstep(0.55, 1.0, k)) * s, hot = h * (1.15 - 1.1 * k);
+        vec3 c = mix(vec3(0.70, 0.08, 0.03), vec3(1.00, 0.42, 0.08), smoothstep(0.15, 0.45, hot));
+        c = mix(c, vec3(1.00, 0.95, 0.84), smoothstep(0.50, 0.85, hot));
+        o = vec4(c * a, a * 0.55);
+    } else if (kind == 20) {
+        float an = atan(p.y, p.x), seam = smoothstep(3.14159, 2.8, abs(an));
+        float rim = smoothstep(0.80, 0.965, d) * smoothstep(1.0, 0.975, d), lines = smoothstep(0.70, 0.95, mix(0.0, grain(vec2(an * 22.0 + seed, d * 1.5 - t * 0.2)), seam)) * smoothstep(0.25, 0.8, d) * smoothstep(1.0, 0.9, d);
+        float a = (rim * 0.55 + lines * 0.30 + 0.05 * step(d, 0.98)) * (1.0 - k) * s;
+        o = vec4(vec3(1.0, 0.96, 0.93) * a, a * 0.5);
+    } else if (kind == 21) {
+        float x = uv.x, beat = floor(t * 0.7) * 3.7 + seed;
+        float y = p.y - ((grain(vec2(x * 7.0 + beat, beat)) - 0.5) * 1.3 + (grain(vec2(x * 21.0 - beat, 3.0)) - 0.5) * 0.5) * smoothstep(0.0, 0.15, x) * smoothstep(1.0, 0.85, x);
+        float core = 1.0 - smoothstep(0.0, 0.07, abs(y)), halo = pow(max(0.0, 1.0 - abs(y) * 1.7), 3.0), a = smoothstep(0.0, 0.08, x) * smoothstep(1.0, 0.85, x) * (1.0 - smoothstep(0.6, 1.0, k)) * s;
+        o = vec4((vec3(0.92, 1.0, 1.0) * core + vec3(0.18, 0.62, 1.0) * halo * 0.7) * a, core * a * 0.6);
+    } else if (kind == 22) {
+        float x = uv.x, y = abs(p.y), n = cloud(vec2(x * 3.0 - t * 0.35 + seed, p.y * 1.7 + seed)), w = (0.90 - 0.45 * x) * (1.0 - 0.75 * smoothstep(0.3, 1.0, k));
+        float h = 1.0 - y / max(0.02, w) + (n - 0.5) * 0.35, a = smoothstep(0.0, 0.35, h) * smoothstep(1.0, 0.45, x) * (1.0 - smoothstep(0.45, 1.0, k)) * s;
+        vec3 c = mix(vec3(0.95, 0.18, 0.05), vec3(1.00, 0.56, 0.12), smoothstep(0.10, 0.38, h));
+        c = mix(c, vec3(1.00, 0.96, 0.86), smoothstep(0.42, 0.72, h));
+        o = vec4(c * a, a * 0.60);
+    } else if (kind == 23) {
+        // a dozen of them from the middle out, crooked, forking, thinner and thinner; a dark edge on both sides
+        float an = atan(p.y, p.x), q = 0.0, dark = 0.0;
+        for (int i = 0; i < 12; i++) {
+            float g = float(i), at = (g + 0.75 * hash(vec2(g, seed))) / 12.0 * 6.28318, len = 0.50 + 0.48 * hash(vec2(seed, g + 3.0));
+            float bend = (grain(vec2(d * 7.0 + g * 5.0, seed)) - 0.5) * 0.55 + (grain(vec2(d * 21.0 - g, seed)) - 0.5) * 0.18, off = an - at - bend;
+            off = abs(atan(sin(off), cos(off))) * d;
+            float w = 0.028 * (1.0 - d / len);
+            q = max(q, 1.0 - smoothstep(w * 0.35, w, off) - step(len, d));
+            dark = max(dark, (1.0 - smoothstep(w, w * 2.6 + 0.004, off)) * step(d, len));
+        }
+        q = max(q, 0.0);
+        float hot = (1.05 - 1.15 * k) * (0.80 + 0.20 * sin(t * 0.3 + d * 14.0 + seed));
+        float a = max(q, dark * 0.75) * s * (1.0 - smoothstep(0.85, 1.0, k));
+        o = vec4(fire(clamp(hot, 0.0, 1.0)) * q * smoothstep(0.02, 0.25, hot) * s * (1.0 - smoothstep(0.85, 1.0, k)), a);
     } else if (kind == 9) {
         float x = uv.x, y = abs(p.y), n = cloud(vec2(x * 5.0 + seed + t * 0.3, p.y * 1.5 + seed));
         float h = (1.0 - y / (0.10 + 0.70 * x)) * (0.45 + 0.55 * x) + (n - 0.5) * 0.55;

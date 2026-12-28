@@ -43,7 +43,7 @@ public enum CharacterType {
 
     /** 0.224: how many of the four abilities (Z, X, C, G) it has so far. */
     public int abilities() {
-        return moves() ? 4 : this == GENOS ? 3 : 0;
+        return moves() ? 4 : this == GENOS ? 4 : 0;
     }
 
     public static CharacterType byId(int id) {

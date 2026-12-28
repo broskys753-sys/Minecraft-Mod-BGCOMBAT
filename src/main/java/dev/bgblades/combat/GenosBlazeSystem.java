@@ -30,15 +30,16 @@ import java.util.WeakHashMap;
 public final class GenosBlazeSystem {
     /** Phase on the SrBarrageMsg: over (it begins with a TrackMsg). */
     public static final int END = 59;
-    public static final int SPIN0 = 7, SPIN1 = 25, KICK = 30, PUSH = 42, STOP = 48, FIRE = 53, LAST = 74, DOWN = 70, LEN = 92, STANDS = 114;
+    public static final int SPIN0 = 10, SPIN1 = 34, KICK = 50, LOOSE = 58, PUSH = 76, STOP = 83, FIRE = 90, LAST = 100, DOWN = 107, LEN = 126, STANDS = 151;
+    /* 0.230: slower; from SPIN1 to LOOSE it is slow motion: the leg comes round, is in its back at KICK, goes on through it, and at LOOSE it is flung away. The flame is one blast (FIRE). */
     /** How far it is thrown (blocks): the user's numbers. */
     public static final double AWAY1 = 7, AWAY2 = 10, AWAY3 = 12;
     /** How far from it he is (centre to centre, a man's width): at the punch, the kick, the flame. */
     private static final double AT = 1.75, BEHIND = 1.32, BEFORE = 2.0;
     /** How far out the half moon bulges; how deep an edge has to be for them to stop at it. */
     private static final double BULGE = 4.4, DEEP = 4;
-    /** Shares of the whole damage (GenosRushSystem has given 30 and 17 hundredths): the kick, each of the four licks of the flame; the rest as it comes down. */
-    private static final float W_KICK = 0.15f, W_LICK = 0.04f, W_END = 0.22f;
+    /** Shares of the whole damage (GenosRushSystem has given 30 and 17 hundredths): the kick, the blast; the rest as it comes down. */
+    private static final float W_KICK = 0.15f, W_BLAST = 0.16f, W_END = 0.22f;
 
     /** x, y, z, yaw (degrees) of both of them, every tick from 0 to LEN; fire = the way of the flame (yaw). */
     public record Track(float[] his, float[] its, double x, double y, double z, float fire) {
@@ -164,7 +165,7 @@ public final class GenosBlazeSystem {
         v.fallDistance = 0;
         if (t < FIRE) v.clearFire();
         if (t == KICK) hurt(a, v, c, c.whole * W_KICK);
-        if (t > FIRE && t <= FIRE + 12 && (t - FIRE) % 3 == 0) hurt(a, v, c, c.whole * W_LICK);
+        if (t == FIRE + 1) hurt(a, v, c, c.whole * W_BLAST);
         if (t < DOWN) return;
         if (c.targetFlew) GojoCounterSystem.aloft(v, false);
         c.targetFlew = false;
@@ -337,7 +338,7 @@ public final class GenosBlazeSystem {
         it.vy = 0.30 * k;
         for (int t = 0; t <= KICK; t++) {
             if (t > 0 && !it.stuck) {
-                double d = AWAY1 * k * slowing(t, 0, 12, 1.7);
+                double d = AWAY1 * k * slowing(t, 0, 15, 1.7);
                 it.go(from.x + fwd.x * d, from.z + fwd.z * d, true);
             }
             if (t > 0) it.fall(t > 7);
@@ -385,23 +386,24 @@ public final class GenosBlazeSystem {
         }
         // the kick; it turns round as it flies, and sees him come
         from = it.pos();
-        it.vy = 0.34 * k;
         it.stuck = false;
         float back = Mth.wrapDegrees(yaw1 - yaw0);
         for (int t = KICK + 1; t <= FIRE; t++) {
-            if (!it.stuck) {
-                double d = AWAY2 * k * slowing(t, KICK, KICK + 11, 1.6);
+            if (t == LOOSE + 1) it.vy = 0.34 * k;
+            if (!it.stuck) { // (0.230: first only pushed along by the leg, slowly)
+                double slow = 0.55 * k * Math.min(1, (t - KICK) / (double) (LOOSE - KICK)), d = slow + (AWAY2 * k - 0.55 * k) * slowing(t, LOOSE, LOOSE + 12, 1.6);
                 it.go(from.x + way.x * d, from.z + way.z * d, true);
             }
-            it.fall(t > KICK + 7);
-            note(its, t, it, o, yaw0 + 180 + back * (float) Mth.clamp((t - KICK - 1) / 9.0, 0, 1));
+            if (t > LOOSE) it.fall(t > LOOSE + 7);
+            else if (SrRushSystem.free(v, it.x, it.y + 0.02 * k, it.z)) it.y += 0.02 * k;
+            note(its, t, it, o, yaw0 + 180 + back * (float) Mth.clamp((t - LOOSE - 1) / 9.0, 0, 1));
         }
         // after it
         Vec3 there = it.pos().subtract(way.scale(BEFORE + wide)), here = he.pos();
         double far = there.subtract(here).dot(way);
         for (int t = PUSH + 1; t <= LEN; t++) {
             double d = far * slowing(t, PUSH, STOP, 1.5);
-            if (t > FIRE) d -= 0.7 * slowing(t, FIRE, LAST, 1.6); // (pushed back by it)
+            if (t > FIRE) d -= 1.1 * slowing(t, FIRE, LAST, 2.2); // (pushed back by it)
             he.stuck = false;
             he.go(here.x + way.x * d, here.z + way.z * d, true);
             he.fall(true);

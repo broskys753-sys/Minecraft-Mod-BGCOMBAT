@@ -28,6 +28,7 @@ import static dev.bgblades.combat.GenosBlazeSystem.FIRE;
 import static dev.bgblades.combat.GenosBlazeSystem.KICK;
 import static dev.bgblades.combat.GenosBlazeSystem.LAST;
 import static dev.bgblades.combat.GenosBlazeSystem.LEN;
+import static dev.bgblades.combat.GenosBlazeSystem.LOOSE;
 import static dev.bgblades.combat.GenosBlazeSystem.PUSH;
 import static dev.bgblades.combat.GenosBlazeSystem.SPIN0;
 import static dev.bgblades.combat.GenosBlazeSystem.SPIN1;
@@ -43,7 +44,7 @@ import static dev.bgblades.combat.GenosBlazeSystem.STOP;
 public final class GenosBlazeFx {
     private static final Vec3 UP = new Vec3(0, 1, 0);
     /** The flame: how far it reaches (blocks), how much wider it gets with every block (radius), how fast it runs. */
-    private static final double REACH = 14.5, SPREAD = 0.29, FAST = 1.55;
+    private static final double REACH = 14.5, SPREAD = 0.29;
     /** The clip's turns (anims_genos_m1.ge_s1_blaze): from this tick to that one, from this many degrees to that many. */
     private static final float TURN0 = SPIN0 + 1.2f, TURN1 = SPIN1 - 1, FROM = 40, TO = 1900;
 
@@ -73,7 +74,7 @@ public final class GenosBlazeFx {
     public static float open(LivingEntity e, float partial) {
         Run c = ALL.isEmpty() ? null : ALL.get(e.getId());
         if (c == null) return 0;
-        float t = c.t + partial, k = Mth.clamp(Math.min((t - STOP + 2) / 3.5f, (LAST + 11 - t) / 5f), 0, 1);
+        float t = c.t + partial, k = Mth.clamp(Math.min((t - STOP + 2) / 3.5f, (LAST + 14 - t) / 5f), 0, 1);
         return k * k * (3 - 2 * k);
     }
 
@@ -86,14 +87,85 @@ public final class GenosBlazeFx {
         if (mc.player == a || mc.player == v) AkazaFx.unlook();
         Vec3 f = Vec3.directionFromRotation(0, track.hisYaw(0)), way = track.his(SPIN1).add(track.his(SPIN0)).scale(0.5).subtract(track.his((SPIN0 + SPIN1) / 2f));
         // (from the other side than the one he goes round on: he would run into the camera)
-        GenosCam.start(a, target, f, LEN - 12, way.dot(new Vec3(-f.z, 0, f.x)) > 0 ? 1 : -1, 1.6);
+        film(run, a, f, way.dot(new Vec3(-f.z, 0, f.x)) > 0 ? 1 : -1);
         place(mc, run, a, v, 0);
         if (v != null) GenosRushFx.blow(level, a, v, a.position(), f, v.position().subtract(a.position()).horizontalDistance(), GojoFx.near(a), level.random);
     }
 
     static void end(int owner) {
+        GenosFilm.stop(owner);
         GenosCam.stop(owner);
         ALL.remove(owner);
+    }
+
+    /** 0.230: the film: at his heels as the punch lands and all the way round it; low beside the two of them, turning about them, while the leg comes round in slow motion; wide as it is flung away;
+     *  behind him as he gathers and is off; close on his hands; behind him again for the blast. like = the side it is seen from if both have room (+1 = his right). */
+    private static void film(Run c, LivingEntity a, Vec3 f, int like) {
+        if (!GenosFilm.mine(a)) return;
+        Track k = c.track;
+        Vec3 w = k.way();
+        int side = like;
+        double best = -1;
+        for (int s : new int[]{like, -like}) {
+            double room = GenosFilm.room(slow(k, w, s, SPIN1 + 4), slow(k, w, s, KICK), slow(k, w, s, LOOSE));
+            if (room > best + 0.12) {
+                best = room;
+                side = s;
+            }
+        }
+        if (best < 0.4) { // (walls on both sides: from behind)
+            GenosCam.start(a, c.target, f, LEN - 12, like, 1.6);
+            return;
+        }
+        final int q = side;
+        // (no room for the wide one: over his shoulder)
+        boolean open = GenosFilm.room(wide(k, w, q, LOOSE + 9)) > 0.6;
+        GenosFilm.start(a, FIRE + 23, new GenosFilm.Cut(0, 9, t -> round(k, f, t)), new GenosFilm.Cut(SPIN1 - 4, 9, t -> slow(k, w, q, t)), new GenosFilm.Cut(LOOSE, 5, t -> open ? wide(k, w, q, t) : over(k, w, q, t)),
+                new GenosFilm.Cut(PUSH - 9, 0, t -> behind(k, w, q, t)), new GenosFilm.Cut(STOP + 1, 0, t -> close(k, w, q, t)), new GenosFilm.Cut(FIRE - 0.7f, 0, t -> fire(k, w, q, t)));
+    }
+
+    private static Vec3 right(Vec3 w) {
+        return new Vec3(-w.z, 0, w.x);
+    }
+
+    private static Vec3[] round(Track k, Vec3 f, float t) {
+        Vec3 his = k.his(t), its = k.its(t), late = k.his(Math.max(0, t - 2.5f)), out = late.subtract(k.its(SPIN0)).multiply(1, 0, 1);
+        if (t < SPIN0) out = out.lerp(f.scale(-1), 0.6);
+        out = out.normalize();
+        return new Vec3[]{late.add(out.scale(3.7)).add(right(out).scale(0.7)).add(0, 1.55, 0), his.lerp(its, 0.38).add(0, 0.9, 0)};
+    }
+
+    private static Vec3[] slow(Track k, Vec3 w, int side, float t) {
+        float u = Mth.clamp((t - SPIN1 + 4) / (LOOSE - SPIN1 + 4), 0, 1), g = Mth.lerp(u, 38, 112) * Mth.DEG_TO_RAD;
+        Vec3 mid = k.his(t).add(w.scale(0.72)).add(0, 1.15 + 0.15 * u, 0), to = w.scale(-Math.cos(g)).add(right(w).scale(side * Math.sin(g)));
+        return new Vec3[]{mid.add(to.scale(Mth.lerp(u, 3.9, 2.9))).add(0, Mth.lerp(u, 0.1, -0.75), 0), mid};
+    }
+
+    private static Vec3[] wide(Track k, Vec3 w, int side, float t) {
+        Vec3 his = k.his(t), its = k.its(t), mid = his.lerp(its, 0.55).add(0, 1.0, 0);
+        double apart = its.subtract(his).horizontalDistance();
+        return new Vec3[]{his.add(w.scale(apart * 0.22)).add(right(w).scale(side * (3.0 + apart * 0.45))).add(0, 1.2 + apart * 0.07, 0), mid};
+    }
+
+    private static Vec3[] over(Track k, Vec3 w, int side, float t) {
+        return new Vec3[]{k.his(t).subtract(w.scale(3.2)).add(right(w).scale(side * 1.3)).add(0, 1.9, 0), k.his(t).lerp(k.its(t), 0.6).add(0, 1.0, 0)};
+    }
+
+    private static Vec3[] behind(Track k, Vec3 w, int side, float t) {
+        Vec3 late = k.his(t < PUSH ? t : Math.max(PUSH, t - 1.6f));
+        float u = Mth.clamp((t - PUSH + 9) / 9, 0, 1);
+        return new Vec3[]{late.subtract(w.scale(3.4 - 0.7 * u)).add(right(w).scale(side * 1.35)).add(0, 1.0 - 0.3 * u, 0), k.his(t).add(w.scale(5)).add(0, 1.15, 0)};
+    }
+
+    private static Vec3[] close(Track k, Vec3 w, int side, float t) {
+        float u = Mth.clamp((t - STOP) / (FIRE - STOP), 0, 1);
+        return new Vec3[]{k.his(t).add(w.scale(1.55 - 0.2 * u)).add(right(w).scale(side * (2.5 - 0.6 * u))).add(0, 0.95, 0), k.his(t).add(w.scale(0.45)).add(0, 1.22, 0)};
+    }
+
+    private static Vec3[] fire(Track k, Vec3 w, int side, float t) {
+        double u = 1 - Math.exp(-0.16 * Math.max(0, t - FIRE + 0.7));
+        Vec3 o = k.his(FIRE);
+        return new Vec3[]{o.subtract(w.scale(2.4 + 2.0 * u)).add(right(w).scale(side * (1.5 + 0.9 * u))).add(0, 1.35 + 0.9 * u, 0), o.add(w.scale(5.0)).add(0, 1.25, 0)};
     }
 
     static void unred(ClientLevel level) {
@@ -198,11 +270,10 @@ public final class GenosBlazeFx {
             GojoFx.sound(level, o, SoundEvents.FIREWORK_ROCKET_LAUNCH, 0.8f, 0.9f);
         }
         if (t > SPIN0 && t <= SPIN1) spin(level, c, r, o, k, t);
-        if (t == KICK - 4) GojoFx.sound(level, o, SoundEvents.FIREWORK_ROCKET_LAUNCH, 0.7f, 0.8f);
-        if (t == KICK - 2) GojoFx.sound(level, o, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.6f);
-        if (t == KICK && v != null) kick(level, r, a, v, o, way, new Vec3(-way.z, 0, way.x), k < 1 ? 0.42f : 1);
-        if (v != null && t > KICK + 8 && t < KICK + 14) GenosFx.dust(level, r, v.position(), way, 3); // (it slides)
-        if (v != null && t > 6 && t < 12) GenosFx.dust(level, r, v.position(), c.track.its(3).subtract(c.track.its(0)).normalize(), 3);
+        if (t > SPIN1 && t < LOOSE) slowly(level, r, a, v, o, way, k < 1 ? 0.42f : 1, t);
+        if (t == LOOSE && v != null) kick(level, r, a, v, o, way, new Vec3(-way.z, 0, way.x), k < 1 ? 0.42f : 1);
+        if (v != null && t > LOOSE + 8 && t < LOOSE + 15) GenosFx.dust(level, r, v.position(), way, 3); // (it slides)
+        if (v != null && t > 7 && t < 14) GenosFx.dust(level, r, v.position(), c.track.its(3).subtract(c.track.its(0)).normalize(), 3);
         if (t > PUSH - 6 && t < PUSH) {
             // it gathers in both arms, behind him
             float u = (t - PUSH + 6) / 6f;
@@ -246,10 +317,11 @@ public final class GenosBlazeFx {
             }
             if (t == STOP + 2) GojoFx.sound(level, h, SoundEvents.RESPAWN_ANCHOR_CHARGE, 0.6f, 1.7f);
         }
-        if (t >= FIRE && t <= LAST) flame(level, c, r, a, o, way, k, t);
-        if (t == FIRE + 7) burnt(level, c, o, way);
+        if (t == FIRE) blast(level, c, r, a, o, way, k);
+        if (t > FIRE + 1 && t < FIRE + 30) after(level, c, r, o, way, t - FIRE);
+        if (t == FIRE + 3) burnt(level, c, o, way);
         if (t == DOWN && v != null) GenosFx.thrown(v.getId());
-        if (t > LAST && t < LAST + 14) for (int s = 0; s < 2; s++) if ((t + s) % 2 == 0) GenosFx.steam(r, GenosFx.fist(a, s, o.add(0, 1, 0)), UP.scale(0.05), 0.3f * k, 0, 18, 0.7f);
+        if (t > FIRE + 6 && t < LAST + 16) for (int s = 0; s < 2; s++) if ((t + s) % 2 == 0) GenosFx.steam(r, GenosFx.fist(a, s, o.add(0, 1, 0)), UP.scale(0.05), 0.3f * k, 0, 18, 0.7f);
     }
 
     /** Between the two palms. */
@@ -316,13 +388,12 @@ public final class GenosBlazeFx {
         Minecraft mc = Minecraft.getInstance();
         for (Run c : ALL.values()) {
             float t = c.t - 1 + partial;
-            if (t > FIRE - 1 && t < LAST + 1 && mc.level != null && mc.level.getEntity(c.owner) instanceof LivingEntity a) {
-                // where it comes out: narrow, white, between the palms and the rest of it
+            if (t > FIRE - 0.6f && t < FIRE + 5 && mc.level != null && mc.level.getEntity(c.owner) instanceof LivingEntity a) {
+                // where it comes out, for an instant
                 Vec3 way = c.track.way(), h = hands(a, a.getPosition(partial), way);
-                float k = GojoFx.near(a), s = Mth.clamp(Math.min((t - FIRE + 1) / 1.2f, (LAST + 1 - t) / 3), 0, 1), l = 3.4f + 0.3f * Mth.sin(t * 5.1f);
-                for (int i = 0; i < 2; i++) GenosFire.along(GenosFire.JET, h.subtract(way.scale(0.1)), way.scale(l * (1 - 0.25f * i)), (1.5f - 0.6f * i) * k, 0.2f + 0.3f * i, 0, s, false);
-                for (int i = 0; i < 4; i++) GenosFire.facing(GenosFire.FLAME, h.add(way.scale(0.1 + 0.45 * i)), (0.55f + 0.32f * i) * k, t * 0.2f + i, (0.13f * i + 0.31f * Mth.floor(t * 0.7f)) % 1f, 0.12f, s);
-                GenosFire.facing(GenosFire.GLOW, h, 2.6f * k, 0, 0, 0, 0.8f * s);
+                float k = GojoFx.near(a), s = Mth.clamp(Math.min((t - FIRE + 0.6f) / 0.6f, (FIRE + 5 - t) / 4), 0, 1);
+                for (int i = 0; i < 2; i++) GenosFire.along(GenosFire.JET, h.subtract(way.scale(0.1)), way.scale(5.5 * (1 - 0.25f * i)), (2.4f - 0.9f * i) * k, 0.2f + 0.3f * i, 0, s, false);
+                GenosFire.facing(GenosFire.GLOW, h, 4.0f * k, 0, 0, 0, s);
             }
             if (t <= TURN0 || t > SPIN1 + 14) continue;
             boolean first = mc.player != null && c.owner == mc.player.getId() && mc.getCameraEntity() == mc.player && mc.options.getCameraType().isFirstPerson();
@@ -354,6 +425,31 @@ public final class GenosBlazeFx {
     }
 
     // ------------------------------------------------------------------ the kick
+    /** 0.230: slow motion, from the end of the way round to where it is let go: all that flies hangs in the air. */
+    private static void slowly(ClientLevel level, RandomSource r, LivingEntity a, LivingEntity v, Vec3 o, Vec3 way, float k, int t) {
+        Vec3 foot = GenosFx.foot(a, o.add(0, 0.9, 0));
+        if (t == SPIN1 + 1) {
+            GojoFx.sound(level, o, SoundEvents.FIREWORK_ROCKET_LAUNCH, 0.8f, 0.5f);
+            for (int i = 0; i < 40; i++) GenosFx.bit(GenosFire.SPARK, o.add(GojoFx.sph(r, 2.4)).add(0, 1.2, 0), 0.10f + 0.08f * r.nextFloat(), 0.05f, r.nextFloat() * 3, 20 + r.nextInt(6), 1).wide(0.05f).vel(GojoFx.sph(r, 0.025).add(0, 0.012, 0), 0, 0);
+        }
+        if (t == SPIN1 + 3 || t == SPIN1 + 11) GojoFx.sound(level, o, SoundEvents.WARDEN_HEARTBEAT, 1.0f, 0.8f);
+        if (t == KICK - 8) GojoFx.sound(level, o, SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, 0.5f);
+        if (t % 2 == 0) for (int i = 0; i < 3; i++) GenosFx.bit(GenosFire.SPARK, foot.add(GojoFx.sph(r, 0.12)), 0.12f, 0.05f, r.nextFloat(), 14 + r.nextInt(8), 1).wide(0.05f).vel(GojoFx.sph(r, 0.05), 0.05f, 0.0008f);
+        if (v == null || t < KICK) return;
+        // in its back: a small light, one ring opening slowly, sparks hanging: the rest when it lets go (kick)
+        Vec3 p = foot.lerp(v.position().add(0, 1.15, 0), 0.4);
+        if (t == KICK) {
+            GenosFx.bit(GenosFire.HOOP, p, 0.3f * k, 2.6f * k, 0, 9, 0.9f).dir(way);
+            GenosFx.bit(GenosFire.DOME, p, 0.4f, 3.4f, 0, 9, 0.8f);
+            for (int i = 0; i < 26; i++) GenosFx.bit(GenosFire.SPARK, p, 0.16f, 0.06f, r.nextFloat(), 11 + r.nextInt(5), 1).wide(0.06f).vel(GojoFx.sph(r, 0.10).add(way.scale(0.05)), 0.10f, 0.001f);
+            EffectsManager.shakeOnly(p, 0.45f, 8);
+            GojoFx.sound(level, p, SoundEvents.PLAYER_ATTACK_STRONG, 1.4f, 0.5f);
+            GojoFx.sound(level, p, SoundEvents.GENERIC_EXPLODE, 0.35f, 0.5f);
+        }
+        float u = (t - KICK) / (float) (LOOSE - KICK);
+        GenosFx.bit(GenosFire.GLOW, p, (0.9f + 1.6f * u) * k, 0.7f * k, 0, 2.5f, 0.4f + 0.4f * u);
+    }
+
     /** The shin in its back, out of the turn. (the fire is behind the one he strikes: the leg must be seen) */
     private static void kick(ClientLevel level, RandomSource r, LivingEntity a, LivingEntity v, Vec3 o, Vec3 f, Vec3 rt, float k) {
         Vec3 p = GenosFx.foot(a, o.add(f.scale(1.0)).add(0, 0.95, 0)).lerp(v.position().add(0, 1.0, 0), 0.4), way = f.scale(0.95).add(0, 0.1, 0).subtract(rt.scale(0.25)), q = p.add(way.scale(1.3));
@@ -380,71 +476,70 @@ public final class GenosBlazeFx {
         GojoFx.sound(level, p, SoundEvents.ANVIL_LAND, 0.2f, 1.1f);
     }
 
-    // ------------------------------------------------------------------ the flame
-    private static void flame(ClientLevel level, Run c, RandomSource r, LivingEntity a, Vec3 o, Vec3 way, float k, int t) {
+    // ------------------------------------------------------------------ the blast
+    /** 0.230 (the user's video): one blow, not a flame that lasts: a flash, rings of white-hot gas standing up and lying round him, the air driven off in shells, the whole cone at once, which burns out where it hangs: yellow, orange, red, black smoke. */
+    private static void blast(ClientLevel level, Run c, RandomSource r, LivingEntity a, Vec3 o, Vec3 way, float k) {
         Vec3 h = hands(a, o, way), rt = new Vec3(-way.z, 0, way.x);
-        boolean near = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceTo(h.add(way.scale(5))) < 28;
-        if (t == FIRE) {
-            BlockHitResult hit = level.clip(new ClipContext(h, h.add(way.scale(REACH)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, a));
-            c.reach = hit.getType() == HitResult.Type.MISS ? REACH : Math.max(1.5, hit.getLocation().distanceTo(h));
-            if (hit.getType() != HitResult.Type.MISS) GenosShotFx.scar(level, hit.getLocation(), Vec3.atLowerCornerOf(hit.getDirection().getNormal()), Mth.clamp(c.reach * SPREAD * 1.3, 1.2, 3.2), 6);
-            GenosFx.bit(GenosFire.BURST, h.add(way.scale(0.5)), 0.8f * k, 2.8f * k, 0, 9, 1).vel(way.scale(0.2), 0, 0);
-            GenosFx.bit(GenosFire.GLOW, h.add(way.scale(0.8)), 9f * k, 6f * k, 0, 9, 1);
-            for (int i = 0; i < 3; i++) GenosFx.bit(GenosFire.RING, h.add(way.scale(0.5 + 2.2 * i)), (0.5f + 0.4f * i) * k, (3.4f + 2.0f * i) * k, 1.3f * i, 9, 0.9f - 0.15f * i).dir(way);
-            GenosFx.bit(GenosFire.RING, o.add(0, 0.08, 0), 0.6f, 7f, 0, 10, 0.8f).dir(UP);
-            Distortion.add(h.add(way), way, 1.0f, 7.0f, GojoFx.real(), 12, 1f);
-            EffectsManager.groundFractureDark(level, o, 1.8, false);
-            EffectsManager.shakeOnly(h, 1.3f, 10);
-            GenosFx.dust(level, r, o, way.scale(-1), 22);
-            GojoFx.sound(level, h, SoundEvents.GENERIC_EXPLODE, 1.2f, 0.7f);
-            GojoFx.sound(level, h, SoundEvents.BLAZE_SHOOT, 1.0f, 0.55f);
-            GojoFx.sound(level, h, SoundEvents.FIRECHARGE_USE, 1.2f, 0.6f);
-            GojoFx.sound(level, h, SoundEvents.DRAGON_FIREBALL_EXPLODE, 0.6f, 1.2f);
+        BlockHitResult hit = level.clip(new ClipContext(h, h.add(way.scale(REACH)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, a));
+        c.reach = hit.getType() == HitResult.Type.MISS ? REACH : Math.max(1.5, hit.getLocation().distanceTo(h));
+        if (hit.getType() != HitResult.Type.MISS) GenosShotFx.scar(level, hit.getLocation(), Vec3.atLowerCornerOf(hit.getDirection().getNormal()), Mth.clamp(c.reach * SPREAD * 1.3, 1.2, 3.2), 3);
+        double full = c.reach / REACH;
+        GenosFx.bit(GenosFire.GLOW, h.add(way.scale(1.5)), 17f * k, 11f * k, 0, 9, 1);
+        GenosFx.bit(GenosFire.GLOW, h.add(way.scale(c.reach * 0.55)), (float) (20 * full), (float) (15 * full), 1, 16, 0.8f);
+        for (int i = 0; i < 3; i++) GenosFx.bit(GenosFire.DOME, h.add(way.scale(1.0 + 0.6 * i)), 1.5f, 8f + 3.5f * i, 1.4f * i, 9 + i, 0.9f - 0.2f * i);
+        for (int i = 0; i < 3; i++) if (1.0 + 3.6 * i < c.reach) GenosFx.bit(GenosFire.ARC, o.add(way.scale(1.0 + 3.6 * i)).add(0, 0.5, 0), 1.5f, 6.0f + 2.4f * i, 0.8f * i, 15 - i, 1 - 0.15f * i).dir(way);
+        GenosFx.bit(GenosFire.ARC, ground(level, o.add(way.scale(Math.min(3.2, c.reach * 0.5))), o.y).add(0, 0.09, 0), 3f, 13f, 0, 20, 0.95f).dir(UP);
+        for (int i = 0; i < 78; i++) {
+            // evenly through the cone: it gets there at once and stops
+            double d = c.reach * Math.pow((i + r.nextDouble()) / 78, 0.62), g = r.nextDouble() * Math.PI * 2, out = Math.sqrt(r.nextDouble()) * SPREAD * 0.75, drag = 0.42;
+            Vec3 v = way.add(rt.scale(Math.cos(g) * out)).add(0, Math.sin(g) * out + 0.03, 0).scale(d * drag);
+            GenosFx.bit(GenosFire.BLOOM, h, 0.6f, (float) (1.0 + d * SPREAD * (1.0 + 0.55 * r.nextDouble())), r.nextFloat() * 0.8f, 15 + r.nextInt(11) + (float) (3 * d / REACH), 1).vel(v, (float) drag, -0.0035f);
         }
-        // it opens at once and dies from his hands on
-        float full = Mth.clamp((LAST + 1 - t) / 5f, 0.25f, 1);
-        int n = Math.round(13 * full);
-        for (int i = 0; i < n; i++) {
-            double g = r.nextDouble() * Math.PI * 2, out = Math.sqrt(r.nextDouble()) * SPREAD * 0.62, fast = FAST * (0.80 + 0.40 * r.nextDouble());
-            Vec3 v = way.add(rt.scale(Math.cos(g) * out)).add(0, Math.sin(g) * out + 0.02, 0).scale(fast);
-            float life = (float) (c.reach / fast * (0.72 + 0.34 * r.nextDouble()));
-            GenosFx.bit(GenosFire.FLAME, h.add(way.scale(0.1)), 0.34f, (float) (0.5 + life * fast * SPREAD * (1.15 + 0.5 * r.nextDouble())), i / (float) n, life, 1).vel(v, 0, -0.004f);
-        }
-        // tongues along it, longer than the rest
-        for (int i = 0; i < 3; i++) {
-            Vec3 out = way.add(rt.scale((r.nextDouble() - 0.5) * SPREAD * 1.7)).add(0, (r.nextDouble() - 0.42) * SPREAD * 1.7, 0).normalize();
-            float from = (float) (c.reach * (0.40 + 0.35 * r.nextDouble())), len = (float) Math.min(c.reach + 1.5 - from, 3 + 3.5 * r.nextDouble());
-            if (len > 1) GenosFx.bit(GenosFire.FLAME, h.add(out.scale(from)), len * 0.7f, len * 1.25f, r.nextFloat(), 6 + r.nextInt(3), 0.9f * full).dir(out).wide(0.30f + 0.015f * from).vel(out.scale(0.5), 0, 0);
-        }
-        // sparks carried off with it, tall thin lights round him, the light on the ground, what it tears up
         for (int i = 0; i < 10; i++) {
-            double d = r.nextDouble() * c.reach, g = r.nextDouble() * Math.PI * 2, out = d * SPREAD * (0.7 + 0.5 * r.nextDouble()) + 0.2;
-            GenosFx.bit(GenosFire.SPARK, h.add(way.scale(d)).add(rt.scale(Math.cos(g) * out)).add(0, Math.sin(g) * out, 0), 0.26f, 0.12f, r.nextFloat(), 8 + r.nextInt(8), 1).wide(0.07f).vel(way.scale(0.35 + 0.4 * r.nextDouble()).add(rt.scale(0.12 * Math.cos(g))).add(0, 0.10 + 0.1 * Math.sin(g), 0), 0.08f, 0.006f);
+            Vec3 out = way.add(rt.scale((r.nextDouble() - 0.5) * SPREAD * 1.8)).add(0, (r.nextDouble() - 0.40) * SPREAD * 1.8, 0).normalize();
+            GenosFx.bit(GenosFire.FLAME, h.add(out.scale(c.reach * 0.25)), (float) (c.reach * 0.45), (float) (c.reach * 0.70), 0.5f + r.nextFloat() * 2, 6 + r.nextInt(3), 0.9f).dir(out).wide(0.24f).vel(out.scale(0.5), 0.1f, 0);
         }
-        for (int i = 0; i < 3; i++) {
-            double g = r.nextDouble() * Math.PI * 2, d = 0.9 + 1.5 * r.nextDouble();
-            GenosFx.bit(GenosFire.SPARK, o.add(Math.cos(g) * d, 0.1 + 0.6 * r.nextDouble(), Math.sin(g) * d), 2.6f, 1.6f, r.nextFloat(), 7, 0.8f).wide(0.05f).vel(new Vec3(0, 0.24, 0), 0.05f, 0);
+        GenosFx.sparks(r, h, way.scale(1.5), 70, 0.85, 0.45, 0.22f);
+        for (int i = 0; i < 16; i++) {
+            double g = r.nextDouble() * Math.PI * 2, d = 0.9 + 2.5 * r.nextDouble();
+            GenosFx.bit(GenosFire.SPARK, o.add(Math.cos(g) * d, 0.1 + 0.6 * r.nextDouble(), Math.sin(g) * d), 3.2f, 1.8f, r.nextFloat() * 2, 9, 0.9f).wide(0.06f).vel(new Vec3(0, 0.30, 0), 0.05f, 0);
         }
-        for (int i = 0; i < 3; i++) {
-            double d = c.reach * (i + r.nextDouble()) / 3;
-            GenosFx.bit(GenosFire.GLOW, ground(level, h.add(way.scale(d)), o.y).add(0, 0.06, 0), (float) (3 + d * 0.6), (float) (3 + d * 0.55), r.nextFloat(), 4, 0.55f * full).dir(UP);
+        // the ground torn up along both sides of it
+        for (int i = 0; i < 12; i++) {
+            double d = 1.2 + (c.reach - 1.5) * i / 12;
+            Vec3 g = ground(level, h.add(way.scale(d)).add(rt.scale((i % 2 == 0 ? 1 : -1) * (0.5 + d * SPREAD * 0.9))), o.y);
+            GojoFx.stones(level, g, 10, 0.32);
+            GenosFx.smoke(r, g.add(0, 0.4, 0), way.scale(0.10).add(0, 0.05, 0), 1.2f, 3 + i * 0.5f, 30, 0.5f);
         }
-        if (t % 2 == 0) {
-            double d = 1.5 + (c.reach - 2) * r.nextDouble();
-            Vec3 g = ground(level, h.add(way.scale(d)).add(rt.scale((r.nextDouble() - 0.5) * d * SPREAD * 2)), o.y);
-            GojoFx.stones(level, g, 9, 0.24);
-            GenosFx.smoke(r, g.add(0, 0.4, 0), way.scale(0.12).add(0, 0.06, 0), 1.1f, 2, 26, 0.45f);
+        GenosFx.dust(level, r, o, way.scale(-1), 26);
+        GenosFx.shimmer(h.add(way.scale(c.reach * 0.5)), 40);
+        Distortion.add(h.add(way), way, 1.0f, 9.0f, GojoFx.real(), 12, 1f);
+        Distortion.add(h.add(way.scale(c.reach * 0.5)), way, 1.5f, 8.0f, GojoFx.real(), 16, 0.8f);
+        EffectsManager.groundFractureDark(level, o.add(way.scale(1.2)), 2.4, false);
+        EffectsManager.shakeOnly(h, 2.0f, 16);
+        GojoFx.sound(level, h, SoundEvents.GENERIC_EXPLODE, 1.6f, 0.5f);
+        GojoFx.sound(level, h.add(way.scale(5)), SoundEvents.GENERIC_EXPLODE, 1.3f, 0.75f);
+        GojoFx.sound(level, h, SoundEvents.DRAGON_FIREBALL_EXPLODE, 1.0f, 0.8f);
+        GojoFx.sound(level, h, SoundEvents.FIRECHARGE_USE, 1.4f, 0.5f);
+        GojoFx.sound(level, h, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.7f, 0.7f);
+    }
+
+    /** What still glows and smokes over the burnt ground. */
+    private static void after(ClientLevel level, Run c, RandomSource r, Vec3 o, Vec3 way, int past) {
+        Vec3 rt = new Vec3(-way.z, 0, way.x);
+        float full = 1 - past / 30f;
+        for (int i = 0; i < (past < 14 ? 4 : 2); i++) {
+            double d = 1.2 + (c.reach - 1.5) * r.nextDouble();
+            Vec3 g = ground(level, o.add(way.scale(d)).add(rt.scale((r.nextDouble() - 0.5) * d * SPREAD * 1.8)).add(0, 1, 0), o.y);
+            GenosFx.bit(GenosFire.SPARK, g.add(0, 0.1, 0), 0.20f, 0.08f, r.nextFloat(), 16 + r.nextInt(12), 1).wide(0.06f).vel(new Vec3((r.nextDouble() - 0.5) * 0.06, 0.07 + 0.07 * r.nextDouble(), (r.nextDouble() - 0.5) * 0.06), 0.03f, 0);
+            if (i == 0 && past % 2 == 0) GenosFx.smoke(r, g.add(0, 0.3, 0), new Vec3(0, 0.05, 0), 1.1f, 0, 30, 0.45f * full + 0.1f);
         }
-        if (t % 3 == 0) GenosFx.dust(level, r, o, way.scale(-1), 4);
-        if (t % 4 == 2) GenosFx.bit(GenosFire.RING, h.add(way.scale(0.4)), 0.5f * k, 2.6f * k, 0, 6, 0.6f).dir(way);
-        if (t % 5 == 0) Distortion.add(h.add(way.scale(c.reach * 0.5)), way, 1.5f, 5.0f, GojoFx.real(), 9, 0.6f);
-        if (near) EffectsManager.rumble(0.55f * full);
-        if (t % 3 == 1) GojoFx.sound(level, h.add(way.scale(3)), SoundEvents.BLAZE_SHOOT, 0.55f, 0.6f + 0.25f * r.nextFloat());
-        if (t % 4 == 0) GojoFx.sound(level, h.add(way.scale(5)), SoundEvents.FIRE_AMBIENT, 1.6f, 0.6f);
+        if (past < 12) EffectsManager.rumble(0.35f * (1 - past / 12f));
+        if (past % 6 == 2) GojoFx.sound(level, o.add(way.scale(5)), SoundEvents.FIRE_AMBIENT, 1.2f * full, 0.7f);
     }
 
     /** The ground below there. */
-    private static Vec3 ground(ClientLevel level, Vec3 p, double or) {
+    static Vec3 ground(ClientLevel level, Vec3 p, double or) {
         BlockHitResult hit = level.clip(new ClipContext(p.add(0, 0.6, 0), p.add(0, -7, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, Minecraft.getInstance().player));
         return hit.getType() == HitResult.Type.MISS || hit.isInside() ? new Vec3(p.x, or, p.z) : hit.getLocation();
     }
@@ -463,6 +558,6 @@ public final class GenosBlazeFx {
     /** For the test run's log. */
     public static String debug(LivingEntity e) {
         Run run = ALL.get(e.getId());
-        return run == null ? "" : " blaze t=" + run.t + GenosCam.debug();
+        return run == null ? "" : " blaze t=" + run.t + GenosCam.debug() + GenosFilm.debug();
     }
 }
