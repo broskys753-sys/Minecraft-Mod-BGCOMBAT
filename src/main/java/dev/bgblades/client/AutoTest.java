@@ -87,7 +87,7 @@ public final class AutoTest {
             ticksInWorld++;
             if (ticksInWorld == 0) {
                 buildScript(mc);
-                if (SKIN_ONLY || FLAKE_ONLY || ULT_ONLY || SRZ_ONLY || SRMORE_ONLY || SRDMG_ONLY || SRBASE_ONLY || U1_ONLY || U2_ONLY || U3_ONLY || U4_ONLY || G4_ONLY || GOJO_ONLY || GOJOZ_ONLY || GOJOAIR_ONLY || GOJOX_ONLY || GOJOC_ONLY || SWAP_ONLY || GOJOG_ONLY || GOJOULT_ONLY || GOJOVOID || GOJOHEAD || GOJOBLUE || GOJOPURPLE) onlyAkaza();
+                if (SKIN_ONLY || FLAKE_ONLY || ULT_ONLY || SRZ_ONLY || SRMORE_ONLY || SRDMG_ONLY || SRBASE_ONLY || U1_ONLY || U2_ONLY || U3_ONLY || U4_ONLY || G4_ONLY || GOJO_ONLY || GOJOZ_ONLY || GOJOAIR_ONLY || GOJOX_ONLY || GOJOC_ONLY || SWAP_ONLY || GOJOG_ONLY || GOJOULT_ONLY || GOJOVOID || GOJOHEAD || GOJOBLUE || GOJOPURPLE || RULES) onlyAkaza();
                 steps.sort(java.util.Comparator.comparingInt(Step::at)); // stable: same-tick steps keep their order
             }
             tickDummyMovement(mc);
@@ -543,6 +543,10 @@ public final class AutoTest {
         if (GOJOPURPLE) {
             akazaFrom = t;
             t = gojoPurpleScene(mc, t, sr);
+        }
+        if (RULES) {
+            akazaFrom = t;
+            t = rulesScene(mc, t, sr);
         }
         if (GOJOHEAD) {
             akazaFrom = t;
@@ -1883,6 +1887,127 @@ public final class AutoTest {
             BGBlades.LOGGER.info("[autotest] swap {} {}: -> {} is {} bar={}", gone == goes ? "OK" : "WRONG", what, c, ClientCharacters.of(mc.player), dev.bgblades.client.hud.UltimateHud.debug());
             shot(mc, "swap_" + what);
         });
+    }
+
+    /** =rules: the game rules shortCooldowns, noUltimateAnimation, ultimateType (0.198): lines "rules OK/WRONG". */
+    private static final boolean RULES = "rules".equals(System.getenv("BGCOMBAT_AUTOTEST_ONLY"));
+
+    /** What must be true at tick t, read on the server's thread. */
+    private void rule(Minecraft mc, int t, String what, java.util.function.Predicate<net.minecraft.server.level.ServerPlayer> is) {
+        at(t, () -> serverRun(mc, server -> {
+            var p = server.getPlayerList().getPlayer(mc.player.getUUID());
+            BGBlades.LOGGER.info("[autotest] rules {} {}: rule={} hp={} active={} charge={} client: {} running={} endless={} cd={},{},{},{} dash={}", is.test(p) ? "OK" : "WRONG", what,
+                    server.getGameRules().getRule(dev.bgblades.registry.ModGameRules.ULTIMATE_TYPE).serialize(), p.getHealth(), dev.bgblades.combat.SrUltimateSystem.isActive(p), dev.bgblades.combat.SrUltimateSystem.charge(p),
+                    dev.bgblades.client.hud.UltimateHud.debug(), dev.bgblades.client.hud.UltimateHud.running(), dev.bgblades.client.hud.UltimateHud.endless(),
+                    dev.bgblades.client.fx.AkazaFx.cooldown(0), dev.bgblades.client.fx.AkazaFx.cooldown(1), dev.bgblades.client.fx.AkazaFx.cooldown(2), dev.bgblades.client.fx.AkazaFx.cooldown(3),
+                    ClientCombatController.INSTANCE.dashCooldownSeconds(dev.bgblades.combat.DashDirection.FORWARD));
+        }));
+    }
+
+    private void say(Minecraft mc, int t, String command) {
+        at(t, () -> mc.player.connection.sendCommand(command));
+    }
+
+    private void press(int t, KeyMapping key) {
+        at(t, () -> KeyMapping.click(key.getKey()));
+    }
+
+    private int rulesScene(Minecraft mc, int t, Vec3 at) {
+        at(t, () -> {
+            camReset(mc);
+            mc.options.hideGui = false;
+            mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+            mc.player.connection.sendCommand("gamemode survival");
+            mc.player.connection.sendCommand("gamerule naturalRegeneration false");
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 0", at.x, at.y, at.z));
+            character(mc, "gojo");
+        });
+        // ---- cooldowns: his counter, nobody strikes him (5 s normally), and the dash (5 s)
+        press(t + 45, KeybindManager.ABILITY_4);
+        rule(mc, t + 52, "normal cooldown", p -> dev.bgblades.combat.GojoCounterSystem.cooldownLeft(p) > 80);
+        say(mc, t + 54, "gamerule shortCooldowns true");
+        rule(mc, t + 57, "running one shortened", p -> dev.bgblades.combat.GojoCounterSystem.cooldownLeft(p) <= 20);
+        press(t + 105, KeybindManager.ABILITY_4);
+        for (int k = 0; k < 5; k++) rule(mc, t + 110 + k * 10, "short cooldown k=" + k, p -> dev.bgblades.combat.GojoCounterSystem.cooldownLeft(p) <= 20);
+        press(t + 160, KeybindManager.ABILITY_4);
+        rule(mc, t + 164, "again", p -> dev.bgblades.combat.GojoCounterSystem.isBusy(p));
+        press(t + 210, KeybindManager.DASH);
+        at(t + 214, () -> BGBlades.LOGGER.info("[autotest] rules {} dash: {} s", ClientCombatController.INSTANCE.dashCooldownSeconds(dev.bgblades.combat.DashDirection.FORWARD) > 0 && ClientCombatController.INSTANCE.dashCooldownSeconds(dev.bgblades.combat.DashDirection.FORWARD) <= 1 ? "OK" : "WRONG",
+                ClientCombatController.INSTANCE.dashCooldownSeconds(dev.bgblades.combat.DashDirection.FORWARD)));
+        // ---- none
+        t += 245;
+        say(mc, t, "bgblades ultimate 60");
+        say(mc, t + 4, "gamerule ultimateType none");
+        rule(mc, t + 10, "none empties the bar", p -> dev.bgblades.combat.SrUltimateSystem.charge(p) == 0);
+        say(mc, t + 11, "bgblades ultimate 100");
+        press(t + 12, KeybindManager.ULTIMATE);
+        rule(mc, t + 20, "none: nothing to call up", p -> !dev.bgblades.combat.SrUltimateSystem.isActive(p) && !dev.bgblades.combat.SrUltimateSystem.isBusy(p) && dev.bgblades.combat.SrUltimateSystem.charge(p) == 0);
+        at(t + 21, () -> mc.gui.getChat().clearMessages(false));
+        at(t + 23, () -> shot(mc, "rules_none"));
+        // ---- wrong values change nothing
+        say(mc, t + 25, "gamerule ultimateType normal 101");
+        say(mc, t + 26, "gamerule ultimateType none 70");
+        rule(mc, t + 29, "wrong value refused", p -> dev.bgblades.combat.MoveRules.ultimate == dev.bgblades.registry.UltimateRule.Kind.NONE);
+        at(t + 30, () -> shot(mc, "rules_wrong"));
+        // ---- onlyHeal
+        say(mc, t + 32, "gamerule ultimateType onlyHeal");
+        at(t + 33, () -> serverRun(mc, server -> server.getPlayerList().getPlayer(mc.player.getUUID()).setHealth(5)));
+        say(mc, t + 34, "bgblades ultimate 100");
+        at(t + 41, () -> shot(mc, "rules_heal_full"));
+        press(t + 42, KeybindManager.ULTIMATE);
+        rule(mc, t + 48, "onlyHeal", p -> p.getHealth() == p.getMaxHealth() && !dev.bgblades.combat.SrUltimateSystem.isActive(p) && !dev.bgblades.combat.SrUltimateSystem.isBusy(p) && dev.bgblades.combat.SrUltimateSystem.charge(p) == 0);
+        // ---- normal, without the film, 80 seconds
+        say(mc, t + 50, "gamerule noUltimateAnimation true");
+        say(mc, t + 51, "gamerule ultimateType normal 80");
+        say(mc, t + 52, "bgblades ultimate 100");
+        press(t + 60, KeybindManager.ULTIMATE);
+        rule(mc, t + 66, "no film, 80 s", p -> dev.bgblades.combat.SrUltimateSystem.isActive(p) && !dev.bgblades.combat.SrUltimateSystem.isBusy(p) && dev.bgblades.combat.MoveRules.ultimateTicks() == 1600);
+        at(t + 67, () -> shot(mc, "rules_80"));
+        at(t + 68, () -> serverRun(mc, server -> dev.bgblades.combat.SrUltimateSystem.stop(server.getPlayerList().getPlayer(mc.player.getUUID()))));
+        // ---- infinite: past the time it was given, then called off
+        say(mc, t + 70, "gamerule ultimateType normal infinite");
+        say(mc, t + 71, "bgblades ultimate 100");
+        press(t + 78, KeybindManager.ULTIMATE);
+        press(t + 84, KeybindManager.ULTIMATE);
+        rule(mc, t + 90, "infinite (a second press at once is nothing)", p -> dev.bgblades.combat.SrUltimateSystem.isActive(p));
+        at(t + 92, () -> serverRun(mc, server -> dev.bgblades.combat.SrUltimateSystem.left(server.getPlayerList().getPlayer(mc.player.getUUID()), 5)));
+        rule(mc, t + 112, "infinite goes on", p -> dev.bgblades.combat.SrUltimateSystem.isActive(p));
+        at(t + 113, () -> mc.gui.getChat().clearMessages(false));
+        at(t + 115, () -> shot(mc, "rules_infinite"));
+        // (a move of the ultimate meanwhile: the blue sphere; not called off in the middle of it)
+        press(t + 116, KeybindManager.ABILITY_2);
+        press(t + 130, KeybindManager.ULTIMATE);
+        rule(mc, t + 136, "not during a move", p -> dev.bgblades.combat.SrUltimateSystem.isActive(p) && dev.bgblades.combat.GojoBlueSystem.isBusy(p));
+        press(t + 190, KeybindManager.ABILITY_2);
+        rule(mc, t + 224, "short cooldown of the ultimate's X", p -> !dev.bgblades.combat.GojoBlueSystem.isBusy(p) && dev.bgblades.combat.GojoBlueSystem.cooldownLeft(p) <= 20);
+        press(t + 250, KeybindManager.ULTIMATE);
+        rule(mc, t + 256, "called off", p -> !dev.bgblades.combat.SrUltimateSystem.isActive(p));
+        at(t + 257, () -> BGBlades.LOGGER.info("[autotest] rules {} the client knows", dev.bgblades.client.hud.UltimateHud.running() || dev.bgblades.client.hud.UltimateHud.endless() ? "WRONG" : "OK"));
+        // ---- Akaza: no film, off with the rule
+        at(t + 260, () -> character(mc, "akaza"));
+        say(mc, t + 300, "bgblades ultimate 100");
+        press(t + 308, KeybindManager.ULTIMATE);
+        rule(mc, t + 316, "Akaza, no film", p -> dev.bgblades.combat.SrUltimateSystem.isActive(p) && !dev.bgblades.combat.SrUltimateSystem.isBusy(p));
+        at(t + 317, () -> shot(mc, "rules_akaza"));
+        say(mc, t + 318, "gamerule ultimateType none");
+        rule(mc, t + 325, "none ends the one that runs", p -> !dev.bgblades.combat.SrUltimateSystem.isActive(p));
+        press(t + 330, KeybindManager.ABILITY_1);
+        rule(mc, t + 338, "Akaza's Z", p -> dev.bgblades.combat.SrBarrageSystem.cooldownLeft(p) <= 20);
+        // ---- what is saved with the world is read again; the film with the rules back
+        rule(mc, t + 340, "saved", p -> {
+            var g = p.server.getGameRules();
+            g.getRule(dev.bgblades.registry.ModGameRules.ULTIMATE_TYPE).setFrom(new GameRules(new com.mojang.serialization.Dynamic<>(net.minecraft.nbt.NbtOps.INSTANCE,
+                    net.minecraft.Util.make(new net.minecraft.nbt.CompoundTag(), n -> n.putString("ultimateType", "normal infinite")))).getRule(dev.bgblades.registry.ModGameRules.ULTIMATE_TYPE), p.server);
+            return g.createTag().getString("ultimateType").equals("normal infinite") && g.copy().getRule(dev.bgblades.registry.ModGameRules.ULTIMATE_TYPE).seconds() == -1;
+        });
+        say(mc, t + 342, "gamerule ultimateType normal");
+        say(mc, t + 343, "gamerule noUltimateAnimation false");
+        say(mc, t + 344, "gamerule shortCooldowns false");
+        say(mc, t + 385, "bgblades ultimate 100");
+        press(t + 392, KeybindManager.ULTIMATE);
+        rule(mc, t + 400, "the film again", p -> dev.bgblades.combat.SrUltimateSystem.isBusy(p) && dev.bgblades.combat.MoveRules.ultimateTicks() == 1500);
+        return t + 405;
     }
 
     private int swapScene(Minecraft mc, int t, Vec3 at) {

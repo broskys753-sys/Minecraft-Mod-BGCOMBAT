@@ -181,6 +181,7 @@ public final class SrAfterSystem {
 
     private static void end(LivingEntity a) {
         ACTIVE.remove(a);
+        SrBarrageSystem.over(a);
         NetworkManager.sendSrBarrage(a, END, SrBarrageSystem.cooldownLeft(a), -1);
     }
 

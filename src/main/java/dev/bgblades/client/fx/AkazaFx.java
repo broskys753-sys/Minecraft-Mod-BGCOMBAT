@@ -611,6 +611,27 @@ public final class AkazaFx {
         return u != null && e.level().getGameTime() < u;
     }
 
+    /** 0.198: the game rule shortCooldowns has been turned on: what still recharges is ready in a second. */
+    public static void shorten() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        long till = mc.level.getGameTime() + dev.bgblades.combat.MoveRules.SHORT;
+        cooldownUntil = Math.min(cooldownUntil, till);
+        cooldown2Until = Math.min(cooldown2Until, till);
+        cooldown3Until = Math.min(cooldown3Until, till);
+        cooldown4Until = Math.min(cooldown4Until, till);
+        punishUntil = Math.min(punishUntil, till);
+        legsUntil = Math.min(legsUntil, till);
+        redUntil = Math.min(redUntil, till);
+        novaUntil = Math.min(novaUntil, till);
+        gojoUntil = Math.min(gojoUntil, till);
+        gojo2Until = Math.min(gojo2Until, till);
+        gojo3Until = Math.min(gojo3Until, till);
+        gojo4Until = Math.min(gojo4Until, till);
+        blueUntil = Math.min(blueUntil, till);
+        purpleUntil = Math.min(purpleUntil, till);
+    }
+
     private static long cooldown2Until, cooldown3Until, cooldown4Until;
 
     /** Ticks left before ability 0..3 (Z, X, C, G) is ready. */

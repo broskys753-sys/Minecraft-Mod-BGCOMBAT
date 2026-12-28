@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.197.0 (branch `blades`)
+# HANDOFF – bgblades 0.198.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -234,7 +234,15 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 
 0.197 (richieste dell'utente). Le sfere viola e blu attraversano blocchi e terreno senza romperli, ma mai la parete di un dominio (da dentro o da fuori). La viola fa tremare lo schermo entro 10 blocchi anche prima dello sparo, a Gojo molto meno.
 
-**Stato 0.197.0**: consegnata, codice su GitHub. Provate in gioco `gojopurple` (`through,first,struck,inwall,outwall`) e `gojoblue` (`through,back,inwall,outwall`): muro di pietra intatto (540 blocchi su 540), avversari oltre il muro colpiti, nessuno oltre la parete del dominio toccato; tremito prima dello sparo 0,50 per l'avversario a 4 blocchi, 0,23 per Gojo. La sfera attraversa i blocchi, i corpi attirati no (restano contro il muro). Guardando in orizzontale la viola è in parte sotto il terreno. Non provati: due giocatori veri.
+0.198 (richiesta dell'utente): tre gamerule. `shortCooldowns` (ogni ricarica un secondo), `noUltimateAnimation` (ultimate senza animazione), `ultimateType` (`none` = barra chiusa da lucchetto e catene; `onlyHeal` = cura e basta; `normal`, anche con durata 60-100 secondi o `infinite`, che finisce ripremendo il tasto). Scelte di Claude, l'utente può volerle diverse: il secondo si conta dalla fine della mossa; vale anche per lo scatto; `normal` senza numero dura 75 secondi come prima; senza animazione Gojo cura e spinge via lo stesso; l'ultimate infinita non si spegne durante una mossa né nel primo secondo; passando a `none` o `onlyHeal` quella attiva finisce; il dominio di Gojo resta una volta sola per ultimate anche se è infinita.
+
+**Stato 0.198.0**: consegnata, codice su GitHub. Provata in gioco (`rules`, 25 controlli su 25): G, scatto e X dell'ultimate di Gojo, Z a vuoto e ultimate di Akaza, tutti i valori di `ultimateType`, valori sbagliati rifiutati, salvataggio. Le altre mosse usano lo stesso codice ma non sono state riprovate una per una. Non provati: due giocatori veri, server dedicato, spegnimento dell'ultimate infinita dentro il dominio.
+
+**Stato 0.197.0** (superato dalla 0.198): consegnata, codice su GitHub. Provate in gioco `gojopurple` (`through,first,struck,inwall,outwall`) e `gojoblue` (`through,back,inwall,outwall`): muro di pietra intatto (540 blocchi su 540), avversari oltre il muro colpiti, nessuno oltre la parete del dominio toccato; tremito prima dello sparo 0,50 per l'avversario a 4 blocchi, 0,23 per Gojo. La sfera attraversa i blocchi, i corpi attirati no (restano contro il muro). Guardando in orizzontale la viola è in parte sotto il terreno. Non provati: due giocatori veri.
+
+28/12/2026, sessione successiva, nessuna modifica alla mod: 0.197.0 ricompilata (`gradlew.bat build` riuscito) e avviata con `runClient` per la prova dell'utente: arriva alla schermata iniziale senza crash. `git status` pulito da Git Bash, rifacimento di Muichiro assente in questa cartella. Osservazioni dell'utente da aspettare.
+
+28/12/2026, altra sessione, nessuna modifica alla mod: 0.197.0 ricompilata in una copia a parte (`git archive`), build riuscita; `runClient` interrotto subito su richiesta dell'utente, quindi non provata. Nella cartella di lavoro una seconda sessione stava scrivendo la 0.198 (regole `shortCooldowns`, `noUltimateAnimation`, `ultimateType`): due `gradlew` insieme nella stessa cartella fanno fallire la compilazione (`class file not found`), usarne uno alla volta.
 
 **Stato 0.196.0** (superato dalla 0.197): consegnata, codice su GitHub. Provate in gioco: `gojopurple` (`back,first,side,turn,struck,kill,broken`; tremito misurato fino a 0,91 per chi viene attraversato, 0 oltre i 10 blocchi) e `gojoblue` (`back,struck,look,domain,outside`; 60 fps). Non provati: due giocatori veri, sfera blu con Gojo vicino alla parete del dominio (a 10 blocchi può finire oltre).
 
@@ -359,6 +367,8 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 **Stato precedente**: 0.145.0 consegnata, codice su GitHub. Provata in gioco (`igris`, casi `still,sword,move,world,rest`): spada e tre pose, salto, dash, acquattato, prima persona, inventario, muro, temporale, teletrasporto; punta del cimiero ferma entro circa 6 cm in tre secondi da fermo (soffio di vento), stoffa mai dentro i blocchi, allungamento massimo 11 %, 60 fps. `gojoskin` eseguito senza errori prima dell'ultima riduzione, che tocca solo `IgrisCloth`. Non provati: due giocatori veri, molti Igris insieme, mantello in acqua, mosse altrui che lo buttano a terra. Limiti noti: passando da fermo a corsa la punta della spada può entrare un istante nel terreno; contro i muri la lama li attraversa (è solo grafica); nell'inventario la spada esce un po' dal riquadro. Prossimo passo: osservazioni dell'utente, poi i colpi con la spada quando li chiede.
 
 ## 2. File modificati e perché
+
+**0.197.0 → 0.198.0**: nuovi `combat/MoveRules`, `registry/UltimateRule`, `META-INF/accesstransformer.cfg` (e `build.gradle`); `ModGameRules`, `SrUltimateSystem` (`begin`, `without`, `endless`), tutti i sistemi con una ricarica, `DashDirection`, `NetworkManager` (`RulesMsg`, `UltimateMsg`, protocollo 44), `ClientNetworkHandler`, `ClientCombatController`, `AkazaFx` (`shorten`), `CombatHud`, `UltimateHud` (`chained`, ∞), lingue, `AutoTest` (`rules`).
 
 **0.196.0 → 0.197.0**: `GojoPurpleSystem`, `GojoBlueSystem`, `GojoVoidSystem` (`keep`, `kept`; tolto `wall`), `GojoVoidFx` (`kept`, `parted`), `GojoPurpleFx`, `GojoBlueFx`, `AutoTest`.
 
@@ -572,6 +582,7 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
+0000. **Gamerule (0.198)**: osservazioni dell'utente su lucchetto e catene, secondo contato dalla fine della mossa e dominio una sola volta nell'ultimate infinita; prova su server dedicato con due giocatori.
 0000. **G e X dell'ultimate di Gojo (0.197)**: osservazioni dell'utente su passaggio nei blocchi, altezza della viola e tremito; prova tra due giocatori veri.
 0000. **X dell'ultimate di Gojo (0.189)**: osservazioni dell'utente su distanze, nastri da ogni direzione e schermo azzurro; prova tra due giocatori veri, contro un muro e al chiuso.
 0000. **Sull'altro PC**: cancellare il rifacimento di Muichiro non salvato (deciso dall'utente, istruzioni sotto "Attenzione, cartella di lavoro") e allineare la cartella a GitHub.

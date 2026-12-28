@@ -7,6 +7,7 @@ import dev.bgblades.combat.state.CombatStates;
 import dev.bgblades.config.CombatConfig;
 import dev.bgblades.network.NetworkManager;
 import dev.bgblades.registry.ModDamageTypes;
+import dev.bgblades.registry.UltimateRule;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
@@ -71,6 +72,27 @@ public final class SrUltimateSystem {
         /** 0.91: whose blows filled the bar; another character has been chosen: it runs down to nothing. */
         CharacterType owner;
         boolean drain;
+        /** 0.198: when it began to run; without an end (game rule ultimateType), but called off with the key: it is ending. */
+        long began;
+        boolean ending;
+    }
+
+    /** It runs till the key is pressed again. */
+    private static boolean endless(Ult u) {
+        return MoveRules.endlessUltimate() && !u.ending;
+    }
+
+    /** It begins to run (not at all when the rule has changed meanwhile). */
+    private static void begin(Player p, Ult u) {
+        u.left = MoveRules.normalUltimate() ? MoveRules.ultimateTicks() : 0;
+        u.ending = false;
+        u.began = p.level().getGameTime();
+        u.dirty = true;
+    }
+
+    /** 0.198: the game rules are others: everybody's bar is told again. */
+    static void rulesChanged() {
+        for (Ult u : ULTS.values()) u.dirty = true;
     }
 
     private static final Map<UUID, Ult> ULTS = new HashMap<>();
@@ -114,8 +136,7 @@ public final class SrUltimateSystem {
     public static void run(Player p) {
         Ult u = of(p);
         u.charge = u.flow = 0;
-        u.left = CombatConfig.get().ultDurationTicks;
-        u.dirty = true;
+        begin(p, u);
     }
 
     /** So many ticks left of it (the automatic test). */
@@ -164,7 +185,7 @@ public final class SrUltimateSystem {
         if (!(event.getSource().getEntity() instanceof ServerPlayer p) || event.getEntity() == p || event.getAmount() <= 0f
                 || !ModDamageTypes.isPunch(event.getSource()) || CharacterSystem.of(p) != CharacterType.AKAZA && CharacterSystem.of(p) != CharacterType.GOJO) return;
         Ult u = of(p);
-        if (u.left > 0 || u.film >= 0 || u.charge >= 100f || u.drain) return;
+        if (MoveRules.ultimate == UltimateRule.Kind.NONE || u.left > 0 || u.film >= 0 || u.charge >= 100f || u.drain) return;
         CombatState vs = CombatStates.getOrNull(event.getEntity());
         if (vs != null && vs.isBlockingVisual()) return; // parried
         long now = p.level().getGameTime();
@@ -202,6 +223,20 @@ public final class SrUltimateSystem {
     public static void request(ServerPlayer player, int seq) {
         CombatState s = CombatStates.get(player);
         Ult u = of(player);
+        // 0.198: without an end: the same key calls it off (in his domain it goes on till that breaks, as when time is up)
+        if (u.left > 0 && u.film < 0 && endless(u)) {
+            if (s.combatMode && CombatSystem.canUseCombat(player, s) && !busyWithMove(player) && player.level().getGameTime() - u.began > 20) {
+                u.ending = true;
+                u.left = 1;
+            } else NetworkManager.sendReject(player, seq);
+            u.dirty = true;
+            return;
+        }
+        if (MoveRules.ultimate == UltimateRule.Kind.NONE) {
+            NetworkManager.sendReject(player, seq);
+            u.dirty = true;
+            return;
+        }
         if (CharacterSystem.of(player) == CharacterType.GOJO) {
             honored(player, s, u, seq);
             return;
@@ -216,12 +251,23 @@ public final class SrUltimateSystem {
         s.blockHeld = false;
         s.bufferedM1 = false;
         u.charge = u.flow = 0;
+        if (without(player, u)) return;
         u.film = 0;
         u.at = player.position();
         u.dirty = true;
         player.setYBodyRot(player.getYRot());
         NetworkManager.sendAction(player, CombatAction.SR_ULT, -1);
         NetworkManager.sendSrBarrage(player, START, 0, -1);
+    }
+
+    /** 0.198: no film: by the rule onlyHeal he is healed whole and that is all; by noUltimateAnimation it runs from now. */
+    private static boolean without(ServerPlayer player, Ult u) {
+        u.move = null;
+        if (MoveRules.ultimate == UltimateRule.Kind.ONLY_HEAL) player.setHealth(player.getMaxHealth());
+        else if (MoveRules.noUltimateAnimation) begin(player, u);
+        else return false;
+        u.dirty = true;
+        return true;
     }
 
     /** 0.131: Gojo's ultimate, THE HONORED ONE: his own film (GojoHonoredSystem), then it runs like Akaza's. */
@@ -237,6 +283,12 @@ public final class SrUltimateSystem {
         u.move = null;
         s.blockHeld = false;
         s.bufferedM1 = false;
+        if (without(player, u)) {
+            // (what the key does by itself, film or not)
+            if (MoveRules.normalUltimate()) push(player);
+            player.setHealth(player.getMaxHealth());
+            return;
+        }
         u.film = 0;
         u.honored = true;
         u.at = player.position();
@@ -286,6 +338,16 @@ public final class SrUltimateSystem {
         CharacterType c = CharacterSystem.of(p);
         if (c.fights()) u.owner = c;
         if (u.film >= 0 || u.left > 0) CharacterSystem.inUltimate(p);
+        if (MoveRules.ultimate == UltimateRule.Kind.NONE && (u.charge > 0 || u.flow > 0)) {
+            u.charge = u.flow = 0;
+            u.drain = false;
+            u.dirty = true;
+        }
+        if (!MoveRules.normalUltimate() && u.left > 1 && u.film < 0) {
+            // (0.198: one that runs is over with the rule; in his domain, when that breaks)
+            u.left = 1;
+            u.dirty = true;
+        }
         if (u.drain) {
             u.charge = Math.max(0f, u.charge - DRAIN);
             u.drain = u.charge > 0;
@@ -307,20 +369,20 @@ public final class SrUltimateSystem {
             } else u.flow = 0;
         }
         // 0.164 (the user's wish): time up in his own domain: his ultimate's moves are his till it breaks
-        boolean over = u.left == 1 && GojoVoidSystem.within(p);
+        boolean over = u.left == 1 && !endless(u) && GojoVoidSystem.within(p);
         if (over != u.over) u.dirty = true;
         u.over = over;
         if (u.film >= 0) film(p, u);
         else if (u.left > 0 && GojoVoidSystem.isBusy(p)) {
             // 0.146 (the user's wish): slower while his domain unfolds; his own clock is told again every time
-            if (p.level().getGameTime() % GojoVoidSystem.SLOW == 0 && u.left > 1) u.left--;
+            if (p.level().getGameTime() % GojoVoidSystem.SLOW == 0 && u.left > 1 && !endless(u)) u.left--;
             if (p.level().getGameTime() % 2 == 0) tell(p, u);
             if (p.level().getGameTime() % 40 == 0) u.dirty = true;
         }
-        else if (u.left > 0 && !u.over && --u.left == 0) u.dirty = true;
+        else if (u.left > 0 && !u.over && !endless(u) && --u.left == 0) u.dirty = true;
         if (u.hot != u.left > 0 || u.dirty && u.left > 0) {
             u.hot = u.left > 0;
-            NetworkManager.sendSrBarrage(p, HOT, u.left, -1);
+            NetworkManager.sendSrBarrage(p, HOT, lasts(u), -1);
         }
         if (u.dirty) {
             u.dirty = false;
@@ -328,15 +390,20 @@ public final class SrUltimateSystem {
         }
     }
 
+    /** Ticks left of it, as the others are told. */
+    private static int lasts(Ult u) {
+        return u.left > 0 && endless(u) ? 1_000_000_000 : u.left;
+    }
+
     /** His own bar (-1 = no time left, but it goes on). */
     private static void tell(ServerPlayer p, Ult u) {
-        NetworkManager.sendUltimate(p, u.charge, u.over ? -1 : u.left, CombatConfig.get().ultDurationTicks);
+        NetworkManager.sendUltimate(p, u.charge, u.over ? -1 : u.left, MoveRules.ultimateTicks(), u.left > 0 && endless(u));
     }
 
     /** Somebody comes near while it runs: his fire is red-rimmed for them too. */
     @SubscribeEvent
     public static void onTracked(net.minecraftforge.event.entity.player.PlayerEvent.StartTracking event) {
-        if (event.getTarget() instanceof ServerPlayer p && event.getEntity() instanceof ServerPlayer to && isActive(p)) NetworkManager.sendSrBarrageTo(to, p, HOT, of(p).left);
+        if (event.getTarget() instanceof ServerPlayer p && event.getEntity() instanceof ServerPlayer to && isActive(p)) NetworkManager.sendSrBarrageTo(to, p, HOT, lasts(of(p)));
     }
 
     private static void film(ServerPlayer p, Ult u) {
@@ -347,7 +414,8 @@ public final class SrUltimateSystem {
         }
         if (!p.isAlive() || t >= LEN) {
             u.film = -1;
-            u.left = p.isAlive() ? CombatConfig.get().ultDurationTicks : 0;
+            if (p.isAlive()) begin(p, u);
+            else u.left = 0;
             u.dirty = true;
             NetworkManager.sendSrBarrage(p, END, 0, -1);
             return;
@@ -379,9 +447,8 @@ public final class SrUltimateSystem {
         p.clearFire();
         GojoHonoredSystem.tick(p, u.at, u.top, t);
         if (t == GojoHonoredSystem.RUN) {
-            u.left = CombatConfig.get().ultDurationTicks;
-            u.dirty = true;
-        } else if (t > GojoHonoredSystem.RUN) u.left--;
+            begin(p, u);
+        } else if (u.left > 1 && !endless(u)) u.left--;
     }
 
     private static void grounded(Player p, Ult u) {
@@ -454,7 +521,7 @@ public final class SrUltimateSystem {
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         Ult u = of(event.getEntity());
-        if (u.film >= 0) u.left = CombatConfig.get().ultDurationTicks;
+        if (u.film >= 0) begin(event.getEntity(), u);
         if (u.honored) {
             // (saved on the ground, not up there)
             if (u.film < GojoHonoredSystem.DOWN) event.getEntity().setPos(u.at);
@@ -475,7 +542,7 @@ public final class SrUltimateSystem {
             // (its film belongs to the place it began in: over)
             grounded(event.getEntity(), u);
             u.film = -1;
-            u.left = CombatConfig.get().ultDurationTicks;
+            begin(event.getEntity(), u);
             if (event.getEntity() instanceof ServerPlayer p) NetworkManager.sendSrBarrage(p, END, 0, -1);
         }
         if (u.film >= 0) u.at = event.getEntity().position();

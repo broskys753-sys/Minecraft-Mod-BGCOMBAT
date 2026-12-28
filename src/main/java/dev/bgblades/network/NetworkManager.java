@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "43";
+    private static final String VERSION = "44";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGBlades.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -389,16 +389,31 @@ public final class NetworkManager {
     }
 
     /** The ultimate of the receiving player: how full the bar is (0-100), ticks left of it when it runs (-1: none, but it goes on: 0.164), out of how many. */
-    public record UltimateMsg(float charge, int left, int total) {
-        static void encode(UltimateMsg m, FriendlyByteBuf b) { b.writeFloat(m.charge); b.writeVarInt(m.left); b.writeVarInt(m.total); }
-        static UltimateMsg decode(FriendlyByteBuf b) { return new UltimateMsg(b.readFloat(), b.readVarInt(), b.readVarInt()); }
+    public record UltimateMsg(float charge, int left, int total, boolean endless) {
+        static void encode(UltimateMsg m, FriendlyByteBuf b) { b.writeFloat(m.charge); b.writeVarInt(m.left); b.writeVarInt(m.total); b.writeBoolean(m.endless); }
+        static UltimateMsg decode(FriendlyByteBuf b) { return new UltimateMsg(b.readFloat(), b.readVarInt(), b.readVarInt(), b.readBoolean()); }
         static void handle(UltimateMsg m, Supplier<NetworkEvent.Context> ctx) {
-            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.hud.UltimateHud.set(m.charge(), m.left(), m.total()));
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.hud.UltimateHud.set(m.charge(), m.left(), m.total(), m.endless()));
         }
     }
 
-    public static void sendUltimate(ServerPlayer player, float charge, int left, int total) {
-        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new UltimateMsg(charge, left, total));
+    public static void sendUltimate(ServerPlayer player, float charge, int left, int total, boolean endless) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new UltimateMsg(charge, left, total, endless));
+    }
+
+    /** 0.198: the game rules the moves read (combat/MoveRules). */
+    public record RulesMsg(boolean shortCooldowns, boolean noAnimation, int ultimate, int seconds) {
+        static void encode(RulesMsg m, FriendlyByteBuf b) { b.writeBoolean(m.shortCooldowns); b.writeBoolean(m.noAnimation); b.writeByte(m.ultimate); b.writeByte(m.seconds); }
+        static RulesMsg decode(FriendlyByteBuf b) { return new RulesMsg(b.readBoolean(), b.readBoolean(), b.readByte(), b.readByte()); }
+        static void handle(RulesMsg m, Supplier<NetworkEvent.Context> ctx) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.ClientNetworkHandler.onRules(m));
+        }
+    }
+
+    /** To one player, or (null) to all. */
+    public static void sendRules(ServerPlayer to) {
+        CHANNEL.send(to != null ? PacketDistributor.PLAYER.with(() -> to) : PacketDistributor.ALL.noArg(), new RulesMsg(dev.bgblades.combat.MoveRules.shortCooldowns,
+                dev.bgblades.combat.MoveRules.noUltimateAnimation, dev.bgblades.combat.MoveRules.ultimate.ordinal(), dev.bgblades.combat.MoveRules.seconds));
     }
 
     /** Key R: regenerate. */
@@ -466,6 +481,7 @@ public final class NetworkManager {
         CHANNEL.messageBuilder(RedMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(RedMsg::encode).decoder(RedMsg::decode).consumerMainThread(RedMsg::handle).add();
         CHANNEL.messageBuilder(ShotMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(ShotMsg::encode).decoder(ShotMsg::decode).consumerMainThread(ShotMsg::handle).add();
         CHANNEL.messageBuilder(VoidMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(VoidMsg::encode).decoder(VoidMsg::decode).consumerMainThread(VoidMsg::handle).add();
+        CHANNEL.messageBuilder(RulesMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(RulesMsg::encode).decoder(RulesMsg::decode).consumerMainThread(RulesMsg::handle).add();
     }
 
     // ================================================================== senders

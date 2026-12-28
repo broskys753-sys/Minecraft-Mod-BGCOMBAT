@@ -75,7 +75,7 @@ public final class GojoBlueSystem {
     }
 
     private static final Map<LivingEntity, Move> ACTIVE = new WeakHashMap<>();
-    private static final Map<LivingEntity, Long> READY_AT = new WeakHashMap<>();
+    private static final Map<LivingEntity, Long> READY_AT = MoveRules.cooldowns();
 
     private GojoBlueSystem() {}
 
@@ -279,7 +279,7 @@ public final class GojoBlueSystem {
     private static void end(LivingEntity a, Move c) {
         ACTIVE.remove(a);
         for (LivingEntity v : c.prey.keySet()) release(c, v);
-        READY_AT.put(a, a.level().getGameTime() + CombatConfig.get().gojoU2CooldownTicks);
+        READY_AT.put(a, a.level().getGameTime() + MoveRules.ticks(CombatConfig.get().gojoU2CooldownTicks));
         NetworkManager.sendSrBarrage(a, END, cooldownLeft(a), -1);
     }
 

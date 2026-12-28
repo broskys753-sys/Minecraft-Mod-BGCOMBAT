@@ -103,7 +103,7 @@ public final class GojoShotSystem {
     }
 
     private static final Map<LivingEntity, Hold> ACTIVE = new WeakHashMap<>();
-    private static final Map<LivingEntity, Long> READY_AT = new WeakHashMap<>();
+    private static final Map<LivingEntity, Long> READY_AT = MoveRules.cooldowns();
     private static final List<Ball> BALLS = new ArrayList<>();
     private static int nextId;
 
@@ -143,7 +143,7 @@ public final class GojoShotSystem {
 
     /** 0.136: its cooldown begins now (it was the end of the second ability: GojoRedSystem). */
     static void cool(LivingEntity a) {
-        READY_AT.put(a, a.level().getGameTime() + CombatConfig.get().gojoS3CooldownTicks);
+        READY_AT.put(a, a.level().getGameTime() + MoveRules.ticks(CombatConfig.get().gojoS3CooldownTicks));
         NetworkManager.sendSrBarrage(a, END, cooldownLeft(a), -1);
     }
 
@@ -214,7 +214,7 @@ public final class GojoShotSystem {
             if (t == (c.ult ? FULL : READY) && !(c.ult && c.let)) NetworkManager.sendAction(a, CombatAction.GOJO_S3_HOLD, -1);
             if (c.ult ? !c.let || t < FULL : t < AUTO - LEAVE) return;
             c.fired = t;
-            READY_AT.put(a, a.level().getGameTime() + CombatConfig.get().gojoS3CooldownTicks);
+            READY_AT.put(a, a.level().getGameTime() + MoveRules.ticks(CombatConfig.get().gojoS3CooldownTicks));
             NetworkManager.sendAction(a, CombatAction.GOJO_S3, -1);
             NetworkManager.sendSrBarrage(a, FIRE, cooldownLeft(a), -1);
             return;
@@ -225,7 +225,7 @@ public final class GojoShotSystem {
 
     private static void end(LivingEntity a, Hold c) {
         ACTIVE.remove(a);
-        if (c.fired < 0) READY_AT.put(a, a.level().getGameTime() + (c.ult ? CombatConfig.get().gojoS3CooldownTicks : CombatConfig.get().gojoS3MissCooldownTicks));
+        if (c.fired < 0) READY_AT.put(a, a.level().getGameTime() + MoveRules.ticks(c.ult ? CombatConfig.get().gojoS3CooldownTicks : CombatConfig.get().gojoS3MissCooldownTicks));
         NetworkManager.sendSrBarrage(a, END, cooldownLeft(a), -1);
     }
 

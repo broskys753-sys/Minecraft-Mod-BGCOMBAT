@@ -90,7 +90,7 @@ public final class GojoPurpleSystem {
     }
 
     private static final Map<LivingEntity, Move> ACTIVE = new WeakHashMap<>();
-    private static final Map<LivingEntity, Long> READY_AT = new WeakHashMap<>();
+    private static final Map<LivingEntity, Long> READY_AT = MoveRules.cooldowns();
     private static final List<Ball> BALLS = new ArrayList<>();
     private static final List<Rest> RESTS = new ArrayList<>();
     private static int nextId;
@@ -236,7 +236,7 @@ public final class GojoPurpleSystem {
 
     private static void fire(LivingEntity a, Move c) {
         c.fired = c.ticks;
-        READY_AT.put(a, a.level().getGameTime() + CombatConfig.get().gojoU4CooldownTicks);
+        READY_AT.put(a, a.level().getGameTime() + MoveRules.ticks(CombatConfig.get().gojoU4CooldownTicks));
         NetworkManager.sendAction(a, CombatAction.GOJO_U4_END, -1);
         NetworkManager.sendSrBarrage(a, FIRE, cooldownLeft(a), -1);
         if (!(a.level() instanceof ServerLevel level)) return;
@@ -253,7 +253,7 @@ public final class GojoPurpleSystem {
 
     private static void end(LivingEntity a, Move c) {
         ACTIVE.remove(a);
-        if (c.fired < 0) READY_AT.put(a, a.level().getGameTime() + CombatConfig.get().gojoU4CooldownTicks);
+        if (c.fired < 0) READY_AT.put(a, a.level().getGameTime() + MoveRules.ticks(CombatConfig.get().gojoU4CooldownTicks));
         NetworkManager.sendSrBarrage(a, END, cooldownLeft(a), -1);
     }
 

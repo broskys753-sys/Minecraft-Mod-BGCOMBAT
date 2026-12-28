@@ -112,4 +112,18 @@ public final class ClientNetworkHandler {
         ClientCombatController.INSTANCE.onSelfState(CombatStateType.byId(m.type()), m.ticks(), m.duration(), m.hover(),
                 m.guard(), m.nextCombo(), m.dash(), m.block());
     }
+
+    /** 0.198: the game rules of the world. (In a world of one's own the server has written them already.) */
+    public static void onRules(NetworkManager.RulesMsg m) {
+        if (net.minecraft.client.Minecraft.getInstance().getSingleplayerServer() == null) {
+            dev.bgblades.combat.MoveRules.shortCooldowns = m.shortCooldowns();
+            dev.bgblades.combat.MoveRules.noUltimateAnimation = m.noAnimation();
+            dev.bgblades.combat.MoveRules.ultimate = dev.bgblades.registry.UltimateRule.Kind.values()[m.ultimate()];
+            dev.bgblades.combat.MoveRules.seconds = m.seconds();
+        }
+        if (m.shortCooldowns()) {
+            dev.bgblades.client.fx.AkazaFx.shorten();
+            ClientCombatController.INSTANCE.shorten();
+        }
+    }
 }

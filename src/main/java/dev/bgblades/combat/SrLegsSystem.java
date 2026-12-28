@@ -80,7 +80,7 @@ public final class SrLegsSystem {
     }
 
     private static final Map<LivingEntity, Legs> ACTIVE = new WeakHashMap<>();
-    private static final Map<LivingEntity, Long> READY_AT = new WeakHashMap<>();
+    private static final Map<LivingEntity, Long> READY_AT = MoveRules.cooldowns();
 
     private SrLegsSystem() {}
 
@@ -121,13 +121,13 @@ public final class SrLegsSystem {
             ACTIVE.put(player, c);
             c.target = null;
             c.miss = true;
-            READY_AT.put(player, player.level().getGameTime() + cfg.srU2MissCooldownTicks);
+            READY_AT.put(player, player.level().getGameTime() + MoveRules.ticks(cfg.srU2MissCooldownTicks));
             NetworkManager.sendAction(player, CombatAction.SR_U3_MISS, -1);
             NetworkManager.sendSrBarrage(player, MISS, cooldownLeft(player), -1);
             return;
         }
         ACTIVE.put(player, c);
-        READY_AT.put(player, player.level().getGameTime() + cfg.srU2CooldownTicks);
+        READY_AT.put(player, player.level().getGameTime() + MoveRules.ticks(cfg.srU2CooldownTicks));
         Vec3 d = t.position().subtract(player.position()).multiply(1, 0, 1);
         if (d.lengthSqr() > 1e-3) c.fwd = d.normalize();
         float yaw = (float) (Math.atan2(-c.fwd.x, c.fwd.z) * 180 / Math.PI);
@@ -219,6 +219,7 @@ public final class SrLegsSystem {
 
     private static void end(LivingEntity a, Legs c) {
         ACTIVE.remove(a);
+        MoveRules.over(READY_AT, a);
         NetworkManager.sendSrBarrage(a, END, cooldownLeft(a), -1);
     }
 

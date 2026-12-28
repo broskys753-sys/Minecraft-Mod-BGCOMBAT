@@ -61,7 +61,7 @@ public final class SrCompassSystem {
     }
 
     private static final Map<LivingEntity, Compass> ACTIVE = new WeakHashMap<>();
-    private static final Map<LivingEntity, Long> READY_AT = new WeakHashMap<>();
+    private static final Map<LivingEntity, Long> READY_AT = MoveRules.cooldowns();
 
     private SrCompassSystem() {}
 
@@ -94,12 +94,12 @@ public final class SrCompassSystem {
         if (t == null || !player.hasLineOfSight(t)) {
             c.target = null;
             c.miss = true;
-            READY_AT.put(player, player.level().getGameTime() + cfg.srS3MissCooldownTicks);
+            READY_AT.put(player, player.level().getGameTime() + MoveRules.ticks(cfg.srS3MissCooldownTicks));
             NetworkManager.sendAction(player, CombatAction.SR_S3_MISS, -1);
             NetworkManager.sendSrBarrage(player, MISS, cooldownLeft(player), -1);
             return;
         }
-        READY_AT.put(player, player.level().getGameTime() + cfg.srS3CooldownTicks);
+        READY_AT.put(player, player.level().getGameTime() + MoveRules.ticks(cfg.srS3CooldownTicks));
         Vec3 d = t.position().subtract(player.position()).multiply(1, 0, 1);
         if (d.lengthSqr() > 1e-3) c.fwd = d.normalize();
         float yaw = (float) (Math.atan2(-c.fwd.x, c.fwd.z) * 180 / Math.PI);
@@ -180,6 +180,7 @@ public final class SrCompassSystem {
 
     private static void end(LivingEntity a, Compass c) {
         ACTIVE.remove(a);
+        MoveRules.over(READY_AT, a);
         NetworkManager.sendSrBarrage(a, END, cooldownLeft(a), -1);
     }
 }

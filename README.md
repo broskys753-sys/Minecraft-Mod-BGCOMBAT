@@ -47,6 +47,20 @@ spegnere con `photonFx = false` nella config (tornano le particelle di prima).
 
 Con Akaza e Gojo la barra degli oggetti non si vede e non si può usare; l'inventario si apre normalmente con E.
 
+## Gamerule (0.198)
+
+| Comando | Effetto |
+|---|---|
+| `/gamerule shortCooldowns true` (predefinita `false`) | Ogni mossa di ogni personaggio, normale o dell'ultimate, e lo scatto si ricaricano in **un secondo**, contato dalla fine della mossa. Vale subito anche per le ricariche già in corso. |
+| `/gamerule noUltimateAnimation true` (predefinita `false`) | L'ultimate si attiva subito, senza la sua animazione. |
+| `/gamerule ultimateType none` | Niente ultimate: la barra non si carica ed è chiusa da un lucchetto con quattro catene, senza nome né percentuale. |
+| `/gamerule ultimateType onlyHeal` | La barra si carica; premendo il tasto (B) ci si cura del tutto e basta: niente animazione, niente mosse dell'ultimate. |
+| `/gamerule ultimateType normal` (predefinita) | L'ultimate di sempre, 75 secondi (`ultDurationTicks`). |
+| `/gamerule ultimateType normal 80` | Lo stesso, ma dura i secondi scritti, da **60 a 100**. |
+| `/gamerule ultimateType normal infinite` | Dura finché non si preme di nuovo il tasto dell'ultimate (non durante una mossa); nella barra c'è ∞. |
+
+Passando a `none` o `onlyHeal` un'ultimate già attiva finisce (dentro il dominio di Gojo, quando la barriera si rompe).
+
 ## Igris (0.149: aspetto, spada e M1)
 Il cavaliere cremisi: armatura a piastre rosse con riflessi netti e pieghe nere, elmo a punta con la fessura a Y, occhi bianchi accesi, un
 corno alto a destra e uno spezzato a sinistra, spalla destra tonda e sinistra squadrata con la punta, stelle scure sul petto, stoffa

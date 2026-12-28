@@ -150,7 +150,7 @@ public final class GojoPullSystem {
     }
 
     static final Map<LivingEntity, Beat> ACTIVE = new WeakHashMap<>();
-    private static final Map<LivingEntity, Long> READY_AT = new WeakHashMap<>();
+    private static final Map<LivingEntity, Long> READY_AT = MoveRules.cooldowns();
 
     private GojoPullSystem() {}
 
@@ -191,12 +191,12 @@ public final class GojoPullSystem {
             ACTIVE.put(player, c);
             c.target = null;
             c.miss = true;
-            READY_AT.put(player, player.level().getGameTime() + cfg.gojoS2MissCooldownTicks);
+            READY_AT.put(player, player.level().getGameTime() + MoveRules.ticks(cfg.gojoS2MissCooldownTicks));
             NetworkManager.sendAction(player, CombatAction.GOJO_S2_MISS, -1);
             NetworkManager.sendSrBarrage(player, MISS, cooldownLeft(player), -1);
             return;
         }
-        READY_AT.put(player, player.level().getGameTime() + cfg.gojoS2CooldownTicks);
+        READY_AT.put(player, player.level().getGameTime() + MoveRules.ticks(cfg.gojoS2CooldownTicks));
         begin(player, t, c);
     }
 
@@ -265,7 +265,7 @@ public final class GojoPullSystem {
         if (c.frame != null) {
             if (GojoRedSystem.tick(a, c)) {
                 // (0.136, the user's wish: both of them cool down from here on)
-                READY_AT.put(a, a.level().getGameTime() + CombatConfig.get().gojoS2CooldownTicks);
+                READY_AT.put(a, a.level().getGameTime() + MoveRules.ticks(CombatConfig.get().gojoS2CooldownTicks));
                 end(a, c);
                 GojoShotSystem.cool(a);
             }
@@ -334,6 +334,7 @@ public final class GojoPullSystem {
 
     private static void end(LivingEntity a, Beat c) {
         ACTIVE.remove(a);
+        MoveRules.over(READY_AT, a);
         NetworkManager.sendSrBarrage(a, END, cooldownLeft(a), -1);
     }
 

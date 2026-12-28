@@ -47,5 +47,12 @@
   "film.bgblades.gojo_u1": "Infinite Void",
   "film.bgblades.gojo_ult": "\"Throughout Heaven and Earth, I alone am The Honored One\"",
   "hud.bgblades.ultimate": "ULTIMATE",
-  "hud.bgblades.ultimate_gojo": "THE HONORED ONE"
+  "hud.bgblades.ultimate_gojo": "THE HONORED ONE",
+  "gamerule.shortCooldowns": "Short cooldowns",
+  "gamerule.shortCooldowns.description": "Every move of every character, ultimates included, recharges in one second",
+  "gamerule.noUltimateAnimation": "No ultimate animation",
+  "gamerule.noUltimateAnimation.description": "The ultimate starts at once, without its animation",
+  "gamerule.ultimateType": "Ultimate type",
+  "gamerule.ultimateType.description": "none, onlyHeal or normal [60-100 | infinite]",
+  "message.bgblades.ultimate_type": "Possible values: none, onlyHeal, normal, normal <60 to 100>, normal infinite"
 }

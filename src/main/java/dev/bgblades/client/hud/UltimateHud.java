@@ -26,22 +26,29 @@ public final class UltimateHud {
     private static boolean draining;
     /** 0.164: no time left, but he is in his domain: it goes on till that breaks. */
     private static boolean over;
+    /** 0.198: it runs till the key is pressed again (game rule ultimateType). */
+    private static boolean endless;
 
     private UltimateHud() {}
 
     /** From the server. */
-    public static void set(float percent, int left, int of) {
+    public static void set(float percent, int left, int of, boolean noEnd) {
         // (0.91: a few percent less at a time: it is running down, another character has been chosen)
         draining = percent < charge ? charge - percent < 6f : draining && percent == charge && shown > charge / 100f;
         charge = percent;
         total = Math.max(1, of);
         over = left < 0;
+        endless = noEnd;
         Minecraft mc = Minecraft.getInstance();
         until = left > 0 && mc.level != null ? mc.level.getGameTime() + left : 0;
     }
 
     public static boolean ready() {
-        return charge >= 100f && until == 0 && !over;
+        return charge >= 100f && until == 0 && !over && !endless && !locked();
+    }
+
+    public static boolean endless() {
+        return endless;
     }
 
     /** For the test run's log. */
@@ -52,7 +59,7 @@ public final class UltimateHud {
     /** The ultimate is on (its abilities are on the keys). */
     public static boolean running() {
         Minecraft mc = Minecraft.getInstance();
-        return mc.level != null && (over || until > 0 && mc.level.getGameTime() < until);
+        return mc.level != null && (over || endless || until > 0 && mc.level.getGameTime() < until);
     }
 
     public static void render(ForgeGui gui, GuiGraphics g, float partialTick, int width, int height) {
@@ -60,12 +67,17 @@ public final class UltimateHud {
         if (mc.player == null || mc.level == null || mc.options.hideGui || !ClientCombatController.INSTANCE.isTransformed()
                 || ClientCharacters.of(mc.player) != dev.bgblades.combat.CharacterType.AKAZA && ClientCharacters.of(mc.player) != dev.bgblades.combat.CharacterType.GOJO
                 || mc.player.isSpectator() || CamLock.filming()) return;
+        if (locked() && !running() && !SrUltFx.playing(mc.player) && !dev.bgblades.client.fx.GojoHonoredFx.playing(mc.player)) {
+            shown = 0;
+            chained(g, width / 2 - W / 2, height - 19);
+            return;
+        }
         long now = net.minecraft.Util.getMillis();
         float dt = Math.min(0.1f, (now - lastFrame) / 1000f);
         lastFrame = now;
         float left = until == 0 ? 0 : Math.max(0, until - mc.level.getGameTime() - partialTick);
-        boolean on = left > 0 || over, film = SrUltFx.playing(mc.player) || dev.bgblades.client.fx.GojoHonoredFx.playing(mc.player);
-        float want = on ? left / total : film ? 1f : charge / 100f;
+        boolean on = left > 0 || over || endless, film = SrUltFx.playing(mc.player) || dev.bgblades.client.fx.GojoHonoredFx.playing(mc.player);
+        float want = endless ? 1f : on ? left / total : film ? 1f : charge / 100f;
         // (eases up to what was gained; the rest at once)
         if (want >= shown || on || film) draining = false;
         shown = draining ? Math.max(want, shown - Math.max(0.6f, (shown - want) * 14f) * dt) : on || film || want < shown ? want : Math.min(want, shown + Math.max(0.15f * dt, (want - shown) * 7f * dt));
@@ -97,7 +109,8 @@ public final class UltimateHud {
         for (int i = 1; i < 4; i++) g.fill(x + W * i / 4, y, x + W * i / 4 + 1, y + H, 0x50000000);
         Font font = mc.font;
         int cx = width / 2, ty = y + (H - 7) / 2;
-        if (on) centred(g, font, String.valueOf((int) Math.ceil(left / 20f)), cx, ty);
+        if (endless) centred(g, font, "\u221E", cx, ty);
+        else if (on) centred(g, font, String.valueOf((int) Math.ceil(left / 20f)), cx, ty);
         else if (ready) {
             // the key, drawn as one
             String key = KeybindManager.ULTIMATE.getTranslatedKeyMessage().getString().toUpperCase(java.util.Locale.ROOT);
@@ -114,6 +127,59 @@ public final class UltimateHud {
             String s = (c == (int) c ? String.valueOf((int) c) : String.format(java.util.Locale.ROOT, "%.1f", c)) + "%";
             g.drawString(font, s, x + W - 4 - font.width(s), ty, 0xFFFFFFFF, true);
         }
+    }
+
+    /** 0.198: there is no ultimate in this world (game rule ultimateType none). */
+    private static boolean locked() {
+        return dev.bgblades.combat.MoveRules.ultimate == dev.bgblades.registry.UltimateRule.Kind.NONE;
+    }
+
+    /** The empty bar, locked: a grey padlock in the middle, held by four chains, one from every corner of the bar. */
+    private static void chained(GuiGraphics g, int x, int y) {
+        g.fill(x - 1, y - 1, x + W + 1, y + H + 1, 0xFF000000);
+        g.fill(x, y, x + W, y + H, 0xFF17181B);
+        g.fill(x, y, x + W, y + 1, 0xFF25272B);
+        float cx = x + W / 2f, cy = y + H / 2f;
+        for (int side = -1; side <= 1; side += 2) for (int up = -1; up <= 1; up += 2)
+            chain(g, cx + side * W / 2f, cy + up * (H / 2f - 1.5f), cx + side * 6, cy + up * 2.5f + 1);
+        // the padlock: shackle, body, keyhole
+        int lx = x + W / 2 - 7, ly = y - 5;
+        g.fill(lx + 2, ly, lx + 12, ly + 9, 0xFF0B0C0E);
+        g.fill(lx + 1, ly + 1, lx + 13, ly + 9, 0xFF0B0C0E);
+        g.fill(lx + 3, ly + 1, lx + 11, ly + 3, 0xFFB4B8BE);
+        g.fill(lx + 2, ly + 2, lx + 4, ly + 9, 0xFFB4B8BE);
+        g.fill(lx + 10, ly + 2, lx + 12, ly + 9, 0xFF7C8087);
+        g.fill(lx + 4, ly + 3, lx + 10, ly + 8, 0xFF17181B);
+        g.fill(lx - 1, ly + 7, lx + 15, ly + 20, 0xFF0B0C0E);
+        g.fill(lx, ly + 8, lx + 14, ly + 19, 0xFF8D9198);
+        g.fill(lx, ly + 8, lx + 14, ly + 9, 0xFFC3C7CD);
+        g.fill(lx, ly + 9, lx + 1, ly + 19, 0xFFA9ADB4);
+        g.fill(lx + 13, ly + 9, lx + 14, ly + 19, 0xFF676B72);
+        g.fill(lx, ly + 18, lx + 14, ly + 19, 0xFF5A5E65);
+        g.fill(lx + 5, ly + 11, lx + 9, ly + 14, 0xFF15161A);
+        g.fill(lx + 6, ly + 14, lx + 8, ly + 17, 0xFF15161A);
+    }
+
+    /** A chain between two points: links seen from the front and from the side in turn. */
+    private static void chain(GuiGraphics g, float x0, float y0, float x1, float y1) {
+        float dx = x1 - x0, dy = y1 - y0, length = Mth.sqrt(dx * dx + dy * dy);
+        int links = Math.round(length / 4f);
+        g.pose().pushPose();
+        g.pose().translate(x0, y0, 0);
+        g.pose().mulPose(com.mojang.math.Axis.ZP.rotation((float) Mth.atan2(dy, dx)));
+        g.pose().scale(length / (links * 4f), 1, 1);
+        for (int i = 0; i < links; i++) {
+            int a = i * 4;
+            if (i % 2 == 0) {
+                // (a ring: rim, light above, the hole)
+                g.fill(a - 1, -2, a + 5, 2, 0xFF0B0C0E);
+                g.fill(a, -2, a + 4, -1, 0xFFB4B8BE);
+                g.fill(a, 1, a + 4, 2, 0xFF6E727A);
+                g.fill(a - 1, -1, a, 1, 0xFF9A9EA5);
+                g.fill(a + 4, -1, a + 5, 1, 0xFF82868D);
+            } else g.fill(a - 1, -1, a + 5, 1, 0xFF8D9198);
+        }
+        g.pose().popPose();
     }
 
     private static void centred(GuiGraphics g, Font font, String s, int cx, int y) {

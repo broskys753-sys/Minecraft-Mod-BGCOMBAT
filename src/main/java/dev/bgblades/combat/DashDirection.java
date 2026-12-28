@@ -38,11 +38,11 @@ public enum DashDirection {
     }
 
     public int cooldown(CombatConfig cfg) {
-        return switch (this) {
+        return MoveRules.ticks(switch (this) {
             case FORWARD -> cfg.dashCooldownForward;
             case BACK -> cfg.dashCooldownBack;
             case RIGHT, LEFT -> cfg.dashCooldownSide;
-        };
+        });
     }
 
     /** Horizontal unit vector of this dash for an entity with yaw {@code yRot} (degrees). */

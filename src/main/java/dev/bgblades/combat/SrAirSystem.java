@@ -103,7 +103,7 @@ public final class SrAirSystem {
     }
 
     private static final Map<LivingEntity, Move> ACTIVE = new WeakHashMap<>();
-    private static final Map<LivingEntity, Long> READY_AT = new WeakHashMap<>(), READY_ULT = new WeakHashMap<>();
+    private static final Map<LivingEntity, Long> READY_AT = MoveRules.cooldowns(), READY_ULT = MoveRules.cooldowns();
     private static final List<Orb> ORBS = new ArrayList<>();
     private static int nextId;
 
@@ -141,7 +141,7 @@ public final class SrAirSystem {
         m.air = !player.onGround();
         m.ult = ult;
         ACTIVE.put(player, m);
-        (ult ? READY_ULT : READY_AT).put(player, player.level().getGameTime() + (ult ? CombatConfig.get().srU4CooldownTicks : CombatConfig.get().srS5CooldownTicks));
+        (ult ? READY_ULT : READY_AT).put(player, player.level().getGameTime() + MoveRules.ticks(ult ? CombatConfig.get().srU4CooldownTicks : CombatConfig.get().srS5CooldownTicks));
         NetworkManager.sendAction(player, m.air ? ult ? CombatAction.SR_U4_AIR : CombatAction.SR_S5_AIR : ult ? CombatAction.SR_U4 : CombatAction.SR_S5, -1);
         NetworkManager.sendSrBarrage(player, m.air ? ult ? AIR_ULT : AIR : ult ? GROUND_ULT : GROUND, cooldownLeft(player, ult), -1);
     }
@@ -191,6 +191,7 @@ public final class SrAirSystem {
     private static void end(LivingEntity a) {
         Move m = ACTIVE.remove(a);
         if (m != null && m.air && m.landed < 0) a.fallDistance = 0;
+        MoveRules.over(m != null && m.ult ? READY_ULT : READY_AT, a);
         NetworkManager.sendSrBarrage(a, STOP, cooldownLeft(a, m != null && m.ult), -1);
     }
 

@@ -86,7 +86,7 @@ public final class GojoComboSystem {
     }
 
     private static final Map<LivingEntity, Beat> ACTIVE = new WeakHashMap<>();
-    private static final Map<LivingEntity, Long> READY_AT = new WeakHashMap<>();
+    private static final Map<LivingEntity, Long> READY_AT = MoveRules.cooldowns();
 
     private GojoComboSystem() {}
 
@@ -127,13 +127,13 @@ public final class GojoComboSystem {
             ACTIVE.put(player, c);
             c.target = null;
             c.miss = true;
-            READY_AT.put(player, player.level().getGameTime() + cfg.gojoS1MissCooldownTicks);
+            READY_AT.put(player, player.level().getGameTime() + MoveRules.ticks(cfg.gojoS1MissCooldownTicks));
             NetworkManager.sendAction(player, CombatAction.GOJO_S1_MISS, -1);
             NetworkManager.sendSrBarrage(player, MISS, cooldownLeft(player), -1);
             return;
         }
         ACTIVE.put(player, c);
-        READY_AT.put(player, player.level().getGameTime() + cfg.gojoS1CooldownTicks);
+        READY_AT.put(player, player.level().getGameTime() + MoveRules.ticks(cfg.gojoS1CooldownTicks));
         Vec3 d = t.position().subtract(player.position()).multiply(1, 0, 1);
         if (d.lengthSqr() > 1e-3) c.fwd = d.normalize();
         float yaw = (float) (Math.atan2(-c.fwd.x, c.fwd.z) * 180 / Math.PI);
@@ -225,6 +225,7 @@ public final class GojoComboSystem {
 
     private static void end(LivingEntity a, Beat c) {
         ACTIVE.remove(a);
+        MoveRules.over(READY_AT, a);
         NetworkManager.sendSrBarrage(a, END, cooldownLeft(a), -1);
     }
 

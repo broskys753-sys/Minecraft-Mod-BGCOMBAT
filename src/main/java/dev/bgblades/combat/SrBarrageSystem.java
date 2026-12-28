@@ -78,12 +78,16 @@ public final class SrBarrageSystem {
     }
 
     private static final Map<LivingEntity, Barrage> ACTIVE = new WeakHashMap<>();
-    private static final Map<LivingEntity, Long> READY_AT = new WeakHashMap<>();
+    private static final Map<LivingEntity, Long> READY_AT = MoveRules.cooldowns();
 
     private SrBarrageSystem() {}
 
     public static boolean isBusy(LivingEntity e) {
         return ACTIVE.containsKey(e) || SrAfterSystem.isBusy(e);
+    }
+
+    static void over(LivingEntity e) {
+        MoveRules.over(READY_AT, e);
     }
 
     public static int cooldownLeft(LivingEntity e) {
@@ -108,13 +112,13 @@ public final class SrBarrageSystem {
         ACTIVE.put(player, b);
         if (b.target == null) {
             b.miss = true;
-            READY_AT.put(player, player.level().getGameTime() + cfg.srS1MissCooldownTicks);
+            READY_AT.put(player, player.level().getGameTime() + MoveRules.ticks(cfg.srS1MissCooldownTicks));
             NetworkManager.sendAction(player, CombatAction.SR_S1_MISS, -1);
             NetworkManager.sendSrBarrage(player, MISS, cooldownLeft(player), -1);
             return;
         }
         LivingEntity t = b.target;
-        READY_AT.put(player, player.level().getGameTime() + cfg.srS1CooldownTicks);
+        READY_AT.put(player, player.level().getGameTime() + MoveRules.ticks(cfg.srS1CooldownTicks));
         Vec3 d = t.position().subtract(player.position()).multiply(1, 0, 1);
         if (d.lengthSqr() > 1e-3) b.fwd = d.normalize();
         float yaw = (float) (Math.atan2(-b.fwd.x, b.fwd.z) * 180 / Math.PI);
@@ -277,6 +281,7 @@ public final class SrBarrageSystem {
 
     private static void end(LivingEntity a, Barrage b) {
         ACTIVE.remove(a);
+        MoveRules.over(READY_AT, a);
         NetworkManager.sendSrBarrage(a, END, cooldownLeft(a), -1);
     }
 }

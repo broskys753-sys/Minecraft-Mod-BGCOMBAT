@@ -83,6 +83,11 @@ public final class ClientCombatController {
         return Mth.clamp(remaining / (float) Math.max(1, dir.cooldown(CombatConfig.get())), 0f, 1f);
     }
 
+    /** 0.198: the game rule shortCooldowns has been turned on. */
+    void shorten() {
+        for (int i = 0; i < dashReadyAt.length; i++) dashReadyAt[i] = Math.min(dashReadyAt[i], clientTicks + dev.bgblades.combat.MoveRules.SHORT);
+    }
+
     /** Seconds left before the dash in this direction is ready again (0 = ready). */
     public float dashCooldownSeconds(DashDirection dir) {
         long remaining = dashReadyAt[dir.ordinal()] - clientTicks;
@@ -129,7 +134,7 @@ public final class ClientCombatController {
 
         // 0.72: the ultimate (the server has the last word: bar full, on his feet, nothing under way)
         while (KeybindManager.ULTIMATE.consumeClick()) {
-            if (inGui || !active || !moves || !dev.bgblades.client.hud.UltimateHud.ready() || !player.onGround()
+            if (inGui || !active || !moves || !(dev.bgblades.client.hud.UltimateHud.ready() && player.onGround() || dev.bgblades.client.hud.UltimateHud.endless()) // (0.198: without an end: the key again calls it off)
                     || type != CombatStateType.IDLE && type != CombatStateType.ENDLAG || dev.bgblades.client.fx.AkazaFx.isBusy(player)) continue;
             seq++;
             NetworkManager.sendToServer(new NetworkManager.AbilityMsg(4, seq));

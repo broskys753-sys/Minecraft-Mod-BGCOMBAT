@@ -83,7 +83,7 @@ public final class SrNovaSystem {
     }
 
     private static final Map<LivingEntity, Nova> ACTIVE = new WeakHashMap<>();
-    private static final Map<LivingEntity, Long> READY_AT = new WeakHashMap<>();
+    private static final Map<LivingEntity, Long> READY_AT = MoveRules.cooldowns();
 
     private SrNovaSystem() {}
 
@@ -124,7 +124,7 @@ public final class SrNovaSystem {
             ACTIVE.put(player, c);
             c.target = null;
             c.miss = true;
-            READY_AT.put(player, player.level().getGameTime() + cfg.srU3MissCooldownTicks);
+            READY_AT.put(player, player.level().getGameTime() + MoveRules.ticks(cfg.srU3MissCooldownTicks));
             NetworkManager.sendAction(player, CombatAction.SR_U5_MISS, -1);
             NetworkManager.sendSrBarrage(player, MISS, cooldownLeft(player), -1);
             return;
@@ -144,7 +144,7 @@ public final class SrNovaSystem {
     private static void begin(LivingEntity player, LivingEntity t, Nova c) {
         CombatConfig cfg = CombatConfig.get();
         ACTIVE.put(player, c);
-        READY_AT.put(player, player.level().getGameTime() + cfg.srU3CooldownTicks);
+        READY_AT.put(player, player.level().getGameTime() + MoveRules.ticks(cfg.srU3CooldownTicks));
         Vec3 d = t.position().subtract(player.position()).multiply(1, 0, 1);
         if (d.lengthSqr() > 1e-3) c.fwd = d.normalize();
         float yaw = (float) (Math.atan2(-c.fwd.x, c.fwd.z) * 180 / Math.PI);
@@ -256,6 +256,7 @@ public final class SrNovaSystem {
     private static void end(LivingEntity a, Nova c) {
         ACTIVE.remove(a);
         grounded(c);
+        MoveRules.over(READY_AT, a);
         NetworkManager.sendSrBarrage(a, END, cooldownLeft(a), -1);
     }
 

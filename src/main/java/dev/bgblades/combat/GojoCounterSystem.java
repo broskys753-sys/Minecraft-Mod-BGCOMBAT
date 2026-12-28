@@ -131,7 +131,7 @@ public final class GojoCounterSystem {
     }
 
     private static final Map<LivingEntity, Counter> ACTIVE = new WeakHashMap<>();
-    private static final Map<LivingEntity, Long> READY_AT = new WeakHashMap<>();
+    private static final Map<LivingEntity, Long> READY_AT = MoveRules.cooldowns();
 
     public static boolean isBusy(LivingEntity e) {
         return ACTIVE.containsKey(e);
@@ -161,7 +161,7 @@ public final class GojoCounterSystem {
         s.bufferedM1 = false;
         if (s.is(CombatStateType.ATTACKING)) s.setType(CombatStateType.IDLE, -1);
         ACTIVE.put(player, new Counter());
-        READY_AT.put(player, player.level().getGameTime() + CombatConfig.get().gojoS4MissCooldownTicks);
+        READY_AT.put(player, player.level().getGameTime() + MoveRules.ticks(CombatConfig.get().gojoS4MissCooldownTicks));
         NetworkManager.sendAction(player, CombatAction.GOJO_S4, -1);
         NetworkManager.sendSrBarrage(player, STANCE, cooldownLeft(player), -1);
     }
@@ -198,7 +198,7 @@ public final class GojoCounterSystem {
         c.ticks = 0;
         c.frame = frame(a, v);
         c.whole = v.getMaxHealth() * cfg.gojoS4DamagePercent / 100f;
-        READY_AT.put(a, a.level().getGameTime() + cfg.gojoS4CooldownTicks);
+        READY_AT.put(a, a.level().getGameTime() + MoveRules.ticks(cfg.gojoS4CooldownTicks));
         if (v.isPassenger()) v.stopRiding();
         if (v.isVehicle()) v.ejectPassengers();
         // what it was doing is over
@@ -374,6 +374,7 @@ public final class GojoCounterSystem {
         if (c.target != null) grounded(a, c);
         // (stopped half way: he is not left hanging up there)
         if (c.target != null && c.ticks < DOWN && a.isAlive() && !a.isRemoved()) SrRushSystem.put(a, c.frame.his(DOWN));
+        MoveRules.over(READY_AT, a);
         NetworkManager.sendSrBarrage(a, END, cooldownLeft(a), -1);
     }
 
