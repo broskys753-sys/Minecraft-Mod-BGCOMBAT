@@ -828,12 +828,9 @@ public final class GojoShotFx {
         card(p.subtract(f.scale(0.20 * k)), 0.95 * k * on, 0.12, AMBER, 0, 0, 0.55f * fade);
         if (!eyes) card(p.subtract(f.scale(0.50)), 0.7 * on, 0.15, AMBER, 0, 0, 0.35f * fade);
         if (c.ult) wave(p, f, out, k, fade);
-        // (0.219, the user's wish: no filaments at all round the sphere without the ultimate: neither strokes, strands nor threads)
-        if (c.ult) strokes(p, f, t, k, fade, out);
-        if (c.ult && !eyes) strands(p, feet, f, side, t, fade);
+        // (version to compare: no filaments round the sphere with the ultimate either: neither strokes, strands nor threads)
         // last and drawn before the fist: it is what has to be seen (as big as where it really is)
         double near = eyes ? 0.02 : Math.min(0.40, away * 0.3);
-        if (c.ult && c.left < 0) threads(p, t, (eyes ? 0.6 : 1) * size(true) * Math.max(1, swell(out)), near);
         if (c.ult) {
             flush(time * CALM, 0, 0, true);
             begin();
