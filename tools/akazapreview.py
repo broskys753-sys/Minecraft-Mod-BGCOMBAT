@@ -37,10 +37,12 @@ def shape(g, p):
         if g.startswith("arm"): return [math.copysign(5.5 + (abs(x) - 6) * .80, x), y, z * .80]
         if g.startswith("leg"): return [math.copysign(2.0 + (abs(x) - 2) * .84, x), y, z * .86]
         return p
-    if WHO == "genos":  # 0.211: Akaza's body and arms (the last lines), a small head
-        if g == "head": return [x * .75, 24.6 + (y - 24) * .75, z * .75]
-        if g == "root": return [x * .78, y, z * .90]
-        if g.startswith("arm"): return [math.copysign(5.31 + (abs(x) - 6) * .754, x), 24 + (y - 24) * .968, z * .78]
+    if WHO == "genos":  # 0.221: the proportions of the user's picture 12 = Minecraft's own (head 8, trunk 8 x 12, legs 12), only the belly narrower than the chest (the user's wish)
+        if g == "torso": k = (19.5 - y) / 3; return [x * mix(.98, .84, k), y, z * mix(.92, .86, k)]
+        if g == "root": return [x * .83, y, z * .90]
+        if g.startswith("arm"): return [math.copysign(4.15 + (abs(x) - 3.7) * .77, x), 24 + (y - 24) * .96, z * .78]
+        if g.startswith("leg"): return [x * .94, y, z * .94]
+        return [x, y, z]
     if WHO == "muichiro":  # 0.169: slim, Gojo's arms, the head on a neck
         if g == "head": return [x * .84, 24.75 + (y - 24) * .84, z * .84]
         if g == "torso": k = (20 - y) / 5; return [x * mix(.90, .78, k), y, z * mix(.92, .86, k)]

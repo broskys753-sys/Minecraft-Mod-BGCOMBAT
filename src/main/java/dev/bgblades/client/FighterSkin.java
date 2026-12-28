@@ -399,13 +399,17 @@ public final class FighterSkin {
         return p;
     }
 
-    /** 0.211: Genos: Akaza's body and arms (the user's wish), measured over Genos' own thicker pieces; his head stays small (also in tools/akazapreview.py: change both). */
+    /** 0.221: Genos: the proportions of the user's picture (Minecraft's own: head 8, trunk 8 x 12, legs 12), only the belly narrower than the chest: the user's wish (also in tools/akazapreview.py: change both). */
     private static Vector3f shapeGenos(int build, Vector3f p) {
         switch (build) {
-            case HEAD -> p.set(p.x * 0.75f, 24.6f + (p.y - 24) * 0.75f, p.z * 0.75f); // (0.205: the user's wish)
-            case WAIST -> p.mul(0.78f, 1, 0.90f);
-            case ARM -> p.set(Math.copySign(5.31f + (Math.abs(p.x) - 6) * 0.754f, p.x), 24 + (p.y - 24) * 0.968f, p.z * 0.78f); // (his blocks, 4.35 x 4.3, end up as wide, deep and long as Akaza's arm: 3.28 x 3.36 x 12)
-            default -> shape(AKAZA, build, p);
+            case HEAD -> { }
+            case TRUNK -> {
+                float k = Mth.clamp((19.5f - p.y) / 3, 0, 1);
+                p.mul(Mth.lerp(k, 0.98f, 0.84f), 1, Mth.lerp(k, 0.92f, 0.86f));
+            }
+            case WAIST -> p.mul(0.83f, 1, 0.90f);
+            case ARM -> p.set(Math.copySign(4.15f + (Math.abs(p.x) - 3.7f) * 0.77f, p.x), 24 + (p.y - 24) * 0.96f, p.z * 0.78f); // (as thick as in the picture, 4 pixels; thicker ones: "too big", the user)
+            default -> p.mul(0.94f, 1, 0.94f);
         }
         return p;
     }
