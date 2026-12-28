@@ -1346,7 +1346,7 @@ public final class AutoTest {
             character(mc, "gojo");
         });
         final int[] fov = {70};
-        String[] names = {"back", "first", "outside", "wall", "sky", "tap", "broken", "struck", "turn", "up", "down", "close", "aside", "wide", "near", "apart", "front", "night", "hurt"}; // (close: held for six seconds, seen from near the sphere)
+        String[] names = {"back", "first", "outside", "wall", "sky", "tap", "broken", "struck", "turn", "up", "down", "close", "aside", "wide", "near", "apart", "front", "night", "hurt", "film"}; // (close: held for six seconds, seen from near the sphere; 0.219: film = from behind, every tick of it, for a comparison)
         for (int i = 0; i < names.length; i++) {
             final int n = i, up = n == 5 ? 2 : ult ? n == 11 ? 150 : 90 : 34;
             if (System.getenv("BGCOMBAT_AUTOTEST_CASES") != null && !java.util.Arrays.asList(System.getenv("BGCOMBAT_AUTOTEST_CASES").split(",")).contains(names[i])) continue;
@@ -1427,7 +1427,7 @@ public final class AutoTest {
             for (int k = 0; k < len; k++) {
                 final int kk = k;
                 at(t + 34 + k, () -> {
-                    boolean shot = kk >= from && kk < from + 20, film = ult && kk < 60 && (n < 2 || n == 16 || n == 17);
+                    boolean shot = kk >= from && kk < from + 20, film = n == 19 || ult && kk < 60 && (n < 2 || n == 16 || n == 17);
                     if (film) shot(mc, "gojoc_" + names[n] + "_t" + kk);
                     else
                     if (n == 11 ? shot || kk % 8 == 0 || kk >= 60 && kk < 100 : n < 3 ? shot || kk % (n == 1 ? 2 : 4) == 0 || n == 1 && kk > 60 && kk < 70 : shot && kk % 2 == 0 || kk % 10 == 5) shot(mc, "gojoc_" + names[n] + "_t" + kk);
