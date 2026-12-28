@@ -238,7 +238,9 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 
 0.214 (richieste dell'utente): 1) C dell'ultimate di Gojo: effetti attorno alla sfera più lenti (`CALM` 0,72); 2) X di Gojo: i filamenti neri attorno alle fiamme sono diventati azzurri; 3) G: salvata com'è (tag `g-gojo-prima`) e fatta una seconda versione con l'avversario sempre di schiena (tag `g-gojo-schiena`), scartata: l'utente ha scelto **quella di prima**, che è quella nella mod. Confronto in `build/anteprima/g_gojo_confronto.gif` e `.png` (solo in locale).
 
-**Stato 0.214.0**: consegnata, codice su GitHub. Provate in gioco: `gojoc` con l'ultimate (`back,first`), `gojox` (`back`; `red` con lo stesso cambio dei filamenti), `gojog` vecchia (`film`) e nuova (`film,first,struck,outside`; dopo l'ultimo ritocco al taglio solo `film`). Danno e punto d'arrivo dell'avversario uguali nelle due G. Non provato: due giocatori veri. Tentativo rifiutato: togliere anche le punte scure delle esplosioni della X (stella in luce additiva = riquadro bianco): l'utente vuole cambiati solo i filamenti. Prossimo passo: osservazioni dell'utente su C dell'ultimate e X.
+Dopo la 0.214 (richiesta dell'utente, mod non cambiata): X di Gojo salvata com'è (tag `x-gojo-filamenti`) e confrontata con una versione senza filamenti azzurri (tag `x-gojo-senza-filamenti`, solo `GojoBlueFx.FIST` 0), tutte e due riprese in gioco con `gojox` caso `film`. Confronto in `build/anteprima/x_gojo_filamenti.gif` e `.png` (solo in locale).
+
+**Stato 0.214.0**: consegnata, codice su GitHub. Provate in gioco: `gojoc` con l'ultimate (`back,first`), `gojox` (`back`; `red` con lo stesso cambio dei filamenti), `gojog` vecchia (`film`) e nuova (`film,first,struck,outside`; dopo l'ultimo ritocco al taglio solo `film`). Danno e punto d'arrivo dell'avversario uguali nelle due G. Non provato: due giocatori veri. Tentativo rifiutato: togliere anche le punte scure delle esplosioni della X (stella in luce additiva = riquadro bianco): l'utente vuole cambiati solo i filamenti. Prossimo passo: scelta dell'utente tra la X con i filamenti azzurri e quella senza.
 
 0.213 (richiesta dell'utente): l'attrazione della X di Gojo (e della X + C) ha due andamenti. Per chi la esegue è 1,2 finché l'avversario non sta per arrivare al rallentatore, poi scende gradualmente a 1,1 (tick 84-104) e il rallentatore va a 1,1: dall'inizio dell'attrazione al pugno 3,5 s. Per l'avversario e per chi guarda è a velocità costante, senza rallentatore, 0,31 blocchi a tick: pugno dopo 1,15 s (nella 0.202 circa 1,45). Scelta di Claude: "la velocità della 1,2" per gli altri = quella media con cui nel film l'avversario esce dall'inquadratura.
 
@@ -686,6 +688,7 @@ Cartella di lavoro sul PC dell'utente (`Minecraft-Mod-BGCOMBAT`): il rifacimento
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
+000000. **X di Gojo**: l'utente deve scegliere se tenere i filamenti azzurri attorno alle fiamme.
 00000. **X di Gojo (0.213)**: osservazioni dell'utente sui due andamenti dell'attrazione (film e altri giocatori); prova tra due giocatori veri.
 0000. **Gamerule (0.198)**: osservazioni dell'utente su lucchetto e catene, secondo contato dalla fine della mossa e dominio una sola volta nell'ultimate infinita; prova su server dedicato con due giocatori.
 0000. **G e X dell'ultimate di Gojo (0.197)**: osservazioni dell'utente su passaggio nei blocchi, altezza della viola e tremito; prova tra due giocatori veri.
