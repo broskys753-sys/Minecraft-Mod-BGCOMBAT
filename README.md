@@ -8,7 +8,7 @@ Requisiti: Minecraft 1.20.1, Forge 47.x, Epic Fight 20.14.x, GeckoLib 4.4.x, Pho
 **Dalla 0.73 Malakor e il demone delle lame non ci sono più**: Akaza è l'unico personaggio (il tasto K non serve più).
 
 **Ruota dei personaggi (0.85)**: tieni premuto **V**, porta il mouse sullo spicchio e rilascia (al centro, o con Esc, non cambia
-niente). Si sceglie tra **Akaza**, **Gojo**, **Igris**, **Muichiro** e **Default**. (Akaza e Gojo fino alla 0.156 si chiamavano Seiran e Null: i vecchi nomi nel comando valgono ancora.) Vale anche il comando `/bgblades character akaza|gojo|igris|muichiro|default`.
+niente). Si sceglie tra **Akaza**, **Gojo**, **Igris**, **Muichiro**, **Genos** e **Default**. (Akaza e Gojo fino alla 0.156 si chiamavano Seiran e Null: i vecchi nomi nel comando valgono ancora.) Vale anche il comando `/bgblades character akaza|gojo|igris|muichiro|genos|default`.
 Mentre l'ultimate o una mossa è in corso non si può cambiare.
 
 - **Non c'è più la trasformazione**: chi scegli dalla ruota lo sei subito, e la sua vecchia animazione di trasformazione è ora
@@ -84,6 +84,15 @@ strappata alla cintura. Si sceglie dalla ruota (**V**, spicchio a destra) o con 
   rossa e nera. Anche in prima persona braccia e spada fanno i quattro colpi.
 - **Fumo della spada (0.148)**: nella quarta M1, mentre la lama è rossa, nuvole strappate rosse e fumo nero la avvolgono e restano indietro quando la cala.
 - Può camminare, correre, saltare e fare lo scatto. **Non ha ancora parata, pugno dello scatto, abilità né ultimate.**
+
+## Genos (0.212, per ora solo l'aspetto)
+Un cyborg biondo dalle braccia nere. Si sceglie dalla ruota (**V**, spicchio in basso a destra) o con `/bgblades character genos`.
+
+- **Braccia** meccaniche a blocchi neri squadrati, con le spalle a gradini e le mani chiuse a pugno.
+- **Lampade e fessure** tra i blocchi sono nere: si accenderanno color fuoco quando avrà le sue M1.
+- **Occhi** neri e stretti con l'iride color fuoco, niente naso né bocca; capelli corti biondo sabbia a ciocche appuntite, con la frangia fino agli occhi.
+- Maglietta bianca senza maniche con il colletto aperto, jeans blu allacciati di lato con una cintura nera, scarpe scure.
+- Può camminare, correre, saltare e fare lo scatto. **Non ha ancora M1, parata, abilità né ultimate.**
 
 ## Muichiro (aspetto 0.187, M1 0.173, parata 0.174, spadata del dash 0.175)
 Uno spadaccino dai capelli lunghi, con la katana al fianco. Si sceglie dalla ruota (**V**, spicchio a sinistra) o con `/bgblades character muichiro`.
@@ -183,7 +192,7 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
      via di circa 7 blocchi e mezzo restando in piedi, con i detriti ai lati dei piedi, e si inginocchia sul ginocchio destro;
   3. gamba e braccio destro indietro: una piccola esplosione azzurra accende la **mano destra**; correnti azzurre e filamenti
      neri, come quelli della Sfera blu ma corti, corrono da ogni lato verso le fiamme (0.199, al posto del tornado; anche nella X + C). Telecamera bassa dietro la spalla destra;
-  4. l'avversario prende un **contorno azzurro** e viene **attirato** verso Gojo sempre più veloce (1,2 volte più che nella 0.200; dalla 0.203 scende piano a 1,1 poco prima del rallentatore), a un soffio da terra, finché
+  4. l'avversario prende un **contorno azzurro** e viene **attirato** verso Gojo sempre più veloce (1,2 volte più che nella 0.200; dalla 0.213 scende piano a 1,1 poco prima del rallentatore), a un soffio da terra, finché
      esce dall'inquadratura. La telecamera è ferma sul **lato sinistro dell'avversario** (0.89), con lui al centro e intero.
      Fuori dall'inquadratura non si ferma mai: continua ad avvicinarsi molto piano (0.97);
   5. Gojo è già nella posa del pugno caricato quando l'avversario rientra nell'inquadratura; mezzo secondo dopo **tutto va al
@@ -204,7 +213,7 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   3. di nuovo di fianco: sulla mano c'è la **stessa sfera, tridimensionale**; Gojo **spara il rosso** e l'avversario scivola via lontano quanto alla fine della X, sempre in piedi, e finisce
      in ginocchio. Gojo si rigira e scende piano un blocco più indietro, poi la telecamera torna alla visuale di prima.
 - **Tempi della X per gli altri (0.136)**: dall'attrazione in poi l'avversario colpito e chi guarda da fuori vedono la mossa, normale o rossa,
-  molto più veloce. Dalla 0.203 per loro l'attrazione è a **velocità costante**, senza rallentatore: il pugno arriva poco più di un secondo
+  molto più veloce. Dalla 0.213 per loro l'attrazione è a **velocità costante**, senza rallentatore: il pugno arriva poco più di un secondo
   dopo l'inizio dell'attrazione (3,5 secondi nella cinematica di chi la esegue).
 - **X + C, 0.137**: alla fine l'avversario resta immobilizzato in ginocchio un secondo oltre la fine della cinematica. Per lui e per chi guarda, Gojo
   si teletrasporta appena si preme C, senza la lunga attesa dopo l'esplosione azzurra.

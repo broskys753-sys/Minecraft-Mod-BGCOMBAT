@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.203.0 (branch `blades`)
+# HANDOFF – bgblades 0.213.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -236,13 +236,57 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 
 0.198 (richiesta dell'utente): tre gamerule. `shortCooldowns` (ogni ricarica un secondo), `noUltimateAnimation` (ultimate senza animazione), `ultimateType` (`none` = barra chiusa da lucchetto e catene; `onlyHeal` = cura e basta; `normal`, anche con durata 60-100 secondi o `infinite`, che finisce ripremendo il tasto). Scelte di Claude, l'utente può volerle diverse: il secondo si conta dalla fine della mossa; vale anche per lo scatto; `normal` senza numero dura 75 secondi come prima; senza animazione Gojo cura e spinge via lo stesso; l'ultimate infinita non si spegne durante una mossa né nel primo secondo; passando a `none` o `onlyHeal` quella attiva finisce; il dominio di Gojo resta una volta sola per ultimate anche se è infinita.
 
-0.203 (richiesta dell'utente): l'attrazione della X di Gojo (e della X + C) ha due andamenti. Per chi la esegue è 1,2 finché l'avversario non sta per arrivare al rallentatore, poi scende gradualmente a 1,1 (tick 84-104) e il rallentatore va a 1,1: dall'inizio dell'attrazione al pugno 3,5 s. Per l'avversario e per chi guarda è a velocità costante, senza rallentatore, 0,31 blocchi a tick: pugno dopo 1,15 s (nella 0.202 circa 1,45). Scelta di Claude: "la velocità della 1,2" per gli altri = quella media con cui nel film l'avversario esce dall'inquadratura.
+0.213 (richiesta dell'utente): l'attrazione della X di Gojo (e della X + C) ha due andamenti. Per chi la esegue è 1,2 finché l'avversario non sta per arrivare al rallentatore, poi scende gradualmente a 1,1 (tick 84-104) e il rallentatore va a 1,1: dall'inizio dell'attrazione al pugno 3,5 s. Per l'avversario e per chi guarda è a velocità costante, senza rallentatore, 0,31 blocchi a tick: pugno dopo 1,15 s (nella 0.202 circa 1,45). Scelta di Claude: "la velocità della 1,2" per gli altri = quella media con cui nel film l'avversario esce dall'inquadratura.
 
-**Stato 0.203.0**: consegnata, codice su GitHub. Provata in gioco (`gojox`: `film,watch,wall,outside,back,first,miss,red,struck,redwatch,redstruck,redwall`): distanza a ogni tick come voluta, danno (35 %, con la rossa 69 %) e ritorno della telecamera come prima. Non provata tra due giocatori veri. Prossimo passo: osservazioni dell'utente.
+**Stato 0.213.0**: consegnata, codice su GitHub. Contiene anche Genos (0.203-0.212, fatto in un'altra sessione): i due lavori sono stati uniti qui, e la X, consegnata come 0.203.0 solo in locale, ha preso il numero 0.213.0. Dopo l'unione riprovati `gojox` (`film,watch`) e `genos`. Provata in gioco prima dell'unione (`gojox`: `film,watch,wall,outside,back,first,miss,red,struck,redwatch,redstruck,redwall`): distanza a ogni tick come voluta, danno (35 %, con la rossa 69 %) e ritorno della telecamera come prima. Non provata tra due giocatori veri. Prossimo passo: osservazioni dell'utente.
 
-0.202 (superata dalla 0.203 sui tempi; scelta dell'utente dopo i confronti): la X di Gojo (e la X + C) ha l'attrazione 1,2 volte più veloce: 3,30 s dall'inizio dell'attrazione al pugno invece di 3,95, mossa 9,05 s invece di 9,70. L'attrazione di prima è nel tag `x-gojo-prima`.
+0.203 (**Genos**, personaggio nuovo, richiesta dell'utente con sette immagini, "ispirandoti al design di Gojo e Akaza"): **solo l'aspetto**. Braccia nere dalla prima e terza immagine, pugni chiusi con dita ad artiglio (il dettaglio a cui tiene di più), capelli e occhi da tutte, jeans dalla prima, maglietta dalla sesta e settima. Durante il lavoro ha chiesto: occhi più stretti; via gli spuntoni dritti dalle spalle, solo la mezzaluna curva; capelli più lunghi dietro. Il nome "Genos" l'ha scelto Claude.
 
-**Stato 0.202.0** (superato dalla 0.203): consegnata, codice su GitHub. Provata in gioco (`gojox`: `back,wall,outside,first,miss,redwatch,redwall`, e prima nella copia della 1,2 `film,red,struck,watch`): danno, posizioni e ritorno della telecamera come prima. Non provata tra due giocatori veri. Prossimo passo: osservazioni dell'utente.
+0.204 (**Genos**, richieste dell'utente con un'immagine segnata in rosso): tolto il blocco del bacino che sporgeva dalle cosce (ora cintura sottile e jeans in un pezzo solo), petto più largo, ciuffi in più in cima alla testa, braccia un po' più piccole.
+
+0.205 (**Genos**, richieste dell'utente): ciuffi in cima rifatti (quelli dritti a corona "non hanno senso"), testa più piccola, braccia riportate alla grandezza di prima (quelle rimpicciolite della 0.204 non sono piaciute).
+
+0.206 (**Genos**, richieste dell'utente): petto meno largo (nella 0.204 era stato allargato troppo) e busto più corto (spalle e testa più in basso, vita dei jeans più alta), addominali più stretti per far risaltare il petto; occhi rifatti con la forma di una sua immagine, stesso stile a quadretti, poi resi più stretti e più corti; capelli ricostruiti da zero ciocca per ciocca da due suoi disegni (corti anche dietro, frangia a ciocche separate, cima voluminosa), controllati da fronte, profilo, dietro e alto; le versioni con ciocche distribuite a caso sono state scartate; braccia un po' più piccole (tra 0.204 e 0.205).
+
+0.207 (**Genos**, richiesta dell'utente): braccia più grandi (0,84; nella 0.206 erano 0,70).
+
+0.208 (**Genos**, richiesta dell'utente): braccia a metà (0,77) tra quelle piccole della 0.206 e quelle troppo grandi della 0.207.
+
+0.209 (**Genos**, richiesta dell'utente con tre immagini): braccia rifatte: gusci neri lisci sopra un nucleo di fuoco, con la crepa che va dall'anello della spalla al polso; tolte tutte le spine, la mezzaluna e gli artigli, spalle a calotta e pugni a piastre lisce. Di base nere; accese si vedono solo nel test e nell'anteprima (`BGHOT=1`), finché non ci sono le M1. Braccia di prima: tag git `braccia-genos-prima`.
+
+0.210 (**Genos**, richiesta dell'utente: "un po' più in stile Minecraft"): spalle, braccia e pugni a blocchi squadrati e quadretti, stessa disposizione del fuoco; mano in prima persona ridisegnata. Versione liscia: tag git `braccia-genos-lisce`.
+
+0.211 (**Genos**, richiesta dell'utente): corpo e braccia con le misure di Akaza; testa piccola invariata; spalle meno sporgenti.
+
+0.212 (**Genos**, richiesta dell'utente): spalle e avambracci circa il 10 % più grandi; il resto come nella 0.211.
+
+**Stato precedente 0.212.0**: consegnata, codice su GitHub. Provata in gioco (`genos`, tutta la scena). Non provata tra due giocatori veri. File: `tools/genosskin.py` (`GROW`) e i file che genera. Prossimo passo: osservazioni dell'utente; poi, **solo quando le chiede**, le M1 con le braccia che si accendono e le fessure arancioni sul petto.
+
+**Stato precedente 0.211.0**: consegnata, codice su GitHub. Provata in gioco (`genos`, tutta la scena). Non provata tra due giocatori veri. File: `FighterSkin` e `tools/akazapreview.py` (`shapeGenos`), `tools/genosskin.py` (blocchi `pauldron_*`) e i file che genera. Prossimo passo: osservazioni dell'utente; poi, **solo quando le chiede**, le M1 con le braccia che si accendono e le fessure arancioni sul petto.
+
+**Stato precedente 0.210.0**: consegnata, codice su GitHub. Provata in gioco (`genos`, tutta la scena). Non provata tra due giocatori veri. File: `tools/genosskin.py` (`block`, `lamp`, `arms`, `hand`, `paint_skin`) e i file che genera. Prossimo passo: osservazioni dell'utente; poi, **solo quando le chiede**, le M1 con le braccia che si accendono e le fessure arancioni sul petto.
+
+**Stato precedente 0.209.0**: consegnata, codice su GitHub. Provata in gioco (`genos`, tutta la scena). Non provata tra due giocatori veri. File: `tools/genosskin.py` (`arms`, `egg`, `gloss`, `lava`) e i file che genera. Prossimo passo: osservazioni dell'utente sulle braccia nuove; poi, **solo quando le chiede**, le M1 con le braccia che si accendono e le fessure arancioni sul petto.
+
+**Stato precedente 0.208.0**: consegnata, codice su GitHub. Provata in gioco (`genos`, tutta la scena). Non provata tra due giocatori veri. File: `FighterSkin` e `tools/akazapreview.py` (`shapeGenos`), icona. Prossimo passo: osservazioni dell'utente sull'aspetto; poi, **solo quando le chiede**, le M1 con le braccia che si accendono e le fessure arancioni sul petto.
+
+**Stato precedente 0.207.0**: consegnata, codice su GitHub. Provata in gioco (`genos`, tutta la scena). Non provata tra due giocatori veri. File: `FighterSkin` e `tools/akazapreview.py` (`shapeGenos`), icona. Prossimo passo: osservazioni dell'utente sull'aspetto; poi, **solo quando le chiede**, le M1 con le braccia che si accendono e le fessure arancioni sul petto.
+
+**Stato precedente 0.206.0**: consegnata, codice su GitHub. Provata in gioco (`genos`, tutta la scena). Non provata tra due giocatori veri. File: `tools/genosskin.py` (`waist`, `denim`, maglietta, `eye_rows`, capelli: tabelle `LOCKS` e `TOP`), `FighterSkin` e `tools/akazapreview.py` (`shapeGenos`), risorse generate. Prossimo passo: osservazioni dell'utente sull'aspetto; poi, **solo quando le chiede**, le M1 con le braccia che si accendono e le fessure arancioni sul petto.
+
+**Stato precedente 0.205.0**: consegnata, codice su GitHub. Provata in gioco (`genos`, tutta la scena). Non provata tra due giocatori veri. File: `tools/genosskin.py` (`hair`: `crown`), `FighterSkin` e `tools/akazapreview.py` (`shapeGenos`), risorse generate. Prossimo passo: osservazioni dell'utente sull'aspetto; poi, **solo quando le chiede**, le M1 con le braccia che si accendono e le fessure arancioni sul petto.
+
+**Stato precedente 0.204.0**: consegnata, codice su GitHub. Provata in gioco (`genos`, tutta la scena). Non provata tra due giocatori veri. File: `tools/genosskin.py` (`waist`, `jeans_pictures`, `hair`), `FighterSkin` e `tools/akazapreview.py` (`shapeGenos`), risorse generate. Prossimo passo: osservazioni dell'utente sull'aspetto; poi, **solo quando le chiede**, le M1 con le braccia che si accendono e le fessure arancioni sul petto.
+
+**Stato precedente 0.203.0**: consegnata, codice su GitHub. Provata in gioco (`genos`): fermo da ogni lato, braccia nere e accese, camminata, corsa, salto, prima persona, ruota, inventario, passaggio a Gojo e ritorno; M1, Z e ultimate non partono. In prima persona si vede il braccio di Minecraft dipinto (niente rilievo). Non provati: due giocatori veri; gli altri personaggi non riprovati (toccati solo ruota e disegno in comune di `FighterSkin`). Prossimo passo: osservazioni dell'utente sull'aspetto, poi le M1 con le braccia che si accendono (`FighterSkin.kindle`) e le fessure arancioni sul petto (`VENTS` in `tools/genosskin.py`), **solo quando le chiede**.
+
+0.202 (superata dalla 0.213 sui tempi; scelta dell'utente dopo i confronti): la X di Gojo (e la X + C) ha l'attrazione 1,2 volte più veloce: 3,30 s dall'inizio dell'attrazione al pugno invece di 3,95, mossa 9,05 s invece di 9,70. L'attrazione di prima è nel tag `x-gojo-prima`.
+
+**Stato precedente 0.202.0** (X superata dalla 0.213): consegnata, codice su GitHub. Provata in gioco (`gojox`: `back,wall,outside,first,miss,redwatch,redwall`, e prima nella copia della 1,2 `film,red,struck,watch`): danno, posizioni e ritorno della telecamera come prima. Non provata tra due giocatori veri. Prossimo passo: osservazioni dell'utente.
+
+28/12/2026, nessuna modifica alla mod: 0.202.0 scaricata da GitHub su richiesta dell'utente (jar della CI di `96b2d40f`, risorse uguali ai sorgenti); zip in `releases/`. Non avviata in questa sessione. Cartella del progetto sul PC dell'utente portata dalla 0.180.0 alla 0.202.0.
+
+28/12/2026, sessione successiva, nessuna modifica alla mod: 0.202.0 ricompilata (`gradlew.bat build` riuscito) e avviata con `runClient` per la prova dell'utente: arriva alla schermata iniziale senza crash. Osservazioni dell'utente da aspettare.
 
 0.201 (richiesta dell'utente; quanto dice sull'attrazione è superato dalla 0.202): nella X (e X + C) di Gojo i nastri azzurri e neri attorno alle fiamme svaniscono quando lo sfondo diventa nero; le fiamme restano. **Attrazione dell'avversario: nella mod è quella di prima** (tag `x-gojo-prima`); preparate quattro versioni solo da confrontare, 1,1 / 1,2 / 1,3 / 1,4 volte più veloci (tag `x-gojo-1.1` … `x-gojo-1.4`), filmati in `build/anteprima/x_gojo_confronto_1_1.gif` … `_1_4.gif`. Dall'inizio dell'attrazione al pugno: 3,95 s ora, poi 3,60 / 3,30 / 3,05 / 2,80 s.
 
@@ -294,7 +338,7 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 
 27/12/2026, sessione successiva, nessuna modifica alla mod: 0.187.0 ricompilata (`gradlew.bat build` riuscito) e avviata con `runClient` per la prova dell'utente: si avvia senza crash e l'utente ha aperto un mondo. Qui `git status` è pulito e il rifacimento di Muichiro da cancellare non c'è. Osservazioni dell'utente da aspettare.
 
-**Attenzione, cartella di lavoro sul PC dell'utente** (`Minecraft-Mod-BGCOMBAT`): è ferma alla 0.180.0 e contiene un altro rifacimento di Muichiro **non salvato su git** (corpo scolpito, capelli sciolti; `tools/muichirofigure.py`, `tools/muichiromodel.js`; file delle 17:40 del 27/12/2026, autore non trovato). Non è in nessuna versione. La 0.187 è stata fatta in una copia separata (`git worktree`) partendo dalla 0.186.0, per non toccarlo: **l'utente ha deciso: va cancellato** (27/12/2026). Ancora da fare, solo su quel PC: controllare con `git status` che le modifiche non salvate siano solo quelle di Muichiro (`muichirofigure.py`, `muichiromodel.js`, `muichiroskin.py`, `FighterSkin`, texture e file generati), eliminarle, poi `git pull` di `blades`. Se c'è altro, chiedere prima. Non toccare i `muichiro*` della versione su GitHub: sono quelli in uso.
+Cartella di lavoro sul PC dell'utente (`Minecraft-Mod-BGCOMBAT`): il rifacimento di Muichiro mai salvato su git (`muichirofigure.py`, `muichiromodel.js`, corpo scolpito) è stato cancellato il 28/12/2026 su conferma dell'utente e la cartella allineata alla 0.202.0. Non è recuperabile e non va cercato.
 
 **Stato precedente 0.186.0**: consegnata, codice su GitHub. Provata in gioco (`gojohead`, caso `block`): parata tenuta guardando a livello e 60° in su e in giù, la testa segue; tutte le altre clip ferme come nella 0.185. La guardia della G è una mossa: lì la testa resta ferma. File: `CombatAction` (`keepsHead`), `BGAnimations`, `AutoTest`. Prossimo passo: osservazioni dell'utente.
 
@@ -392,7 +436,27 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 
 ## 2. File modificati e perché
 
-**0.202.0 → 0.203.0**: `GojoPullSystem` (`way`, `film`, `drawn`, tempi, `PACE`), `GojoPullFx` (`away`), `anims_gojo.py`, clip `gojo_s2`, `gojo_s2_victim`, `AutoTest` (righe `pull watch`).
+**0.212.0 → 0.213.0**: `GojoPullSystem` (`way`, `film`, `drawn`, tempi, `PACE`), `GojoPullFx` (`away`), `anims_gojo.py`, clip `gojo_s2`, `gojo_s2_victim`, `AutoTest` (righe `pull watch`).
+
+**0.211.0 → 0.212.0**: `tools/genosskin.py`, `skins/genos.bbmodel`, `genos_parts.png`, `genos_embers.png`, icona di Genos.
+
+**0.210.0 → 0.211.0**: `FighterSkin`, `tools/akazapreview.py`, `tools/genosskin.py`, `skins/genos.bbmodel`, `genos_parts.png`, `genos_embers.png`, icona di Genos.
+
+**0.209.0 → 0.210.0**: `tools/genosskin.py`, `skins/genos.bbmodel`, `genos_skin.png`, `genos_parts.png`, `genos_embers.png`, icona di Genos.
+
+**0.208.0 → 0.209.0**: `tools/genosskin.py`, `skins/genos.bbmodel`, `genos_parts.png`, `genos_embers.png`, icona di Genos.
+
+**0.207.0 → 0.208.0**: `FighterSkin` e `tools/akazapreview.py` (`shapeGenos`), icona di Genos.
+
+**0.206.0 → 0.207.0**: `FighterSkin` e `tools/akazapreview.py` (`shapeGenos`), icona di Genos.
+
+**0.205.0 → 0.206.0**: `tools/genosskin.py`, `tools/akazapreview.py`, `FighterSkin` (`shapeGenos`), risorse `genos*`.
+
+**0.204.0 → 0.205.0**: `tools/genosskin.py`, `tools/akazapreview.py`, `FighterSkin` (`shapeGenos`), risorse `genos*`.
+
+**0.203.0 → 0.204.0**: `tools/genosskin.py`, `tools/akazapreview.py`, `FighterSkin` (`shapeGenos`), risorse `genos*`.
+
+**0.202.0 → 0.203.0**: nuovi `tools/genosskin.py`, `genos.bbmodel`, `genos_skin/parts/embers.png`, `character_genos.png`; `CharacterType`, `FighterSkin` (`GENOS`, `kindle`, terzo passaggio, `Side.ember`), `CharacterWheel` (6 spicchi), `NetworkManager` (45), lingue, `tools/akazapreview.py`, `AutoTest` (`genosScenes`, punti della ruota).
 
 **0.201.0 → 0.202.0**: `GojoPullSystem` (tempi, `HASTE`), `GojoPullFx` (`DARK0`, `DARK1`), `anims_gojo.py`, clip `gojo_s2`, `gojo_s2_victim`.
 
@@ -616,17 +680,16 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
-00000. **X di Gojo (0.203)**: osservazioni dell'utente sui due andamenti dell'attrazione (film e altri giocatori); prova tra due giocatori veri.
+00000. **X di Gojo (0.213)**: osservazioni dell'utente sui due andamenti dell'attrazione (film e altri giocatori); prova tra due giocatori veri.
 0000. **Gamerule (0.198)**: osservazioni dell'utente su lucchetto e catene, secondo contato dalla fine della mossa e dominio una sola volta nell'ultimate infinita; prova su server dedicato con due giocatori.
 0000. **G e X dell'ultimate di Gojo (0.197)**: osservazioni dell'utente su passaggio nei blocchi, altezza della viola e tremito; prova tra due giocatori veri.
 0000. **X dell'ultimate di Gojo (0.189)**: osservazioni dell'utente su distanze, nastri da ogni direzione e schermo azzurro; prova tra due giocatori veri, contro un muro e al chiuso.
-0000. **Sull'altro PC**: cancellare il rifacimento di Muichiro non salvato (deciso dall'utente, istruzioni sotto "Attenzione, cartella di lavoro") e allineare la cartella a GitHub.
 000. **Gojo, testa (0.185-0.186)**: osservazioni dell'utente dopo la prova.
 000. **Gojo (0.181-0.184)**: osservazioni dell'utente su fase 4, ronzio della fase 5 e inquadratura della G.
 000. **Muichiro (0.187)**: osservazioni dell'utente su cappello e occhi nuovi; correzioni dell'utente sulla spadata del dash dopo averla provata; prova tra due giocatori veri e su terreno irregolare. Abilità e ultimate solo quando le chiede.
 000. **Dominio di Gojo (0.164)**: correzioni dell'utente su mosse a tempo scaduto e sfondo nero dentro.
 000. **C dell'ultimate di Gojo (0.163-0.168)**: correzioni dell'utente dopo averla provata; tra due giocatori veri: intoccabilità, tremito per chi è vicino e curva della sfera.
-00. **Dominio di Gojo (0.159)**: correzioni dell'utente dopo averlo visto; prova tra due giocatori veri (blocchi che tornano, film per chi è dentro, crepe per chi è fuori). G dell'ultimate di Gojo: quando la chiede (C dalla 0.162, X dalla 0.188).
+00. **Dominio di Gojo (0.159)**: correzioni dell'utente dopo averlo visto; prova tra due giocatori veri (blocchi che tornano, film per chi è dentro, crepe per chi è fuori). Le quattro mosse dell'ultimate di Gojo ci sono tutte (Z 0.146, C 0.162, X 0.188, G 0.190).
 0. **Igris**: correzioni dell'utente su spada e fumo (0.148) e sulle M1 (0.149) dopo averle provate; poi, quando li chiede, parata, colpo del dash, ingresso, abilità e ultimate.
 1. **Provare la G tra due giocatori veri** (finora solo contro mob): server + 2 client con l'ultima versione, uno preme G e l'altro lo colpisce entro 0,5 s. Il lato di chi viene colpito è provato solo in un client (casi `struck`): con la latenza vera controllare che nel film si muova fluido durante il calcio e il volo, e che la telecamera torni alla sua visuale. Se qualcosa non va: `AkazaFx.onCounter` e `GojoCounterFx`.
 2. Applicare le eventuali correzioni dell'utente alla C e alla G di Gojo, e alla Z di Akaza. (Lo stile della Z è già sulle altre mosse dalla 0.112, tranne le due G.) Il film di attivazione dell'ultimate tiene il fiocco vecchio: deciso dall'utente, non riproporlo.

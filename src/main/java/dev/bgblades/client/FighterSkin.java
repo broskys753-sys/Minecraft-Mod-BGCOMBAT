@@ -78,16 +78,25 @@ public final class FighterSkin {
     }
 
     private static final Look AKAZA = new Look("akaza"), GOJO = new Look("gojo"), IGRIS = new Look("igris"), SWORD = new Look("igris_sword"), KATANA = new Look("muichiro_katana"),
-            MUICHIRO = new Look("muichiro"); // (0.169; tools/muichiroskin.py; his haori and long hair: MuichiroCloth)
+            MUICHIRO = new Look("muichiro"), // (0.169; tools/muichiroskin.py; his haori and long hair: MuichiroCloth)
+            GENOS = new Look("genos"); // (0.203; tools/genosskin.py)
+    private static final ResourceLocation EMBERS = tex("genos_embers");
+    /** 0.203: how much the rings and bolts of Genos' arms burn, by the player's id: 0 (not in here) = black, 1 = fire. Nothing lights them yet: his M1s will. */
+    private static final Map<Integer, Float> KINDLED = new HashMap<>();
+
+    public static void kindle(int id, float heat) {
+        if (heat <= 0) KINDLED.remove(id);
+        else KINDLED.put(id, Math.min(1, heat));
+    }
 
     /** null = he keeps his own looks. */
     private static Look look(LivingEntity e) {
         CharacterType c = ClientCharacters.of(e);
-        return c == CharacterType.AKAZA ? AKAZA : c == CharacterType.GOJO ? GOJO : c == CharacterType.IGRIS ? IGRIS : c == CharacterType.MUICHIRO ? MUICHIRO : null;
+        return c == CharacterType.AKAZA ? AKAZA : c == CharacterType.GOJO ? GOJO : c == CharacterType.IGRIS ? IGRIS : c == CharacterType.MUICHIRO ? MUICHIRO : c == CharacterType.GENOS ? GENOS : null;
     }
 
     private static boolean ours(ResourceLocation skin) {
-        return AKAZA.skin.equals(skin) || GOJO.skin.equals(skin) || IGRIS.skin.equals(skin) || MUICHIRO.skin.equals(skin);
+        return AKAZA.skin.equals(skin) || GOJO.skin.equals(skin) || IGRIS.skin.equals(skin) || MUICHIRO.skin.equals(skin) || GENOS.skin.equals(skin);
     }
 
     /** 0.145: Igris' greatsword (IgrisSword draws it). */
@@ -176,9 +185,9 @@ public final class FighterSkin {
     }
 
     // ================================================================== the parts in relief
-    /** One side of a box at rest (model space, 1 = 16 px): four corners, the way it faces, its picture; joint = what it follows (-1 = the trunk: chest and waist share it by height; KNEE_R/L = halfway between thigh and shin, SHOULDER_R/L = halfway between chest and arm); glow = always in full light;
+    /** One side of a box at rest (model space, 1 = 16 px): four corners, the way it faces, its picture; joint = what it follows (-1 = the trunk: chest and waist share it by height; KNEE_R/L = halfway between thigh and shin, SHOULDER_R/L = halfway between chest and arm); glow = always in full light; ember = catches fire (Genos' arms: kindle);
      *  sway = how much the wind moves each corner (0.131: the locks of the hair, more towards the tip; null = not at all). */
-    record Side(int joint, boolean painted, Vec3[] at, Vec3 normal, float[] u, float[] v, float[] sway, float seed, boolean glow, Vec3[] round) {
+    record Side(int joint, boolean painted, Vec3[] at, Vec3 normal, float[] u, float[] v, float[] sway, float seed, boolean glow, boolean ember, Vec3[] round) {
         /** Which way the light sees a corner: rounded pieces (round, 0.178) have a normal for each. */
         Vec3 facing(int i) {
             return round == null ? normal : round[i];
@@ -276,7 +285,7 @@ public final class FighterSkin {
                 v[i] = uv.get(1).getAsFloat() / res;
                 if (soft != null) soft[i] = round.get(id).normalize();
             }
-            out.add(new Side(joint, face.get("texture").getAsInt() == 0, p, p[2].subtract(p[0]).cross(p[3].subtract(p[1])).normalize(), u, v, null, 0, name.startsWith("glow"), soft));
+            out.add(new Side(joint, face.get("texture").getAsInt() == 0, p, p[2].subtract(p[0]).cross(p[3].subtract(p[1])).normalize(), u, v, null, 0, name.startsWith("glow"), name.contains("ember_"), soft));
         }
     }
 
@@ -323,7 +332,7 @@ public final class FighterSkin {
                 float a = k / (float) cuts, b = (k + 1) / (float) cuts;
                 out.add(new Side(joint, face.get("texture").getAsInt() == 0,
                         new Vec3[]{on(look, build, at[0], at[3], a), on(look, build, at[1], at[2], a), on(look, build, at[1], at[2], b), on(look, build, at[0], at[3], b)}, new Vec3(n),
-                        new float[]{u0, u1, u1, u0}, new float[]{v0 + (v1 - v0) * a, v0 + (v1 - v0) * a, v0 + (v1 - v0) * b, v0 + (v1 - v0) * b}, sway, seed, false, null));
+                        new float[]{u0, u1, u1, u0}, new float[]{v0 + (v1 - v0) * a, v0 + (v1 - v0) * a, v0 + (v1 - v0) * b, v0 + (v1 - v0) * b}, sway, seed, false, false, null));
             }
         }
     }
@@ -343,6 +352,7 @@ public final class FighterSkin {
         if (look == GOJO) return shapeGojo(build, p);
         if (look == IGRIS) return shapeIgris(build, p);
         if (look == MUICHIRO) return shapeMuichiro(build, p);
+        if (look == GENOS) return shapeGenos(build, p);
         switch (build) {
             case HEAD -> p.set(p.x * 0.82f, 24 + (p.y - 24) * 0.82f, p.z * 0.82f);
             case TRUNK -> {
@@ -385,6 +395,17 @@ public final class FighterSkin {
             case WAIST -> p.mul(0.82f, 1, 0.90f);
             case ARM -> shapeGojo(ARM, p);
             default -> p.set(Math.copySign(1.9f + (Math.abs(p.x) - 2) * 0.86f, p.x), p.y, p.z * 0.88f);
+        }
+        return p;
+    }
+
+    /** 0.211: Genos: Akaza's body and arms (the user's wish), measured over Genos' own thicker pieces; his head stays small (also in tools/akazapreview.py: change both). */
+    private static Vector3f shapeGenos(int build, Vector3f p) {
+        switch (build) {
+            case HEAD -> p.set(p.x * 0.75f, 24.6f + (p.y - 24) * 0.75f, p.z * 0.75f); // (0.205: the user's wish)
+            case WAIST -> p.mul(0.78f, 1, 0.90f);
+            case ARM -> p.set(Math.copySign(5.31f + (Math.abs(p.x) - 6) * 0.754f, p.x), 24 + (p.y - 24) * 0.968f, p.z * 0.78f); // (his blocks, 4.35 x 4.3, end up as wide, deep and long as Akaza's arm: 3.28 x 3.36 x 12)
+            default -> shape(AKAZA, build, p);
         }
         return p;
     }
@@ -440,6 +461,7 @@ public final class FighterSkin {
         take(m.rightLeg, LEG);
         take(m.leftLeg, LEG);
         if (look(e) == MUICHIRO) BODY.values().removeIf(b -> b == LEG || b == HEAD); // (his head is a piece of its own, his legs are all trousers, wraps and sandals)
+        if (look(e) == GENOS) BODY.values().removeIf(b -> b != TRUNK); // (all the rest are pieces of their own)
         for (SkinnedMesh.SkinnedMeshPart p : new SkinnedMesh.SkinnedMeshPart[]{m.hat, m.jacket, m.rightSleeve, m.leftSleeve, m.rightPants, m.leftPants}) if (p != null) p.setHidden(true); // (empty in their skins)
     }
 
@@ -545,7 +567,7 @@ public final class FighterSkin {
             Joint j = a.searchJointByName(JOINTS[i]);
             if (j != null && j.getId() >= 0 && j.getId() < poses.length && poses[j.getId()] != null) d[i] = OpenMatrix4f.mul(poses[j.getId()], j.getToOrigin(), null);
         }
-        Bend[] knees = {Bend.of(d[6], d[7], 2, 6), Bend.of(d[8], d[9], -2, 6), look == IGRIS ? Bend.of(d[CHEST], d[2], 5, 22) : null, look == IGRIS ? Bend.of(d[CHEST], d[4], -5, 22) : null};
+        Bend[] knees = {Bend.of(d[6], d[7], 2, 6), Bend.of(d[8], d[9], -2, 6), look == IGRIS || look == GENOS ? Bend.of(d[CHEST], d[2], 5, 22) : null, look == IGRIS || look == GENOS ? Bend.of(d[CHEST], d[4], -5, 22) : null};
         // tint, light and the red of a blow: the same as the body's
         Vector4f tint = new Vector4f(1, 1, 1, 1);
         Vec2i lit = new Vec2i((light & 240) >> 4, (light & 15728640) >> 20), over = new Vec2i(0, OverlayTexture.v(e.hurtTime > 0 || e.deathTime > 0));
@@ -570,19 +592,23 @@ public final class FighterSkin {
         }
         boolean trace = !face && GuardFx.traces(e); // (the contour of the parry follows all that is drawn here)
         // one picture at a time: asking for a second kind of drawing closes the first
-        for (int pass = 0; pass < 2; pass++) {
-            VertexConsumer vc = buffer.getBuffer(RenderType.entityCutoutNoCull(pass == 0 ? eyes != null ? eyes : look.skin : look.parts));
-            if (trace) vc = GuardFx.trace(vc);
+        // (0.203: the third: the fire on the black parts of Genos' arms, over them)
+        float heat = look == GENOS ? KINDLED.getOrDefault(e.getId(), 0f) : 0;
+        for (int pass = 0; pass < (heat > 0 ? 3 : 2); pass++) {
+            VertexConsumer vc = buffer.getBuffer(pass == 2 ? RenderType.entityTranslucent(EMBERS) : RenderType.entityCutoutNoCull(pass == 0 ? eyes != null ? eyes : look.skin : look.parts));
+            float seen = pass == 2 ? tint.w * heat : tint.w;
+            if (trace && pass < 2) vc = GuardFx.trace(vc);
             if (pass == 0 && !BODY.isEmpty()) body(look, a, poses, vc, m, nm, tint, overlay, shine);
             for (Side s : sides(look)) {
+                if (pass == 2 && !s.ember) continue;
                 if (s.painted != (pass == 0) || face && s.joint != 0 && s.joint != 2 && s.joint != 3) continue;
                 if (s.joint >= KNEE_R) {
                     Bend b = knees[s.joint - KNEE_R];
                     if (b == null) continue;
-                    Vector3f n = b.turn.transform(new Vector3f((float) s.normal.x, (float) s.normal.y, (float) s.normal.z));
+                    Vector3f n = pass == 2 ? new Vector3f(0, 1, 0) : b.turn.transform(new Vector3f((float) s.normal.x, (float) s.normal.y, (float) s.normal.z));
                     for (int i = 0; i < 4; i++) {
                         Vector3f p = b.at(s.at[i]);
-                        vc.vertex(m, p.x, p.y, p.z).color(tint.x, tint.y, tint.z, tint.w).uv(s.u[i], s.v[i]).overlayCoords(overlay).uv2(shine)
+                        vc.vertex(m, p.x, p.y, p.z).color(tint.x, tint.y, tint.z, seen).uv(s.u[i], s.v[i]).overlayCoords(overlay).uv2(pass == 2 ? LightTexture.FULL_BRIGHT : shine)
                                 .normal(nm, n.x, n.y, n.z).endVertex();
                     }
                     continue;
@@ -591,13 +617,13 @@ public final class FighterSkin {
                 if (by == null || s.joint < 0 && d[TORSO] == null) continue;
                 Vec3 zero = OpenMatrix4f.transform(by, Vec3.ZERO), n = OpenMatrix4f.transform(by, s.normal).subtract(zero);
                 if (n.lengthSqr() < 1e-4) continue; // (a limb that has been cut off)
-                n = s.glow ? new Vec3(0, 1, 0) : n.normalize();
-                int bright = s.glow ? LightTexture.FULL_BRIGHT : shine;
+                n = s.glow || pass == 2 ? new Vec3(0, 1, 0) : n.normalize();
+                int bright = s.glow || pass == 2 ? LightTexture.FULL_BRIGHT : shine;
                 for (int i = 0; i < 4; i++) {
                     Vec3 p = OpenMatrix4f.transform(by, wind > 0 && s.sway != null ? blown(s, i, wind, time) : s.at[i]);
                     if (s.round != null) n = OpenMatrix4f.transform(by, s.facing(i)).subtract(zero).normalize();
                     if (s.joint < 0) p = OpenMatrix4f.transform(d[TORSO], s.at[i]).lerp(p, chest(s.at[i].y));
-                    vc.vertex(m, (float) p.x, (float) p.y, (float) p.z).color(tint.x, tint.y, tint.z, tint.w).uv(s.u[i], s.v[i]).overlayCoords(overlay).uv2(bright)
+                    vc.vertex(m, (float) p.x, (float) p.y, (float) p.z).color(tint.x, tint.y, tint.z, seen).uv(s.u[i], s.v[i]).overlayCoords(overlay).uv2(bright)
                             .normal(nm, (float) n.x, (float) n.y, (float) n.z).endVertex();
                 }
             }

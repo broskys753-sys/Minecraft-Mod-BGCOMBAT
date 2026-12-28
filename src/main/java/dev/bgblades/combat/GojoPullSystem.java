@@ -50,7 +50,7 @@ public final class GojoPullSystem {
     /** 0.97: out of the picture it never stands still: braked in BRAKE ticks (over BRAKED blocks), then drawn on this slowly (blocks a tick), no nearer than EDGE till POSE. */
     private static final double CREEP = 0.04, BRAKED = 0.5;
     private static final int BRAKE = 2;
-    /** 0.203 (the user's wish): in his film it is drawn to him HASTE times as fast as in 0.200, in the slow motion LATE times; from one to the other little by little, from CALM on till SLOW. */
+    /** 0.213 (the user's wish): in his film it is drawn to him HASTE times as fast as in 0.200, in the slow motion LATE times; from one to the other little by little, from CALM on till SLOW. */
     private static final double HASTE = 1.2, LATE = 1.1;
     private static final int CALM = 84;
     /** The ticks the way of 0.200 is written in (plan). */
@@ -63,7 +63,7 @@ public final class GojoPullSystem {
     }
 
     /**
-     * 0.203 (the user's wish): for the target and for all who look on (so for the server) it comes at one and the same speed all the way, no
+     * 0.213 (the user's wish): for the target and for all who look on (so for the server) it comes at one and the same speed all the way, no
      * slow motion: the speed it leaves the picture of the film with on the average (0.31 blocks a tick), so the fist comes DRAWN ticks after PULL.
      */
     public static double drawn(float w) {
