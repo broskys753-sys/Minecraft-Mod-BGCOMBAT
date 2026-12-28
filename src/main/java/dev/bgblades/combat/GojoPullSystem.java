@@ -40,8 +40,8 @@ import java.util.WeakHashMap;
 public final class GojoPullSystem {
     /** Phases on the SrBarrageMsg. */
     public static final int START = 36, END = 37, MISS = 38;
-    public static final int HOOK1 = 6, HOOK2 = 13, ELBOW = 23, STOP = 38, PART4 = 47, BURST = 53, PART5 = 68, PULL = 74, PART6 = 88, POSE = 95, ENTER = 99, SLOW = 109, PUNCH = 153, FIST = 156, BOOM = 166,
-            RETURN = 174, KNEEL = 184, LEN = 194, FREE = 206, MISS_LEN = 22;
+    public static final int HOOK1 = 6, HOOK2 = 13, ELBOW = 23, STOP = 38, PART4 = 47, BURST = 53, PART5 = 68, PULL = 74, PART6 = 87, POSE = 93, ENTER = 97, SLOW = 106, PUNCH = 146, FIST = 149, BOOM = 159,
+            RETURN = 167, KNEEL = 177, LEN = 187, FREE = 199, MISS_LEN = 22;
     /** How many blows it all is. */
     static final int ALL_BLOWS = 4;
     private static final double REACH = 3.8, NEAR = 1.30;
@@ -49,7 +49,8 @@ public final class GojoPullSystem {
     public static final double AWAY = 8.7, EDGE = 4.95, IN = 4.6, STRIKE = 1.6, GONE = 8.4;
     /** 0.97: out of the picture it never stands still: braked in BRAKE ticks (over BRAKED blocks), then drawn on this slowly (blocks a tick), no nearer than EDGE till POSE. */
     private static final double CREEP = 0.04, BRAKED = 0.5;
-    private static final int BRAKE = 2;
+    /** How many times faster than in 0.200 it is drawn to him: all the way from PULL to the fist. */
+    private static final double HASTE = 1.1, BRAKE = 2 / HASTE;
 
     // ------------------------------------------------------------------ 0.136 (the user's wish): two clocks
     // From the pull on only he who does it sees the film at its own pace. For the one it is done to and for all who look on (so for the
@@ -109,14 +110,14 @@ public final class GojoPullSystem {
         else if (t < PULL) d = Mth.lerp(skid(t, ELBOW, STOP), NEAR - 0.18, AWAY);
         else if (t < POSE) {
             // faster and faster; out of the picture very slowly (0.97)
-            double from = PART6 - 2, creep = EDGE + CREEP * (POSE - Math.max(t, from));
+            double from = PULL + 12 / HASTE, creep = EDGE + CREEP * (POSE - Math.max(t, from));
             d = t < from ? AWAY - (AWAY - creep - BRAKED) * Math.pow((t - PULL) / (from - PULL), 2.2) : creep + BRAKED * (1 - skid(t, from, from + BRAKE));
         }
         // (then in it comes, and time slows down)
         else if (t < ENTER) d = EDGE - CREEP * (t - POSE) - (EDGE - IN - CREEP * (ENTER - POSE)) * Math.pow((t - POSE) / (ENTER - POSE), 2);
-        else if (t < SLOW) d = IN - 0.18 * (t - ENTER);
-        else if (t < SLOW + 4) d = IN - 0.18 * (SLOW - ENTER) - 0.36 * skid(t, SLOW, SLOW + 4);
-        else if (t < PUNCH) d = Mth.lerp((t - SLOW - 4) / (PUNCH - SLOW - 4), IN - 0.18 * (SLOW - ENTER) - 0.36, STRIKE);
+        else if (t < SLOW) d = IN - 1.8 * (t - ENTER) / (SLOW - ENTER);
+        else if (t < SLOW + 4 / HASTE) d = IN - 1.8 - 0.36 * skid(t, SLOW, SLOW + 4 / HASTE);
+        else if (t < PUNCH) d = Mth.lerp((t - SLOW - 4 / HASTE) / (PUNCH - SLOW - 4 / HASTE), IN - 1.8 - 0.36, STRIKE);
         else if (t < BOOM) d = Mth.lerp(ease(t, PUNCH, FIST), STRIKE, 1.45);
         else d = Mth.lerp(skid(t, BOOM, KNEEL - 2), 1.45, GONE);
         return new double[]{he, d, 0.02 * ease(t, PULL, PULL + 5) * (1 - ease(t, FIST - 1, FIST))};
