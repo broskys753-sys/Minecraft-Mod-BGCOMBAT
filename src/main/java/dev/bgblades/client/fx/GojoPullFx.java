@@ -86,6 +86,8 @@ public final class GojoPullFx {
         /** t = the tick of the move this client is at: by the clock of the film for him who does it (own), by that of the world for all others (GojoPullSystem.world). real = ticks since it began. */
         int t, real;
         final boolean own;
+        /** 0.216: it ends in black lightning, not in the blue blast. */
+        boolean black;
         /** Where the film last had the target: how far from him, how high (the server has it elsewhere by then). */
         double last, y;
         float time(float partial) {
@@ -173,7 +175,7 @@ public final class GojoPullFx {
         KEPT.clear();
     }
 
-    static void start(ClientLevel level, int owner, int target) {
+    static void start(ClientLevel level, int owner, int target, boolean black) {
         if (!(level.getEntity(owner) instanceof LivingEntity a)) return;
         Minecraft mc = Minecraft.getInstance();
         Entity v = target < 0 ? null : level.getEntity(target);
@@ -185,6 +187,7 @@ public final class GojoPullFx {
             if (d0 > 0.03) fwd = d.normalize();
         }
         Run run = new Run(owner, target, a.position(), fwd, d0, a.getYRot(), CamLock.typeBefore(mc));
+        run.black = black;
         ALL.put(owner, run);
         if (target >= 0 && a == mc.player) GojoRedFx.ready(); // (loaded now, not as the red variant begins)
         if (target >= 0 && a == mc.player && CombatConfig.get().cinematicCamera) CamLock.film(mc, partial -> camera(mc, run, a, partial), LEN + 2);
@@ -664,7 +667,16 @@ public final class GojoPullFx {
             Vec3 p = at(c, a, 0, 1.02, d - 0.25), o = GojoFx.sph(r, 1).normalize();
             GojoFx.dart(p.add(o.scale(0.9)), o, GojoFx.SHARD, 0.3f, 0.12f, 0.18f, 0, 2.2f, 0.9f).vel = o.scale(-0.28);
         }
-        if (t == BOOM) {
+        // (his sound begins with a tenth of a second of nothing)
+        if (t == BOOM - 2 && c.black) SrFilmSound.alone(dev.bgblades.registry.ModSounds.GOJO_BLACK_FLASH.get(), c.owner, c.target);
+        if (t == BOOM && c.black) {
+            GojoFlame.putOut(fist, 2);
+            BlackFlashFx.add(fist, a.getY(), r.nextLong());
+            GojoFx.stones(level, a.position(), 34, 0.26);
+            Distortion.add(fist, c.fwd, 0.8f, 6f, GojoFx.real(), 11, 1f);
+            EffectsManager.shakeOnly(fist, 1.2f, 11);
+        }
+        if (t == BOOM && !c.black) {
             Vec3 p = at(c, a, 0, 1.02, 1.25);
             blast(level, p, c.fwd, 1.45f, r);
             GojoFx.ring(at(c, a, 0, 1.05, 1.9), c.fwd, 0.8f, 5.4f, 0.8f, 11, 0.9f, SKY);
@@ -682,7 +694,7 @@ public final class GojoPullFx {
             GojoFx.sound(level, p, SoundEvents.FIRECHARGE_USE, 1.0f, 0.7f);
             GojoFx.sound(level, p, SoundEvents.TRIDENT_THUNDER, 0.35f, 1.7f);
         }
-        if (t > BOOM && t < BOOM + 9 && v != null) {
+        if (t > BOOM && t < BOOM + 9 && v != null && !c.black) {
             // blue fire torn off along with it
             for (int i = 0; i < 2; i++) {
                 Vec3 q = v.position().add(c.dir(r.nextGaussian() * 0.3, 0.6 + r.nextDouble() * 0.7, -0.35));

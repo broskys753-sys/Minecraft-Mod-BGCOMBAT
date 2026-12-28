@@ -158,6 +158,15 @@
       }
     ]
   },
+  "gojo_black_flash": {
+    "subtitle": "subtitles.bgblades.gojo_black_flash",
+    "sounds": [
+      {
+        "name": "bgblades:gojo_black_flash",
+        "preload": true
+      }
+    ]
+  },
   "gojo_honored": {
     "subtitle": "subtitles.bgblades.gojo_honored",
     "sounds": [

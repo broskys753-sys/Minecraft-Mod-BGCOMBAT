@@ -288,7 +288,7 @@ public final class AkazaFx {
             return;
         }
         // 0.88: Gojo's second ability
-        if (phase >= GojoPullSystem.START && phase <= GojoPullSystem.MISS) {
+        if (phase >= GojoPullSystem.START && phase <= GojoPullSystem.MISS || phase == GojoPullSystem.BLACK) {
             boolean mine = mc.player != null && mc.player.getId() == owner;
             if (mine) gojo2Until = now + cooldown;
             if (phase == GojoPullSystem.END) {
@@ -316,7 +316,7 @@ public final class AkazaFx {
                     viewLocked = true;
                 }
             }
-            GojoPullFx.start(mc.level, owner, miss ? -1 : target);
+            GojoPullFx.start(mc.level, owner, miss ? -1 : target, phase == GojoPullSystem.BLACK);
             return;
         }
         // 0.126: Gojo's third ability: the sphere filling, held; let go; over (the sphere itself: GojoShotFx.onShot)

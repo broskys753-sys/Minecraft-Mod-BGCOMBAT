@@ -1110,6 +1110,9 @@ public final class AutoTest {
         at(t, () -> {
             dev.bgblades.config.CombatConfig.get().gojoS2CooldownTicks = 20;
             dev.bgblades.config.CombatConfig.get().gojoS3CooldownTicks = 24;
+            // 0.216: BGCOMBAT_AUTOTEST_FLASH=true: every one ends in black lightning
+            dev.bgblades.combat.BlackFlash.forced = "true".equals(System.getenv("BGCOMBAT_AUTOTEST_FLASH"));
+            BGBlades.LOGGER.info("black flash tried: {}", dev.bgblades.combat.BlackFlash.tried(400000));
             camReset(mc);
             character(mc, "gojo");
         });
@@ -1161,6 +1164,8 @@ public final class AutoTest {
                     if (all || n == 16 && kk < 206 || n == 1 && kk > 168 && kk < 200 && kk % 3 == 0 || n > 0 && n < 16 && kk % 10 == 5) shot(mc, "gojox_" + names[n] + "_t" + kk);
                     if ((n == 0 || n == 5 || n == 16) && kk > 70 && kk < 160) mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(16)).stream().findFirst()
                             .ifPresent(h -> BGBlades.LOGGER.info(String.format(java.util.Locale.ROOT, "pull %s k=%d d=%.3f", names[n], kk, h.distanceTo(mc.player))));
+                    if (kk > 156 && kk % 6 == 0) BGBlades.LOGGER.info("black flash {} k={} sound: {}", names[n], kk, dev.bgblades.client.fx.SrFilmSound.state());
+                    if (kk == 0 || kk == 200) serverRun(mc, server -> BGBlades.LOGGER.info("black flash {} k={} chance of the last: {} for the next: {}", names[n], kk, dev.bgblades.combat.BlackFlash.last, dev.bgblades.combat.BlackFlash.chance(server.getPlayerList().getPlayer(mc.player.getUUID()))));
                     if (kk % 6 != 0) return;
                     net.minecraft.client.Camera c = mc.gameRenderer.getMainCamera();
                     logLocal(mc, String.format(java.util.Locale.ROOT, "gojox %s k=%d action=%s film=%s off=(%.2f,%.2f,%.2f yaw %.1f pitch %.1f) z=%.2f husk=%s", names[n], kk, AnimationSystem.current(mc.player), CamLock.filming(),
@@ -1232,6 +1237,7 @@ public final class AutoTest {
             final int kk = k, e = k - cut;
             at(t + 34 + k, () -> {
                 boolean film = e >= 30 && e < 85, all = name.equals("red") ? e >= -4 && (film || e >= 0 && e < 15 || e % 2 == 0 || e > 82 && e < 100) : e % 9 == 0 || (outside || wall) && e > 0 && e % 4 == 0 || (watch || struck) && e % 3 == 0;
+                if (e >= -6 && e < 80 && e % 5 == 0) BGBlades.LOGGER.info("black flash {} e={} sound: {}", name, e, dev.bgblades.client.fx.SrFilmSound.state());
                 if (all) shot(mc, String.format("%s_e%03d", name, e));
                 if (watch && kk < 130) { // (0.213: how far apart the two are, every tick)
                     var two = mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(24));

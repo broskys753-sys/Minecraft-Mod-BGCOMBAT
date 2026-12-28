@@ -40,6 +40,8 @@ import java.util.WeakHashMap;
 public final class GojoPullSystem {
     /** Phases on the SrBarrageMsg. */
     public static final int START = 36, END = 37, MISS = 38;
+    /** 0.216: the same as START, but it will end in black lightning (BlackFlash). */
+    public static final int BLACK = 54;
     public static final int HOOK1 = 6, HOOK2 = 13, ELBOW = 23, STOP = 38, PART4 = 47, BURST = 53, PART5 = 68, PULL = 74, PART6 = 86, POSE = 92, ENTER = 95, SLOW = 104, PUNCH = 144, FIST = 147, BOOM = 157,
             RETURN = 165, KNEEL = 175, LEN = 185, FREE = 197, MISS_LEN = 22;
     /** How many blows it all is. */
@@ -167,7 +169,7 @@ public final class GojoPullSystem {
         Vec3 fwd, origin;
         double d0, baseY, wall = 99;
         float share, owed;
-        boolean miss, killed;
+        boolean miss, killed, black, deadly;
         int ticks;
         /** 0.136: the red variant (GojoRedSystem): asked for; where it is played, once it runs; the tick it began at. */
         boolean red;
@@ -257,7 +259,9 @@ public final class GojoPullSystem {
         for (Mob m : player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(24), m -> m.getTarget() == player)) m.setTarget(null);
         NetworkManager.sendAction(player, CombatAction.GOJO_S2, -1);
         CombatSystem.playAbilityReaction(t, CombatAction.GOJO_S2_VICTIM);
-        NetworkManager.sendSrBarrage(player, START, cooldownLeft(player), t.getId());
+        c.deadly = t.getHealth() < c.share * total;
+        c.black = BlackFlash.roll(player, c.deadly);
+        NetworkManager.sendSrBarrage(player, c.black ? BLACK : START, cooldownLeft(player), t.getId());
     }
 
     @SubscribeEvent
@@ -312,6 +316,7 @@ public final class GojoPullSystem {
         double along = a.position().subtract(c.origin).dot(c.fwd), he = Math.abs(pl[0] - along) > 0.8 ? along : pl[0];
         double was = v.position().subtract(c.origin).dot(c.fwd), to = he + (w < BOOM ? within(pl[1], c.wall - he, w) : pl[1]);
         boolean pulled = w >= PULL && w < BOOM;
+        if (passed(before, w, BOOM)) BlackFlash.settle(a, c.deadly, c.black);
         if (passed(before, w, ELBOW) || passed(before, w, BOOM)) c.wall = 99;
         if (!pulled && to > was + 0.3 && w > ELBOW) {
             // sent off fast: a wall on the way stops it for good, it does not come out on the other side

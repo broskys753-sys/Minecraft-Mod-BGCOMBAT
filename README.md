@@ -199,6 +199,11 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
      rallentatore** e lo sfondo, pavimento compreso, diventa **nero** gradualmente;
   6. lo sfondo torna di colpo e parte il **pugno azzurro**: mezzo secondo di hitlag, poi un'esplosione azzurra spinge via
      l'avversario di circa 7 blocchi, sempre in piedi; cade in ginocchio e resta stordito circa 1 secondo.
+     - **Esplosione di lampi (0.216)**: ogni tanto, al posto dell'esplosione azzurra, dal pugno partono **lampi neri con i contorni rossi** in ogni
+       direzione, con un suono loro. È solo un effetto: durata, danno e spinta sono gli stessi. Probabilità: 5 % la prima volta, +5 % a ogni X andata a segno
+       senza lampi, fino al 20 %. Quando i lampi escono, la volta dopo è al 20 %: se escono di nuovo resta al 20 %, altrimenti torna al 5 %. Se
+       l'avversario ha meno vita del danno della mossa è del **35 %** per quella volta; se non escono, la probabilità resta quella di prima.
+       Le X a vuoto non contano. Vale anche nella X + C.
 
   Alla fine la telecamera torna alla visuale di prima come nella Z. Danno totale 35 % della vita massima
   (`gojoS2DamagePercent`); se basta a ucciderlo, muore quando si inginocchia alla fine. Ricarica 18 s (`gojoS2CooldownTicks`),

@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.215.0 (branch `blades`)
+# HANDOFF – bgblades 0.216.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -236,9 +236,13 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 
 0.198 (richiesta dell'utente): tre gamerule. `shortCooldowns` (ogni ricarica un secondo), `noUltimateAnimation` (ultimate senza animazione), `ultimateType` (`none` = barra chiusa da lucchetto e catene; `onlyHeal` = cura e basta; `normal`, anche con durata 60-100 secondi o `infinite`, che finisce ripremendo il tasto). Scelte di Claude, l'utente può volerle diverse: il secondo si conta dalla fine della mossa; vale anche per lo scatto; `normal` senza numero dura 75 secondi come prima; senza animazione Gojo cura e spinge via lo stesso; l'ultimate infinita non si spegne durante una mossa né nel primo secondo; passando a `none` o `onlyHeal` quella attiva finisce; il dominio di Gojo resta una volta sola per ultimate anche se è infinita.
 
+0.216 (richieste dell'utente): la X di Gojo a volte finisce con un'esplosione di lampi neri e rossi, con il suo suono, al posto di quella azzurra. Regole della probabilità in CLAUDE.md e in `combat/BlackFlash`. L'audio non si interrompe più nella X + C. Confronto in `build/anteprima/x_gojo_lampi.gif` e `x_gojo_lampi_lento.gif` (solo in locale).
+
+**Stato 0.216.0**: consegnata, codice su GitHub. Provate in gioco: `gojox` con i lampi (`film,outside,struck,red`) e senza (`back,outside`); danno uguale (200 → 131,1 in tutti e due i casi); probabilità contate su 400.000 mosse simulate (5,1 / 10,0 / 15,0 / 20,0 / 35,1 %). Non provato: due giocatori veri, ascolto a orecchio del suono (il test dice solo che viene suonato e per quanto). Prossimo passo: osservazioni dell'utente.
+
 0.215 (scelta dell'utente dopo il confronto): la X di Gojo (e la X + C) non ha più filamenti attorno alla mano, solo le fiamme. La versione con i filamenti azzurri è nel tag `x-gojo-filamenti`.
 
-**Stato 0.215.0**: consegnata, codice su GitHub. Provate in gioco: `gojox` (`film,red`) e `gojoblue` (`back`, perché il file dei filamenti è lo stesso della Sfera blu). Non provato: due giocatori veri. Prossimo passo: osservazioni dell'utente.
+**Stato precedente 0.215.0**: consegnata, codice su GitHub. Provate in gioco: `gojox` (`film,red`) e `gojoblue` (`back`, perché il file dei filamenti è lo stesso della Sfera blu). Non provato: due giocatori veri. Prossimo passo: osservazioni dell'utente.
 
 0.214 (richieste dell'utente): 1) C dell'ultimate di Gojo: effetti attorno alla sfera più lenti (`CALM` 0,72); 2) X di Gojo: i filamenti neri attorno alle fiamme sono diventati azzurri; 3) G: salvata com'è (tag `g-gojo-prima`) e fatta una seconda versione con l'avversario sempre di schiena (tag `g-gojo-schiena`), scartata: l'utente ha scelto **quella di prima**, che è quella nella mod. Confronto in `build/anteprima/g_gojo_confronto.gif` e `.png` (solo in locale).
 
@@ -445,6 +449,8 @@ Cartella di lavoro sul PC dell'utente (`Minecraft-Mod-BGCOMBAT`): il rifacimento
 **Stato precedente**: 0.145.0 consegnata, codice su GitHub. Provata in gioco (`igris`, casi `still,sword,move,world,rest`): spada e tre pose, salto, dash, acquattato, prima persona, inventario, muro, temporale, teletrasporto; punta del cimiero ferma entro circa 6 cm in tre secondi da fermo (soffio di vento), stoffa mai dentro i blocchi, allungamento massimo 11 %, 60 fps. `gojoskin` eseguito senza errori prima dell'ultima riduzione, che tocca solo `IgrisCloth`. Non provati: due giocatori veri, molti Igris insieme, mantello in acqua, mosse altrui che lo buttano a terra. Limiti noti: passando da fermo a corsa la punta della spada può entrare un istante nel terreno; contro i muri la lama li attraversa (è solo grafica); nell'inventario la spada esce un po' dal riquadro. Prossimo passo: osservazioni dell'utente, poi i colpi con la spada quando li chiede.
 
 ## 2. File modificati e perché
+
+**0.215.0 → 0.216.0**: nuovi `BlackFlash`, `BlackFlashFx`, `gojo_black_flash.ogg`; `GojoPullSystem`, `GojoPullFx`, `AkazaFx` (fase 54), `SrFilmSound` (`alone`), `GojoFlame` (`putOut`), `ModSounds`, `sounds.json`, lingue, `NetworkManager` (protocollo 46), `AutoTest`.
 
 **0.214.0 → 0.215.0**: `GojoBlueFx` (tolto `fist`), `GojoPullFx` (tolto `bands`).
 

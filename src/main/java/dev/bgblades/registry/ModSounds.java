@@ -31,6 +31,9 @@ public final class ModSounds {
     /** 0.146: Gojo's domain, all four given by the user: the strip, "Infinite Void", the film (with a passage where it cuts), the music inside. */
     public static final RegistryObject<SoundEvent> GOJO_DOMAIN = register("gojo_domain"), GOJO_VOID = register("gojo_void"), GOJO_VOID_FILM = register("gojo_void_film"), GOJO_VOID_MUSIC = register("gojo_void_music");
 
+    /** 0.216: given by the user: the black lightning Gojo's X ends in now and then (client/fx/BlackFlashFx). */
+    public static final RegistryObject<SoundEvent> GOJO_BLACK_FLASH = register("gojo_black_flash");
+
     private ModSounds() {}
 
     private static RegistryObject<SoundEvent> register(String name) {

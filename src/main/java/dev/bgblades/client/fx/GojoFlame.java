@@ -70,6 +70,11 @@ final class GojoFlame {
         if (LICKS.size() < 200) LICKS.add(new Lick(p, vel, size, seed, GojoFx.now(), life));
     }
 
+    /** Those round p go out at once. */
+    static void putOut(Vec3 p, double r) {
+        LICKS.removeIf(x -> x.pos.distanceToSqr(p) < r * r);
+    }
+
     static void draw(PoseStack.Pose ps, Vec3 cam, float time) {
         LICKS.removeIf(x -> time - x.born > x.life || time - x.born < -5);
         if (idle()) return;

@@ -28,7 +28,7 @@ public final class SrFilmSound {
     /** Up to NEAR blocks away it is full, from FAR on it is not heard; ticks it takes to die away when the move is broken off. */
     private static final double NEAR = 10, FAR = 48;
     private static final int FADE = 6;
-    private static final Map<Integer, Track> PLAYING = new HashMap<>();
+    private static final Map<Integer, Track> PLAYING = new HashMap<>(), ALONE = new HashMap<>();
     /** The effects of such a film are being made right now: their sounds are left out. */
     static boolean mute;
 
@@ -78,6 +78,13 @@ public final class SrFilmSound {
         Minecraft.getInstance().getSoundManager().play(track);
     }
 
+    /** 0.216: one of the user's sounds in the same way, but nothing else is silenced for it and it is always heard to its end. */
+    static void alone(SoundEvent sound, int owner, int target) {
+        Track track = new Track(sound, owner, target);
+        ALONE.put(owner, track);
+        Minecraft.getInstance().getSoundManager().play(track);
+    }
+
     /** The move is over: what is left of the sound dies away. */
     static void end(int owner) {
         Track track = PLAYING.remove(owner);
@@ -87,6 +94,7 @@ public final class SrFilmSound {
     /** For the tests: is it being played? */
     public static String state() {
         StringBuilder out = new StringBuilder();
+        ALONE.forEach((id, track) -> out.append(id).append(" alone ").append(track.getLocation().getPath()).append(Minecraft.getInstance().getSoundManager().isActive(track) ? " on " : " OFF ").append(track.getVolume()).append(' '));
         PLAYING.forEach((id, track) -> out.append(id).append(' ').append(track.getLocation().getPath()).append(Minecraft.getInstance().getSoundManager().isActive(track) ? " on " : " OFF ").append(track.getVolume()));
         return out.toString();
     }
