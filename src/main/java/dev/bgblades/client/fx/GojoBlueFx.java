@@ -74,7 +74,7 @@ public final class GojoBlueFx {
     /** How many bands of each colour run into it, how many blocks. */
     private static final int WHIRL = 42, BITS = 105;
     /** 0.199: those running into the burning fist of his second ability: how many, from how far. */
-    private static final int FIST = 34;
+    private static final int FIST = 0; // (none: the version to compare, the fire of his second ability alone; before 34)
     private static final double FIST_REACH = 0.95;
     /** How long the wave runs. */
     private static final float RUN = 15;
