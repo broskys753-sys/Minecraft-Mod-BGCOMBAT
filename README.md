@@ -190,13 +190,13 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   1. **gancio destro** e poi **gancio sinistro** alla testa: danno e stordimento;
   2. si gira di 90° a destra, poi solo la testa verso l'avversario, e colpisce con il **gomito sinistro**: l'avversario scivola
      via di circa 7 blocchi e mezzo restando in piedi, con i detriti ai lati dei piedi, e si inginocchia sul ginocchio destro;
-  3. gamba e braccio destro indietro: una piccola esplosione azzurra accende la **mano destra**; correnti azzurre e filamenti
-     neri, come quelli della Sfera blu ma corti, corrono da ogni lato verso le fiamme (0.199, al posto del tornado; anche nella X + C). Telecamera bassa dietro la spalla destra;
+  3. gamba e braccio destro indietro: una piccola esplosione azzurra accende la **mano destra**; correnti
+     azzurre, come quelle della Sfera blu ma corte, corrono da ogni lato verso le fiamme (0.199; dalla 0.214 tutte azzurre, senza più filamenti neri; anche nella X + C). Telecamera bassa dietro la spalla destra;
   4. l'avversario prende un **contorno azzurro** e viene **attirato** verso Gojo sempre più veloce (1,2 volte più che nella 0.200; dalla 0.213 scende piano a 1,1 poco prima del rallentatore), a un soffio da terra, finché
      esce dall'inquadratura. La telecamera è ferma sul **lato sinistro dell'avversario** (0.89), con lui al centro e intero.
      Fuori dall'inquadratura non si ferma mai: continua ad avvicinarsi molto piano (0.97);
   5. Gojo è già nella posa del pugno caricato quando l'avversario rientra nell'inquadratura; mezzo secondo dopo **tutto va al
-     rallentatore** e lo sfondo, pavimento compreso, diventa **nero** gradualmente; appena comincia a scurirsi, i nastri azzurri e neri attorno alle fiamme svaniscono e restano solo
+     rallentatore** e lo sfondo, pavimento compreso, diventa **nero** gradualmente; appena comincia a scurirsi, i nastri azzurri attorno alle fiamme svaniscono e restano solo
      le fiamme (0.201, anche nella X + C);
   6. lo sfondo torna di colpo e parte il **pugno azzurro**: mezzo secondo di hitlag, poi un'esplosione azzurra spinge via
      l'avversario di circa 7 blocchi, sempre in piedi; cade in ginocchio e resta stordito circa 1 secondo.
@@ -316,6 +316,7 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
     si gonfia oltre la sua misura emettendo una sottile **onda d'urto**, poi torna alla grandezza normale (0.166), e le scie le nascono attorno poco alla volta. Gli altri giocatori vedono solo i gesti.
   - Durante l'animazione e per **un secondo dopo** Gojo è **intoccabile**: niente danni, niente spinte. Da lì in poi, se viene ferito prima
     di aver lanciato la sfera, la mossa **si annulla e va in ricarica** (intera).
+  - Scie, fili di scintille e fumo attorno alla sfera si muovono un po' più lenti (0.214).
   - Mentre la sfera carica viene tenuta, **lo schermo trema** a Gojo e a chi è entro 3 blocchi da lui.
   - In volo corregge la traiettoria **molto di più** della C normale (fino a 18° di errore di mira), sempre senza inseguire.
   - **Più danno** (50 % della vita massima, `gojoU3DamagePercent`), avversario **scagliato più lontano**, **esplosione più grande** (metà
