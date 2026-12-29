@@ -601,7 +601,7 @@ def gojo_s3():
 
 M1S = [gojo_m1_1, gojo_m1_2, gojo_m1_3, gojo_m1_4, gojo_m1_4_air, gojo_m1_v5, gojo_m1_v1, gojo_m1_v2, gojo_m1_v3, gojo_m1_v4]
 # ============================================================================ 0.131: the ultimate, ticks = combat/GojoHonoredSystem.java
-U_LIGHT, U_RISE, U_FLOAT, U_SPREAD, U_EYES, U_COLUMN, U_FADE, U_VIDEO, U_BACK, U_DROP, U_DOWN, U_UP, U_LEN = 28, 58, 104, 126, 158, 180, 228, 244, 369, 389, 394, 404, 418
+U_LIGHT, U_RISE, U_FLOAT, U_SPREAD, U_EYES, U_COLUMN, U_FADE, U_VIDEO, U_BACK, U_DROP, U_DOWN, U_UP, U_LEN = 28, 58, 104, 126, 158, 180, 247, 263, 388, 408, 413, 423, 437
 
 
 def _honored(name, own):

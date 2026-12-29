@@ -11,13 +11,13 @@ import net.minecraft.world.phys.Vec3;
  * 0.131: Gojo's ultimate, THE HONORED ONE (called up by SrUltimateSystem, whose bar, whose 75 seconds and whose protection it shares; it does not
  * heal him any more). The film on the client: client/fx/GojoHonoredFx. He looks up (0); rays of light fall on him (LIGHT); he lies back on the
  * air and rises (RISE), seen from the side (FLOAT) and from above (SPREAD), up to TALL blocks; his eyes (EYES), thrown open (WIDE); a column
- * of energy comes down on him (COLUMN), closes up again (FADE) in the white (WHITE); the user's video "HonoredOneAnimation" (VIDEO, 30
+ * of energy comes down on him (COLUMN; the camera goes away from it from MOVE on and comes to rest just before FINAL, 0.65 seconds before FADE), closes up again (FADE) in the white (WHITE); the user's video "HonoredOneAnimation" (VIDEO, 30
  * frames a second, tick = VIDEO + frame / 1.5), the fire of his right eye at its end (FIRE); back to his own view (BACK...HOME), straight
  * down to the ground (DROP...DOWN), up (UP). Clips: gojo_ult for the others, gojo_ult_self for himself (tools/efanim/anims_gojo.py: the same ticks).
  */
 public final class GojoHonoredSystem {
-    public static final int LIGHT = 28, RISE = 58, FLOAT = 104, SPREAD = 126, EYES = 158, WIDE = 178, COLUMN = 180, MOVE = 184, FINAL = 214, FADE = 228, WHITE = 234, VIDEO = 244,
-            CUT = 281, CUT_END = 300, FIRE = 353, BACK = 369, HOME = 387, DROP = 389, DOWN = 394, UP = 404, RUN = 408, LEN = 418;
+    public static final int LIGHT = 28, RISE = 58, FLOAT = 104, SPREAD = 126, EYES = 158, WIDE = 178, COLUMN = 180, MOVE = 184, FINAL = 243, FADE = 247, WHITE = 253, VIDEO = 263,
+            CUT = 300, CUT_END = 319, FIRE = 372, BACK = 388, HOME = 406, DROP = 408, DOWN = 413, UP = 423, RUN = 427, LEN = 437;
     /** Blocks he rises, if there is room; the column's radius. */
     public static final double TALL = 15, RADIUS = 8;
 

@@ -209,9 +209,10 @@ public final class GojoHonoredFx {
             double near = 0.45 - 0.03 * line(EYES, WIDE, t);
             return new Vec3[]{mid.add(f[1].scale(near)), mid, mid.add(f[1].scale(0.2))};
         }
-        if (t < VIDEO) { // the fifth: on his left, then to before him and back, out of the column at a dash, then braked hard (a steep ease-out, 0.237: the user's wish), till the whole column is in the picture
-            double left = 1 - line(MOVE, FINAL, t), u = 1 - left * left * left * left, high = Math.min(10, c.top + 2);
+        if (t < VIDEO) { // the fifth: on his left, then to before him and back (glide), till the whole column is in the picture
+            double high = Math.min(10, c.top + 2);
             Vec3 a = c.p(-3, h + 0.95, 0), b = c.p(0, high, 21.5 + RADIUS); // (4.2 blocks farther than up to 0.235)
+            double u = glide(t, a.distanceTo(b) * 30 / a.distanceTo(c.p(0, high, 17.3 + RADIUS)));
             return new Vec3[]{a.lerp(b, u), c.p(0, h + 0.75, 0).lerp(c.p(0, high, 0), u), c.p(0, Mth.lerp(u, h + 0.95, high), 0)};
         }
         double f = (t - VIDEO) * 1.5; // (frame of the video)
@@ -222,6 +223,15 @@ public final class GojoHonoredFx {
         // close: from his chest up to his face, there it stays
         double u = 1 - Math.pow(1 - Mth.clamp((f - 60) / 40.0, 0, 1), 2.4), slow = Mth.clamp((f - 60) / 104.0, 0, 1);
         return new Vec3[]{c.p(0.06, h + Mth.lerp(u, 1.02, 1.42), 2.15 - 0.10 * slow), c.p(0.06, h + Mth.lerp(u, 0.80, 1.50), 0), c.p(0, h + 1.5, 0.5)};
+    }
+
+    /** 0.238 (the user's wish): out of the column just as fast as up to 0.235, when it went evenly (even = the ticks the whole way would take so), then braked
+     *  without a jerk: the speed itself falls along an S, from the skin of the column on. 0..1 of the way. */
+    private static double glide(float t, double even) {
+        double brake = 2 * (FINAL - MOVE - even), free = FINAL - MOVE - brake, go = Mth.clamp(t - MOVE, 0, FINAL - MOVE);
+        if (go <= free) return go / even;
+        double x = (go - free) / brake;
+        return (free + brake * (x - x * x * x + x * x * x * x / 2)) / even;
     }
 
     private static double fov(float t) {
@@ -295,18 +305,18 @@ public final class GojoHonoredFx {
         }
     }
 
-    /** How hard the column shakes the picture (degrees): more and more, over when all is white. */
+    /** How hard the column shakes the picture (degrees): more and more (0.238: at its hardest as it closes, nearly twice as hard as before: the user's wish), over when all is white. */
     private static float shake(float t) {
-        float k = line(COLUMN, WHITE, t);
-        return (0.45f + 2.3f * k * Mth.sqrt(k)) * (1 - line(WHITE, VIDEO + 3, t));
+        float k = line(COLUMN, FADE, t);
+        return (0.45f + 4.35f * k * Mth.sqrt(k)) * (1 - line(WHITE, VIDEO + 3, t));
     }
 
-    /** The same for somebody who stands by: half as much again at its foot, less and less away from it, nothing from 56 blocks on. */
+    /** The same for somebody who stands by: at its foot as hard as up to 0.237, less and less away from it, nothing from 56 blocks on. */
     private static float felt(Run c, float t, Vec3 eye) {
         Vec3 d = eye.subtract(c.at);
         double up = Math.max(0, d.y - c.top - 6), away = Math.max(0, Math.sqrt(d.x * d.x + d.z * d.z + up * up) - RADIUS);
         double near = Mth.clamp(1 - away / 56, 0, 1);
-        return shake(t) * 1.5f * (float) (near * near);
+        return shake(t) * 0.86f * (float) (near * near);
     }
 
     private static void tremble(ViewportEvent.ComputeCameraAngles event, float t, float a) {
@@ -457,11 +467,12 @@ public final class GojoHonoredFx {
                 GojoFx.puff(r, foot.add(o.scale(RADIUS + 0.4 + 2.5 * r.nextDouble())), on.scale(0.55).add(o.scale(0.10)).add(0, 0.06, 0), 2.2f, 14, 0.5f);
             }
         }
-        if (t == BLOW) throwOff(level, c, r);
+        if (t == BLOW && !mine) throwOff(level, c, r); // (in his own film they go on round it)
         if (t == BLOW) {
             // it closes: small blue bursts all along where it was
             sound(mc, c, foot, SoundEvents.GENERIC_EXPLODE, 2.0f, 1.2f);
             sound(mc, c, foot, SoundEvents.BEACON_DEACTIVATE, 1.5f, 1.3f);
+            if (mine) return; // (he does not see it close, 0.238)
             for (int i = 0; i < 15; i++) {
                 Vec3 p = c.p(0, 0.6 + i * 1.5, 0);
                 GojoFx.ring(p, UP3, 1f, 11f + 3f * r.nextFloat(), r.nextFloat() * 2, 9, 0.8f, i % 2 == 0 ? GojoFx.SKY : GojoFx.WHITE);
@@ -630,10 +641,15 @@ public final class GojoHonoredFx {
         for (int[] k : new int[][]{{-1, -1}, {1, -1}, {1, 1}, {-1, 1}}) vertex(q.add(x.scale(k[0])).add(y.scale(k[1])), k[0], k[1], kind, seed, l, force);
     }
 
-    /** How wide the column is now (1 = whole). */
+    /** How wide the column is now (1 = whole). In his own film it does not close, it is whole till all is white (0.238: the user's wish). */
     private static float open(float t) {
-        float in = line(COLUMN - 0.2f, COLUMN + 1.2f, t), u = line(FADE, FADE + 7, t);
+        float in = line(COLUMN - 0.2f, COLUMN + 1.2f, t), u = shut(t);
         return in * (1 - u * u * (3 - 2 * u));
+    }
+
+    /** How far it has closed: only for the others. */
+    private static float shut(float t) {
+        return filming() != null ? 0 : line(FADE, FADE + 7, t);
     }
 
     /** Round the column, against the clock seen from above. */
@@ -658,7 +674,7 @@ public final class GojoHonoredFx {
 
     /** What goes with the column: broken lightning with small branches out of its edge, the flash as it goes off. */
     private static void beam(Run c, float t, Vec3 cam) {
-        float w = open(t), shut = line(FADE, FADE + 7, t);
+        float w = open(t), shut = shut(t);
         if (w <= 0.01f) return;
         double away = cam.subtract(c.at).horizontalDistance(), wide = RADIUS * w * swell(away, RADIUS * w);
         if (low(t) <= 0 && away > RADIUS * 1.05) {
@@ -868,7 +884,7 @@ public final class GojoHonoredFx {
         for (Bit b : c.bits) {
             n++;
             if (off < 0 || b.from == null) {
-                Vec3[] w = off < 0 ? whirl(c, b, t) : null;
+                Vec3[] w = off < 0 || mine ? whirl(c, b, t) : null;
                 if (w == null) continue;
                 Vec3 p = w[0].subtract(cam);
                 double grow = w[1].x;
@@ -1005,6 +1021,9 @@ public final class GojoHonoredFx {
                 begin();
                 beam(film, t, cam);
                 flush(time);
+                // from within nothing but white, as in its heart (0.238: the user's wish); it gives way as the camera is out of the column
+                float heart = 1 - mix((float) RADIUS, (float) RADIUS + 2.5f, (float) cam.subtract(film.at).horizontalDistance());
+                if (t >= COLUMN) sheet(event.getProjectionMatrix(), new float[]{1f, 1f, 1f, heart}, new float[]{1f, 1f, 1f, heart}, 0);
                 wall(film, cam, open(t));
             }
             return;

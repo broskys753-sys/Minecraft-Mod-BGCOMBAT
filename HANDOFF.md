@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.237.0 (branch `blades`)
+# HANDOFF – bgblades 0.238.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -236,9 +236,13 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 
 0.198 (richiesta dell'utente): tre gamerule. `shortCooldowns` (ogni ricarica un secondo), `noUltimateAnimation` (ultimate senza animazione), `ultimateType` (`none` = barra chiusa da lucchetto e catene; `onlyHeal` = cura e basta; `normal`, anche con durata 60-100 secondi o `infinite`, che finisce ripremendo il tasto). Scelte di Claude, l'utente può volerle diverse: il secondo si conta dalla fine della mossa; vale anche per lo scatto; `normal` senza numero dura 75 secondi come prima; senza animazione Gojo cura e spinge via lo stesso; l'ultimate infinita non si spegne durante una mossa né nel primo secondo; passando a `none` o `onlyHeal` quella attiva finisce; il dominio di Gojo resta una volta sola per ultimate anche se è infinita.
 
+0.238 (**ultimate di Gojo**, richieste dell'utente): tenuto l'ease-out ma più fluido: parte alla velocità del movimento lineare della 0.235 e frena senza scalini; la fase successiva comincia 0,65 s dopo che la telecamera si è fermata; nel suo film la colonna non si restringe più (gli altri la vedono ancora chiudersi) e da dentro la colonna lo sfondo è tutto bianco; tremolio che cresce e finisce più forte (4,8° invece di 2,75°, solo nel suo film: per gli altri la forza è quella di prima). Il film dura 1 s in più, perché con quella velocità iniziale serve più tempo per frenare. File: `GojoHonoredSystem` (tempi), `GojoHonoredFx` (`glide`, `shake`, `felt`, `shut`, `heart`), `anims_gojo.py`, `gojo_ult.json`, `gojo_ult_self.json`, `AutoTest`. Gif: `releases/confronto-telecamera-colonna-2.gif` (solo in locale).
+
+**Stato 0.238.0**: consegnata, codice su GitHub. Provato in gioco: `gojoult` con `film` (posizione della telecamera a ogni tick) e `outside`. Non provato: muri vicini, due giocatori veri; voce non ascoltata (parte sempre a `VIDEO`, come prima). Prossimo passo: osservazioni dell'utente.
+
 0.236-0.237 (**ultimate di Gojo**, richieste dell'utente): cambio di inquadratura durante la colonna in ease-out ripido, con frenata drastica appena fuori dalla colonna (la 0.236 era in ease-in: l'utente aveva sbagliato parola), e posizione finale un po' più lontana (29,5 blocchi invece di 25,3). File: `GojoHonoredFx.java` (`shot`), `gojo_column.fsh` (impulso bianco attenuato da vicino). Quello di prima: tag git `inquadratura-colonna-0.235`. Gif di confronto: `releases/confronto-telecamera-colonna.gif` (solo su questo PC).
 
-**Stato 0.237.0**: consegnata, codice su GitHub. Provato in gioco: `gojoult` con `film`. Non provato: con muri vicini (lì la telecamera si accorcia da sola, come prima). Prossimo passo: l'utente sceglie quale movimento tenere.
+**Stato precedente 0.237.0**: consegnata, codice su GitHub. Provato in gioco: `gojoult` con `film`. Non provato: con muri vicini (lì la telecamera si accorcia da sola, come prima). L'utente ha tenuto l'ease-out, da rendere più fluido (0.238).
 
 0.235 (**ultimate di Gojo**, richiesta dell'utente con una descrizione dettagliata): colonna azzurra rifatta come cilindro pieno di energia, con vortice, fulmini, puntini, impulsi e luce a terra. Quella di prima: tag git `colonna-0.234`. Mandate due gif di confronto (vecchia a sinistra, nuova a destra), da fuori e dal film di Gojo: `releases/confronto-colonna-esterno.gif`, `releases/confronto-colonna-film.gif` (solo su questo PC).
 File: `GojoColumnFx.java` e shader `gojo_column.*` nuovi; `GojoHonoredFx.java` (`pillar`, `low`, `beam`, `bolt`; tolti `hoops`, il vecchio `beam`, le scintille verticali); `AutoTest.java` (casi `column`, `tour`, `film`).
@@ -858,7 +862,7 @@ Cartella di lavoro sul PC dell'utente (`Minecraft-Mod-BGCOMBAT`): il rifacimento
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
-00000. **Inquadratura della colonna di Gojo (0.237)**: scelta dell'utente tra ease-out e movimento di prima (`inquadratura-colonna-0.235`).
+00000. **Inquadratura della colonna di Gojo (0.238)**: ease-out scelto dall'utente; resta da provarla con muri vicini.
 00000. **Colonna di Gojo (0.235)**: approvata; resta da provarla tra due giocatori veri, di notte e con edifici o terreno irregolare davanti.
 00000. **Genos (0.234)**: osservazioni dell'utente sull'attivazione dell'ultimate (film, nebbia, aura, fiamme, suoni); poi, solo quando le chiede, le mosse dell'ultimate. Ancora aperte: osservazioni sul volo (velocità, altezza, mira, capriola, danno 25 %, ricarica) e sulla Z (propulsione subito dopo il pugno, colpo di fuoco, film) e sul seguito con X (presa, giri, lancio, danno 12 %, tempo per premere), sulla G (giro, arretramento, mira, tempo sospeso, altezza, danno 30 %, ricarica, inquadrature), sulla C (sfera, correnti, bruciature, danno), sul pugno dello scatto, sulla X (percorso, danno, ricarica), sulla visuale spostata, sulla raffica della Z e sulle quattro M1; poi, solo quando le chiede, le fessure arancioni sul petto; prova tra due giocatori veri.
 00000. **X di Gojo (0.213)**: osservazioni dell'utente sui due andamenti dell'attrazione (film e altri giocatori); prova tra due giocatori veri.

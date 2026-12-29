@@ -612,19 +612,23 @@ public final class AutoTest {
                 if (n == 4 || n == 5 || n >= 8 && n < 11) dev.bgblades.network.NetworkManager.sendToServer(new dev.bgblades.network.NetworkManager.AbilityMsg(4, 9000 + n));
                 else KeyMapping.click(KeybindManager.ULTIMATE.getKey());
             });
-            int len = n == 7 ? 2000 : 440; // (end: till the 75 seconds are over)
+            int len = n == 7 ? 2000 : 462; // (end: till the 75 seconds are over)
             for (int k = 0; k < len; k++) {
                 final int kk = k;
                 at(t + 34 + k, () -> {
                     if (n == 8) watch(mc, at, kk);
                     if (n == 10 && kk >= 176 && (kk - 176) % 7 == 0) columnView(mc, at, (kk - 176) / 7);
                     boolean cut = kk % 6 == 0;
-                    for (int x : new int[]{28, 58, 104, 126, 158, 178, 180, 184, 228, 234, 244, 281, 353, 389, 394}) cut |= kk >= x - 1 && kk <= x + 3;
-                    boolean all = n == 0 && (cut || kk > 104 && kk < 230 && kk % 2 == 0) || n == 1 && kk > 360 && kk < 420 && kk % 3 == 0 || n == 2 && kk > 360 && kk < 420 && kk % 4 == 0 || n == 3 && kk % 14 == 5 && kk < 280 || n > 3 && n < 7 && kk % 14 == 0 || n > 3 && n < 6 && (kk > 154 && kk < 176 && kk % 3 == 0 || kk >= 176 && kk < 190 || kk >= 190 && kk < 300 && kk % 4 == 0);
-                    if (n == 8) all = kk % 2 == 0 || kk > 150 && kk < 290;
-                    if (n == 9 || n == 11) all = kk >= 170 && kk < 244;
+                    for (int x : new int[]{28, 58, 104, 126, 158, 178, 180, 184, 247, 253, 263, 300, 372, 408, 413}) cut |= kk >= x - 1 && kk <= x + 3;
+                    boolean all = n == 0 && (cut || kk > 104 && kk < 252 && kk % 2 == 0) || n == 1 && kk > 382 && kk < 442 && kk % 3 == 0 || n == 2 && kk > 382 && kk < 442 && kk % 4 == 0 || n == 3 && kk % 14 == 5 && kk < 280 || n > 3 && n < 7 && kk % 14 == 0 || n > 3 && n < 6 && (kk > 154 && kk < 176 && kk % 3 == 0 || kk >= 176 && kk < 190 || kk >= 190 && kk < 322 && kk % 4 == 0);
+                    if (n == 8) all = kk % 2 == 0 || kk > 150 && kk < 312;
+                    if (n == 9 || n == 11) all = kk >= 170 && kk < 272;
                     if (n == 10) all = kk >= 182 && (kk - 176) % 7 >= 4;
                     if (all) shot(mc, String.format("honored_%s_%03d", names[n], kk));
+                    if (n == 11 && kk >= 180 && kk < 270) {
+                        net.minecraft.world.phys.Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
+                        BGBlades.LOGGER.info("[autotest] column camera k={} x={} y={} z={} away={}", kk, eye.x - at.x, eye.y - at.y, eye.z - at.z, eye.distanceTo(at.add(0, 15.95, 0)));
+                    }
                     if (kk % 12 != 0 || n == 7 && kk % 60 != 0) return;
                     net.minecraft.client.Camera c = mc.gameRenderer.getMainCamera();
                     logLocal(mc, String.format(java.util.Locale.ROOT, "honored %s k=%d action=%s film=%s busy=%s hud=%s hp=%.1f off=(%.2f,%.2f,%.2f yaw %.1f pitch %.1f) him=%.2f,%.2f,%.2f sound=%s [%s]", names[n], kk, AnimationSystem.current(mc.player), CamLock.filming(),

@@ -339,7 +339,7 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   **Attraversa i blocchi e il terreno senza romperli**, sempre dritta; la ferma solo la parete di un dominio, da dentro e da fuori. La parata non la blocca.
   Gojo è intoccabile finché la sfera non è completa (2 secondi); dopo, uno stordimento annulla la mossa. Da quando nasce, tenuta o in volo, la sfera viola fa **tremare leggermente lo schermo** a chi le sta entro 10 blocchi, di più quanto più è vicino; a Gojo molto meno. Ricarica 35 s dallo sparo (`gojoU4CooldownTicks`).
 - **Ultimate – THE HONORED ONE (B)** (rifatta nella 0.131, colonna 0.235): la barra, azzurra come le fiamme della sua X (0.155), si carica con i colpi come quella di Akaza, con la scritta
-  **THE HONORED ONE**. Si attiva da terra. Appena si preme il tasto Gojo **si cura del tutto** (0.136, senza suoni). Parte una cinematica di circa 21 secondi, durante la quale Gojo è
+  **THE HONORED ONE**. Si attiva da terra. Appena si preme il tasto Gojo **si cura del tutto** (0.136, senza suoni). Parte una cinematica di circa 22 secondi, durante la quale Gojo è
   intoccabile, poi l'ultimate resta attiva **75 secondi** (`ultDurationTicks`), contati nella barra.
   Appena si preme il tasto (0.135), **chi è entro 3 blocchi viene spinto via** di circa 8 blocchi, senza subire danni (nemmeno da caduta).
   1. Gojo alza la testa verso il cielo, illuminato dall'alto da raggi di **sole** (di giorno) o di **luna** (di notte);
@@ -350,7 +350,8 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
      verso un contorno di luce sottile; dentro girano nuvole di luce e salgono piccole stelle, ogni 1,7 secondi un impulso bianco la percorre dalla base alla cima,
      che si assottiglia e sfuma nel cielo. Attorno ha un vortice di archi azzurri e blu, fulmini, puntini luminosi, luce sul terreno e un anello che si allarga a ogni impulso;
      strappa dal terreno pezzi che le girano attorno lentamente come in un tornado. Gojo è una sagoma nera, tutto il resto si scurisce come in una tempesta (non di notte), lo schermo trema sempre di più e diventa bianco. La telecamera
-     esce di scatto dalla colonna e frena forte, fino a fermarsi davanti, da dove la si vede fino alla base (0.237);
+     esce dalla colonna veloce e poi rallenta in modo fluido fino a fermarsi davanti, da dove la si vede fino alla base; finché è dentro lo sfondo è tutto bianco, come nel nucleo, con la sola sagoma nera di Gojo. 0,65 secondi dopo che si è fermata, al culmine del tremolio, lo schermo diventa bianco (0.238);
+     lui non vede la colonna restringersi, gli altri giocatori sì;
   8. "Throughout Heaven and Earth, I alone am The Honored One", con la voce; alla fine gli si accende l'occhio destro;
   9. la telecamera torna alla visuale di prima e Gojo scatta giù a terra.
   Gli **altri giocatori** lo vedono salire (0.132): mentre lui apre gli occhi, in cielo si carica una **sfera azzurra** con fulmini e aculei
