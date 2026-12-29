@@ -41,6 +41,11 @@ public enum CharacterType {
         return this == AKAZA || this == GOJO;
     }
 
+    /** 0.234: has an ultimate of his own (Genos: called up, it runs; its moves are still to come). */
+    public boolean ultimate() {
+        return moves() || this == GENOS;
+    }
+
     /** 0.224: how many of the four abilities (Z, X, C, G) it has so far. */
     public int abilities() {
         return moves() ? 4 : this == GENOS ? 4 : 0;

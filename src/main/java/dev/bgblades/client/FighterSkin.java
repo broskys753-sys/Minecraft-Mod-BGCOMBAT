@@ -318,6 +318,7 @@ public final class FighterSkin {
         String name = e.get("name").getAsString();
         if (group.startsWith("leg") && name.startsWith("knee")) joint = right ? KNEE_R : KNEE_L;
         if (group.startsWith("arm") && name.startsWith("pauldron")) joint = right ? SHOULDER_R : SHOULDER_L;
+        if (name.startsWith("pauldron_ult_")) joint = -1; // (0.234: upright on the shoulder, whatever the arm does)
         Vec3 open = look == GENOS && group.startsWith("arm") ? opening(name, right) : null;
         boolean hair = name.startsWith("hair") || name.startsWith("fringe") || name.startsWith("lock");
         for (Map.Entry<String, JsonElement> f : e.getAsJsonObject("faces").entrySet()) {
@@ -362,20 +363,22 @@ public final class FighterSkin {
     private static final float VENT = 0.13f;
     private static float[] hot = {0, 0};
 
-    private static final int CLOSED = 1, OPEN = 2, FINGER = 3, THUMB = 4;
+    private static final int CLOSED = 1, OPEN = 2, FINGER = 3, THUMB = 4, FIN = 5; // (0.234: a piece of the thrusters of the ultimate)
 
     private static int hand(String name) {
-        return name.startsWith("low_open_finger") ? FINGER : name.startsWith("low_open_thumb") ? THUMB : name.startsWith("low_open") ? OPEN : name.startsWith("low_hand") || name.startsWith("low_finger") || name.startsWith("low_thumb") ? CLOSED : 0;
+        return name.startsWith("pauldron_ult_") ? FIN : name.startsWith("low_open_finger") ? FINGER : name.startsWith("low_open_thumb") ? THUMB : name.startsWith("low_open") ? OPEN : name.startsWith("low_hand") || name.startsWith("low_finger") || name.startsWith("low_thumb") ? CLOSED : 0;
     }
 
     /** Not to be seen: the open hand while it is closed, the closed one while it is not. */
     private static boolean hidden(Side s, float palm) {
+        if (s.hand == FIN) return palm < 0.01f; // (how far they are up)
         return s.hand != 0 && (s.hand == CLOSED) == (palm > 0.01f);
     }
 
     /** The open hand at rest is bent back from the wrist, the fingers spread; k = how far it has got to that out of a fist. way = p is a direction, not a place. */
     private static Vec3 unfold(Side s, Vec3 p, float k, boolean way) {
         if (s.hand < OPEN || k >= 1) return p;
+        if (s.hand == FIN) return way ? p : p.add(0, (k - 1) * 5.8 / 16, 0);
         if (s.joint != 5) return unfolded(s, p, k, way);
         p = unfolded(s, new Vec3(-p.x, p.y, p.z), k, way);
         return new Vec3(-p.x, p.y, p.z);
@@ -671,7 +674,7 @@ public final class FighterSkin {
             VertexConsumer vc = buffer.getBuffer(pass == 1 ? RenderType.entityTranslucent(EMBERS) : seen < 1 ? RenderType.entityTranslucent(GENOS.parts) : RenderType.entityCutoutNoCull(GENOS.parts));
             for (Side s : sides(GENOS)) {
                 boolean vent = pass == 1 && s.vent != null && open > 0.02f;
-                if (s.painted || !joints.test(s.joint) || pass == 1 && !s.ember && !vent || hidden(s, palm)) continue;
+                if (s.painted || !joints.test(s.joint) || pass == 1 && !s.ember && !vent || s.hand == FIN || hidden(s, palm)) continue;
                 Vec3 facing = unfold(s, s.normal, palm, true);
                 Vector3f n = pass == 1 ? new Vector3f(0, 1, 0) : ps.normal().transform(new Vector3f((float) facing.x, (float) facing.y, (float) facing.z)); // (the fire is not shaded)
                 for (int i = 0; i < 4; i++) {
@@ -726,13 +729,14 @@ public final class FighterSkin {
             Vec3 base = new Vec3(net.minecraft.util.Mth.lerp(partial, e.xo, e.getX()), net.minecraft.util.Mth.lerp(partial, e.yo, e.getY()), net.minecraft.util.Mth.lerp(partial, e.zo, e.getZ()));
             dev.bgblades.client.fx.GenosFx.posed(e, partial, (j, p) -> d[j] == null ? null : BladeRenderer.toWorld(model, base, OpenMatrix4f.transform(d[j], p)));
         }
-        float both = look == GENOS ? dev.bgblades.client.fx.GenosBlazeFx.open(e, partial) : 0, single = look == GENOS ? Math.max(both, dev.bgblades.client.fx.GenosShotFx.open(e, partial)) : 0; // (0.228; 0.229)
+        float fins = look == GENOS ? dev.bgblades.client.fx.GenosUltFx.fins(e, partial) : 0;
+        float both = look == GENOS ? Math.max(dev.bgblades.client.fx.GenosUltFx.palms(e, partial), dev.bgblades.client.fx.GenosBlazeFx.open(e, partial)) : 0, single = look == GENOS ? Math.max(both, dev.bgblades.client.fx.GenosShotFx.open(e, partial)) : 0; // (0.228; 0.229)
         for (int pass = 0; pass < (heat > 0 ? 3 : 2); pass++) {
             VertexConsumer vc = buffer.getBuffer(pass == 2 ? RenderType.entityTranslucent(EMBERS) : RenderType.entityCutoutNoCull(pass == 0 ? eyes != null ? eyes : look.skin : look.parts));
             if (trace && pass < 2) vc = GuardFx.trace(vc);
             if (pass == 0 && !BODY.isEmpty()) body(look, a, poses, vc, m, nm, tint, overlay, shine);
             for (Side s : sides(look)) {
-                float seen = pass == 2 ? tint.w * heat : tint.w, palm = s.joint == 5 ? both : single;
+                float seen = pass == 2 ? tint.w * heat : tint.w, palm = s.hand == FIN ? fins : s.joint == 5 ? both : single;
                 float wide = open == null || s.open == null ? 0 : open[s.joint == 2 || s.joint == 3 || s.joint == SHOULDER_R ? 0 : 1];
                 boolean vent = pass == 2 && s.vent != null && wide > 0.02f;
                 boolean rear = pass == 2 && s.rear && back > 0.02f;
@@ -744,7 +748,7 @@ public final class FighterSkin {
                     if (b == null) continue;
                     Vector3f n = pass == 2 ? new Vector3f(0, 1, 0) : b.turn.transform(new Vector3f((float) s.normal.x, (float) s.normal.y, (float) s.normal.z));
                     for (int i = 0; i < 4; i++) {
-                        Vector3f p = b.at(vent ? s.vent[i] : wide > 0 ? s.at[i].add(s.open.scale(wide)) : s.at[i]);
+                        Vector3f p = b.at(vent ? s.vent[i] : wide > 0 ? s.at[i].add(s.open.scale(wide)) : s.hand == FIN ? unfold(s, s.at[i], palm, false) : s.at[i]);
                         vc.vertex(m, p.x, p.y, p.z).color(tint.x, tint.y, tint.z, seen).uv(vent ? hot[0] : s.u[i], vent ? hot[1] : s.v[i]).overlayCoords(overlay).uv2(pass == 2 ? LightTexture.FULL_BRIGHT : shine)
                                 .normal(nm, n.x, n.y, n.z).endVertex();
                     }

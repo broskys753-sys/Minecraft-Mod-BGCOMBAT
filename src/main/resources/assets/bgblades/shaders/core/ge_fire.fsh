@@ -4,6 +4,7 @@
 // colour = (seed, how far burnt 0..1, kind / 32, strength). Ult.x = the time in ticks. Premultiplied: alpha 0 = pure light.
 // kinds: 0 glow, 2 jet (u 0 = the nozzle, 1 = the point), 3 burst, 4 smoke, 5 spark (u 1 = its head), 6 ring of pressure, 7 trail (u 1 = the fist, 0 = its end), 8 white smoke, 9 white trail (as 7), 10 ball at the end of a punch of the flurry, 11 the hoop it opens into, 12 the ball of fire of his third ability (0.228), 13 what it leaves on a block: soot (k = how far its embers have cooled), 14 a stream of fire drawn into his palm (u 1 = its head), 15 a ball of the great flame (0.229), 16 reddish haze, 17 a thin bright ribbon (u 1 = its head)
 // 0.230: 18 a ball of the blast: white, yellow, orange, red, black smoke; 19 a great ring of white-hot gas, torn on its inner side; 20 the air it drives before it; 21 lightning; 22 a column of light (u 0 = the ground); 23 cracks in the ground, glowing
+// 0.234: 24 lightning of the ultimate, white with a violet rim, forked (along u); 25 melted ground: black crust, fire between its plates (k = how much of it is melted); 26 black smoke; 27 the reddish mist along the ground
 in vec2 texCoord0;
 in vec4 vertexColor;
 
@@ -46,6 +47,24 @@ vec3 fire(float h) {
     c = mix(c, vec3(1.00, 0.58, 0.10), smoothstep(0.28, 0.38, h));
     c = mix(c, vec3(1.00, 0.82, 0.34), smoothstep(0.50, 0.60, h));
     return mix(c, vec3(1.00, 0.97, 0.84), smoothstep(0.76, 0.90, h));
+}
+
+// straight pieces between points at random: the corners of a flash
+float zig(float x, float s) {
+    float i = floor(x);
+    return mix(hash(vec2(i, s)), hash(vec2(i + 1.0, s)), x - i) - 0.5;
+}
+
+// how far p is from the nearest seam between plates (0 = on it)
+float seams(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    float a = 8.0, b = 8.0;
+    for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+        vec2 g = vec2(x, y), c = g + 0.15 + 0.7 * vec2(hash(i + g), hash(i + g + 31.7)) - f;
+        float q = length(c);
+        if (q < a) { b = a; a = q; } else if (q < b) b = q;
+    }
+    return b - a;
 }
 
 void main() {
@@ -213,6 +232,45 @@ void main() {
         float hot = (1.05 - 1.15 * k) * (0.80 + 0.20 * sin(t * 0.3 + d * 14.0 + seed));
         float a = max(q, dark * 0.75) * s * (1.0 - smoothstep(0.85, 1.0, k));
         o = vec4(fire(clamp(hot, 0.0, 1.0)) * q * smoothstep(0.02, 0.25, hot) * s * (1.0 - smoothstep(0.85, 1.0, k)), a);
+    } else if (kind == 24) {
+        float x = uv.x, beat = floor(t * 0.8) * 5.3 + seed, tied = smoothstep(0.0, 0.12, x) * smoothstep(1.0, 0.88, x);
+        float way = (zig(x * 6.0, beat) * 1.05 + zig(x * 17.0, beat + 9.0) * 0.38) * tied;
+        float core = 0.0, halo = 0.0, off = abs(p.y - way), thin = 0.055 + 0.05 * (1.0 - x);
+        core = 1.0 - smoothstep(thin * 0.45, thin, off);
+        halo = pow(max(0.0, 1.0 - off * 1.9), 3.0);
+        for (int i = 0; i < 3; i++) {
+            // the forks: out of the flash at a point of it, away to one side
+            float g = float(i), at = 0.12 + 0.27 * g + 0.15 * hash(vec2(g, beat)), run = (x - at) / 0.32;
+            if (run < 0.0 || run > 1.0) continue;
+            float from = (zig(at * 6.0, beat) * 1.05 + zig(at * 17.0, beat + 9.0) * 0.38) * smoothstep(0.0, 0.12, at), side = hash(vec2(beat, g + 4.0)) > 0.5 ? 1.0 : -1.0;
+            float o2 = abs(p.y - from - side * run * 0.62 - zig(x * 15.0, beat + g) * 0.30 * run), w = 0.045 * (1.0 - run);
+            core = max(core, (1.0 - smoothstep(w * 0.4, w + 0.004, o2)) * 0.9);
+            halo = max(halo, pow(max(0.0, 1.0 - o2 * 2.8), 3.0) * (1.0 - run) * 0.7);
+        }
+        float a = (1.0 - smoothstep(0.55, 1.0, k)) * s * smoothstep(1.0, 0.8, abs(p.y));
+        o = vec4((vec3(1.0, 0.98, 1.0) * core + vec3(0.46, 0.34, 1.0) * halo * 0.85) * a, core * a * 0.7);
+    } else if (kind == 27) {
+        vec2 q = p + (vec2(cloud(p * 1.3 + seed + t * 0.006), cloud(p * 1.3 - seed - t * 0.005)) - 0.5) * 0.8;
+        float n = cloud(q * 1.8 + vec2(seed, seed + t * 0.010)), h = 1.0 - length(q) * 1.10 + (n - 0.5) * 0.8;
+        float a = smoothstep(0.0, 0.65, h) * s * smoothstep(0.0, 0.10, k) * smoothstep(1.0, 0.60, k) * smoothstep(1.0, 0.80, d);
+        vec3 c = mix(vec3(0.085, 0.040, 0.036), vec3(0.40, 0.115, 0.070), smoothstep(0.30, 0.72, n));
+        o = vec4(c * a, a);
+    } else if (kind == 26) {
+        vec2 q = p + (vec2(cloud(p * 1.4 + seed), cloud(p * 1.4 - seed)) - 0.5) * 0.7;
+        float n = cloud(q * 2.0 + vec2(seed, seed - t * 0.02)), h = 1.0 - length(q) * 1.20 + (n - 0.5) * 0.8 - 0.8 * smoothstep(0.55, 1.0, k);
+        float a = smoothstep(0.02, 0.45, h) * s * smoothstep(0.0, 0.15, k) * smoothstep(1.0, 0.85, d), tone = mix(0.045, 0.17, smoothstep(0.35, 0.75, n));
+        o = vec4((vec3(tone, tone * 0.93, tone * 0.92) + vec3(0.20, 0.036, 0.010) * smoothstep(0.42, 0.70, n) * smoothstep(0.7, 0.1, k)) * a, a);
+    } else if (kind == 25) {
+        // (in little squares, as the blocks under it)
+        vec2 cell = floor(p * 74.0) / 74.0;
+        float e = length(cell) + (cloud(cell * 3.0 + seed) - 0.5) * 0.45, n = cloud(cell * 5.0 - seed + vec2(t * 0.004, 0.0));
+        float gap = seams(cell * 5.5 + seed + (n - 0.5) * 0.5), here = k * (1.25 - 0.75 * e) + (n - 0.5) * 0.45 * k;
+        float w = 0.05 + 0.62 * max(0.0, here), melt = 1.0 - smoothstep(w * 0.35, w, gap);
+        float hot = melt * (0.40 + 0.62 * here + 0.10 * sin(t * 0.16 + n * 22.0) + 0.22 * (1.0 - smoothstep(0.0, w * 0.6, gap))) * smoothstep(0.02, 0.14, k);
+        hot = floor(hot * 9.0 + 0.5) / 9.0;
+        float a = (1.0 - smoothstep(0.62, 0.98, e)) * smoothstep(1.0, 0.94, d) * s;
+        float lit = smoothstep(0.08, 0.22, hot);
+        o = vec4(mix(vec3(0.030, 0.022, 0.020) * (0.6 + n), fire(clamp(hot, 0.0, 1.0) * 0.66), lit) * a, a * 0.98);
     } else if (kind == 9) {
         float x = uv.x, y = abs(p.y), n = cloud(vec2(x * 5.0 + seed + t * 0.3, p.y * 1.5 + seed));
         float h = (1.0 - y / (0.10 + 0.70 * x)) * (0.45 + 0.55 * x) + (n - 0.5) * 0.55;

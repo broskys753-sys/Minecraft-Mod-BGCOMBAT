@@ -251,7 +251,9 @@ public enum CombatAction {
     GENOS_FLY_OFF("ge_fly_off"),
     GENOS_FLY("ge_fly"),
     GENOS_FLY_BLAST("ge_fly_blast"),
-    GENOS_FLY_LAND("ge_fly_land");
+    GENOS_FLY_LAND("ge_fly_land"),
+    /** 0.234: his ultimate called up (GenosUltSystem). */
+    GENOS_ULT("ge_ult");
 
     private static final CombatAction[] VALUES = values();
 
@@ -317,7 +319,7 @@ public enum CombatAction {
 
     /** 0.224: one of those his thrusters throw (client/fx/GenosFx). */
     public boolean isGenosBlow() {
-        return isGenosM1() || this == GENOS_S1 || this == GENOS_S1_BLAZE || this == GENOS_S1_HURL || this == GENOS_S2 || this == GENOS_S2_PULL || this == GENOS_DASH_PUNCH || this == GENOS_S4 || isGenosShot() || isGenosFlight();
+        return isGenosM1() || this == GENOS_S1 || this == GENOS_S1_BLAZE || this == GENOS_S1_HURL || this == GENOS_S2 || this == GENOS_S2_PULL || this == GENOS_DASH_PUNCH || this == GENOS_S4 || this == GENOS_ULT || isGenosShot() || isGenosFlight();
     }
 
     /** 0.233: one of the clips of his flight. */

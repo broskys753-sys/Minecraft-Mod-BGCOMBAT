@@ -567,6 +567,17 @@ public final class AkazaFx {
             SrLegsFx.start(mc.level, owner, miss ? -1 : target);
             return;
         }
+        // 0.234: Genos' called up
+        if (phase == dev.bgblades.combat.GenosUltSystem.START) {
+            BUSY.put(owner, now + dev.bgblades.combat.GenosUltSystem.LEN);
+            if (mc.player != null && mc.player.getId() == owner) {
+                lockYaw = mc.player.getYRot();
+                lockPitch = mc.player.getXRot();
+                viewLocked = true;
+            }
+            GenosUltFx.start(mc.level, owner);
+            return;
+        }
         // 0.72: the ultimate called up
         if (phase == dev.bgblades.combat.SrUltimateSystem.START) {
             BUSY.put(owner, now + dev.bgblades.combat.SrUltimateSystem.LEN);
@@ -581,6 +592,7 @@ public final class AkazaFx {
         if (phase == dev.bgblades.combat.SrUltimateSystem.END) {
             BUSY.remove(owner);
             GojoHonoredFx.end(owner);
+            GenosUltFx.end(owner);
             SrUltFx.end(owner);
             return;
         }

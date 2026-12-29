@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.233.0 (branch `blades`)
+# HANDOFF – bgblades 0.234.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -235,6 +235,14 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 0.197 (richieste dell'utente). Le sfere viola e blu attraversano blocchi e terreno senza romperli, ma mai la parete di un dominio (da dentro o da fuori). La viola fa tremare lo schermo entro 10 blocchi anche prima dello sparo, a Gojo molto meno.
 
 0.198 (richiesta dell'utente): tre gamerule. `shortCooldowns` (ogni ricarica un secondo), `noUltimateAnimation` (ultimate senza animazione), `ultimateType` (`none` = barra chiusa da lucchetto e catene; `onlyHeal` = cura e basta; `normal`, anche con durata 60-100 secondi o `infinite`, che finisce ripremendo il tasto). Scelte di Claude, l'utente può volerle diverse: il secondo si conta dalla fine della mossa; vale anche per lo scatto; `normal` senza numero dura 75 secondi come prima; senza animazione Gojo cura e spinge via lo stesso; l'ultimate infinita non si spegne durante una mossa né nel primo secondo; passando a `none` o `onlyHeal` quella attiva finisce; il dominio di Gojo resta una volta sola per ultimate anche se è infinita.
+
+0.234 (**Genos**, attivazione dell'ultimate, richiesta dell'utente con "Video Project 31.mp4" e una foto): film di 8,6 s senza la scena dell'altro personaggio, posa sospesa con fulmini e propulsori delle spalle, pestata con piccola onda d'urto; terreno bruciato; aura di fuoco, piccoli fulmini e fiamme sulle braccia finché dura. Durante il lavoro l'utente ha chiesto in più una nebbia rossastra su tutto il pavimento, da Genos fino a 10 blocchi, **lasciando** anche il fumo dietro di lui.
+
+File: `GenosUltSystem`, `GenosUltFx` (nuovi), `SrUltimateSystem` (ramo di Genos, barra), `CharacterType.ultimate`, `CombatAction.GENOS_ULT`, `FighterSkin` (pezzi `FIN`), `GenosFire` e `ge_fire.fsh` (tipi 24-27), `GenosShotFx` (`Scar.kind`, `stays`), `GenosFx`, `GenosHand.ULT`, `UltimateHud`, `CombatHud`, `AkazaFx.onBarrage`, clip `ge_ult`, modello Genos (`GEN.thrusters`), `AutoTest.genosU/genosBar`. Protocollo di rete 58.
+
+Provati e tolti: telecamera tra le gambe come nel video (le cosce a blocchi coprono le braccia), zolle spaccate di Epic Fight (coprivano la bruciatura e la visuale), pinne delle spalle legate al braccio (si piegavano con lui). Scelte di Claude da confermare: percentuali della barra uguali agli altri (M1 1 %, l'ultima 2 %, Z e X 4 %, C e G 5 %), nessuna cura, nessun danno a chi è vicino, suoni di Minecraft al posto dell'audio del video, sottotitolo "Mi serve più velocità!", nero a terra per 75 s.
+
+**Stato 0.234.0**: consegnata, codice su GitHub. Provati in gioco: `u` (`film`, `side` no, `front`, `first`, `walls`, `near`, tutte le `aura*`), `bar` (percentuali giuste; le quattro abilità colpiscono anche con l'ultimate attiva), `gojopush` (la spinta di Gojo usa lo stesso codice). Non provati: due giocatori veri, terreno molto irregolare, l'attivazione di Akaza (il suo ramo non è cambiato). Prossimo passo: osservazioni dell'utente.
 
 0.233 (**Genos**, salto + X, richiesta dell'utente): vola 7 secondi a 6 blocchi d'altezza dove guarda il giocatore; X di nuovo o lo scadere del tempo = la fiammata della prima mossa, dove guarda il giocatore. Durante il lavoro l'utente ha chiesto un volo più veloce: da 12 a 19 blocchi al secondo; e, dopo la fiammata, una capriola all'indietro per il rinculo prima di tornare a terra (prima scendeva piano).
 
@@ -840,7 +848,7 @@ Cartella di lavoro sul PC dell'utente (`Minecraft-Mod-BGCOMBAT`): il rifacimento
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
-00000. **Genos (0.233)**: osservazioni dell'utente sul volo (velocità, altezza, mira, capriola, danno 25 %, ricarica) e sulla Z (propulsione subito dopo il pugno, colpo di fuoco, film) e sul seguito con X (presa, giri, lancio, danno 12 %, tempo per premere), sulla G (giro, arretramento, mira, tempo sospeso, altezza, danno 30 %, ricarica, inquadrature), sulla C (sfera, correnti, bruciature, danno), sul pugno dello scatto, sulla X (percorso, danno, ricarica), sulla visuale spostata, sulla raffica della Z e sulle quattro M1; poi, solo quando li chiede, ultimate e fessure arancioni sul petto; prova tra due giocatori veri.
+00000. **Genos (0.234)**: osservazioni dell'utente sull'attivazione dell'ultimate (film, nebbia, aura, fiamme, suoni); poi, solo quando le chiede, le mosse dell'ultimate. Ancora aperte: osservazioni sul volo (velocità, altezza, mira, capriola, danno 25 %, ricarica) e sulla Z (propulsione subito dopo il pugno, colpo di fuoco, film) e sul seguito con X (presa, giri, lancio, danno 12 %, tempo per premere), sulla G (giro, arretramento, mira, tempo sospeso, altezza, danno 30 %, ricarica, inquadrature), sulla C (sfera, correnti, bruciature, danno), sul pugno dello scatto, sulla X (percorso, danno, ricarica), sulla visuale spostata, sulla raffica della Z e sulle quattro M1; poi, solo quando le chiede, le fessure arancioni sul petto; prova tra due giocatori veri.
 00000. **X di Gojo (0.213)**: osservazioni dell'utente sui due andamenti dell'attrazione (film e altri giocatori); prova tra due giocatori veri.
 0000. **Gamerule (0.198)**: osservazioni dell'utente su lucchetto e catene, secondo contato dalla fine della mossa e dominio una sola volta nell'ultimate infinita; prova su server dedicato con due giocatori.
 0000. **G e X dell'ultimate di Gojo (0.197)**: osservazioni dell'utente su passaggio nei blocchi, altezza della viola e tremito; prova tra due giocatori veri.

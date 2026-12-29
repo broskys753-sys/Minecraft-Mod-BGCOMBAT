@@ -245,7 +245,10 @@ public final class GenosShotSystem {
             return;
         }
         v.invulnerableTime = 0;
-        if (!v.hurt(ModDamageTypes.punch(a), v.getMaxHealth() * CombatConfig.get().genosS3DamagePercent / 100f * k)) return;
+        SrUltimateSystem.landing = 2; // (0.234: it may land long after the move is over)
+        boolean hurt = v.hurt(ModDamageTypes.punch(a), v.getMaxHealth() * CombatConfig.get().genosS3DamagePercent / 100f * k);
+        SrUltimateSystem.landing = -1;
+        if (!hurt) return;
         Vec3 flat = way.multiply(1, 0, 1);
         flat = flat.lengthSqr() < 1e-4 ? Vec3.directionFromRotation(0, a.getYRot()) : flat.normalize();
         double kb = 1.0 - Mth.clamp(v.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE), 0.0, 1.0);

@@ -65,9 +65,9 @@ public final class UltimateHud {
     public static void render(ForgeGui gui, GuiGraphics g, float partialTick, int width, int height) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || mc.options.hideGui || !ClientCombatController.INSTANCE.isTransformed()
-                || ClientCharacters.of(mc.player) != dev.bgblades.combat.CharacterType.AKAZA && ClientCharacters.of(mc.player) != dev.bgblades.combat.CharacterType.GOJO
+                || !ClientCharacters.of(mc.player).ultimate()
                 || mc.player.isSpectator() || CamLock.filming()) return;
-        if (locked() && !running() && !SrUltFx.playing(mc.player) && !dev.bgblades.client.fx.GojoHonoredFx.playing(mc.player)) {
+        if (locked() && !running() && !SrUltFx.playing(mc.player) && !dev.bgblades.client.fx.GojoHonoredFx.playing(mc.player) && !dev.bgblades.client.fx.GenosUltFx.playing(mc.player)) {
             shown = 0;
             chained(g, width / 2 - W / 2, height - 19);
             return;
@@ -76,7 +76,7 @@ public final class UltimateHud {
         float dt = Math.min(0.1f, (now - lastFrame) / 1000f);
         lastFrame = now;
         float left = until == 0 ? 0 : Math.max(0, until - mc.level.getGameTime() - partialTick);
-        boolean on = left > 0 || over || endless, film = SrUltFx.playing(mc.player) || dev.bgblades.client.fx.GojoHonoredFx.playing(mc.player);
+        boolean on = left > 0 || over || endless, film = SrUltFx.playing(mc.player) || dev.bgblades.client.fx.GojoHonoredFx.playing(mc.player) || dev.bgblades.client.fx.GenosUltFx.playing(mc.player);
         float want = endless ? 1f : on ? left / total : film ? 1f : charge / 100f;
         // (eases up to what was gained; the rest at once)
         if (want >= shown || on || film) draining = false;
@@ -87,23 +87,25 @@ public final class UltimateHud {
         float beat = 0.5f + 0.5f * Mth.sin(now / 190f);
         // 0.155: Gojo's in the light blue of the fire on his fists (the tones of shaders/core/gojo_flame.fsh; the user's wish)
         boolean azure = ClientCharacters.of(mc.player) == dev.bgblades.combat.CharacterType.GOJO;
-        int low = azure ? 0xFF1FA8FF : 0xFF0B3CB4, high = azure ? 0xFF61E0FF : 0xFF28C8FF, rim = azure ? 0xFF1FA8FF : 0xFF1C78D8;
-        int frame = ready ? mix(azure ? 0xFF61E0FF : 0xFF1E9CFF, 0xFFE4FBFF, beat) : on ? rim : 0xFF000000;
+        // 0.234: Genos' in the colours of his fire
+        boolean fire = ClientCharacters.of(mc.player) == dev.bgblades.combat.CharacterType.GENOS;
+        int low = fire ? 0xFFC2330A : azure ? 0xFF1FA8FF : 0xFF0B3CB4, high = fire ? 0xFFFFB02A : azure ? 0xFF61E0FF : 0xFF28C8FF, rim = fire ? 0xFFF07A18 : azure ? 0xFF1FA8FF : 0xFF1C78D8;
+        int frame = ready ? mix(fire ? 0xFFFF8A1E : azure ? 0xFF61E0FF : 0xFF1E9CFF, fire ? 0xFFFFF3D0 : 0xFFE4FBFF, beat) : on ? rim : 0xFF000000;
         g.fill(x - 1, y - 1, x + W + 1, y + H + 1, frame);
-        g.fill(x, y, x + W, y + H, 0xFF050B18);
+        g.fill(x, y, x + W, y + H, fire ? 0xFF180A05 : 0xFF050B18);
         int fw = Math.round(W * Mth.clamp(shown, 0f, 1f));
         if (fw > 0) {
             // deep blue to light, column by column; a glint running along it when it is full or running
             float run = (now % 1600) / 1600f * (W + 60) - 30;
             for (int i = 0; i < fw; i += 2) {
                 int c = mix(low, high, i / (float) W);
-                if (ready) c = mix(c, azure ? 0xFFC2FAFF : 0xFF9AF0FF, 0.35f * beat);
+                if (ready) c = mix(c, fire ? 0xFFFFE9A0 : azure ? 0xFFC2FAFF : 0xFF9AF0FF, 0.35f * beat);
                 if (ready || on) c = mix(c, 0xFFFFFFFF, 0.65f * Math.max(0, 1 - Math.abs(i - run) / 14f));
                 g.fill(x + i, y, Math.min(x + i + 2, x + fw), y + H, c);
             }
-            g.fill(x, y, x + fw, y + 1, 0x80E0FAFF);
-            g.fill(x, y + H - 2, x + fw, y + H, azure ? 0x500A66F2 : 0x60000830);
-            if (fw < W) g.fill(x + fw - 1, y, x + fw, y + H, 0xFFE6FCFF);
+            g.fill(x, y, x + fw, y + 1, fire ? 0x80FFF2D0 : 0x80E0FAFF);
+            g.fill(x, y + H - 2, x + fw, y + H, fire ? 0x60400800 : azure ? 0x500A66F2 : 0x60000830);
+            if (fw < W) g.fill(x + fw - 1, y, x + fw, y + H, fire ? 0xFFFFF6DC : 0xFFE6FCFF);
         }
         // a mark every quarter
         for (int i = 1; i < 4; i++) g.fill(x + W * i / 4, y, x + W * i / 4 + 1, y + H, 0x50000000);
@@ -115,13 +117,13 @@ public final class UltimateHud {
             // the key, drawn as one
             String key = KeybindManager.ULTIMATE.getTranslatedKeyMessage().getString().toUpperCase(java.util.Locale.ROOT);
             int kw = Math.max(13, font.width(key) + 8);
-            g.fill(cx - kw / 2 - 1, y - 2, cx - kw / 2 + kw + 1, y + H + 2, mix(0xFF0A2A50, 0xFFFFFFFF, 0.35f + 0.65f * beat));
-            g.fill(cx - kw / 2, y - 1, cx - kw / 2 + kw, y + H + 1, 0xFF07142A);
+            g.fill(cx - kw / 2 - 1, y - 2, cx - kw / 2 + kw + 1, y + H + 2, mix(fire ? 0xFF502008 : 0xFF0A2A50, 0xFFFFFFFF, 0.35f + 0.65f * beat));
+            g.fill(cx - kw / 2, y - 1, cx - kw / 2 + kw, y + H + 1, fire ? 0xFF2A1007 : 0xFF07142A);
             g.fill(cx - kw / 2, y + H - 1, cx - kw / 2 + kw, y + H + 1, rim);
             g.drawString(font, key, cx - font.width(key) / 2, ty, 0xFFFFFFFF, true);
         } else if (!film) {
             // (0.83: Gojo's is THE HONORED ONE)
-            g.drawString(font, Component.translatable(ClientCharacters.of(mc.player) == dev.bgblades.combat.CharacterType.GOJO ? "hud.bgblades.ultimate_gojo" : "hud.bgblades.ultimate"), x + 4, ty, azure ? 0xFFFFFFFF : 0xFFBFDFFF, true);
+            g.drawString(font, Component.translatable(ClientCharacters.of(mc.player) == dev.bgblades.combat.CharacterType.GOJO ? "hud.bgblades.ultimate_gojo" : "hud.bgblades.ultimate"), x + 4, ty, fire ? 0xFFFFE6C0 : azure ? 0xFFFFFFFF : 0xFFBFDFFF, true);
             // (a decimal, so that every blow is seen going in)
             float c = draining ? Math.round(shown * 100f) : Math.round(Math.min(charge, shown * 100f + 0.05f) * 10f) / 10f;
             String s = (c == (int) c ? String.valueOf((int) c) : String.format(java.util.Locale.ROOT, "%.1f", c)) + "%";

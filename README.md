@@ -84,7 +84,7 @@ strappata alla cintura. Si sceglie dalla ruota (**V**, spicchio a destra) o con 
   rossa e nera. Anche in prima persona braccia e spada fanno i quattro colpi.
 - **Fumo della spada (0.148)**: nella quarta M1, mentre la lama è rossa, nuvole strappate rosse e fumo nero la avvolgono e restano indietro quando la cala.
 
-## Genos (aspetto 0.222, M1 0.223, abilità Z 0.232, abilità X 0.227 e volo 0.233, abilità C, parata e pugno dello scatto 0.228, abilità G 0.231)
+## Genos (aspetto 0.222, M1 0.223, abilità Z 0.232, abilità X 0.227 e volo 0.233, abilità C, parata e pugno dello scatto 0.228, abilità G 0.231, attivazione dell'ultimate 0.234)
 Un cyborg biondo dalle braccia di metallo. Si sceglie dalla ruota (**V**, spicchio in basso a destra) o con `/bgblades character genos`.
 
 - **Braccia** meccaniche a piastre grigio scuro, con spalle squadrate e pugni chiusi.
@@ -133,7 +133,11 @@ Un cyborg biondo dalle braccia di metallo. Si sceglie dalla ruota (**V**, spicch
   sul nemico o sul punto che guardava da terra; dopo non segue nessuno. Con un muro alle spalle arretra meno. Sotto un tetto sale quanto può; con meno di 3 blocchi liberi non parte.
   Danno 30 % della vita massima (`genosS4DamagePercent`) a chi prende in pieno, 6 decimi a chi è entro 3,6 blocchi; tutti volano via. Si può parare. Ricarica 20 s (`genosS4CooldownTicks`).
   Può essere colpito e fermato solo mentre si carica (0,4 s): in quel caso aspetta 4 s (`genosS4MissCooldownTicks`). I blocchi non cambiano.
-- **Non ha ancora l'ultimate.**
+- **Ultimate (B, 0.234)**: la barra, arancione, si riempie con le M1 e le abilità; quando è piena si attiva da terra con **B**. Parte un film di circa 8 secondi e mezzo: Genos si piega tra i fulmini mentre il terreno si brucia,
+  alza le braccia e pianta i pugni a terra, che si crepa e si fonde; poi si solleva di mezzo blocco con i propulsori delle spalle accesi e i fulmini che scendono dalle mani, mentre una nebbia rossastra si allarga sul pavimento fino a 10 blocchi.
+  Infine sbatte i piedi a terra con una piccola onda d'urto. Durante il film è intoccabile e chi gli sta vicino viene spinto via senza danni.
+  Finché dura (75 secondi) è avvolto da un'aura di fuoco e piccoli fulmini, con le fiamme sulle braccia. I blocchi non cambiano: bruciature e lava sono solo disegnate.
+- **Non ha ancora le mosse dell'ultimate**: durante l'ultimate Z, X, C e G sono quelle normali.
 
 ## Muichiro (aspetto 0.187, M1 0.173, parata 0.174, spadata del dash 0.175)
 Uno spadaccino dai capelli lunghi, con la katana al fianco. Si sceglie dalla ruota (**V**, spicchio a sinistra) o con `/bgblades character muichiro`.

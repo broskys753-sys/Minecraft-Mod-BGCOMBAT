@@ -3019,6 +3019,8 @@ public final class AutoTest {
             t += 255;
         }
         if (on.test("c")) t = genosC(mc, t, at);
+        if (on.test("u")) t = genosU(mc, t, at);
+        if (on.test("bar")) t = genosBar(mc, t, at);
         if (on.test("g")) t = genosG(mc, t, at);
         if (on.test("f")) t = genosF(mc, t, at);
         if (on.test("dash")) t = genosDash(mc, t, at);
@@ -3314,6 +3316,99 @@ public final class AutoTest {
     }
 
     /** 0.230: his fourth ability (BGCOMBAT_AUTOTEST_CASES=g; BGCOMBAT_AUTOTEST_VIEW = which): film = as he sees it himself; the others from a camera that stands still. */
+    private int genosU(Minecraft mc, int t, Vec3 from) {
+        final Vec3 at = new Vec3(from.x, -60, from.z);
+        final String some = System.getenv("BGCOMBAT_AUTOTEST_VIEW");
+        final int x = Mth.floor(at.x), y = Mth.floor(at.y), z = Mth.floor(at.z);
+        for (String view : new String[]{"film", "side", "front", "first", "walls", "near", "aura", "aurafront", "aurafirst", "aurarun", "aurafar"}) {
+            if (some != null && !java.util.List.of(some.split(",")).contains(view)) continue;
+            final boolean aura = view.startsWith("aura"), first = view.endsWith("first"), film = view.equals("film") || view.equals("walls");
+            at(t, () -> {
+                camReset(mc);
+                dev.bgblades.config.CombatConfig.get().cinematicCamera = film;
+                mc.options.setCameraType(first ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK);
+                mc.options.hideGui = !first && !film && !view.equals("aurarun");
+                mc.gui.getChat().clearMessages(true);
+                mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air", x - 9, y, z - 9, x + 9, y + 8, z + 9));
+                if (view.equals("walls")) for (int q : new int[]{-2, 2}) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:stone_bricks", x + q, y, z - 7, x + q, y + 4, z + 9));
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 8", at.x, at.y, at.z));
+                serverRun(mc, server -> {
+                    var p = server.getPlayerList().getPlayer(mc.player.getUUID());
+                    dev.bgblades.combat.SrUltimateSystem.stop(p);
+                    if (aura) dev.bgblades.combat.SrUltimateSystem.run(p);
+                    else dev.bgblades.combat.SrUltimateSystem.setCharge(p, 100);
+                });
+            });
+            if (view.equals("near")) at(t + 18, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,Rotation:[180f,0f],Attributes:[{Name:\"generic.max_health\",Base:400}],Health:400f}", at.x + 0.5, at.y, at.z + 2)));
+            at(t + 26, () -> {
+                if (view.equals("side") || view.equals("near")) camAt(mc, at.add(-6.0, 0.2, 1.5), at.add(0, 1.2, 0));
+                if (view.equals("front") || view.equals("aurafront")) camAt(mc, at.add(1.0, 0.2, aura ? 3.4 : 6.0), at.add(0, aura ? 1.0 : 1.5, 0));
+                if (view.equals("aura")) camAt(mc, at.add(-2.6, 0.2, 1.6), at.add(0, 1.0, 0));
+                if (view.equals("aurafar")) camAt(mc, at.add(-9, 2.2, 7), at.add(0, 1.0, 0));
+                if (view.equals("aurarun")) mc.options.keyUp.setDown(true);
+            });
+            final int s = t + 34, most = aura ? 24 : 200;
+            if (!aura) at(s, () -> KeyMapping.click(KeybindManager.ULTIMATE.getKey()));
+            if (view.equals("near")) for (int k : new int[]{20, 90, 130}) at(s + k, () -> serverRun(mc, server -> {
+                var p = server.getPlayerList().getPlayer(mc.player.getUUID());
+                p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                BGBlades.LOGGER.info("[autotest] ge u hit through={} life={}", p.hurt(p.damageSources().generic(), 3), p.getHealth());
+                p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            }));
+            at(s + 26, () -> mc.options.keyUp.setDown(false));
+            for (int k = 1; k < most; k++) {
+                final int kk = k;
+                at(s + k, () -> {
+                    if (aura ? kk % 4 == 0 : kk % (film ? 2 : 4) == 0 || kk > 144 && kk < 160) shot(mc, String.format("ge_u_%s_%03d", view, kk));
+                    if (kk % 4 != 0 && (kk < 146 || kk > 154)) return;
+                    var h = mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(40)).stream().findFirst().orElse(null);
+                    BGBlades.LOGGER.info(String.format(java.util.Locale.ROOT, "[autotest] ge u %s %d: %s %s his=%.2f,%.2f,%.2f fps=%d husk=%s %s | %s", view, kk, AnimationSystem.current(mc.player), AnimationSystem.age(mc.player), mc.player.getX() - at.x, mc.player.getY() - at.y, mc.player.getZ() - at.z, mc.getFps(),
+                            h == null ? "-" : String.format(java.util.Locale.ROOT, "%.1f life=%.0f", h.position().distanceTo(mc.player.position()), h.getHealth()), dev.bgblades.client.fx.GenosUltFx.debug(mc.player), dev.bgblades.client.hud.UltimateHud.running()));
+                });
+            }
+            t = s + most + 2;
+        }
+        at(t, () -> {
+            camReset(mc);
+            mc.options.hideGui = false;
+            dev.bgblades.config.CombatConfig.get().cinematicCamera = true;
+            serverRun(mc, server -> dev.bgblades.combat.SrUltimateSystem.stop(server.getPlayerList().getPlayer(mc.player.getUUID())));
+        });
+        return t + 4;
+    }
+
+    /** 0.234: what each of his moves gives the bar. */
+    private int genosBar(Minecraft mc, int t, Vec3 from) {
+        final Vec3 at = new Vec3(from.x, -60, from.z);
+        int[] len = {60, 160, 130, 70, 100};
+        // (then the four abilities again with the ultimate running: the harm they do)
+        for (int n = System.getenv("BGCOMBAT_AUTOTEST_ULT") != null ? 5 : 0; n < (System.getenv("BGCOMBAT_AUTOTEST_ULT") != null ? 9 : 5); n++) {
+            final boolean ult = n >= 5;
+            final int m = ult ? n - 4 : n, mm = m;
+            at(t, () -> {
+                camReset(mc);
+                mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 4", at.x, at.y, at.z));
+                serverRun(mc, server -> {
+                    var p = server.getPlayerList().getPlayer(mc.player.getUUID());
+                    dev.bgblades.combat.SrUltimateSystem.setCharge(p, 0);
+                    if (ult) dev.bgblades.combat.SrUltimateSystem.run(p);
+                });
+            });
+            at(t + 14, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:1b,Rotation:[180f,0f],Attributes:[{Name:\"generic.max_health\",Base:4000}],Health:4000f}", at.x, at.y, at.z + 2.6)));
+            if (m == 0) for (int k = 0; k < 44; k += 2) at(t + 24 + k, () -> ClientCombatController.INSTANCE.interceptAttack());
+            else at(t + 24, () -> KeyMapping.click((mm == 1 ? KeybindManager.ABILITY_1 : mm == 2 ? KeybindManager.ABILITY_2 : mm == 3 ? KeybindManager.ABILITY_3 : KeybindManager.ABILITY_4).getKey()));
+            t += 24 + len[m];
+            at(t - 1, () -> serverRun(mc, server -> {
+                var p = server.getPlayerList().getPlayer(mc.player.getUUID());
+                var h = p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(40)).stream().findFirst().orElse(null);
+                BGBlades.LOGGER.info("[autotest] ge bar {} ult={} = {} husk={}", mm, dev.bgblades.combat.SrUltimateSystem.isActive(p), dev.bgblades.combat.SrUltimateSystem.charge(p), h == null ? "-" : h.getHealth());
+            }));
+        }
+        return t + 2;
+    }
+
     private int genosG(Minecraft mc, int t, Vec3 from) {
         final Vec3 at = new Vec3(from.x, -60, from.z);
         final String some = System.getenv("BGCOMBAT_AUTOTEST_VIEW");

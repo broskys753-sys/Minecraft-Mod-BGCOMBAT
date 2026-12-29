@@ -134,13 +134,13 @@ public final class ClientCombatController {
 
         // 0.72: the ultimate (the server has the last word: bar full, on his feet, nothing under way)
         while (KeybindManager.ULTIMATE.consumeClick()) {
-            if (inGui || !active || !moves || !(dev.bgblades.client.hud.UltimateHud.ready() && player.onGround() || dev.bgblades.client.hud.UltimateHud.endless()) // (0.198: without an end: the key again calls it off)
+            if (inGui || !active || !ClientCharacters.of(player).ultimate() || !(dev.bgblades.client.hud.UltimateHud.ready() && player.onGround() || dev.bgblades.client.hud.UltimateHud.endless()) // (0.198: without an end: the key again calls it off)
                     || type != CombatStateType.IDLE && type != CombatStateType.ENDLAG || dev.bgblades.client.fx.AkazaFx.isBusy(player)) continue;
             seq++;
             NetworkManager.sendToServer(new NetworkManager.AbilityMsg(4, seq));
         }
         while (KeybindManager.TRANSFORM.consumeClick()) {
-            if (dev.bgblades.client.fx.SrUltFx.playing(player) || dev.bgblades.client.fx.GojoHonoredFx.playing(player) || dev.bgblades.client.fx.SrPunishFx.playing(player) || dev.bgblades.client.fx.SrRuinFx.playing(player) || dev.bgblades.client.fx.SrLegsFx.playing(player) || dev.bgblades.client.fx.SrNovaFx.playing(player) || dev.bgblades.client.fx.GojoComboFx.playing(player) || dev.bgblades.client.fx.GojoPullFx.playing(player) || dev.bgblades.client.fx.GojoRedFx.playing(player) || dev.bgblades.client.fx.GojoCounterFx.playing(player) || dev.bgblades.client.fx.GojoVoidFx.stuck(player)) continue;
+            if (dev.bgblades.client.fx.SrUltFx.playing(player) || dev.bgblades.client.fx.GojoHonoredFx.playing(player) || dev.bgblades.client.fx.GenosUltFx.playing(player) || dev.bgblades.client.fx.SrPunishFx.playing(player) || dev.bgblades.client.fx.SrRuinFx.playing(player) || dev.bgblades.client.fx.SrLegsFx.playing(player) || dev.bgblades.client.fx.SrNovaFx.playing(player) || dev.bgblades.client.fx.GojoComboFx.playing(player) || dev.bgblades.client.fx.GojoPullFx.playing(player) || dev.bgblades.client.fx.GojoRedFx.playing(player) || dev.bgblades.client.fx.GojoCounterFx.playing(player) || dev.bgblades.client.fx.GojoVoidFx.stuck(player)) continue;
             if (inGui) continue;
             // 0.85: there is no stance to go in and out of any more: the key is the wheel of the characters, up while it is held
             if (KeybindManager.TRANSFORM.isDown() && player.isAlive() && !player.isSpectator()) mc.setScreen(new dev.bgblades.client.hud.CharacterWheel());
@@ -481,7 +481,7 @@ public final class ClientCombatController {
             return;
         }
         // (0.233: Genos' second in the air: he flies: GenosFlySystem)
-        if ((nul || ClientCharacters.of(player) == dev.bgblades.combat.CharacterType.GENOS && ability != 1 || ability == 2 || ability == 3 && dev.bgblades.config.CombatConfig.get().srDragonsOnG && !dev.bgblades.client.hud.UltimateHud.running() || ability > 3 || ability <= 1 && dev.bgblades.client.hud.UltimateHud.running()) && !player.onGround()) return;
+        if ((nul || ClientCharacters.of(player) == dev.bgblades.combat.CharacterType.GENOS && ability != 1 || ability == 2 || ability == 3 && dev.bgblades.config.CombatConfig.get().srDragonsOnG && !dev.bgblades.client.hud.UltimateHud.running() || ability > 3 || ability <= 1 && dev.bgblades.client.hud.UltimateHud.running() && ClientCharacters.of(player) != dev.bgblades.combat.CharacterType.GENOS) && !player.onGround()) return;
         if (dev.bgblades.client.fx.AkazaFx.cooldown(ability) > 0 || dev.bgblades.client.fx.AkazaFx.isBusy(player)) return;
         seq++;
         NetworkManager.sendToServer(new NetworkManager.AbilityMsg(ability, seq));

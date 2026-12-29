@@ -20,7 +20,7 @@ import java.util.List;
 
 /** 0.223: the fire, the sparks and the smoke of Genos' thrusters: one shader (shaders/core/ge_fire, its kinds are listed there), one batch. What burns when: GenosFx. */
 final class GenosFire {
-    static final int GLOW = 0, JET = 2, BURST = 3, SMOKE = 4, SPARK = 5, RING = 6, TRAIL = 7, STEAM = 8, WHITE = 9, BALL = 10, HOOP = 11, ORB = 12, SCAR = 13, STREAM = 14, FLAME = 15, HAZE = 16, RIBBON = 17, BLOOM = 18, ARC = 19, DOME = 20, BOLT = 21, SHAFT = 22, CRACK = 23;
+    static final int GLOW = 0, JET = 2, BURST = 3, SMOKE = 4, SPARK = 5, RING = 6, TRAIL = 7, STEAM = 8, WHITE = 9, BALL = 10, HOOP = 11, ORB = 12, SCAR = 13, STREAM = 14, FLAME = 15, HAZE = 16, RIBBON = 17, BLOOM = 18, ARC = 19, DOME = 20, BOLT = 21, SHAFT = 22, CRACK = 23, VOLT = 24, LAVA = 25, SOOT = 26, MIST = 27;
     private static final Vec3 UP = new Vec3(0, 1, 0);
 
     /** One thing left to itself. s0 -> s1 = its size (JET, SPARK: its length); dir = which way it points (JET), or across what it lies (RING); null = turned to whoever looks. */
@@ -117,9 +117,9 @@ final class GenosFire {
         BITS.removeIf(b -> time - b.born > b.life || b.born - time > 40);
         for (int pass = 0; pass < 2; pass++) for (Bit b : BITS) {
             float age = time - b.born, k = age / b.life;
-            if (age < 0 || (b.kind == SMOKE || b.kind == STEAM || b.kind == CRACK) != (pass == 0)) continue;
+            if (age < 0 || (b.kind == SMOKE || b.kind == STEAM || b.kind == CRACK || b.kind == SOOT || b.kind == MIST) != (pass == 0)) continue;
             Vec3 q = b.at(age);
-            float size = b.kind >= BLOOM && b.kind <= DOME ? Mth.lerp(1 - (1 - k) * (1 - k) * (1 - k) * (1 - k), b.s0, b.s1) : Mth.lerp(b.kind == SMOKE || b.kind == STEAM || b.kind == FLAME ? k : 1 - (1 - k) * (1 - k), b.s0, b.s1);
+            float size = b.kind >= BLOOM && b.kind <= DOME ? Mth.lerp(1 - (1 - k) * (1 - k) * (1 - k) * (1 - k), b.s0, b.s1) : Mth.lerp(b.kind == SMOKE || b.kind == STEAM || b.kind == FLAME || b.kind == SOOT || b.kind == MIST ? k : 1 - (1 - k) * (1 - k), b.s0, b.s1);
             switch (b.kind) {
                 case SPARK -> {
                     Vec3 w = b.way(age);
@@ -135,12 +135,21 @@ final class GenosFire {
                     if (b.dir == null) facing(GLOW, q, size, 0, b.seed, k, b.strength * (1 - k));
                     else card(GLOW, q, new Vec3(size / 2, 0, 0), new Vec3(0, 0, size / 2), b.seed, k, b.strength * (1 - k));
                 }
-                case SHAFT, BOLT -> along(b.kind, q, b.dir.scale(size), b.wide, b.seed, k, b.strength, false);
+                case MIST -> { // (lying on the ground, or, with a way, standing low over it; thin where the eye is in it)
+                    float s = b.strength * (float) Mth.clamp((q.distanceTo(cam) - 1.0) / 2.6, 0, 1);
+                    double g = b.seed * 6.283;
+                    if (b.dir == null) card(MIST, q, new Vec3(Math.cos(g), 0, Math.sin(g)).scale(size / 2), new Vec3(-Math.sin(g), 0, Math.cos(g)).scale(size / 2), b.seed, k, s);
+                    else {
+                        Vec3 x = q.subtract(cam).multiply(1, 0, 1).cross(UP);
+                        if (x.lengthSqr() > 1e-6) card(MIST, q, x.normalize().scale(size / 2), new Vec3(0, size * 0.20, 0), b.seed, k, s);
+                    }
+                }
+                case SHAFT, BOLT, VOLT -> along(b.kind, q, b.dir.scale(size), b.wide, b.seed, k, b.strength, false);
                 case RING, HOOP, ARC, CRACK -> {
                     Vec3 x = Math.abs(b.dir.y) < 0.95 ? b.dir.cross(UP).normalize() : new Vec3(1, 0, 0), y = b.dir.cross(x).normalize();
                     card(b.kind, q, x.scale(size / 2), y.scale(size / 2), b.seed, k, b.strength);
                 }
-                default -> facing(b.kind, q, size, b.seed * 6.283f + (b.kind == SMOKE || b.kind == STEAM ? (b.seed - 0.5f) * 0.05f * age : 0), b.seed, k, b.strength);
+                default -> facing(b.kind, q, size, b.seed * 6.283f + (b.kind == SMOKE || b.kind == STEAM || b.kind == SOOT ? (b.seed - 0.5f) * 0.05f * age : 0), b.seed, k, b.strength);
             }
         }
     }

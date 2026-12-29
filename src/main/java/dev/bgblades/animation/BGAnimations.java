@@ -101,7 +101,7 @@ public final class BGAnimations {
                         });
                         // 0.154, 0.185 for all of Gojo's but the parry (0.186): the head as the clip has it, wherever they were looking when it began (Epic Fight adds the way
                         // they look to it). In his third it still goes with the aim: the chest that carries it does (aimSideOn).
-                        if (action.keepsHead()) a.addProperty(StaticAnimationProperty.FIXED_HEAD_ROTATION, true);
+                        if (action.keepsHead() || action == CombatAction.GENOS_ULT) a.addProperty(StaticAnimationProperty.FIXED_HEAD_ROTATION, true);
                         if (action == CombatAction.GOJO_U1_WAKE) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, BGAnimations::wake);
                         // 0.176: struck at the very moment the blade touches, not at the beginning of a tick
                         if (action.isMuichiroVictim()) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, (self, pose, patch, time, partial) -> {
@@ -226,6 +226,7 @@ public final class BGAnimations {
             case GOJO_M1_V1, GOJO_M1_V2, GOJO_M1_V3, GOJO_M1_V4, GOJO_M1_V5 -> 0.03f;
             case GOJO_S1, GOJO_S1_MISS, GOJO_S1_VICTIM, GOJO_S2, GOJO_S2_MISS, GOJO_S2_VICTIM, GOJO_S3_CHARGE, GOJO_S3_HOLD, GOJO_S3, GOJO_U3_DRAW, GOJO_S4, GOJO_ULT, GOJO_ULT_SELF, GOJO_U1 -> 0.05f;
             case IGRIS_M1_1, IGRIS_M1_2, IGRIS_M1_3, IGRIS_M1_4, MUICHIRO_M1_1, MUICHIRO_M1_2, MUICHIRO_M1_3, MUICHIRO_M1_4, GENOS_M1_1, GENOS_M1_2, GENOS_M1_3, GENOS_M1_4, GENOS_S1, GENOS_S2, GENOS_S3_CHARGE, GENOS_S3_HOLD, GENOS_S3, GENOS_S4, GENOS_FLY_OFF, GENOS_FLY -> 0.05f;
+            case GENOS_ULT -> 0.10f;
             case GENOS_FLY_BLAST, GENOS_FLY_LAND -> 0.10f; // (0.233: out of wherever he is just then)
             case IGRIS_M1_V1, IGRIS_M1_V2, IGRIS_M1_V3, IGRIS_M1_V4, GENOS_M1_V1, GENOS_M1_V2, GENOS_M1_V3, GENOS_M1_V4, GENOS_S1_VICTIM, GENOS_S2_HIT, GENOS_S2_HELD -> 0.03f;
             case GENOS_S1_BLAZED -> 0.02f;

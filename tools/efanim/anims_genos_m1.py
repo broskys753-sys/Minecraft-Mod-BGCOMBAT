@@ -235,4 +235,25 @@ def ge_fly_land():
     return _clip("ge_fly_land", 18, [(0, "f_fall", None), (1.6, "z_low", "snap"), (6, "z_low", None), (18, IDLE(), "slow")])
 
 
-M1S = [ge_fly_off, ge_fly, ge_fly_blast, ge_fly_land, ge_s4, ge_dash_punch, ge_s3_charge, ge_s3_hold, ge_s3, ge_m1_1, ge_m1_2, ge_m1_3, ge_m1_4, ge_m1_v1, ge_m1_v2, ge_m1_v3, ge_m1_v4, ge_s1, ge_s1_victim, ge_s1_dead, ge_s1_blaze, ge_s1_blazed]
+# ============================================================================ 0.234: the ultimate called up (combat/GenosUltSystem: the same ticks; tick = frame of the user's video / 1.5)
+ULT_RAISE, ULT_SWING, ULT_HANDS, ULT_RISE, ULT_UP, ULT_SLAM, ULT_LEN = 27, 39, 47, 112, 120, 148, 172
+
+
+def _alike(name, good, **root):
+    """Both arms as the one on this side ("L", "R"), the other one in a mirror (the solver does not find every pose equally well on both sides)."""
+    p = _p(name, **root); m = p.mirrored(); arms = ("Shoulder", "Arm", "Hand", "Elbow", "Tool")
+    return p.merged(Pose(**{j: v for j, v in m.items() if j.startswith(arms) and not j.endswith("_" + good)}))
+
+
+def ge_ult():
+    """Bent over, lightning round him, deeper; both arms up; driven into the ground; pressing there, shaken; up, half a block over it, the palms down, the thrusters on his shoulders lit; both feet stamped down; up."""
+    up = dict(lift=.5)
+    k = [(0, IDLE(), None), (4, "y_bow", None), (12, "y_bow2", None), (20, "y_bow", None), (25.5, "y_sink", None), (ULT_RAISE, "y_sink", None), (ULT_RAISE + 3.5, "y_up", "snap"), (ULT_SWING - 1, "y_up", None),
+         (ULT_SWING + 4.2, "y_swing", None), (ULT_HANDS, _p("y_deep", lift=-.10), "snap")]  # (into the ground: it has melted)
+    k += [(t, _p("y_deep2" if i % 2 == 0 else "y_deep", lift=-.12), None) for i, t in enumerate(range(ULT_HANDS + 6, ULT_RISE - 3, 7))]
+    k += [(ULT_RISE - 1, _p("y_deep2", lift=-.12), None), (ULT_UP, _alike("y_hang", "L", **up), None), (ULT_UP + 7, _alike("y_hang2", "L", lift=.55), None), (ULT_UP + 14, _alike("y_hang", "L", **up), None), (ULT_UP + 20, _alike("y_hang2", "L", lift=.55), None),
+          (ULT_SLAM - 2.4, _p("y_knees", lift=.72), None), (ULT_SLAM - 1.7, _p("y_knees", lift=.72), None), (ULT_SLAM, _alike("y_stamp", "R", lift=0), "snap"), (ULT_SLAM + 9, _alike("y_stamp", "R"), None), (ULT_SLAM + 17, _alike("y_stand", "R"), None), (ULT_LEN, IDLE(), "slow")]
+    return _clip("ge_ult", ULT_LEN, k)
+
+
+M1S = [ge_ult, ge_fly_off, ge_fly, ge_fly_blast, ge_fly_land, ge_s4, ge_dash_punch, ge_s3_charge, ge_s3_hold, ge_s3, ge_m1_1, ge_m1_2, ge_m1_3, ge_m1_4, ge_m1_v1, ge_m1_v2, ge_m1_v3, ge_m1_v4, ge_s1, ge_s1_victim, ge_s1_dead, ge_s1_blaze, ge_s1_blazed]

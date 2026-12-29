@@ -80,11 +80,13 @@ public final class GenosShotFx {
     /** One face it lies on. */
     private record Tile(BlockPos on, Vec3[] at, float[] u, float[] v, float dim) {}
 
-    private static final class Scar {
+    static final class Scar {
         final List<Tile> tiles = new ArrayList<>();
         Vec3 at, normal;
         float born, seed;
         double wide = WIDE;
+        /** 0.234: SCAR, or LAVA: melted ground (GenosUltFx says how much); how long it is there. */
+        int kind = GenosFire.SCAR, stays = STAYS;
     }
 
     private static final Map<Integer, Run> ALL = new HashMap<>();
@@ -259,7 +261,7 @@ public final class GenosShotFx {
 
     // ================================================================== what it leaves on the blocks
     /** On every face that looks the way of the one it struck, a block higher or two lower too. */
-    static void scar(ClientLevel level, Vec3 end, Vec3 normal, double wide, float after) {
+    static Scar scar(ClientLevel level, Vec3 end, Vec3 normal, double wide, float after) {
         Direction side = Direction.getNearest(normal.x, normal.y, normal.z), across = side.getAxis() == Direction.Axis.Y ? Direction.EAST : Direction.UP, along = side.getAxis() == Direction.Axis.X ? Direction.SOUTH : side.getAxis() == Direction.Axis.Y ? Direction.SOUTH : Direction.EAST;
         Scar s = new Scar();
         s.at = end;
@@ -294,6 +296,7 @@ public final class GenosShotFx {
         }
         SCARS.add(s);
         if (SCARS.size() > MOST) SCARS.remove(0);
+        return s;
     }
 
     // ================================================================== tick
@@ -337,7 +340,7 @@ public final class GenosShotFx {
             if ((clock - (int) b.born) % 4 == 2) GenosFx.bit(GenosFire.RING, p, 0.5f, 1.9f, 0, 7, 0.45f).dir(b.dir);
             if ((clock - (int) b.born) % 5 == 1) GojoFx.sound(level, p, SoundEvents.FIRE_AMBIENT, 1.2f, 0.7f);
         }
-        SCARS.removeIf(s -> clock - s.born > STAYS || s.tiles.isEmpty());
+        SCARS.removeIf(s -> clock - s.born > s.stays || s.tiles.isEmpty());
         for (Scar s : SCARS) {
             float age = clock - s.born;
             // (a block that is gone takes its soot along)
@@ -386,8 +389,12 @@ public final class GenosShotFx {
         Minecraft mc = Minecraft.getInstance();
         float time = clock + partial;
         for (Scar s : SCARS) {
-            float age = time - s.born, k = Mth.clamp(age / EMBERS, 0, 1), there = Mth.clamp((STAYS - age) / FADES, 0, 1) * Mth.clamp(age / 2, 0, 1);
-            for (Tile t : s.tiles) GenosFire.tile(GenosFire.SCAR, t.at, t.u, t.v, s.seed, k, there * t.dim);
+            float age = time - s.born, k = Mth.clamp(age / EMBERS, 0, 1), there = Mth.clamp((s.stays - age) / FADES, 0, 1) * Mth.clamp(age / 2, 0, 1);
+            if (s.kind == GenosFire.LAVA) {
+                k = GenosUltFx.melted(age);
+                there = GenosUltFx.there(age);
+            }
+            for (Tile t : s.tiles) GenosFire.tile(s.kind, t.at, t.u, t.v, s.seed, k, there * t.dim);
         }
         for (Run c : ALL.values()) {
             float t = time - c.born;

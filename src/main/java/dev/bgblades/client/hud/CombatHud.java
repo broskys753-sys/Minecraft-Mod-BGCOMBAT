@@ -92,7 +92,7 @@ public final class CombatHud {
                     g.fill(bx, ay, bx + asz, ay + asz, 0xFF0A1A2C);
                     g.fill(bx, ay, bx + asz, ay + 1, 0xFF40C0FF);
                     // 0.73: this key has another ability while the ultimate runs
-                    if (UltimateHud.running()) { // (0.131: Gojo's keys stay the same; 0.146: but the first; 0.163: and the third; 0.188: and the second; 0.190: and the fourth)
+                    if (UltimateHud.running() && !genos) { // (0.234: Genos' keys stay the same; 0.131: Gojo's keys stay the same; 0.146: but the first; 0.163: and the third; 0.188: and the second; 0.190: and the fourth)
                         g.fill(bx, ay, bx + asz, ay + asz, 0xFF4A0A66);
                         g.renderOutline(bx - 1, ay - 1, asz + 2, asz + 2, 0xFFE060FF);
                     }

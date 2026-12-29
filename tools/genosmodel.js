@@ -1,5 +1,5 @@
 /* 0.222: Genos' looks, made again from nothing after the user's four sheets (the pieces apart, the textures, the four sides, the poses).
- * Runs INSIDE Blockbench (it opens its own "Generic Model" project): GEN.start(); GEN.head(); GEN.body(); GEN.arms(); GEN.legs(); GEN.open(); GEN.finish(),
+ * Runs INSIDE Blockbench (it opens its own "Generic Model" project): GEN.start(); GEN.head(); GEN.body(); GEN.arms(); GEN.legs(); GEN.open(); GEN.thrusters(); GEN.finish(),
  * then the project is saved as tools/genos_blockbench.bbmodel and tools/genosexport.py puts it into the mod.
  * Model space, in pixels: +Y up, +X HIS RIGHT, -Z ahead. Groups are named after what they follow (FighterSkin.java). In the arms "low_" = forearm, "pauldron_" = shoulder,
  * "ember_" anywhere in a name = black at rest, fire when FighterSkin.kindle lights him (genos_embers.png, the same places).
@@ -200,6 +200,17 @@ GEN.legs = () => {
         box('boot_toe', .02, 3.78, .6, 2.0, -2.8, -1.9, (p, n) => at(BOOT, n === 'up' ? (Math.abs(Math.abs(p[0]) - 1.9) < 1.1 ? 3.3 : 1.6) : p[1] > 1.3 && Math.abs(Math.abs(p[0]) - 1.9) < 1 ? 3 : .8));
         box('boot_sole', -.02, 3.84, 0, .66, -2.86, 2.06, (p, n, q) => n === 'down' ? BOOT[1] : at(BOOT, 3.6 + 1.2 * (chance(Math.floor(q.u / .7), 2, q.seed) - .5)));
     }
+};
+
+// ================================================================= 0.234: the thrusters of the ultimate, up out of both shoulders: two dark fins with a nozzle between them (the user's photo). Hidden but then
+// (FighterSkin.java: "pauldron_ult_" = shown as far as client/fx/GenosUltFx.fins says, sliding up out of the shoulder)
+GEN.thrusters = () => {
+    const A = 'arm', a = (n, f, t, p, o) => pair(A, 'pauldron_ult_' + n, f, t, p, o), out = { rot: [0, 0, -17], pivot: [7.0, 24.4, 0] }, inn = { rot: [0, 0, 5], pivot: [5.0, 24.4, 0] };
+    a('base', [4.55, 24.2, -1.5], [7.45, 25.0, 1.5], plate(1.6, false)); a('nozzle', [5.25, 24.9, -1.0], [6.75, 25.7, 1.0], plate(3.2, false)); a('ember_mouth', [5.5, 25.6, -.75], [6.5, 25.82, .75], ember);
+    a('fin_out', [6.75, 24.6, -1.35], [7.45, 27.4, 1.35], plate(1.7), out); a('fin_out_top', [6.85, 27.3, -.95], [7.4, 28.9, 1.1], plate(1.2), out); a('fin_out_tip', [6.95, 28.8, -.3], [7.35, 30.0, 1.0], plate(.8, false), out);
+    a('ember_fin_out', [6.68, 25.2, -.3], [6.8, 27.9, .3], ember, { ...out, not: ['east'] });
+    a('fin_in', [4.6, 24.6, -1.25], [5.2, 26.9, 1.25], plate(1.7), inn); a('fin_in_top', [4.68, 26.8, -.85], [5.14, 28.2, 1.0], plate(1.1), inn);
+    a('ember_fin_in', [5.16, 25.2, -.3], [5.27, 27.2, .3], ember, { ...inn, not: ['west'] });
 };
 
 // ================================================================= the painted body (what is seen in first person: the right arm; the rest is under the pieces)
