@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.238.0 (branch `blades`)
+# HANDOFF – bgblades 0.239.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -238,7 +238,7 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 
 0.238 (**ultimate di Gojo**, richieste dell'utente): tenuto l'ease-out ma più fluido: parte alla velocità del movimento lineare della 0.235 e frena senza scalini; la fase successiva comincia 0,65 s dopo che la telecamera si è fermata; nel suo film la colonna non si restringe più (gli altri la vedono ancora chiudersi) e da dentro la colonna lo sfondo è tutto bianco; tremolio che cresce e finisce più forte (4,8° invece di 2,75°, solo nel suo film: per gli altri la forza è quella di prima). Il film dura 1 s in più, perché con quella velocità iniziale serve più tempo per frenare. File: `GojoHonoredSystem` (tempi), `GojoHonoredFx` (`glide`, `shake`, `felt`, `shut`, `heart`), `anims_gojo.py`, `gojo_ult.json`, `gojo_ult_self.json`, `AutoTest`. Gif: `releases/confronto-telecamera-colonna-2.gif` (solo in locale).
 
-**Stato 0.238.0**: consegnata, codice su GitHub. Provato in gioco: `gojoult` con `film` (posizione della telecamera a ogni tick) e `outside`. Non provato: muri vicini, due giocatori veri; voce non ascoltata (parte sempre a `VIDEO`, come prima). Prossimo passo: osservazioni dell'utente.
+**Stato precedente 0.238.0**: consegnata, codice su GitHub. Provato in gioco: `gojoult` con `film` (posizione della telecamera a ogni tick) e `outside`. Non provato: muri vicini, due giocatori veri; voce non ascoltata (parte sempre a `VIDEO`, come prima). Prossimo passo: osservazioni dell'utente.
 
 29/12/2026, sessione successiva, nessuna modifica alla mod: 0.238.0 ricompilata (`gradlew.bat build` riuscito) e avviata con `runClient` per la prova dell'utente: arriva alla schermata iniziale senza crash. Osservazioni dell'utente da aspettare.
 
@@ -251,6 +251,10 @@ Seconda proposta (tag `dominio-fase4-fermo-2`, mod non cambiata): passaggio iden
 29/12/2026 (**dominio di Gojo, fase 4, sottofase 1, punto 3**, richiesta dell'utente; mod non cambiata, ancora 0.238.0): terza proposta, tag `dominio-fase4-camera`: a scivolare e zoomare è la telecamera. Fino al fotogramma 91 uguale alla vecchia; poi avversario, linee, luci e macchia bianca si muovono insieme (`GojoVoidFx.foe` e `glided` in `gojo_film.fsh`: stessi numeri, cambiarli insieme), rallentando fino al 136, e lui finisce dove finiva prima. "Verso sinistra" inteso come verso dello spostamento a schermo, quello di prima. Provata in gioco (`shots`, husk). Confronto: `releases/confronto-fase4-telecamera.gif` (solo in locale).
 
 Poi, su richiesta dell'utente, la stessa con in più uno **zoom lento sull'avversario** dopo lo scivolamento, fino alla fine della sottofase 1: tag `dominio-fase4-camera-zoom` (comincia piano al fotogramma 104, costante dal 116 al taglio 136; inquadratura da 4,8 a 3,65 blocchi, valore scelto da Claude). Provata in gioco (`shots`, husk). Confronto con la vecchia: `releases/confronto-fase4-telecamera-zoom.gif` (solo in locale). Provato e tolto dall'utente (non riproporlo): spostamento lento della telecamera insieme allo zoom per portare l'avversario al centro. **Scelta dell'utente dopo il confronto: "tieni la vecchia"**: scartate tutte le proposte sul punto 3, la mod resta la 0.238.0. Prossimo passo: le sue prossime richieste.
+
+29/12/2026 (**dominio di Gojo, fase 4, cambio di inquadratura più fluido**, richiesta dell'utente): proposta nel tag `dominio-fase4-fluida` (`GojoVoidFx.soft` = uscita di Gojo ed entrata dell'avversario senza gradini di velocità; in `gojo_film.fsh` nuvole, linee e luci sfumano invece di essere sostituite al fotogramma 73, la macchia bianca entra da destra e cambia forma di continuo, linee da ventaglio a parallele poco alla volta). Dopo il cambio l'avversario si muove come nella vecchia. Misura: differenza massima tra due tick vicini da 45 a 24 (il massimo che resta è a 218-219, quando le linee si riaprono a ventaglio). Il puntino bianco dei tick 223-230 c'è anche nella vecchia. Provata in gioco (`shots`, husk). Confronto: `releases/confronto-fase4-cambio-fluido.gif` (solo in locale). **Scelta dell'utente: "quella nuova"**: messa nella mod.
+
+**Stato 0.239.0**: consegnata con il cambio di inquadratura fluido (`GojoVoidFx.java`, `gojo_film.fsh`; caso di test `shots` in `AutoTest`). Provato in gioco: `gojovoid` con `shots` contro un husk, sugli stessi sorgenti. Non provato: un giocatore vero al posto del mob, barriera vuota (`alone`). Prossimo passo: le osservazioni dell'utente.
 
 0.236-0.237 (**ultimate di Gojo**, richieste dell'utente): cambio di inquadratura durante la colonna in ease-out ripido, con frenata drastica appena fuori dalla colonna (la 0.236 era in ease-in: l'utente aveva sbagliato parola), e posizione finale un po' più lontana (29,5 blocchi invece di 25,3). File: `GojoHonoredFx.java` (`shot`), `gojo_column.fsh` (impulso bianco attenuato da vicino). Quello di prima: tag git `inquadratura-colonna-0.235`. Gif di confronto: `releases/confronto-telecamera-colonna.gif` (solo su questo PC).
 

@@ -397,6 +397,28 @@ public final class GojoVoidFx {
         return k[k.length - 1];
     }
 
+    /** The same places at the same frames, but no corner in the way there: the speed goes over from one stretch to the next (never past a key). */
+    private static float[] soft(float[][] k, float f) {
+        int n = k.length - 1, i = 0;
+        if (f <= k[0][0]) return k[0];
+        if (f >= k[n][0]) return k[n];
+        while (f >= k[i + 1][0]) i++;
+        float h = k[i + 1][0] - k[i][0], u = (f - k[i][0]) / h;
+        float[] o = new float[4];
+        for (int j = 0; j < 4; j++) {
+            float a = slope(k, i, j), b = slope(k, i + 1, j), v = 1 - u;
+            o[j] = v * v * (1 + 2 * u) * k[i][j] + u * v * v * h * a + u * u * (3 - 2 * u) * k[i + 1][j] - u * u * v * h * b;
+        }
+        return o;
+    }
+
+    private static float slope(float[][] k, int i, int j) {
+        if (i == 0) return (k[1][j] - k[0][j]) / (k[1][0] - k[0][0]);
+        if (i == k.length - 1) return 0;
+        float a = (k[i][j] - k[i - 1][j]) / (k[i][0] - k[i - 1][0]), b = (k[i + 1][j] - k[i][j]) / (k[i + 1][0] - k[i][0]);
+        return a * b <= 0 ? 0 : 2 * a * b / (a + b);
+    }
+
     /** The camera that has 'head' at that place in the picture; from = the way from the one there to it. */
     private static Vec3[] frame(Vec3 head, Vec3 from, float[] k) {
         double tall = k[3], d = tall / 2 / Math.tan(Math.toRadians(FOV / 2));
@@ -452,14 +474,14 @@ public final class GojoVoidFx {
         if (t >= FILM && t < BOW && f >= 57 && mc.level.getEntity(c.chosen) instanceof LivingEntity v) {
             float yaw = c.faces.getOrDefault(c.chosen, v.yBodyRot), size = v.getBbHeight() / 1.8f;
             Vec3 way = Vec3.directionFromRotation(0, yaw + (f < CUT ? 8 : 0));
-            float[] k = key(f < CUT ? FOE : BACK_, f).clone(), j = shaken(f);
+            float[] k = (f < CUT ? soft(FOE, f) : key(BACK_, f)).clone(), j = shaken(f);
             k[1] += j[0];
             k[2] += j[1];
             k[3] *= size;
             // (they stand upright, 0.153: close behind them the picture keeps the top of the head)
             return frame(v.getPosition(partial).add(0, (f < CUT ? 1.60 : 1.78 - 0.16 * mix(145, 176, f)) * size, 0), f < CUT ? way : way.scale(-1), k);
         }
-        float[] k = key(HIM, t < FILM || t >= BOW ? 0 : f).clone();
+        float[] k = soft(HIM, t < FILM || t >= BOW ? 0 : f).clone();
         // (the last part: slowly nearer to him, all the time)
         if (t >= BOW) k[3] *= 1.10f - 0.32f * line(BOW, OPEN, t);
         return frame(c.at.add(0, 1.62, 0), c.fwd, k);
