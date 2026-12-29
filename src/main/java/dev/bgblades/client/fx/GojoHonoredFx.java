@@ -209,8 +209,8 @@ public final class GojoHonoredFx {
             double near = 0.45 - 0.03 * line(EYES, WIDE, t);
             return new Vec3[]{mid.add(f[1].scale(near)), mid, mid.add(f[1].scale(0.2))};
         }
-        if (t < VIDEO) { // the fifth: on his left, then to before him and back, slowly at first and faster and faster (ease-in, 0.236: the user's wish), till the whole column is in the picture
-            double go = line(MOVE, FINAL, t), u = go * go, high = Math.min(10, c.top + 2);
+        if (t < VIDEO) { // the fifth: on his left, then to before him and back, out of the column at a dash, then braked hard (a steep ease-out, 0.237: the user's wish), till the whole column is in the picture
+            double left = 1 - line(MOVE, FINAL, t), u = 1 - left * left * left * left, high = Math.min(10, c.top + 2);
             Vec3 a = c.p(-3, h + 0.95, 0), b = c.p(0, high, 21.5 + RADIUS); // (4.2 blocks farther than up to 0.235)
             return new Vec3[]{a.lerp(b, u), c.p(0, h + 0.75, 0).lerp(c.p(0, high, 0), u), c.p(0, Mth.lerp(u, h + 0.95, high), 0)};
         }

@@ -147,7 +147,7 @@ void main() {
             float far1 = s * fine / R;
             col = mix(col, vec3(1.0), clamp(stars(turned(n, t * 0.030) - vec3(0.0, t * 0.012, 0.0), 9.0, 3.0, t, far1) + stars(turned(w, -t * 0.022) - vec3(0.0, t * 0.016, 0.0), 7.0, 11.0, t, far1) * 0.8, 0.0, 1.0));
             // the pulse
-            float white = pulse(p.y, (c1 - 0.5) * 9.0 - least * least * 2.0);
+            float white = pulse(p.y, (c1 - 0.5) * 9.0 - least * least * 2.0) * mix(0.25, 1.0, smoothstep(3.0, 13.0, s)); // (from close by it would fill the screen with white)
             // (by way of azure: white straight over the dark blue looks violet)
             col = mix(col, INNER, clamp(white * 1.5, 0.0, 1.0));
             col = mix(col, vec3(1.0), smoothstep(0.30, 0.85, white) * 0.92);
