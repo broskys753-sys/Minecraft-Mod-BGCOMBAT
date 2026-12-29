@@ -571,7 +571,7 @@ public final class AutoTest {
             camReset(mc);
             character(mc, "gojo");
         });
-        String[] names = {"back", "first", "front", "night", "outside", "far", "low", "end", "watch"}; // (watch: as another player sees it, for a film)
+        String[] names = {"back", "first", "front", "night", "outside", "far", "low", "end", "watch", "column", "tour", "film"}; // (watch: as another player sees it, for a film; column: all of it, the camera still; tour: from every side; film: the column in his own film, every tick, 0.235)
         final String some = System.getenv("BGCOMBAT_AUTOTEST_CASES");
         for (int i = 0; i < names.length; i++) {
             final int n = i;
@@ -580,7 +580,7 @@ public final class AutoTest {
             final int bx = Mth.floor(at.x), by = Mth.floor(at.y), bz = Mth.floor(at.z);
             at(t + 2, () -> {
                 camReset(mc);
-                mc.options.hideGui = n == 8;
+                mc.options.hideGui = n >= 8;
                 mc.options.setCameraType(n == 1 ? CameraType.FIRST_PERSON : n == 2 ? CameraType.THIRD_PERSON_FRONT : CameraType.THIRD_PERSON_BACK);
                 mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
                 mc.player.connection.sendCommand("gamemode survival");
@@ -598,6 +598,7 @@ public final class AutoTest {
                 if (n == 4) camAt(mc, at.add(-12.0, 1.0, 7.0), at.add(0, 13, 0));
                 if (n == 5) camAt(mc, at.add(-52.0, 3.0, 14.0), at.add(0, 21, 0));
                 if (n == 8) camAt(mc, at.add(-0.58 * 8, 0, 0.814 * 8), at.add(0, 1.2, 0));
+                if (n == 9 || n == 10) camAt(mc, at.add(-27.0, 12.0, 7.0), at.add(0, 19, 0));
             });
             at(t + 33, () -> {
                 net.minecraft.client.Camera c = mc.gameRenderer.getMainCamera();
@@ -606,9 +607,9 @@ public final class AutoTest {
                 was[2] = c.getPosition().z - mc.player.getZ();
                 was[3] = c.getYRot();
                 was[4] = c.getXRot();
-                if (n == 4 || n == 5 || n == 8) dev.bgblades.config.CombatConfig.get().cinematicCamera = false;
+                if (n == 4 || n == 5 || n >= 8 && n < 11) dev.bgblades.config.CombatConfig.get().cinematicCamera = false;
                 // (with a free camera the key is not heard: asked for straight away)
-                if (n == 4 || n == 5 || n == 8) dev.bgblades.network.NetworkManager.sendToServer(new dev.bgblades.network.NetworkManager.AbilityMsg(4, 9000 + n));
+                if (n == 4 || n == 5 || n >= 8 && n < 11) dev.bgblades.network.NetworkManager.sendToServer(new dev.bgblades.network.NetworkManager.AbilityMsg(4, 9000 + n));
                 else KeyMapping.click(KeybindManager.ULTIMATE.getKey());
             });
             int len = n == 7 ? 2000 : 440; // (end: till the 75 seconds are over)
@@ -616,10 +617,13 @@ public final class AutoTest {
                 final int kk = k;
                 at(t + 34 + k, () -> {
                     if (n == 8) watch(mc, at, kk);
+                    if (n == 10 && kk >= 176 && (kk - 176) % 7 == 0) columnView(mc, at, (kk - 176) / 7);
                     boolean cut = kk % 6 == 0;
                     for (int x : new int[]{28, 58, 104, 126, 158, 178, 180, 184, 228, 234, 244, 281, 353, 389, 394}) cut |= kk >= x - 1 && kk <= x + 3;
                     boolean all = n == 0 && (cut || kk > 104 && kk < 230 && kk % 2 == 0) || n == 1 && kk > 360 && kk < 420 && kk % 3 == 0 || n == 2 && kk > 360 && kk < 420 && kk % 4 == 0 || n == 3 && kk % 14 == 5 && kk < 280 || n > 3 && n < 7 && kk % 14 == 0 || n > 3 && n < 6 && (kk > 154 && kk < 176 && kk % 3 == 0 || kk >= 176 && kk < 190 || kk >= 190 && kk < 300 && kk % 4 == 0);
                     if (n == 8) all = kk % 2 == 0 || kk > 150 && kk < 290;
+                    if (n == 9 || n == 11) all = kk >= 170 && kk < 244;
+                    if (n == 10) all = kk >= 182 && (kk - 176) % 7 >= 4;
                     if (all) shot(mc, String.format("honored_%s_%03d", names[n], kk));
                     if (kk % 12 != 0 || n == 7 && kk % 60 != 0) return;
                     net.minecraft.client.Camera c = mc.gameRenderer.getMainCamera();
@@ -636,6 +640,13 @@ public final class AutoTest {
             t += 38 + len;
         }
         return t;
+    }
+
+    /** 0.235: the column from near its foot, straight up at it, from above, from within, from beside, by its foot, over its top. */
+    private static void columnView(Minecraft mc, Vec3 at, int i) {
+        double[][] v = {{-24, 1, 8, 0, 14, 0}, {-13, 0, 4, 0, 30, 0}, {-22, 40, 16, 0, 14, 0}, {-3, 6, 2, 0, 9, 0}, {-15, 3, 0, 0, 7, 2}, {-20, 3, 6, 0, 1.5, 0}, {-34, 34, 10, 0, 37, 0}};
+        double[] k = v[Math.min(i, v.length - 1)];
+        camAt(mc, at.add(k[0], k[1], k[2]), at.add(k[3], k[4], k[5]));
     }
 
     private static org.joml.Quaternionf headOf(yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch<?> patch, yesman.epicfight.api.animation.Pose pose) {

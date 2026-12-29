@@ -53,8 +53,8 @@ import static dev.bgblades.combat.GojoHonoredSystem.*;
  * 0.131: the film of Gojo's ultimate (GojoHonoredSystem has the ticks). Only he sees the film; the others see him rise from where they stand,
  * lying on the air till the column hides him. One line for each shot in shot(). What only he sees: the ground gone (backdrop), himself spread
  * out from above (the clip gojo_ult_self), himself black in the column, the white, the video. FighterSkin asks here for his eyes, the wind in his
- * hair and the black. Light: the shader gojo_honored. 0.132 (the user's wishes): the column is the ray of his video "Raggioenergetico"; the others see it
- * being loaded in the sky (loading), a huge glint on him as he opens his eyes (glint) and the world as dark as in a storm (storm).
+ * hair and the black. Light: the shader gojo_honored. 0.132 (the user's wishes): the others see it
+ * being loaded in the sky (loading), a huge glint on him as he opens his eyes (glint) and the world as dark as in a storm (storm). 0.235: the column is GojoColumnFx.
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID, value = Dist.CLIENT)
 public final class GojoHonoredFx {
@@ -451,13 +451,10 @@ public final class GojoHonoredFx {
         }
         if (t >= COLUMN + 2 && t < FADE) {
             if (t % 6 == 0) sound(mc, c, foot, SoundEvents.LIGHTNING_BOLT_IMPACT, 1.1f, 0.7f + 0.3f * r.nextFloat());
-            for (int i = 0; i < 6; i++) { // dust driven away from its foot, sparks thrown up round it
+            for (int i = 0; i < 6; i++) { // dust driven away from its foot
                 double g = r.nextDouble() * Math.PI * 2;
                 Vec3 o = round(g), on = round(g + Math.PI / 2);
                 GojoFx.puff(r, foot.add(o.scale(RADIUS + 0.4 + 2.5 * r.nextDouble())), on.scale(0.55).add(o.scale(0.10)).add(0, 0.06, 0), 2.2f, 14, 0.5f);
-                GojoFx.Piece s = GojoFx.dart(foot.add(o.scale(RADIUS + 0.1 + 1.2 * r.nextDouble())), o.scale(0.5).add(0, 1, 0), GojoFx.STREAK, 0.8f, 2.4f, 0.06f, 0, 8, 0.9f);
-                s.col = r.nextBoolean() ? GojoFx.WHITE : GojoFx.SKY;
-                s.vel = on.scale(0.30).add(0, 0.35, 0);
             }
         }
         if (t == BLOW) throwOff(level, c, r);
@@ -567,6 +564,7 @@ public final class GojoHonoredFx {
     private static PoseStack.Pose pose;
 
     private static boolean ready() {
+        GojoColumnFx.ready(); // (read before it is first needed)
         if (shader != null) return true;
         if (broken) return false;
         try {
@@ -587,9 +585,6 @@ public final class GojoHonoredFx {
         out.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
     }
 
-    /** From where the column is seen: round it (radians), over its ground, how far away (blocks). */
-    private static float round, high, away;
-
     private static void flush(float time) {
         SrComboFx.resync();
         RenderSystem.enableBlend();
@@ -599,7 +594,7 @@ public final class GojoHonoredFx {
         RenderSystem.setShader(() -> shader);
         RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
         RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
-        shader.safeGetUniform("Ult").set(time % 4096f, round, high, away);
+        shader.safeGetUniform("Ult").set(time % 4096f, 0f, 0f, 0f);
         BufferUploader.drawWithShader(out.end());
         RenderSystem.enableCull();
         RenderSystem.depthMask(true);
@@ -651,64 +646,54 @@ public final class GojoHonoredFx {
         return 1 / Math.sqrt(1 - Math.min(0.6, wide * wide / Math.max(1e-3, away * away)));
     }
 
-    /** The column, as the ray in the user's video: its burst in the sky, itself, the one on the ground, small lightning that springs from it. */
+    /** 0.235: the column itself, its whirl, its specks and its light on the ground (GojoColumnFx, a shader of its own). */
+    private static void pillar(Run c, float t, Vec3 cam) {
+        GojoColumnFx.draw(pose, cam, c.at, t - COLUMN, open(t), low(t), SKY);
+    }
+
+    /** Its lower end as it comes down from the sky, in two ticks. */
+    private static double low(float t) {
+        return SKY * (1 - line(COLUMN - 0.4f, COLUMN + 1.6f, t));
+    }
+
+    /** What goes with the column: broken lightning with small branches out of its edge, the flash as it goes off. */
     private static void beam(Run c, float t, Vec3 cam) {
         float w = open(t), shut = line(FADE, FADE + 7, t);
         if (w <= 0.01f) return;
-        // (it comes down from the sky in two ticks)
-        double low = SKY * (1 - line(COLUMN - 0.4f, COLUMN + 1.6f, t)), from = low <= 0 ? -1 : low, away = cam.subtract(c.at).horizontalDistance(), wide = RADIUS * w * swell(away, RADIUS * w);
-        float foot = line(COLUMN + 1.2f, COLUMN + 2.2f, t) * (1 - shut);
-        if (low <= 0) disc(cam, c.p(0, 0.09, 0), 24, 4, 0.4f, 0, line(COLUMN + 1.5f, COLUMN + 4, t) * (1 - shut));
-        GojoHonoredFx.round = (float) Mth.atan2(cam.z - c.at.z, cam.x - c.at.x);
-        GojoHonoredFx.high = (float) (cam.y - c.at.y);
-        GojoHonoredFx.away = (float) away;
-        if (low <= 0) hoops(c, t, cam, wide, 1 - shut, false);
-        pillar(cam, c.p(0, from, 0), SKY - from, wide * 3, 3, from, SKY, 7, 0.35f, shut, 1f);
-        if (low <= 0) hoops(c, t, cam, wide, 1 - shut, true);
-        // small bolts that leave its edge and come back to it
-        RandomSource r = RandomSource.create((long) (t / 1.5f) * 7919L + 5);
-        if (low <= 0) for (int i = 0; i < 7; i++) {
-            Vec3 to = cam.subtract(c.at).multiply(1, 0, 1).normalize(), side = to.cross(UP3).scale(r.nextBoolean() ? 1 : -1);
-            double y = 2 + (SKY - 6) * r.nextDouble(), tall = 2.5 + 4 * r.nextDouble(), out = 0.8 + 2.2 * r.nextDouble();
-            Vec3[] way = new Vec3[9];
-            for (int k = 0; k < 9; k++) way[k] = c.at.add(side.scale(wide * 0.98 + out * Math.sin(Math.PI * k / 8) + 0.30 * r.nextGaussian())).add(0, y + tall * k / 8 + 0.25 * r.nextGaussian(), 0);
-            spark(way, cam, 0.55, 1 - shut);
+        double away = cam.subtract(c.at).horizontalDistance(), wide = RADIUS * w * swell(away, RADIUS * w);
+        if (low(t) <= 0 && away > RADIUS * 1.05) {
+            // (up to ten at once with their branches, others every two ticks)
+            RandomSource r = RandomSource.create((long) (t / 2f) * 7919L + 5);
+            Vec3 to = cam.subtract(c.at).multiply(1, 0, 1).normalize();
+            int left = 6 + r.nextInt(5);
+            while (left > 0) {
+                Vec3 side = to.cross(UP3).scale(r.nextBoolean() ? 1 : -1);
+                double y = 1.5 + (SKY - 14) * r.nextDouble(), out = 4 + 5 * r.nextDouble(), rise = (r.nextDouble() - 0.35) * 1.3, bend = (r.nextDouble() - 0.5) * 0.8;
+                Vec3 on = side.scale(1).add(0, rise, 0).add(to.scale(bend)).normalize();
+                Vec3[] way = bolt(r, c.at.add(side.scale(wide * 0.985)).add(0, y, 0), on, out, 9);
+                spark(way, cam, 0.44, 1 - shut);
+                left--;
+                for (int i = 0; i < 2 && left > 0; i++, left--) {
+                    Vec3 off = on.add(new Vec3(0, r.nextBoolean() ? 1 : -1, 0).scale(0.6 + 0.6 * r.nextDouble())).normalize();
+                    spark(bolt(r, way[3 + i * 2 + r.nextInt(2)], off, out * (0.30 + 0.20 * r.nextDouble()), 5), cam, 0.27, 0.9f * (1 - shut));
+                }
+            }
         }
-        // the long needles that shoot along it
-        RandomSource n = RandomSource.create((long) (t / 3f) * 7919L + 3);
-        double run = t / 3f - Math.floor(t / 3f);
-        if (low <= 0) for (int i = 0; i < 9; i++) {
-            Vec3 o = round(n.nextDouble() * Math.PI * 2).scale(RADIUS * (1.5 + 1.1 * n.nextDouble()));
-            double y = 6 + (SKY - 8) * n.nextDouble() - 7 * run, tall = 5 + 5 * n.nextDouble();
-            Vec3[] way = new Vec3[7];
-            for (int k = 0; k < 7; k++) way[k] = c.at.add(o.scale(1 + 0.006 * k)).add(0, y - tall * k / 6, 0);
-            if (way[3].distanceTo(cam) > 9 && y - tall > 0) spark(way, cam, 0.26, (float) (1 - run * run) * (1 - shut));
-        }
-        Vec3 sky = c.p(0, SKY, 0);
-        double burst = (17 + 2.5 * Math.sin(t * 2.7)) * w;
-        card(cam, sky, burst, 8, 0.6f, 0, 1f);
-        if (low > 0) card(cam, c.p(0, low, 0), 15 * w, 8, 0.4f, 0, 1f); // (its head as it comes down)
-        if (foot > 0) disc(cam, c.p(0, 0.13, 0), 17 * foot, 8, 0.3f, 0, 1f);
-        // (before its foot, so that this one is not seen cut off)
-        if (foot > 0) card(cam, c.at.add(cam.subtract(c.at).multiply(1, 0, 1).normalize().scale(Math.min(RADIUS * 0.85, away * 0.5))).add(0, 1.0, 0), 13.5 * foot * (0.92 + 0.10 * Math.sin(t * 3.1)), 8, 0.2f, 0, 1f);
         float u = line(COLUMN + 0.5f, COLUMN + 9, t);
         if (u > 0 && u < 1) {
-            card(cam, sky, 20 + 26 * Math.sqrt(u), 10, 0.1f, u, 1f);
-            if (foot > 0) card(cam, c.p(0, 2, 0), 16 + 20 * Math.sqrt(u), 10, 0.55f, u, 1f);
+            card(cam, c.p(0, SKY, 0), 20 + 26 * Math.sqrt(u), 10, 0.1f, u, 1f);
+            if (low(t) <= 0) card(cam, c.p(0, 2, 0), 16 + 20 * Math.sqrt(u), 10, 0.55f, u, 1f);
         }
     }
 
-    /** Open rings of light that run down round it, wider and wider: their far halves behind it (near = false), their near ones before it. */
-    private static void hoops(Run c, float t, Vec3 cam, double wide, float force, boolean near) {
-        Vec3 eye = cam.subtract(c.at).multiply(1, 0, 1);
-        for (int i = 0; i < 3; i++) {
-            double u = (t - COLUMN) / 21 + i / 3.0, on = u - Math.floor(u), y = 1.5 + (SKY - 6) * (1 - on), size = wide * (1.10 + 0.30 * on), g0 = Math.floor(u) * 2.1 + i * 2.4 + t * 0.10;
-            float k = force * (float) (Math.min(1, on * 7) * Math.min(1, (1 - on) * 5));
-            if (k <= 0.02f) continue;
-            Vec3[] way = new Vec3[73];
-            for (int n = 0; n < way.length; n++) way[n] = c.at.add(round(g0 + n * Math.PI * 1.75 / 72).scale(size)).add(0, y, 0);
-            ribbon(way, cam, eye, c.at, 0.42, k * (near ? 1f : 0.7f), near);
+    /** A zigzag from there that way, so many points. */
+    private static Vec3[] bolt(RandomSource r, Vec3 from, Vec3 on, double far, int points) {
+        Vec3[] way = new Vec3[points];
+        for (int k = 0; k < points; k++) {
+            double j = k == 0 ? 0 : far / points * 0.75;
+            way[k] = from.add(on.scale(far * k / (points - 1))).add(j * (r.nextDouble() - 0.5), j * 2 * (r.nextDouble() - 0.5), j * (r.nextDouble() - 0.5));
         }
+        return way;
     }
 
     /** The ball the others see in the sky while he opens his eyes: it grows and grows, till the column shoots out of it. */
@@ -982,6 +967,7 @@ public final class GojoHonoredFx {
             }
             sheet(event.getProjectionMatrix(), new float[]{0.010f, 0.016f, 0.035f, dark * 0.92f}, new float[]{0.008f, 0.012f, 0.030f, dark}, 0);
             if (!some) return;
+            for (Run c : ALL.values()) if (c.t + partial < FADE + 7) pillar(c, c.t + partial, cam);
             begin();
             for (Run c : ALL.values()) {
                 float t = c.t + partial;
@@ -1015,6 +1001,7 @@ public final class GojoHonoredFx {
                 // a storm: sky and ground dark, only the column gives light
                 float k = film.night ? 0 : 0.80f * line(COLUMN - 1, COLUMN + 1, t); // (by night it is dark enough: the user's wish)
                 sheet(event.getProjectionMatrix(), new float[]{0.010f, 0.016f, 0.035f, k * 0.92f}, new float[]{0.008f, 0.012f, 0.030f, k}, 0);
+                pillar(film, t, cam);
                 begin();
                 beam(film, t, cam);
                 flush(time);
