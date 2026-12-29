@@ -158,12 +158,20 @@ vec3 hole(vec2 p, float f) {
     return col * smoothstep(R - 0.008, R + 0.016, r);
 }
 
+// where a place in the picture was before the camera began to glide and to zoom (GojoVoidFx.foe: the same numbers): all of it moves as one with him
+vec2 glided(vec2 p, float f) {
+    float s = 1.0 - pow(1.0 - clamp((f - 91.0) / 45.0, 0.0, 1.0), 3.6);
+    float a = clamp(f - 104.0, 0.0, 12.0), z = (a * a / 24.0 + max(0.0, f - 116.0)) / 26.0;
+    return at(0.868, 0.375) + (p - at(mix(0.868, 0.665, s), mix(0.375, 0.32, s) - 0.03 * z)) * mix(6.9, 4.8, s) * (1.0 - 0.24 * z) / 6.9;
+}
+
 void main() {
     float f = min(Ult.x, 259.0); // (the video's last frame stays, 0.150)
     vec2 p = texCoord0 - Ult.zw;
     vec3 col;
     float a = 1.0;
     if (f < 136.0) {
+        p = glided(p, f);
         // where the lines come from: over his head, then away to the left; from the right after the cut across
         float u = smoothstep(33.0, 41.0, f), w = smoothstep(41.0, 50.0, f);
         vec2 v = mix(mix(at(0.485, 0.37), at(0.262, 0.485), u), at(0.02, 0.50), w);
@@ -184,7 +192,7 @@ void main() {
                 + patch_(p, at(mix(0.66, 0.92, go), mix(0.42, 0.30, go)), vec2(0.075, 0.034), high, 6.0) * 0.9 + patch_(p, at(mix(0.79, 0.62, go), mix(0.62, 0.74, go)), vec2(0.055, 0.025), flat_, 8.0) * 0.7
                 + patch_(p, at(0.33, mix(0.02, 0.22, go)), vec2(0.08, 0.030), high, 3.0) * 0.6);
         } else {
-            float slide = (f - 73.0) * 0.0030, big = smoothstep(100.0, 128.0, f);
+            float slide = (min(f, 91.0) - 73.0) * 0.0030, big = smoothstep(100.0, 128.0, f);
             col += patch_(p, at(0.43 - slide * 0.8, 0.27), vec2(0.13, 0.055), slant, 3.0) * 0.9 * (1.0 - 0.5 * big) + patch_(p, at(0.62 - slide * 1.9, 0.46 + slide * 0.25), vec2(0.10 + 0.08 * big, 0.035 + 0.035 * big), high, 5.0) * (0.8 + 0.4 * big)
                 + patch_(p, at(0.14 - slide * 0.3, 0.60), vec2(0.13, 0.035), high, 4.0) * (1.0 - smoothstep(88.0, 98.0, f)) + patch_(p, at(0.60 - slide * 0.3, 0.86), vec2(0.075, 0.032), flat_, 9.0) * (0.5 + 0.5 * big)
                 + patch_(p, at(0.03, 0.24), vec2(0.08, 0.05), high, 7.0) * 0.6 * big;
