@@ -349,7 +349,8 @@ Secondo personaggio, a mani nude, con animazioni ed effetti tutti suoi (ha tutte
   7. gli cade addosso una **colonna di energia** di 8 blocchi di raggio, rifatta nella 0.235: un cilindro pieno, con il cuore bianco e l'azzurro che si fa blu
      verso un contorno di luce sottile; dentro girano nuvole di luce e salgono piccole stelle, ogni 1,7 secondi un impulso bianco la percorre dalla base alla cima,
      che si assottiglia e sfuma nel cielo. Attorno ha un vortice di archi azzurri e blu, fulmini, puntini luminosi, luce sul terreno e un anello che si allarga a ogni impulso;
-     strappa dal terreno pezzi che le girano attorno lentamente come in un tornado. Gojo è una sagoma nera, tutto il resto si scurisce come in una tempesta (non di notte), lo schermo trema sempre di più e diventa bianco;
+     strappa dal terreno pezzi che le girano attorno lentamente come in un tornado. Gojo è una sagoma nera, tutto il resto si scurisce come in una tempesta (non di notte), lo schermo trema sempre di più e diventa bianco. La telecamera
+     parte piano dal suo fianco e accelera fino a fermarsi davanti, da dove si vede la colonna fino alla base (0.236);
   8. "Throughout Heaven and Earth, I alone am The Honored One", con la voce; alla fine gli si accende l'occhio destro;
   9. la telecamera torna alla visuale di prima e Gojo scatta giù a terra.
   Gli **altri giocatori** lo vedono salire (0.132): mentre lui apre gli occhi, in cielo si carica una **sfera azzurra** con fulmini e aculei
