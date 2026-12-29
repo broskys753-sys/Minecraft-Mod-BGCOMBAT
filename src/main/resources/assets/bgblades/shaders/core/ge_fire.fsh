@@ -5,6 +5,7 @@
 // kinds: 0 glow, 2 jet (u 0 = the nozzle, 1 = the point), 3 burst, 4 smoke, 5 spark (u 1 = its head), 6 ring of pressure, 7 trail (u 1 = the fist, 0 = its end), 8 white smoke, 9 white trail (as 7), 10 ball at the end of a punch of the flurry, 11 the hoop it opens into, 12 the ball of fire of his third ability (0.228), 13 what it leaves on a block: soot (k = how far its embers have cooled), 14 a stream of fire drawn into his palm (u 1 = its head), 15 a ball of the great flame (0.229), 16 reddish haze, 17 a thin bright ribbon (u 1 = its head)
 // 0.230: 18 a ball of the blast: white, yellow, orange, red, black smoke; 19 a great ring of white-hot gas, torn on its inner side; 20 the air it drives before it; 21 lightning; 22 a column of light (u 0 = the ground); 23 cracks in the ground, glowing
 // 0.234: 24 lightning of the ultimate, white with a violet rim, forked (along u); 25 melted ground: black crust, fire between its plates (k = how much of it is melted); 26 black smoke; 27 the reddish mist along the ground
+// 0.240, the cannon: 28 the beam (u in blocks from the mouth, k = how hot), 1 the light round it; 29 a four-pointed star (k > 0.5: cream-coloured light lying on the ground, 1: burnt ground); 30 a thin ring of light; 31 a tongue of flame, bent (u 1 = its point)
 in vec2 texCoord0;
 in vec4 vertexColor;
 
@@ -70,6 +71,7 @@ float seams(vec2 p) {
 void main() {
     float seed = floor(vertexColor.r * 255.0 + 0.5) / 255.0 * 37.0, k = vertexColor.g, s = vertexColor.a, t = Ult.x;
     int kind = int(vertexColor.b * 32.0 + 0.5);
+    bool second = vertexColor.b * 32.0 - float(kind) > 0.12; // (0.240: 28 a strand round the beam, 29 fire turning on a wall, 30 a wave of fire running out on it)
     vec2 uv = texCoord0, p = uv * 2.0 - 1.0;
     float d = length(p);
     vec4 o = vec4(0.0);
@@ -249,6 +251,100 @@ void main() {
         }
         float a = (1.0 - smoothstep(0.55, 1.0, k)) * s * smoothstep(1.0, 0.8, abs(p.y));
         o = vec4((vec3(1.0, 0.98, 1.0) * core + vec3(0.46, 0.34, 1.0) * halo * 0.85) * a, core * a * 0.7);
+    } else if (second && kind == 28) {
+        // a strand wound round the beam: white-gold along its heart, orange, torn into threads
+        float u = uv.x, y = abs(p.y), n = grain(vec2(u * 0.9 - t * 1.6, p.y * 3.0 + seed)), h = 1.0 - y * (1.0 + 0.8 * n);
+        float a = smoothstep(0.0, 0.25, h) * s * (0.55 + 0.45 * smoothstep(0.25, 0.6, n));
+        vec3 c = mix(vec3(0.95, 0.22, 0.03), vec3(1.0, 0.60, 0.08), smoothstep(0.10, 0.35, h));
+        c = mix(c, vec3(1.0, 0.97, 0.72), smoothstep(0.55, 0.85, h));
+        o = vec4(c * a, a * 0.8);
+    } else if (second && kind == 29) {
+        // arcs of fire turning round the place it strikes, each ring its own way, flames thrown off them
+        float an = atan(p.y, p.x), sum = 0.0, heat = 0.0;
+        for (int i = 0; i < 4; i++) {
+            float fi = float(i), way = mod(fi, 2.0) < 0.5 ? 1.0 : -1.0, r = 0.24 + 0.17 * fi, turn = an * way + t * (0.34 - 0.05 * fi) + fi * 2.1 + seed;
+            float arc = 0.5 + 0.5 * sin(turn * (2.0 + mod(fi, 3.0)));
+            float lick = (cloud(vec2(cos(turn), sin(turn)) * (4.0 + 2.0 * fi) + seed - t * 0.05) - 0.4) * 0.16;
+            float e = (d - r - lick * arc) / (0.018 + 0.055 * arc);
+            float g = exp(-e * e) * smoothstep(0.12, 0.6, arc);
+            sum += g;
+            heat += g * (1.05 - 0.2 * fi);
+        }
+        float a = min(1.0, sum) * s * smoothstep(1.0, 0.92, d);
+        vec3 c = mix(vec3(0.90, 0.17, 0.03), vec3(1.0, 0.52, 0.06), smoothstep(0.15, 0.45, heat));
+        c = mix(c, vec3(1.0, 0.86, 0.25), smoothstep(0.50, 0.75, heat));
+        c = mix(c, vec3(1.0, 0.99, 0.82), smoothstep(0.85, 1.05, heat));
+        o = vec4(c * a, a * 0.75);
+    } else if (second && kind == 30) {
+        // fire running out over the wall: a ball at first, then hollow, from yellow to dark red
+        float an = atan(p.y, p.x), far = 1.0 - pow(1.0 - k, 2.6), rim = 0.20 + 0.66 * far, hollow = rim * smoothstep(0.10, 0.75, k) * 0.86;
+        vec2 q = p * 3.4 / (0.5 + 0.7 * far);
+        float n = cloud(q + vec2(seed, -t * 0.045)), m = cloud(q * 2.6 - vec2(t * 0.03, seed)), e = (n - 0.5) * 0.62 + (m - 0.5) * 0.30;
+        float outer = (rim - d) / (0.10 + 0.20 * far) + e * 1.9, inner = (d - hollow) / 0.16 + e * 1.8 + (1.0 - smoothstep(0.08, 0.25, k)) * 4.0;
+        float h = min(outer, inner), a = smoothstep(0.0, 0.30, h) * s * (1.0 - smoothstep(0.62, 1.0, k + (m - 0.5) * 0.3)) * smoothstep(1.0, 0.93, d);
+        float hot = 1.25 - 1.15 * k + 0.55 * e + 0.16 * min(h, 1.5);
+        vec3 c = mix(vec3(0.42, 0.035, 0.012), vec3(0.86, 0.14, 0.025), smoothstep(0.10, 0.32, hot));
+        c = mix(c, vec3(1.0, 0.44, 0.04), smoothstep(0.36, 0.52, hot));
+        c = mix(c, vec3(1.0, 0.78, 0.12), smoothstep(0.62, 0.78, hot));
+        c = mix(c, vec3(1.0, 0.98, 0.70), smoothstep(0.98, 1.18, hot));
+        o = vec4(c * a, a * 0.93);
+    } else if (kind == 28) {
+        // round: what is on it runs along and round it; a white heart that swells in waves, plasma twisting over it, flames torn back at its edges
+        float u = uv.x, y = abs(p.y), b = asin(clamp(p.y, -0.999, 0.999)), wave = 0.5 + 0.5 * sin(u * 0.75 - t * 1.55);
+        float turn = b * 1.35 + u * 0.32 - t * 0.42;
+        float n = cloud(vec2(u * 0.36 - t * 0.95, turn * 1.5 + seed)), m = cloud(vec2(u * 0.95 - t * 2.2, turn * 3.6 - seed)), w = grain(vec2(u * 0.42 - t * 1.5, seed + step(0.0, p.y) * 9.0)), l = grain(vec2(u * 0.18 - t * 1.9, p.y * 21.0 + seed));
+        float teeth = fract(u * 0.55 - t * 0.85 + 0.35 * w + step(0.0, p.y) * 0.5 - 0.5 * y); // (each flame rises slowly and breaks off)
+        teeth *= 1.0 - smoothstep(0.62, 1.0, teeth);
+        float edge = 0.70 + 0.10 * wave + 0.46 * teeth * w + 0.10 * k;
+        float h = (edge - y) / edge + (n - 0.5) * 0.55 * smoothstep(0.10, 0.75, y) + (m - 0.5) * 0.30 * smoothstep(0.2, 0.8, y);
+        float band = smoothstep(0.60, 0.80, n) * smoothstep(0.20, 0.45, y); // (darker plasma winding round it)
+        vec3 c = mix(vec3(0.55, 0.05, 0.015), vec3(0.95, 0.20, 0.03), smoothstep(0.02, 0.10, h));
+        c = mix(c, vec3(1.0, 0.48, 0.04), smoothstep(0.14, 0.22, h));
+        c = mix(c, vec3(1.0, 0.76, 0.10), smoothstep(0.28, 0.36, h));
+        c = mix(c, vec3(1.0, 0.93, 0.40), smoothstep(0.44, 0.52, h));
+        c = mix(c, vec3(1.0, 0.50, 0.05), band * 0.65 * (1.0 - smoothstep(0.50, 0.70, h)));
+        c = mix(c, vec3(1.0, 1.0, 0.95), smoothstep(0.62 - 0.12 * wave - 0.06 * k, 0.72 - 0.12 * wave - 0.06 * k, h));
+        c = mix(c, vec3(1.0, 1.0, 0.90), smoothstep(0.72, 0.84, l) * smoothstep(0.10, 0.30, h)); // (threads of light racing along it)
+        float a = smoothstep(0.0, 0.07, h) * smoothstep(1.0, 0.94, y) * s;
+        o = vec4(c * a, a * 0.95);
+    } else if (kind == 1) {
+        float u = uv.x, y = abs(p.y), n = grain(vec2(u * 0.30 - t * 1.7, p.y * 9.0 + seed)), g = pow(max(0.0, 1.0 - y), 1.8);
+        float streak = smoothstep(0.70, 0.92, n) * smoothstep(1.0, 0.7, y) * 0.8;
+        o = vec4((mix(vec3(1.0, 0.40, 0.05), vec3(1.0, 0.70, 0.20), g) * g * 0.85 + vec3(1.0, 0.50, 0.08) * streak * g * 2.0) * s, 0.12 * g * s);
+    } else if (kind == 29 && k > 0.85) {
+        // the ground the beam has gone over: soot in little squares, torn at its sides, embers in its cracks (seed = how hot they still are)
+        vec2 q = floor(uv * 13.0) / 13.0;
+        float n = cloud(q * 0.9), m = cloud(q * 3.1 + 7.0), a = smoothstep(0.10, 0.75, s * 1.25 + (n - 0.5) * 0.75 + (m - 0.5) * 0.35 - 0.12) * step(0.004, s);
+        a = floor(a * 6.0 + 0.5) / 6.0 * 0.92;
+        float crack = 1.0 - smoothstep(0.0, 0.045, abs(cloud(q * 1.7 + 3.0) - 0.5)), hot = crack * smoothstep(0.35, 0.9, a) * vertexColor.r * vertexColor.r * (0.45 + 0.55 * m) * (0.75 + 0.25 * sin(t * 0.35 + n * 20.0));
+        o = vec4(vec3(0.028, 0.024, 0.022) * a + mix(vec3(0.55, 0.08, 0.02), vec3(1.0, 0.45, 0.08), hot) * hot, a);
+    } else if (kind == 29 && k > 0.5) {
+        float n = cloud(p * 2.2 + seed), an = atan(p.y, p.x), ray = mix(0.5, grain(vec2(an * 5.0 + seed, floor(t * 0.6))), smoothstep(3.14159, 2.7, abs(an)));
+        float a = smoothstep(1.0, 0.15, d + (n - 0.5) * 0.35 + (ray - 0.5) * 0.16) * s;
+        o = vec4(mix(vec3(1.0, 0.66, 0.26), vec3(1.0, 0.95, 0.74), smoothstep(0.15, 0.7, a)) * a, a * 0.90);
+    } else if (kind == 29) {
+        vec2 q = abs(p);
+        float ray = max(exp(-q.y * 26.0 / (1.05 - q.x)) * pow(max(0.0, 1.0 - q.x), 1.4), exp(-q.x * 26.0 / (1.05 - q.y)) * pow(max(0.0, 1.0 - q.y), 1.4));
+        float core = pow(max(0.0, 1.0 - d * 2.3), 2.0), halo = pow(max(0.0, 1.0 - d), 3.0), a = min(1.0, ray + core * 1.5) * s;
+        o = vec4(mix(vec3(1.0, 0.68, 0.16), vec3(1.0, 0.98, 0.84), smoothstep(0.35, 0.8, ray + core)) * a + vec3(1.0, 0.52, 0.10) * halo * 0.45 * s, a * 0.55);
+    } else if (kind == 30) {
+        // (k small = still closing: sharp; as a thing left to itself it thins out)
+        float r = 0.88, e = abs(d - r), a = (1.0 - smoothstep(0.0, 0.028, e)) + 0.55 * pow(max(0.0, 1.0 - e * 8.0), 2.0);
+        a *= (0.80 + 0.20 * sin(atan(p.y, p.x) * 3.0 + seed)) * (1.0 - smoothstep(0.45, 1.0, k)) * s * smoothstep(1.0, 0.97, d);
+        o = vec4(mix(vec3(1.0, 0.46, 0.09), vec3(1.0, 0.93, 0.66), smoothstep(0.35, 1.0, a)) * a, a * 0.75);
+    } else if (kind == 31) {
+        // flat tones: yellow at the root, orange, red at the point; bent to one side, split at its end
+        float x = uv.x, bend = (hash(vec2(seed, 3.0)) - 0.5) * 1.5, y = p.y - bend * x * x;
+        float wide = (0.16 + 0.62 * smoothstep(0.0, 0.35, x)) * (1.0 - smoothstep(0.30, 1.0, x)) + 0.01;
+        float n = cloud(vec2(x * 3.0 - t * 0.35 + seed, y * 3.0 + seed)), f = grain(vec2(x * 1.6 - t * 0.2 + seed, y * 13.0));
+        float h = 1.0 - abs(y) / wide + (n - 0.5) * 0.9 * x + (f - 0.5) * 0.9 * smoothstep(0.1, 0.8, x) - 1.3 * smoothstep(0.40, 1.0, k);
+        float hot = 1.12 - 0.95 * x + 0.28 * min(1.0, h) - 0.75 * k;
+        vec3 c = mix(vec3(0.82, 0.10, 0.03), vec3(0.98, 0.30, 0.05), smoothstep(0.08, 0.25, hot));
+        c = mix(c, vec3(1.0, 0.60, 0.08), smoothstep(0.35, 0.52, hot));
+        c = mix(c, vec3(1.0, 0.88, 0.22), smoothstep(0.62, 0.80, hot));
+        c = mix(c, vec3(1.0, 0.99, 0.80), smoothstep(0.95, 1.15, hot));
+        float a = smoothstep(0.0, mix(0.20, 0.55, x), h) * smoothstep(1.0, 0.85, abs(p.y)) * s * smoothstep(1.0, 0.45, k);
+        o = vec4(c * a, a * 0.92);
     } else if (kind == 27) {
         vec2 q = p + (vec2(cloud(p * 1.3 + seed + t * 0.006), cloud(p * 1.3 - seed - t * 0.005)) - 0.5) * 0.8;
         float n = cloud(q * 1.8 + vec2(seed, seed + t * 0.010)), h = 1.0 - length(q) * 1.10 + (n - 0.5) * 0.8;

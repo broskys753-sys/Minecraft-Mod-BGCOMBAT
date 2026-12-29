@@ -34,6 +34,9 @@ public final class ModSounds {
     /** 0.216: given by the user: the black lightning Gojo's X ends in now and then (client/fx/BlackFlashFx). */
     public static final RegistryObject<SoundEvent> GOJO_BLACK_FLASH = register("gojo_black_flash");
 
+    /** 0.240: given by the user: the cannon of Genos' ultimate, whole. */
+    public static final RegistryObject<SoundEvent> GENOS_CANNON = register("genos_cannon");
+
     private ModSounds() {}
 
     private static RegistryObject<SoundEvent> register(String name) {

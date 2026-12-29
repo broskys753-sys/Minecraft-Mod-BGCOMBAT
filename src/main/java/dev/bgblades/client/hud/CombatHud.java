@@ -65,7 +65,7 @@ public final class CombatHud {
             for (int k = 0; k < has; k++) {
                 int left = k == 0 ? dev.bgblades.client.fx.AkazaFx.cooldown(0) : k == 1 ? dev.bgblades.client.fx.AkazaFx.cooldown(1)
                         : k == 2 ? dev.bgblades.client.fx.AkazaFx.cooldown(2) : dev.bgblades.client.fx.AkazaFx.cooldown(3);
-                float full = Math.max(dev.bgblades.combat.MoveRules.ticks(genos ? k == 0 ? cfg.genosS1CooldownTicks : k == 1 ? cfg.genosS2CooldownTicks : k == 2 ? cfg.genosS3CooldownTicks : cfg.genosS4CooldownTicks : nul ? k == 0 ? cfg.gojoS1CooldownTicks : k == 1 ? UltimateHud.running() ? cfg.gojoU2CooldownTicks : cfg.gojoS2CooldownTicks : k == 2 ? cfg.gojoS3CooldownTicks : UltimateHud.running() ? cfg.gojoU4CooldownTicks : cfg.gojoS4CooldownTicks : k == 0 ? UltimateHud.running() ? cfg.srU1CooldownTicks : cfg.srS1CooldownTicks : k == 1 ? UltimateHud.running() ? cfg.srU2CooldownTicks : cfg.srS2CooldownTicks : k == 2 ? UltimateHud.running() ? cfg.srU3CooldownTicks : cfg.srS3CooldownTicks : UltimateHud.running() ? cfg.srU4CooldownTicks : cfg.srDragonsOnG ? cfg.srS4CooldownTicks : cfg.srS5CooldownTicks), left);
+                float full = Math.max(dev.bgblades.combat.MoveRules.ticks(genos ? k == 0 ? cfg.genosS1CooldownTicks : k == 1 ? cfg.genosS2CooldownTicks : k == 2 ? UltimateHud.running() ? cfg.genosU3CooldownTicks : cfg.genosS3CooldownTicks : cfg.genosS4CooldownTicks : nul ? k == 0 ? cfg.gojoS1CooldownTicks : k == 1 ? UltimateHud.running() ? cfg.gojoU2CooldownTicks : cfg.gojoS2CooldownTicks : k == 2 ? cfg.gojoS3CooldownTicks : UltimateHud.running() ? cfg.gojoU4CooldownTicks : cfg.gojoS4CooldownTicks : k == 0 ? UltimateHud.running() ? cfg.srU1CooldownTicks : cfg.srS1CooldownTicks : k == 1 ? UltimateHud.running() ? cfg.srU2CooldownTicks : cfg.srS2CooldownTicks : k == 2 ? UltimateHud.running() ? cfg.srU3CooldownTicks : cfg.srS3CooldownTicks : UltimateHud.running() ? cfg.srU4CooldownTicks : cfg.srDragonsOnG ? cfg.srS4CooldownTicks : cfg.srS5CooldownTicks), left);
                 int bx = ax + k * (asz + 6);
                 String key = k == 0 ? "Z" : k == 1 ? "X" : k == 2 ? "C" : "G";
                 g.fill(bx - 1, ay - 1, bx + asz + 1, ay + asz + 1, BACK);
@@ -92,7 +92,7 @@ public final class CombatHud {
                     g.fill(bx, ay, bx + asz, ay + asz, 0xFF0A1A2C);
                     g.fill(bx, ay, bx + asz, ay + 1, 0xFF40C0FF);
                     // 0.73: this key has another ability while the ultimate runs
-                    if (UltimateHud.running() && !genos) { // (0.234: Genos' keys stay the same; 0.131: Gojo's keys stay the same; 0.146: but the first; 0.163: and the third; 0.188: and the second; 0.190: and the fourth)
+                    if (UltimateHud.running() && (!genos || k == 2)) { // (0.240: the third of Genos'; 0.234: Genos' keys stay the same; 0.131: Gojo's keys stay the same; 0.146: but the first; 0.163: and the third; 0.188: and the second; 0.190: and the fourth)
                         g.fill(bx, ay, bx + asz, ay + asz, 0xFF4A0A66);
                         g.renderOutline(bx - 1, ay - 1, asz + 2, asz + 2, 0xFFE060FF);
                     }

@@ -167,6 +167,15 @@
       }
     ]
   },
+  "genos_cannon": {
+    "subtitle": "subtitles.bgblades.genos_cannon",
+    "sounds": [
+      {
+        "name": "bgblades:genos_cannon",
+        "preload": true
+      }
+    ]
+  },
   "gojo_honored": {
     "subtitle": "subtitles.bgblades.gojo_honored",
     "sounds": [

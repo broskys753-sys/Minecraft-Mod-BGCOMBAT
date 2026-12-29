@@ -190,6 +190,7 @@ public final class SrM1Fx {
         GojoRedFx.unred(mc.level);
         GojoShotFx.face(mc.level);
         GenosShotFx.face(mc.level);
+        GenosCannonFx.face(mc.level);
         GenosFlyFx.face(mc.level);
         GojoBlueFx.face(mc.level);
         GojoPurpleFx.face(mc.level);

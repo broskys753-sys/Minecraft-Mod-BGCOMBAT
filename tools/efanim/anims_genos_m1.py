@@ -256,4 +256,13 @@ def ge_ult():
     return _clip("ge_ult", ULT_LEN, k)
 
 
-M1S = [ge_ult, ge_fly_off, ge_fly, ge_fly_blast, ge_fly_land, ge_s4, ge_dash_punch, ge_s3_charge, ge_s3_hold, ge_s3, ge_m1_1, ge_m1_2, ge_m1_3, ge_m1_4, ge_m1_v1, ge_m1_v2, ge_m1_v3, ge_m1_v4, ge_s1, ge_s1_victim, ge_s1_dead, ge_s1_blaze, ge_s1_blazed]
+def ge_u3():
+    """0.240: the cannon of his ultimate (combat/GenosCannonSystem): still; his side turned to it, the arm out (9.3); the blades, the light (he leans into it); the beam (21), the second surge (51), pushing against it; the arm down, up again."""
+    keys = [(0, IDLE(), None), (6.7, IDLE(), None), (8.2, "n_turn", None), (9.6, "n_aim", "snap"), (15.5, "n_aim", None), (20.2, "n_brace", None), (21.7, "n_kick", "snap"), (26, "n_push", None)]
+    keys += [(t, mix(_p("n_push"), _p("n_brace"), .45 if i % 2 else 0), None) for i, t in enumerate((32, 38, 44, 49.5))] + [(51.8, "n_kick", "snap"), (56, "n_push", None)]
+    keys += [(t, mix(_p("n_push"), _p("n_brace"), .45 if i % 2 else 0), None) for i, t in enumerate((62, 68, 74, 80))]
+    return _clip("ge_u3", U3_LEN, keys + [(88, "n_aim", None), (96, "n_aim", None), (101, "n_down", None), (108, IDLE(), None), (U3_LEN, IDLE(), None)])
+
+
+U3_LEN = 117  # (GenosCannonSystem.LEN)
+M1S = [ge_u3, ge_ult, ge_fly_off, ge_fly, ge_fly_blast, ge_fly_land, ge_s4, ge_dash_punch, ge_s3_charge, ge_s3_hold, ge_s3, ge_m1_1, ge_m1_2, ge_m1_3, ge_m1_4, ge_m1_v1, ge_m1_v2, ge_m1_v3, ge_m1_v4, ge_s1, ge_s1_victim, ge_s1_dead, ge_s1_blaze, ge_s1_blazed]

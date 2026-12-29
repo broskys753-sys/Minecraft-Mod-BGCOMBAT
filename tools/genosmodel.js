@@ -1,5 +1,5 @@
 /* 0.222: Genos' looks, made again from nothing after the user's four sheets (the pieces apart, the textures, the four sides, the poses).
- * Runs INSIDE Blockbench (it opens its own "Generic Model" project): GEN.start(); GEN.head(); GEN.body(); GEN.arms(); GEN.legs(); GEN.open(); GEN.thrusters(); GEN.finish(),
+ * Runs INSIDE Blockbench (it opens its own "Generic Model" project): GEN.start(); GEN.head(); GEN.body(); GEN.arms(); GEN.legs(); GEN.open(); GEN.thrusters(); GEN.cannon(); GEN.finish(),
  * then the project is saved as tools/genos_blockbench.bbmodel and tools/genosexport.py puts it into the mod.
  * Model space, in pixels: +Y up, +X HIS RIGHT, -Z ahead. Groups are named after what they follow (FighterSkin.java). In the arms "low_" = forearm, "pauldron_" = shoulder,
  * "ember_" anywhere in a name = black at rest, fire when FighterSkin.kindle lights him (genos_embers.png, the same places).
@@ -211,6 +211,35 @@ GEN.thrusters = () => {
     a('ember_fin_out', [6.68, 25.2, -.3], [6.8, 27.9, .3], ember, { ...out, not: ['east'] });
     a('fin_in', [4.6, 24.6, -1.25], [5.2, 26.9, 1.25], plate(1.7), inn); a('fin_in_top', [4.68, 26.8, -.85], [5.14, 28.2, 1.0], plate(1.1), inn);
     a('ember_fin_in', [5.16, 25.2, -.3], [5.27, 27.2, .3], ember, { ...inn, not: ['west'] });
+};
+
+// ================================================================= 0.240: the cannon his left arm turns into (the user's video): a square mouth in the hand's stead, a disc of fire in its face; six blades that spring
+// out of it all round, curved ahead at their ends, two lines of fire along each. Hidden but then (FighterSkin.java: "low_gun_" slides out of the wrist, "low_blade_<n>_" unfolds from its root: client/fx/GenosCannonFx)
+GEN.cannon = () => {
+    const A = 'arm_L', X = -5.8, hot = (t, q) => [c('4A0E08'), c('6A160A'), c('8A200C'), c('A83010')][clamp(Math.floor(t + 1.2 * (chance(Math.floor(q.u / .8), Math.floor(q.v / .8), q.seed) - .5)), 0, 3)];
+    const steel = (tone, warm) => { const f = plate(tone); return (p, n, q) => [f(p, n, q), hot(warm + (n === 'down' ? .5 : 0), q)]; };
+    cube(A, 'low_gun_ember_collar', [X - 1.9, 12.9, -1.9], [X + 1.9, 13.9, 1.9], steel(3.0, .6)); cube(A, 'low_gun_ember_block', [X - 1.76, 10.7, -1.76], [X + 1.76, 13.0, 1.76], steel(2.2, 1.7)); cube(A, 'low_gun_ember_lip', [X - 1.92, 10.3, -1.92], [X + 1.92, 11.0, 1.92], steel(2.9, 1.2));
+    cube(A, 'low_gun_ember_mouth', [X - 1.5, 10.22, -1.5], [X + 1.5, 10.4, 1.5], (p, n) => {
+        const d = Math.hypot(p[0] - X, p[2]);
+        return d > 1.4 ? null : [at(COLD, d > 1.2 ? 2 : 0), d > 1.2 ? c('7A1A08') : d > 1.02 ? FIRE[0] : d > .8 ? FIRE[1] : d > .45 ? FIRE[2] : FIRE[4]];
+    }, { fine: 24, not: ['up', 'north', 'south', 'east', 'west'] });
+    // the blades: four pieces each, laid along +z from the root, turned round the arm
+    const LEN = [2.2, 2.2, 2.0, 1.9], WIDE = [1.15, 1.34, 1.16, .72], TILT = [-16, 2, 20, 38], rad = Math.PI / 180;
+    for (let b = 0; b < 6; b++) {
+        const g = 30 + b * 60, long = [1, 1.12, .92, 1, 1.12, .92][b];
+        let P = [X + 1.5 * Math.sin(g * rad), 13.35, 1.5 * Math.cos(g * rad)];
+        for (let i = 0; i < 4; i++) {
+            const l = LEN[i] * long, w = WIDE[i] / 2, h = w * .5;
+            const lines = (p, n, q) => {
+                if (n === 'north' || n === 'south') return [at(METAL, 1), c('5A1808')];
+                const flat = n === 'up' || n === 'down', x = (flat ? q.u / q.w : q.v / q.h), y = flat ? (n === 'up' ? q.v / q.h : 1 - q.v / q.h) : (n === 'west' ? q.u / q.w : 1 - q.u / q.w), z = Math.abs(x - .5);
+                if (y < .05 || y > .95 || z > .36 || i === 3 && y > .86) return at(METAL, z > .36 ? .8 : 0);
+                return z < .07 ? [at(METAL, 0), c('8A3408')] : [at(METAL, 1.8), z > .27 ? FIRE[0] : FIRE[2]];
+            };
+            cube(A, `low_blade_${b}_ember_${i}`, [P[0] - w, P[1] - h, P[2] - (i ? .14 : 0)], [P[0] + w, P[1] + h, P[2] + l], lines, { rot: [TILT[i], g, 0], pivot: P, fine: 18 });
+            const e = TILT[i] * rad; P = [P[0] + l * Math.cos(e) * Math.sin(g * rad), P[1] - l * Math.sin(e), P[2] + l * Math.cos(e) * Math.cos(g * rad)];
+        }
+    }
 };
 
 // ================================================================= the painted body (what is seen in first person: the right arm; the rest is under the pieces)

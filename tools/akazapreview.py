@@ -104,6 +104,8 @@ def shown(name, g):
     """0.228: Genos' right hand: closed; BGOPEN=1 = open (as FighterSkin.java)."""
     if name.startswith("pauldron_ult_"): return bool(os.environ.get("BGULT"))  # (0.234: the thrusters of the ultimate)
     if name.startswith("low_open"): return bool(os.environ.get("BGOPEN"))
+    if name.startswith(("low_gun_", "low_blade_")): return bool(os.environ.get("BGCANNON"))  # (0.240: the cannon of his left arm)
+    if os.environ.get("BGCANNON") and g == "arm_L" and name.startswith(("low_hand", "low_finger", "low_thumb")): return False
     return not (os.environ.get("BGOPEN") and g == "arm_R" and name.startswith(("low_hand", "low_finger", "low_thumb")))
 
 

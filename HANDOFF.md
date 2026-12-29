@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.239.0 (branch `blades`)
+# HANDOFF – bgblades 0.240.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -259,6 +259,8 @@ Poi, su richiesta dell'utente, la stessa con in più uno **zoom lento sull'avver
 29/12/2026, nessuna modifica alla mod: 0.239.0 scaricata da GitHub su richiesta dell'utente (jar della CI di `89df7662`, risorse uguali ai sorgenti); zip in `releases/`, cartella del progetto allineata. Non avviata in questa sessione.
 
 29/12/2026, sessione successiva, nessuna modifica alla mod: 0.239.0 ricompilata (`gradlew.bat build` riuscito) e avviata con `runClient` per la prova dell'utente: arriva alla schermata iniziale senza crash. Osservazioni dell'utente da aspettare.
+
+**Stato attuale 0.240.0**: C dell'ultimate di Genos consegnata, codice su GitHub. Provata in gioco (`genos`, caso `uc`: raggio di lato, terza e prima persona, muro, terreno, limite dei 50 blocchi, mira che gira, uccisione, stordimento, giocatore colpito da un mob): 60 fps, shader caricato. **Non provata tra due giocatori veri**, su terreno irregolare e dentro un dominio.
 
 0.236-0.237 (**ultimate di Gojo**, richieste dell'utente): cambio di inquadratura durante la colonna in ease-out ripido, con frenata drastica appena fuori dalla colonna (la 0.236 era in ease-in: l'utente aveva sbagliato parola), e posizione finale un po' più lontana (29,5 blocchi invece di 25,3). File: `GojoHonoredFx.java` (`shot`), `gojo_column.fsh` (impulso bianco attenuato da vicino). Quello di prima: tag git `inquadratura-colonna-0.235`. Gif di confronto: `releases/confronto-telecamera-colonna.gif` (solo su questo PC).
 
@@ -620,6 +622,8 @@ Cartella di lavoro sul PC dell'utente (`Minecraft-Mod-BGCOMBAT`): il rifacimento
 
 ## 2. File modificati e perché
 
+**0.239.0 → 0.240.0** (C dell'ultimate di Genos): nuovi `GenosCannonSystem`, `GenosCannonFx`, clip `ge_u3`, `genos_cannon.ogg`; `ge_fire.fsh` e `GenosFire` (raggio, lampo, anello, lingue, spire, ruota, onda di fuoco, terreno bruciato), `GenosFx`, `GenosUltFx` (`calm`), `FighterSkin`, `GenosHand`, `tools/genosmodel.js` e `genos_blockbench.bbmodel` (blocco e lame), `anims_genos_m1.py`, `genos_ik.py`, `SrUltimateSystem`, `GenosRushSystem`, `CombatAction`, `CombatConfig` (`genosU3*`), `NetworkManager` (protocollo 59), `ModSounds`, lingue, `CombatHud`, `CineCam`, `ShoulderCam`, `AutoTest` (`uc`).
+
 **0.221.0 → 0.222.0**: nuovi `tools/genosmodel.js`, `tools/genos_blockbench.bbmodel`, `tools/genosexport.py`; tolto `tools/genosskin.py`; `FighterSkin` (`shapeGenos`, `box`, corpo dipinto di Genos nascosto), `tools/akazapreview.py`, risorse `genos*`, icona di Genos.
 
 **0.220.0 → 0.221.0**: `tools/genosskin.py`, `tools/akazapreview.py`, `FighterSkin` (`shapeGenos`), risorse `genos*`, icona di Genos.
@@ -874,6 +878,7 @@ Cartella di lavoro sul PC dell'utente (`Minecraft-Mod-BGCOMBAT`): il rifacimento
 - Fiamme "realistiche" (fumo morbido).
 
 **Errori tecnici**
+- `ge_fire`: `seed` è il canale rosso moltiplicato per 37; usato come forza dà bianco (braci della scia): lì serve `vertexColor.r`.
 - Test del dash con la telecamera staccata (`camAt`): il client non manda la posizione, il server crede il giocatore fermo e il colpo non trova nessuno.
 - Stoffa di Igris: coesione delle ciocche anche per il lungo = coda a zig-zag; uscita "verso l'alto" dai blocchi = il mantello sale sui muri; urti delle gambe a piena forza = mantello sopra la testa in corsa.
 - Dominio: profondità dell'acqua calcolata senza l'ondeggiamento della camminata, o solo con la matrice ma dall'occhio non spostato = cerchi tagliati o assenti.
@@ -882,6 +887,7 @@ Cartella di lavoro sul PC dell'utente (`Minecraft-Mod-BGCOMBAT`): il rifacimento
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
+00000. **C dell'ultimate di Genos (0.240)**: osservazioni dell'utente su raggio nuovo, impatto sul muro, scia bruciata, danno (50 % in tutto) e ricarica (25 s). Da provare: due giocatori veri, terreno irregolare, dentro un dominio. Poi, solo quando le chiede, Z, X e G dell'ultimate.
 00000. **Inquadratura della colonna di Gojo (0.238)**: ease-out scelto dall'utente; resta da provarla con muri vicini.
 00000. **Colonna di Gojo (0.235)**: approvata; resta da provarla tra due giocatori veri, di notte e con edifici o terreno irregolare davanti.
 00000. **Genos (0.234)**: osservazioni dell'utente sull'attivazione dell'ultimate (film, nebbia, aura, fiamme, suoni); poi, solo quando le chiede, le mosse dell'ultimate. Ancora aperte: osservazioni sul volo (velocità, altezza, mira, capriola, danno 25 %, ricarica) e sulla Z (propulsione subito dopo il pugno, colpo di fuoco, film) e sul seguito con X (presa, giri, lancio, danno 12 %, tempo per premere), sulla G (giro, arretramento, mira, tempo sospeso, altezza, danno 30 %, ricarica, inquadrature), sulla C (sfera, correnti, bruciature, danno), sul pugno dello scatto, sulla X (percorso, danno, ricarica), sulla visuale spostata, sulla raffica della Z e sulle quattro M1; poi, solo quando le chiede, le fessure arancioni sul petto; prova tra due giocatori veri.
