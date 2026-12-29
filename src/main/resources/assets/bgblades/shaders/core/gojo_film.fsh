@@ -184,7 +184,7 @@ void main() {
                 + patch_(p, at(mix(0.66, 0.92, go), mix(0.42, 0.30, go)), vec2(0.075, 0.034), high, 6.0) * 0.9 + patch_(p, at(mix(0.79, 0.62, go), mix(0.62, 0.74, go)), vec2(0.055, 0.025), flat_, 8.0) * 0.7
                 + patch_(p, at(0.33, mix(0.02, 0.22, go)), vec2(0.08, 0.030), high, 3.0) * 0.6);
         } else {
-            float slide = (f - 73.0) * 0.0030, big = smoothstep(100.0, 128.0, f);
+            float slide = (min(f, 95.0) - 73.0) * 0.0030, big = smoothstep(100.0, 128.0, f);
             col += patch_(p, at(0.43 - slide * 0.8, 0.27), vec2(0.13, 0.055), slant, 3.0) * 0.9 * (1.0 - 0.5 * big) + patch_(p, at(0.62 - slide * 1.9, 0.46 + slide * 0.25), vec2(0.10 + 0.08 * big, 0.035 + 0.035 * big), high, 5.0) * (0.8 + 0.4 * big)
                 + patch_(p, at(0.14 - slide * 0.3, 0.60), vec2(0.13, 0.035), high, 4.0) * (1.0 - smoothstep(88.0, 98.0, f)) + patch_(p, at(0.60 - slide * 0.3, 0.86), vec2(0.075, 0.032), flat_, 9.0) * (0.5 + 0.5 * big)
                 + patch_(p, at(0.03, 0.24), vec2(0.08, 0.05), high, 7.0) * 0.6 * big;
