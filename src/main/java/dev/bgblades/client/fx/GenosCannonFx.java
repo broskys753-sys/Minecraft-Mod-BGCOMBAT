@@ -75,6 +75,8 @@ public final class GenosCannonFx {
         Vec3 mouth;
         float scarWide;
         float posed = -99, yaw;
+        /** How far down he was looking when it began. */
+        float low;
 
         Run(int owner) {
             this.owner = owner;
@@ -200,7 +202,8 @@ public final class GenosCannonFx {
     static void start(ClientLevel level, int owner) {
         if (!(level.getEntity(owner) instanceof LivingEntity a)) return;
         Run c = new Run(owner);
-        c.dir = c.dirO = a.getLookAngle();
+        c.dir = c.dirO = GenosCannonSystem.look(a);
+        c.low = Math.max(0, a.getXRot());
         ALL.put(owner, c);
         SrFilmSound.start(ModSounds.GENOS_CANNON.get(), owner, -1);
     }
@@ -300,10 +303,35 @@ public final class GenosCannonFx {
     }
 
     private static Vec3 mouth(Run c, LivingEntity a, float partial) {
-        Vec3 look = a.getViewVector(partial);
+        Vec3 look = Vec3.directionFromRotation(Math.min(0, a.getViewXRot(partial)), a.getViewYRot(partial));
         if (own(a)) return GenosFx.fist(a, 1, a.getEyePosition(partial).add(look)).add(look.scale(0.12));
         if (c.mouth != null && c.t - c.posed < 2.5f) return c.mouth;
         return a.getEyePosition(partial).add(look.scale(0.95)).add(0, -0.3, 0);
+    }
+
+    /** Which way it goes from the hand; when what it strikes is near (a wall right before him) the hand may be beyond it: then simply the way he looks. */
+    private static Vec3 way(Run c, Vec3 p, Vec3 end) {
+        Vec3 to = end.subtract(p);
+        double far = to.dot(c.dir), k = Mth.clamp((far - 0.6) / 2.4, 0, 1);
+        return far < 0.1 ? c.dir : c.dir.lerp(to.normalize(), k * k * (3 - 2 * k)).normalize();
+    }
+
+    /** How long it is from the hand: never nothing at all. */
+    private static double length(Run c, Vec3 p, Vec3 end) {
+        return Math.max(0.7, Math.min(end.distanceTo(p), Math.max(0, end.subtract(p).dot(c.dir)) * 1.2));
+    }
+
+    /** 0.241 (the user): while it lasts his view does not go below the horizon: raised to it softly before he fires, if he was looking down. */
+    @SubscribeEvent
+    public static void onRenderTick(TickEvent.RenderTickEvent event) {
+        if (event.phase != TickEvent.Phase.START || ALL.isEmpty()) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null || mc.isPaused()) return;
+        Run c = ALL.get(mc.player.getId());
+        if (c == null || c.over || c.t >= OUT) return;
+        float u = Mth.clamp((c.t + event.renderTickTime) / (GATHER - 2), 0, 1), low = c.low * (1 - u * u * (3 - 2 * u));
+        if (mc.player.getXRot() > low) mc.player.setXRot(low);
+        if (mc.player.xRotO > low) mc.player.xRotO = low;
     }
 
     // ================================================================== tick
@@ -346,7 +374,7 @@ public final class GenosCannonFx {
         if (a == mc.player) a.setDeltaMovement(0, Math.min(0, a.getDeltaMovement().y), 0);
         GenosFx.keep(a);
         c.dirO = c.dir;
-        c.dir = GenosCannonSystem.follow(c.dir, a.getLookAngle());
+        c.dir = GenosCannonSystem.follow(c.dir, GenosCannonSystem.look(a));
         Vec3 eye = a.getEyePosition();
         c.wall = GenosCannonSystem.reach(level, a, eye, c.dir);
         c.endO = c.end;
@@ -354,7 +382,7 @@ public final class GenosCannonFx {
         if (c.endO == null || c.endO.distanceTo(c.end) > 12) c.endO = c.end;
         RandomSource r = level.random;
         float k = GojoFx.near(a), pow = power(t);
-        Vec3 p = mouth(c, a, 1), f = c.end.subtract(p).normalize(), side = f.cross(UP).lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : f.cross(UP).normalize(), over = side.cross(f), feet = a.position();
+        Vec3 p = mouth(c, a, 1), f = way(c, p, c.end), side = f.cross(UP).lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : f.cross(UP).normalize(), over = side.cross(f), feet = a.position();
         boolean near = mc.player != null && mc.player.distanceTo(a) < 14;
         if (t == GUN + 1) for (int i = 0; i < 5; i++) GenosFx.steam(r, p.subtract(f.scale(0.25)), GojoFx.sph(r, 0.06), 0.3f * k, i * 0.3f, 14, 0.5f);
         if (t >= OPEN && t < GATHER) GenosFx.sparks(r, p.subtract(f.scale(0.2)), GojoFx.sph(r, 1), 3, 0.14, 0.8, 0.08f * k); // (each blade)
@@ -432,18 +460,18 @@ public final class GenosCannonFx {
         boolean own = own(a);
         float busy = Math.min(1.3f, pow);
         Vec3 from = p.add(f.scale(own ? 0.5 : 0));
-        for (int i = 0; i < (own ? 3 : 10); i++) if (r.nextFloat() < busy) {
+        for (int i = 0; i < (own ? 2 : 5); i++) if (r.nextFloat() < busy) {
             double g = r.nextDouble() * Math.PI * 2;
             Vec3 way = side.scale(Math.cos(g)).add(over.scale(Math.sin(g))).add(f.scale(own ? 0.9 : -0.65 + 1.0 * r.nextDouble()));
             float len = (1.3f + 2.7f * r.nextFloat() * r.nextFloat() + 0.7f * pow) * (own ? 0.7f : 1);
-            GenosFx.bit(GenosFire.TONGUE, from, len * 0.6f, len, r.nextFloat(), 4 + r.nextInt(4), 1).dir(way).wide(0.17f + 0.1f * r.nextFloat());
+            GenosFx.bit(GenosFire.AMBER, from, len * 0.7f, len, r.nextFloat(), 3 + r.nextInt(3), 1).dir(way).wide(0.45f);
         }
-        // along it: long licks peeling off its sides
+        // along it: discharges that leap off its wall (a laser: no tongues of fire on it, the user)
         double far = c.end.distanceTo(p);
         for (int i = 0; i < 4; i++) if (r.nextFloat() < busy) {
             double g = r.nextDouble() * Math.PI * 2, d = (own ? 2.5 : 0.8) + r.nextDouble() * Math.min(20, Math.max(0, far - 3));
             Vec3 o = side.scale(Math.cos(g)).add(over.scale(Math.sin(g)));
-            GenosFx.bit(GenosFire.TONGUE, p.add(f.scale(d)).add(o.scale(0.9 * pow)), 2.6f, 4.2f + 3.2f * r.nextFloat(), r.nextFloat(), 5 + r.nextInt(4), 0.9f).dir(f.add(o.scale(0.24 + 0.25 * r.nextFloat()))).wide(0.12f);
+            GenosFx.bit(GenosFire.AMBER, p.add(f.scale(d)).add(o.scale(half(d, pow, k))), 2.2f, 2.6f + 2.4f * r.nextFloat(), r.nextFloat(), 3 + r.nextInt(3), 1).dir(f.add(o.scale(0.25 + 0.4 * r.nextFloat()))).wide(0.6f);
         }
         GenosFx.sparks(r, from, f.scale(0.5).add(over.scale(0.8)), Math.round(5 * busy), 0.42, 0.9, 0.20f * (own ? 0.6f : 1));
         // (some fly far, on wide bends)
@@ -536,7 +564,7 @@ public final class GenosCannonFx {
         for (Run c : ALL.values()) {
             if (c.over || c.end == null || !(mc.level.getEntity(c.owner) instanceof LivingEntity a)) continue;
             float t = c.t - 1 + partial, k = GojoFx.near(a), seed = (c.owner * 0.37f) % 1f;
-            Vec3 p = mouth(c, a, partial), end = c.endO.lerp(c.end, partial), f = end.subtract(p).normalize();
+            Vec3 p = mouth(c, a, partial), end = c.endO.lerp(c.end, partial), f = way(c, p, end);
             float pow = power(t);
             if (t >= OPEN + 3 && t < FIRE) gather(p, t, k, seed);
             if (pow > 0.01f) beam(c, a, p, end, f, t, pow, seed, k);
@@ -574,41 +602,37 @@ public final class GenosCannonFx {
         GenosFire.tile(kind, new Vec3[]{p.subtract(x).subtract(y), p.add(x).subtract(y), p.add(x).add(y), p.subtract(x).add(y)}, new float[]{0, 1, 1, 0}, new float[]{0, 0, 1, 1}, seed, k, s);
     }
 
-    /** Seen from the side it is all drawn a little nearer, as large as before: otherwise the ground cuts its lower half off. How much nearer: */
-    private static double nearer(Vec3 q, Vec3 f, double wide, Vec3 cam) {
-        double away = Math.max(0.1, q.distanceTo(cam)), across = f.cross(q.subtract(cam).scale(1 / away)).lengthSqr();
-        return 1 - Math.min(0.55, across * across * 1.2 * wide / away);
+    /** The body of the beam, before everything else that burns (GenosBeamFx). */
+    static void solid(PoseStack.Pose pose, Vec3 cam, float partial) {
+        Minecraft mc = Minecraft.getInstance();
+        for (Run c : ALL.values()) {
+            if (c.over || c.end == null || !(mc.level.getEntity(c.owner) instanceof LivingEntity a)) continue;
+            float t = c.t - 1 + partial, k = GojoFx.near(a), pow = power(t);
+            if (pow <= 0.01f || t <= FIRE) continue;
+            Vec3 p = mouth(c, a, partial), end = c.endO.lerp(c.end, partial);
+            double whole = length(c, p, end), far = Math.min(whole, (t - FIRE) * 26);
+            boolean open = far < whole - 0.1 || end.distanceTo(a.getEyePosition()) > REACH - 0.5;
+            GenosBeamFx.draw(pose, cam, p, way(c, p, end), t - FIRE, far, half(far, pow, k) * flicker(t), pow, k, flicker(t), Mth.clamp(pow - 1, 0, 1), Math.min(1, pow * 3), open, (c.owner * 0.37f) % 1f);
+        }
+    }
+
+    private static float flicker(float t) {
+        return 1 + 0.05f * Mth.sin(t * 2.7f) + 0.03f * Mth.sin(t * 6.1f);
     }
 
     private static void beam(Run c, LivingEntity a, Vec3 p, Vec3 end, Vec3 f, float t, float pow, float seed, float k) {
         Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        double far = Math.min(end.distanceTo(p), (t - FIRE) * 26);
+        double far = Math.min(length(c, p, end), (t - FIRE) * 26);
         boolean open = end.distanceTo(a.getEyePosition()) > REACH - 0.5;
-        float flicker = 1 + 0.05f * Mth.sin(t * 2.7f) + 0.03f * Mth.sin(t * 6.1f), hot = Mth.clamp(pow - 1, 0, 1), seen = Math.min(1, pow * 3);
-        // the wide light round it; what winds round it behind; the beam itself; what is before it
-        for (int pass = 0; pass < 2; pass++) {
-            Vec3 before = null, last = null;
-            double d = 0;
-            float s0 = 0, u0 = 0;
-            while (true) {
-                Vec3 q = p.add(f.scale(d)), side = f.cross(q.subtract(cam));
-                if (side.lengthSqr() < 1e-8) side = UP;
-                double wide = half(d, pow, k) * flicker * (pass == 0 ? 1.8 : 1.2), near = nearer(q, f, wide, cam);
-                q = cam.add(q.subtract(cam).scale(near));
-                side = side.normalize().scale(wide * near);
-                float s = (pass == 0 ? 0.55f : 1) * seen * (float) Mth.clamp((far - d) / (open ? 5 : 1.6), 0, 1), u = (float) d;
-                if (before != null) GenosFire.span(pass == 0 ? GenosFire.BEAM_LIGHT : GenosFire.BEAM, last, before, u0, s0, q, side, u, s, seed, hot);
-                if (d >= far) break;
-                before = side;
-                last = q;
-                s0 = s;
-                u0 = u;
-                d = Math.min(far, d + (d < 4 || far - d < 2.5 ? 0.5 : 2));
-            }
-            if (pow > 0.3f) winding(p, f, t, far, pow, k, seed, seen, cam, pass == 1);
-        }
-        GenosFire.facing(GenosFire.GLOW, p, (4.6f + 2.4f * pow) * k, 0, seed, 0, Math.min(1, pow));
-        GenosFire.facing(GenosFire.STAR, p.add(f.scale(0.05)), (2.8f + 2.0f * pow) * k * flicker, 0, seed, 0, Math.min(1, pow * 1.4f));
+        float flicker = flicker(t), seen = Math.min(1, pow * 3);
+        if (pow > 0.3f) winding(p, f, t, far, pow, k, seed, seen, cam);
+        // (the light of the mouth stands before the body, which would hide it)
+        Vec3 to = cam.subtract(p), out = to.subtract(f.scale(to.dot(f)));
+        Vec3 lit = p.add(cam.subtract(p).normalize().scale(0.45 * k)).add(out.normalize().scale(Math.min(0.6 * half(0.6, pow, k), out.length() * 0.4)));
+        // (looking along it that light would wash the body out: a flat yellow disc)
+        float along = (float) Mth.clamp((Math.abs(f.dot(to.normalize())) - 0.55) / 0.35, 0, 1);
+        GenosFire.facing(GenosFire.GLOW, p, (4.6f + 2.4f * pow) * k, 0, seed, 0, Math.min(1, pow) * (1 - 0.88f * along));
+        GenosFire.facing(GenosFire.STAR, lit, (2.8f + 2.0f * pow) * k * flicker * (1 - 0.55f * along), 0, seed, 0, Math.min(1, pow * 1.4f) * (1 - 0.35f * along));
         if (!open && far > end.distanceTo(p) - 0.1) {
             Vec3 n = c.wall == null || c.wall.getType() == HitResult.Type.MISS ? f.scale(-1) : Vec3.atLowerCornerOf(c.wall.getDirection().getNormal());
             float wide = (float) half(far, pow, 1), s = Math.min(1, pow * 1.5f);
@@ -619,37 +643,40 @@ public final class GenosCannonFx {
         }
     }
 
-    /** Three strands of fire wound round it, turning as they run along; rings of light racing away from the mouth. Those before its axis or those behind. */
-    private static void winding(Vec3 p, Vec3 f, float t, double far, float pow, float k, float seed, float seen, Vec3 cam, boolean front) {
+    /** Three strands of fire wound round it, turning as they run along; rings of light racing away from the mouth. (The body itself hides what is behind it.) */
+    private static void winding(Vec3 p, Vec3 f, float t, double far, float pow, float k, float seed, float seen, Vec3 cam) {
         Vec3 x = across(f), y = f.cross(x);
         double till = Math.min(far, 44);
         for (int i = 0; i < 3; i++) {
             Vec3 last = null, before = null;
             float u0 = 0, s0 = 0;
             for (double d = 0.4; d < till; d += 0.35 + 0.022 * d) {
-                double g = d * 0.62 / (1 + 0.012 * d) - t * 0.95 + i * Math.PI * 2 / 3, r = half(d, pow, k) * (1.02 + 0.10 * Math.sin(d * 0.7 + i * 2 - t * 0.6));
-                Vec3 o = x.scale(Math.cos(g)).add(y.scale(Math.sin(g))), axis = p.add(f.scale(d)), q = axis.add(o.scale(r)), see = q.subtract(cam);
-                double near = nearer(axis, f, r, cam);
-                Vec3 way = f.add(o.cross(f).scale(-r * 0.62)), side = way.cross(see);
+                double g = d * 0.62 / (1 + 0.012 * d) - t * 0.95 + i * Math.PI * 2 / 3, r = half(d, pow, k) * (1.24 + 0.09 * Math.sin(d * 0.7 + i * 2 - t * 0.6));
+                Vec3 o = x.scale(Math.cos(g)).add(y.scale(Math.sin(g))), q = p.add(f.scale(d)).add(o.scale(r)), way = f.add(o.cross(f).scale(-r * 0.62)), side = way.cross(q.subtract(cam));
                 if (side.lengthSqr() < 1e-8) side = UP;
-                boolean mine = o.dot(cam.subtract(axis)) > 0 == front;
-                Vec3 v = cam.add(see.scale(near));
-                side = side.normalize().scale((0.10 + 0.075 * r) * near);
-                float s = seen * (float) (Mth.clamp((till - d) / 6, 0, 1) * Mth.clamp((d - 0.4) / 0.8, 0, 1)) * (front ? 0.95f : 0.7f), u = (float) d;
-                if (last != null && mine) GenosFire.span(GenosFire.STRAND, last, before, u0, s0, v, side, u, s, (seed + i * 0.29f) % 1f, 0);
-                last = v;
+                side = side.normalize().scale(0.10 + 0.075 * r);
+                float s = seen * (float) (Mth.clamp((till - d) / 6, 0, 1) * Mth.clamp((d - 0.4) / 0.8, 0, 1)) * 0.95f, u = (float) d;
+                if (last != null) GenosFire.span(GenosFire.STRAND, last, before, u0, s0, q, side, u, s, (seed + i * 0.29f) % 1f, 0);
+                last = q;
                 before = side;
                 u0 = u;
                 s0 = s;
             }
         }
-        if (!front) return;
-        double step = 7.5, run = t * 2.1 % step;
-        for (double d = run; d < far - 0.5; d += step) {
-            double r = half(d, pow, k), near = nearer(p.add(f.scale(d)), f, r, cam);
-            Vec3 q = cam.add(p.add(f.scale(d)).subtract(cam).scale(near));
-            flat(GenosFire.HALO, q, f, (float) (r * (2.7 + 0.5 * Math.min(1, d / 10)) * near), seed, 0, seen * (float) (Mth.clamp(d / 3, 0, 1) * Mth.clamp((far - d) / 8, 0.35, 1)) * 0.9f);
+        // spikes of plasma on its wall, bent back as they run along it (the user: its edges not quite straight)
+        double pace = 0.36, gone = t * 1.15;
+        for (int n = (int) Math.ceil((0.8 - gone) / pace); n * pace + gone < till; n++) for (int i = 0; i < 2; i++) {
+            double d = n * pace + gone + 0.6 * dice(n, i + 31), g = (i + dice(n, i + 34)) * Math.PI + n * 0.7, r = half(d, pow, k);
+            float life = 0.5f + 0.5f * Mth.sin(t * (0.5f + 0.5f * dice(n, i + 37)) + n * 2.4f + i), tall = dice(n, i + 40);
+            double len = Math.min(r * (0.40 + 0.60 * tall * tall) * (0.45 + 0.55 * life) * Mth.clamp(d / 3, 0.25, 1), 0.16 * p.add(f.scale(d)).distanceTo(cam));
+            Vec3 o = x.scale(Math.cos(g)).add(y.scale(Math.sin(g))), way = o.scale(0.46).subtract(f.scale(0.89)), foot = p.add(f.scale(d)).add(o.scale(r * 0.93)), see = cam.subtract(foot).normalize(), side = way.cross(see);
+            if (side.lengthSqr() < 1e-8 || Math.abs(o.dot(see)) > 0.55) continue; // (only where they break its outline)
+            side = side.normalize().scale(len * (0.20 + 0.08 * dice(n, i + 43)));
+            GenosFire.span(GenosFire.SPIKE, foot, side, 0, seen * (float) Mth.clamp((till - d) / 4, 0, 1), foot.add(way.scale(len * 1.7)), side, 1, seen * (float) Mth.clamp((till - d) / 4, 0, 1), 0, 0);
         }
+        double step = 7.5, run = t * 2.1 % step;
+        for (double d = run; d < far - 0.5; d += step)
+            flat(GenosFire.HALO, p.add(f.scale(d)), f, (float) (half(d, pow, k) * (3.1 + 0.4 * Math.min(1, d / 10))), seed, 0, seen * (float) (Mth.clamp(d / 3, 0, 1) * Mth.clamp((far - d) / 8, 0.35, 1)) * 0.9f);
     }
 
     // ================================================================== the ground he stands on, broken up

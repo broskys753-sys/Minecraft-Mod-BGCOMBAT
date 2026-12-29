@@ -68,7 +68,7 @@ public final class BGAnimations {
                                 aimSideOn(pose, patch, partial, action == CombatAction.GENOS_S3_CHARGE ? soft((time * 20f - 2) / 5) : action == CombatAction.GENOS_S3 ? 1 - soft((time * 20f - 8) / 9) : 1, 60));
                         // 0.240: the cannon: the left arm where he looks, from the moment it is out till it comes down
                         if (action == CombatAction.GENOS_U3) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, (self, pose, patch, time, partial) ->
-                                aimSideOn(pose, patch, partial, soft((time * 20f - dev.bgblades.combat.GenosCannonSystem.TURN) / 4) * (1 - soft((time * 20f - 98) / 8)), 60));
+                                aimSideOn(pose, patch, partial, soft((time * 20f - dev.bgblades.combat.GenosCannonSystem.TURN) / 4) * (1 - soft((time * 20f - 98) / 8)), 0)); // (0.241: never below the horizon)
                         // 0.233: his flight: leaning into the turns; then both hands where he looks
                         if (action == CombatAction.GENOS_FLY || action == CombatAction.GENOS_FLY_OFF) a.addProperty(StaticAnimationProperty.POSE_MODIFIER, (self, pose, patch, time, partial) -> {
                             if (patch.isLogicalClient()) bank(pose, patch, dev.bgblades.client.fx.GenosFlyFx.bank(patch.getOriginal(), partial));

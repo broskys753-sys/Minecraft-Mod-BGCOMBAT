@@ -632,6 +632,7 @@ public final class GenosFx {
         GenosRushFx.arms(event.getPoseStack(), event.getCamera().getPosition(), time);
         GenosGrabFx.arms(event.getPoseStack(), event.getCamera().getPosition(), partial);
         GenosHurlFx.arms(event.getPoseStack(), event.getCamera().getPosition(), partial);
+        GenosCannonFx.solid(event.getPoseStack().last(), event.getCamera().getPosition(), partial);
         GenosFire.begin(event.getPoseStack().last().pose(), event.getCamera().getPosition());
         HEATS.forEach((id, h) -> {
             if (!(mc.level.getEntity(id) instanceof LivingEntity e)) return;

@@ -71,6 +71,11 @@ public final class GenosCannonSystem {
         return all;
     }
 
+    /** 0.241 (the user): never at the ground: straight on, to either side, up; whoever looks further down fires level (the same on both sides). */
+    public static Vec3 look(LivingEntity a) {
+        return Vec3.directionFromRotation(Math.min(0, a.getXRot()), a.getYRot());
+    }
+
     /** One tick later: where the beam points, when he looks there (the same on both sides). */
     public static Vec3 follow(Vec3 dir, Vec3 look) {
         Vec3 d = dir.lerp(look, 0.45);
@@ -118,7 +123,7 @@ public final class GenosCannonSystem {
 
     private static void begin(LivingEntity a) {
         Run c = new Run();
-        c.dir = a.getLookAngle();
+        c.dir = look(a);
         ACTIVE.put(a, c);
         READY_AT.put(a, a.level().getGameTime() + MoveRules.ticks(CombatConfig.get().genosU3CooldownTicks));
         NetworkManager.sendAction(a, CombatAction.GENOS_U3, -1);
@@ -144,7 +149,7 @@ public final class GenosCannonSystem {
             return;
         }
         a.setDeltaMovement(0, Math.min(0, a.getDeltaMovement().y), 0);
-        c.dir = follow(c.dir, a.getLookAngle());
+        c.dir = follow(c.dir, look(a));
         float w = weight(t);
         if (w > 0 && a.level() instanceof ServerLevel level) burn(level, a, c, w, t);
         if (t == LAST + 2) release(a, c);

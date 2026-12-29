@@ -20,9 +20,9 @@ import java.util.List;
 
 /** 0.223: the fire, the sparks and the smoke of Genos' thrusters: one shader (shaders/core/ge_fire, its kinds are listed there), one batch. What burns when: GenosFx. */
 final class GenosFire {
-    static final int GLOW = 0, JET = 2, BURST = 3, SMOKE = 4, SPARK = 5, RING = 6, TRAIL = 7, STEAM = 8, WHITE = 9, BALL = 10, HOOP = 11, ORB = 12, SCAR = 13, STREAM = 14, FLAME = 15, HAZE = 16, RIBBON = 17, BLOOM = 18, ARC = 19, DOME = 20, BOLT = 21, SHAFT = 22, CRACK = 23, VOLT = 24, LAVA = 25, SOOT = 26, MIST = 27, BEAM = 28, STAR = 29, HALO = 30, TONGUE = 31, BEAM_LIGHT = 1;
-    /** 0.240: the second meaning of a kind (32 more: a quarter of a step in the colour): a strand round the beam, fire turning on a wall, a wave of fire running out on it. */
-    static final int STRAND = 32 + 28, WHEEL = 32 + 29, WAVE = 32 + 30;
+    static final int GLOW = 0, JET = 2, BURST = 3, SMOKE = 4, SPARK = 5, RING = 6, TRAIL = 7, STEAM = 8, WHITE = 9, BALL = 10, HOOP = 11, ORB = 12, SCAR = 13, STREAM = 14, FLAME = 15, HAZE = 16, RIBBON = 17, BLOOM = 18, ARC = 19, DOME = 20, BOLT = 21, SHAFT = 22, CRACK = 23, VOLT = 24, LAVA = 25, SOOT = 26, MIST = 27, STAR = 29, HALO = 30, TONGUE = 31;
+    /** 0.240: the second meaning of a kind (32 more: a quarter of a step in the colour): a spike of plasma on the wall of the beam, amber lightning, a strand round it, fire turning on a wall, a wave of fire running out on it. */
+    static final int SPIKE = 32 + 31, AMBER = 32 + 21, STRAND = 32 + 28, WHEEL = 32 + 29, WAVE = 32 + 30;
     private static final Vec3 UP = new Vec3(0, 1, 0);
 
     /** One thing left to itself. s0 -> s1 = its size (JET, SPARK: its length); dir = which way it points (JET), or across what it lies (RING); null = turned to whoever looks. */
@@ -146,7 +146,7 @@ final class GenosFire {
                         if (x.lengthSqr() > 1e-6) card(MIST, q, x.normalize().scale(size / 2), new Vec3(0, size * 0.20, 0), b.seed, k, s);
                     }
                 }
-                case SHAFT, BOLT, VOLT -> along(b.kind, q, b.dir.scale(size), b.wide, b.seed, k, b.strength, false);
+                case SHAFT, BOLT, AMBER, VOLT -> along(b.kind, q, b.dir.scale(size), b.wide, b.seed, k, b.strength, false);
                 case TONGUE -> along(TONGUE, q, b.dir.scale(size), b.wide * size, b.seed, k, b.strength, false);
                 case STAR -> facing(STAR, q, size * (1 - 0.5f * k), 0, b.seed, 0, b.strength * (1 - k));
                 case RING, HOOP, ARC, CRACK, HALO -> {

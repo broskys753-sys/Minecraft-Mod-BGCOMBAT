@@ -3400,9 +3400,9 @@ public final class AutoTest {
         final Vec3 at = new Vec3(from.x, -60, from.z);
         final String some = System.getenv("BGCOMBAT_AUTOTEST_VIEW");
         final int x = Mth.floor(at.x), y = Mth.floor(at.y), z = Mth.floor(at.z);
-        for (String view : new String[]{"video", "close", "blades", "front", "film", "first", "wall", "down", "far", "turn", "trail", "kill", "hurt", "struck"}) {
+        for (String view : new String[]{"video", "close", "blades", "front", "film", "first", "wall", "down", "low", "lowfirst", "up", "upfilm", "near", "far", "turn", "trail", "kill", "hurt", "struck"}) {
             if (some != null && !java.util.List.of(some.split(",")).contains(view)) continue;
-            final boolean first = view.equals("first") || view.equals("struck"), struck = view.equals("struck"), short_ = view.equals("blades") || view.equals("hurt");
+            final boolean first = view.equals("first") || view.equals("lowfirst") || view.equals("struck"), struck = view.equals("struck"), short_ = view.equals("blades") || view.equals("hurt");
             at(t, () -> {
                 camReset(mc);
                 dev.bgblades.config.CombatConfig.get().genosU3CooldownTicks = dev.bgblades.config.CombatConfig.get().genosU3MissCooldownTicks = 20;
@@ -3411,6 +3411,7 @@ public final class AutoTest {
                 mc.gui.getChat().clearMessages(true);
                 mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
                 mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air", x - 5, y, z - 3, x + 5, y + 9, z + 26));
+                if (view.equals("near")) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:stone_bricks", x - 5, y, z + 1, x + 5, y + 6, z + 1));
                 if (view.equals("wall")) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:stone_bricks", x - 5, y, z + 12, x + 5, y + 6, z + 12));
                 mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 1", at.x, at.y, at.z));
                 serverRun(mc, server -> {
@@ -3428,7 +3429,7 @@ public final class AutoTest {
                 if (view.equals("blades")) camAt(mc, at.add(1.9, 0.3, 0.0), at.add(0.1, 1.35, 0.9));
                 if (view.equals("front")) camAt(mc, at.add(-2.4, 0.2, 5.0), at.add(0, 1.2, 0));
                 if (view.equals("wall")) camAt(mc, at.add(6.5, 2.4, 3.0), at.add(0, 1.2, 8.0));
-                if (view.equals("down")) camAt(mc, at.add(9.5, 3.4, 3.0), at.add(0, 0.8, 6.5));
+                if (view.equals("down") || view.equals("up")) camAt(mc, at.add(9.5, 3.4, 3.0), at.add(0, 0.8, 6.5));
             });
             int s = t + 30;
             at(s, () -> {
@@ -3440,6 +3441,9 @@ public final class AutoTest {
                 });
             });
             if (view.equals("hurt")) at(s + 40, () -> serverRun(mc, server -> dev.bgblades.combat.state.CombatStates.get(server.getPlayerList().getPlayer(mc.player.getUUID())).setType(dev.bgblades.combat.state.CombatStateType.HITSTUN, 12)));
+            if (view.startsWith("low")) at(s - 1, () -> mc.player.setXRot(60)); // (0.241: he looks down and goes on pulling down: it must stay level)
+            if (view.startsWith("low")) for (int k = 26; k < 90; k += 3) at(s + k, () -> mc.player.turn(0, 60));
+            if (view.startsWith("up")) at(s + 1, () -> mc.player.setXRot(-30));
             if (view.equals("down")) at(s + 1, () -> mc.player.setXRot(11));
             if (view.equals("trail")) at(s + 104, () -> camAt(mc, at.add(-6.5, 5.5, -3.0), at.add(0, 0, 9.0)));
             if (view.equals("turn")) at(s + 104, () -> camAt(mc, at.add(-5.5, 9.0, -5.0), at.add(-4, 0, 9.0)));
@@ -3449,6 +3453,7 @@ public final class AutoTest {
                 final int kk = k;
                 at(s + k, () -> {
                     if (kk < 30 || kk > 50 && kk < 58 || kk % 6 == 0) shot(mc, String.format("ge_uc_%s_%03d", view, kk));
+                    if (view.startsWith("low")) BGBlades.LOGGER.info("[autotest] look {} {}: yaw={} pitch={} grabbed={} active={}", view, kk, mc.player.getYRot(), mc.player.getXRot(), mc.mouseHandler.isMouseGrabbed(), mc.isWindowActive());
                     if (kk % 5 != 1 && kk != 22) return;
                     StringBuilder all = new StringBuilder();
                     for (var h : mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(70)))
