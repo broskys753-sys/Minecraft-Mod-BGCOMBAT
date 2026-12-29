@@ -256,6 +256,8 @@ Poi, su richiesta dell'utente, la stessa con in più uno **zoom lento sull'avver
 
 **Stato 0.239.0**: consegnata con il cambio di inquadratura fluido (`GojoVoidFx.java`, `gojo_film.fsh`; caso di test `shots` in `AutoTest`). Provato in gioco: `gojovoid` con `shots` contro un husk, sugli stessi sorgenti. Non provato: un giocatore vero al posto del mob, barriera vuota (`alone`). Prossimo passo: le osservazioni dell'utente.
 
+29/12/2026, nessuna modifica alla mod: 0.239.0 scaricata da GitHub su richiesta dell'utente (jar della CI di `89df7662`, risorse uguali ai sorgenti); zip in `releases/`, cartella del progetto allineata. Non avviata in questa sessione.
+
 0.236-0.237 (**ultimate di Gojo**, richieste dell'utente): cambio di inquadratura durante la colonna in ease-out ripido, con frenata drastica appena fuori dalla colonna (la 0.236 era in ease-in: l'utente aveva sbagliato parola), e posizione finale un po' più lontana (29,5 blocchi invece di 25,3). File: `GojoHonoredFx.java` (`shot`), `gojo_column.fsh` (impulso bianco attenuato da vicino). Quello di prima: tag git `inquadratura-colonna-0.235`. Gif di confronto: `releases/confronto-telecamera-colonna.gif` (solo su questo PC).
 
 **Stato precedente 0.237.0**: consegnata, codice su GitHub. Provato in gioco: `gojoult` con `film`. Non provato: con muri vicini (lì la telecamera si accorcia da sola, come prima). L'utente ha tenuto l'ease-out, da rendere più fluido (0.238).
