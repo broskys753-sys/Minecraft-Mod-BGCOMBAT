@@ -222,6 +222,7 @@ public final class ClientCombatController {
             while (KeybindManager.ABILITY_2.consumeClick())
                 // (0.232: Genos' first, after the blast: the arm goes after it)
                 if (!inGui && dev.bgblades.client.fx.GenosBlazeFx.canHurl(player)) NetworkManager.sendToServer(new NetworkManager.AbilityMsg(dev.bgblades.combat.GenosBlazeSystem.ARM, ++seq));
+                else if (!inGui && dev.bgblades.client.fx.GenosFlyFx.again(player)) NetworkManager.sendToServer(new NetworkManager.AbilityMsg(dev.bgblades.combat.GenosFlySystem.AGAIN, ++seq)); // (0.233: he flies: the blast)
                 else if (!inGui && dev.bgblades.client.fx.GojoBlueFx.stays(player)) NetworkManager.sendToServer(new NetworkManager.AbilityMsg(dev.bgblades.combat.GojoBlueSystem.AGAIN, ++seq));
             while (KeybindManager.ABILITY_3.consumeClick()) { }
             // 0.190: and the key of the purple sphere again: off with it
@@ -479,7 +480,8 @@ public final class ClientCombatController {
             if (PlayerStateManager.isGojoThird(type, attack)) gojoNext = ability + 1;
             return;
         }
-        if ((nul || ClientCharacters.of(player) == dev.bgblades.combat.CharacterType.GENOS || ability == 2 || ability == 3 && dev.bgblades.config.CombatConfig.get().srDragonsOnG && !dev.bgblades.client.hud.UltimateHud.running() || ability > 3 || ability <= 1 && dev.bgblades.client.hud.UltimateHud.running()) && !player.onGround()) return;
+        // (0.233: Genos' second in the air: he flies: GenosFlySystem)
+        if ((nul || ClientCharacters.of(player) == dev.bgblades.combat.CharacterType.GENOS && ability != 1 || ability == 2 || ability == 3 && dev.bgblades.config.CombatConfig.get().srDragonsOnG && !dev.bgblades.client.hud.UltimateHud.running() || ability > 3 || ability <= 1 && dev.bgblades.client.hud.UltimateHud.running()) && !player.onGround()) return;
         if (dev.bgblades.client.fx.AkazaFx.cooldown(ability) > 0 || dev.bgblades.client.fx.AkazaFx.isBusy(player)) return;
         seq++;
         NetworkManager.sendToServer(new NetworkManager.AbilityMsg(ability, seq));
@@ -502,6 +504,14 @@ public final class ClientCombatController {
         if (pull != null) {
             knockdownPin = null;
             player.setDeltaMovement(pull);
+            player.fallDistance = 0;
+            return;
+        }
+        // 0.233: Genos carried by his thrusters
+        Vec3 fly = dev.bgblades.client.fx.GenosFlyFx.steer(player);
+        if (fly != null) {
+            knockdownPin = null;
+            player.setDeltaMovement(fly);
             player.fallDistance = 0;
             return;
         }

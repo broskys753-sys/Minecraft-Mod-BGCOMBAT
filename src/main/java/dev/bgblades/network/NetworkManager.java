@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "56";
+    private static final String VERSION = "57";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGBlades.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -198,6 +198,7 @@ public final class NetworkManager {
                 if (m.ability == 0) dev.bgblades.combat.GenosRushSystem.request(p, m.seq);
                 else if (m.ability == 2) dev.bgblades.combat.GenosShotSystem.request(p, m.seq); // (0.228)
                 else if (m.ability == 3) dev.bgblades.combat.GenosDropSystem.request(p, m.seq); // (0.230)
+                else if (!p.onGround()) dev.bgblades.combat.GenosFlySystem.request(p, m.seq); // (0.233: jump + X)
                 else dev.bgblades.combat.GenosGrabSystem.request(p, m.seq);
                 return;
             }
@@ -207,6 +208,10 @@ public final class NetworkManager {
             }
             if (m.ability == dev.bgblades.combat.GojoPurpleSystem.AGAIN) { // 0.190: the same key while he holds the purple one
                 dev.bgblades.combat.GojoPurpleSystem.again(p);
+                return;
+            }
+            if (m.ability == dev.bgblades.combat.GenosFlySystem.AGAIN) { // 0.233: the key of Genos' second again while he flies: the blast
+                dev.bgblades.combat.GenosFlySystem.again(p);
                 return;
             }
             if (m.ability == dev.bgblades.combat.GenosBlazeSystem.ARM) { // 0.232: the key of Genos' second after the blast of his first
@@ -314,7 +319,8 @@ public final class NetworkManager {
         }
         static void handle(ShotMsg m, Supplier<NetworkEvent.Context> ctx) {
             DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
-                if (m.id() >= dev.bgblades.combat.GenosShotSystem.IDS) dev.bgblades.client.fx.GenosShotFx.onShot(m.owner(), m.id(), m.what(), m.pos(), m.dir()); // (0.228)
+                if (m.id() == dev.bgblades.combat.GenosFlySystem.BLAST) dev.bgblades.client.fx.GenosFlyFx.fire(m.owner(), m.dir()); // (0.233)
+                else if (m.id() >= dev.bgblades.combat.GenosShotSystem.IDS) dev.bgblades.client.fx.GenosShotFx.onShot(m.owner(), m.id(), m.what(), m.pos(), m.dir()); // (0.228)
                 else if (m.what() <= dev.bgblades.combat.GojoPurpleSystem.LEAVES) dev.bgblades.client.fx.GojoPurpleFx.onShot(m.owner(), m.id(), m.what(), m.pos(), m.dir()); // (0.190)
                 else dev.bgblades.client.fx.GojoShotFx.onShot(m.owner(), m.id(), m.what(), m.pos(), m.dir());
             });

@@ -69,7 +69,7 @@ public final class GenosBlazeFx {
     /** How far both his hands are open (0.228: the right one alone: GenosShotFx.open). */
     public static float open(LivingEntity e, float partial) {
         Run c = ALL.isEmpty() ? null : ALL.get(e.getId());
-        if (c == null || c.track.hurl()) return 0;
+        if (c == null || c.track.hurl()) return GenosFlyFx.open(e, partial); // (0.233)
         float t = c.t + partial, k = Mth.clamp(Math.min((t - STOP + 2) / 3.5f, (LAST + 14 - t) / 5f), 0, 1);
         return k * k * (3 - 2 * k);
     }
@@ -277,7 +277,7 @@ public final class GenosBlazeFx {
             }
             if (t == STOP + 2) GojoFx.sound(level, h, SoundEvents.RESPAWN_ANCHOR_CHARGE, 0.6f, 1.7f);
         }
-        if (t == FIRE) blast(level, c, r, a, o, way, k);
+        if (t == FIRE) c.reach = blast(level, r, a, o, hands(a, o, way), way, k, false);
         if (t > FIRE + 1 && t < FIRE + 30) after(level, c, r, o, way, t - FIRE);
         if (t == FIRE + 3) burnt(level, c, o, way);
         if (t == DOWN && v != null) GenosFx.thrown(v.getId());
@@ -324,58 +324,66 @@ public final class GenosBlazeFx {
                 // where it comes out, for an instant
                 Vec3 way = c.track.way(), h = hands(a, a.getPosition(partial), way);
                 float k = GojoFx.near(a), s = Mth.clamp(Math.min((t - FIRE + 0.6f) / 0.6f, (FIRE + 5 - t) / 4), 0, 1);
-                for (int i = 0; i < 2; i++) GenosFire.along(GenosFire.JET, h.subtract(way.scale(0.1)), way.scale(5.5 * (1 - 0.25f * i)), (2.4f - 0.9f * i) * k, 0.2f + 0.3f * i, 0, s, false);
-                GenosFire.facing(GenosFire.GLOW, h, 4.0f * k, 0, 0, 0, s);
+                muzzle(h, way, k, s);
             }
         }
     }
 
+    static void muzzle(Vec3 h, Vec3 way, float k, float s) {
+        for (int i = 0; i < 2; i++) GenosFire.along(GenosFire.JET, h.subtract(way.scale(0.1)), way.scale(5.5 * (1 - 0.25f * i)), (2.4f - 0.9f * i) * k, 0.2f + 0.3f * i, 0, s, false);
+        GenosFire.facing(GenosFire.GLOW, h, 4.0f * k, 0, 0, 0, s);
+    }
+
     // ------------------------------------------------------------------ the blast
     /** 0.230 (the user's video): one blow, not a flame that lasts: a flash, rings of white-hot gas standing up and lying round him, the air driven off in shells, the whole cone at once, which burns out where it hangs: yellow, orange, red, black smoke. */
-    private static void blast(ClientLevel level, Run c, RandomSource r, LivingEntity a, Vec3 o, Vec3 way, float k) {
-        Vec3 h = hands(a, o, way), rt = new Vec3(-way.z, 0, way.x);
+    /** Out of h (between his palms), any way; air = he is up there (0.233: GenosFlyFx): nothing of the ground round him. How far it gets. */
+    static double blast(ClientLevel level, RandomSource r, LivingEntity a, Vec3 o, Vec3 h, Vec3 way, float k, boolean air) {
+        Vec3 rt = new Vec3(-way.z, 0, way.x);
+        rt = rt.lengthSqr() < 1e-5 ? new Vec3(1, 0, 0) : rt.normalize();
+        Vec3 up = rt.cross(way);
         BlockHitResult hit = level.clip(new ClipContext(h, h.add(way.scale(REACH)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, a));
-        c.reach = hit.getType() == HitResult.Type.MISS ? REACH : Math.max(1.5, hit.getLocation().distanceTo(h));
-        if (hit.getType() != HitResult.Type.MISS) GenosShotFx.scar(level, hit.getLocation(), Vec3.atLowerCornerOf(hit.getDirection().getNormal()), Mth.clamp(c.reach * SPREAD * 1.3, 1.2, 3.2), 3);
-        double full = c.reach / REACH;
+        double reach = hit.getType() == HitResult.Type.MISS ? REACH : Math.max(1.5, hit.getLocation().distanceTo(h));
+        if (!air && hit.getType() != HitResult.Type.MISS) GenosShotFx.scar(level, hit.getLocation(), Vec3.atLowerCornerOf(hit.getDirection().getNormal()), Mth.clamp(reach * SPREAD * 1.3, 1.2, 3.2), 3);
+        double full = reach / REACH;
         GenosFx.bit(GenosFire.GLOW, h.add(way.scale(1.5)), 17f * k, 11f * k, 0, 9, 1);
-        GenosFx.bit(GenosFire.GLOW, h.add(way.scale(c.reach * 0.55)), (float) (20 * full), (float) (15 * full), 1, 16, 0.8f);
+        GenosFx.bit(GenosFire.GLOW, h.add(way.scale(reach * 0.55)), (float) (20 * full), (float) (15 * full), 1, 16, 0.8f);
         for (int i = 0; i < 3; i++) GenosFx.bit(GenosFire.DOME, h.add(way.scale(1.0 + 0.6 * i)), 1.5f, 8f + 3.5f * i, 1.4f * i, 9 + i, 0.9f - 0.2f * i);
-        for (int i = 0; i < 3; i++) if (1.0 + 3.6 * i < c.reach) GenosFx.bit(GenosFire.ARC, o.add(way.scale(1.0 + 3.6 * i)).add(0, 0.5, 0), 1.5f, 6.0f + 2.4f * i, 0.8f * i, 15 - i, 1 - 0.15f * i).dir(way);
-        GenosFx.bit(GenosFire.ARC, ground(level, o.add(way.scale(Math.min(3.2, c.reach * 0.5))), o.y).add(0, 0.09, 0), 3f, 13f, 0, 20, 0.95f).dir(UP);
+        for (int i = 0; i < 3; i++) if (1.0 + 3.6 * i < reach) GenosFx.bit(GenosFire.ARC, air ? h.add(way.scale(1.0 + 3.6 * i)) : o.add(way.scale(1.0 + 3.6 * i)).add(0, 0.5, 0), 1.5f, 6.0f + 2.4f * i, 0.8f * i, 15 - i, 1 - 0.15f * i).dir(way);
+        if (!air) GenosFx.bit(GenosFire.ARC, ground(level, o.add(way.scale(Math.min(3.2, reach * 0.5))), o.y).add(0, 0.09, 0), 3f, 13f, 0, 20, 0.95f).dir(UP);
         for (int i = 0; i < 78; i++) {
             // evenly through the cone: it gets there at once and stops
-            double d = c.reach * Math.pow((i + r.nextDouble()) / 78, 0.62), g = r.nextDouble() * Math.PI * 2, out = Math.sqrt(r.nextDouble()) * SPREAD * 0.75, drag = 0.42;
-            Vec3 v = way.add(rt.scale(Math.cos(g) * out)).add(0, Math.sin(g) * out + 0.03, 0).scale(d * drag);
+            double d = reach * Math.pow((i + r.nextDouble()) / 78, 0.62), g = r.nextDouble() * Math.PI * 2, out = Math.sqrt(r.nextDouble()) * SPREAD * 0.75, drag = 0.42;
+            Vec3 v = way.add(rt.scale(Math.cos(g) * out)).add(up.scale(Math.sin(g) * out + 0.03)).scale(d * drag);
             GenosFx.bit(GenosFire.BLOOM, h, 0.6f, (float) (1.0 + d * SPREAD * (1.0 + 0.55 * r.nextDouble())), r.nextFloat() * 0.8f, 15 + r.nextInt(11) + (float) (3 * d / REACH), 1).vel(v, (float) drag, -0.0035f);
         }
         for (int i = 0; i < 10; i++) {
-            Vec3 out = way.add(rt.scale((r.nextDouble() - 0.5) * SPREAD * 1.8)).add(0, (r.nextDouble() - 0.40) * SPREAD * 1.8, 0).normalize();
-            GenosFx.bit(GenosFire.FLAME, h.add(out.scale(c.reach * 0.25)), (float) (c.reach * 0.45), (float) (c.reach * 0.70), 0.5f + r.nextFloat() * 2, 6 + r.nextInt(3), 0.9f).dir(out).wide(0.24f).vel(out.scale(0.5), 0.1f, 0);
+            Vec3 out = way.add(rt.scale((r.nextDouble() - 0.5) * SPREAD * 1.8)).add(up.scale((r.nextDouble() - 0.40) * SPREAD * 1.8)).normalize();
+            GenosFx.bit(GenosFire.FLAME, h.add(out.scale(reach * 0.25)), (float) (reach * 0.45), (float) (reach * 0.70), 0.5f + r.nextFloat() * 2, 6 + r.nextInt(3), 0.9f).dir(out).wide(0.24f).vel(out.scale(0.5), 0.1f, 0);
         }
         GenosFx.sparks(r, h, way.scale(1.5), 70, 0.85, 0.45, 0.22f);
-        for (int i = 0; i < 16; i++) {
+        if (!air) for (int i = 0; i < 16; i++) {
             double g = r.nextDouble() * Math.PI * 2, d = 0.9 + 2.5 * r.nextDouble();
             GenosFx.bit(GenosFire.SPARK, o.add(Math.cos(g) * d, 0.1 + 0.6 * r.nextDouble(), Math.sin(g) * d), 3.2f, 1.8f, r.nextFloat() * 2, 9, 0.9f).wide(0.06f).vel(new Vec3(0, 0.30, 0), 0.05f, 0);
         }
         // the ground torn up along both sides of it
-        for (int i = 0; i < 12; i++) {
-            double d = 1.2 + (c.reach - 1.5) * i / 12;
+        if (!air) for (int i = 0; i < 12; i++) {
+            double d = 1.2 + (reach - 1.5) * i / 12;
             Vec3 g = ground(level, h.add(way.scale(d)).add(rt.scale((i % 2 == 0 ? 1 : -1) * (0.5 + d * SPREAD * 0.9))), o.y);
             GojoFx.stones(level, g, 10, 0.32);
             GenosFx.smoke(r, g.add(0, 0.4, 0), way.scale(0.10).add(0, 0.05, 0), 1.2f, 3 + i * 0.5f, 30, 0.5f);
         }
-        GenosFx.dust(level, r, o, way.scale(-1), 26);
-        GenosFx.shimmer(h.add(way.scale(c.reach * 0.5)), 40);
+        if (!air) GenosFx.dust(level, r, o, way.scale(-1), 26);
+        GenosFx.shimmer(h.add(way.scale(reach * 0.5)), 40);
         Distortion.add(h.add(way), way, 1.0f, 9.0f, GojoFx.real(), 12, 1f);
-        Distortion.add(h.add(way.scale(c.reach * 0.5)), way, 1.5f, 8.0f, GojoFx.real(), 16, 0.8f);
-        EffectsManager.groundFractureDark(level, o.add(way.scale(1.2)), 2.4, false);
+        Distortion.add(h.add(way.scale(reach * 0.5)), way, 1.5f, 8.0f, GojoFx.real(), 16, 0.8f);
+        if (!air) EffectsManager.groundFractureDark(level, o.add(way.scale(1.2)), 2.4, false);
         EffectsManager.shakeOnly(h, 2.0f, 16);
         GojoFx.sound(level, h, SoundEvents.GENERIC_EXPLODE, 1.6f, 0.5f);
         GojoFx.sound(level, h.add(way.scale(5)), SoundEvents.GENERIC_EXPLODE, 1.3f, 0.75f);
         GojoFx.sound(level, h, SoundEvents.DRAGON_FIREBALL_EXPLODE, 1.0f, 0.8f);
         GojoFx.sound(level, h, SoundEvents.FIRECHARGE_USE, 1.4f, 0.5f);
         GojoFx.sound(level, h, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.7f, 0.7f);
+        return reach;
     }
 
     /** What still glows and smokes over the burnt ground. */

@@ -156,6 +156,15 @@ public final class GenosGrabSystem {
         return at == null ? 0 : (int) Math.max(0, at - e.level().getGameTime());
     }
 
+    /** 0.233: his flight (GenosFlySystem) is the same ability: one cooldown. */
+    static void cool(LivingEntity a, int ticks) {
+        READY_AT.put(a, a.level().getGameTime() + MoveRules.ticks(ticks));
+    }
+
+    static void over(LivingEntity a) {
+        MoveRules.over(READY_AT, a);
+    }
+
     public static void request(ServerPlayer player, int seq) {
         CombatState s = CombatStates.get(player);
         if (!s.combatMode || !CombatSystem.canUseCombat(player, s) || GenosRushSystem.isBusy(player) || cooldownLeft(player) > 0 || SrUltimateSystem.isBusy(player)

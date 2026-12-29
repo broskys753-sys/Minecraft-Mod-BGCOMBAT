@@ -322,6 +322,19 @@ public final class AkazaFx {
             }
             return;
         }
+        // 0.233: Genos about in the air: off; the hands together; over
+        if (phase >= dev.bgblades.combat.GenosFlySystem.START && phase <= dev.bgblades.combat.GenosFlySystem.END) {
+            if (mc.player != null && mc.player.getId() == owner && phase != dev.bgblades.combat.GenosFlySystem.START) genos2Until = now + cooldown;
+            if (phase == dev.bgblades.combat.GenosFlySystem.END) {
+                BUSY.remove(owner);
+                GenosFlyFx.end(mc.level, owner);
+            } else if (phase == dev.bgblades.combat.GenosFlySystem.GATHER) GenosFlyFx.gather(mc.level, owner);
+            else {
+                BUSY.put(owner, Long.MAX_VALUE); // (till the server says it is over)
+                GenosFlyFx.start(mc.level, owner);
+            }
+            return;
+        }
         // 0.230: Genos' fourth is over (it begins with onDrop)
         if (phase == dev.bgblades.combat.GenosDropSystem.END) {
             if (mc.player != null && mc.player.getId() == owner) genos4Until = now + cooldown;

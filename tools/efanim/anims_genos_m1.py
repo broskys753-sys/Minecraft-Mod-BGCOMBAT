@@ -199,4 +199,40 @@ def ge_s4():
                                    (S4_DIVE + 1.4, _p("k_dive", 1), "snap"), (S4_SLAM - .2, _p("k_dive", 1), None), (S4_SLAM + .9, _p("k_land", 1), "snap"), (S4_SLAM + 12, _p("k_land", 1), None), (S4_LEN, IDLE(360), "slow")])
 
 
-M1S = [ge_s4, ge_dash_punch, ge_s3_charge, ge_s3_hold, ge_s3, ge_m1_1, ge_m1_2, ge_m1_3, ge_m1_4, ge_m1_v1, ge_m1_v2, ge_m1_v3, ge_m1_v4, ge_s1, ge_s1_victim, ge_s1_dead, ge_s1_blaze, ge_s1_blazed]
+# ============================================================================ 0.233: his second, pressed in the air (combat/GenosFlySystem: the same ticks)
+FLY_UP, FLY_FIRE, FLY_LET = 10, 9, 18
+
+
+def ge_fly_off():
+    """Off, straight up; laid forward more and more (ge_fly takes over at UP + 2; longer than needed)."""
+    return _clip("ge_fly_off", 24, [(0, "k_low", None), (1.6, _p("k_rise", 0), "snap"), (6, _p("k_rise", 0), None), (FLY_UP + 2, "f_fly", None), (24, "f_fly", None)])
+
+
+def ge_fly():
+    return Clip("ge_fly", s(40), [(0, _p("f_fly"), None), (s(20), _p("f_fly2"), None), (s(40), _p("f_fly"), None)], loop=True)
+
+
+class _Over(Clip):
+    """Over backwards in the air: meanwhile the hips stay as high as they were (else the head would be stood on a floor that is not there)."""
+    def bind_ground(self, rig):
+        super().bind_ground(rig)
+        ts, corr = self._ground
+        a, b, c = s(FLY_FIRE + 1), s(FLY_FIRE + 12), s(FLY_FIRE + 16)
+        held = min(zip(ts, corr), key=lambda q: abs(q[0] - a))[1]
+        self._ground = (ts, [k if t <= a or t >= c else held + (k - held) * max(0.0, (t - b) / (c - b)) for t, k in zip(ts, corr)])
+
+
+def ge_fly_blast():
+    """Upright in the air, both hands together, the blast; the recoil throws him back and once over backwards; down, the feet first, till he is on the ground (ge_fly_land)."""
+    f = FLY_FIRE
+    over = lambda name, by: _p(name, pitch=_p(name)["Root"].get("pitch", 0.0) + by)
+    c = _clip("ge_fly_blast", 240, [(0, "f_fly", None), (3.6, "f_draw", None), (f - 1.8, "f_aim", None), (f - .3, "f_aim", None), (f + .9, "f_kick", "snap"), (f + 2.6, over("f_kick", 28), None), (f + 5, over("f_tuck", 105), "linear"), (f + 9, over("f_tuck", 232), "linear"), (f + 11.6, over("f_tuck", 308), "linear"), (f + 16, over("f_fall", 360), None), (240, over("f_fall", 360), None)])
+    c.__class__ = _Over
+    return c
+
+
+def ge_fly_land():
+    return _clip("ge_fly_land", 18, [(0, "f_fall", None), (1.6, "z_low", "snap"), (6, "z_low", None), (18, IDLE(), "slow")])
+
+
+M1S = [ge_fly_off, ge_fly, ge_fly_blast, ge_fly_land, ge_s4, ge_dash_punch, ge_s3_charge, ge_s3_hold, ge_s3, ge_m1_1, ge_m1_2, ge_m1_3, ge_m1_4, ge_m1_v1, ge_m1_v2, ge_m1_v3, ge_m1_v4, ge_s1, ge_s1_victim, ge_s1_dead, ge_s1_blaze, ge_s1_blazed]

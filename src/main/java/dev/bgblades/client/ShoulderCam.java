@@ -45,6 +45,11 @@ public final class ShoulderCam {
         return GojoShotFx.aiming(p) || dev.bgblades.client.fx.GenosShotFx.aiming(p);
     }
 
+    /** 0.233: Genos in the air: over his shoulder, from as far as ever: all of him has to be seen. */
+    private static boolean flies(LocalPlayer p) {
+        return dev.bgblades.client.fx.GenosFlyFx.aiming(p);
+    }
+
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onAngles(ViewportEvent.ComputeCameraAngles event) {
         Minecraft mc = Minecraft.getInstance();
@@ -53,7 +58,7 @@ public final class ShoulderCam {
         float dt = Math.min(0.1f, (now - last) / 1e9f);
         last = now;
         if (p == null || broken) return;
-        boolean wanted = (SrAirFx.aiming(p) || shoots(p)) && mc.options.getCameraType() == CameraType.THIRD_PERSON_BACK && mc.getCameraEntity() == p && CombatConfig.get().cinematicCamera;
+        boolean wanted = (SrAirFx.aiming(p) || shoots(p) || flies(p)) && mc.options.getCameraType() == CameraType.THIRD_PERSON_BACK && mc.getCameraEntity() == p && CombatConfig.get().cinematicCamera;
         if (wanted) near = shoots(p);
         on = Mth.clamp(on + (wanted ? dt / 0.25f : -dt / 0.4f), 0f, 1f);
         if (on <= 0f || mc.options.getCameraType() != CameraType.THIRD_PERSON_BACK || mc.getCameraEntity() != p) return;
@@ -86,7 +91,7 @@ public final class ShoulderCam {
     private static Vec3[] view(LocalPlayer p, float partial, Vec3 from, float w, double soft) {
         Vec3 eye = p.getEyePosition(partial), look = p.getViewVector(partial);
         // how far off the point he looks at is: followed softly, so that the view does not jump from one thing to the next
-        double reach = shoots(p) ? LONG : REACH, d = reach;
+        double reach = shoots(p) || flies(p) ? LONG : REACH, d = reach;
         HitResult wall = p.level().clip(new ClipContext(eye, eye.add(look.scale(reach)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
         if (wall.getType() != HitResult.Type.MISS) d = wall.getLocation().distanceTo(eye);
         for (LivingEntity v : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().expandTowards(look.scale(d)).inflate(1), v -> v != p && v.isAlive())) {

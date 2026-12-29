@@ -127,6 +127,8 @@ public final class CombatConfig {
     public int genosS1MissCooldownTicks = 80;
     /** 0.227: his second: percent of the life bar (half of it the ground), cooldowns. */
     public float genosS2DamagePercent = 28f;
+    /** 0.233: pressed in the air (GenosFlySystem): what the blast takes, percent of the life bar; the cooldowns are the same. */
+    public float genosS2FlyPercent = 25f;
     public int genosS2CooldownTicks = 360;
     public int genosS2MissCooldownTicks = 80;
     /** 0.228: his third: percent of the life bar (those next to the blast: half), cooldown; struck out of it. */

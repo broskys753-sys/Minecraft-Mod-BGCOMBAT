@@ -123,7 +123,7 @@ public final class GenosGrabFx {
     /** How the thrusters on his back glow, 0..1. */
     public static float back(LivingEntity e, float partial) {
         Run c = ALL.get(e.getId());
-        return c == null || c.f == null ? 0 : Mth.clamp(Math.min((c.t + partial - LIGHT) / 2.5f, (SLAM + 9 - c.t - partial) / 8f), 0, 1);
+        return c == null || c.f == null ? GenosFlyFx.back(e, partial) : Mth.clamp(Math.min((c.t + partial - LIGHT) / 2.5f, (SLAM + 9 - c.t - partial) / 8f), 0, 1);
     }
 
     /** How hard they push (blocks of flame). */
@@ -138,15 +138,22 @@ public final class GenosGrabFx {
     static void posed(LivingEntity e, BiFunction<Integer, Vec3, Vec3> to) {
         Run c = ALL.get(e.getId());
         if (c == null || c.f == null) return;
+        Vec3[] n = nozzles(to);
+        if (n == null) return;
+        c.nozzles = n;
+        c.seen = c.t;
+    }
+
+    /** Where they are as he is drawn, and where they point; null = not to be had. */
+    static Vec3[] nozzles(BiFunction<Integer, Vec3, Vec3> to) {
         Vec3[] n = new Vec3[NOZZLES.length * 2];
         for (int i = 0; i < NOZZLES.length; i++) {
             float[] r = NOZZLES[i];
             n[2 * i] = to.apply((int) r[0], new Vec3(r[1] / 16, r[2] / 16, r[3] / 16));
             n[2 * i + 1] = to.apply((int) r[0], new Vec3(r[4] / 16, r[5] / 16, r[6] / 16));
-            if (n[2 * i] == null || n[2 * i + 1] == null) return;
+            if (n[2 * i] == null || n[2 * i + 1] == null) return null;
         }
-        c.nozzles = n;
-        c.seen = c.t;
+        return n;
     }
 
     private static Vec3 drawn(LivingEntity e, float partial) {
@@ -229,12 +236,16 @@ public final class GenosGrabFx {
         for (Run c : ALL.values()) {
             float t = c.t + partial, len = c.f == null ? 0 : thrust(t);
             if (len < 0.05f || c.nozzles == null || c.t - c.seen > 1 || mc.player != null && c.owner == mc.player.getId() && mc.getCameraEntity() == mc.player && mc.options.getCameraType().isFirstPerson()) continue;
-            for (int i = 0; i < NOZZLES.length; i++) {
-                Vec3 n = c.nozzles[2 * i], w = c.nozzles[2 * i + 1].subtract(n).normalize();
-                float l = len * (i < 2 ? 1 : i < 4 ? 0.45f : 0.75f) * (0.90f + 0.18f * (float) Math.sin(time * 5.2 + 2.1 * i));
-                GenosFire.along(GenosFire.JET, n, w.scale(l), 0.18f + l * 0.24f, 0.27f * i % 1f, 0, Math.min(1, 0.5f + len), false);
-                GenosFire.facing(GenosFire.GLOW, n, 0.45f + 0.45f * l, 0, 0, 0, 0.55f);
-            }
+            jet(c.nozzles, len, time);
+        }
+    }
+
+    static void jet(Vec3[] at, float len, float time) {
+        for (int i = 0; i < NOZZLES.length; i++) {
+            Vec3 n = at[2 * i], w = at[2 * i + 1].subtract(n).normalize();
+            float l = len * (i < 2 ? 1 : i < 4 ? 0.45f : 0.75f) * (0.90f + 0.18f * (float) Math.sin(time * 5.2 + 2.1 * i));
+            GenosFire.along(GenosFire.JET, n, w.scale(l), 0.18f + l * 0.24f, 0.27f * i % 1f, 0, Math.min(1, 0.5f + len), false);
+            GenosFire.facing(GenosFire.GLOW, n, 0.45f + 0.45f * l, 0, 0, 0, 0.55f);
         }
     }
 

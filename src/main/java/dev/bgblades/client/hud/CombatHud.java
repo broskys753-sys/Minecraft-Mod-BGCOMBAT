@@ -69,7 +69,14 @@ public final class CombatHud {
                 int bx = ax + k * (asz + 6);
                 String key = k == 0 ? "Z" : k == 1 ? "X" : k == 2 ? "C" : "G";
                 g.fill(bx - 1, ay - 1, bx + asz + 1, ay + asz + 1, BACK);
-                if (genos && k == 1 && dev.bgblades.client.fx.GenosBlazeFx.canHurl(mc.player)) { // (0.232: pressed now it sends the arm after the target, recharged or not)
+                int flies = genos && k == 1 ? dev.bgblades.client.fx.GenosFlyFx.left(mc.player) : 0;
+                if (flies > 0) { // (0.233: he flies: the key again = the blast; it runs out from the top)
+                    int gone = Math.round(asz * (1f - Math.min(1f, flies / (float) dev.bgblades.combat.GenosFlySystem.FLY)));
+                    g.fill(bx - 2, ay - 2, bx + asz + 2, ay + asz + 2, READY_TOP);
+                    g.fill(bx, ay, bx + asz, ay + asz, 0xFF26262A);
+                    g.fill(bx, ay + gone, bx + asz, ay + asz, READY);
+                    g.drawString(font, key, bx + asz / 2 - font.width(key) / 2, ay + 4, 0xFFFFFFFF, true);
+                } else if (genos && k == 1 && dev.bgblades.client.fx.GenosBlazeFx.canHurl(mc.player)) { // (0.232: pressed now it sends the arm after the target, recharged or not)
                     g.fill(bx - 2, ay - 2, bx + asz + 2, ay + asz + 2, READY_TOP);
                     g.fill(bx, ay, bx + asz, ay + asz, READY);
                     g.drawString(font, key, bx + asz / 2 - font.width(key) / 2, ay + 4, 0xFFFFFFFF, true);

@@ -246,7 +246,12 @@ public enum CombatAction {
     GENOS_S3_HOLD("ge_s3_hold"),
     GENOS_S3("ge_s3"),
     /** 0.230: his fourth (GenosDropSystem): shot straight up, down with the right leg first. */
-    GENOS_S4("ge_s4");
+    GENOS_S4("ge_s4"),
+    /** 0.233: his second pressed in the air (GenosFlySystem): off; about; the blast out of both hands, down; on the ground again. */
+    GENOS_FLY_OFF("ge_fly_off"),
+    GENOS_FLY("ge_fly"),
+    GENOS_FLY_BLAST("ge_fly_blast"),
+    GENOS_FLY_LAND("ge_fly_land");
 
     private static final CombatAction[] VALUES = values();
 
@@ -312,7 +317,12 @@ public enum CombatAction {
 
     /** 0.224: one of those his thrusters throw (client/fx/GenosFx). */
     public boolean isGenosBlow() {
-        return isGenosM1() || this == GENOS_S1 || this == GENOS_S1_BLAZE || this == GENOS_S1_HURL || this == GENOS_S2 || this == GENOS_S2_PULL || this == GENOS_DASH_PUNCH || this == GENOS_S4 || isGenosShot();
+        return isGenosM1() || this == GENOS_S1 || this == GENOS_S1_BLAZE || this == GENOS_S1_HURL || this == GENOS_S2 || this == GENOS_S2_PULL || this == GENOS_DASH_PUNCH || this == GENOS_S4 || isGenosShot() || isGenosFlight();
+    }
+
+    /** 0.233: one of the clips of his flight. */
+    public boolean isGenosFlight() {
+        return this == GENOS_FLY_OFF || this == GENOS_FLY || this == GENOS_FLY_BLAST || this == GENOS_FLY_LAND;
     }
 
     /** 0.228: one of the clips of his third. */

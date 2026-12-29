@@ -84,7 +84,7 @@ strappata alla cintura. Si sceglie dalla ruota (**V**, spicchio a destra) o con 
   rossa e nera. Anche in prima persona braccia e spada fanno i quattro colpi.
 - **Fumo della spada (0.148)**: nella quarta M1, mentre la lama è rossa, nuvole strappate rosse e fumo nero la avvolgono e restano indietro quando la cala.
 
-## Genos (aspetto 0.222, M1 0.223, abilità Z 0.232, abilità X 0.227, abilità C, parata e pugno dello scatto 0.228, abilità G 0.231)
+## Genos (aspetto 0.222, M1 0.223, abilità Z 0.232, abilità X 0.227 e volo 0.233, abilità C, parata e pugno dello scatto 0.228, abilità G 0.231)
 Un cyborg biondo dalle braccia di metallo. Si sceglie dalla ruota (**V**, spicchio in basso a destra) o con `/bgblades character genos`.
 
 - **Braccia** meccaniche a piastre grigio scuro, con spalle squadrate e pugni chiusi.
@@ -110,6 +110,11 @@ Un cyborg biondo dalle braccia di metallo. Si sceglie dalla ruota (**V**, spicch
   Per chi la esegue è un piccolo film: la telecamera cambia inquadratura a ogni fase e alla fine torna com'era (si spegne con `cinematicCamera`). I muri fermano il nemico. La fiammata colpisce solo il nemico preso.
   Danno 33 % della vita massima (`genosS1DamagePercent` 25 + `genosS1MorePercent` 8), diviso tra tutti i colpi, più 12 % con il seguito (`genosS1ArmPercent`); può uccidere solo quando il nemico ricade a terra. Ricarica 15 s (`genosS1CooldownTicks`),
   4 s a vuoto o se viene interrotto (`genosS1MissCooldownTicks`). Il seguito non consuma la ricarica della X. A vuoto la mossa finisce con il pugno. Si usa da terra. Mentre si carica (0,5 s) può essere colpito e fermato; dallo scatto in poi, se ha preso qualcuno, no.
+- **Salto + X, volo con fiammata (0.233)**: premendo **X mentre è in aria**, Genos accende i propulsori di schiena, gambe e gomiti e vola a 6 blocchi dal terreno per **7 secondi**, a circa 19 blocchi al secondo, sempre dove guarda il giocatore.
+  Segue i dislivelli, sotto un soffitto vola più basso, un muro lo ferma. Guardando molto in basso rallenta fino a restare fermo sul posto, così si può prendere la mira. Il quadrato X resta arancione e si svuota col passare del tempo.
+  - **X di nuovo**, oppure lo scadere dei 7 secondi: unisce le mani e spara la fiammata della prima mossa, un colpo solo, **dove guarda il giocatore** (anche in alto o verso il basso). Il rinculo lo spinge indietro: fa una capriola all'indietro in aria e atterra in piedi, senza danni da caduta.
+  - Colpisce tutti quelli nel cono, fino a 14,5 blocchi: danno 25 % della vita massima (`genosS2FlyPercent`) e li scaraventa via; si può parare e un muro ripara. Lascia i blocchi anneriti (solo disegnati).
+  - In volo può essere colpito: se viene stordito cade e la mossa finisce. Dal momento in cui unisce le mani a poco dopo il colpo è intoccabile. Ricarica 18 s, in comune con il braccio volante.
 - **Abilità 2 (X), braccio volante (0.227)**: tre colpi al nemico che ha davanti (entro 4,5 blocchi): destro dal basso verso l'alto, sinistro da sinistra verso destra, poi un destro caricato.
   Sull'ultimo il braccio destro si stacca, afferra il nemico per il collo e lo porta via in orizzontale per 15 blocchi. Genos accende i propulsori di schiena e gambe e parte in obliquo, salendo di
   5 blocchi, mentre il braccio torna indietro trascinando il nemico: si incontrano in aria, il braccio si riattacca e Genos sbatte il nemico a terra. Finché è tenuto, il nemico si aggrappa al

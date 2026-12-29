@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.232.0 (branch `blades`)
+# HANDOFF – bgblades 0.233.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -236,6 +236,14 @@ Prova rifiutata dopo la 0.177 (**Muichiro**, nessuna versione consegnata): l'ute
 
 0.198 (richiesta dell'utente): tre gamerule. `shortCooldowns` (ogni ricarica un secondo), `noUltimateAnimation` (ultimate senza animazione), `ultimateType` (`none` = barra chiusa da lucchetto e catene; `onlyHeal` = cura e basta; `normal`, anche con durata 60-100 secondi o `infinite`, che finisce ripremendo il tasto). Scelte di Claude, l'utente può volerle diverse: il secondo si conta dalla fine della mossa; vale anche per lo scatto; `normal` senza numero dura 75 secondi come prima; senza animazione Gojo cura e spinge via lo stesso; l'ultimate infinita non si spegne durante una mossa né nel primo secondo; passando a `none` o `onlyHeal` quella attiva finisce; il dominio di Gojo resta una volta sola per ultimate anche se è infinita.
 
+0.233 (**Genos**, salto + X, richiesta dell'utente): vola 7 secondi a 6 blocchi d'altezza dove guarda il giocatore; X di nuovo o lo scadere del tempo = la fiammata della prima mossa, dove guarda il giocatore. Durante il lavoro l'utente ha chiesto un volo più veloce: da 12 a 19 blocchi al secondo; e, dopo la fiammata, una capriola all'indietro per il rinculo prima di tornare a terra (prima scendeva piano).
+
+Scelte di Claude, l'utente può volerle diverse: danno 25 % a tutti quelli nel cono, ricarica 18 s in comune con la X da terra, colpito in volo la mossa finisce, intoccabile solo durante la fiammata, rallenta se guarda molto in basso.
+
+File: `GenosFlySystem`, `GenosFlyFx` (nuovi), `GenosBlazeFx` (fiammata in ogni direzione), `GenosGrabSystem`, `GenosGrabFx`, `GenosFx`, `GenosHand`, `AkazaFx`, `BGAnimations`, `CombatAction`, `ClientCombatController`, `ShoulderCam`, `CineCam`, `CombatHud`, `NetworkManager` (protocollo 57), `CombatConfig`, `anims_genos_m1.py`, `genos_ik.py`, clip `ge_fly*`, `AutoTest`.
+
+**Stato 0.233.0**: consegnata, codice su GitHub. Provata in gioco: `f` (tutte le viste; `front` è inquadrata male, guardare `side`), `z` (`film`), `x` (`view`). Non provati: due giocatori veri. Prossimo passo: osservazioni dell'utente.
+
 0.232 (**Genos**, Z, richiesta dell'utente con un suo video): dopo il pugno che scaglia via non gira più attorno al nemico: subito propulsione e fiammata. Dopo la fiammata, premendo X: il braccio destro afferra il nemico per il collo, Genos lo raggiunge, il braccio si riattacca, giri su se stesso e lancio. Z di prima: tag git `z-genos-0.231`.
 
 Corretto dall'utente: in una prima versione il braccio sostituiva la fiammata; la mossa 1 deve farsi sempre tutta e il braccio viene dopo.
@@ -246,7 +254,7 @@ Corretto durante le prove: a volte il nemico finiva dietro un muro sottile duran
 
 File: `GenosHurl`, `GenosHurlFx` (nuovi), `GenosBlazeSystem`, `GenosBlazeFx`, `GenosRushSystem`, `GenosGrabSystem`, `GenosGrabFx`, `GenosFx`, `GenosHand`, `CineCam`, `CombatHud`, `ClientCombatController`, `NetworkManager` (protocollo 56), `CombatConfig`, `anims_genos_hurl.py` (nuovo), `anims_genos_m1.py`, `genos_ik.py`, clip `ge_s1_blaze*`, `ge_s1_hurl*`, `AutoTest`.
 
-**Stato 0.232.0**: consegnata, codice su GitHub. Provata in gioco: `z` (`film,hole,kill,miss,struck,hurtlate` e tutte le `arm*` tranne `armside,armback,armfront,armtight`) e `x` (`wall,view`). Non provati: due giocatori veri. Prossimo passo: osservazioni dell'utente.
+**Stato precedente 0.232.0**: consegnata, codice su GitHub. Provata in gioco: `z` (`film,hole,kill,miss,struck,hurtlate` e tutte le `arm*` tranne `armside,armback,armfront,armtight`) e `x` (`wall,view`). Non provati: due giocatori veri. Prossimo passo: osservazioni dell'utente.
 
 0.231 (**Genos**, G, richiesta dell'utente): mentre sale fa un giro completo su se stesso e arretra di 3 blocchi; poi cade dove guarda il giocatore, non più sul nemico scelto dalla mossa. G di prima: tag git `g-genos-0.230`.
 
@@ -832,7 +840,7 @@ Cartella di lavoro sul PC dell'utente (`Minecraft-Mod-BGCOMBAT`): il rifacimento
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
-00000. **Genos (0.232)**: osservazioni dell'utente sulla Z (propulsione subito dopo il pugno, colpo di fuoco, film) e sul seguito con X (presa, giri, lancio, danno 12 %, tempo per premere), sulla G (giro, arretramento, mira, tempo sospeso, altezza, danno 30 %, ricarica, inquadrature), sulla C (sfera, correnti, bruciature, danno), sul pugno dello scatto, sulla X (percorso, danno, ricarica), sulla visuale spostata, sulla raffica della Z e sulle quattro M1; poi, solo quando li chiede, ultimate e fessure arancioni sul petto; prova tra due giocatori veri.
+00000. **Genos (0.233)**: osservazioni dell'utente sul volo (velocità, altezza, mira, capriola, danno 25 %, ricarica) e sulla Z (propulsione subito dopo il pugno, colpo di fuoco, film) e sul seguito con X (presa, giri, lancio, danno 12 %, tempo per premere), sulla G (giro, arretramento, mira, tempo sospeso, altezza, danno 30 %, ricarica, inquadrature), sulla C (sfera, correnti, bruciature, danno), sul pugno dello scatto, sulla X (percorso, danno, ricarica), sulla visuale spostata, sulla raffica della Z e sulle quattro M1; poi, solo quando li chiede, ultimate e fessure arancioni sul petto; prova tra due giocatori veri.
 00000. **X di Gojo (0.213)**: osservazioni dell'utente sui due andamenti dell'attrazione (film e altri giocatori); prova tra due giocatori veri.
 0000. **Gamerule (0.198)**: osservazioni dell'utente su lucchetto e catene, secondo contato dalla fine della mossa e dominio una sola volta nell'ultimate infinita; prova su server dedicato con due giocatori.
 0000. **G e X dell'ultimate di Gojo (0.197)**: osservazioni dell'utente su passaggio nei blocchi, altezza della viola e tremito; prova tra due giocatori veri.
