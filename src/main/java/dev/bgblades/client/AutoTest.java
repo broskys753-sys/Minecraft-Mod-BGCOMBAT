@@ -830,9 +830,9 @@ public final class AutoTest {
             at(t + each - 2, clean);
             t += each + 18;
         }
-        for (String name : new String[]{"strip", "hit", "film", "alone", "first", "wake", "struck", "fly", "outside", "late"}) {
+        for (String name : new String[]{"strip", "hit", "film", "alone", "first", "wake", "struck", "fly", "outside", "late", "shots"}) {
             if (!want.contains(name)) continue;
-            final boolean film = name.equals("film"), first = name.equals("first"), fly = name.equals("fly"), struck = fly || name.equals("struck"), alone = name.equals("alone"), wake = name.equals("wake"), late = name.equals("late"), his = late || film || alone || wake || first || name.equals("strip") || name.equals("hit");
+            final boolean film = name.equals("film"), first = name.equals("first"), fly = name.equals("fly"), struck = fly || name.equals("struck"), alone = name.equals("alone"), wake = name.equals("wake"), late = name.equals("late"), shots = name.equals("shots"), his = shots || late || film || alone || wake || first || name.equals("strip") || name.equals("hit");
             at(t + 2, clean);
             at(t + 4, () -> {
                 mc.options.setCameraType(first || struck ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK);
@@ -870,7 +870,7 @@ public final class AutoTest {
                 if (his) KeyMapping.click(KeybindManager.ABILITY_1.getKey());
                 else serverRun(mc, server -> server.overworld().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, new net.minecraft.world.phys.AABB(at, at).inflate(6), net.minecraft.world.entity.LivingEntity::isAlive).stream().findFirst().ifPresent(dev.bgblades.combat.GojoVoidSystem::act));
             });
-            final int len = film ? 1010 : name.equals("strip") ? 38 : name.equals("hit") ? 100 : late ? 920 : 470;
+            final int len = film ? 1010 : name.equals("strip") ? 38 : name.equals("hit") ? 100 : late ? 920 : shots ? 360 : 470;
             for (int k = 0; k < len; k++) {
                 final int kk = k;
                 at(t + 31 + k, () -> {
@@ -931,6 +931,7 @@ public final class AutoTest {
                     if (film || struck || alone || wake) cut |= kk >= 176 && kk <= 194 || kk >= 96 && kk <= 160 && kk % 4 == 0 || kk >= 118 && kk <= 128 || kk >= 326 && kk < 396 && kk % 6 == 0 || kk >= 180 && kk <= 290 && kk % 2 == 0 || kk >= 326 && kk <= 344;
                     if (film) cut |= kk > 652 && kk < 740 && kk % 3 == 0 || kk > 432 && kk < 470 && kk % 2 == 0 || kk >= 190 && kk <= 300 && kk % 4 == 0 || kk > 430 && kk % 15 == 0 && kk < 620 || kk > 835 && kk < 1000 && (kk < 880 ? kk % 4 == 0 : kk % 20 == 0);
                     else if (name.equals("strip") || name.equals("hit")) cut = kk % 3 == 2;
+                    else if (shots) cut = kk >= 155 && kk < 350; // (the fourth part, a picture a tick: to set two versions side by side)
                     else if (late) cut = kk > 395 && (kk % 10 == 0 || kk >= 660 && kk < 760 && kk % 3 == 0);
                     else if (first) cut &= kk < 50 || kk > 390;
                     else if (struck || alone) cut &= kk < 40 || kk > 110;

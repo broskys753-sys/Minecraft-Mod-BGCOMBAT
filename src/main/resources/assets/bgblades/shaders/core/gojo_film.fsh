@@ -158,11 +158,27 @@ vec3 hole(vec2 p, float f) {
     return col * smoothstep(R - 0.008, R + 0.016, r);
 }
 
+// the white the other one stands in, as long as it lasts: a new drawing of it every few frames, as in the video. More than 0: inside it
+float white(vec2 p, float f) {
+    float g = smoothstep(71.0, 74.0, f) * (1.0 - smoothstep(93.0, 97.5, f)), n = floor((f - 71.0) / 2.5);
+    if (g <= 0.0) return -1.0;
+    // (behind him, who stands still)
+    vec2 c = f < 74.5 ? vec2(0.665, 0.42) : f < 79.0 ? vec2(0.685, 0.46) : f < 81.5 ? vec2(0.690, 0.50) : f < 84.5 ? vec2(0.695, 0.45) : vec2(mix(0.680, 0.665, smoothstep(84.5, 91.0, f)), 0.46);
+    vec2 size = f < 74.5 ? vec2(0.95, 1.45) : f < 79.0 ? vec2(1.15, 1.50) : f < 81.5 ? vec2(0.90, 1.55) : f < 84.5 ? vec2(0.88, 1.35) : vec2(0.80, 1.15);
+    vec2 e = (p - at(c.x, c.y)) / size / max(0.05, g);
+    return 0.56 - length(e) + 0.85 * (fbm(p * 2.6 + 3.0 + n * 5.3) - 0.5) + 0.10 * (noise(p * 17.0 + n) - 0.5) - 0.30 * smoothstep(0.02, 0.12, drops(p * 3.4 + n) - 0.36 + 0.5 * (fbm(p * 7.0 + n) - 0.5));
+}
+
 void main() {
     float f = min(Ult.x, 259.0); // (the video's last frame stays, 0.150)
     vec2 p = texCoord0 - Ult.zw;
     vec3 col;
     float a = 1.0;
+    // (less than 0: only that white, once more, so strong: over him, who comes out of it)
+    if (Ult.y < 0.0) {
+        fragColor = vec4(1.0, 0.99, 1.0, 1.0) * smoothstep(0.0, 0.035, white(p, f)) * -Ult.y;
+        return;
+    }
     if (f < 136.0) {
         // where the lines come from: over his head, then away to the left; from the right after the cut across
         float u = smoothstep(33.0, 41.0, f), w = smoothstep(41.0, 50.0, f);
@@ -189,13 +205,8 @@ void main() {
                 + patch_(p, at(0.14 - slide * 0.3, 0.60), vec2(0.13, 0.035), high, 4.0) * (1.0 - smoothstep(88.0, 98.0, f)) + patch_(p, at(0.60 - slide * 0.3, 0.86), vec2(0.075, 0.032), flat_, 9.0) * (0.5 + 0.5 * big)
                 + patch_(p, at(0.03, 0.24), vec2(0.08, 0.05), high, 7.0) * 0.6 * big;
         }
-        // the white the other one stands in, as long as it lasts: a new drawing of it every few frames, as in the video
-        float g = smoothstep(71.0, 74.0, f) * (1.0 - smoothstep(93.0, 97.5, f)), n = floor((f - 71.0) / 2.5);
-        if (g > 0.0) {
-            vec2 c = f < 74.5 ? vec2(0.88, 0.40) : f < 79.0 ? vec2(0.90, 0.46) : f < 81.5 ? vec2(0.92, 0.52) : f < 84.5 ? vec2(0.94, 0.42) : vec2(mix(0.885, 0.865, smoothstep(84.5, 91.0, f)), 0.44);
-            vec2 size = f < 74.5 ? vec2(0.95, 1.45) : f < 79.0 ? vec2(1.15, 1.50) : f < 81.5 ? vec2(0.78, 1.55) : f < 84.5 ? vec2(0.80, 1.35) : vec2(0.72, 1.05);
-            vec2 e = (p - at(c.x, c.y)) / size / max(0.05, g);
-            float torn = 0.56 - length(e) + 0.85 * (fbm(p * 2.6 + 3.0 + n * 5.3) - 0.5) + 0.10 * (noise(p * 17.0 + n) - 0.5) - 0.30 * smoothstep(0.02, 0.12, drops(p * 3.4 + n) - 0.36 + 0.5 * (fbm(p * 7.0 + n) - 0.5));
+        float torn = white(p, f);
+        if (torn > -0.1) {
             col = mix(col, vec3(0.62, 0.22, 0.78), 0.75 * smoothstep(-0.09, 0.0, torn));
             col = mix(col, vec3(1.0, 0.99, 1.0), smoothstep(0.0, 0.035, torn));
         }
