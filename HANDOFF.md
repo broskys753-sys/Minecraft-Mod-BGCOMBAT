@@ -264,6 +264,8 @@ Poi, su richiesta dell'utente, la stessa con in più uno **zoom lento sull'avver
 Visto una sola volta: in uno scatto (`trail` 114) mancavano per un fotogramma tutti gli effetti di Genos; non riprodotto in 84 scatti di fila e 1576 fotogrammi registrati, causa sconosciuta. Se ricapita, partire da `GenosFx.onRender` e `GenosFire.end`.
 Rifiutati dall'utente: raggio piatto ("troppo 2D"), raggio tridimensionale a fiammata ("sembra troppo un raggio di fuoco"), bordi del tutto dritti. Scartate durante le prove: punte piene (sembravano corna), stella della bocca dentro il tubo (macchia grigia in terza persona), bagliore pieno visto lungo il raggio (disco giallo piatto).
 
+30/12/2026, sessione successiva, nessuna modifica alla mod: 0.241.0 ricompilata (`gradlew.bat build` riuscito) e avviata con `runClient` per la prova dell'utente: arriva alla schermata iniziale senza crash. Osservazioni dell'utente da aspettare.
+
 0.236-0.237 (**ultimate di Gojo**, richieste dell'utente): cambio di inquadratura durante la colonna in ease-out ripido, con frenata drastica appena fuori dalla colonna (la 0.236 era in ease-in: l'utente aveva sbagliato parola), e posizione finale un po' più lontana (29,5 blocchi invece di 25,3). File: `GojoHonoredFx.java` (`shot`), `gojo_column.fsh` (impulso bianco attenuato da vicino). Quello di prima: tag git `inquadratura-colonna-0.235`. Gif di confronto: `releases/confronto-telecamera-colonna.gif` (solo su questo PC).
 
 **Stato precedente 0.237.0**: consegnata, codice su GitHub. Provato in gioco: `gojoult` con `film`. Non provato: con muri vicini (lì la telecamera si accorcia da sola, come prima). L'utente ha tenuto l'ease-out, da rendere più fluido (0.238).
