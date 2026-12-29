@@ -163,9 +163,9 @@ public final class AkazaFx {
         long now = mc.level.getGameTime();
         if (mc.player != null && mc.player.getId() == owner) genosUntil = now + cooldown;
         GenosRushFx.end(owner);
-        BUSY.put(owner, now + dev.bgblades.combat.GenosBlazeSystem.LEN);
+        BUSY.put(owner, now + track.len());
         BARRAGE_TARGET.put(owner, target);
-        HELD.put(target, now + dev.bgblades.combat.GenosBlazeSystem.DOWN);
+        HELD.put(target, now + track.down());
         GenosBlazeFx.start(mc.level, owner, target, track);
     }
 

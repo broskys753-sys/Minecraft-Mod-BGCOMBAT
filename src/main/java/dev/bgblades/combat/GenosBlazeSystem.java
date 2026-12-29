@@ -18,34 +18,39 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * 0.229: how Genos' first ability ends, by itself (the user's description; it takes the place of the punch upwards and the kick in the air of 0.226).
- * Tick 0 = the last punch of GenosRushSystem lands: the target is thrown AWAY1 blocks back; he goes round it, laid flat and turning like a
- * disc (the user's video), along a half moon that ends behind it (SPIN0-SPIN1); up out of the last turn, the right leg round into
- * its back (KICK): AWAY2 blocks on; low, the arms behind him, the thrusters throw him after it (PUSH), he stops right before it
- * (STOP), joins his open hands: the flame (FIRE-LAST), a cone; AWAY3 blocks, on its back (DOWN).
- * Where both of them are, tick by tick, is worked out here once, walls, steps and edges and all, and sent to the clients (Track): players
+ * 0.229 (0.232: straight on, no way round it and no kick any more: the user's wish): the end of Genos' first ability, by itself after the last punch of the flurry (GenosRushSystem.FIN = 0 here): it is thrown
+ * AWAY1 blocks; both arms behind him he gathers, off after it (PUSH), stops short of it (STOP), joins his open hands: one blast (FIRE); AWAY3 blocks, on its back (DOWN).
+ * The key of his second ability once the blast is out (ask): when it is down the arm goes after it as well: GenosHurl (same class for both: Blaze.track.hurl).
+ * Where both of them are, tick by tick, is worked out once, walls, steps and edges and all, and sent to the clients (Track): players
  * move themselves along it. The clips: tools/efanim/anims_genos_m1.py (S2_*, the same ticks). Only the end of it kills.
  */
 @Mod.EventBusSubscriber(modid = BGBlades.MOD_ID)
 public final class GenosBlazeSystem {
     /** Phase on the SrBarrageMsg: over (it begins with a TrackMsg). */
     public static final int END = 59;
-    public static final int SPIN0 = 10, SPIN1 = 34, KICK = 50, LOOSE = 58, PUSH = 76, STOP = 83, FIRE = 90, LAST = 100, DOWN = 107, LEN = 126, STANDS = 151;
-    /* 0.230: slower; from SPIN1 to LOOSE it is slow motion: the leg comes round, is in its back at KICK, goes on through it, and at LOOSE it is flung away. The flame is one blast (FIRE). */
+    public static final int PUSH = 26, STOP = 33, FIRE = 40, LAST = 50, DOWN = 57, LEN = 76, STANDS = 101;
+    /** 0.232: the key of his second ability during it (AbilityMsg); from which tick on, till which one the arm goes (the user: the whole of this first; pressed from the blast on). */
+    public static final int ARM = 18, ARM_FROM = DOWN + 1, ARM_TILL = LEN - 2;
     /** How far it is thrown (blocks): the user's numbers. */
-    public static final double AWAY1 = 7, AWAY2 = 10, AWAY3 = 12;
-    /** How far from it he is (centre to centre, a man's width): at the punch, the kick, the flame. */
-    private static final double AT = 1.75, BEHIND = 1.32, BEFORE = 2.0;
-    /** How far out the half moon bulges; how deep an edge has to be for them to stop at it. */
-    private static final double BULGE = 4.4, DEEP = 4;
-    /** Shares of the whole damage (GenosRushSystem has given 30 and 17 hundredths): the kick, the blast; the rest as it comes down. */
-    private static final float W_KICK = 0.15f, W_BLAST = 0.16f, W_END = 0.22f;
+    public static final double AWAY1 = 7, AWAY3 = 12;
+    /** How far from it he is as he stops (centre to centre, a man's width); how deep an edge has to be for them to stop at it. */
+    private static final double BEFORE = 2.0, DEEP = 4;
+    /** Shares of the whole damage (GenosRushSystem has given 30 and 17 hundredths): the blast; the rest as it comes down. */
+    private static final float W_BLAST = 0.28f, W_END = 0.25f;
 
-    /** x, y, z, yaw (degrees) of both of them, every tick from 0 to LEN; fire = the way of the flame (yaw). */
-    public record Track(float[] his, float[] its, double x, double y, double z, float fire) {
+    /** x, y, z, yaw (degrees) of both of them, every tick from 0 on; fire = the way of the flame, of the throw (yaw); hurl = it is GenosHurl's. */
+    public record Track(float[] his, float[] its, double x, double y, double z, float fire, boolean hurl) {
+        public int len() {
+            return hurl ? GenosHurl.LEN : LEN;
+        }
+
+        public int down() {
+            return hurl ? GenosHurl.DOWN : DOWN;
+        }
+
         private Vec3 at(float[] of, float t) {
-            t = Mth.clamp(t, 0, LEN);
-            int i = Math.min(LEN - 1, (int) t);
+            t = Mth.clamp(t, 0, len());
+            int i = Math.min(len() - 1, (int) t);
             float u = t - i;
             return new Vec3(x + Mth.lerp(u, of[i * 4], of[i * 4 + 4]), y + Mth.lerp(u, of[i * 4 + 1], of[i * 4 + 5]), z + Mth.lerp(u, of[i * 4 + 2], of[i * 4 + 6]));
         }
@@ -59,8 +64,8 @@ public final class GenosBlazeSystem {
         }
 
         private static float yaw(float[] of, float t) {
-            t = Mth.clamp(t, 0, LEN);
-            int i = Math.min(LEN - 1, (int) t);
+            t = Mth.clamp(t, 0, of.length / 4 - 1);
+            int i = Math.min(of.length / 4 - 2, (int) t);
             return Mth.lerp(t - i, of[i * 4 + 3], of[i * 4 + 7]);
         }
 
@@ -89,6 +94,8 @@ public final class GenosBlazeSystem {
     private static final Map<LivingEntity, Blaze> ACTIVE = new WeakHashMap<>();
     /** He comes down from somewhere: no harm from the fall. {entity, ticks left} */
     private static final Map<LivingEntity, Integer> SOFT = new WeakHashMap<>();
+    /** 0.232: who has pressed the key of his second, when. */
+    private static final Map<LivingEntity, Long> ASKED = new WeakHashMap<>();
 
     private GenosBlazeSystem() {}
 
@@ -97,7 +104,7 @@ public final class GenosBlazeSystem {
     }
 
     static boolean filmed(LivingEntity e) {
-        for (Map.Entry<LivingEntity, Blaze> q : ACTIVE.entrySet()) if (q.getKey() == e && q.getValue().ticks < LAST + 4 || q.getValue().target == e && q.getValue().ticks <= DOWN) return true;
+        for (Map.Entry<LivingEntity, Blaze> q : ACTIVE.entrySet()) if (q.getKey() == e && q.getValue().ticks < (q.getValue().track.hurl ? GenosHurl.HURL + 12 : LAST + 4) || q.getValue().target == e && q.getValue().ticks <= q.getValue().track.down()) return true;
         return false;
     }
 
@@ -108,6 +115,22 @@ public final class GenosBlazeSystem {
 
     static void soft(LivingEntity a) {
         SOFT.put(a, 80);
+    }
+
+    /** 0.232: the key of his second ability: the arm goes after it (as soon as it can). */
+    public static void ask(LivingEntity a) {
+        Blaze c = ACTIVE.get(a);
+        if (c != null && !c.track.hurl && c.ticks >= FIRE && c.ticks <= ARM_TILL) ASKED.put(a, a.level().getGameTime());
+    }
+
+    private static void hurl(LivingEntity a, LivingEntity v, Blaze c) {
+        c.track = GenosHurl.track(a, v, c.track, c.ticks);
+        c.ticks = 0;
+        c.targetFlew = GojoCounterSystem.aloft(v, true);
+        if (a instanceof ServerPlayer) NetworkManager.sendAction(a, CombatAction.GENOS_S1_HURL, -1);
+        else CombatSystem.playAbilityReaction(a, CombatAction.GENOS_S1_HURL);
+        CombatSystem.playAbilityReaction(v, CombatAction.GENOS_S1_HURLED);
+        NetworkManager.sendTrack(a, v, GenosRushSystem.cooldownLeft(a), c.track);
     }
 
     /** The last punch has landed. whole = the damage of the entire move; owed = what of it has been kept back so far. */
@@ -138,10 +161,18 @@ public final class GenosBlazeSystem {
         }
         Blaze c = ACTIVE.get(a);
         if (c == null) return;
-        int t = ++c.ticks;
+        ++c.ticks;
         LivingEntity v = c.target;
-        if (!a.isAlive() || a.isRemoved() || LimbSystem.isDowned(a) || t >= LEN || t <= DOWN && (!v.isAlive() || v.isRemoved() || v.level() != a.level())) {
-            if (t < DOWN && v.isAlive() && !v.isRemoved()) GenosRushSystem.flight(a, v, 0, Vec3.ZERO);
+        Long asked = ASKED.get(a);
+        if (asked != null && c.ticks >= ARM_FROM) {
+            ASKED.remove(a);
+            // (not if it is dead, or has fallen on over an edge)
+            if (!c.track.hurl && v.isAlive() && !v.isRemoved() && v.level() == a.level() && v.position().distanceToSqr(c.track.its(DOWN)) < 6) hurl(a, v, c);
+        }
+        final int t = c.ticks, down = c.track.down();
+        final boolean hurl = c.track.hurl;
+        if (!a.isAlive() || a.isRemoved() || LimbSystem.isDowned(a) || t >= c.track.len() || t <= down && (!v.isAlive() || v.isRemoved() || v.level() != a.level())) {
+            if (t < down && v.isAlive() && !v.isRemoved()) GenosRushSystem.flight(a, v, 0, Vec3.ZERO);
             end(a, c);
             return;
         }
@@ -155,31 +186,33 @@ public final class GenosBlazeSystem {
         Vec3 his = c.track.his(t), its = c.track.its(t);
         if (!(a instanceof ServerPlayer)) turn(a, c.track.hisYaw(t));
         if (!(a instanceof ServerPlayer) || a.position().distanceToSqr(his) > 12) SrRushSystem.put(a, his);
-        if (t == DOWN + 1 && c.killed) CombatSystem.playAbilityReaction(v, CombatAction.GENOS_S1_DEAD);
-        if (t > DOWN) return;
+        if (t == down + 1 && c.killed) CombatSystem.playAbilityReaction(v, CombatAction.GENOS_S1_DEAD);
+        if (t > down) return;
         SrRushSystem.stun(v, 6);
         turn(v, c.track.itsYaw(t));
         if (!(v instanceof ServerPlayer p)) SrRushSystem.put(v, its);
-        else if (t == DOWN || p.position().distanceToSqr(its) > 12) p.connection.teleport(its.x, its.y, its.z, p.getYRot(), p.getXRot());
+        else if (t == down || p.position().distanceToSqr(its) > 12) p.connection.teleport(its.x, its.y, its.z, p.getYRot(), p.getXRot());
         v.setDeltaMovement(Vec3.ZERO);
         v.fallDistance = 0;
-        if (t < FIRE) v.clearFire();
-        if (t == KICK) hurt(a, v, c, c.whole * W_KICK);
-        if (t == FIRE + 1) hurt(a, v, c, c.whole * W_BLAST);
-        if (t < DOWN) return;
+        if (hurl || t < FIRE) v.clearFire();
+        float arm = v.getMaxHealth() * dev.bgblades.config.CombatConfig.get().genosS1ArmPercent / 100f;
+        if (hurl && t == GenosHurl.GRIP) hurt(a, v, c, arm * GenosHurl.W_GRIP);
+        if (hurl && t == GenosHurl.HURL) hurt(a, v, c, arm * GenosHurl.W_HURL);
+        if (!hurl && t == FIRE + 1) hurt(a, v, c, c.whole * W_BLAST);
+        if (t < down) return;
         if (c.targetFlew) GojoCounterSystem.aloft(v, false);
         c.targetFlew = false;
-        float rest = c.whole * W_END + c.owed;
+        float rest = (hurl ? arm * GenosHurl.W_END : c.whole * W_END) + c.owed;
         c.owed = 0;
         if (SrRushSystem.free(v, its.x, its.y - 0.4, its.z)) { // (over an edge: it falls on, and what kills it waits down there)
             hurt(a, v, c, rest);
-            GenosRushSystem.flight(a, v, c.owed, c.track.its(DOWN).subtract(c.track.its(DOWN - 1)));
+            GenosRushSystem.flight(a, v, c.owed, c.track.its(down).subtract(c.track.its(down - 1)));
             c.owed = 0;
             return;
         }
         SrRushSystem.hit(a, v, rest >= v.getHealth() ? rest + 1 : rest);
         c.killed = !v.isAlive();
-        if (!c.killed) SrCompassSystem.flatten(v, STANDS - DOWN);
+        if (!c.killed) SrCompassSystem.flatten(v, hurl ? GenosHurl.STANDS - down : STANDS - DOWN);
     }
 
     /** What would kill it waits. */
@@ -198,6 +231,7 @@ public final class GenosBlazeSystem {
 
     private static void end(LivingEntity a, Blaze c) {
         ACTIVE.remove(a);
+        ASKED.remove(a);
         grounded(a, c);
         soft(a);
         GenosRushSystem.over(a);
@@ -219,12 +253,12 @@ public final class GenosBlazeSystem {
         Blaze c = ACTIVE.remove(event.getEntity());
         if (c == null) return;
         grounded(event.getEntity(), c);
-        if (c.ticks < DOWN && c.target.isAlive()) GenosRushSystem.flight(event.getEntity(), c.target, 0, Vec3.ZERO);
+        if (c.ticks < c.track.down() && c.target.isAlive()) GenosRushSystem.flight(event.getEntity(), c.target, 0, Vec3.ZERO);
     }
 
     // ================================================================== where
     /** Somebody on his way: walls stop him, a step does not, he falls where there is no ground. */
-    private static final class Walker {
+    static final class Walker {
         final LivingEntity e;
         double x, y, z, vy;
         /** Something was in the way. */
@@ -291,7 +325,7 @@ public final class GenosBlazeSystem {
         }
     }
 
-    private static void note(float[] of, int t, Walker w, Vec3 o, float yaw) {
+    static void note(float[] of, int t, Walker w, Vec3 o, float yaw) {
         of[t * 4] = (float) (w.x - o.x);
         of[t * 4 + 1] = (float) (w.y - o.y);
         of[t * 4 + 2] = (float) (w.z - o.z);
@@ -302,29 +336,8 @@ public final class GenosBlazeSystem {
         return (float) (Math.atan2(-way.x, way.z) * Mth.RAD_TO_DEG);
     }
 
-    private static double slowing(double t, double from, double to, double pow) {
+    static double slowing(double t, double from, double to, double pow) {
         return 1 - Math.pow(1 - Mth.clamp((t - from) / (to - from), 0, 1), pow);
-    }
-
-    /** Round it: from 'from' to 'to', bulging to one side (+1 = his right). */
-    private static Vec3 moon(Vec3 from, Vec3 to, int side, double bulge, double t) {
-        double s = Mth.clamp((t - SPIN0) / (SPIN1 - SPIN0), 0, 1), u = s - 0.5 * Math.sin(2 * Math.PI * s) / (2 * Math.PI);
-        Vec3 way = to.subtract(from).multiply(1, 0, 1), rt = new Vec3(-way.z, 0, way.x);
-        if (rt.lengthSqr() > 1e-6) rt = rt.normalize();
-        return from.lerp(to, (1 - Math.cos(Math.PI * u)) / 2).add(rt.scale(side * bulge * Math.sin(Math.PI * u)));
-    }
-
-    /** Whether he gets there like that. */
-    private static boolean round(Walker he, Vec3 to, int side, double bulge) {
-        Walker w = he.copy();
-        Vec3 from = he.pos();
-        for (int t = SPIN0 + 1; t <= SPIN1; t++) {
-            Vec3 p = moon(from, to, side, bulge, t);
-            w.go(p.x, p.z, true);
-            if (w.stuck) return false;
-            w.fall(true);
-        }
-        return Math.abs(w.y - to.y) < 1.6;
     }
 
     static Track track(LivingEntity a, LivingEntity v, Vec3 fwd) {
@@ -332,82 +345,27 @@ public final class GenosBlazeSystem {
         Vec3 o = a.position();
         float[] his = new float[(LEN + 1) * 4], its = new float[(LEN + 1) * 4];
         Walker he = new Walker(a, o), it = new Walker(v, v.position());
-        float yaw0 = yaw(fwd);
+        float yaw = yaw(fwd);
         // the punch
         Vec3 from = it.pos();
         it.vy = 0.30 * k;
-        for (int t = 0; t <= KICK; t++) {
+        for (int t = 0; t <= FIRE; t++) {
             if (t > 0 && !it.stuck) {
                 double d = AWAY1 * k * slowing(t, 0, 15, 1.7);
                 it.go(from.x + fwd.x * d, from.z + fwd.z * d, true);
             }
             if (t > 0) it.fall(t > 7);
-            note(its, t, it, o, yaw0 + 180);
-        }
-        // half round it: right behind it if there is room, else as far round as he gets
-        Vec3 mark = it.pos(), end = null;
-        int side = 1;
-        double bulge = 0;
-        search:
-        for (int off : new int[]{0, 25, -25, 50, -50, 80, -80, 115, -115}) {
-            double g = off * Mth.DEG_TO_RAD, c = Math.cos(g), n = Math.sin(g);
-            Vec3 out = new Vec3(fwd.x * c - fwd.z * n, 0, fwd.z * c + fwd.x * n);
-            Vec3 to = mark.add(out.scale(BEHIND + wide));
-            if (!SrRushSystem.free(a, to.x, to.y + 0.02, to.z) && !SrRushSystem.free(a, to.x, to.y + 1.02, to.z)) continue;
-            for (double b : Math.abs(off) < 80 ? new double[]{BULGE, 3.0, 2.0} : new double[]{BULGE, 3.0, 2.0, 1.1, 0.5}) for (int s : off > 0 ? new int[]{-1, 1} : new int[]{1, -1}) {
-                // (never through it)
-                if (!round(he, to, s, b)) continue;
-                end = to;
-                side = s;
-                bulge = b;
-                break search;
-            }
-        }
-        // (no way round: straight up to it)
-        if (end == null) end = mark.subtract(fwd.scale(BEHIND + wide));
-        Vec3 start = he.pos();
-        for (int t = 0; t <= SPIN1; t++) {
-            if (t > SPIN0) {
-                Vec3 p = moon(start, end, side, bulge, t);
-                he.go(p.x, p.z, true);
-            }
-            if (t > 0) he.fall(true);
-            note(his, t, he, o, yaw0);
-        }
-        Vec3 way = mark.subtract(he.pos()).multiply(1, 0, 1);
-        way = way.lengthSqr() < 0.01 ? fwd : way.normalize();
-        float yaw1 = yaw(way), turn = -side * Mth.positiveModulo(side * (yaw0 - yaw1), 360f); // (always towards it)
-        if (Math.abs(turn) > 330) turn += side * 360;
-        for (int t = SPIN0; t <= SPIN1; t++) his[t * 4 + 3] = yaw0 + turn * (t - SPIN0) / (SPIN1 - SPIN0);
-        yaw1 = yaw0 + turn;
-        for (int t = SPIN1 + 1; t <= PUSH; t++) {
-            he.fall(true);
-            note(his, t, he, o, yaw1);
-        }
-        // the kick; it turns round as it flies, and sees him come
-        from = it.pos();
-        it.stuck = false;
-        float back = Mth.wrapDegrees(yaw1 - yaw0);
-        for (int t = KICK + 1; t <= FIRE; t++) {
-            if (t == LOOSE + 1) it.vy = 0.34 * k;
-            if (!it.stuck) { // (0.230: first only pushed along by the leg, slowly)
-                double slow = 0.55 * k * Math.min(1, (t - KICK) / (double) (LOOSE - KICK)), d = slow + (AWAY2 * k - 0.55 * k) * slowing(t, LOOSE, LOOSE + 12, 1.6);
-                it.go(from.x + way.x * d, from.z + way.z * d, true);
-            }
-            if (t > LOOSE) it.fall(t > LOOSE + 7);
-            else if (SrRushSystem.free(v, it.x, it.y + 0.02 * k, it.z)) it.y += 0.02 * k;
-            note(its, t, it, o, yaw0 + 180 + back * (float) Mth.clamp((t - LOOSE - 1) / 9.0, 0, 1));
+            note(its, t, it, o, yaw + 180);
         }
         // after it
-        Vec3 there = it.pos().subtract(way.scale(BEFORE + wide)), here = he.pos();
-        double far = there.subtract(here).dot(way);
-        for (int t = PUSH + 1; t <= LEN; t++) {
+        double far = it.pos().subtract(fwd.scale(BEFORE + wide)).subtract(o).dot(fwd);
+        for (int t = 0; t <= LEN; t++) {
             double d = far * slowing(t, PUSH, STOP, 1.5);
             if (t > FIRE) d -= 1.1 * slowing(t, FIRE, LAST, 2.2); // (pushed back by it)
             he.stuck = false;
-            he.go(here.x + way.x * d, here.z + way.z * d, true);
-            he.fall(true);
-            note(his, t, he, o, yaw1);
+            if (t > PUSH) he.go(o.x + fwd.x * d, o.z + fwd.z * d, true);
+            if (t > 0) he.fall(true);
+            note(his, t, he, o, yaw);
         }
         // the flame
         from = it.pos();
@@ -416,11 +374,11 @@ public final class GenosBlazeSystem {
         for (int t = FIRE + 1; t <= LEN; t++) {
             if (!it.stuck && t <= DOWN) {
                 double d = AWAY3 * k * slowing(t, FIRE, DOWN, 1.45);
-                it.go(from.x + way.x * d, from.z + way.z * d, false);
+                it.go(from.x + fwd.x * d, from.z + fwd.z * d, false);
             }
             it.fall(false);
-            note(its, t, it, o, yaw0 + 180 + back);
+            note(its, t, it, o, yaw + 180);
         }
-        return new Track(his, its, o.x, o.y, o.z, yaw1);
+        return new Track(his, its, o.x, o.y, o.z, yaw, false);
     }
 }

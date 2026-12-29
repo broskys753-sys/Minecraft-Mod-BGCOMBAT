@@ -110,6 +110,14 @@ public final class GenosRushSystem {
         return GenosBlazeSystem.filmed(e) || GenosGrabSystem.filmed(e) || GenosDropSystem.filmed(e);
     }
 
+    /** 0.232: free there, and all the way there: it does not end up behind a thin wall. */
+    static boolean reach(LivingEntity v, double x, double y, double z) {
+        double dx = x - v.getX(), dz = z - v.getZ();
+        int n = Math.max(1, (int) Math.ceil(Math.hypot(dx, dz) / 0.3));
+        for (int i = 1; i <= n; i++) if (!SrRushSystem.free(v, v.getX() + dx * i / n, y, v.getZ() + dz * i / n)) return false;
+        return true;
+    }
+
     public static int cooldownLeft(LivingEntity e) {
         Long at = READY_AT.get(e);
         return at == null ? 0 : (int) Math.max(0, at - e.level().getGameTime());
@@ -225,7 +233,7 @@ public final class GenosRushSystem {
         SrRushSystem.stun(v, 6);
         Vec3 to = t < BLOWS[0] ? c.spot : c.origin.add(c.fwd.scale((Math.abs(pl[0] - along) > 1.2 && t > BLOWS[0] + 2 ? along : pl[0]) + pl[1]));
         follow(c, v, to);
-        if (SrRushSystem.free(v, to.x, c.baseY, to.z)) SrRushSystem.put(v, new Vec3(to.x, c.baseY, to.z));
+        if (reach(v, to.x, c.baseY, to.z)) SrRushSystem.put(v, new Vec3(to.x, c.baseY, to.z));
         else SrRushSystem.put(v, v.position());
         v.clearFire();
         if (t == BLOWS[0]) CombatSystem.playAbilityReaction(v, CombatAction.GENOS_S1_VICTIM);

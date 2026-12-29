@@ -215,6 +215,7 @@ public final class BGAnimations {
             case IGRIS_M1_1, IGRIS_M1_2, IGRIS_M1_3, IGRIS_M1_4, MUICHIRO_M1_1, MUICHIRO_M1_2, MUICHIRO_M1_3, MUICHIRO_M1_4, GENOS_M1_1, GENOS_M1_2, GENOS_M1_3, GENOS_M1_4, GENOS_S1, GENOS_S2, GENOS_S3_CHARGE, GENOS_S3_HOLD, GENOS_S3, GENOS_S4 -> 0.05f;
             case IGRIS_M1_V1, IGRIS_M1_V2, IGRIS_M1_V3, IGRIS_M1_V4, GENOS_M1_V1, GENOS_M1_V2, GENOS_M1_V3, GENOS_M1_V4, GENOS_S1_VICTIM, GENOS_S2_HIT, GENOS_S2_HELD -> 0.03f;
             case GENOS_S1_BLAZED -> 0.02f;
+            case GENOS_S1_HURL, GENOS_S1_HURLED -> 0.05f; // (0.232: out of whatever they were doing; both alike: the hand has to stay at the throat)
             case MUICHIRO_M1_V1, MUICHIRO_M1_V2, MUICHIRO_M1_V3, MUICHIRO_M1_V4, MUICHIRO_DASH_V -> 0.01f; // (0.176: at once, as the blade touches)
             case GOJO_U1_BOWED, GOJO_U1_STRIP -> 0.0f; // (behind a black or a white picture)
             case GOJO_U1_WAKE -> 0.1f;

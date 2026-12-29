@@ -117,7 +117,7 @@ public final class GenosGrabFx {
     /** His right arm is not on him. */
     public static boolean apart(LivingEntity e, float partial) {
         Run c = ALL.get(e.getId());
-        return c != null && c.f != null && c.t + partial >= 0.9f && c.t + partial < MEET;
+        return c != null && c.f != null && c.t + partial >= 0.9f && c.t + partial < MEET || GenosHurlFx.apart(e, partial);
     }
 
     /** How the thrusters on his back glow, 0..1. */
@@ -178,7 +178,12 @@ public final class GenosGrabFx {
         float yaw = (float) Mth.atan2(-c.fwd.x, c.fwd.z);
         // (it shakes in the grip of its thrusters)
         float roll = 0.05f * Mth.sin(t * 5.3f) + 0.04f * Mth.sin(t * 8.7f);
-        return new Matrix4f().translation((float) p.x - (float) c.origin.x, (float) (p.y - c.origin.y), (float) p.z - (float) c.origin.z)
+        return lay(p, way, c.origin, yaw, roll);
+    }
+
+    /** The arm at rest -> its fist there, its shoulder end the other way than 'way' (blocks from origin). */
+    static Matrix4f lay(Vec3 p, Vec3 way, Vec3 origin, float yaw, float roll) {
+        return new Matrix4f().translation((float) (p.x - origin.x), (float) (p.y - origin.y), (float) (p.z - origin.z))
                 .rotate(new Quaternionf().rotationTo(new Vector3f(0, -1, 0), way.toVector3f())).rotateY(Mth.PI - yaw + roll).scale(SIZE).translate(-FIST_X / 16, -FIST_Y / 16, 0);
     }
 
@@ -186,6 +191,7 @@ public final class GenosGrabFx {
     static Vec3 onArm(LivingEntity e, float partial, float x, float y, float z) {
         Run c = ALL.get(e.getId());
         Matrix4f m = c == null || c.f == null ? null : arm(c, partial);
+        if (m == null) return GenosHurlFx.onArm(e, partial, x, y, z);
         return m == null ? null : c.origin.add(new Vec3(m.transformPosition(new Vector3f(x / 16, y / 16, z / 16))));
     }
 
@@ -196,20 +202,25 @@ public final class GenosGrabFx {
         for (Run c : ALL.values()) {
             if (!(mc.level.getEntity(c.owner) instanceof LivingEntity a) || !apart(a, partial)) continue;
             Matrix4f m = arm(c, partial);
-            if (m == null) continue;
-            GenosFx.flying(a, partial);
-            Vec3 mid = onArm(a, partial, FIST_X, 18, 0);
-            if (mid.distanceTo(cam) < 0.6) continue; // (it would fill the picture)
-            float[] open = GenosFx.open(a, partial);
-            MultiBufferSource.BufferSource buffer = mc.renderBuffers().bufferSource();
-            ps.pushPose();
-            ps.translate(c.origin.x - cam.x, c.origin.y - cam.y, c.origin.z - cam.z);
-            ps.mulPoseMatrix(m);
-            ps.last().normal().mul(new org.joml.Matrix3f(m).scale(1 / SIZE));
-            FighterSkin.limb(ps.last(), buffer, FighterSkin::right, 1, open == null ? 0 : open[0], LevelRenderer.getLightColor(mc.level, BlockPos.containing(mid)), 1);
-            ps.popPose();
-            buffer.endBatch();
+            if (m != null) fly(ps, a, m, c.origin, cam, partial);
         }
+    }
+
+    /** The arm itself, there. */
+    static void fly(PoseStack ps, LivingEntity a, Matrix4f m, Vec3 origin, Vec3 cam, float partial) {
+        Minecraft mc = Minecraft.getInstance();
+        GenosFx.flying(a, partial);
+        Vec3 mid = origin.add(new Vec3(m.transformPosition(new Vector3f(FIST_X / 16, 18 / 16f, 0))));
+        if (mid.distanceTo(cam) < 0.6) return; // (it would fill the picture)
+        float[] open = GenosFx.open(a, partial);
+        MultiBufferSource.BufferSource buffer = mc.renderBuffers().bufferSource();
+        ps.pushPose();
+        ps.translate(origin.x - cam.x, origin.y - cam.y, origin.z - cam.z);
+        ps.mulPoseMatrix(m);
+        ps.last().normal().mul(new org.joml.Matrix3f(m).scale(1 / SIZE));
+        FighterSkin.limb(ps.last(), buffer, FighterSkin::right, 1, open == null ? 0 : open[0], LevelRenderer.getLightColor(mc.level, BlockPos.containing(mid)), 1);
+        ps.popPose();
+        buffer.endBatch();
     }
 
     /** The jets of his back and legs. (between GenosFire.begin and end) */

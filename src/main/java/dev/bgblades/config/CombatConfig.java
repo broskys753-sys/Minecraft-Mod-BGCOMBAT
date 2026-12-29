@@ -121,6 +121,8 @@ public final class CombatConfig {
     public float genosS1DamagePercent = 25f;
     /** 0.229: added to that (0.226: it was the kick of the key pressed again, which now belongs to the move). */
     public float genosS1MorePercent = 8f;
+    /** 0.232: the arm after the flame (GenosHurl): so much more. */
+    public float genosS1ArmPercent = 12f;
     public int genosS1CooldownTicks = 300;
     public int genosS1MissCooldownTicks = 80;
     /** 0.227: his second: percent of the life bar (half of it the ground), cooldowns. */

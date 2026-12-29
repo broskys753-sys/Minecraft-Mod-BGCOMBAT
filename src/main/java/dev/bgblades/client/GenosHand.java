@@ -52,10 +52,13 @@ public final class GenosHand {
         return k.toArray(new float[0][]);
     }
 
-    /** 0.229: what follows: through; both back; round it, the arms out; the kick; both behind him, off; together, open, against the flame; down. */
-    private static final float[][] BLAZE = {{0.0f, .04f, -.15f, 1.42f, -.70f, -.62f, .38f}, {4.3f, .06f, -.20f, 1.34f, -.70f, -.62f, .38f}, {10.0f, .64f, -.50f, .60f, -.64f, -.50f, .56f}, {13.3f, .34f, -.30f, 1.0f, -.74f, -.48f, .42f}, {16.7f, .56f, -.36f, .86f, -.62f, -.40f, .60f}, {20.7f, .30f, -.28f, 1.02f, -.74f, -.48f, .42f},
-            {24.7f, .56f, -.36f, .86f, -.62f, -.40f, .60f}, {28.7f, .30f, -.28f, 1.02f, -.74f, -.48f, .42f}, {34.0f, .44f, -.44f, .74f, -.42f, -.44f, .74f}, {50.0f, .74f, -.40f, .52f, -.24f, -.48f, .80f}, {58.0f, .70f, -.42f, .56f, -.30f, -.48f, .76f}, {70.0f, .68f, -.53f, .50f, -.68f, -.53f, .50f}, {75.5f, .70f, -.54f, .46f, -.70f, -.54f, .46f},
-            {77.7f, .74f, -.62f, .40f, -.74f, -.62f, .40f}, {81.5f, .70f, -.58f, .46f, -.70f, -.58f, .46f}, {87.6f, .13f, -.36f, 1.12f, -.13f, -.36f, 1.12f}, {90.0f, .13f, -.36f, 1.12f, -.13f, -.36f, 1.12f}, {91.0f, .13f, -.34f, 1.02f, -.13f, -.34f, 1.02f}, {100.0f, .13f, -.34f, 1.04f, -.13f, -.34f, 1.04f}, {108.0f, .40f, -.62f, .80f, -.42f, -.64f, .78f}, f(126, REST)};
+    /** 0.229 (0.232): what follows: through; both behind him, off; together, open, against the flame; down. */
+    private static final float[][] BLAZE = {{0, .04f, -.15f, 1.42f, -.70f, -.62f, .38f}, {5, .06f, -.20f, 1.34f, -.70f, -.62f, .38f}, {12, .66f, -.51f, .55f, -.66f, -.51f, .55f}, {25.5f, .70f, -.54f, .46f, -.70f, -.54f, .46f},
+            {27.7f, .74f, -.62f, .40f, -.74f, -.62f, .40f}, {31.5f, .70f, -.58f, .46f, -.70f, -.58f, .46f}, {37.6f, .13f, -.36f, 1.12f, -.13f, -.36f, 1.12f}, {40, .13f, -.36f, 1.12f, -.13f, -.36f, 1.12f}, {41, .13f, -.34f, 1.02f, -.13f, -.34f, 1.02f}, {50, .13f, -.34f, 1.04f, -.13f, -.34f, 1.04f}, {58, .40f, -.62f, .80f, -.42f, -.64f, .78f}, f(76, REST)};
+
+    /** 0.232: the right loaded, out (hidden till it is on him again), held out with it in his grip, the left one behind him; let go. */
+    private static final float[][] HURL = {{0, .50f, -.50f, .60f, -.60f, -.54f, .50f}, {4, .74f, -.44f, .40f, -.24f, -.42f, .90f}, {5.6f, .75f, -.44f, .38f, -.24f, -.43f, .90f}, {7, .06f, -.16f, 1.34f, -.66f, -.58f, .42f}, {12, .20f, -.20f, 1.2f, .10f, -.56f, .66f}, {17, .20f, -.20f, 1.2f, -.66f, -.62f, .48f}, {24, .16f, -.20f, 1.24f, -.70f, -.60f, .44f},
+            {33, .18f, -.18f, 1.26f, -.62f, -.58f, .50f}, {36, .34f, -.24f, 1.16f, -.56f, -.52f, .56f}, {42, .16f, -.22f, 1.24f, -.86f, -.44f, .56f}, {63, .16f, -.22f, 1.24f, -.88f, -.44f, .56f}, {65, .02f, -.12f, 1.36f, -.72f, -.60f, .42f}, {70, -.10f, -.22f, 1.22f, -.72f, -.62f, .42f}, {80, .34f, -.54f, .84f, -.58f, -.66f, .52f}, f(96, REST)};
 
     /** 0.227: the second: up from below, across from the left, loaded, out; without the right one (hidden meanwhile), it is back, held up, down. */
     private static final float[][] GRAB = {f(0, REST), {3.4f, .58f, -.74f, .54f, -.34f, -.42f, .80f}, {6, .10f, -.14f, 1.12f, -.64f, -.52f, .46f}, {7.6f, .14f, .32f, 1.02f, -.66f, -.50f, .46f}, {11, .50f, -.44f, .62f, -.82f, -.30f, .62f}, {13, .64f, -.48f, .48f, -.02f, -.18f, 1.16f},
@@ -72,15 +75,9 @@ public final class GenosHand {
     private static final float[] GUARD = {.27f, -.27f, .74f, -.27f, -.30f, .70f}, PALM = {.40f, -.30f, 1.16f, -.30f, -.62f, .80f};
     private static final float[][] CHARGE = {f(0, REST), {2.6f, .60f, -.56f, .56f, -.36f, -.62f, .74f}, f(6.4f, PALM), f(20, PALM)}, SHOT3 = {f(0, PALM), f(1.6f, PALM), {3.2f, .46f, -.02f, .92f, -.44f, -.62f, .66f}, {7, .46f, -.06f, .94f, -.44f, -.64f, .66f}, {14, .46f, -.44f, .80f, -.56f, -.90f, .58f}, f(24, REST)};
 
-    /** 0.230: the turning kick after the flurry is in slow motion: ticks from the blow -> those of the fourth M1. */
-    private static float slow(float t) {
-        int loose = dev.bgblades.combat.GenosBlazeSystem.LOOSE - dev.bgblades.combat.GenosBlazeSystem.KICK;
-        return t < 0 ? t / 3 : t < loose ? 1.3f * t / loose : t - loose + 1.3f;
-    }
-
-    /** The tick of the kick of the fourth M1 (the one after his first ability is the same, seen from here). */
+    /** The tick of the kick of the fourth M1. */
     private static float kicks(CombatAction a, float t) {
-        return a == CombatAction.GENOS_M1_4 ? t : a == CombatAction.GENOS_S1_BLAZE ? slow(t - dev.bgblades.combat.GenosBlazeSystem.KICK) + 9 : a == CombatAction.GENOS_S4 ? t < 37 ? 0 : t < 44 ? 7.5f + Math.min(1.5f, (t - 37) * 0.75f) : 9 + (t - 44) * 0.6f : 0;
+        return a == CombatAction.GENOS_M1_4 ? t : a == CombatAction.GENOS_S4 ? t < 37 ? 0 : t < 44 ? 7.5f + Math.min(1.5f, (t - 37) * 0.75f) : 9 + (t - 44) * 0.6f : 0;
     }
 
     /** The right foot in the fourth. */
@@ -108,8 +105,8 @@ public final class GenosHand {
     }
 
     private static float[] fists(CombatAction a, float t) {
-        float[] k = a == CombatAction.GENOS_DASH_PUNCH ? at(DASH, t) : a == CombatAction.GENOS_S3_CHARGE ? at(CHARGE, t) : a == CombatAction.GENOS_S3_HOLD ? f(0, PALM) : a == CombatAction.GENOS_S3 ? at(SHOT3, t) : a == CombatAction.BLOCK_START || a == CombatAction.BLOCK_HOLD || a == CombatAction.BLOCK_IMPACT ? f(0, GUARD) : a == CombatAction.GENOS_S1 ? at(RUSH, t) : a == CombatAction.GENOS_S1_BLAZE ? at(BLAZE, t) : a == CombatAction.GENOS_S2 ? at(GRAB, t) : a == CombatAction.GENOS_S2_PULL ? at(PULL, t) : a == CombatAction.GENOS_S4 ? at(DROP, t) : a != null && a.isGenosM1() ? at(FISTS[a.comboIndex()], t) : f(0, REST);
-        if (a == CombatAction.GENOS_M1_3 && t > 3 && t < 6.4f || a == CombatAction.GENOS_S1_BLAZE && (t > 68 && t < 81 || t > 90 && t < 97) || a == CombatAction.GENOS_S2 && t > 18 && t < 25.4f || a == CombatAction.GENOS_S1 && (t > 5.5f && t < 10 || t > FIN - 8 && t < FIN - 1.6f)) { // (the thrusters shake it)
+        float[] k = a == CombatAction.GENOS_DASH_PUNCH ? at(DASH, t) : a == CombatAction.GENOS_S3_CHARGE ? at(CHARGE, t) : a == CombatAction.GENOS_S3_HOLD ? f(0, PALM) : a == CombatAction.GENOS_S3 ? at(SHOT3, t) : a == CombatAction.BLOCK_START || a == CombatAction.BLOCK_HOLD || a == CombatAction.BLOCK_IMPACT ? f(0, GUARD) : a == CombatAction.GENOS_S1 ? at(RUSH, t) : a == CombatAction.GENOS_S1_BLAZE ? at(BLAZE, t) : a == CombatAction.GENOS_S1_HURL ? at(HURL, t) : a == CombatAction.GENOS_S2 ? at(GRAB, t) : a == CombatAction.GENOS_S2_PULL ? at(PULL, t) : a == CombatAction.GENOS_S4 ? at(DROP, t) : a != null && a.isGenosM1() ? at(FISTS[a.comboIndex()], t) : f(0, REST);
+        if (a == CombatAction.GENOS_M1_3 && t > 3 && t < 6.4f || a == CombatAction.GENOS_S1_BLAZE && (t > 14 && t < 31 || t > 40 && t < 47) || a == CombatAction.GENOS_S1_HURL && (t > 2 && t < 6 || t > 38 && t < 64) || a == CombatAction.GENOS_S2 && t > 18 && t < 25.4f || a == CombatAction.GENOS_S1 && (t > 5.5f && t < 10 || t > FIN - 8 && t < FIN - 1.6f)) { // (the thrusters shake it)
             k[1] += 0.012f * Mth.sin(t * 9);
             k[2] += 0.012f * Mth.sin(t * 13);
         }

@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "55";
+    private static final String VERSION = "56";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGBlades.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -207,6 +207,10 @@ public final class NetworkManager {
             }
             if (m.ability == dev.bgblades.combat.GojoPurpleSystem.AGAIN) { // 0.190: the same key while he holds the purple one
                 dev.bgblades.combat.GojoPurpleSystem.again(p);
+                return;
+            }
+            if (m.ability == dev.bgblades.combat.GenosBlazeSystem.ARM) { // 0.232: the key of Genos' second after the blast of his first
+                if (dev.bgblades.combat.CharacterSystem.of(p) == dev.bgblades.combat.CharacterType.GENOS) dev.bgblades.combat.GenosBlazeSystem.ask(p);
                 return;
             }
             if (m.ability == dev.bgblades.combat.GojoRedSystem.ASK) { // 0.136: the same key during his second
@@ -388,16 +392,17 @@ public final class NetworkManager {
         static void encode(TrackMsg m, FriendlyByteBuf b) {
             b.writeVarInt(m.owner); b.writeVarInt(m.target); b.writeVarInt(m.cooldown);
             var f = m.track;
-            b.writeDouble(f.x()); b.writeDouble(f.y()); b.writeDouble(f.z()); b.writeFloat(f.fire());
+            b.writeDouble(f.x()); b.writeDouble(f.y()); b.writeDouble(f.z()); b.writeFloat(f.fire()); b.writeBoolean(f.hurl());
             for (float[] of : new float[][]{f.his(), f.its()}) for (float q : of) b.writeFloat(q);
         }
         static TrackMsg decode(FriendlyByteBuf b) {
             int owner = b.readVarInt(), target = b.readVarInt(), cooldown = b.readVarInt();
             double x = b.readDouble(), y = b.readDouble(), z = b.readDouble();
             float fire = b.readFloat();
-            float[][] of = new float[2][(dev.bgblades.combat.GenosBlazeSystem.LEN + 1) * 4];
+            boolean hurl = b.readBoolean();
+            float[][] of = new float[2][((hurl ? dev.bgblades.combat.GenosHurl.LEN : dev.bgblades.combat.GenosBlazeSystem.LEN) + 1) * 4];
             for (float[] q : of) for (int i = 0; i < q.length; i++) q[i] = b.readFloat();
-            return new TrackMsg(owner, target, cooldown, new dev.bgblades.combat.GenosBlazeSystem.Track(of[0], of[1], x, y, z, fire));
+            return new TrackMsg(owner, target, cooldown, new dev.bgblades.combat.GenosBlazeSystem.Track(of[0], of[1], x, y, z, fire, hurl));
         }
         static void handle(TrackMsg m, Supplier<NetworkEvent.Context> ctx) {
             DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.fx.AkazaFx.onTrack(m.owner(), m.target(), m.cooldown(), m.track()));

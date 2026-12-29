@@ -258,7 +258,7 @@ public final class GenosGrabSystem {
         SrRushSystem.stun(v, 6);
         Vec3 to = t < P1 ? c.spot : c.origin.add(c.fwd.scale((Math.abs(pl[0] - along) > 1.2 && t > P1 + 2 ? along : pl[0]) + pl[1]));
         follow(c, v, to);
-        SrRushSystem.put(v, SrRushSystem.free(v, to.x, c.baseY, to.z) ? new Vec3(to.x, c.baseY, to.z) : v.position());
+        SrRushSystem.put(v, GenosRushSystem.reach(v, to.x, c.baseY, to.z) ? new Vec3(to.x, c.baseY, to.z) : v.position());
         v.clearFire();
         if (t == P1) CombatSystem.playAbilityReaction(v, CombatAction.GENOS_S2_HIT);
         if (t == P1 || t == P2) hurt(a, v, c, c.whole * (t == P1 ? W1 : W2));
