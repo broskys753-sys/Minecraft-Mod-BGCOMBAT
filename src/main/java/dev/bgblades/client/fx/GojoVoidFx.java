@@ -432,6 +432,9 @@ public final class GojoVoidFx {
     /** The jolt as the hole breaks out of the white: measured in the video, frames 180...195, in 640ths of the picture's width (right, down). */
     private static final float[][] JOLT = {{7.5f, -2}, {7.5f, -2}, {-7.5f, -12}, {-5, -4.5f}, {0, -2.5f}, {1.5f, -4}, {1.5f, -4}, {-6.5f, 2.5f}, {1, 3.5f}, {-5.5f, -4}, {.5f, -4.5f}, {.5f, -4.5f}, {5, -.5f}, {2.5f, 3.5f}, {2, -.5f}, {.5f, 0}};
 
+    /** All the shaking from the cut on, against the video's (0.250: a little more; twice as much was refused in 0.183). */
+    private static final float HARDER = 1.3f;
+
     /** How far the picture is shaken at a frame (right, down; 1 = its width, its height): the shot from behind trembles all through, a new place every two frames. */
     private static float[] shaken(float f) {
         float x = 0, y = 0;
@@ -445,7 +448,7 @@ public final class GojoVoidFx {
             x = (Mth.frac((float) Math.sin(n * 12.9898) * 4375.85f) - 0.5f) * 8 * hard;
             y = (Mth.frac((float) Math.sin(n * 78.233 + 3) * 2347.13f) - 0.5f) * 7 * hard;
         }
-        return new float[]{x / 640, y / 360};
+        return new float[]{x * HARDER / 640, y * HARDER / 360};
     }
 
     /** The video's last frame: it stays till BOW. */

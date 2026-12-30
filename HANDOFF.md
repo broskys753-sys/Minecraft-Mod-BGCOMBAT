@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.249.0 (branch `blades`)
+# HANDOFF – bgblades 0.250.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -260,7 +260,9 @@ Poi, su richiesta dell'utente, la stessa con in più uno **zoom lento sull'avver
 
 29/12/2026, sessione successiva, nessuna modifica alla mod: 0.239.0 ricompilata (`gradlew.bat build` riuscito) e avviata con `runClient` per la prova dell'utente: arriva alla schermata iniziale senza crash. Osservazioni dell'utente da aspettare.
 
-**Stato attuale 0.249.0 (30/12/2026)**: dominio di Gojo, fase 4: tolto solo lo spostamento in diagonale dell'avversario, l'ingrandimento resta (richiesta dell'utente dopo aver scartato la 0.247). File: `GojoVoidFx.java` (`FOE`). Provata in gioco (`gojovoid`, `shots`, husk): dopo l'entrata il centro del corpo resta entro 1 pixel su 854x480 (prima 14 a sinistra e 7,5 tra su e giù), altezza da 167 a 194 pixel come nella vecchia. Confronto: `releases/confronto-fase4-avversario-solo-ingrandimento.gif` (solo in locale, vecchia a sinistra). **Non provati**: un giocatore vero come avversario, barriera vuota. **Scelta dell'utente dopo il confronto: "tieni la nuova".**
+**Stato attuale 0.250.0 (30/12/2026)**: dominio di Gojo, fase 4, sottofase 2: tremolio 1,3 volte più ampio, richiesta dell'utente ("poco più intenso"; il valore è scelto da Claude). File: `GojoVoidFx.java` (`HARDER`). Provata in gioco (`gojovoid`, `shots`, husk): spostamento del corpo circa +25 %, sottofase 1 e finale uguali. Attenzione nei confronti: due registrazioni di `shots` possono essere sfasate di un tick, allinearle prima di giudicare. Confronto: `releases/confronto-fase4-tremolio.gif` (solo in locale, vecchia a sinistra). **Non provati**: un giocatore vero come avversario, barriera vuota. Prossimo passo: le osservazioni dell'utente.
+
+**Stato precedente 0.249.0 (30/12/2026)**: dominio di Gojo, fase 4: tolto solo lo spostamento in diagonale dell'avversario, l'ingrandimento resta (richiesta dell'utente dopo aver scartato la 0.247). File: `GojoVoidFx.java` (`FOE`). Provata in gioco (`gojovoid`, `shots`, husk): dopo l'entrata il centro del corpo resta entro 1 pixel su 854x480 (prima 14 a sinistra e 7,5 tra su e giù), altezza da 167 a 194 pixel come nella vecchia. Confronto: `releases/confronto-fase4-avversario-solo-ingrandimento.gif` (solo in locale, vecchia a sinistra). **Non provati**: un giocatore vero come avversario, barriera vuota. **Scelta dell'utente dopo il confronto: "tieni la nuova".**
 
 **Stato precedente 0.248.0 (30/12/2026)**: dominio di Gojo, fase 4 rimessa com'era nella 0.246 (scelta dell'utente dopo il confronto: "torna alla vecchia"). `GojoVoidFx.java` ripreso dal tag `dominio-fase4-0.246`: i sorgenti in `src` sono identici alla 0.246.0, compilata, non riavviata. Versione scartata nel tag `dominio-fase4-fermo-3`.
 
@@ -944,7 +946,7 @@ Cartella di lavoro sul PC dell'utente (`Minecraft-Mod-BGCOMBAT`): il rifacimento
 00000. **X dell'ultimate di Genos (0.243-0.244)**: osservazioni dell'utente su colpo a vuoto (fluidità, 45 blocchi, chi è incontrato in volo viene colpito), cambio di audio, percorso, rallentatore, effetti, audio, danno (60 % in tutto) e ricarica (30 s). Da provare: due giocatori veri, dentro un dominio. Poi, solo quando la chiede, la Z dell'ultimate.
 00000. **G dell'ultimate di Genos (0.242)**: osservazioni dell'utente su fiammata ed effetti dietro di lui, danno (70 % in tutto) e ricarica (35 s). Da provare: due giocatori veri, dentro un dominio. 
 00000. **C dell'ultimate di Genos (0.241)**: osservazioni dell'utente sul raggio laser (forma, punte, colori), danno (50 % in tutto) e ricarica (25 s). Da provare: due giocatori veri, terreno irregolare, dentro un dominio.
-00000. **Dominio di Gojo, fase 4 (0.249)**: approvata; resta la prova con un giocatore vero come avversario e con la barriera vuota (`alone`).
+00000. **Dominio di Gojo, fase 4 (0.250)**: osservazioni dell'utente sul tremolio della sottofase 2 (il resto è approvato); resta la prova con un giocatore vero come avversario e con la barriera vuota (`alone`).
 00000. **Inquadratura della colonna di Gojo (0.238)**: ease-out scelto dall'utente; resta da provarla con muri vicini.
 00000. **Colonna di Gojo (0.235)**: approvata; resta da provarla tra due giocatori veri, di notte e con edifici o terreno irregolare davanti.
 00000. **Genos (0.234)**: osservazioni dell'utente sull'attivazione dell'ultimate (film, nebbia, aura, fiamme, suoni); poi, solo quando le chiede, le mosse dell'ultimate. Ancora aperte: osservazioni sul volo (velocità, altezza, mira, capriola, danno 25 %, ricarica) e sulla Z (propulsione subito dopo il pugno, colpo di fuoco, film) e sul seguito con X (presa, giri, lancio, danno 12 %, tempo per premere), sulla G (giro, arretramento, mira, tempo sospeso, altezza, danno 30 %, ricarica, inquadrature), sulla C (sfera, correnti, bruciature, danno), sul pugno dello scatto, sulla X (percorso, danno, ricarica), sulla visuale spostata, sulla raffica della Z e sulle quattro M1; poi, solo quando le chiede, le fessure arancioni sul petto; prova tra due giocatori veri.
