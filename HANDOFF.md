@@ -270,6 +270,8 @@ Provato in gioco (`genos`, casi `z`, `f`, `c`, contro husk): le viste sono elenc
 
 30/12/2026, sessione successiva, nessuna modifica alla mod: su un PC fermo alla 0.239.0 è stata prima ricompilata e avviata quella; poi il progetto è stato portato alla 0.246.0 da GitHub, ricompilato (`gradlew.bat build` riuscito) e avviato con `runClient` per la prova dell'utente: arriva alla schermata iniziale senza crash. Osservazioni dell'utente da aspettare. **A inizio sessione fare `git fetch`**: senza, `git status` dice "allineato" anche quando su GitHub ci sono versioni nuove.
 
+30/12/2026, sessione successiva, nessuna modifica alla mod: 0.246.0 ricompilata di nuovo (`gradlew.bat build` riuscito) e avviata con `runClient` per la prova dell'utente: si avvia senza crash. Su questo PC gli zip in `releases/` si fermano alla 0.239.0 (il jar della 0.246.0 è in `build/libs/`). Osservazioni dell'utente da aspettare.
+
 **Stato precedente 0.245.0 (30/12/2026)**: X dell'ultimate di Genos: la scena al rallentatore la vede anche il giocatore colpito. Provata in prima persona, in terza da dietro e con un muro alle spalle, facendo subire la mossa da un husk; film di chi esegue e interruzione rifatti. **Non provata** tra due giocatori veri.
 
 30/12/2026, sessione successiva, nessuna modifica alla mod: 0.245.0 ricompilata (`gradlew.bat build` riuscito) e avviata con `runClient` per la prova dell'utente: arriva alla schermata iniziale senza crash. Osservazioni dell'utente da aspettare.
