@@ -180,6 +180,14 @@ public final class GenosCannonFx {
         }
     }
 
+    /** 0.242: the top of one block burnt by something else (GenosFurnaceFx), its four corners; hot again. */
+    static void char_(int x, double y, int z, float[] burnt) {
+        if (BURNT.size() > MOST) return;
+        Cell c = BURNT.computeIfAbsent(new BlockPos(x, Mth.floor(y + 0.4), z).asLong(), k -> new Cell(x, y, z));
+        for (int i = 0; i < 4; i++) c.burnt[i] = Math.max(c.burnt[i], burnt[i]);
+        c.last = clock;
+    }
+
     /** Before the fire itself (it lies under it): the burnt ground, the light on it. */
     static void ground(float partial) {
         for (Cell c : BURNT.values()) {

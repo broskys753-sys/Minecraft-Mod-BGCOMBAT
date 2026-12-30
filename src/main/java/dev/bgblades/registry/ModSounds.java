@@ -37,6 +37,9 @@ public final class ModSounds {
     /** 0.240: given by the user: the cannon of Genos' ultimate, whole. */
     public static final RegistryObject<SoundEvent> GENOS_CANNON = register("genos_cannon");
 
+    /** 0.242: given by the user: the furnace of Genos' ultimate, whole. */
+    public static final RegistryObject<SoundEvent> GENOS_FURNACE = register("genos_furnace");
+
     private ModSounds() {}
 
     private static RegistryObject<SoundEvent> register(String name) {

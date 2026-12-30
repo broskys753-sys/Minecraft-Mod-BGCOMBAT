@@ -3037,6 +3037,7 @@ public final class AutoTest {
         if (on.test("c")) t = genosC(mc, t, at);
         if (on.test("u")) t = genosU(mc, t, at);
         if (on.test("uc")) t = genosUC(mc, t, at);
+        if (on.test("ug")) t = genosUG(mc, t, at);
         if (on.test("bar")) t = genosBar(mc, t, at);
         if (on.test("g")) t = genosG(mc, t, at);
         if (on.test("f")) t = genosF(mc, t, at);
@@ -3468,6 +3469,85 @@ public final class AutoTest {
         at(t, () -> {
             camReset(mc);
             mc.options.hideGui = false;
+            serverRun(mc, server -> dev.bgblades.combat.SrUltimateSystem.stop(server.getPlayerList().getPlayer(mc.player.getUUID())));
+        });
+        return t + 4;
+    }
+
+    /** 0.242: the furnace of his ultimate (case ug; BGCOMBAT_AUTOTEST_VIEW): the film as he sees it, close, from the side, from above, first person, a wall, a hill, the edges of the cone, turning, deadly, struck out of it, done to the player. */
+    private int genosUG(Minecraft mc, int t, Vec3 from) {
+        final Vec3 at = new Vec3(from.x, -60, from.z);
+        final String some = System.getenv("BGCOMBAT_AUTOTEST_VIEW");
+        final int x = Mth.floor(at.x), y = Mth.floor(at.y), z = Mth.floor(at.z);
+        for (String view : new String[]{"film", "close", "side", "high", "first", "wall", "steps", "edge", "turn", "kill", "hurt", "struck"}) {
+            if (some != null && !java.util.List.of(some.split(",")).contains(view)) continue;
+            final boolean struck = view.equals("struck"), first = view.equals("first") || struck, close = view.equals("close");
+            at(t, () -> {
+                camReset(mc);
+                dev.bgblades.config.CombatConfig.get().genosU4CooldownTicks = dev.bgblades.config.CombatConfig.get().genosU4MissCooldownTicks = 20;
+                dev.bgblades.config.CombatConfig.get().cinematicCamera = !first && !view.equals("side") && !close && !view.equals("high");
+                mc.options.setCameraType(first ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK);
+                mc.options.hideGui = !first;
+                mc.gui.getChat().clearMessages(true);
+                mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air", x - 14, y, z - 3, x + 14, y + 9, z + 26));
+                if (view.equals("wall")) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:stone_bricks", x - 2, y, z + 12, x + 12, y + 7, z + 12));
+                if (view.equals("steps")) for (int k = 0; k < 5; k++) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:grass_block", x - 12, y, z + 8 + 2 * k, x + 12, y + k, z + 24));
+                mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 1", at.x, at.y, at.z));
+                serverRun(mc, server -> {
+                    var p = server.getPlayerList().getPlayer(mc.player.getUUID());
+                    dev.bgblades.combat.SrUltimateSystem.stop(p);
+                    dev.bgblades.combat.SrUltimateSystem.run(p);
+                });
+            });
+            double[][] husks = switch (view) { // (x, up, z)
+                case "film", "close", "side", "high", "hurt" -> new double[][]{};
+                case "struck" -> new double[][]{{0, 0, 9}};
+                case "wall" -> new double[][]{{4, 0, 9}, {4, 0, 17}, {-5, 0, 17}};
+                case "steps" -> new double[][]{{0, 5, 20}};
+                case "edge" -> new double[][]{{0, 0, 67}, {0, 0, 74}, {39, 0, 66}, {46, 0, 66}, {24, 0, 30}, {31, 0, 30}, {6, 0, 2}, {11, 0, 2}};
+                case "turn" -> new double[][]{{-12, 0, 0}, {0, 0, 14}};
+                default -> new double[][]{{1, 0, 8}, {0, 0, 25}};
+            };
+            for (double[] d : husks) at(t + 18, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT,
+                    "summon minecraft:husk %.3f %.3f %.3f {PersistenceRequired:1b,NoAI:%db,Rotation:[180f,0f],Attributes:[{Name:\"generic.max_health\",Base:400},{Name:\"generic.movement_speed\",Base:0}],Health:%df}", at.x + d[0], at.y + d[1], at.z + d[2], struck ? 1 : 0, view.equals("kill") ? 60 : 400)));
+            at(t + 24, () -> {
+                if (close) camAt(mc, at.add(-1.2, 0.0, 3.0), at.add(0, 1.3, 0));
+                if (view.equals("side")) camAt(mc, at.add(-62, 16, 0), at.add(0, 8.0, 30));
+                if (view.equals("high")) camAt(mc, at.add(-30, 75, -35), at.add(0, 0, 30));
+            });
+            int s = t + 30;
+            at(s, () -> {
+                if (!struck) KeyMapping.click(KeybindManager.ABILITY_4.getKey());
+                else serverRun(mc, server -> {
+                    var p = server.getPlayerList().getPlayer(mc.player.getUUID());
+                    p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                    for (var h : p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(12))) dev.bgblades.combat.GenosFurnaceSystem.act(h, p);
+                });
+            });
+            if (view.equals("hurt")) at(s + 60, () -> serverRun(mc, server -> dev.bgblades.combat.state.CombatStates.get(server.getPlayerList().getPlayer(mc.player.getUUID())).setType(dev.bgblades.combat.state.CombatStateType.HITSTUN, 12)));
+            if (view.equals("turn")) for (int k = 30; k < 60; k++) at(s + k, () -> mc.player.turn(20, 0)); // (90 degrees to the right)
+            if (view.equals("turn")) for (int k = 100; k < 130; k++) at(s + k, () -> mc.player.turn(-30, 0)); // (too late: it stays)
+            final int most = view.equals("hurt") ? 80 : close ? 100 : 250;
+            for (int k = 1; k < most; k++) {
+                final int kk = k;
+                at(s + k, () -> {
+                    if (kk % 8 == 0 || kk > 91 && kk < 100 || close && kk > 16 && kk < 60) shot(mc, String.format("ge_ug_%s_%03d", view, kk));
+                    if (kk % 10 != 1) return;
+                    StringBuilder all = new StringBuilder();
+                    for (var h : mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(110)))
+                        all.append(String.format(java.util.Locale.ROOT, " [%.1f,%.1f,%.1f life=%.1f %s]", h.getX() - at.x, h.getY() - at.y, h.getZ() - at.z, h.getHealth(), AnimationSystem.current(h)));
+                    BGBlades.LOGGER.info(String.format(java.util.Locale.ROOT, "[autotest] ge ug %s %d: %s %s his=%.2f,%.2f,%.2f yaw=%.0f life=%.1f fps=%d %s | %s | sound %s cd=%d", view, kk, AnimationSystem.current(mc.player), AnimationSystem.age(mc.player), mc.player.getX() - at.x, mc.player.getY() - at.y, mc.player.getZ() - at.z, mc.player.getYRot(), mc.player.getHealth(), mc.getFps(),
+                            all, dev.bgblades.client.fx.GenosFurnaceFx.debug(mc.player), dev.bgblades.client.fx.SrFilmSound.state(), dev.bgblades.client.fx.AkazaFx.cooldown(3)));
+                });
+            }
+            t = s + most + (view.equals("hurt") ? 30 : close ? 140 : 40);
+            if (struck) at(t - 1, () -> serverRun(mc, server -> server.getPlayerList().getPlayer(mc.player.getUUID()).setGameMode(net.minecraft.world.level.GameType.CREATIVE)));
+        }
+        at(t, () -> {
+            camReset(mc);
+            mc.options.hideGui = false;
+            dev.bgblades.config.CombatConfig.get().cinematicCamera = true;
             serverRun(mc, server -> dev.bgblades.combat.SrUltimateSystem.stop(server.getPlayerList().getPlayer(mc.player.getUUID())));
         });
         return t + 4;

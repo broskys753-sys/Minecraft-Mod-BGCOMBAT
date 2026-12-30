@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "59";
+    private static final String VERSION = "60";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGBlades.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -198,6 +198,7 @@ public final class NetworkManager {
                 if (m.ability == 0) dev.bgblades.combat.GenosRushSystem.request(p, m.seq);
                 else if (m.ability == 2 && dev.bgblades.combat.SrUltimateSystem.isActive(p)) dev.bgblades.combat.GenosCannonSystem.request(p, m.seq); // (0.240)
                 else if (m.ability == 2) dev.bgblades.combat.GenosShotSystem.request(p, m.seq); // (0.228)
+                else if (m.ability == 3 && dev.bgblades.combat.SrUltimateSystem.isActive(p)) dev.bgblades.combat.GenosFurnaceSystem.request(p, m.seq); // (0.242)
                 else if (m.ability == 3) dev.bgblades.combat.GenosDropSystem.request(p, m.seq); // (0.230)
                 else if (!p.onGround()) dev.bgblades.combat.GenosFlySystem.request(p, m.seq); // (0.233: jump + X)
                 else dev.bgblades.combat.GenosGrabSystem.request(p, m.seq);

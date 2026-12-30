@@ -123,6 +123,7 @@ public final class GenosFx {
                 case GENOS_FLY_BLAST -> bump(t, -2, 3, 22, 34);
                 case GENOS_FLY_LAND -> 0;
                 case GENOS_ULT -> GenosUltFx.plates(t);
+                case GENOS_U4 -> Math.max(bump(t, 17, 20, 27, 29), bump(t, 74, 76, 205, 216)); // (0.242)
                 case GENOS_U3 -> i == 1 ? bump(t, 7, 10, 96, 106) : 0.8f * bump(t, 14, 19, 86, 98); // (0.240)
                 case GENOS_S1_BLAZE -> Math.max(i == 0 ? bump(t, -3, -1, 3, 9) : 0, Math.max(bump(t, PUSH - 7, PUSH - 3, STOP - 1, STOP + 2), bump(t, FIRE - 4, FIRE - 1, LAST + 4, LAST + 14)));
                 case GENOS_S1_HURL -> i == 0 ? bump(t, 0, 3, GenosHurl.HURL + 6, GenosHurl.HURL + 18) : bump(t, GenosHurl.OFF - 5, GenosHurl.OFF - 2, GenosHurl.HURL, GenosHurl.HURL + 8);
@@ -151,6 +152,7 @@ public final class GenosFx {
         GenosFlyFx.posed(e, to);
         GenosUltFx.posed(e, to);
         GenosCannonFx.posed(e, to);
+        GenosFurnaceFx.posed(e, to);
         GenosRushFx.trace(e, clock + partial, AnimationSystem.age(e) + partial, to);
     }
 
@@ -252,6 +254,7 @@ public final class GenosFx {
                 Math.max(0.55f * bump(t, GenosDropSystem.TOP - 4, GenosDropSystem.TOP, GenosDropSystem.DIVE - 2, GenosDropSystem.DIVE), 2.0f * bump(t, GenosDropSystem.DIVE - 0.5f, GenosDropSystem.DIVE + 0.5f, GenosDropSystem.SLAM - 1, GenosDropSystem.SLAM + 1)));
         // (0.228: the third: the thrusters hold the arm against the shot)
         // (0.240: the right one behind him holds him against the beam)
+        if (a == CombatAction.GENOS_U4) return 0; // (the furnace has the fire)
         if (a == CombatAction.GENOS_U3) return limb == 0 ? Math.max(1.1f * bump(t, 20, 21.5f, 84, 97), Math.max(2.2f * bump(t, 20.5f, 21.5f, 24, 30), 2.0f * bump(t, 50.5f, 51.5f, 54, 60))) : 0;
         if (a == CombatAction.GENOS_DASH_PUNCH) return limb == 0 ? Math.max(0.6f * bump(t, -1, 0, 2, 3), 1.9f * bump(t, 1.8f, 2.8f, 5, 8.5f)) : 0;
         if (a == CombatAction.GENOS_S3) return limb == 0 ? 1.7f * bump(t, 1.2f, 2.2f, 4.5f, 9) : 0;
@@ -268,7 +271,7 @@ public final class GenosFx {
         Heat h = HEATS.computeIfAbsent(e.getId(), k -> new Heat());
         h.from = h.until > 0 ? heat(h, clock) : 0;
         h.lit = clock;
-        h.until = clock + (a == CombatAction.GENOS_U3 ? dev.bgblades.combat.GenosCannonSystem.LEN : a == CombatAction.GENOS_S1 ? GenosRushSystem.LEN : a == CombatAction.GENOS_S1_BLAZE ? dev.bgblades.combat.GenosBlazeSystem.LEN : a == CombatAction.GENOS_S1_HURL ? GenosHurl.LEN : a == CombatAction.GENOS_S2 ? GenosGrabSystem.LEN1 : a == CombatAction.GENOS_S2_PULL ? GenosGrabSystem.LEN2 : a == CombatAction.GENOS_DASH_PUNCH ? 16 : a.isGenosShot() || a.isGenosFlight() ? 24 : a == CombatAction.GENOS_S4 ? GenosDropSystem.LEN : a == CombatAction.GENOS_ULT ? dev.bgblades.combat.GenosUltSystem.LEN : AkazaM1.total(a)) + STAY;
+        h.until = clock + (a == CombatAction.GENOS_U4 ? dev.bgblades.combat.GenosFurnaceSystem.LEN : a == CombatAction.GENOS_U3 ? dev.bgblades.combat.GenosCannonSystem.LEN : a == CombatAction.GENOS_S1 ? GenosRushSystem.LEN : a == CombatAction.GENOS_S1_BLAZE ? dev.bgblades.combat.GenosBlazeSystem.LEN : a == CombatAction.GENOS_S1_HURL ? GenosHurl.LEN : a == CombatAction.GENOS_S2 ? GenosGrabSystem.LEN1 : a == CombatAction.GENOS_S2_PULL ? GenosGrabSystem.LEN2 : a == CombatAction.GENOS_DASH_PUNCH ? 16 : a.isGenosShot() || a.isGenosFlight() ? 24 : a == CombatAction.GENOS_S4 ? GenosDropSystem.LEN : a == CombatAction.GENOS_ULT ? dev.bgblades.combat.GenosUltSystem.LEN : AkazaM1.total(a)) + STAY;
         h.hissed = false;
         h.dash = a == CombatAction.GENOS_DASH_PUNCH ? 0 : -1;
         if (h.from < 0.3f) GojoFx.sound(level, e.position(), SoundEvents.FIRECHARGE_USE, 0.35f, 1.35f); // (they light up)
@@ -627,12 +630,19 @@ public final class GenosFx {
             clear();
             return;
         }
-        if (HEATS.isEmpty() && GenosFire.idle() && GenosShotFx.idle() && GenosCannonFx.idle() || !GenosFire.ready()) return;
+        if (HEATS.isEmpty() && GenosFire.idle() && GenosShotFx.idle() && GenosCannonFx.idle() && GenosFurnaceFx.idle() || !GenosFire.ready()) return;
         float partial = event.getPartialTick(), time = clock + partial;
         GenosRushFx.arms(event.getPoseStack(), event.getCamera().getPosition(), time);
         GenosGrabFx.arms(event.getPoseStack(), event.getCamera().getPosition(), partial);
         GenosHurlFx.arms(event.getPoseStack(), event.getCamera().getPosition(), partial);
         GenosCannonFx.solid(event.getPoseStack().last(), event.getCamera().getPosition(), partial);
+        if (!GenosFurnaceFx.idle()) { // (what lies on the ground first: the fire goes over it)
+            GenosFire.begin(event.getPoseStack().last().pose(), event.getCamera().getPosition());
+            GenosShotFx.draw(time, partial);
+            GenosCannonFx.ground(partial);
+            GenosFire.end(time);
+        }
+        GenosFurnaceFx.solid(event.getPoseStack().last(), event.getCamera().getPosition(), partial);
         GenosFire.begin(event.getPoseStack().last().pose(), event.getCamera().getPosition());
         HEATS.forEach((id, h) -> {
             if (!(mc.level.getEntity(id) instanceof LivingEntity e)) return;
@@ -641,14 +651,15 @@ public final class GenosFx {
             if (h.at == null || time - h.posed > 1.5f || e.isInvisible()) return;
             burning(h, e, time, partial, event.getCamera().getPosition(), first);
         });
-        GenosShotFx.draw(time, partial);
+        if (GenosFurnaceFx.idle()) GenosShotFx.draw(time, partial);
         GenosRushFx.streaks(time);
         GenosGrabFx.jets(time, partial);
         GenosBlazeFx.draw(partial, event.getCamera().getPosition());
         GenosFlyFx.draw(time, partial);
-        GenosCannonFx.ground(partial);
+        if (GenosFurnaceFx.idle()) GenosCannonFx.ground(partial);
         GenosFire.bits(time);
         GenosCannonFx.draw(time, partial, event.getCamera().getPosition());
+        GenosFurnaceFx.draw(partial, event.getCamera().getPosition());
         GenosUltFx.draw(time, partial, event.getCamera().getPosition()); // (over the black smoke behind him)
         GenosFire.end(time);
         GenosRushFx.ghosts(event.getPoseStack().last().pose(), event.getCamera().getPosition(), time);
@@ -745,6 +756,7 @@ public final class GenosFx {
         GenosFire.clear();
         GenosShotFx.clear();
         GenosCannonFx.clear();
+        GenosFurnaceFx.clear();
     }
 
     /** For the test run's log. */

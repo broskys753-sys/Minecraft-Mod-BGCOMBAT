@@ -264,5 +264,14 @@ def ge_u3():
     return _clip("ge_u3", U3_LEN, keys + [(88, "n_aim", None), (96, "n_aim", None), (101, "n_down", None), (108, IDLE(), None), (U3_LEN, IDLE(), None)])
 
 
+def ge_u4():
+    """0.242: the fourth of his ultimate (combat/GenosFurnaceSystem): still; both arms flung out to the sides (20), held; together before his breast (28.7): there the furnace unfolds; the ground breaks (85), the fire (92): thrown back, then leaning into it, shaken, till it dies (197-212); down."""
+    keys = [(0, IDLE(), None), (17, IDLE(), None), (18.7, mix(IDLE(), _p("j_open"), .5), None), (20, "j_open", "snap"), (26.7, "j_open", None), (28, "j_bend", None), (28.8, "j_join", "snap"), (34, "j_set", None), (56, "j_set", None), (73.4, "j_set", None), (74.4, "j_join", None),
+            (80, "j_set", None), (85, "j_set", None), (91.2, "j_join", None), (92.8, "j_kick", "snap"), (98, "j_push", None)]
+    keys += [(t, mix(_p("j_push"), _p("j_kick"), .22 if i % 2 == 0 else 0), None) for i, t in enumerate(range(104, 188, 6))] + [(190.6, "j_push", None), (192, "j_kick", "snap"), (197, "j_push", None)]
+    return _clip("ge_u4", U4_LEN, keys + [(205, "j_push", None), (212, "j_set", None), (216, "j_set", None), (221, "j_bend", None), (U4_LEN, IDLE(), None)])
+
+
+U4_LEN = 226  # (GenosFurnaceSystem.LEN)
 U3_LEN = 117  # (GenosCannonSystem.LEN)
-M1S = [ge_u3, ge_ult, ge_fly_off, ge_fly, ge_fly_blast, ge_fly_land, ge_s4, ge_dash_punch, ge_s3_charge, ge_s3_hold, ge_s3, ge_m1_1, ge_m1_2, ge_m1_3, ge_m1_4, ge_m1_v1, ge_m1_v2, ge_m1_v3, ge_m1_v4, ge_s1, ge_s1_victim, ge_s1_dead, ge_s1_blaze, ge_s1_blazed]
+M1S = [ge_u4, ge_u3, ge_ult, ge_fly_off, ge_fly, ge_fly_blast, ge_fly_land, ge_s4, ge_dash_punch, ge_s3_charge, ge_s3_hold, ge_s3, ge_m1_1, ge_m1_2, ge_m1_3, ge_m1_4, ge_m1_v1, ge_m1_v2, ge_m1_v3, ge_m1_v4, ge_s1, ge_s1_victim, ge_s1_dead, ge_s1_blaze, ge_s1_blazed]

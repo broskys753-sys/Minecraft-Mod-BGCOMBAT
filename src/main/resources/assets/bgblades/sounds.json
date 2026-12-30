@@ -167,6 +167,15 @@
       }
     ]
   },
+  "genos_furnace": {
+    "subtitle": "subtitles.bgblades.genos_furnace",
+    "sounds": [
+      {
+        "name": "bgblades:genos_furnace",
+        "preload": true
+      }
+    ]
+  },
   "genos_cannon": {
     "subtitle": "subtitles.bgblades.genos_cannon",
     "sounds": [

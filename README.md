@@ -84,7 +84,7 @@ strappata alla cintura. Si sceglie dalla ruota (**V**, spicchio a destra) o con 
   rossa e nera. Anche in prima persona braccia e spada fanno i quattro colpi.
 - **Fumo della spada (0.148)**: nella quarta M1, mentre la lama è rossa, nuvole strappate rosse e fumo nero la avvolgono e restano indietro quando la cala.
 
-## Genos (aspetto 0.222, M1 0.223, abilità Z 0.232, abilità X 0.227 e volo 0.233, abilità C, parata e pugno dello scatto 0.228, abilità G 0.231, attivazione dell'ultimate 0.234, C dell'ultimate 0.241)
+## Genos (aspetto 0.222, M1 0.223, abilità Z 0.232, abilità X 0.227 e volo 0.233, abilità C, parata e pugno dello scatto 0.228, abilità G 0.231, attivazione dell'ultimate 0.234, C dell'ultimate 0.241, G dell'ultimate 0.242)
 Un cyborg biondo dalle braccia di metallo. Si sceglie dalla ruota (**V**, spicchio in basso a destra) o con `/bgblades character genos`.
 
 - **Braccia** meccaniche a piastre grigio scuro, con spalle squadrate e pugni chiusi.
@@ -141,7 +141,11 @@ Un cyborg biondo dalle braccia di metallo. Si sceglie dalla ruota (**V**, spicch
   Ha due vampate: dalla seconda il raggio diventa molto più grande e resta così fino alla fine. Attorno gli girano spire di fuoco e anelli di luce. La mossa dura circa 6 secondi e ha un suo audio.
   Contro un muro o il terreno esplode: una palla di fuoco si apre in un anello che si allarga sulla superficie, dal giallo al rosso scuro. A terra resta una scia bruciata larga quanto il raggio (solo disegnata, i blocchi non cambiano).
   Danno fino al 50 % della vita massima a chi resta nel raggio per tutto il tempo (`genosU3DamagePercent`); un muro ripara. Uno stordimento interrompe la mossa. Ricarica 25 s (`genosU3CooldownTicks`), 4 s a vuoto (`genosU3MissCooldownTicks`).
-- **Le altre mosse dell'ultimate non ci sono ancora**: durante l'ultimate Z, X e G sono quelle normali.
+- **Ultimate, G, la fornace (0.242)**: Genos unisce le braccia davanti a sé: si montano blocchi, lame e ugelli finché diventano un'unica fornace, i dischi si accendono e il terreno si spacca. Poi libera una fiammata enorme a forma di cono: **70 blocchi** di lunghezza, larga 14 blocchi davanti a lui e 84 in fondo.
+  Attorno alla fiammata piovono palle di fuoco che esplodono a terra, il bordo erutta e dietro di lui si aprono un ventaglio di fiamme e crepe infuocate. La mossa dura circa 11 secondi e ha un suo audio.
+  Finché si prepara segue lo sguardo; da quando il terreno si spacca la direzione è decisa e il fuoco parte in orizzontale. Un muro alto ripara. I blocchi non cambiano: bruciature, lava e zolle sono solo disegnate.
+  Danno fino al 70 % della vita massima a chi resta dentro per tutto il tempo (`genosU4DamagePercent`), e viene spinto via. Uno stordimento la interrompe in qualsiasi momento. Ricarica 35 s (`genosU4CooldownTicks`), 5 s a vuoto (`genosU4MissCooldownTicks`).
+- **Le altre mosse dell'ultimate non ci sono ancora**: durante l'ultimate Z e X sono quelle normali.
 
 ## Muichiro (aspetto 0.187, M1 0.173, parata 0.174, spadata del dash 0.175)
 Uno spadaccino dai capelli lunghi, con la katana al fianco. Si sceglie dalla ruota (**V**, spicchio a sinistra) o con `/bgblades character muichiro`.

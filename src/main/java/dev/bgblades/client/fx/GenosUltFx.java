@@ -450,7 +450,7 @@ public final class GenosUltFx {
     }
 
     /** How long the melted ground is there; how much of it is melted; how much of it is seen (ticks since the hands went in; GenosShotFx). */
-    private static final int LAVA = SLAM - HANDS + 130;
+    static final int LAVA = SLAM - HANDS + 130;
 
     static float melted(float age) {
         float m = 0.10f + 0.22f * Mth.clamp(age / 30, 0, 1) + 0.55f * smooth((age - MOLTEN + HANDS + 2) / 9);
@@ -473,7 +473,7 @@ public final class GenosUltFx {
             if (!first && fins > 0.5f && g.nozzles != null && clock - g.seen < 3) thrusters(g, c, now, t, aura, fins);
             if (c != null) charged(c, a, now, t, first ? 0.5f : 1);
             if (aura > 0.02f) {
-                float calm = GenosCannonFx.calm(a, partial); // (0.240: the cannon and its blades have to be seen)
+                float calm = Math.max(GenosCannonFx.calm(a, partial), GenosFurnaceFx.calm(a, partial)); // (0.240: the cannon and its blades have to be seen)
                 flames(a, now, aura, first, partial, calm);
                 if (!first) fire(a, now, aura * (1 - 0.6f * calm), partial, cam);
                 volts(a, now, aura, first, partial, calm);
