@@ -262,6 +262,8 @@ Poi, su richiesta dell'utente, la stessa con in più uno **zoom lento sull'avver
 
 **Stato attuale 0.245.0 (30/12/2026)**: X dell'ultimate di Genos: la scena al rallentatore la vede anche il giocatore colpito. Provata in prima persona, in terza da dietro e con un muro alle spalle, facendo subire la mossa da un husk; film di chi esegue e interruzione rifatti. **Non provata** tra due giocatori veri.
 
+30/12/2026, sessione successiva, nessuna modifica alla mod: 0.245.0 ricompilata (`gradlew.bat build` riuscito) e avviata con `runClient` per la prova dell'utente: arriva alla schermata iniziale senza crash. Osservazioni dell'utente da aspettare.
+
 **Stato precedente 0.244.0 (30/12/2026)**: X dell'ultimate di Genos, colpo a vuoto rifatto dal "Video Project 39.mp4" e audio diviso in due (volo dal tasto, calcio dal colpo). Durante il lavoro l'utente ha segnalato che l'animazione a vuoto andava a scatti: la clip ricominciava da capo al lancio, le pose restavano ferme e cambiavano in 2 tick, frenata brusca, fiamma che cambiava forma di colpo. Corretto e misurato (velocità massima degli arti nei cambi di posa da 2,2 a 0,8 blocchi a tick, frenata regolare 1,7 → 0).
 Provata in gioco (`genos`, caso `ux`): a vuoto dalla visuale normale, di lato, in prima persona, contro un muro, su e giù da un rialzo di 3 blocchi, bersaglio a 32 blocchi incontrato in volo; a segno: film, subita dal giocatore, interrotta prima del lancio (danni uguali alla 0.243: 236 su 400). **Non provati**: due giocatori veri, acqua, burroni, dentro un dominio, vista `missnight`; audio non ascoltati (solo che partono e cambiano al tick giusto).
 
