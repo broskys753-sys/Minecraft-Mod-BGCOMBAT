@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.246.0 (branch `blades`)
+# HANDOFF – bgblades 0.247.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -260,7 +260,9 @@ Poi, su richiesta dell'utente, la stessa con in più uno **zoom lento sull'avver
 
 29/12/2026, sessione successiva, nessuna modifica alla mod: 0.239.0 ricompilata (`gradlew.bat build` riuscito) e avviata con `runClient` per la prova dell'utente: arriva alla schermata iniziale senza crash. Osservazioni dell'utente da aspettare.
 
-**Stato attuale 0.246.0 (30/12/2026)**, quattro richieste dell'utente su Genos:
+**Stato attuale 0.247.0 (30/12/2026)**: dominio di Gojo, fase 4: tolto il leggero movimento in diagonale dell'avversario segnalato dall'utente con `Error.mp4`. Causa: arrivato al suo posto (fotogramma 104) l'inquadratura continuava a scorrere a sinistra, a salire e a stringersi fino al taglio (`FOE`, chiavi 116 e 137, tolte). File: `GojoVoidFx.java`. Provata in gioco (`gojovoid`, caso `shots`, husk), uno scatto a tick, vecchia e nuova: entrata uguale, poi fermo al pixel per 20 tick (prima circa 20 pixel in su e a sinistra su 854x480); sfondo uguale. Restando fermo non cresce più nemmeno di grandezza (prima circa il 15 % in quel tratto): detto all'utente. Confronto: `releases/confronto-fase4-avversario-senza-diagonale.gif` (solo in locale, vecchia a sinistra). Vecchia versione: tag `dominio-fase4-0.246`. **Non provati**: un giocatore vero come avversario, barriera vuota. Prossimo passo: la scelta dell'utente dopo il confronto.
+
+**Stato precedente 0.246.0 (30/12/2026)**, quattro richieste dell'utente su Genos:
 1. **Raffica della Z** ("un po' storta e non ha molto senso"). Causa: a ogni pugno tutto il corpo ruotava di 40° piegato in avanti, quindi cadeva di lato, e tra un pugno e l'altro le braccia si aprivano come ali. Ora corpo dritto, ruota solo il petto, nove pugni alternati ogni 3 tick, braccia accese dal lato della loro spalla. Tempi e finale uguali. La vecchia: tag `z-genos-0.245`.
 2. **Volo**: fermo a mezz'aria senza tasti, sprint steso a 1,45 blocchi a tick, passaggi graduali. Prima andava sempre avanti da solo.
 3. **Salto + C**: sale a 2 blocchi e resta fermo lì con i propulsori di schiena e gambe, visuale libera, poi scende.
@@ -938,7 +940,7 @@ Cartella di lavoro sul PC dell'utente (`Minecraft-Mod-BGCOMBAT`): il rifacimento
 00000. **X dell'ultimate di Genos (0.243-0.244)**: osservazioni dell'utente su colpo a vuoto (fluidità, 45 blocchi, chi è incontrato in volo viene colpito), cambio di audio, percorso, rallentatore, effetti, audio, danno (60 % in tutto) e ricarica (30 s). Da provare: due giocatori veri, dentro un dominio. Poi, solo quando la chiede, la Z dell'ultimate.
 00000. **G dell'ultimate di Genos (0.242)**: osservazioni dell'utente su fiammata ed effetti dietro di lui, danno (70 % in tutto) e ricarica (35 s). Da provare: due giocatori veri, dentro un dominio. 
 00000. **C dell'ultimate di Genos (0.241)**: osservazioni dell'utente sul raggio laser (forma, punte, colori), danno (50 % in tutto) e ricarica (25 s). Da provare: due giocatori veri, terreno irregolare, dentro un dominio.
-00000. **Dominio di Gojo, fase 4 (0.239)**: osservazioni dell'utente sul cambio di inquadratura fluido; prova con un giocatore vero come avversario e con la barriera vuota (`alone`).
+00000. **Dominio di Gojo, fase 4 (0.247)**: scelta dell'utente tra la vecchia (tag `dominio-fase4-0.246`) e la nuova con l'avversario fermo dopo l'entrata; prova con un giocatore vero come avversario e con la barriera vuota (`alone`).
 00000. **Inquadratura della colonna di Gojo (0.238)**: ease-out scelto dall'utente; resta da provarla con muri vicini.
 00000. **Colonna di Gojo (0.235)**: approvata; resta da provarla tra due giocatori veri, di notte e con edifici o terreno irregolare davanti.
 00000. **Genos (0.234)**: osservazioni dell'utente sull'attivazione dell'ultimate (film, nebbia, aura, fiamme, suoni); poi, solo quando le chiede, le mosse dell'ultimate. Ancora aperte: osservazioni sul volo (velocità, altezza, mira, capriola, danno 25 %, ricarica) e sulla Z (propulsione subito dopo il pugno, colpo di fuoco, film) e sul seguito con X (presa, giri, lancio, danno 12 %, tempo per premere), sulla G (giro, arretramento, mira, tempo sospeso, altezza, danno 30 %, ricarica, inquadrature), sulla C (sfera, correnti, bruciature, danno), sul pugno dello scatto, sulla X (percorso, danno, ricarica), sulla visuale spostata, sulla raffica della Z e sulle quattro M1; poi, solo quando le chiede, le fessure arancioni sul petto; prova tra due giocatori veri.
