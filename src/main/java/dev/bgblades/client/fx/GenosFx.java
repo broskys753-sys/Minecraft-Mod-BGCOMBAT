@@ -119,7 +119,8 @@ public final class GenosFx {
                 case GENOS_S3_HOLD -> i == 0 ? 1 : 0;
                 case GENOS_S3 -> i == 0 ? bump(t, -2, -1, 9, 17) : 0;
                 case GENOS_S4 -> Math.max(bump(t, 2, 5, GenosDropSystem.TOP, GenosDropSystem.TOP + 5), bump(t, GenosDropSystem.DIVE - 4, GenosDropSystem.DIVE - 1, GenosDropSystem.SLAM + 8, GenosDropSystem.SLAM + 18));
-                case GENOS_FLY_OFF, GENOS_FLY -> 0.6f; // (0.233)
+                case GENOS_FLY_OFF, GENOS_FLY, GENOS_FLY_IDLE -> 0.6f;
+                case GENOS_FLY_DART -> 0.9f; // (0.233)
                 case GENOS_FLY_BLAST -> bump(t, -2, 3, 22, 34);
                 case GENOS_FLY_LAND -> 0;
                 case GENOS_ULT -> GenosUltFx.plates(t);
@@ -153,6 +154,7 @@ public final class GenosFx {
         place(h, e, at, clock + partial, partial);
         GenosGrabFx.posed(e, to);
         GenosFlyFx.posed(e, to);
+        GenosShotFx.posed(e, to);
         GenosUltFx.posed(e, to);
         GenosCannonFx.posed(e, to);
         GenosFurnaceFx.posed(e, to);
@@ -693,7 +695,7 @@ public final class GenosFx {
             if (a == CombatAction.GENOS_S2 && t < P2 + 4) back = i == 0 ? UP.scale(-1.3).add(AkazaFx.fwd(e).scale(-0.4)) : AkazaFx.fwd(e).scale(-0.5).add(new Vec3(AkazaFx.fwd(e).z, 0, -AkazaFx.fwd(e).x));
             if (a != null && a.isGenosFlight()) { // (0.233: backwards and down; against the flame)
                 fore = Vec3.ZERO;
-                back = a == CombatAction.GENOS_FLY_BLAST ? e.getViewVector(partial).scale(-1.4) : UP.scale(-1).add(AkazaFx.fwd(e).scale(a == CombatAction.GENOS_FLY ? -1.2 : -0.3));
+                back = a == CombatAction.GENOS_FLY_BLAST ? e.getViewVector(partial).scale(-1.4) : UP.scale(-1).add(AkazaFx.fwd(e).scale(a == CombatAction.GENOS_FLY_DART ? -2.4 : a == CombatAction.GENOS_FLY ? -1.2 : -0.3));
             }
             if (a == CombatAction.GENOS_U2 && t > 40) { // (0.243: up with it; over, and down)
                 fore = Vec3.ZERO;

@@ -250,6 +250,9 @@ public enum CombatAction {
     /** 0.233: his second pressed in the air (GenosFlySystem): off; about; the blast out of both hands, down; on the ground again. */
     GENOS_FLY_OFF("ge_fly_off"),
     GENOS_FLY("ge_fly"),
+    /** 0.246: hanging there, nothing asked of him; as fast as he can. */
+    GENOS_FLY_IDLE("ge_fly_idle"),
+    GENOS_FLY_DART("ge_fly_dart"),
     GENOS_FLY_BLAST("ge_fly_blast"),
     GENOS_FLY_LAND("ge_fly_land"),
     /** 0.234: his ultimate called up (GenosUltSystem). */
@@ -334,7 +337,12 @@ public enum CombatAction {
 
     /** 0.233: one of the clips of his flight. */
     public boolean isGenosFlight() {
-        return this == GENOS_FLY_OFF || this == GENOS_FLY || this == GENOS_FLY_BLAST || this == GENOS_FLY_LAND;
+        return isGenosAbout() || this == GENOS_FLY_OFF || this == GENOS_FLY_BLAST || this == GENOS_FLY_LAND;
+    }
+
+    /** 0.246: about in the air: still, on his way, as fast as he can. */
+    public boolean isGenosAbout() {
+        return this == GENOS_FLY || this == GENOS_FLY_IDLE || this == GENOS_FLY_DART;
     }
 
     /** 0.228: one of the clips of his third. */

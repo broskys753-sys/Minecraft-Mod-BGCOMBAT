@@ -330,10 +330,13 @@ public final class AkazaFx {
             if (phase == dev.bgblades.combat.GenosShotSystem.END) {
                 BUSY.remove(owner);
                 GenosShotFx.end(mc.level, owner);
-            } else if (phase == dev.bgblades.combat.GenosShotSystem.FIRE) BUSY.put(owner, now + dev.bgblades.combat.GenosShotSystem.AFTER);
+            } else if (phase == dev.bgblades.combat.GenosShotSystem.FIRE) {
+                BUSY.put(owner, now + dev.bgblades.combat.GenosShotSystem.AFTER + (GenosShotFx.high(owner) ? 90 : 0)); // (0.246: from up there: till he is down)
+                GenosShotFx.fired(owner);
+            }
             else {
                 BUSY.put(owner, Long.MAX_VALUE); // (till the server says it is over)
-                GenosShotFx.start(mc.level, owner);
+                GenosShotFx.start(mc.level, owner, cooldown == 1);
             }
             return;
         }

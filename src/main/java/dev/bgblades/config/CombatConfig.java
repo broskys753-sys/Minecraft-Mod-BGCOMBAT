@@ -118,25 +118,25 @@ public final class CombatConfig {
     /** Akaza: into his stance / out of it (ticks; the clips sr_transform / sr_sheathe). */
     public int srTransformTicks = 18;
     /** 0.224: Genos' first ability: percent of the target's life bar (with genosS1MorePercent: all of it, from the flurry to the flame), cooldowns. */
-    public float genosS1DamagePercent = 25f;
+    public float genosS1DamagePercent = 17f;
     /** 0.229: added to that (0.226: it was the kick of the key pressed again, which now belongs to the move). */
-    public float genosS1MorePercent = 8f;
+    public float genosS1MorePercent = 0f;
     /** 0.232: the arm after the flame (GenosHurl): so much more. */
     public float genosS1ArmPercent = 12f;
     public int genosS1CooldownTicks = 300;
     public int genosS1MissCooldownTicks = 80;
     /** 0.227: his second: percent of the life bar (half of it the ground), cooldowns. */
-    public float genosS2DamagePercent = 28f;
+    public float genosS2DamagePercent = 12f;
     /** 0.233: pressed in the air (GenosFlySystem): what the blast takes, percent of the life bar; the cooldowns are the same. */
-    public float genosS2FlyPercent = 25f;
+    public float genosS2FlyPercent = 12f;
     public int genosS2CooldownTicks = 360;
     public int genosS2MissCooldownTicks = 80;
     /** 0.228: his third: percent of the life bar (those next to the blast: half), cooldown; struck out of it. */
-    public float genosS3DamagePercent = 20f;
+    public float genosS3DamagePercent = 15f;
     public int genosS3CooldownTicks = 240;
     public int genosS3MissCooldownTicks = 60;
     /** 0.230: his fourth: percent of the life bar of the one he lands on (those round it: six tenths of it), cooldown; struck out of it before he is off the ground. */
-    public float genosS4DamagePercent = 30f;
+    public float genosS4DamagePercent = 20f;
     public int genosS4CooldownTicks = 400;
     public int genosS4MissCooldownTicks = 80;
     /** 0.240: the third of his ultimate: percent of the life bar for one who is in the beam all the time, cooldown (from its beginning); broken off before the beam. */
@@ -285,7 +285,7 @@ public final class CombatConfig {
         active = cfg;
     }
 
-    private static final int CURRENT_VERSION = 24;
+    private static final int CURRENT_VERSION = 25;
 
     private void sanitize() {
         CombatConfig d = new CombatConfig();
@@ -306,6 +306,15 @@ public final class CombatConfig {
         }
         // 0.196: the purple sphere again after 35 seconds (the user's number)
         if (configVersion < 24) gojoU4CooldownTicks = d.gojoU4CooldownTicks;
+        // 0.246: Genos' four abilities: 17, 12, 15, 20 % (the user's numbers)
+        if (configVersion < 25) {
+            genosS1DamagePercent = d.genosS1DamagePercent;
+            genosS1MorePercent = d.genosS1MorePercent;
+            genosS2DamagePercent = d.genosS2DamagePercent;
+            genosS2FlyPercent = d.genosS2FlyPercent;
+            genosS3DamagePercent = d.genosS3DamagePercent;
+            genosS4DamagePercent = d.genosS4DamagePercent;
+        }
         configVersion = CURRENT_VERSION;
         if (m1Damage == null || m1Damage.length != 4) m1Damage = d.m1Damage;
         dashDurationTicks = Math.max(1, dashDurationTicks);

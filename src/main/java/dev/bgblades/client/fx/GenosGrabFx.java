@@ -123,7 +123,7 @@ public final class GenosGrabFx {
     /** How the thrusters on his back glow, 0..1. */
     public static float back(LivingEntity e, float partial) {
         Run c = ALL.get(e.getId());
-        return c == null || c.f == null ? GenosFlyFx.back(e, partial) : Mth.clamp(Math.min((c.t + partial - LIGHT) / 2.5f, (SLAM + 9 - c.t - partial) / 8f), 0, 1);
+        return c == null || c.f == null ? Math.max(GenosFlyFx.back(e, partial), GenosShotFx.aloft(e, partial)) : Mth.clamp(Math.min((c.t + partial - LIGHT) / 2.5f, (SLAM + 9 - c.t - partial) / 8f), 0, 1);
     }
 
     /** How hard they push (blocks of flame). */

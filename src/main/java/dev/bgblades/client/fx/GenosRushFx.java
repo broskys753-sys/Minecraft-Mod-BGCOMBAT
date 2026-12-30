@@ -215,10 +215,13 @@ public final class GenosRushFx {
         if (t > RUSH1 && t <= FIN + 4) last(level, c, a, v, o, f, rt, d, t, k, r);
     }
 
+    /** 0.246: where his four blows land (the poses e_l1, e_r1, e_l2, e_r2). */
+    private static final double[] HEIGHTS = {1.22, 1.29, 1.12, 1.38};
+
     /** One of his own two fists: sparks, a small explosion, small rings. */
     private static void punch(ClientLevel level, RandomSource r, LivingEntity a, Vec3 o, Vec3 f, Vec3 rt, double d, int i, boolean hits, float k) {
         int s = i % 2 == 0 ? -1 : 1;
-        Vec3 p = o.add(f.scale(d - 0.26)).add(rt.scale(0.07 * s)).add(0, i % 2 == 0 ? 1.18 : 1.42, 0);
+        Vec3 p = o.add(f.scale(d - 0.26)).add(rt.scale(0.07 * s)).add(0, HEIGHTS[i % 4], 0);
         GojoFx.sound(level, p, SoundEvents.PLAYER_ATTACK_SWEEP, 0.4f, 1.5f);
         GenosFx.bit(GenosFire.RING, p, 0.2f * k, (hits ? 1.7f : 1.2f) * k, 0, 5, hits ? 0.9f : 0.45f).dir(f);
         if (!hits) {
@@ -266,10 +269,9 @@ public final class GenosRushFx {
         for (int j = 0; j < (t % 2 == 0 ? 2 : 1); j++) { // (0.230: three in two ticks)
             boolean right = (t + j) % 2 == 0;
             int s = right ? 1 : -1, n = (t - RUSH0) * 2 + j;
-            // (spread evenly over a place 1.3 wide and 1.2 high, never two in a row at one end of it)
-            double x = (n * 0.618 % 1.0 - 0.5) * 1.5 + (r.nextDouble() - 0.5) * 0.14, y = 0.55 + 1.35 * ((n * 0.382 + 0.3 * (n % 3)) % 1.0);
-            if (x * s < -0.42) x *= 0.5; // (not right across him)
-            boolean into = Math.abs(x) < 0.25;
+            // (spread evenly over the target from the belly to the face, never two in a row at one end of it; 0.246: nearer together, and each on the side of its own shoulder: before, they crossed each other every way)
+            double x = 0.05 * s + s * 0.42 * (n * 0.618 % 1.0) + (r.nextDouble() - 0.5) * 0.08, y = 0.80 + 0.90 * ((n * 0.382 + 0.3 * (n % 3)) % 1.0);
+            boolean into = Math.abs(x) < 0.27;
             Vec3 from = o.add(f.scale(0.34)).add(rt.scale(0.36 * s)).add(0, 1.18 + 0.14 * r.nextDouble(), 0);
             Vec3 to = o.add(f.scale(into ? d - 0.22 : d + 0.18 + 0.45 * r.nextDouble())).add(rt.scale(x)).add(0, y, 0);
             Arm arm = new Arm(right, GenosFx.now() + 0.5f * j, from, to, go, r.nextFloat() * 1.2f - 0.6f, r.nextFloat(), n % 3 == 0);

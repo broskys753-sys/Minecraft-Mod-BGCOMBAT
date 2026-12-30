@@ -40,7 +40,7 @@ public final class GenosRushSystem {
     public static final int START = 55, GO = 56, END = 57;
     /** The flurry, 0.225 (the user's video): a hit every tick from RUSH0 to RUSH1; his own body strikes on BLOWS, left and right in turn. */
     public static final int RUSH0 = 14, RUSH1 = 38; // (0.230: all of it a third slower, the user's wish)
-    public static final int[] BLOWS = {14, 18, 22, 26, 30, 34, 38};
+    public static final int[] BLOWS = {14, 17, 20, 23, 26, 29, 32, 35, 38};
     public static final int DASH = 10, FIN = 52, LEN = 74;
     /** He is out of reach of everything from DASH to here, if he has somebody. */
     private static final int SAFE = FIN;

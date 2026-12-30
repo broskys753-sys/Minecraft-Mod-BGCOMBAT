@@ -99,7 +99,7 @@ public final class AnimationSystem {
         if (action == CombatAction.GOJO_U3_FACE || action == CombatAction.GOJO_U3_DRAW || action == CombatAction.GOJO_U2 || action == CombatAction.GOJO_U2_END || action == CombatAction.GOJO_U4_END) BGAnimations.leave(entity, animator.getPose(Minecraft.getInstance().getFrameTime())); // (0.168)
         // (0.244: nobody there: the same move goes on, it does not begin again; every pose flows out of the one he has)
         int from = action == CombatAction.GENOS_U2_MISS ? dev.bgblades.combat.GenosKickSystem.GO : 0;
-        if (action == CombatAction.GENOS_U2_MISS || action == CombatAction.GENOS_U2_DOWN) BGAnimations.leave(entity, animator.getPose(Minecraft.getInstance().getFrameTime()));
+        if (action == CombatAction.GENOS_U2_MISS || action == CombatAction.GENOS_U2_DOWN || action.isGenosAbout()) BGAnimations.leave(entity, animator.getPose(Minecraft.getInstance().getFrameTime()));
         if (action == CombatAction.GENOS_U2) BGAnimations.forget(entity);
         animator.playAnimation(anim, -from / 20f); // (less than 0 = where it begins)
         if (action.isGojos()) dev.bgblades.client.fx.GojoFx.onAction(entity, action); // 0.84: his own effects

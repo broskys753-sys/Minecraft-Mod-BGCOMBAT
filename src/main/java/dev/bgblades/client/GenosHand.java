@@ -40,9 +40,9 @@ public final class GenosHand {
     private static final float[][] RUSH = rush();
 
     private static float[][] rush() {
-        java.util.List<float[]> k = new java.util.ArrayList<>(java.util.List.of(f(0, REST), new float[]{5, .62f, -.50f, .66f, -.62f, -.50f, .66f}, new float[]{10, .66f, -.52f, .58f, -.66f, -.52f, .58f}, new float[]{12, .68f, -.50f, .56f, -.68f, -.50f, .56f}));
+        java.util.List<float[]> k = new java.util.ArrayList<>(java.util.List.of(f(0, REST), new float[]{5, .62f, -.50f, .66f, -.62f, -.50f, .66f}, new float[]{10, .66f, -.52f, .58f, -.66f, -.52f, .58f}, new float[]{12.4f, .68f, -.50f, .56f, -.68f, -.50f, .56f}));
         for (int i = 0; i < BLOWS.length; i++) for (int j = 0; j < 2; j++) {
-            float[] q = f(BLOWS[i] + j, i % 2 == 0 ? L : R);
+            float[] q = f(BLOWS[i] + 0.6f * j, i % 2 == 0 ? L : R);
             q[i % 2 == 0 ? 5 : 2] += (i % 4 < 2 ? 0 : -.07f); // (not twice at one height)
             k.add(q);
         }
@@ -93,7 +93,7 @@ public final class GenosHand {
     private static final float[][] CHARGE = {f(0, REST), {2.6f, .60f, -.56f, .56f, -.36f, -.62f, .74f}, f(6.4f, PALM), f(20, PALM)}, SHOT3 = {f(0, PALM), f(1.6f, PALM), {3.2f, .46f, -.02f, .92f, -.44f, -.62f, .66f}, {7, .46f, -.06f, .94f, -.44f, -.64f, .66f}, {14, .46f, -.44f, .80f, -.56f, -.90f, .58f}, f(24, REST)};
 
     /** 0.233: flying: down beside him; both together before him, open, thrown up by the blast; spread on the way down; the ground. */
-    private static final float[] WINGS = {.68f, -.44f, .70f, -.68f, -.44f, .70f}, FALL = {.80f, -.46f, .70f, -.80f, -.46f, .70f};
+    private static final float[] WINGS = {.68f, -.44f, .70f, -.68f, -.44f, .70f}, SWEPT = {.76f, -.56f, .56f, -.76f, -.56f, .56f}, FALL = {.80f, -.46f, .70f, -.80f, -.46f, .70f};
     private static final float[][] FLY_OFF = {f(0, REST), {1.6f, .60f, -.90f, .50f, -.60f, -.90f, .50f}, {8, .64f, -.80f, .52f, -.64f, -.80f, .52f}, f(12, WINGS)},
             FLY_BLAST = {f(0, WINGS), {3.6f, .50f, -.56f, .60f, -.50f, -.56f, .60f}, {7.2f, .13f, -.36f, 1.12f, -.13f, -.36f, 1.12f}, {8.7f, .13f, -.36f, 1.12f, -.13f, -.36f, 1.12f}, {10, .15f, -.14f, .98f, -.15f, -.14f, .98f}, {11.6f, .22f, -.04f, .92f, -.22f, -.04f, .92f}, {14.5f, .44f, -.44f, .64f, -.44f, -.44f, .64f}, {20, .44f, -.46f, .62f, -.44f, -.46f, .62f}, f(25, FALL)},
             FLY_LAND = {f(0, FALL), {2, .62f, -.72f, .62f, -.62f, -.72f, .62f}, {6, .60f, -.70f, .62f, -.60f, -.70f, .62f}, f(18, REST)};
@@ -131,9 +131,17 @@ public final class GenosHand {
         return fists(a, AnimationSystem.age(p) + partial);
     }
 
+    /** 0.246: his arms while he flies: out beside him; swept back, out of sight, as he goes as fast as he can. */
+    private static float[] about() {
+        float k = dev.bgblades.client.fx.GenosFlyFx.swept(net.minecraft.client.Minecraft.getInstance().player, net.minecraft.client.Minecraft.getInstance().getFrameTime());
+        float[] q = new float[WINGS.length];
+        for (int i = 0; i < q.length; i++) q[i] = net.minecraft.util.Mth.lerp(k, WINGS[i], SWEPT[i]);
+        return q;
+    }
+
     private static float[] fists(CombatAction a, float t) {
-        float[] k = a == CombatAction.GENOS_U2 ? at(FLYKICK, t) : a == CombatAction.GENOS_U2_MISS ? at(MISSED, t) : a == CombatAction.GENOS_U2_DOWN ? at(MISSDOWN, t) : a == CombatAction.GENOS_U4 ? at(FURNACE, t) : a == CombatAction.GENOS_U3 ? at(CANNON, t) : a == CombatAction.GENOS_ULT ? at(ULT, t) : a == CombatAction.GENOS_DASH_PUNCH ? at(DASH, t) : a == CombatAction.GENOS_S3_CHARGE ? at(CHARGE, t) : a == CombatAction.GENOS_S3_HOLD ? f(0, PALM) : a == CombatAction.GENOS_S3 ? at(SHOT3, t) : a == CombatAction.BLOCK_START || a == CombatAction.BLOCK_HOLD || a == CombatAction.BLOCK_IMPACT ? f(0, GUARD) : a == CombatAction.GENOS_S1 ? at(RUSH, t) : a == CombatAction.GENOS_S1_BLAZE ? at(BLAZE, t) : a == CombatAction.GENOS_S1_HURL ? at(HURL, t) : a == CombatAction.GENOS_S2 ? at(GRAB, t) : a == CombatAction.GENOS_S2_PULL ? at(PULL, t) : a == CombatAction.GENOS_S4 ? at(DROP, t) : a == CombatAction.GENOS_FLY_OFF ? at(FLY_OFF, t) : a == CombatAction.GENOS_FLY ? f(0, WINGS) : a == CombatAction.GENOS_FLY_BLAST ? at(FLY_BLAST, t) : a == CombatAction.GENOS_FLY_LAND ? at(FLY_LAND, t) : a != null && a.isGenosM1() ? at(FISTS[a.comboIndex()], t) : f(0, REST);
-        if (a == CombatAction.GENOS_FLY_OFF || a == CombatAction.GENOS_FLY || a == CombatAction.GENOS_U4 && t > 92 && t < 205 || a == CombatAction.GENOS_U3 && (t > 17 && t < 20.5f || t > 21 && t < 96) || a == CombatAction.GENOS_M1_3 && t > 3 && t < 6.4f || a == CombatAction.GENOS_S1_BLAZE && (t > 14 && t < 31 || t > 40 && t < 47) || a == CombatAction.GENOS_S1_HURL && (t > 2 && t < 6 || t > 38 && t < 64) || a == CombatAction.GENOS_S2 && t > 18 && t < 25.4f || a == CombatAction.GENOS_S1 && (t > 5.5f && t < 10 || t > FIN - 8 && t < FIN - 1.6f)) { // (the thrusters shake it)
+        float[] k = a == CombatAction.GENOS_U2 ? at(FLYKICK, t) : a == CombatAction.GENOS_U2_MISS ? at(MISSED, t) : a == CombatAction.GENOS_U2_DOWN ? at(MISSDOWN, t) : a == CombatAction.GENOS_U4 ? at(FURNACE, t) : a == CombatAction.GENOS_U3 ? at(CANNON, t) : a == CombatAction.GENOS_ULT ? at(ULT, t) : a == CombatAction.GENOS_DASH_PUNCH ? at(DASH, t) : a == CombatAction.GENOS_S3_CHARGE ? at(CHARGE, t) : a == CombatAction.GENOS_S3_HOLD ? f(0, PALM) : a == CombatAction.GENOS_S3 ? at(SHOT3, t) : a == CombatAction.BLOCK_START || a == CombatAction.BLOCK_HOLD || a == CombatAction.BLOCK_IMPACT ? f(0, GUARD) : a == CombatAction.GENOS_S1 ? at(RUSH, t) : a == CombatAction.GENOS_S1_BLAZE ? at(BLAZE, t) : a == CombatAction.GENOS_S1_HURL ? at(HURL, t) : a == CombatAction.GENOS_S2 ? at(GRAB, t) : a == CombatAction.GENOS_S2_PULL ? at(PULL, t) : a == CombatAction.GENOS_S4 ? at(DROP, t) : a == CombatAction.GENOS_FLY_OFF ? at(FLY_OFF, t) : a != null && a.isGenosAbout() ? f(0, about()) : a == CombatAction.GENOS_FLY_BLAST ? at(FLY_BLAST, t) : a == CombatAction.GENOS_FLY_LAND ? at(FLY_LAND, t) : a != null && a.isGenosM1() ? at(FISTS[a.comboIndex()], t) : f(0, REST);
+        if (a == CombatAction.GENOS_FLY_OFF || a != null && a.isGenosAbout() || a == CombatAction.GENOS_U4 && t > 92 && t < 205 || a == CombatAction.GENOS_U3 && (t > 17 && t < 20.5f || t > 21 && t < 96) || a == CombatAction.GENOS_M1_3 && t > 3 && t < 6.4f || a == CombatAction.GENOS_S1_BLAZE && (t > 14 && t < 31 || t > 40 && t < 47) || a == CombatAction.GENOS_S1_HURL && (t > 2 && t < 6 || t > 38 && t < 64) || a == CombatAction.GENOS_S2 && t > 18 && t < 25.4f || a == CombatAction.GENOS_S1 && (t > 5.5f && t < 10 || t > FIN - 8 && t < FIN - 1.6f)) { // (the thrusters shake it)
             k[1] += 0.012f * Mth.sin(t * 9);
             k[2] += 0.012f * Mth.sin(t * 13);
         }

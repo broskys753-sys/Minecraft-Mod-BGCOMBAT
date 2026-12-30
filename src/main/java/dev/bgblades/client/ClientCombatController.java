@@ -480,8 +480,8 @@ public final class ClientCombatController {
             if (PlayerStateManager.isGojoThird(type, attack)) gojoNext = ability + 1;
             return;
         }
-        // (0.233: Genos' second in the air: he flies: GenosFlySystem)
-        if ((nul || ClientCharacters.of(player) == dev.bgblades.combat.CharacterType.GENOS && ability != 1 || ability == 2 || ability == 3 && dev.bgblades.config.CombatConfig.get().srDragonsOnG && !dev.bgblades.client.hud.UltimateHud.running() || ability > 3 || ability <= 1 && dev.bgblades.client.hud.UltimateHud.running() && ClientCharacters.of(player) != dev.bgblades.combat.CharacterType.GENOS) && !player.onGround()) return;
+        // (0.233: Genos' second in the air: he flies: GenosFlySystem; 0.246: his third: held up there: GenosShotSystem)
+        if ((nul || ClientCharacters.of(player) == dev.bgblades.combat.CharacterType.GENOS && ability != 1 && (ability != 2 || dev.bgblades.client.hud.UltimateHud.running()) || ability == 2 && ClientCharacters.of(player) != dev.bgblades.combat.CharacterType.GENOS || ability == 3 && dev.bgblades.config.CombatConfig.get().srDragonsOnG && !dev.bgblades.client.hud.UltimateHud.running() || ability > 3 || ability <= 1 && dev.bgblades.client.hud.UltimateHud.running() && ClientCharacters.of(player) != dev.bgblades.combat.CharacterType.GENOS) && !player.onGround()) return;
         if (dev.bgblades.client.fx.AkazaFx.cooldown(ability) > 0 || dev.bgblades.client.fx.AkazaFx.isBusy(player)) return;
         seq++;
         NetworkManager.sendToServer(new NetworkManager.AbilityMsg(ability, seq));

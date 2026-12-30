@@ -3120,17 +3120,17 @@ public final class AutoTest {
         final Vec3 at = new Vec3(from.x, -60, from.z);
         final String some = System.getenv("BGCOMBAT_AUTOTEST_VIEW");
         final int x = Mth.floor(at.x), y = Mth.floor(at.y), z = Mth.floor(at.z);
-        for (String view : new String[]{"back", "side", "palm", "hand", "first", "ground", "groundfirst", "wall", "stairs", "up", "down", "tap", "hurt", "struck", "run", "sky", "splash"}) {
+        for (String view : new String[]{"back", "side", "palm", "hand", "first", "ground", "groundfirst", "wall", "stairs", "up", "down", "tap", "hurt", "struck", "run", "sky", "splash", "air", "airfront", "airback", "airfirst", "airlook", "airroof", "airhigh", "airhurt", "airstruck"}) {
             if (some != null && !java.util.List.of(some.split(",")).contains(view)) continue;
-            final boolean first = view.endsWith("first"), ground = view.startsWith("ground") || view.equals("stairs") || view.equals("splash"), struck = view.equals("struck");
+            final boolean first = view.endsWith("first"), ground = view.startsWith("ground") || view.equals("stairs") || view.equals("splash"), struck = view.endsWith("struck"), air = view.startsWith("air"), airCam = air && !view.equals("airback") && !view.equals("airfirst") && !view.equals("airlook");
             final boolean target = !ground && !view.equals("wall") && !view.equals("sky") || view.equals("splash");
-            final int held = view.equals("tap") ? 2 : view.equals("hurt") ? 60 : 44;
+            final int held = view.equals("tap") ? 2 : view.endsWith("hurt") ? 60 : 44;
             final float pitch = ground ? view.equals("stairs") ? 22 : 24 : view.equals("up") ? -42 : view.equals("down") ? 48 : view.equals("sky") ? -70 : 2;
             at(t, () -> {
                 camReset(mc);
                 dev.bgblades.config.CombatConfig.get().genosS3CooldownTicks = dev.bgblades.config.CombatConfig.get().genosS3MissCooldownTicks = 20;
                 mc.options.setCameraType(first ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK);
-                mc.options.hideGui = !first && !view.equals("back");
+                mc.options.hideGui = !first && !view.endsWith("back");
                 mc.gui.getChat().clearMessages(true);
                 mc.player.connection.sendCommand("kill @e[type=minecraft:husk]");
                 mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:air", x - 5, y, z - 3, x + 5, y + 9, z + 26));
@@ -3152,6 +3152,22 @@ public final class AutoTest {
                 if (view.equals("run")) mc.options.keyUp.setDown(true);
             });
             int s = t + 30;
+            // 0.246: jumped into it
+            if (air) {
+                if (view.equals("airroof")) at(t + 10, () -> mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:stone_bricks", x - 2, y + 3, z - 2, x + 2, y + 3, z + 2)));
+                at(t + 24, () -> {
+                    if (airCam && !view.equals("airfront")) camAt(mc, at.add(-5.6, 0.6, 2.0), at.add(0, 2.4, 1.0));
+                    if (view.equals("airfront")) camAt(mc, at.add(-2.6, 0.8, 3.8), at.add(0, 2.6, 0));
+                });
+                at(s - 4, () -> {
+                    if (airCam) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.3f %.3f %.3f 0 2", at.x, at.y + (view.equals("airhigh") ? 5 : 1.1), at.z));
+                    else mc.options.keyJump.setDown(true);
+                });
+                at(s - 2, () -> mc.options.keyJump.setDown(false));
+                // (his keys must not move him)
+                if (view.equals("airlook")) at(s + 6, () -> mc.options.keyUp.setDown(true));
+                if (view.equals("airlook")) at(s + 60, () -> mc.options.keyUp.setDown(false));
+            }
             at(s, () -> {
                 if (!struck) {
                     KeyMapping.click(KeybindManager.ABILITY_3.getKey());
@@ -3163,7 +3179,7 @@ public final class AutoTest {
                 });
             });
             if (view.equals("run")) at(s + 10, () -> mc.options.keyUp.setDown(false));
-            if (view.equals("hurt")) at(s + 30, () -> serverRun(mc, server -> dev.bgblades.combat.state.CombatStates.get(server.getPlayerList().getPlayer(mc.player.getUUID())).setType(dev.bgblades.combat.state.CombatStateType.HITSTUN, 12)));
+            if (view.endsWith("hurt")) at(s + 30, () -> serverRun(mc, server -> dev.bgblades.combat.state.CombatStates.get(server.getPlayerList().getPlayer(mc.player.getUUID())).setType(dev.bgblades.combat.state.CombatStateType.HITSTUN, 12)));
             at(s + held, () -> {
                 KeyMapping.set(KeybindManager.ABILITY_3.getKey(), false);
                 if (struck) serverRun(mc, server -> {
@@ -3175,7 +3191,9 @@ public final class AutoTest {
             for (int k = 1; k < 100; k++) {
                 final int kk = k;
                 at(s + k, () -> {
-                    if (kk < 26 || kk % 8 == 0 || kk > held - 2 && kk < held + 26) shot(mc, String.format("ge_c_%s_%02d", view, kk));
+                    if (airCam) mc.player.connection.send(new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.PosRot(mc.player.getX(), mc.player.getY(), mc.player.getZ(), mc.player.getYRot(), mc.player.getXRot(), mc.player.onGround()));
+                    if (view.equals("airlook") && kk < 70) mc.player.turn(8 / 0.15, 2.5 * Math.cos(kk * 0.2) / 0.15);
+                    if (air || kk < 26 || kk % 8 == 0 || kk > held - 2 && kk < held + 26) shot(mc, String.format("ge_c_%s_%02d", view, kk));
                     var h = mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(40)).stream().findFirst().orElse(null);
                     if (kk % 3 == 0) BGBlades.LOGGER.info(String.format(java.util.Locale.ROOT, "[autotest] ge c %s %d: %s %s his=%.2f,%.2f life=%.1f target=%s cd=%d %s", view, kk, AnimationSystem.current(mc.player), AnimationSystem.age(mc.player), mc.player.getZ() - at.z, mc.player.getY() - at.y, mc.player.getHealth(),
                             h == null ? "-" : String.format(java.util.Locale.ROOT, "%.2f,%.2f life=%.1f %s", h.getZ() - at.z, h.getY() - at.y, h.getHealth(), AnimationSystem.current(h)), dev.bgblades.client.fx.AkazaFx.cooldown(2), dev.bgblades.client.fx.GenosShotFx.debug(struck && h != null ? h : mc.player)));
@@ -3311,7 +3329,7 @@ public final class AutoTest {
             for (int k = 1; k < (arm ? 236 : 180); k++) {
                 final int kk = k;
                 at(s + k, () -> {
-                    if (kk > (arm ? 92 : 50) && kk < (arm ? 214 : 162) && kk % 2 == 0 || kk % 6 == 0) shot(mc, String.format("ge_z_%s_%02d", name, kk));
+                    if (kk > (arm ? 92 : 50) && kk < (arm ? 214 : 162) && kk % 2 == 0 || kk % 6 == 0 || !arm && kk > 9 && kk < 58) shot(mc, String.format("ge_z_%s_%02d", name, kk));
                     var h = mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(40)).stream().findFirst().orElse(null);
                     final String here = String.format(java.util.Locale.ROOT, "[autotest] ge z %s %d: %s %s his=%.2f,%.2f,%.2f yaw=%.0f life=%.1f target=%s cd=%d %s", name, kk, AnimationSystem.current(mc.player), AnimationSystem.age(mc.player),
                             mc.player.getX() - at.x, mc.player.getY() - at.y, mc.player.getZ() - at.z, mc.player.getYRot(), mc.player.getHealth(),
@@ -3778,12 +3796,13 @@ public final class AutoTest {
         final Vec3 at = new Vec3(from.x, -60, from.z);
         final String some = System.getenv("BGCOMBAT_AUTOTEST_VIEW");
         final int x = Mth.floor(at.x), y = Mth.floor(at.y), z = Mth.floor(at.z);
-        for (String view : new String[]{"film", "side", "front", "first", "timeout", "wall", "roof", "low", "step", "up", "down", "shield", "kill", "hurt", "struck", "early", "xground"}) {
+        for (String view : new String[]{"modes", "modesside", "modesfront", "modesfirst", "aside", "film", "side", "front", "first", "timeout", "wall", "roof", "low", "step", "up", "down", "shield", "kill", "hurt", "struck", "early", "xground"}) {
             if (some != null && !java.util.List.of(some.split(",")).contains(view)) continue;
-            final boolean first = view.equals("first") || view.equals("struck"), struck = view.equals("struck"), cam = view.equals("side") || view.equals("front");
+            final boolean modes = view.startsWith("modes") || view.equals("aside"), beside = view.equals("modesside") || view.equals("modesfront");
+            final boolean first = view.endsWith("first") || view.equals("struck"), struck = view.equals("struck"), cam = view.equals("side") || view.equals("front") || beside;
             // the key again, so many ticks after the first; how long it is watched
-            final int again = view.equals("timeout") || view.equals("low") ? 999 : view.equals("early") ? 3 : view.equals("side") || view.equals("front") ? 26 : 56, len = view.equals("timeout") ? 215 : view.equals("low") ? 30 : again + 66;
-            final double far = view.equals("side") || view.equals("front") ? 14 : view.equals("early") ? 9 : 58;
+            final int again = view.equals("timeout") || view.equals("low") ? 999 : modes ? 150 : view.equals("early") ? 3 : view.equals("side") || view.equals("front") ? 26 : 56, len = modes ? 196 : view.equals("timeout") ? 215 : view.equals("low") ? 30 : again + 66;
+            final double far = view.equals("side") || view.equals("front") ? 14 : view.equals("early") ? 9 : 52;
             at(t, () -> {
                 camReset(mc);
                 var cfg = dev.bgblades.config.CombatConfig.get();
@@ -3807,6 +3826,7 @@ public final class AutoTest {
                         at.x + w[0], hy, at.z + hz + w[1], view.equals("kill") ? 40 : 400, view.equals("kill") ? 8 : 400));
             });
             if (cam) at(t + 24, () -> {
+                if (beside) return;
                 if (view.equals("side")) camAt(mc, at.add(-11, 4.5, 8.0), at.add(0, 4.6, 8.0));
                 else camAt(mc, at.add(3.5, 5.5, 14.0), at.add(0, 6.6, 5.0));
             });
@@ -3840,6 +3860,13 @@ public final class AutoTest {
                 final int kk = k;
                 // the mouse: about to the left and to the right, then at the one he means
                 at(s + k, () -> {
+                    // 0.246: nothing pressed; forwards; sprinting; nothing (aside: to the right, back)
+                    boolean asides = view.equals("aside"), over = kk > again;
+                    mc.options.keyUp.setDown(!over && !view.equals("early") && !struck && (!modes || !asides && kk >= 40 && kk < 110));
+                    mc.options.keySprint.setDown(modes && !asides && kk >= 66 && kk < 72);
+                    mc.options.keyRight.setDown(asides && kk >= 30 && kk < 65);
+                    mc.options.keyDown.setDown(asides && kk >= 80 && kk < 115);
+                    if (beside) camAt(mc, mc.player.position().add(view.equals("modesside") ? -4.6 : -1.6, -0.4, view.equals("modesside") ? 0.6 : 4.2), mc.player.position().add(0, 1.0, 0));
                     var h = mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, mc.player.getBoundingBox().inflate(70)).stream().min(java.util.Comparator.comparingInt(net.minecraft.world.entity.Entity::getId)).orElse(null);
                     int aim = again == 999 ? 118 : again - 12;
                     if (cam) mc.player.connection.send(new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.PosRot(mc.player.getX(), mc.player.getY(), mc.player.getZ(), mc.player.getYRot(), mc.player.getXRot(), mc.player.onGround()));
@@ -3852,7 +3879,7 @@ public final class AutoTest {
                             mc.player.turn(Mth.wrapDegrees(yaw - mc.player.getYRot()) * 0.4 / 0.15, (pitch - mc.player.getXRot()) * 0.4 / 0.15);
                         } else if (kk < aim && (view.equals("film") || view.equals("first") || view.equals("timeout"))) mc.player.turn((view.equals("timeout") ? 7 : 5 * Math.cos(kk * Math.PI / 22)) / 0.15, 0);
                     }
-                    if (len < 150 || kk % 3 == 0) shot(mc, String.format("ge_f_%s_%03d", view, kk));
+                    if (len < 150 || kk % 3 == 0 || modes && (kk > 38 && kk < 52 || kk > 64 && kk < 82 || kk > 108 && kk < 126)) shot(mc, String.format("ge_f_%s_%03d", view, kk));
                     final String here = String.format(java.util.Locale.ROOT, "[autotest] ge f %s %d: %s %s his=%.2f,%.2f,%.2f look=%.0f,%.0f life=%.1f target=%s cd=%d %s", view, kk, AnimationSystem.current(mc.player), AnimationSystem.age(mc.player),
                             mc.player.getX() - at.x, mc.player.getY() - at.y, mc.player.getZ() - at.z, Mth.wrapDegrees(mc.player.getYRot()), mc.player.getXRot(), mc.player.getHealth(),
                             h == null ? "-" : String.format(java.util.Locale.ROOT, "%.2f,%.2f,%.2f life=%.1f %s", h.getX() - at.x, h.getY() - at.y, h.getZ() - at.z, h.getHealth(), AnimationSystem.current(h)),
@@ -3864,6 +3891,9 @@ public final class AutoTest {
                 });
             }
             t = s + len + 2;
+            at(t - 1, () -> {
+                for (var key : new KeyMapping[]{mc.options.keyUp, mc.options.keyRight, mc.options.keyDown, mc.options.keySprint}) key.setDown(false);
+            });
             if (struck) at(t, () -> mc.player.connection.sendCommand("gamemode creative"));
         }
         at(t, () -> {

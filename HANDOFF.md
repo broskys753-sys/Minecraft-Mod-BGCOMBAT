@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.245.0 (branch `blades`)
+# HANDOFF – bgblades 0.246.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -260,7 +260,15 @@ Poi, su richiesta dell'utente, la stessa con in più uno **zoom lento sull'avver
 
 29/12/2026, sessione successiva, nessuna modifica alla mod: 0.239.0 ricompilata (`gradlew.bat build` riuscito) e avviata con `runClient` per la prova dell'utente: arriva alla schermata iniziale senza crash. Osservazioni dell'utente da aspettare.
 
-**Stato attuale 0.245.0 (30/12/2026)**: X dell'ultimate di Genos: la scena al rallentatore la vede anche il giocatore colpito. Provata in prima persona, in terza da dietro e con un muro alle spalle, facendo subire la mossa da un husk; film di chi esegue e interruzione rifatti. **Non provata** tra due giocatori veri.
+**Stato attuale 0.246.0 (30/12/2026)**, quattro richieste dell'utente su Genos:
+1. **Raffica della Z** ("un po' storta e non ha molto senso"). Causa: a ogni pugno tutto il corpo ruotava di 40° piegato in avanti, quindi cadeva di lato, e tra un pugno e l'altro le braccia si aprivano come ali. Ora corpo dritto, ruota solo il petto, nove pugni alternati ogni 3 tick, braccia accese dal lato della loro spalla. Tempi e finale uguali. La vecchia: tag `z-genos-0.245`.
+2. **Volo**: fermo a mezz'aria senza tasti, sprint steso a 1,45 blocchi a tick, passaggi graduali. Prima andava sempre avanti da solo.
+3. **Salto + C**: sale a 2 blocchi e resta fermo lì con i propulsori di schiena e gambe, visuale libera, poi scende.
+4. **Danni**: Z 17, X 12, C 15, G 20. Scelte di Claude da confermare: fiammata del volo 12 (prima 25), seguito della Z con X rimasto a 12 in più.
+
+Provato in gioco (`genos`, casi `z`, `f`, `c`, contro husk): le viste sono elencate in `CLAUDE.md`. **Non provati**: due giocatori veri, server dedicato, acqua, dentro un dominio.
+
+**Stato precedente 0.245.0 (30/12/2026)**: X dell'ultimate di Genos: la scena al rallentatore la vede anche il giocatore colpito. Provata in prima persona, in terza da dietro e con un muro alle spalle, facendo subire la mossa da un husk; film di chi esegue e interruzione rifatti. **Non provata** tra due giocatori veri.
 
 30/12/2026, sessione successiva, nessuna modifica alla mod: 0.245.0 ricompilata (`gradlew.bat build` riuscito) e avviata con `runClient` per la prova dell'utente: arriva alla schermata iniziale senza crash. Osservazioni dell'utente da aspettare.
 
@@ -641,6 +649,8 @@ Cartella di lavoro sul PC dell'utente (`Minecraft-Mod-BGCOMBAT`): il rifacimento
 **Stato precedente**: 0.145.0 consegnata, codice su GitHub. Provata in gioco (`igris`, casi `still,sword,move,world,rest`): spada e tre pose, salto, dash, acquattato, prima persona, inventario, muro, temporale, teletrasporto; punta del cimiero ferma entro circa 6 cm in tre secondi da fermo (soffio di vento), stoffa mai dentro i blocchi, allungamento massimo 11 %, 60 fps. `gojoskin` eseguito senza errori prima dell'ultima riduzione, che tocca solo `IgrisCloth`. Non provati: due giocatori veri, molti Igris insieme, mantello in acqua, mosse altrui che lo buttano a terra. Limiti noti: passando da fermo a corsa la punta della spada può entrare un istante nel terreno; contro i muri la lama li attraversa (è solo grafica); nell'inventario la spada esce un po' dal riquadro. Prossimo passo: osservazioni dell'utente, poi i colpi con la spada quando li chiede.
 
 ## 2. File modificati e perché
+**0.245.0 → 0.246.0**: `genos_ik.py`/`genos_poses.py` (pose `e_*`, `f_idle*`, `f_dart*`), `anims_genos_m1.py` (`ge_s1`, `ge_s1_victim`, `ge_s1_blaze`, `ge_fly_idle`, `ge_fly_dart`), `GenosRushSystem`/`GenosRushFx` (`BLOWS`, `HEIGHTS`, `flurry`), `GenosFlySystem` (`steer` con `want`, `about`), `GenosFlyFx` (`wish`, `lean`, `swept`, `dart`, getti in `posed`), `GenosShotSystem`/`GenosShotFx` (`air`, `top`, `climb`, `hover`), `BGAnimations` (`lean`, `hang`), `GenosHand`, `CineCam`, `CombatConfig` (versione 25), `NetworkManager` (protocollo 63), `AutoTest`.
+
 **0.244.0 → 0.245.0**: `GenosKickFx` (`share`, `unshare`, `seen`), `CineCam` (`GENOS_U2_VICTIM`), `SrComboFx` (contorno del bersaglio spento), `AutoTest` (viste `struck*`, rinascita e cura prima della prova).
 
 **0.243.0 → 0.244.0**: `GenosKickSystem` (volo a vuoto, `meet`, `Frame.way`), `GenosKickFx` (`flight`, `down`, `burning`, `trace`), `AnimationSystem` (`playFrom`, clip che partono a metà), `BGAnimations` (`flow` per `GENOS_U2*`, `forget`), `SrFilmSound` (`swap`, `leave`), `NetworkManager` (protocollo 62), `CombatAction.GENOS_U2_DOWN`, `GenosFx`, `GenosHand`, `CineCam`, `AkazaFx`, `ModSounds`, `sounds.json`, testi, `anims_genos_kick.py`, posa `l_dive`, clip `ge_u2_miss`/`ge_u2_down`, `AutoTest`.
@@ -920,6 +930,7 @@ Cartella di lavoro sul PC dell'utente (`Minecraft-Mod-BGCOMBAT`): il rifacimento
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
+00000. **Genos (0.246)**: osservazioni dell'utente su raffica, volo fermo e sprint, salto + C, danni nuovi (anche la fiammata del volo e il seguito della Z, non nominati da lui). Da provare: due giocatori veri.
 00000. **X dell'ultimate di Genos (0.243-0.244)**: osservazioni dell'utente su colpo a vuoto (fluidità, 45 blocchi, chi è incontrato in volo viene colpito), cambio di audio, percorso, rallentatore, effetti, audio, danno (60 % in tutto) e ricarica (30 s). Da provare: due giocatori veri, dentro un dominio. Poi, solo quando la chiede, la Z dell'ultimate.
 00000. **G dell'ultimate di Genos (0.242)**: osservazioni dell'utente su fiammata ed effetti dietro di lui, danno (70 % in tutto) e ricarica (35 s). Da provare: due giocatori veri, dentro un dominio. 
 00000. **C dell'ultimate di Genos (0.241)**: osservazioni dell'utente sul raggio laser (forma, punte, colori), danno (50 % in tutto) e ricarica (25 s). Da provare: due giocatori veri, terreno irregolare, dentro un dominio.
