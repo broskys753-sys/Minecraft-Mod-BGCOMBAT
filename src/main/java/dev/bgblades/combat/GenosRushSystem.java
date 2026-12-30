@@ -98,7 +98,7 @@ public final class GenosRushSystem {
     private GenosRushSystem() {}
 
     public static boolean isBusy(LivingEntity e) {
-        return ACTIVE.containsKey(e) || GenosBlazeSystem.isBusy(e) || GenosGrabSystem.isBusy(e) || GenosShotSystem.isBusy(e) || GenosCannonSystem.isBusy(e) || GenosFurnaceSystem.isBusy(e) || GenosDropSystem.isBusy(e) || GenosFlySystem.isBusy(e);
+        return ACTIVE.containsKey(e) || GenosBlazeSystem.isBusy(e) || GenosGrabSystem.isBusy(e) || GenosShotSystem.isBusy(e) || GenosCannonSystem.isBusy(e) || GenosFurnaceSystem.isBusy(e) || GenosKickSystem.isBusy(e) || GenosDropSystem.isBusy(e) || GenosFlySystem.isBusy(e);
     }
 
     /** Nothing else reaches it: he, once he is on his way to somebody, or the one he has. */
@@ -107,7 +107,7 @@ public final class GenosRushSystem {
             Beat c = q.getValue();
             if (c.target != null && (c.target == e && c.ticks <= FIN || q.getKey() == e && c.ticks < SAFE)) return true;
         }
-        return GenosBlazeSystem.filmed(e) || GenosGrabSystem.filmed(e) || GenosDropSystem.filmed(e) || GenosFlySystem.filmed(e);
+        return GenosBlazeSystem.filmed(e) || GenosGrabSystem.filmed(e) || GenosDropSystem.filmed(e) || GenosFlySystem.filmed(e) || GenosKickSystem.filmed(e);
     }
 
     /** 0.232: free there, and all the way there: it does not end up behind a thin wall. */
@@ -332,7 +332,7 @@ public final class GenosRushSystem {
     public static void onAttacked(LivingAttackEvent event) {
         if (event.getEntity().level().isClientSide || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY) || !filmed(event.getEntity())) return;
         Beat own = event.getSource().getEntity() instanceof LivingEntity by ? ACTIVE.get(by) : null;
-        if (event.getSource().getEntity() instanceof LivingEntity by && (GenosBlazeSystem.has(by, event.getEntity()) || GenosGrabSystem.has(by, event.getEntity()))) return;
+        if (event.getSource().getEntity() instanceof LivingEntity by && (GenosBlazeSystem.has(by, event.getEntity()) || GenosGrabSystem.has(by, event.getEntity()) || GenosKickSystem.has(by, event.getEntity()))) return;
         if (own == null || own.target != event.getEntity()) event.setCanceled(true);
     }
 

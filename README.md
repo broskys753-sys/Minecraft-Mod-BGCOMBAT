@@ -84,7 +84,7 @@ strappata alla cintura. Si sceglie dalla ruota (**V**, spicchio a destra) o con 
   rossa e nera. Anche in prima persona braccia e spada fanno i quattro colpi.
 - **Fumo della spada (0.148)**: nella quarta M1, mentre la lama è rossa, nuvole strappate rosse e fumo nero la avvolgono e restano indietro quando la cala.
 
-## Genos (aspetto 0.222, M1 0.223, abilità Z 0.232, abilità X 0.227 e volo 0.233, abilità C, parata e pugno dello scatto 0.228, abilità G 0.231, attivazione dell'ultimate 0.234, C dell'ultimate 0.241, G dell'ultimate 0.242)
+## Genos (aspetto 0.222, M1 0.223, abilità Z 0.232, abilità X 0.227 e volo 0.233, abilità C, parata e pugno dello scatto 0.228, abilità G 0.231, attivazione dell'ultimate 0.234, C dell'ultimate 0.241, G dell'ultimate 0.242, X dell'ultimate 0.243)
 Un cyborg biondo dalle braccia di metallo. Si sceglie dalla ruota (**V**, spicchio in basso a destra) o con `/bgblades character genos`.
 
 - **Braccia** meccaniche a piastre grigio scuro, con spalle squadrate e pugni chiusi.
@@ -145,7 +145,10 @@ Un cyborg biondo dalle braccia di metallo. Si sceglie dalla ruota (**V**, spicch
   Attorno alla fiammata piovono palle di fuoco che esplodono a terra, il bordo erutta e dietro di lui si aprono un ventaglio di fiamme e crepe infuocate. La mossa dura circa 11 secondi e ha un suo audio.
   Finché si prepara segue lo sguardo; da quando il terreno si spacca la direzione è decisa e il fuoco parte in orizzontale. Un muro alto ripara. I blocchi non cambiano: bruciature, lava e zolle sono solo disegnate.
   Danno fino al 70 % della vita massima a chi resta dentro per tutto il tempo (`genosU4DamagePercent`), e viene spinto via. Uno stordimento la interrompe in qualsiasi momento. Ricarica 35 s (`genosU4CooldownTicks`), 5 s a vuoto (`genosU4MissCooldownTicks`).
-- **Le altre mosse dell'ultimate non ci sono ancora**: durante l'ultimate Z e X sono quelle normali.
+- **Ultimate, X, calcio e presa con le gambe (0.243)**: Genos si accuccia, un'esplosione alle sue spalle lo lancia dritto addosso all'avversario (fino a 16 blocchi) e il suo calcio gli arriva in testa: il colpo si vede al rallentatore, con fulmini, fuoco e schegge ferme in aria.
+  Poi gli stringe le gambe attorno al collo, un'altra esplosione li porta in alto lungo un arco che torna all'indietro e Genos si lascia cadere in verticale schiantandolo a terra, alle proprie spalle. Lo schianto alza una colonna di luce, un grande arco luminoso, lastre e blocchi (solo disegnati, il terreno non cambia). La mossa dura circa 5 secondi e ha un suo audio.
+  Danno 60 % della vita massima (`genosU2DamagePercent`): un terzo circa con il calcio, il resto con lo schianto, l'unico che può uccidere. I due sono intoccabili durante la mossa. Uno stordimento la interrompe solo prima del lancio. Ricarica 30 s (`genosU2CooldownTicks`), 5 s a vuoto (`genosU2MissCooldownTicks`). Se davanti non c'è nessuno, Genos vola in avanti e atterra in piedi. Si fa solo da terra.
+- **Manca ancora una mossa dell'ultimate**: durante l'ultimate la Z è quella normale.
 
 ## Muichiro (aspetto 0.187, M1 0.173, parata 0.174, spadata del dash 0.175)
 Uno spadaccino dai capelli lunghi, con la katana al fianco. Si sceglie dalla ruota (**V**, spicchio a sinistra) o con `/bgblades character muichiro`.

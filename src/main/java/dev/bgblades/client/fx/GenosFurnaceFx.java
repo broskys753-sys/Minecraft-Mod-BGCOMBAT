@@ -652,7 +652,7 @@ public final class GenosFurnaceFx {
         RenderSystem.setShaderColor(1, 1, 1, 1);
     }
 
-    private static void block(Minecraft mc, PoseStack ps, MultiBufferSource buffers, BlockState b, Vec3 p, Vec3 cam, double turn, float tilt, float spin, float x, float y, float z, int light) {
+    static void block(Minecraft mc, PoseStack ps, MultiBufferSource buffers, BlockState b, Vec3 p, Vec3 cam, double turn, float tilt, float spin, float x, float y, float z, int light) {
         ps.pushPose();
         ps.translate(p.x - cam.x, p.y - cam.y, p.z - cam.z);
         ps.mulPose(Axis.YP.rotation((float) turn));

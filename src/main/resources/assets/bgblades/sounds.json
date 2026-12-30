@@ -194,6 +194,15 @@
       }
     ]
   },
+  "genos_kick": {
+    "subtitle": "subtitles.bgblades.genos_kick",
+    "sounds": [
+      {
+        "name": "bgblades:genos_kick",
+        "preload": true
+      }
+    ]
+  },
   "land_heavy": {
     "subtitle": "subtitles.bgblades.land",
     "sounds": [

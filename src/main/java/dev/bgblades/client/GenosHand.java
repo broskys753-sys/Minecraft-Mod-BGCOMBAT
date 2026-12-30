@@ -79,6 +79,8 @@ public final class GenosHand {
             {50.4f, .76f, -.70f, .40f, -.43f, -.35f, 1.10f}, {51.8f, .78f, -.70f, .40f, -.46f, -.26f, .92f}, {57, .76f, -.70f, .40f, -.43f, -.34f, 1.08f}, {88, .74f, -.70f, .40f, -.42f, -.36f, 1.16f}, {97, .74f, -.70f, .40f, -.42f, -.38f, 1.14f}, {104, .56f, -.58f, .60f, -.56f, -.66f, .80f}, f(112, REST), f(117, REST)};
 
     /** 0.242: the furnace: both flung out, together before him, pushed back by the fire. */
+    private static final float[][] FLYKICK = {f(0, REST), {5, .62f, -.84f, .50f, -.62f, -.84f, .50f}, {7, .80f, -.60f, .46f, -.80f, -.60f, .46f}, {10, .86f, -.46f, .56f, -.80f, -.62f, .50f}, {31, .84f, -.48f, .56f, -.78f, -.62f, .50f}, {37, .46f, -.62f, .82f, -.46f, -.62f, .82f},
+            {42, .46f, -.64f, .82f, -.46f, -.64f, .82f}, {46, .70f, -.72f, .56f, -.70f, -.72f, .56f}, {55, .78f, -.40f, .66f, -.78f, -.40f, .66f}, {62, .72f, -.20f, .72f, -.72f, -.20f, .72f}, {63.6f, .40f, -.62f, .92f, -.60f, -.80f, .60f}, {76, .42f, -.62f, .90f, -.60f, -.80f, .60f}, f(90, REST)};
     private static final float[][] FURNACE = {f(0, REST), {17, .60f, -.62f, .72f, -.60f, -.62f, .72f}, {20, 1.15f, -.20f, .66f, -1.15f, -.20f, .66f}, {26.7f, 1.15f, -.20f, .66f, -1.15f, -.20f, .66f}, {28.8f, .10f, -.40f, .92f, -.10f, -.40f, .92f}, {91.5f, .10f, -.42f, .94f, -.10f, -.42f, .94f},
             {93, .10f, -.36f, .76f, -.10f, -.36f, .76f}, {99, .10f, -.42f, .90f, -.10f, -.42f, .90f}, {212, .10f, -.42f, .92f, -.10f, -.42f, .92f}, f(226, REST)};
 
@@ -95,6 +97,8 @@ public final class GenosHand {
 
     /** The tick of the kick of the fourth M1. */
     private static float kicks(CombatAction a, float t) {
+        // (0.243: out before him, held there in its head, swung off it)
+        if (a == CombatAction.GENOS_U2 || a == CombatAction.GENOS_U2_MISS) return t < 10 ? 5.5f + (t - 7) / 3 * 3.5f : t < (a == CombatAction.GENOS_U2 ? 31 : 12) ? 9 + Math.min(1, (t - 10) / 21) * 1.0f : 10 + (t - (a == CombatAction.GENOS_U2 ? 31 : 12)) / 4 * 3.5f;
         return a == CombatAction.GENOS_M1_4 ? t : a == CombatAction.GENOS_S4 ? t < 37 ? 0 : t < 44 ? 7.5f + Math.min(1.5f, (t - 37) * 0.75f) : 9 + (t - 44) * 0.6f : 0;
     }
 
@@ -123,7 +127,7 @@ public final class GenosHand {
     }
 
     private static float[] fists(CombatAction a, float t) {
-        float[] k = a == CombatAction.GENOS_U4 ? at(FURNACE, t) : a == CombatAction.GENOS_U3 ? at(CANNON, t) : a == CombatAction.GENOS_ULT ? at(ULT, t) : a == CombatAction.GENOS_DASH_PUNCH ? at(DASH, t) : a == CombatAction.GENOS_S3_CHARGE ? at(CHARGE, t) : a == CombatAction.GENOS_S3_HOLD ? f(0, PALM) : a == CombatAction.GENOS_S3 ? at(SHOT3, t) : a == CombatAction.BLOCK_START || a == CombatAction.BLOCK_HOLD || a == CombatAction.BLOCK_IMPACT ? f(0, GUARD) : a == CombatAction.GENOS_S1 ? at(RUSH, t) : a == CombatAction.GENOS_S1_BLAZE ? at(BLAZE, t) : a == CombatAction.GENOS_S1_HURL ? at(HURL, t) : a == CombatAction.GENOS_S2 ? at(GRAB, t) : a == CombatAction.GENOS_S2_PULL ? at(PULL, t) : a == CombatAction.GENOS_S4 ? at(DROP, t) : a == CombatAction.GENOS_FLY_OFF ? at(FLY_OFF, t) : a == CombatAction.GENOS_FLY ? f(0, WINGS) : a == CombatAction.GENOS_FLY_BLAST ? at(FLY_BLAST, t) : a == CombatAction.GENOS_FLY_LAND ? at(FLY_LAND, t) : a != null && a.isGenosM1() ? at(FISTS[a.comboIndex()], t) : f(0, REST);
+        float[] k = a == CombatAction.GENOS_U2 || a == CombatAction.GENOS_U2_MISS && t < 12 ? at(FLYKICK, t) : a == CombatAction.GENOS_U2_MISS ? at(FLYKICK, 55 + t) : a == CombatAction.GENOS_U4 ? at(FURNACE, t) : a == CombatAction.GENOS_U3 ? at(CANNON, t) : a == CombatAction.GENOS_ULT ? at(ULT, t) : a == CombatAction.GENOS_DASH_PUNCH ? at(DASH, t) : a == CombatAction.GENOS_S3_CHARGE ? at(CHARGE, t) : a == CombatAction.GENOS_S3_HOLD ? f(0, PALM) : a == CombatAction.GENOS_S3 ? at(SHOT3, t) : a == CombatAction.BLOCK_START || a == CombatAction.BLOCK_HOLD || a == CombatAction.BLOCK_IMPACT ? f(0, GUARD) : a == CombatAction.GENOS_S1 ? at(RUSH, t) : a == CombatAction.GENOS_S1_BLAZE ? at(BLAZE, t) : a == CombatAction.GENOS_S1_HURL ? at(HURL, t) : a == CombatAction.GENOS_S2 ? at(GRAB, t) : a == CombatAction.GENOS_S2_PULL ? at(PULL, t) : a == CombatAction.GENOS_S4 ? at(DROP, t) : a == CombatAction.GENOS_FLY_OFF ? at(FLY_OFF, t) : a == CombatAction.GENOS_FLY ? f(0, WINGS) : a == CombatAction.GENOS_FLY_BLAST ? at(FLY_BLAST, t) : a == CombatAction.GENOS_FLY_LAND ? at(FLY_LAND, t) : a != null && a.isGenosM1() ? at(FISTS[a.comboIndex()], t) : f(0, REST);
         if (a == CombatAction.GENOS_FLY_OFF || a == CombatAction.GENOS_FLY || a == CombatAction.GENOS_U4 && t > 92 && t < 205 || a == CombatAction.GENOS_U3 && (t > 17 && t < 20.5f || t > 21 && t < 96) || a == CombatAction.GENOS_M1_3 && t > 3 && t < 6.4f || a == CombatAction.GENOS_S1_BLAZE && (t > 14 && t < 31 || t > 40 && t < 47) || a == CombatAction.GENOS_S1_HURL && (t > 2 && t < 6 || t > 38 && t < 64) || a == CombatAction.GENOS_S2 && t > 18 && t < 25.4f || a == CombatAction.GENOS_S1 && (t > 5.5f && t < 10 || t > FIN - 8 && t < FIN - 1.6f)) { // (the thrusters shake it)
             k[1] += 0.012f * Mth.sin(t * 9);
             k[2] += 0.012f * Mth.sin(t * 13);

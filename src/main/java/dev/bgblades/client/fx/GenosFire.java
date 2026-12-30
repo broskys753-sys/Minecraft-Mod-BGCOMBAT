@@ -23,6 +23,8 @@ final class GenosFire {
     static final int GLOW = 0, JET = 2, BURST = 3, SMOKE = 4, SPARK = 5, RING = 6, TRAIL = 7, STEAM = 8, WHITE = 9, BALL = 10, HOOP = 11, ORB = 12, SCAR = 13, STREAM = 14, FLAME = 15, HAZE = 16, RIBBON = 17, BLOOM = 18, ARC = 19, DOME = 20, BOLT = 21, SHAFT = 22, CRACK = 23, VOLT = 24, LAVA = 25, SOOT = 26, MIST = 27, STAR = 29, HALO = 30, TONGUE = 31;
     /** 0.240: the second meaning of a kind (32 more: a quarter of a step in the colour): a spike of plasma on the wall of the beam, amber lightning, a strand round it, fire turning on a wall, a wave of fire running out on it. */
     static final int SPIKE = 32 + 31, AMBER = 32 + 21, STRAND = 32 + 28, WHEEL = 32 + 29, WAVE = 32 + 30;
+    /** 0.243, the second of his ultimate: wind winding over the ground; a flat flash (k 0 white and blue, 1 yellow); the great arch of light; a ring of white air; the ground on fire, in rays; its cracks aglow; a glint, blue-white. */
+    static final int SWIRL = 32 + 8, BAND = 32 + 17, ARCH = 32 + 19, GUST = 32 + 20, FLOOR = 32 + 23, SEAMS = 32 + 25, GLINT = 32;
     private static final Vec3 UP = new Vec3(0, 1, 0);
 
     /** One thing left to itself. s0 -> s1 = its size (JET, SPARK: its length); dir = which way it points (JET), or across what it lies (RING); null = turned to whoever looks. */
@@ -119,7 +121,7 @@ final class GenosFire {
         BITS.removeIf(b -> time - b.born > b.life || b.born - time > 40);
         for (int pass = 0; pass < 2; pass++) for (Bit b : BITS) {
             float age = time - b.born, k = age / b.life;
-            if (age < 0 || (b.kind == SMOKE || b.kind == STEAM || b.kind == CRACK || b.kind == SOOT || b.kind == MIST) != (pass == 0)) continue;
+            if (age < 0 || (b.kind == SMOKE || b.kind == STEAM || b.kind == CRACK || b.kind == SOOT || b.kind == MIST || b.kind == FLOOR || b.kind == SEAMS) != (pass == 0)) continue;
             Vec3 q = b.at(age);
             float size = b.kind >= BLOOM && b.kind <= DOME ? Mth.lerp(1 - (1 - k) * (1 - k) * (1 - k) * (1 - k), b.s0, b.s1) : Mth.lerp(b.kind == SMOKE || b.kind == STEAM || b.kind == FLAME || b.kind == SOOT || b.kind == MIST ? k : 1 - (1 - k) * (1 - k), b.s0, b.s1);
             switch (b.kind) {
@@ -149,7 +151,7 @@ final class GenosFire {
                 case SHAFT, BOLT, AMBER, VOLT -> along(b.kind, q, b.dir.scale(size), b.wide, b.seed, k, b.strength, false);
                 case TONGUE -> along(TONGUE, q, b.dir.scale(size), b.wide * size, b.seed, k, b.strength, false);
                 case STAR -> facing(STAR, q, size * (1 - 0.5f * k), 0, b.seed, 0, b.strength * (1 - k));
-                case RING, HOOP, ARC, CRACK, HALO -> {
+                case RING, HOOP, ARC, CRACK, HALO, SWIRL, ARCH, GUST, FLOOR, SEAMS -> {
                     Vec3 x = Math.abs(b.dir.y) < 0.95 ? b.dir.cross(UP).normalize() : new Vec3(1, 0, 0), y = b.dir.cross(x).normalize();
                     card(b.kind, q, x.scale(size / 2), y.scale(size / 2), b.seed, k, b.strength);
                 }

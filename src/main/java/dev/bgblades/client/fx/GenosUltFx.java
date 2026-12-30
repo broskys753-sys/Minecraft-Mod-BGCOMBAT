@@ -473,7 +473,7 @@ public final class GenosUltFx {
             if (!first && fins > 0.5f && g.nozzles != null && clock - g.seen < 3) thrusters(g, c, now, t, aura, fins);
             if (c != null) charged(c, a, now, t, first ? 0.5f : 1);
             if (aura > 0.02f) {
-                float calm = Math.max(GenosCannonFx.calm(a, partial), GenosFurnaceFx.calm(a, partial)); // (0.240: the cannon and its blades have to be seen)
+                float calm = Math.max(GenosKickFx.calm(a, partial), Math.max(GenosCannonFx.calm(a, partial), GenosFurnaceFx.calm(a, partial))); // (0.240: the cannon and its blades have to be seen)
                 flames(a, now, aura, first, partial, calm);
                 if (!first) fire(a, now, aura * (1 - 0.6f * calm), partial, cam);
                 volts(a, now, aura, first, partial, calm);
