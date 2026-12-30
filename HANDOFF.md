@@ -256,6 +256,8 @@ Poi, su richiesta dell'utente, la stessa con in più uno **zoom lento sull'avver
 
 **Stato 0.239.0**: consegnata con il cambio di inquadratura fluido (`GojoVoidFx.java`, `gojo_film.fsh`; caso di test `shots` in `AutoTest`). Provato in gioco: `gojovoid` con `shots` contro un husk, sugli stessi sorgenti. Non provato: un giocatore vero al posto del mob, barriera vuota (`alone`). Prossimo passo: le osservazioni dell'utente.
 
+30/12/2026, nessuna modifica alla mod: 0.239.0 ricompilata (`gradlew.bat build` riuscito) e avviata con `runClient` per la prova dell'utente: arriva alla schermata iniziale senza crash. Osservazioni dell'utente da aspettare.
+
 0.236-0.237 (**ultimate di Gojo**, richieste dell'utente): cambio di inquadratura durante la colonna in ease-out ripido, con frenata drastica appena fuori dalla colonna (la 0.236 era in ease-in: l'utente aveva sbagliato parola), e posizione finale un po' più lontana (29,5 blocchi invece di 25,3). File: `GojoHonoredFx.java` (`shot`), `gojo_column.fsh` (impulso bianco attenuato da vicino). Quello di prima: tag git `inquadratura-colonna-0.235`. Gif di confronto: `releases/confronto-telecamera-colonna.gif` (solo su questo PC).
 
 **Stato precedente 0.237.0**: consegnata, codice su GitHub. Provato in gioco: `gojoult` con `film`. Non provato: con muri vicini (lì la telecamera si accorcia da sola, come prima). L'utente ha tenuto l'ease-out, da rendere più fluido (0.238).
@@ -878,6 +880,7 @@ Cartella di lavoro sul PC dell'utente (`Minecraft-Mod-BGCOMBAT`): il rifacimento
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
+00000. **Dominio di Gojo, fase 4 (0.239)**: osservazioni dell'utente sul cambio di inquadratura fluido; prova con un giocatore vero come avversario e con la barriera vuota (`alone`).
 00000. **Inquadratura della colonna di Gojo (0.238)**: ease-out scelto dall'utente; resta da provarla con muri vicini.
 00000. **Colonna di Gojo (0.235)**: approvata; resta da provarla tra due giocatori veri, di notte e con edifici o terreno irregolare davanti.
 00000. **Genos (0.234)**: osservazioni dell'utente sull'attivazione dell'ultimate (film, nebbia, aura, fiamme, suoni); poi, solo quando le chiede, le mosse dell'ultimate. Ancora aperte: osservazioni sul volo (velocità, altezza, mira, capriola, danno 25 %, ricarica) e sulla Z (propulsione subito dopo il pugno, colpo di fuoco, film) e sul seguito con X (presa, giri, lancio, danno 12 %, tempo per premere), sulla G (giro, arretramento, mira, tempo sospeso, altezza, danno 30 %, ricarica, inquadrature), sulla C (sfera, correnti, bruciature, danno), sul pugno dello scatto, sulla X (percorso, danno, ricarica), sulla visuale spostata, sulla raffica della Z e sulle quattro M1; poi, solo quando le chiede, le fessure arancioni sul petto; prova tra due giocatori veri.
