@@ -250,10 +250,23 @@ public enum CombatAction {
     /** 0.233: his second pressed in the air (GenosFlySystem): off; about; the blast out of both hands, down; on the ground again. */
     GENOS_FLY_OFF("ge_fly_off"),
     GENOS_FLY("ge_fly"),
+    /** 0.246: hanging there, nothing asked of him; as fast as he can. */
+    GENOS_FLY_IDLE("ge_fly_idle"),
+    GENOS_FLY_DART("ge_fly_dart"),
     GENOS_FLY_BLAST("ge_fly_blast"),
     GENOS_FLY_LAND("ge_fly_land"),
     /** 0.234: his ultimate called up (GenosUltSystem). */
-    GENOS_ULT("ge_ult");
+    GENOS_ULT("ge_ult"),
+    /** 0.240: the third of his ultimate (GenosCannonSystem): the left arm opens into a cannon, the beam. */
+    GENOS_U3("ge_u3"),
+    /** 0.242: the fourth of his ultimate (GenosFurnaceSystem): the forearms together, the furnace, the cone of fire. */
+    GENOS_U4("ge_u4"),
+    /** 0.243: the second of his ultimate (GenosKickSystem): across, the leg in its head, both legs round its neck, up, over backwards, into the ground; nobody there; the one it is done to. */
+    GENOS_U2("ge_u2"),
+    GENOS_U2_MISS("ge_u2_miss"),
+    GENOS_U2_VICTIM("ge_u2_victim"),
+    /** 0.244: nobody was there: down on his feet. */
+    GENOS_U2_DOWN("ge_u2_down");
 
     private static final CombatAction[] VALUES = values();
 
@@ -319,12 +332,17 @@ public enum CombatAction {
 
     /** 0.224: one of those his thrusters throw (client/fx/GenosFx). */
     public boolean isGenosBlow() {
-        return isGenosM1() || this == GENOS_S1 || this == GENOS_S1_BLAZE || this == GENOS_S1_HURL || this == GENOS_S2 || this == GENOS_S2_PULL || this == GENOS_DASH_PUNCH || this == GENOS_S4 || this == GENOS_ULT || isGenosShot() || isGenosFlight();
+        return isGenosM1() || this == GENOS_S1 || this == GENOS_S1_BLAZE || this == GENOS_S1_HURL || this == GENOS_S2 || this == GENOS_S2_PULL || this == GENOS_DASH_PUNCH || this == GENOS_S4 || this == GENOS_ULT || this == GENOS_U3 || this == GENOS_U4 || this == GENOS_U2 || this == GENOS_U2_MISS || this == GENOS_U2_DOWN || isGenosShot() || isGenosFlight();
     }
 
     /** 0.233: one of the clips of his flight. */
     public boolean isGenosFlight() {
-        return this == GENOS_FLY_OFF || this == GENOS_FLY || this == GENOS_FLY_BLAST || this == GENOS_FLY_LAND;
+        return isGenosAbout() || this == GENOS_FLY_OFF || this == GENOS_FLY_BLAST || this == GENOS_FLY_LAND;
+    }
+
+    /** 0.246: about in the air: still, on his way, as fast as he can. */
+    public boolean isGenosAbout() {
+        return this == GENOS_FLY || this == GENOS_FLY_IDLE || this == GENOS_FLY_DART;
     }
 
     /** 0.228: one of the clips of his third. */

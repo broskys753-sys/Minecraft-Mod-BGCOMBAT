@@ -58,6 +58,12 @@ public final class GenosShotFx {
         final float born;
         float left = -1;
         boolean asked;
+        /** 0.246: jumped into it: how high he is held, how fast he goes there; how much of it there is (thrusters, legs), 0..1; when he lets go of the height. */
+        boolean air;
+        double top, vy;
+        float up, upBefore, fired = -1;
+        Vec3[] nozzles;
+        int seen = -9;
 
         Run(int owner, float born) {
             this.owner = owner;
@@ -135,9 +141,80 @@ public final class GenosShotFx {
         return k * k * (3 - 2 * k);
     }
 
-    static void start(ClientLevel level, int owner) {
+    /** 0.246: how far he hangs on his thrusters, 0..1 (his legs: BGAnimations.hang; the nozzles on his back). */
+    public static float aloft(LivingEntity e, float partial) {
+        Run c = ALL.isEmpty() ? null : ALL.get(e.getId());
+        return c == null || !c.air ? 0 : soft(Mth.lerp(partial, c.upBefore, c.up));
+    }
+
+    /** The thrusters as he is drawn (GenosFx.posed). */
+    static void posed(LivingEntity e, java.util.function.BiFunction<Integer, Vec3, Vec3> to) {
+        Run c = ALL.isEmpty() ? null : ALL.get(e.getId());
+        if (c == null || !c.air) return;
+        Vec3[] n = GenosGrabFx.nozzles(to);
+        if (n == null) return;
+        c.nozzles = n;
+        c.seen = clock;
+    }
+
+    /** How hard they push (blocks of flame): up; enough to hang there; down. */
+    private static float thrust(Run c, float partial) {
+        return Mth.lerp(partial, c.upBefore, c.up) * (0.85f + 4.0f * (float) Mth.clamp(c.vy, -0.08, 0.35));
+    }
+
+    /** Every tick: up there, held, down again. */
+    private static void hover(Minecraft mc, ClientLevel level, Run c, LivingEntity a, int t) {
+        int since = c.fired < 0 ? -1 : (int) (clock - c.fired);
+        a.fallDistance = 0;
+        boolean down = since > GenosShotSystem.LOWER && a.onGround();
+        c.upBefore = c.up;
+        c.up = Mth.clamp(c.up + (down ? -0.34f : 0.25f), 0, 1);
+        double was = c.vy;
+        c.vy = GenosShotSystem.climb(a, c.vy, c.top, since);
+        if (a == mc.player) a.setDeltaMovement(0, c.vy, 0);
+        RandomSource r = level.random;
+        Vec3 o = a.position();
+        float k = GojoFx.near(a);
+        if (t == 1) {
+            Vec3 p = o.add(0, 0.2, 0);
+            for (int i = 0; i < 8; i++) GenosFx.bit(GenosFire.BLOOM, p, 0.3f * k, (0.6f + 0.6f * r.nextFloat()) * k, r.nextFloat(), 8 + r.nextInt(6), 0.9f).vel(new Vec3(0, -0.10, 0).add(GojoFx.sph(r, 0.13)), 0.15f, 0);
+            GenosFx.bit(GenosFire.RING, GenosBlazeFx.ground(level, o, o.y).add(0, 0.08, 0), 0.5f, 3.2f, 0, 9, 0.7f).dir(UP);
+            EffectsManager.shakeOnly(p, 0.35f, 4);
+            GojoFx.sound(level, p, SoundEvents.FIREWORK_ROCKET_LAUNCH, 0.8f, 0.7f);
+            GojoFx.sound(level, p, SoundEvents.BLAZE_SHOOT, 0.4f, 0.7f);
+        }
+        if (c.up < 0.3f) return;
+        if (t % 2 == 0) GenosFlyFx.blown(level, r, o);
+        if (t % 6 == 1) GojoFx.sound(level, o, SoundEvents.BLAZE_SHOOT, 0.12f, 0.5f + 0.1f * r.nextFloat());
+        if (t % 9 == 4) GojoFx.sound(level, o, SoundEvents.FIRECHARGE_USE, 0.12f, 0.55f);
+        if (c.nozzles != null && clock - c.seen < 2 && k >= 1) for (int i = 0; i < c.nozzles.length / 2; i++) {
+            if ((t + i) % 3 != 0) continue;
+            Vec3 n = c.nozzles[2 * i], w = c.nozzles[2 * i + 1].subtract(n).normalize();
+            GenosFx.sparks(r, n.add(w.scale(0.4)), w, 1, 0.22, 0.3, 0.08f);
+            if (i < 2) GenosFx.smoke(r, n.add(w.scale(0.9)), w.scale(0.05), 0.28f, 1, 14, 0.25f);
+        }
+    }
+
+    /** The key has come up (AkazaFx). */
+    static void fired(int owner) {
+        Run c = ALL.get(owner);
+        if (c != null) c.fired = clock;
+    }
+
+    static boolean high(int owner) {
+        Run c = ALL.get(owner);
+        return c != null && c.air;
+    }
+
+    static void start(ClientLevel level, int owner, boolean air) {
         if (!(level.getEntity(owner) instanceof LivingEntity a)) return;
-        ALL.put(owner, new Run(owner, clock));
+        Run c = new Run(owner, clock);
+        if (air) {
+            c.air = true;
+            c.top = GenosShotSystem.top(a);
+            c.vy = Math.max(0, a.getDeltaMovement().y);
+        }
+        ALL.put(owner, c);
         GojoFx.sound(level, a.position(), SoundEvents.PISTON_EXTEND, 0.3f, 1.6f);
         GojoFx.sound(level, a.position(), SoundEvents.PISTON_CONTRACT, 0.2f, 2f);
     }
@@ -355,7 +432,8 @@ public final class GenosShotFx {
     }
 
     private static void hold(Minecraft mc, ClientLevel level, Run c, LivingEntity a, int t) {
-        if (a == mc.player) a.setDeltaMovement(0, Math.min(0, a.getDeltaMovement().y), 0);
+        if (c.air) hover(mc, level, c, a, t);
+        else if (a == mc.player) a.setDeltaMovement(0, Math.min(0, a.getDeltaMovement().y), 0);
         if (c.left >= 0) return;
         GenosFx.keep(a);
         RandomSource r = level.random;
@@ -398,6 +476,7 @@ public final class GenosShotFx {
         }
         for (Run c : ALL.values()) {
             float t = time - c.born;
+            if (c.air && c.nozzles != null && clock - c.seen < 2 && c.up > 0.02f && !(mc.player != null && c.owner == mc.player.getId() && mc.getCameraEntity() == mc.player && mc.options.getCameraType().isFirstPerson())) GenosGrabFx.jet(c.nozzles, thrust(c, partial), time); // (0.246)
             if (c.left >= 0 || t < FROM || !(mc.level.getEntity(c.owner) instanceof LivingEntity a)) continue;
             if (t < READY + 1) streams(c, a, t, partial);
             if (t < LIT) continue;

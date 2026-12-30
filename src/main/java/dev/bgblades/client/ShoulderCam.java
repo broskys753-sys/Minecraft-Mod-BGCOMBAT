@@ -42,7 +42,7 @@ public final class ShoulderCam {
 
     /** Gojo's third, 0.228: and Genos'. */
     private static boolean shoots(LocalPlayer p) {
-        return GojoShotFx.aiming(p) || dev.bgblades.client.fx.GenosShotFx.aiming(p);
+        return GojoShotFx.aiming(p) || dev.bgblades.client.fx.GenosShotFx.aiming(p) || dev.bgblades.client.fx.GenosCannonFx.aiming(p);
     }
 
     /** 0.233: Genos in the air: over his shoulder, from as far as ever: all of him has to be seen. */

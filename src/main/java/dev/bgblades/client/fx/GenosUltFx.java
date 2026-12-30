@@ -450,7 +450,7 @@ public final class GenosUltFx {
     }
 
     /** How long the melted ground is there; how much of it is melted; how much of it is seen (ticks since the hands went in; GenosShotFx). */
-    private static final int LAVA = SLAM - HANDS + 130;
+    static final int LAVA = SLAM - HANDS + 130;
 
     static float melted(float age) {
         float m = 0.10f + 0.22f * Mth.clamp(age / 30, 0, 1) + 0.55f * smooth((age - MOLTEN + HANDS + 2) / 9);
@@ -473,9 +473,10 @@ public final class GenosUltFx {
             if (!first && fins > 0.5f && g.nozzles != null && clock - g.seen < 3) thrusters(g, c, now, t, aura, fins);
             if (c != null) charged(c, a, now, t, first ? 0.5f : 1);
             if (aura > 0.02f) {
-                flames(a, now, aura, first, partial);
-                if (!first) fire(a, now, aura, partial, cam);
-                volts(a, now, aura, first, partial);
+                float calm = Math.max(GenosKickFx.calm(a, partial), Math.max(GenosCannonFx.calm(a, partial), GenosFurnaceFx.calm(a, partial))); // (0.240: the cannon and its blades have to be seen)
+                flames(a, now, aura, first, partial, calm);
+                if (!first) fire(a, now, aura * (1 - 0.6f * calm), partial, cam);
+                volts(a, now, aura, first, partial, calm);
             }
         });
     }
@@ -524,12 +525,13 @@ public final class GenosUltFx {
     }
 
     /** Flames along both arms, drawn back as he moves. */
-    private static void flames(LivingEntity a, float now, float aura, boolean first, float partial) {
+    private static void flames(LivingEntity a, float now, float aura, boolean first, float partial, float calm) {
         Vec3 go = new Vec3(a.getX() - a.xo, 0, a.getZ() - a.zo);
         if (go.lengthSqr() > 4) go = Vec3.ZERO;
         int most = first ? 6 : 11;
         float k = first ? 0.42f : 1;
         for (int s = 0; s < 2; s++) {
+            if (s == 1 && (aura *= 1 - calm) < 0.02f) break;
             for (int i = 0; i < most; i++) {
                 float run = now * (0.085f + 0.04f * dice(i, s + 5)) + dice(i, s + 9), u = run - Mth.floor(run);
                 int life = Mth.floor(run);
@@ -570,7 +572,7 @@ public final class GenosUltFx {
     }
 
     /** Small lightning, here and there on him. */
-    private static void volts(LivingEntity a, float now, float aura, boolean first, float partial) {
+    private static void volts(LivingEntity a, float now, float aura, boolean first, float partial, float calm) {
         Vec3 o = a.getPosition(partial);
         for (int i = 0; i < (first ? 2 : 5); i++) {
             float run = now / 4 + i * 0.41f;
@@ -578,6 +580,7 @@ public final class GenosUltFx {
             if (dice(beat, i + 110) > (first ? 0.22f : 0.42f)) continue;
             Vec3 p, w;
             if (first || i < 2) {
+                if ((first || i % 2 == 1) && calm > 0.5f) continue;
                 p = GenosFx.along(a, i % 2, 0.6f * dice(beat, i + 111));
                 if (p == null) continue;
                 w = new Vec3(dice(beat, i + 112) - 0.5, dice(beat, i + 113) - 0.35, dice(beat, i + 114) - 0.5).normalize().scale(first ? 0.30 : 0.60);

@@ -79,18 +79,19 @@ def ge_m1_v4():
 
 
 # ============================================================================ 0.224: the first ability (combat/GenosRushSystem: the same ticks)
-S1_DASH, S1_BLOWS, S1_FIN, S1_LEN = 10, (14, 18, 22, 26, 30, 34, 38), 52, 74  # (0.230: slower)
-S1_POSES = ("z_l1", "z_r1", "z_l2", "z_r2", "z_l1", "z_r2", "z_l3")
+S1_DASH, S1_BLOWS, S1_FIN, S1_LEN = 10, tuple(range(14, 39, 3)), 52, 74  # (0.230: slower)
+S1_POSES = ("e_l1", "e_r1", "e_l2", "e_r2", "e_l1", "e_r1", "e_l2", "e_r2", "e_l1")
 S1_FLIGHT = 10
 
 
 def ge_s1():
     """Low, the arms behind him (the thrusters light at 4); off at 8; the flurry, left and right in turn (the other arms round him: client/fx/GenosRushFx); the right wound up while every thruster of that arm gathers; straight through (nobody there: the rest of it; else ge_s1_blaze takes over at S1_FIN)."""
     k = [(0, IDLE(), None), (4.4, "z_low", None), (8.4, "z_deep", None), (S1_DASH, "z_deep", None), (11.7, "z_dash", "snap"), (12.7, "z_dash", None)]
-    k += [(t, p, "snap") for t, p in zip(S1_BLOWS, S1_POSES)]
-    # (a blow stays out for an instant before the other arm goes)
-    k += [(t + 1.3, p, None) for t, p in zip(S1_BLOWS, S1_POSES)]
-    k += [(43, "z_wind", None), (46.6, "z_hold", None), (50.2, "z_hold", None), (S1_FIN, "z_fin", "snap"), (54.7, "z_thru", None), (60, "z_thru", None), (66, "z_rest", None), (S1_LEN, IDLE(), "slow")]
+    # (0.246: one arm drives the other back: no blow stands still, both pass each other close by his ribs)
+    for i, (t, p) in enumerate(zip(S1_BLOWS, S1_POSES)):
+        if i: k.append((t - 1.3, "e_m" if i % 2 else "e_n", "linear"))
+        k += [(t, p, "snap"), (t + .5, p, None)]
+    k += [(43, "e_wind", None), (46.6, "e_hold", None), (50.2, "e_hold", None), (S1_FIN, "e_fin", "snap"), (54.7, "e_thru", None), (60, "e_thru", None), (66, "z_rest", None), (S1_LEN, IDLE(), "slow")]
     return _clip("ge_s1", S1_LEN, sorted(k, key=lambda q: q[0]))
 
 
@@ -110,7 +111,7 @@ def mix(a, b, u):
 
 def ge_s1_blaze():
     """Through with the punch; low, both arms behind him, lower and lower while they gather; off after it; stopped short, both hands together, the flame; the arms down, smoking."""
-    k = [(0, "z_fin", None), (2.8, "z_thru", None), (6, "z_thru", None), (12, "z_low", None), (S2_PUSH - 7, "z_low", None), (S2_PUSH - 1.6, "z_deep", None), (S2_PUSH, "z_deep", None), (S2_PUSH + 1.6, "z_dash", "snap"), (S2_STOP - 1.2, "z_dash", None),
+    k = [(0, "e_fin", None), (2.8, "e_thru", None), (6, "e_thru", None), (12, "z_low", None), (S2_PUSH - 7, "z_low", None), (S2_PUSH - 1.6, "z_deep", None), (S2_PUSH, "z_deep", None), (S2_PUSH + 1.6, "z_dash", "snap"), (S2_STOP - 1.2, "z_dash", None),
          (S2_STOP + 1.2, "q_brake", None), (S2_FIRE - 2.4, "q_join", None), (S2_FIRE - .5, "q_join", None)]
     # (one blast: thrown back by it, the hands up a little, down again)
     k += [(S2_FIRE + .7, "q_blast", "snap"), (S2_FIRE + 2.6, "q_brake", None), (S2_FIRE + 5, "q_blast", None), (S2_LAST, "q_blast", None), (S2_LAST + 8, "q_after", None), (S2_LAST + 14, "q_after", None), (S2_LEN, IDLE(), "slow")]
@@ -148,11 +149,11 @@ def ge_s1_victim():
     """From the first blow on (its tick 0 = 12): the head and the chest thrown to and fro, never up again in between; sagging as he winds up (from the last one on: ge_s1_blazed)."""
     # (0.225, the user's video: up on its feet, laid back, the arms flung out, shaken by a blow a tick: back and forth between the big ones)
     def g(i, u):
-        s = 1 if i % 2 == 0 else -1
-        return reel((20, 12, 24, 14, 18, 26, 16)[i] * u, turn=22 * s * u, side=-9 * s * u, head=(34, 16, 40, 20, 30, 44, 24)[i] * u, look=22 * s * u, knees=.40 + .02 * i, arms=(26, 46 + 10 * u, 34), arms_l=(14, 50 + 12 * u, 38), step=14)
+        s = 1 if i % 2 == 0 else -1  # (0.246: nine of them, three ticks apart)
+        return reel((18, 12, 24, 14, 20, 12, 26, 16, 22)[i] * u, turn=22 * s * u, side=-9 * s * u, head=(30, 18, 38, 20, 32, 18, 42, 24, 36)[i] * u, look=22 * s * u, knees=.40 + .015 * i, arms=(26, 46 + 10 * u, 34), arms_l=(14, 50 + 12 * u, 38), step=14)
     k = [(0, reel(-4, head=-4, knees=.35, arms=(46, 18, 84), step=12), None)]
     for i in range(len(S1_BLOWS)):
-        k += [(4 * i + .6, g(i, 1), "snap"), (4 * i + 1.6, g(i, .45), None), (4 * i + 2.5, g(i, .85), None), (4 * i + 3.4, g(i, .35), None)]
+        k += [(3 * i + .6, g(i, 1), "snap"), (3 * i + 2.4, g(i, .40), None)]
     n = S1_FIN - S1_BLOWS[0]
     k += [(n - 8, reel(-14, turn=16, side=10, head=-20, look=10, knees=.75, arms=(12, 30, 30), step=16), None), (n - 4, reel(-20, turn=4, side=-8, head=-30, knees=.9, arms=(8, 24, 26), step=16), None), (n, reel(-16, turn=0, side=-4, head=-24, knees=.85, arms=(10, 24, 26), step=16), None)]
     k.append((n + S1_FLIGHT, k[-1][1], None))
@@ -212,6 +213,17 @@ def ge_fly():
     return Clip("ge_fly", s(40), [(0, _p("f_fly"), None), (s(20), _p("f_fly2"), None), (s(40), _p("f_fly"), None)], loop=True)
 
 
+def ge_fly_idle():
+    """0.246: nothing asked of him: he hangs there, rising and sinking a little, now this knee higher, now that."""
+    a, b = (lambda up: _p("f_idle", lift=up)), (lambda up: _p("f_idle2", lift=up))
+    return Clip("ge_fly_idle", s(56), [(0, a(0), None), (s(14), mix(a(.05), b(.05), .5), None), (s(28), b(0), None), (s(42), mix(a(-.05), b(-.05), .5), None), (s(56), a(0), None)], loop=True)
+
+
+def ge_fly_dart():
+    """0.246: as fast as he can: flat out, shaken a little by the thrusters."""
+    return Clip("ge_fly_dart", s(20), [(0, _p("f_dart", lift=.55), None), (s(5), _p("f_dart2", lift=.57), None), (s(10), _p("f_dart", lift=.56), None), (s(15), mix(_p("f_dart", lift=.54), _p("f_dart2", lift=.54), .7), None), (s(20), _p("f_dart", lift=.55), None)], loop=True)
+
+
 class _Over(Clip):
     """Over backwards in the air: meanwhile the hips stay as high as they were (else the head would be stood on a floor that is not there)."""
     def bind_ground(self, rig):
@@ -256,4 +268,22 @@ def ge_ult():
     return _clip("ge_ult", ULT_LEN, k)
 
 
-M1S = [ge_ult, ge_fly_off, ge_fly, ge_fly_blast, ge_fly_land, ge_s4, ge_dash_punch, ge_s3_charge, ge_s3_hold, ge_s3, ge_m1_1, ge_m1_2, ge_m1_3, ge_m1_4, ge_m1_v1, ge_m1_v2, ge_m1_v3, ge_m1_v4, ge_s1, ge_s1_victim, ge_s1_dead, ge_s1_blaze, ge_s1_blazed]
+def ge_u3():
+    """0.240: the cannon of his ultimate (combat/GenosCannonSystem): still; his side turned to it, the arm out (9.3); the blades, the light (he leans into it); the beam (21), the second surge (51), pushing against it; the arm down, up again."""
+    keys = [(0, IDLE(), None), (6.7, IDLE(), None), (8.2, "n_turn", None), (9.6, "n_aim", "snap"), (15.5, "n_aim", None), (20.2, "n_brace", None), (21.7, "n_kick", "snap"), (26, "n_push", None)]
+    keys += [(t, mix(_p("n_push"), _p("n_brace"), .45 if i % 2 else 0), None) for i, t in enumerate((32, 38, 44, 49.5))] + [(51.8, "n_kick", "snap"), (56, "n_push", None)]
+    keys += [(t, mix(_p("n_push"), _p("n_brace"), .45 if i % 2 else 0), None) for i, t in enumerate((62, 68, 74, 80))]
+    return _clip("ge_u3", U3_LEN, keys + [(88, "n_aim", None), (96, "n_aim", None), (101, "n_down", None), (108, IDLE(), None), (U3_LEN, IDLE(), None)])
+
+
+def ge_u4():
+    """0.242: the fourth of his ultimate (combat/GenosFurnaceSystem): still; both arms flung out to the sides (20), held; together before his breast (28.7): there the furnace unfolds; the ground breaks (85), the fire (92): thrown back, then leaning into it, shaken, till it dies (197-212); down."""
+    keys = [(0, IDLE(), None), (17, IDLE(), None), (18.7, mix(IDLE(), _p("j_open"), .5), None), (20, "j_open", "snap"), (26.7, "j_open", None), (28, "j_bend", None), (28.8, "j_join", "snap"), (34, "j_set", None), (56, "j_set", None), (73.4, "j_set", None), (74.4, "j_join", None),
+            (80, "j_set", None), (85, "j_set", None), (91.2, "j_join", None), (92.8, "j_kick", "snap"), (98, "j_push", None)]
+    keys += [(t, mix(_p("j_push"), _p("j_kick"), .22 if i % 2 == 0 else 0), None) for i, t in enumerate(range(104, 188, 6))] + [(190.6, "j_push", None), (192, "j_kick", "snap"), (197, "j_push", None)]
+    return _clip("ge_u4", U4_LEN, keys + [(205, "j_push", None), (212, "j_set", None), (216, "j_set", None), (221, "j_bend", None), (U4_LEN, IDLE(), None)])
+
+
+U4_LEN = 226  # (GenosFurnaceSystem.LEN)
+U3_LEN = 117  # (GenosCannonSystem.LEN)
+M1S = [ge_u4, ge_u3, ge_ult, ge_fly_off, ge_fly, ge_fly_idle, ge_fly_dart, ge_fly_blast, ge_fly_land, ge_s4, ge_dash_punch, ge_s3_charge, ge_s3_hold, ge_s3, ge_m1_1, ge_m1_2, ge_m1_3, ge_m1_4, ge_m1_v1, ge_m1_v2, ge_m1_v3, ge_m1_v4, ge_s1, ge_s1_victim, ge_s1_dead, ge_s1_blaze, ge_s1_blazed]

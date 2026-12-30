@@ -49,7 +49,10 @@ public final class GenosFlyFx {
         /** The way of the blast, when it is there. */
         Vec3 dir;
         Vec3 v = Vec3.ZERO;
-        float bank, bankBefore, yaw;
+        float bank, bankBefore, yaw, lean, leanBefore, sweep, sweepBefore;
+        /** 0.246: he sprints (till the key forwards comes up); when that key came up last, whether it is down; he goes as fast as he can. */
+        boolean sprint, ahead, dart;
+        int up = -99;
         /** The nozzles as he was last drawn. */
         Vec3[] nozzles;
         int seen;
@@ -117,7 +120,7 @@ public final class GenosFlyFx {
         if (c.gather < 0) c.gather = c.t - FIRE;
         c.gather = Math.min(c.gather, c.t - FIRE);
         c.dir = dir.normalize();
-        c.v = GenosFlySystem.steer(a, c.v, c.dir, c.t, FIRE, c.dir);
+        c.v = GenosFlySystem.steer(a, c.v, c.dir, c.t, FIRE, c.dir, Vec3.ZERO);
         Vec3 h = hands(a, a.position(), c.dir), rt = side(c.dir), up = rt.cross(c.dir);
         GenosBlazeFx.blast(level, level.random, a, a.position(), h, c.dir, GojoFx.near(a), true);
         // where it meets blocks: through the middle, half way out, along its edge
@@ -157,6 +160,20 @@ public final class GenosFlyFx {
         return c == null ? 0 : Mth.lerp(partial, c.bankBefore, c.bank);
     }
 
+    /** 0.246: how far his arms are swept back, 0..1 (GenosHand). */
+    public static float swept(LivingEntity e, float partial) {
+        Run c = ALL.isEmpty() || e == null ? null : ALL.get(e.getId());
+        if (c == null) return 0;
+        float k = Mth.lerp(partial, c.sweepBefore, c.sweep);
+        return k * k * (3 - 2 * k);
+    }
+
+    /** 0.246: how far he is laid forward while he hangs there (less than 0: back). */
+    public static float lean(LivingEntity e, float partial) {
+        Run c = ALL.isEmpty() ? null : ALL.get(e.getId());
+        return c == null ? 0 : Mth.lerp(partial, c.leanBefore, c.lean);
+    }
+
     /** How far both his hands are open. */
     static float open(LivingEntity e, float partial) {
         Run c = ALL.isEmpty() ? null : ALL.get(e.getId());
@@ -174,7 +191,7 @@ public final class GenosFlyFx {
     /** How hard they push (blocks of flame): his back and legs; limb = the elbows. */
     private static float thrust(Run c, float partial, boolean elbows) {
         float t = c.t + partial, s = c.gather < 0 ? -1 : c.since() + partial;
-        float fly = Mth.lerp(Mth.clamp((t - UP + 2) / 4, 0, 1), 2.2f, 0.75f + 0.9f * (float) Math.min(1, c.v.horizontalDistance() / GenosFlySystem.SPEED)) * Mth.clamp(t, 0, 1);
+        float fly = Mth.lerp(Mth.clamp((t - UP + 2) / 4, 0, 1), 2.2f, 0.75f + 0.9f * (float) Math.min(1.9, c.v.horizontalDistance() / GenosFlySystem.SPEED)) * Mth.clamp(t, 0, 1);
         if (elbows) fly *= 0.55f;
         if (s < 0) return fly;
         if (s < FIRE) return Mth.lerp(Mth.clamp(s / 4, 0, 1), fly, elbows ? 0.35f : 0.8f);
@@ -192,6 +209,13 @@ public final class GenosFlyFx {
         if (c == null) return;
         Vec3[] n = GenosGrabFx.nozzles(to);
         if (n == null) return;
+        // 0.246: the faster he goes the more those of his back blow along him: laid flat they stood up from him like wings
+        double fast = Mth.clamp((c.v.horizontalDistance() - 0.4) / 0.9, 0, 1);
+        Vec3 along = n[9].subtract(n[8]).normalize();
+        for (int i = 0; i < 2; i++) {
+            Vec3 w = n[2 * i + 1].subtract(n[2 * i]);
+            n[2 * i + 1] = n[2 * i].add(w.normalize().add(along.scale(2.4 * fast)).normalize().scale(w.length()));
+        }
         c.nozzles = n;
         c.seen = c.t;
     }
@@ -216,8 +240,26 @@ public final class GenosFlyFx {
         // (what a wall has stopped is gone)
         if (p.horizontalCollision) c.v = new Vec3(c.v.x * 0.4, c.v.y, c.v.z * 0.4);
         if (p.verticalCollision && c.since() < LET) c.v = new Vec3(c.v.x, 0, c.v.z);
-        c.v = GenosFlySystem.steer(p, c.v, p.getLookAngle(), c.t, c.dir == null && c.gather >= 0 ? Math.min(FIRE - 1, c.since()) : c.since(), c.dir);
+        c.v = GenosFlySystem.steer(p, c.v, p.getLookAngle(), c.t, c.dir == null && c.gather >= 0 ? Math.min(FIRE - 1, c.since()) : c.since(), c.dir, wish(p, c));
         return c.v;
+    }
+
+    /** 0.246: where his keys want him to go: forwards, faster with the sprint key (or forwards twice, or already running as he took off), sideways, back; none: he stays where he is. */
+    private static Vec3 wish(LocalPlayer p, Run c) {
+        var mc = Minecraft.getInstance();
+        var o = mc.options;
+        boolean on = mc.screen == null;
+        int f = on ? (o.keyUp.isDown() ? 1 : 0) - (o.keyDown.isDown() ? 1 : 0) : 0, s = on ? (o.keyRight.isDown() ? 1 : 0) - (o.keyLeft.isDown() ? 1 : 0) : 0;
+        if (f > 0) c.sprint |= o.keySprint.isDown() || p.isSprinting() || !c.ahead && c.t - c.up < 7;
+        else {
+            if (c.ahead) c.up = c.t;
+            c.sprint = false;
+        }
+        c.ahead = f > 0;
+        if (f == 0 && s == 0) return Vec3.ZERO;
+        Vec3 fwd = Vec3.directionFromRotation(0, p.getYRot()), rt = new Vec3(-fwd.z, 0, fwd.x);
+        if (f <= 0) return fwd.scale(f).add(rt.scale(s)).normalize().scale(GenosFlySystem.ASIDE);
+        return fwd.add(rt.scale(0.45 * s)).normalize().scale(c.sprint ? GenosFlySystem.DART : GenosFlySystem.SPEED);
     }
 
     @SubscribeEvent
@@ -241,6 +283,13 @@ public final class GenosFlyFx {
             c.yaw = a.getYRot();
             c.bankBefore = c.bank;
             c.bank += (Mth.clamp(turn * 5.5f, -38, 38) * (c.gather < 0 ? 1 : 0) - c.bank) * 0.22f;
+            // 0.246: hanging there: laid over the way he drifts
+            Vec3 fwd = Vec3.directionFromRotation(0, a.getYRot());
+            c.leanBefore = c.lean;
+            c.sweepBefore = c.sweep;
+            c.sweep = Mth.clamp(c.sweep + (AnimationSystem.current(a) == CombatAction.GENOS_FLY_DART ? 0.14f : -0.14f), 0, 1);
+            c.lean += ((c.gather < 0 ? Mth.clamp((float) (c.v.x * fwd.x + c.v.z * fwd.z) * 42, -22, 30) : 0) - c.lean) * 0.25f;
+            if (AnimationSystem.current(a) == CombatAction.GENOS_FLY_IDLE) c.bank += Mth.clamp((float) (c.v.x * -fwd.z + c.v.z * fwd.x) * 42, -22, 22) * 0.22f;
             play(mc.level, c, a);
         }
     }
@@ -289,17 +338,8 @@ public final class GenosFlyFx {
             if (i < 2) GenosFx.smoke(r, n.add(w.scale(far + 0.3)), w.scale(0.05), 0.32f, 1, 15, 0.30f);
             GenosFx.sparks(r, n.add(w.scale(0.4)), w, 1, 0.25, 0.3, 0.08f);
         }
-        // the ground under him feels it
-        if (t % 2 == 0 && s < LET + 60) {
-            Vec3 g = GenosBlazeFx.ground(level, o, -1e6);
-            if (g.y > -1e5) {
-                float near = Mth.clamp(1 - (float) (o.y - g.y - 1) / 8f, 0.12f, 1);
-                for (int i = 0; i < 3; i++) {
-                    double q = r.nextDouble() * Math.PI * 2;
-                    GojoFx.puff(r, g.add(Math.cos(q) * 0.7, 0.1, Math.sin(q) * 0.7), new Vec3(Math.cos(q) * 0.13, 0.01, Math.sin(q) * 0.13), 0.45f, 10, 0.55f * near);
-                }
-            }
-        }
+        if (t % 2 == 0 && s < LET + 60) blown(level, r, o);
+        dart(level, c, a, o, k);
         if (s < LET && t % 6 == 1) GojoFx.sound(level, o, SoundEvents.BLAZE_SHOOT, 0.16f, 0.5f + 0.1f * r.nextFloat());
         if (s < LET && t % 9 == 4) GojoFx.sound(level, o, SoundEvents.FIRECHARGE_USE, 0.14f, 0.55f);
         // the wind of it, for himself
@@ -342,6 +382,41 @@ public final class GenosFlyFx {
         if (past > 6 && past < 34) for (int i = 0; i < 2; i++) if ((t + i) % 2 == 0) GenosFx.steam(r, GenosFx.fist(a, i, o.add(0, 1, 0)), UPWARD.scale(0.05), 0.3f * k, 0, 18, 0.7f);
     }
 
+    /** The ground under him feels his thrusters (GenosShotFx too). */
+    static void blown(ClientLevel level, RandomSource r, Vec3 o) {
+        Vec3 g = GenosBlazeFx.ground(level, o, -1e6);
+        if (g.y <= -1e5) return;
+        float near = Mth.clamp(1 - (float) (o.y - g.y - 1) / 8f, 0.12f, 1);
+        for (int i = 0; i < 3; i++) {
+            double q = r.nextDouble() * Math.PI * 2;
+            GojoFx.puff(r, g.add(Math.cos(q) * 0.7, 0.1, Math.sin(q) * 0.7), new Vec3(Math.cos(q) * 0.13, 0.01, Math.sin(q) * 0.13), 0.45f, 10, 0.55f * near);
+        }
+    }
+
+    /** 0.246: as fast as he can: the thrusters burst as he begins, a ring stays behind him; then more fire and wind after him than otherwise. */
+    private static void dart(ClientLevel level, Run c, LivingEntity a, Vec3 o, float k) {
+        boolean now = AnimationSystem.current(a) == CombatAction.GENOS_FLY_DART && c.gather < 0;
+        RandomSource r = level.random;
+        if (now && c.v.lengthSqr() > 0.1) {
+            Vec3 w = c.v.normalize(), p = o.add(0, 1, 0);
+            if (!c.dart) {
+                GenosFx.bit(GenosFire.RING, p.subtract(w.scale(0.8)), 0.6f * k, 4.2f * k, 0, 10, 0.9f).dir(w);
+                GenosFx.bit(GenosFire.RING, p.subtract(w.scale(1.6)), 0.4f * k, 2.8f * k, 1.5f, 9, 0.7f).dir(w);
+                Distortion.add(p, w, 0.5f * k, 3.4f * k, GojoFx.real(), 9, 0.7f);
+                for (int i = 0; i < 8; i++) GenosFx.bit(GenosFire.BLOOM, p.subtract(w.scale(0.9)), 0.3f * k, (0.7f + 0.6f * r.nextFloat()) * k, r.nextFloat(), 8 + r.nextInt(5), 0.9f).vel(w.scale(-0.15).add(GojoFx.sph(r, 0.12)), 0.14f, 0);
+                EffectsManager.shakeOnly(p, 0.4f, 5);
+                GojoFx.sound(level, p, SoundEvents.FIREWORK_ROCKET_LAUNCH, 0.9f, 0.75f);
+                GojoFx.sound(level, p, SoundEvents.BLAZE_SHOOT, 0.4f, 0.8f);
+            }
+            GenosFx.sparks(r, p.subtract(w.scale(0.9)), w.scale(-1), k < 1 ? 1 : 3, 0.3, 0.35, 0.10f);
+            for (int i = 0; i < (k < 1 ? 1 : 3); i++) {
+                Vec3 q = p.add(w.scale(k < 1 ? 5 : 1.8)).add(GojoFx.sph(r, k < 1 ? 2.6 : 1.5));
+                GenosFx.bit(GenosFire.SPARK, q, 1.5f, 0.6f, r.nextFloat(), 6, 0.45f).wide(0.03f).vel(w.scale(-0.45), 0, 0);
+            }
+        }
+        c.dart = now;
+    }
+
     /** It runs on along whatever it has struck. */
     private static void splash(ClientLevel level, RandomSource r, Run c) {
         for (Vec3[] q : c.burnt) {
@@ -380,6 +455,6 @@ public final class GenosFlyFx {
     /** For the test run's log. */
     public static String debug(LivingEntity e) {
         Run c = ALL.get(e.getId());
-        return c == null ? "" : String.format(java.util.Locale.ROOT, "fly t=%d since=%d v=%.2f,%.2f,%.2f bank=%.0f left=%d burnt=%d bits=%d", c.t, c.since(), c.v.x, c.v.y, c.v.z, c.bank, left(e), c.burnt.size(), GenosFire.count());
+        return c == null ? "" : String.format(java.util.Locale.ROOT, "fly t=%d since=%d lean=%.0f sprint=%b v=%.2f,%.2f,%.2f bank=%.0f left=%d burnt=%d bits=%d", c.t, c.since(), c.lean, c.sprint, c.v.x, c.v.y, c.v.z, c.bank, left(e), c.burnt.size(), GenosFire.count());
     }
 }

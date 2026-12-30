@@ -40,7 +40,7 @@ public final class GenosRushSystem {
     public static final int START = 55, GO = 56, END = 57;
     /** The flurry, 0.225 (the user's video): a hit every tick from RUSH0 to RUSH1; his own body strikes on BLOWS, left and right in turn. */
     public static final int RUSH0 = 14, RUSH1 = 38; // (0.230: all of it a third slower, the user's wish)
-    public static final int[] BLOWS = {14, 18, 22, 26, 30, 34, 38};
+    public static final int[] BLOWS = {14, 17, 20, 23, 26, 29, 32, 35, 38};
     public static final int DASH = 10, FIN = 52, LEN = 74;
     /** He is out of reach of everything from DASH to here, if he has somebody. */
     private static final int SAFE = FIN;
@@ -98,7 +98,7 @@ public final class GenosRushSystem {
     private GenosRushSystem() {}
 
     public static boolean isBusy(LivingEntity e) {
-        return ACTIVE.containsKey(e) || GenosBlazeSystem.isBusy(e) || GenosGrabSystem.isBusy(e) || GenosShotSystem.isBusy(e) || GenosDropSystem.isBusy(e) || GenosFlySystem.isBusy(e);
+        return ACTIVE.containsKey(e) || GenosBlazeSystem.isBusy(e) || GenosGrabSystem.isBusy(e) || GenosShotSystem.isBusy(e) || GenosCannonSystem.isBusy(e) || GenosFurnaceSystem.isBusy(e) || GenosKickSystem.isBusy(e) || GenosDropSystem.isBusy(e) || GenosFlySystem.isBusy(e);
     }
 
     /** Nothing else reaches it: he, once he is on his way to somebody, or the one he has. */
@@ -107,7 +107,7 @@ public final class GenosRushSystem {
             Beat c = q.getValue();
             if (c.target != null && (c.target == e && c.ticks <= FIN || q.getKey() == e && c.ticks < SAFE)) return true;
         }
-        return GenosBlazeSystem.filmed(e) || GenosGrabSystem.filmed(e) || GenosDropSystem.filmed(e) || GenosFlySystem.filmed(e);
+        return GenosBlazeSystem.filmed(e) || GenosGrabSystem.filmed(e) || GenosDropSystem.filmed(e) || GenosFlySystem.filmed(e) || GenosKickSystem.filmed(e);
     }
 
     /** 0.232: free there, and all the way there: it does not end up behind a thin wall. */
@@ -332,7 +332,7 @@ public final class GenosRushSystem {
     public static void onAttacked(LivingAttackEvent event) {
         if (event.getEntity().level().isClientSide || event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY) || !filmed(event.getEntity())) return;
         Beat own = event.getSource().getEntity() instanceof LivingEntity by ? ACTIVE.get(by) : null;
-        if (event.getSource().getEntity() instanceof LivingEntity by && (GenosBlazeSystem.has(by, event.getEntity()) || GenosGrabSystem.has(by, event.getEntity()))) return;
+        if (event.getSource().getEntity() instanceof LivingEntity by && (GenosBlazeSystem.has(by, event.getEntity()) || GenosGrabSystem.has(by, event.getEntity()) || GenosKickSystem.has(by, event.getEntity()))) return;
         if (own == null || own.target != event.getEntity()) event.setCanceled(true);
     }
 

@@ -20,7 +20,11 @@ import java.util.List;
 
 /** 0.223: the fire, the sparks and the smoke of Genos' thrusters: one shader (shaders/core/ge_fire, its kinds are listed there), one batch. What burns when: GenosFx. */
 final class GenosFire {
-    static final int GLOW = 0, JET = 2, BURST = 3, SMOKE = 4, SPARK = 5, RING = 6, TRAIL = 7, STEAM = 8, WHITE = 9, BALL = 10, HOOP = 11, ORB = 12, SCAR = 13, STREAM = 14, FLAME = 15, HAZE = 16, RIBBON = 17, BLOOM = 18, ARC = 19, DOME = 20, BOLT = 21, SHAFT = 22, CRACK = 23, VOLT = 24, LAVA = 25, SOOT = 26, MIST = 27;
+    static final int GLOW = 0, JET = 2, BURST = 3, SMOKE = 4, SPARK = 5, RING = 6, TRAIL = 7, STEAM = 8, WHITE = 9, BALL = 10, HOOP = 11, ORB = 12, SCAR = 13, STREAM = 14, FLAME = 15, HAZE = 16, RIBBON = 17, BLOOM = 18, ARC = 19, DOME = 20, BOLT = 21, SHAFT = 22, CRACK = 23, VOLT = 24, LAVA = 25, SOOT = 26, MIST = 27, STAR = 29, HALO = 30, TONGUE = 31;
+    /** 0.240: the second meaning of a kind (32 more: a quarter of a step in the colour): a spike of plasma on the wall of the beam, amber lightning, a strand round it, fire turning on a wall, a wave of fire running out on it. */
+    static final int SPIKE = 32 + 31, AMBER = 32 + 21, STRAND = 32 + 28, WHEEL = 32 + 29, WAVE = 32 + 30;
+    /** 0.243, the second of his ultimate: wind winding over the ground; a flat flash (k 0 white and blue, 1 yellow); the great arch of light; a ring of white air; the ground on fire, in rays; its cracks aglow; a glint, blue-white. */
+    static final int SWIRL = 32 + 8, BAND = 32 + 17, ARCH = 32 + 19, GUST = 32 + 20, FLOOR = 32 + 23, SEAMS = 32 + 25, GLINT = 32;
     private static final Vec3 UP = new Vec3(0, 1, 0);
 
     /** One thing left to itself. s0 -> s1 = its size (JET, SPARK: its length); dir = which way it points (JET), or across what it lies (RING); null = turned to whoever looks. */
@@ -117,7 +121,7 @@ final class GenosFire {
         BITS.removeIf(b -> time - b.born > b.life || b.born - time > 40);
         for (int pass = 0; pass < 2; pass++) for (Bit b : BITS) {
             float age = time - b.born, k = age / b.life;
-            if (age < 0 || (b.kind == SMOKE || b.kind == STEAM || b.kind == CRACK || b.kind == SOOT || b.kind == MIST) != (pass == 0)) continue;
+            if (age < 0 || (b.kind == SMOKE || b.kind == STEAM || b.kind == CRACK || b.kind == SOOT || b.kind == MIST || b.kind == FLOOR || b.kind == SEAMS) != (pass == 0)) continue;
             Vec3 q = b.at(age);
             float size = b.kind >= BLOOM && b.kind <= DOME ? Mth.lerp(1 - (1 - k) * (1 - k) * (1 - k) * (1 - k), b.s0, b.s1) : Mth.lerp(b.kind == SMOKE || b.kind == STEAM || b.kind == FLAME || b.kind == SOOT || b.kind == MIST ? k : 1 - (1 - k) * (1 - k), b.s0, b.s1);
             switch (b.kind) {
@@ -144,8 +148,10 @@ final class GenosFire {
                         if (x.lengthSqr() > 1e-6) card(MIST, q, x.normalize().scale(size / 2), new Vec3(0, size * 0.20, 0), b.seed, k, s);
                     }
                 }
-                case SHAFT, BOLT, VOLT -> along(b.kind, q, b.dir.scale(size), b.wide, b.seed, k, b.strength, false);
-                case RING, HOOP, ARC, CRACK -> {
+                case SHAFT, BOLT, AMBER, VOLT -> along(b.kind, q, b.dir.scale(size), b.wide, b.seed, k, b.strength, false);
+                case TONGUE -> along(TONGUE, q, b.dir.scale(size), b.wide * size, b.seed, k, b.strength, false);
+                case STAR -> facing(STAR, q, size * (1 - 0.5f * k), 0, b.seed, 0, b.strength * (1 - k));
+                case RING, HOOP, ARC, CRACK, HALO, SWIRL, ARCH, GUST, FLOOR, SEAMS -> {
                     Vec3 x = Math.abs(b.dir.y) < 0.95 ? b.dir.cross(UP).normalize() : new Vec3(1, 0, 0), y = b.dir.cross(x).normalize();
                     card(b.kind, q, x.scale(size / 2), y.scale(size / 2), b.seed, k, b.strength);
                 }
@@ -189,6 +195,22 @@ final class GenosFire {
         corner(a.add(wa), ua, 1, kind, seed, 0, sa);
     }
 
+    /** 0.240: the top of one block in the trail of the beam: how far each corner is burnt; u, v = its place (the pattern goes on from one to the next). */
+    static void burnt(Vec3 p, int u, int v, float hot, float[] burnt, float s) {
+        for (int i = 0; i < 4; i++) {
+            int x = i == 1 || i == 2 ? 1 : 0, z = i > 1 ? 1 : 0;
+            corner(p.add(x, 0, z), u + x, v + z, STAR, hot, 1, burnt[i] * s);
+        }
+    }
+
+    /** 0.240: one stretch of the beam (u in blocks from the mouth), k = how hot. */
+    static void span(int kind, Vec3 a, Vec3 wa, float ua, float sa, Vec3 b, Vec3 wb, float ub, float sb, float seed, float k) {
+        corner(a.subtract(wa), ua, 0, kind, seed, k, sa);
+        corner(b.subtract(wb), ub, 0, kind, seed, k, sb);
+        corner(b.add(wb), ub, 1, kind, seed, k, sb);
+        corner(a.add(wa), ua, 1, kind, seed, k, sa);
+    }
+
     /** 0.228: a flat piece of its own shape: four corners and where each is in the picture. */
     static void tile(int kind, Vec3[] p, float[] u, float[] v, float seed, float k, float strength) {
         for (int i = 0; i < 4; i++) corner(p[i], u[i], v[i], kind, seed, k, strength);
@@ -197,7 +219,7 @@ final class GenosFire {
     private static void corner(Vec3 p, float u, float v, int kind, float seed, float k, float strength) {
         Vec3 q = p.subtract(cam);
         float al = strength * (float) Mth.clamp((q.length() - 0.25) / 0.45, 0, 1); // (gone before it reaches the eye)
-        out.vertex(m, (float) q.x, (float) q.y, (float) q.z).uv(u, v).color(Mth.clamp(seed, 0f, 1f), Mth.clamp(k, 0f, 1f), kind / 32f, Mth.clamp(al, 0f, 1f)).endVertex();
+        out.vertex(m, (float) q.x, (float) q.y, (float) q.z).uv(u, v).color(Mth.clamp(seed, 0f, 1f), Mth.clamp(k, 0f, 1f), (kind < 32 ? kind : kind - 31.75f) / 32f, Mth.clamp(al, 0f, 1f)).endVertex();
     }
 
     static void end(float time) {

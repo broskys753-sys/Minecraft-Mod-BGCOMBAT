@@ -42,6 +42,9 @@ public final class GenosShotSystem {
     public static final int START = 63, END = 64, FIRE = 65;
     public static final int READY = 24, LEAVE = 2, AFTER = 24;
     public static final double SPEED = 2.4, REACH = 72;
+    /** 0.246 (the user's wish): the key pressed in the air: his thrusters lift him to RISE blocks over the ground and hold him there, still, looking about freely; so long after the shot he comes down again. */
+    public static final double RISE = 2;
+    public static final int LOWER = 11;
     /** His balls are numbered from here on (the ShotMsg is Gojo's too: LEAVES, WALL, OUT as in GojoShotSystem). */
     public static final int IDS = 1_000_000;
     /** How near its way it catches you, how near the burst; how hard it throws: along the ground, up. */
@@ -49,7 +52,8 @@ public final class GenosShotSystem {
 
     private static final class Hold {
         int ticks, fired = -1;
-        boolean let;
+        boolean let, air, flew;
+        double top, vy;
     }
 
     private static final class Ball {
@@ -80,7 +84,7 @@ public final class GenosShotSystem {
     public static void request(ServerPlayer player, int seq) {
         CombatState s = CombatStates.get(player);
         if (!s.combatMode || !CombatSystem.canUseCombat(player, s) || GenosRushSystem.isBusy(player) || cooldownLeft(player) > 0 || SrUltimateSystem.isBusy(player)
-                || !player.onGround() || player.isPassenger() || CharacterSystem.of(player) != CharacterType.GENOS || !PlayerStateManager.canStartAbility(s.type(), s.stateTicks, s.attack)) {
+                || player.isPassenger() || CharacterSystem.of(player) != CharacterType.GENOS || !PlayerStateManager.canStartAbility(s.type(), s.stateTicks, s.attack)) {
             NetworkManager.sendReject(player, seq);
             s.selfDirty = true;
             return;
@@ -88,13 +92,32 @@ public final class GenosShotSystem {
         s.blockHeld = false;
         s.bufferedM1 = false;
         if (s.is(CombatStateType.ATTACKING)) s.setType(CombatStateType.IDLE, -1);
-        hold(player);
+        hold(player, !player.onGround());
     }
 
-    private static void hold(LivingEntity a) {
-        ACTIVE.put(a, new Hold());
+    private static void hold(LivingEntity a, boolean air) {
+        Hold c = new Hold();
+        c.air = air;
+        if (air) {
+            c.top = top(a);
+            c.flew = GojoCounterSystem.aloft(a, true);
+        }
+        ACTIVE.put(a, c);
         NetworkManager.sendAction(a, CombatAction.GENOS_S3_CHARGE, -1);
-        NetworkManager.sendSrBarrage(a, START, 0, -1);
+        NetworkManager.sendSrBarrage(a, START, air ? 1 : 0, -1);
+    }
+
+    // ================================================================== held up there (the client asks too)
+    /** How high his feet go: RISE over what is below him; already higher than that: no further; never into a roof. */
+    public static double top(LivingEntity a) {
+        double y = a.getY(), g = GenosFlySystem.ground(a, a.getX(), a.getZ(), y + 0.3);
+        return Math.max(y, Math.min(Double.isNaN(g) ? y : g + RISE, GenosFlySystem.ceiling(a, RISE + 1) - 0.05));
+    }
+
+    /** How fast up or down in the next tick: vy = in this one, fired = ticks since the key came up (-1: not yet). */
+    public static double climb(LivingEntity a, double vy, double top, int fired) {
+        if (fired >= LOWER) return Math.max(-0.24, Math.min(vy, 0) - 0.045);
+        return Mth.lerp(0.5, vy, Mth.clamp((top - a.getY()) * 0.34, -0.3, 0.42));
     }
 
     /** The key has come up. */
@@ -107,7 +130,7 @@ public final class GenosShotSystem {
     public static void act(LivingEntity a, LivingEntity t) {
         a.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, heart(t));
         a.setYBodyRot(a.getYRot());
-        hold(a);
+        hold(a, !a.onGround());
     }
 
     @SubscribeEvent
@@ -121,7 +144,14 @@ public final class GenosShotSystem {
             end(a, c);
             return;
         }
-        a.setDeltaMovement(0, Math.min(0, a.getDeltaMovement().y), 0);
+        if (c.air) {
+            a.fallDistance = 0;
+            if (!(a instanceof ServerPlayer)) {
+                c.vy = climb(a, c.vy, c.top, c.fired < 0 ? -1 : t - c.fired);
+                a.move(net.minecraft.world.entity.MoverType.SELF, new Vec3(0, c.vy, 0));
+                a.setDeltaMovement(Vec3.ZERO);
+            }
+        } else a.setDeltaMovement(0, Math.min(0, a.getDeltaMovement().y), 0);
         if (c.fired < 0) {
             if (t == READY && !c.let) NetworkManager.sendAction(a, CombatAction.GENOS_S3_HOLD, -1);
             if (!c.let || t < READY) return;
@@ -132,18 +162,21 @@ public final class GenosShotSystem {
             return;
         }
         if (t == c.fired + LEAVE) shoot(a);
-        if (t >= c.fired + AFTER) end(a, c);
+        if (t >= c.fired + AFTER && (!c.air || a.onGround() || t >= c.fired + AFTER + 80)) end(a, c);
     }
 
     private static void end(LivingEntity a, Hold c) {
         ACTIVE.remove(a);
+        if (c.flew) GojoCounterSystem.aloft(a, false);
+        if (c.air) GenosBlazeSystem.soft(a);
         if (c.fired < 0) READY_AT.put(a, a.level().getGameTime() + MoveRules.ticks(CombatConfig.get().genosS3MissCooldownTicks));
         NetworkManager.sendSrBarrage(a, END, cooldownLeft(a), -1);
     }
 
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        ACTIVE.remove(event.getEntity());
+        Hold c = ACTIVE.remove(event.getEntity());
+        if (c != null && c.flew) GojoCounterSystem.aloft(event.getEntity(), false);
     }
 
     @SubscribeEvent

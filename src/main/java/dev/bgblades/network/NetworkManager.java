@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "58";
+    private static final String VERSION = "63";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGBlades.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -196,8 +196,11 @@ public final class NetworkManager {
             // 0.224: Genos: the first; 0.227: and the second
             if (dev.bgblades.combat.CharacterSystem.of(p) == dev.bgblades.combat.CharacterType.GENOS && m.ability >= 0 && m.ability < 4) {
                 if (m.ability == 0) dev.bgblades.combat.GenosRushSystem.request(p, m.seq);
+                else if (m.ability == 2 && dev.bgblades.combat.SrUltimateSystem.isActive(p)) dev.bgblades.combat.GenosCannonSystem.request(p, m.seq); // (0.240)
                 else if (m.ability == 2) dev.bgblades.combat.GenosShotSystem.request(p, m.seq); // (0.228)
+                else if (m.ability == 3 && dev.bgblades.combat.SrUltimateSystem.isActive(p)) dev.bgblades.combat.GenosFurnaceSystem.request(p, m.seq); // (0.242)
                 else if (m.ability == 3) dev.bgblades.combat.GenosDropSystem.request(p, m.seq); // (0.230)
+                else if (dev.bgblades.combat.SrUltimateSystem.isActive(p)) dev.bgblades.combat.GenosKickSystem.request(p, m.seq); // (0.243)
                 else if (!p.onGround()) dev.bgblades.combat.GenosFlySystem.request(p, m.seq); // (0.233: jump + X)
                 else dev.bgblades.combat.GenosGrabSystem.request(p, m.seq);
                 return;
@@ -370,6 +373,34 @@ public final class NetworkManager {
 
     public static void sendCounter(LivingEntity owner, LivingEntity target, int cooldown, dev.bgblades.combat.GojoCounterSystem.Frame frame) {
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> owner), new CounterMsg(owner.getId(), target.getId(), cooldown, frame));
+    }
+
+    /** 0.243: Genos is thrown at his target (-1 = nobody): where the two of them will be (GenosKickSystem). */
+    public record KickMsg(int owner, int target, int cooldown, dev.bgblades.combat.GenosKickSystem.Frame frame) {
+        static void encode(KickMsg m, FriendlyByteBuf b) {
+            b.writeVarInt(m.owner); b.writeInt(m.target); b.writeVarInt(m.cooldown);
+            var f = m.frame;
+            b.writeDouble(f.x()); b.writeDouble(f.y()); b.writeDouble(f.z());
+            b.writeFloat(f.yaw()); b.writeBoolean(f.caught());
+            for (float q : new float[]{f.d(), f.dy(), f.wide(), f.tall(), f.push(), f.rise(), f.on(), f.own(), f.floor()}) b.writeFloat(q);
+            b.writeVarInt(f.way().length);
+            for (float q : f.way()) b.writeFloat(q);
+        }
+        static KickMsg decode(FriendlyByteBuf b) {
+            int owner = b.readVarInt(), target = b.readInt(), cooldown = b.readVarInt();
+            var f = new dev.bgblades.combat.GenosKickSystem.Frame(b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat(), b.readBoolean(),
+                    b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat());
+            float[] way = new float[Math.min(200, b.readVarInt())];
+            for (int i = 0; i < way.length; i++) way[i] = b.readFloat();
+            return new KickMsg(owner, target, cooldown, f.along(way));
+        }
+        static void handle(KickMsg m, Supplier<NetworkEvent.Context> ctx) {
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.fx.AkazaFx.onKick(m.owner(), m.target(), m.cooldown(), m.frame()));
+        }
+    }
+
+    public static void sendKick(LivingEntity owner, int target, int cooldown, dev.bgblades.combat.GenosKickSystem.Frame frame) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> owner), new KickMsg(owner.getId(), target, cooldown, frame));
     }
 
     /** 0.227: Genos' arm has its target by the throat and goes off (GenosGrabSystem). */
@@ -575,6 +606,7 @@ public final class NetworkManager {
         CHANNEL.messageBuilder(VoidMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(VoidMsg::encode).decoder(VoidMsg::decode).consumerMainThread(VoidMsg::handle).add();
         CHANNEL.messageBuilder(DropMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(DropMsg::encode).decoder(DropMsg::decode).consumerMainThread(DropMsg::handle).add();
         CHANNEL.messageBuilder(TrackMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(TrackMsg::encode).decoder(TrackMsg::decode).consumerMainThread(TrackMsg::handle).add();
+        CHANNEL.messageBuilder(KickMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(KickMsg::encode).decoder(KickMsg::decode).consumerMainThread(KickMsg::handle).add();
         CHANNEL.messageBuilder(GrabMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(GrabMsg::encode).decoder(GrabMsg::decode).consumerMainThread(GrabMsg::handle).add();
         CHANNEL.messageBuilder(RulesMsg.class, id++, NetworkDirection.PLAY_TO_CLIENT).encoder(RulesMsg::encode).decoder(RulesMsg::decode).consumerMainThread(RulesMsg::handle).add();
     }

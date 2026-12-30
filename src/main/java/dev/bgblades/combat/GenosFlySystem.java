@@ -40,6 +40,8 @@ public final class GenosFlySystem {
     public static final int AGAIN = 19, BLAST = -7;
     public static final int UP = 10, FLY = 140, FIRE = 9, LET = 18, FALL = 160;
     public static final double HIGH = 6, SPEED = 0.95, REACH = 14.5;
+    /** 0.246 (the user's wish): nothing pressed: he hangs there; forwards: SPEED; sprinting: DART; sideways and back: ASIDE. */
+    public static final double DART = 1.45, ASIDE = 0.5;
     /** The cone: how wide where it begins, how much more with every block. */
     private static final double MOUTH = 0.9, SPREAD = 0.34;
 
@@ -47,7 +49,11 @@ public final class GenosFlySystem {
         int ticks, gather = -1;
         boolean asked, flew;
         LivingEntity target;
-        Vec3 v = Vec3.ZERO, dir;
+        Vec3 v = Vec3.ZERO, dir, was;
+        /** 0.246: how fast he goes the way he looks (smoothed), the clip that goes with it, since when. */
+        double ahead = SPEED * 0.5;
+        CombatAction about;
+        int since;
     }
 
     private static final Map<LivingEntity, Flight> ACTIVE = new WeakHashMap<>();
@@ -107,20 +113,21 @@ public final class GenosFlySystem {
 
     // ================================================================== how he flies (the client asks too)
     /** The top of what is below there, water too (NaN = nothing for a long way, or it is inside a block). */
-    private static double ground(LivingEntity a, double x, double z, double from) {
+    static double ground(LivingEntity a, double x, double z, double from) {
         BlockHitResult hit = a.level().clip(new ClipContext(new Vec3(x, from, z), new Vec3(x, from - 48, z), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, a));
         return hit.getType() == HitResult.Type.MISS || hit.isInside() ? Double.NaN : hit.getLocation().y;
     }
 
     /** How high his feet can go here, at most so much more. */
-    private static double ceiling(LivingEntity a, double more) {
+    static double ceiling(LivingEntity a, double more) {
         Vec3 head = a.position().add(0, a.getBbHeight() * 0.9, 0);
         BlockHitResult hit = a.level().clip(new ClipContext(head, head.add(0, more, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, a));
         return hit.getType() == HitResult.Type.MISS ? a.getY() + more : hit.getLocation().y - a.getBbHeight();
     }
 
-    /** How fast he goes in the next tick: v = in this one, t = since he is off, since = ticks since the key (-1: not yet), dir = the way of the blast (null: not yet). */
-    public static Vec3 steer(LivingEntity a, Vec3 v, Vec3 look, int t, int since, Vec3 dir) {
+    /** How fast he goes in the next tick: v = in this one, t = since he is off, since = ticks since the key (-1: not yet), dir = the way of the blast (null: not yet),
+     *  want = where he wants to go and how fast (0.246: along the ground, blocks a tick). */
+    public static Vec3 steer(LivingEntity a, Vec3 v, Vec3 look, int t, int since, Vec3 dir, Vec3 want) {
         if (since >= LET) return new Vec3(v.x * 0.95, Math.max(-0.95, v.y - 0.05), v.z * 0.95); // down
         if (since >= FIRE && dir != null) { // the recoil: back and up, over himself
             Vec3 back = Vec3.directionFromRotation(0, a.getYRot()).scale(-1);
@@ -128,17 +135,19 @@ public final class GenosFlySystem {
             double rise = 0.42 - 0.18 * Math.max(0, dir.y) + 0.10 * Math.max(0, -dir.y);
             return (since == FIRE ? back.scale(0.34 + 0.18 * dir.horizontalDistance()) : new Vec3(v.x * 0.95, 0, v.z * 0.95)).add(0, rise * (LET - since) / (LET - FIRE), 0);
         }
-        Vec3 flat = Vec3.directionFromRotation(0, a.getYRot());
+        double wish = want.horizontalDistance();
+        Vec3 flat = wish < 1e-3 ? Vec3.directionFromRotation(0, a.getYRot()) : want.multiply(1 / wish, 0, 1 / wish);
         // (looking down he goes slower and slower: he can take aim at what is below)
-        double way = look.horizontalDistance(), fast = since >= 0 ? 0 : SPEED * Mth.clamp((way - 0.17) / 0.5, 0, 1) * Mth.clamp((t - 3) / 8.0, 0, 1), soft = since >= 0 ? 0.22 : 0.24;
+        double way = look.horizontalDistance(), fast = since >= 0 ? 0 : wish * Mth.clamp((way - 0.17) / 0.5, 0, 1) * Mth.clamp((t - 3) / 8.0, 0, 1), soft = since >= 0 ? 0.22 : wish < 1e-3 ? 0.20 : 0.24;
         double x = Mth.lerp(soft, v.x, flat.x * fast), z = Mth.lerp(soft, v.z, flat.z * fast);
         double top = ceiling(a, 9), from = Math.min(a.getY() + 7, top + 0.5), g = ground(a, a.getX(), a.getZ(), a.getY() + 0.5);
         // (over what lies ahead of him, too)
-        if (fast > 0.1) for (int i = 2; i <= 12; i += 2) {
+        if (fast > 0.1) for (int i = 2; i <= (fast > SPEED + 0.1 ? 18 : 12); i += 2) {
             double q = ground(a, a.getX() + flat.x * i, a.getZ() + flat.z * i, from);
             if (!Double.isNaN(q) && (Double.isNaN(g) || q > g)) g = q;
         }
-        double up = Double.isNaN(g) ? -0.15 : Math.min(g + HIGH, top - 0.05) - a.getY(), most = t < UP + 4 ? 0.95 : 0.5;
+        // (0.246: hanging there with nothing below for a long way he does not sink)
+        double up = Double.isNaN(g) ? wish < 1e-3 ? 0 : -0.15 : Math.min(g + HIGH, top - 0.05) - a.getY(), most = t < UP + 4 ? 0.95 : 0.5;
         double y = Mth.lerp(0.45, v.y, Mth.clamp(up * 0.24, -0.34, most));
         return new Vec3(x, y, z);
     }
@@ -164,12 +173,12 @@ public final class GenosFlySystem {
             if (c.target != null && since < FIRE) a.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, heart(c.target));
             a.setYBodyRot(a.getYRot());
             a.setYHeadRot(a.getYRot());
-            c.v = steer(a, c.v, a.getLookAngle(), t, since, c.dir);
+            c.v = steer(a, c.v, a.getLookAngle(), t, since, c.dir, Vec3.directionFromRotation(0, a.getYRot()).scale(SPEED));
             a.move(MoverType.SELF, c.v);
             a.setDeltaMovement(Vec3.ZERO);
         }
         if (since < 0) {
-            if (t == UP + 2) play(a, CombatAction.GENOS_FLY);
+            about(a, c, t);
             if (t < UP + 2 || !c.asked && t < UP + FLY) return;
             c.gather = t;
             GenosGrabSystem.cool(a, CombatConfig.get().genosS2CooldownTicks);
@@ -183,6 +192,20 @@ public final class GenosFlySystem {
         }
         if (since == FIRE + 1) blast(a, c.dir);
         if (since > LET && a.onGround() || since > LET + FALL) end(a, c, false);
+    }
+
+    /** 0.246: which of the three clips: by how fast he really goes the way he looks (a player moves himself: seen from where he is every tick). */
+    private static void about(LivingEntity a, Flight c, int t) {
+        Vec3 at = a.position(), d = c.was == null ? Vec3.ZERO : at.subtract(c.was);
+        c.was = at;
+        c.ahead = Mth.lerp(0.4, c.ahead, d.horizontalDistance() > 4 ? c.ahead : d.dot(Vec3.directionFromRotation(0, a.getYRot())));
+        if (t < UP + 2 || c.about != null && t - c.since < 5) return;
+        double less = c.about == CombatAction.GENOS_FLY_DART ? 0.14 : 0, low = c.about == null || c.about == CombatAction.GENOS_FLY_IDLE ? 0.32 : 0.20;
+        CombatAction now = c.ahead > (SPEED + DART) / 2 - less ? CombatAction.GENOS_FLY_DART : c.ahead > low ? CombatAction.GENOS_FLY : CombatAction.GENOS_FLY_IDLE;
+        if (now == c.about) return;
+        c.about = now;
+        c.since = t;
+        play(a, now);
     }
 
     // ================================================================== the blast

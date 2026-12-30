@@ -35,7 +35,8 @@ public final class SrFilmSound {
     private SrFilmSound() {}
 
     private static final class Track extends AbstractTickableSoundInstance {
-        final int owner, target;
+        final int owner;
+        int target;
         int fading;
 
         Track(SoundEvent sound, int owner, int target) {
@@ -76,6 +77,24 @@ public final class SrFilmSound {
         Track track = new Track(sound, owner, target);
         PLAYING.put(owner, track);
         Minecraft.getInstance().getSoundManager().play(track);
+    }
+
+    /** 0.244: the second takes over from the first, at a place where both are the same. */
+    static void swap(SoundEvent sound, int owner, int target) {
+        Track old = PLAYING.get(owner);
+        start(sound, owner, target);
+        if (old != null) old.fading = FADE - 1;
+    }
+
+    /** 0.244: the move is over, the last of the sound is still heard, but it silences nothing any more. */
+    static void leave(int owner) {
+        PLAYING.remove(owner);
+    }
+
+    /** 0.243: only now it is known whom it is about. */
+    static void with(int owner, int target) {
+        Track track = PLAYING.get(owner);
+        if (track != null) track.target = target;
     }
 
     /** 0.216: one of the user's sounds in the same way, but nothing else is silenced for it and it is always heard to its end. */

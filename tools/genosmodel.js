@@ -1,5 +1,5 @@
 /* 0.222: Genos' looks, made again from nothing after the user's four sheets (the pieces apart, the textures, the four sides, the poses).
- * Runs INSIDE Blockbench (it opens its own "Generic Model" project): GEN.start(); GEN.head(); GEN.body(); GEN.arms(); GEN.legs(); GEN.open(); GEN.thrusters(); GEN.finish(),
+ * Runs INSIDE Blockbench (it opens its own "Generic Model" project): GEN.start(); GEN.head(); GEN.body(); GEN.arms(); GEN.legs(); GEN.open(); GEN.thrusters(); GEN.cannon(); GEN.furnace(); GEN.finish(),
  * then the project is saved as tools/genos_blockbench.bbmodel and tools/genosexport.py puts it into the mod.
  * Model space, in pixels: +Y up, +X HIS RIGHT, -Z ahead. Groups are named after what they follow (FighterSkin.java). In the arms "low_" = forearm, "pauldron_" = shoulder,
  * "ember_" anywhere in a name = black at rest, fire when FighterSkin.kindle lights him (genos_embers.png, the same places).
@@ -211,6 +211,82 @@ GEN.thrusters = () => {
     a('ember_fin_out', [6.68, 25.2, -.3], [6.8, 27.9, .3], ember, { ...out, not: ['east'] });
     a('fin_in', [4.6, 24.6, -1.25], [5.2, 26.9, 1.25], plate(1.7), inn); a('fin_in_top', [4.68, 26.8, -.85], [5.14, 28.2, 1.0], plate(1.1), inn);
     a('ember_fin_in', [5.16, 25.2, -.3], [5.27, 27.2, .3], ember, { ...inn, not: ['west'] });
+};
+
+// ================================================================= 0.240: the cannon his left arm turns into (the user's video): a square mouth in the hand's stead, a disc of fire in its face; six blades that spring
+// out of it all round, curved ahead at their ends, two lines of fire along each. Hidden but then (FighterSkin.java: "low_gun_" slides out of the wrist, "low_blade_<n>_" unfolds from its root: client/fx/GenosCannonFx)
+GEN.cannon = () => {
+    const A = 'arm_L', X = -5.8, hot = (t, q) => [c('4A0E08'), c('6A160A'), c('8A200C'), c('A83010')][clamp(Math.floor(t + 1.2 * (chance(Math.floor(q.u / .8), Math.floor(q.v / .8), q.seed) - .5)), 0, 3)];
+    const steel = (tone, warm) => { const f = plate(tone); return (p, n, q) => [f(p, n, q), hot(warm + (n === 'down' ? .5 : 0), q)]; };
+    cube(A, 'low_gun_ember_collar', [X - 1.9, 12.9, -1.9], [X + 1.9, 13.9, 1.9], steel(3.0, .6)); cube(A, 'low_gun_ember_block', [X - 1.76, 10.7, -1.76], [X + 1.76, 13.0, 1.76], steel(2.2, 1.7)); cube(A, 'low_gun_ember_lip', [X - 1.92, 10.3, -1.92], [X + 1.92, 11.0, 1.92], steel(2.9, 1.2));
+    cube(A, 'low_gun_ember_mouth', [X - 1.5, 10.22, -1.5], [X + 1.5, 10.4, 1.5], (p, n) => {
+        const d = Math.hypot(p[0] - X, p[2]);
+        return d > 1.4 ? null : [at(COLD, d > 1.2 ? 2 : 0), d > 1.2 ? c('7A1A08') : d > 1.02 ? FIRE[0] : d > .8 ? FIRE[1] : d > .45 ? FIRE[2] : FIRE[4]];
+    }, { fine: 24, not: ['up', 'north', 'south', 'east', 'west'] });
+    // the blades: four pieces each, laid along +z from the root, turned round the arm
+    const LEN = [2.2, 2.2, 2.0, 1.9], WIDE = [1.15, 1.34, 1.16, .72], TILT = [-16, 2, 20, 38], rad = Math.PI / 180;
+    for (let b = 0; b < 6; b++) {
+        const g = 30 + b * 60, long = [1, 1.12, .92, 1, 1.12, .92][b];
+        let P = [X + 1.5 * Math.sin(g * rad), 13.35, 1.5 * Math.cos(g * rad)];
+        for (let i = 0; i < 4; i++) {
+            const l = LEN[i] * long, w = WIDE[i] / 2, h = w * .5;
+            const lines = (p, n, q) => {
+                if (n === 'north' || n === 'south') return [at(METAL, 1), c('5A1808')];
+                const flat = n === 'up' || n === 'down', x = (flat ? q.u / q.w : q.v / q.h), y = flat ? (n === 'up' ? q.v / q.h : 1 - q.v / q.h) : (n === 'west' ? q.u / q.w : 1 - q.u / q.w), z = Math.abs(x - .5);
+                if (y < .05 || y > .95 || z > .36 || i === 3 && y > .86) return at(METAL, z > .36 ? .8 : 0);
+                return z < .07 ? [at(METAL, 0), c('8A3408')] : [at(METAL, 1.8), z > .27 ? FIRE[0] : FIRE[2]];
+            };
+            cube(A, `low_blade_${b}_ember_${i}`, [P[0] - w, P[1] - h, P[2] - (i ? .14 : 0)], [P[0] + w, P[1] + h, P[2] + l], lines, { rot: [TILT[i], g, 0], pivot: P, fine: 18 });
+            const e = TILT[i] * rad; P = [P[0] + l * Math.cos(e) * Math.sin(g * rad), P[1] - l * Math.sin(e), P[2] + l * Math.cos(e) * Math.cos(g * rad)];
+        }
+    }
+};
+
+// ================================================================= 0.242: the furnace of the fourth ultimate (the user's video): his forearms become one block before his breast, a row of lights at each end,
+// ten blades like needles out of it (black, two lines of fire), nozzles between them, two great discs of fire in its middle. Hidden but then. FighterSkin.java: "rig_<nn>_" = part nn; each grows out of its
+// root (ROOTS there: the same numbers as here); it follows the breast. How far, how hot: client/fx/GenosFurnaceFx.rig
+GEN.furnace = () => {
+    const T = 'torso', Y = 19.6, Z = -6.6, rad = Math.PI / 180, name = (n, w) => `rig_${String(n).padStart(2, '0')}_ember_${w}`;
+    const mix3 = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+    const disc = (x, y, r, rim) => (p) => { const d = Math.hypot(p[0] - x, p[1] - y) / r; return d > 1 ? null : d > rim ? [at(METAL, 1), c('5A1A0A')] : [at(COLD, 1), d > rim * .82 ? c('C43A0C') : d > rim * .6 ? FIRE[0] : d > rim * .3 ? FIRE[1] : FIRE[3]]; };
+    const front = ['south', 'east', 'west', 'up', 'down'];
+    // 0: the block itself, a seam along it, dark; round the two discs it glows red
+    cube(T, name(0, 'bar'), [-7.9, Y - 2.6, Z - 1.6], [7.9, Y + 2.6, Z + 2.3], (p, n, q) => {
+        const m = plate(1.3)(p, n, q), d = Math.min(Math.hypot(p[0] - 3.5, p[1] - Y), Math.hypot(p[0] + 3.5, p[1] - Y)), edge = n === 'north' && (Math.abs(p[1] - Y) > 2.3 || Math.abs(Math.abs(p[0]) - 7.7) < .2);
+        return n !== 'north' ? [m, m] : [edge ? at(METAL, 3) : m, edge ? c('8A2408') : d < 3.6 ? mix3(c('E8460C'), c('6A1406'), clamp((d - 2) / 1.6, 0, 1)) : c('5A1206')];
+    }, { fine: 12 });
+    for (const k of [1, -1]) {
+        // 1: the ends: four large lights, two rows of small ones
+        const w = k > 0 ? 'r' : 'l', X = (a, b) => k > 0 ? [a, b] : [-b, -a], box = (n, what, x0, x1, y0, y1, z0, z1, paint, o) => { const [a, b] = X(x0, x1); return cube(T, name(n, what + '_' + w), [a, y0, z0], [b, y1, z1], paint, o); };
+        box(1, 'end', 7.7, 12.9, Y - 2.75, Y + 2.75, Z - 1.75, Z + 2.4, (p, n, q) => {
+            const m = plate(1.8)(p, n, q); if (n !== 'north') return [m, m];
+            const x = p[0] * k, y = p[1] - Y;
+            for (let i = 0; i < 4; i++) { const d = Math.hypot(x - 11.4, y + 1.95 - 1.3 * i); if (d < .56) return [at(COLD, 1), d < .3 ? FIRE[3] : FIRE[1]]; if (d < .72) return [at(METAL, 0), c('6A1C08')]; }
+            for (let i = 0; i < 4; i++) for (const a of [8.5, 9.8]) if (Math.hypot(x - a, y + 1.95 - 1.3 * i) < .22) return [at(COLD, 1), FIRE[1]];
+            return [m, m];
+        }, { fine: 16 });
+        box(1, 'cap', 12.8, 13.3, Y - 1.9, Y + 1.9, Z - 1.1, Z + 1.7, plate(3));
+        // 2..11: the blades: root, angle (0 = up, + = outwards), length
+        [[8.4, 22.0, 34, 6.6], [4.3, 22.0, -3, 7.0], [13.0, Y, 92, 4.4], [8.9, 17.2, 136, 6.6], [5.0, 17.2, 178, 5.6]].forEach(([x, y, g, L], i) => {
+            const n = 2 + 2 * i + (k < 0 ? 1 : 0), P = [x * k, y, Z], o = { rot: [0, 0, -g * k], pivot: P, fine: 20 }, blade = (y0, y1, W, D, tip) => cube(T, name(n, 'blade' + (tip ? 2 : 1)), [P[0] - W, y + y0, Z - D], [P[0] + W, y + y1, Z + D], (p, f, q) => {
+                if (f !== 'north' && f !== 'south') return [at(METAL, .4), at(METAL, .4)];
+                const a = Math.abs(p[0] - P[0]), v = p[1] - y; if (tip && Math.hypot(a, Math.max(0, v - y1 + W)) > W) return null;
+                return a > W - .2 || v > y1 - .28 && tip ? at(METAL, .2) : a < .09 ? [at(METAL, .4), c('7A2A08')] : [at(METAL, 2.6), v % 1.7 < .14 ? FIRE[0] : FIRE[2]];
+            }, o);
+            blade(-.4, L * .5, .78, .42, false); blade(L * .5 - .1, L, .62, .32, true);
+        });
+        // 12..15: the lit nozzles between the upper blades; 16..19: the dark ones farther out; 20..23: a disc at each end and at the foot of the lower blades
+        const nozzle = (n, x, y, r, z) => { box(n, 'tube', x - r * .7, x + r * .7, y - r * .7, y + r * .7, z, z + 1.6, plate(1.2)); box(n, 'disc', x - r, x + r, y - r, y + r, z - .16, z, disc(x * k, y, r, .82), { fine: 22, not: front }); };
+        const m = k > 0 ? 0 : 1;
+        nozzle(12 + m, 9.4, 23.9, 1.15, Z - 1.0); nozzle(14 + m, 3.3, 24.0, 1.2, Z - 1.0);
+        for (const [n, x, y] of [[16, 6.7, 25.3], [18, 12.4, 24.1]]) {
+            box(n + m, 'shell', x - 1.35, x + 1.35, y - .95, y + 1.0, Z + .4, Z + 2.6, plate(.9)); box(n + m, 'peak', x - .9, x + .9, y + .9, y + 1.6, Z + .7, Z + 2.4, plate(.5));
+            box(n + m, 'disc', x - .75, x + .75, y - .8, y + .7, Z + .2, Z + .4, disc(x * k, y - .05, .74, .62), { fine: 22, not: front }); box(n + m, 'stalk', x - .3, x + .3, 21.8, y - .8, Z + 1.0, Z + 1.7, plate(1));
+        }
+        nozzle(20 + m, 15.6, Y, 1.45, Z - 1.33); nozzle(22 + m, 9.0, 16.6, 1.15, Z - 1.9);
+        // 24: the two great discs
+        box(24, 'disc', 3.5 - 2.1, 3.5 + 2.1, Y - 2.1, Y + 2.1, Z - 1.86, Z - 1.6, p => { const d = Math.hypot(p[0] - 3.5 * k, p[1] - Y); return d > 2.05 ? null : [at(COLD, 1), d > 1.85 ? c('F0500C') : d > 1.5 ? FIRE[1] : d > 1.0 ? FIRE[2] : FIRE[3]]; }, { fine: 24, not: front });
+    }
 };
 
 // ================================================================= the painted body (what is seen in first person: the right arm; the rest is under the pieces)

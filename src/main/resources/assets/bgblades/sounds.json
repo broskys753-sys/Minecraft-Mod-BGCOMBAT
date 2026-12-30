@@ -167,11 +167,47 @@
       }
     ]
   },
+  "genos_furnace": {
+    "subtitle": "subtitles.bgblades.genos_furnace",
+    "sounds": [
+      {
+        "name": "bgblades:genos_furnace",
+        "preload": true
+      }
+    ]
+  },
+  "genos_cannon": {
+    "subtitle": "subtitles.bgblades.genos_cannon",
+    "sounds": [
+      {
+        "name": "bgblades:genos_cannon",
+        "preload": true
+      }
+    ]
+  },
   "gojo_honored": {
     "subtitle": "subtitles.bgblades.gojo_honored",
     "sounds": [
       {
         "name": "bgblades:gojo_honored",
+        "preload": true
+      }
+    ]
+  },
+  "genos_kick_off": {
+    "subtitle": "subtitles.bgblades.genos_kick_off",
+    "sounds": [
+      {
+        "name": "bgblades:genos_kick_off",
+        "preload": true
+      }
+    ]
+  },
+  "genos_kick": {
+    "subtitle": "subtitles.bgblades.genos_kick",
+    "sounds": [
+      {
+        "name": "bgblades:genos_kick",
         "preload": true
       }
     ]
