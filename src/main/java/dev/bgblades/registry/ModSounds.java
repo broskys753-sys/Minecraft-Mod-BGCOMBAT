@@ -40,7 +40,7 @@ public final class ModSounds {
     /** 0.242: given by the user: the furnace of Genos' ultimate, whole. */
     public static final RegistryObject<SoundEvent> GENOS_FURNACE = register("genos_furnace");
     /** 0.243: the user's sound for the second of Genos' ultimate. */
-    public static final RegistryObject<SoundEvent> GENOS_KICK = register("genos_kick");
+    public static final RegistryObject<SoundEvent> GENOS_KICK = register("genos_kick"), GENOS_KICK_OFF = register("genos_kick_off");
 
     private ModSounds() {}
 

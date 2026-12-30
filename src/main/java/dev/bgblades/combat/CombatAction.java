@@ -261,7 +261,9 @@ public enum CombatAction {
     /** 0.243: the second of his ultimate (GenosKickSystem): across, the leg in its head, both legs round its neck, up, over backwards, into the ground; nobody there; the one it is done to. */
     GENOS_U2("ge_u2"),
     GENOS_U2_MISS("ge_u2_miss"),
-    GENOS_U2_VICTIM("ge_u2_victim");
+    GENOS_U2_VICTIM("ge_u2_victim"),
+    /** 0.244: nobody was there: down on his feet. */
+    GENOS_U2_DOWN("ge_u2_down");
 
     private static final CombatAction[] VALUES = values();
 
@@ -327,7 +329,7 @@ public enum CombatAction {
 
     /** 0.224: one of those his thrusters throw (client/fx/GenosFx). */
     public boolean isGenosBlow() {
-        return isGenosM1() || this == GENOS_S1 || this == GENOS_S1_BLAZE || this == GENOS_S1_HURL || this == GENOS_S2 || this == GENOS_S2_PULL || this == GENOS_DASH_PUNCH || this == GENOS_S4 || this == GENOS_ULT || this == GENOS_U3 || this == GENOS_U4 || this == GENOS_U2 || this == GENOS_U2_MISS || isGenosShot() || isGenosFlight();
+        return isGenosM1() || this == GENOS_S1 || this == GENOS_S1_BLAZE || this == GENOS_S1_HURL || this == GENOS_S2 || this == GENOS_S2_PULL || this == GENOS_DASH_PUNCH || this == GENOS_S4 || this == GENOS_ULT || this == GENOS_U3 || this == GENOS_U4 || this == GENOS_U2 || this == GENOS_U2_MISS || this == GENOS_U2_DOWN || isGenosShot() || isGenosFlight();
     }
 
     /** 0.233: one of the clips of his flight. */

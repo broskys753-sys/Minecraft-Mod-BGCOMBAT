@@ -29,11 +29,13 @@ public final class GenosKickSystem {
     /** Phases on the SrBarrageMsg: the key; over. (In between: KickMsg.) */
     public static final int START = 76, END = 77;
     public static final int GO = 7, HIT = 10, FAST = 31, GRIP = 37, BLAST = 42, TOP = 48, DROP = 56, SLAM = 63, LEN = 107, STANDS = 131;
-    /** Nobody there: on his feet; over. */
-    public static final int DOWN = 15, MISS_LEN = 30;
+    /** Nobody there (0.244, the user's second video): so long he flies at most, first stretched out, from TURN on the leg first; so long he stands after it;
+     *  so long before it his feet come down (he slides the last of it). */
+    public static final int FLIES = 30, TURN = 19, STAND = 15, EARLY = 4;
     public static final double REACH = 16, RISE = 9;
-    /** How far he flies when there is nobody. */
-    private static final double EMPTY = 12;
+    /** Then: blocks a tick; how high over the ground; how near somebody has to be to be caught on the way (three ticks of flight). */
+    private static final double SPEED = 1.5, OVER = 0.55, NEAR = 6.5;
+    private static final float[] NONE = {};
     /** What the kick is worth: the ground has the rest. */
     private static final float KICK = 0.35f;
     /** From HIT on, every tick: he against the one he has: {ahead, up, to the right} (anims_genos_kick.py prints it). */
@@ -47,14 +49,34 @@ public final class GenosKickSystem {
 
     private GenosKickSystem() {}
 
+    /** Even, the last quarter of it slower and slower till he stands. */
+    private static double far(double u) {
+        double k = Math.max(0, u - 0.75);
+        return (u - k * k / 0.5) / 0.875;
+    }
+
     private static double ease(double t, double from, double to) {
         double u = Mth.clamp((t - from) / (to - from), 0, 1);
         return u * u * (3 - 2 * u);
     }
 
     /** x, y, z = his feet as he sets off; yaw = which way; caught = he has somebody; d = how far off it stands (nobody: how far he goes); dy = how much higher; wide, tall = how much wider, taller than a man;
-     *  push = how far the kick carries it; rise = how high they go; on = how far back the arc goes (less than 0); own, floor = the ground there under him, under it (from y). */
-    public record Frame(double x, double y, double z, float yaw, boolean caught, float d, float dy, float wide, float tall, float push, float rise, float on, float own, float floor) {
+     *  push = how far the kick carries it; rise = how high they go; on = how far back the arc goes (less than 0); own, floor = the ground there under him, under it (from y);
+     *  way = nobody: how high he is, tick by tick from GO on (from y). */
+    public record Frame(double x, double y, double z, float yaw, boolean caught, float d, float dy, float wide, float tall, float push, float rise, float on, float own, float floor, float[] way) {
+        public Frame(double x, double y, double z, float yaw, boolean caught, float d, float dy, float wide, float tall, float push, float rise, float on, float own, float floor) {
+            this(x, y, z, yaw, caught, d, dy, wide, tall, push, rise, on, own, floor, NONE);
+        }
+
+        public Frame along(float[] heights) {
+            return new Frame(x, y, z, yaw, caught, d, dy, wide, tall, push, rise, on, own, floor, heights);
+        }
+
+        /** Nobody: the tick he is on his feet again. */
+        public int down() {
+            return GO + Math.max(1, way.length - 1);
+        }
+
         public Vec3 fwd() {
             return Vec3.directionFromRotation(0, yaw);
         }
@@ -88,8 +110,10 @@ public final class GenosKickSystem {
         public Vec3 his(float t) {
             if (t <= GO) return at(0, 0, 0);
             if (!caught) {
-                double u = Mth.clamp((t - GO) / (DOWN - GO), 0, 1), go = 1 - Math.pow(1 - u, 1.7);
-                return at(d * go, Mth.lerp(go, 0, own) + 0.55 * Math.sin(Math.PI * Math.min(1, u * 1.05)) * (u < 1 ? 1 : 0), 0);
+                if (way.length < 2) return at(0, 0, 0);
+                float n = Math.min(t - GO, way.length - 1);
+                int i = Math.min(way.length - 2, (int) n);
+                return at(d * far(n / (way.length - 1)), Mth.lerp(n - i, way[i], way[i + 1]), 0);
             }
             if (t < HIT) return at(0, 0, 0).lerp(his(HIT), (t - GO) / (HIT - GO));
             float n = Math.min(t, SLAM) - HIT;
@@ -181,7 +205,7 @@ public final class GenosKickSystem {
         int t = ++c.ticks;
         LivingEntity v = c.target;
         CombatState s = CombatStates.get(a);
-        boolean has = v != null, over = t >= (c.frame == null || has ? LEN : MISS_LEN);
+        boolean has = v != null, over = t >= (c.frame == null || has ? LEN : c.frame.down() + STAND);
         if (!a.isAlive() || a.isRemoved() || LimbSystem.isDowned(a) || over || !has && s.type().isIncapacitated()) {
             if (has && t < SLAM) drop(a, c);
             end(a, c, t <= GO && !over);
@@ -191,17 +215,20 @@ public final class GenosKickSystem {
             end(a, c, false);
             return;
         }
-        a.setDeltaMovement(0, c.frame == null || !has && t > DOWN ? Math.min(0, a.getDeltaMovement().y) : 0, 0);
+        a.setDeltaMovement(0, c.frame == null || !has && t > c.frame.down() ? Math.min(0, a.getDeltaMovement().y) : 0, 0);
         a.fallDistance = 0;
         if (t < GO) return;
         if (t == GO) {
-            go(a, c);
+            go(a, c, Vec3.directionFromRotation(0, a.getYRot()).multiply(1, 0, 1).normalize(), REACH);
             return;
         }
+        // (0.244: whoever is in his way is hit)
+        if (!has && t < c.frame.down() - EARLY && meet(a, c)) return;
         Vec3 his = c.frame.his(t);
         if (!has) {
-            if (t <= DOWN && (!(a instanceof ServerPlayer) || a.position().distanceToSqr(his) > 16)) SrRushSystem.put(a, his);
-            if (t == DOWN && c.flew) c.flew = GojoCounterSystem.aloft(a, false);
+            if (t <= c.frame.down() && (!(a instanceof ServerPlayer) || a.position().distanceToSqr(his) > 49)) SrRushSystem.put(a, his);
+            if (t == Math.max(GO + 1, c.frame.down() - EARLY)) play(a, CombatAction.GENOS_U2_DOWN);
+            if (t == c.frame.down() && c.flew) c.flew = GojoCounterSystem.aloft(a, false);
             return;
         }
         s.invulnerableUntil = a.level().getGameTime() + 3;
@@ -217,22 +244,35 @@ public final class GenosKickSystem {
         victim(a, v, c, t);
     }
 
-    /** The explosion throws him: from here on he has it, or nobody. */
-    private static void go(LivingEntity a, Kick c) {
-        Vec3 f = Vec3.directionFromRotation(0, a.getYRot()).multiply(1, 0, 1).normalize();
-        LivingEntity v = GenosRushSystem.find(a, f, REACH);
+    /** 0.244: nobody was near enough when he set off; now somebody is, right before him: from here on it is as if he had set off three ticks from it. */
+    private static boolean meet(LivingEntity a, Kick c) {
+        Vec3 f = c.frame.fwd();
+        LivingEntity v = GenosRushSystem.find(a, f, NEAR);
+        if (v == null) return false;
+        Vec3 d = v.position().subtract(a.position()).multiply(1, 0, 1);
+        double on = d.dot(f);
+        if (on < 0.2 || d.subtract(f.scale(on)).length() > 1.3 + v.getBbWidth() / 2) return false;
+        c.ticks = GO;
+        cool(a, CombatConfig.get().genosU2CooldownTicks);
+        go(a, c, f, NEAR);
+        return true;
+    }
+
+    /** The explosion throws him: from here on he has it, or nobody (yet). */
+    private static void go(LivingEntity a, Kick c, Vec3 f, double reach) {
+        LivingEntity v = GenosRushSystem.find(a, f, reach);
         if (v != null) {
             Vec3 d = v.position().subtract(a.position()).multiply(1, 0, 1);
-            if (Math.abs(v.getY() - a.getY()) > 6 || d.length() > 3 && d.normalize().dot(f) < Math.cos(Math.toRadians(28))) v = null;
+            if (Math.abs(v.getY() - a.getY()) > 6 || reach == REACH && d.length() > 3 && d.normalize().dot(f) < Math.cos(Math.toRadians(28))) v = null;
             else if (d.lengthSqr() > 1e-3) f = d.normalize();
         }
         float yaw = (float) (Math.atan2(-f.x, f.z) * 180 / Math.PI);
         turn(a, yaw);
         c.target = v;
         c.frame = v == null ? empty(a, yaw) : frame(a, v, yaw);
-        c.flew = GojoCounterSystem.aloft(a, true);
+        c.flew |= GojoCounterSystem.aloft(a, true);
         if (v == null) {
-            READY_AT.put(a, a.level().getGameTime() + MISS_LEN - GO + MoveRules.ticks(CombatConfig.get().genosU2MissCooldownTicks));
+            READY_AT.put(a, a.level().getGameTime() + c.frame.down() + STAND - GO + MoveRules.ticks(CombatConfig.get().genosU2MissCooldownTicks));
             play(a, CombatAction.GENOS_U2_MISS);
         } else {
             c.whole = v.getMaxHealth() * CombatConfig.get().genosU2DamagePercent / 100f;
@@ -274,19 +314,59 @@ public final class GenosKickSystem {
     }
 
     // ================================================================== where
-    /** Nobody: straight on, till something stops him; the ground there. */
+    /** Nobody: straight on low over the ground, up over steps and slopes and down again after them, till he has flown long enough or something too high (or the wall of a domain) stops him. */
     private static Frame empty(LivingEntity a, float yaw) {
         Vec3 o = a.position();
-        double d = 0;
-        float up = 0;
+        double most = SPEED * FLIES, step = 0.25;
         Frame f = new Frame(o.x, o.y, o.z, yaw, false, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-        for (; d < EMPTY; d += 0.25) {
-            Vec3 to = f.at(d + 0.25, 0, 0);
-            if (SrRushSystem.free(a, to.x, o.y + up, to.z)) continue;
-            if (up > 0.9 || !SrRushSystem.free(a, to.x, o.y + up + 1, to.z)) break;
-            up += 1;
+        java.util.List<Double> up = new java.util.ArrayList<>();
+        up.add(0.0);
+        double y = 0, floor = 0;
+        for (double d = step; d <= most + 1e-6; d += step) {
+            Vec3 to = f.at(d, y, 0);
+            if (GojoVoidSystem.kept(a.level(), o.add(0, 1, 0), to.add(0, 1, 0), 0.6).distanceToSqr(to.add(0, 1, 0)) > 1e-6) break;
+            double want = Math.min(OVER, d * 0.5), at = Math.max(y - 0.15, Math.min(y + 0.15, floor + want));
+            while (at < floor + 1.35 && !SrRushSystem.free(a, to.x, o.y + at, to.z)) at += 0.05;
+            if (!SrRushSystem.free(a, to.x, o.y + at, to.z)) break;
+            floor = low(a, to, o.y, at);
+            y = at;
+            up.add(y);
         }
-        return new Frame(o.x, o.y, o.z, yaw, false, (float) d, 0, 0, 0, 0, 0, 0, (float) Math.max(-3, ground(a, f.at(d, 0, 0), o.y, up)), 0);
+        // (he rises before a step, not in it)
+        for (int i = up.size() - 2; i > 0; i--) {
+            double at = Math.max(up.get(i), up.get(i + 1) - 0.25);
+            Vec3 to = f.at(i * step, at, 0);
+            if (SrRushSystem.free(a, to.x, to.y, to.z)) up.set(i, at);
+        }
+        // (no corners in it)
+        for (int k = 0; k < 6; k++) for (int i = 1; i < up.size() - 1; i++) {
+            double at = (up.get(i - 1) + 2 * up.get(i) + up.get(i + 1)) / 4;
+            Vec3 to = f.at(i * step, at, 0);
+            if (SrRushSystem.free(a, to.x, to.y, to.z)) up.set(i, at);
+        }
+        double d = (up.size() - 1) * step, end = low(a, f.at(d, 0, 0), o.y, y);
+        int n = Math.max(3, (int) Math.ceil(d / SPEED));
+        float[] way = new float[n + 1];
+        for (int i = 0; i <= n; i++) {
+            double q = far(i / (double) n) * (up.size() - 1);
+            int k = Math.min(up.size() - 1, (int) q);
+            way[i] = (float) (double) Mth.lerp(q - k, up.get(k), up.get(Math.min(up.size() - 1, k + 1)));
+        }
+        // (down over the last ticks, never into what is under him)
+        if (y - end < 2.5) for (int i = Math.max(1, n - EARLY - 1); i <= n; i++) {
+            double u = (i - (n - EARLY - 2.0)) / (EARLY + 2), at = Mth.lerp(u * u * (3 - 2 * u), way[i], end);
+            Vec3 to = f.at(d * far(i / (double) n), at, 0);
+            while (at < way[i] && !SrRushSystem.free(a, to.x, o.y + at, to.z)) at += 0.05;
+            way[i] = (float) at;
+        }
+        return new Frame(o.x, o.y, o.z, yaw, false, (float) d, 0, 0, 0, 0, 0, 0, way[n], 0, way);
+    }
+
+    /** What he flies over: the ground, or water; both from 'base'. */
+    private static double low(LivingEntity a, Vec3 at, double base, double top) {
+        double y = top;
+        while (y > top - 4 && SrRushSystem.free(a, at.x, base + y - 0.05, at.z) && a.level().getFluidState(net.minecraft.core.BlockPos.containing(at.x, base + y - 0.05, at.z)).isEmpty()) y -= 0.05;
+        return y;
     }
 
     private static Frame frame(LivingEntity a, LivingEntity v, float yaw) {

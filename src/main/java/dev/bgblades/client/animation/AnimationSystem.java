@@ -97,14 +97,18 @@ public final class AnimationSystem {
             if (prevAnim != null && (prev == CombatAction.BLOCK_HOLD)) animator.stopPlaying(prevAnim);
         }
         if (action == CombatAction.GOJO_U3_FACE || action == CombatAction.GOJO_U3_DRAW || action == CombatAction.GOJO_U2 || action == CombatAction.GOJO_U2_END || action == CombatAction.GOJO_U4_END) BGAnimations.leave(entity, animator.getPose(Minecraft.getInstance().getFrameTime())); // (0.168)
-        animator.playAnimation(anim, 0.0F);
+        // (0.244: nobody there: the same move goes on, it does not begin again; every pose flows out of the one he has)
+        int from = action == CombatAction.GENOS_U2_MISS ? dev.bgblades.combat.GenosKickSystem.GO : 0;
+        if (action == CombatAction.GENOS_U2_MISS || action == CombatAction.GENOS_U2_DOWN) BGAnimations.leave(entity, animator.getPose(Minecraft.getInstance().getFrameTime()));
+        if (action == CombatAction.GENOS_U2) BGAnimations.forget(entity);
+        animator.playAnimation(anim, -from / 20f); // (less than 0 = where it begins)
         if (action.isGojos()) dev.bgblades.client.fx.GojoFx.onAction(entity, action); // 0.84: his own effects
         else if (action.isMuichiroM1() || action == CombatAction.MUICHIRO_DASH_SLASH) dev.bgblades.client.fx.MuichiroFx.onAction(entity, action); // 0.173
         else if (action.isGenosBlow()) dev.bgblades.client.fx.GenosFx.onAction(entity, action); // 0.223
         else if (action.isIgrisM1()) dev.bgblades.client.fx.IgrisFx.onAction(entity, action); // 0.147
         else if (dev.bgblades.combat.AkazaM1.is(action) || action == CombatAction.SR_TRANSFORM || action == CombatAction.SR_S1 || action == CombatAction.SR_S1_MISS || action == CombatAction.SR_DASH_PUNCH || action == CombatAction.SR_S2 || action == CombatAction.SR_S2_MISS || action == CombatAction.SR_S3 || action == CombatAction.SR_S3_MISS || action == CombatAction.SR_S4 || action == CombatAction.SR_S4_MISS) dev.bgblades.client.fx.AkazaFx.onAction(entity, action);
         CURRENT.put(entity, action);
-        AGE.put(entity, 0);
+        AGE.put(entity, from);
     }
 
     /** 0.176: whoever Muichiro strikes: the clip, on this client only; at its tick "touch" the blade is there. */
@@ -115,6 +119,17 @@ public final class AnimationSystem {
         BGAnimations.struck(mob, patch.getClientAnimator().getPose(1), touch);
         if (mob instanceof Player) playAction(mob, reaction);
         else patch.getClientAnimator().playAnimation(anim, 0.0F);
+    }
+
+    /** 0.244: as it is from this tick of its clip on. */
+    public static void playFrom(LivingEntity entity, CombatAction action, int tick) {
+        ClientAnimator animator = animator(entity);
+        AssetAccessor<? extends StaticAnimation> anim = resolve(entity, action);
+        if (animator == null || anim == null) return;
+        BGAnimations.leave(entity, animator.getPose(Minecraft.getInstance().getFrameTime()));
+        animator.playAnimation(anim, -tick / 20f); // (less than 0 = where it begins)
+        CURRENT.put(entity, action);
+        AGE.put(entity, tick);
     }
 
     public static void stopAction(LivingEntity entity) {

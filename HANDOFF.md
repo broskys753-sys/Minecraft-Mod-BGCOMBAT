@@ -1,4 +1,4 @@
-# HANDOFF – bgblades 0.243.0 (branch `blades`)
+# HANDOFF – bgblades 0.244.0 (branch `blades`)
 
 Dettagli di ogni mossa: `CLAUDE.md`. Descrizione per chi gioca: `README.md`.
 
@@ -260,7 +260,10 @@ Poi, su richiesta dell'utente, la stessa con in più uno **zoom lento sull'avver
 
 29/12/2026, sessione successiva, nessuna modifica alla mod: 0.239.0 ricompilata (`gradlew.bat build` riuscito) e avviata con `runClient` per la prova dell'utente: arriva alla schermata iniziale senza crash. Osservazioni dell'utente da aspettare.
 
-**Stato attuale 0.243.0 (30/12/2026)**: X dell'ultimate di Genos, calcio in testa al rallentatore e presa con le gambe al collo, dal "Video Project 38.mp4" e dall'audio dell'utente. Corretta due volte dall'utente durante il lavoro: lo schianto va **all'indietro**, non in avanti; poi un suo disegno del percorso (dritto rasoterra, arco che sale tornando indietro, giù in verticale), seguito alla lettera.
+**Stato attuale 0.244.0 (30/12/2026)**: X dell'ultimate di Genos, colpo a vuoto rifatto dal "Video Project 39.mp4" e audio diviso in due (volo dal tasto, calcio dal colpo). Durante il lavoro l'utente ha segnalato che l'animazione a vuoto andava a scatti: la clip ricominciava da capo al lancio, le pose restavano ferme e cambiavano in 2 tick, frenata brusca, fiamma che cambiava forma di colpo. Corretto e misurato (velocità massima degli arti nei cambi di posa da 2,2 a 0,8 blocchi a tick, frenata regolare 1,7 → 0).
+Provata in gioco (`genos`, caso `ux`): a vuoto dalla visuale normale, di lato, in prima persona, contro un muro, su e giù da un rialzo di 3 blocchi, bersaglio a 32 blocchi incontrato in volo; a segno: film, subita dal giocatore, interrotta prima del lancio (danni uguali alla 0.243: 236 su 400). **Non provati**: due giocatori veri, acqua, burroni, dentro un dominio, vista `missnight`; audio non ascoltati (solo che partono e cambiano al tick giusto).
+
+**Stato precedente 0.243.0 (30/12/2026)**: X dell'ultimate di Genos, calcio in testa al rallentatore e presa con le gambe al collo, dal "Video Project 38.mp4" e dall'audio dell'utente. Corretta due volte dall'utente durante il lavoro: lo schianto va **all'indietro**, non in avanti; poi un suo disegno del percorso (dritto rasoterra, arco che sale tornando indietro, giù in verticale), seguito alla lettera.
 Provata in gioco (`genos`, caso `ux`): film, di lato, da vicino, prima persona, a vuoto, di corsa, di lato in corsa, a 3 blocchi, muro dietro al bersaglio, dentro una casa bassa, sotto una tettoia, gradino, buca, enderman, uccisione, stordimento prima del lancio, notte, giocatore che la subisce; X normale rieseguita una volta (caso `x`, vista `struck`). Danni misurati su un husk da 400: 236. Difetto trovato e corretto: la protezione dei due annullava anche i danni della mossa. **Non provati**: due giocatori veri, dentro un dominio; audio non ascoltato (solo che parte, dura e si ferma quando deve). Limite noto: un enderman può schivare lo schianto teletrasportandosi. In prima persona, per qualche tick della capriola, il corpo del bersaglio copre la vista.
 
 **Stato precedente 0.242.0**: aggiunta la G dell'ultimate di Genos, la fornace (video "Video Project 37.mp4" e audio dell'utente): fiammata a cono lunga 70 blocchi, larga 14 alla bocca e 84 in fondo. Protocollo di rete 60. Provato in gioco (`genos`, caso `ug`, tutte le viste): tempi, audio, danno ai bordi, muro, collina, mira che gira, uccisione, stordimento, mossa subita, prima persona, circa 60 fps. **Non provata tra due giocatori veri né dentro un dominio di Gojo.**
@@ -634,6 +637,8 @@ Cartella di lavoro sul PC dell'utente (`Minecraft-Mod-BGCOMBAT`): il rifacimento
 **Stato precedente**: 0.145.0 consegnata, codice su GitHub. Provata in gioco (`igris`, casi `still,sword,move,world,rest`): spada e tre pose, salto, dash, acquattato, prima persona, inventario, muro, temporale, teletrasporto; punta del cimiero ferma entro circa 6 cm in tre secondi da fermo (soffio di vento), stoffa mai dentro i blocchi, allungamento massimo 11 %, 60 fps. `gojoskin` eseguito senza errori prima dell'ultima riduzione, che tocca solo `IgrisCloth`. Non provati: due giocatori veri, molti Igris insieme, mantello in acqua, mosse altrui che lo buttano a terra. Limiti noti: passando da fermo a corsa la punta della spada può entrare un istante nel terreno; contro i muri la lama li attraversa (è solo grafica); nell'inventario la spada esce un po' dal riquadro. Prossimo passo: osservazioni dell'utente, poi i colpi con la spada quando li chiede.
 
 ## 2. File modificati e perché
+**0.243.0 → 0.244.0**: `GenosKickSystem` (volo a vuoto, `meet`, `Frame.way`), `GenosKickFx` (`flight`, `down`, `burning`, `trace`), `AnimationSystem` (`playFrom`, clip che partono a metà), `BGAnimations` (`flow` per `GENOS_U2*`, `forget`), `SrFilmSound` (`swap`, `leave`), `NetworkManager` (protocollo 62), `CombatAction.GENOS_U2_DOWN`, `GenosFx`, `GenosHand`, `CineCam`, `AkazaFx`, `ModSounds`, `sounds.json`, testi, `anims_genos_kick.py`, posa `l_dive`, clip `ge_u2_miss`/`ge_u2_down`, `AutoTest`.
+
 **0.242.0 → 0.243.0**: nuovi `GenosKickSystem`, `GenosKickFx`, `anims_genos_kick.py`, clip `ge_u2*`, `genos_kick.ogg`; pose `l_*` in `genos_ik.py`/`genos_poses.py`; `ge_fire.fsh` e `GenosFire` (sette tipi nuovi); collegamenti in `GenosRushSystem` (anche `onAttacked`), `SrUltimateSystem`, `NetworkManager` (protocollo 61, `KickMsg`), `AkazaFx`, `GenosFx`, `GenosUltFx`, `GenosFurnaceFx` (`block` condiviso), `GenosHand`, `CineCam`, `CombatHud`, `SrFilmSound` (`with`), `SrComboFx`, `SrM1Fx`, `BGAnimations`, `CombatAction`, `CombatConfig`, `ModSounds`, testi e `AutoTest` (`genosUX`).
 
 
@@ -889,6 +894,7 @@ Cartella di lavoro sul PC dell'utente (`Minecraft-Mod-BGCOMBAT`): il rifacimento
 
 ## 4. Tentativi falliti: NON ripetere
 **Rifiutati dall'utente**
+- Genos, X dell'ultimate a vuoto: animazione a scatti (pose ferme e cambi in 2-3 tick, 0.244).
 - Genos, X dell'ultimate: schianto in avanti (deve andare all'indietro, 0.243).
 - Gojo: testa fissa durante la parata (0.185).
 - Muichiro: modello realistico, testa scolpita e capelli bianchi a punte (tag `muichiro-testa-bianca`); effetti arancioni e rossi (0.173); parata con la lama in basso davanti al viso e parata con la lama in avanti e la mano dietro la guardia (sostituite prima della consegna).
@@ -908,7 +914,7 @@ Cartella di lavoro sul PC dell'utente (`Minecraft-Mod-BGCOMBAT`): il rifacimento
 - Non compilare né cambiare i sorgenti con un client aperto; mai due client insieme.
 
 ## 5. Prossimo passo
-00000. **X dell'ultimate di Genos (0.243)**: osservazioni dell'utente su percorso, rallentatore, effetti, audio, danno (60 % in tutto) e ricarica (30 s). Da provare: due giocatori veri, dentro un dominio. Poi, solo quando la chiede, la Z dell'ultimate.
+00000. **X dell'ultimate di Genos (0.243-0.244)**: osservazioni dell'utente su colpo a vuoto (fluidità, 45 blocchi, chi è incontrato in volo viene colpito), cambio di audio, percorso, rallentatore, effetti, audio, danno (60 % in tutto) e ricarica (30 s). Da provare: due giocatori veri, dentro un dominio. Poi, solo quando la chiede, la Z dell'ultimate.
 00000. **G dell'ultimate di Genos (0.242)**: osservazioni dell'utente su fiammata ed effetti dietro di lui, danno (70 % in tutto) e ricarica (35 s). Da provare: due giocatori veri, dentro un dominio. 
 00000. **C dell'ultimate di Genos (0.241)**: osservazioni dell'utente sul raggio laser (forma, punte, colori), danno (50 % in tutto) e ricarica (25 s). Da provare: due giocatori veri, terreno irregolare, dentro un dominio.
 00000. **Inquadratura della colonna di Gojo (0.238)**: ease-out scelto dall'utente; resta da provarla con muri vicini.

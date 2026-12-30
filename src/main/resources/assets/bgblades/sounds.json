@@ -194,6 +194,15 @@
       }
     ]
   },
+  "genos_kick_off": {
+    "subtitle": "subtitles.bgblades.genos_kick_off",
+    "sounds": [
+      {
+        "name": "bgblades:genos_kick_off",
+        "preload": true
+      }
+    ]
+  },
   "genos_kick": {
     "subtitle": "subtitles.bgblades.genos_kick",
     "sounds": [

@@ -79,6 +79,18 @@ public final class SrFilmSound {
         Minecraft.getInstance().getSoundManager().play(track);
     }
 
+    /** 0.244: the second takes over from the first, at a place where both are the same. */
+    static void swap(SoundEvent sound, int owner, int target) {
+        Track old = PLAYING.get(owner);
+        start(sound, owner, target);
+        if (old != null) old.fading = FADE - 1;
+    }
+
+    /** 0.244: the move is over, the last of the sound is still heard, but it silences nothing any more. */
+    static void leave(int owner) {
+        PLAYING.remove(owner);
+    }
+
     /** 0.243: only now it is known whom it is about. */
     static void with(int owner, int target) {
         Track track = PLAYING.get(owner);

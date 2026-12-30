@@ -2,7 +2,7 @@
 
   - ge_u2: coiled, off (GO), across on his side with the right leg first, in its head (HIT), held there in slow motion till FAST; both legs round its neck (GRIP), up with it (BLAST), over backwards
     in the air (DROP), it goes into the ground under him (SLAM); on his feet.
-  - ge_u2_victim: whoever he does it to, from HIT on (its 0 = HIT). ge_u2_miss: nobody there: across, down on his feet.
+  - ge_u2_victim: whoever he does it to, from HIT on (its 0 = HIT). ge_u2_miss, ge_u2_down: nobody there (0.244): a long way across; down on his feet.
 
     python anims_genos_kick.py <biped.json>  ->  where he has to be against the one he has, tick by tick (GenosKickSystem.ON)"""
 import math
@@ -15,7 +15,7 @@ from anims_genos_m1 import _p
 
 GO, HIT, FAST, GRIP, BLAST, TOP, DROP, SLAM, LEN = 7, 10, 31, 37, 42, 48, 56, 63, 107
 GETUP, STANDS = 118, 131
-MISS_LEN = 30
+TURN, STAND, EARLY = 19, 15, 4
 # how far the two have turned over (degrees), by tick
 # (along the arc they turn as it turns: up, then backwards; the rest of it on the way straight down)
 OVER = [(BLAST, 0), (TOP, 40), (DROP - 1, 84), (DROP + 2, 128), (DROP + 5, 206), (SLAM - .6, 250), (SLAM, 270)]
@@ -27,13 +27,14 @@ def over(t):
 
 class _Aloft(Clip):
     """Between 'off' and 'down' the hips stay where the pose has them: no floor there."""
-    off, down = 0, 0
+    off, down, blend = 0, 0, 1.2
 
     def bind_ground(self, rig):
         super().bind_ground(rig)
         ts, corr = self._ground
         a, b = s(self.off), s(self.down)
-        on = lambda t: 1 - min(1, (t - a) / s(1.2)) if a < t < a + s(1.2) else 0 if a < t < b - s(1.2) else 1 - (b - t) / s(1.2) if a < t < b else 1
+        g = s(self.blend)
+        on = lambda t: 1 - min(1, (t - a) / g) if a < t < a + g else 0 if a < t < b - g else 1 - (b - t) / g if a < t < b else 1
         self._ground = (ts, [k * on(t) for t, k in zip(ts, corr)])
 
 
@@ -56,7 +57,17 @@ def ge_u2():
 
 
 def ge_u2_miss():
-    return _aloft("ge_u2_miss", MISS_LEN, GO, 15, [(0, IDLE(), None), (4.5, "l_low", None), (GO - .5, "l_low", None), (GO + 1.4, "l_fly", "snap"), (12, "l_push", None), (15.4, "w_land", None), (19, "w_land", None), (MISS_LEN, IDLE(), "slow")])
+    """0.244: begins at GO (AnimationSystem). Stretched out, head first; round TURN he draws his knees up and goes over, the leg first; so till his feet come down (GenosKickSystem stops it there).
+    Never still, never from one pose to the next at once (the user: "a scatti")."""
+    return _aloft("ge_u2_miss", 60, GO, 59, [(0, IDLE(), None), (4.5, "l_low", None), (GO - .5, "l_low", None), (GO + 3.5, "l_dive", None), (TURN - 4.5, turned(_p("l_dive"), 7), None), (TURN - .5, "f_tuck", None), (TURN + 3.5, "l_fly", None),
+                                          (28, turned(_p("l_push"), -5), None), (34, turned(_p("l_push"), 4), None), (41, "l_push", None), (60, "l_push", None)])
+
+
+def ge_u2_down():
+    """Begins EARLY ticks before he is down: out of whatever pose he has (BGAnimations.flow); his feet slide, he comes to a stop over them, he stands."""
+    c = _aloft("ge_u2_down", STAND + EARLY, -9, 5, [(0, "l_push", None), (5, "w_land", None), (9, turned(_p("w_land"), 3), None), (STAND + EARLY, IDLE(), None)])
+    c.blend = 4
+    return c
 
 
 def limbs(p, leg_r=(30, 40), leg_l=(10, 50)):
@@ -81,7 +92,7 @@ def ge_u2_victim():
     return _aloft("ge_u2_victim", STANDS - n, 0, SLAM + .3 - n, k)
 
 
-KICKS = [ge_u2, ge_u2_miss, ge_u2_victim]
+KICKS = [ge_u2, ge_u2_miss, ge_u2_down, ge_u2_victim]
 
 
 def main():

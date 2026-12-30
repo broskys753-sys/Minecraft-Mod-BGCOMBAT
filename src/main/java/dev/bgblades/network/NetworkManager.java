@@ -38,7 +38,7 @@ import java.util.function.Supplier;
  * </pre>
  */
 public final class NetworkManager {
-    private static final String VERSION = "61";
+    private static final String VERSION = "62";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(BGBlades.MOD_ID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -383,10 +383,16 @@ public final class NetworkManager {
             b.writeDouble(f.x()); b.writeDouble(f.y()); b.writeDouble(f.z());
             b.writeFloat(f.yaw()); b.writeBoolean(f.caught());
             for (float q : new float[]{f.d(), f.dy(), f.wide(), f.tall(), f.push(), f.rise(), f.on(), f.own(), f.floor()}) b.writeFloat(q);
+            b.writeVarInt(f.way().length);
+            for (float q : f.way()) b.writeFloat(q);
         }
         static KickMsg decode(FriendlyByteBuf b) {
-            return new KickMsg(b.readVarInt(), b.readInt(), b.readVarInt(), new dev.bgblades.combat.GenosKickSystem.Frame(b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat(), b.readBoolean(),
-                    b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat()));
+            int owner = b.readVarInt(), target = b.readInt(), cooldown = b.readVarInt();
+            var f = new dev.bgblades.combat.GenosKickSystem.Frame(b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat(), b.readBoolean(),
+                    b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat());
+            float[] way = new float[Math.min(200, b.readVarInt())];
+            for (int i = 0; i < way.length; i++) way[i] = b.readFloat();
+            return new KickMsg(owner, target, cooldown, f.along(way));
         }
         static void handle(KickMsg m, Supplier<NetworkEvent.Context> ctx) {
             DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> dev.bgblades.client.fx.AkazaFx.onKick(m.owner(), m.target(), m.cooldown(), m.frame()));

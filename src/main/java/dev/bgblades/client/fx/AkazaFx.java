@@ -152,7 +152,7 @@ public final class AkazaFx {
         if (mc.level == null) return;
         long now = mc.level.getGameTime();
         if (mc.player != null && mc.player.getId() == owner) genosU2Until = now + cooldown;
-        BUSY.put(owner, now + (target < 0 ? dev.bgblades.combat.GenosKickSystem.MISS_LEN : dev.bgblades.combat.GenosKickSystem.LEN) - dev.bgblades.combat.GenosKickSystem.GO);
+        BUSY.put(owner, now + (target < 0 ? frame.down() + dev.bgblades.combat.GenosKickSystem.STAND : dev.bgblades.combat.GenosKickSystem.LEN) - dev.bgblades.combat.GenosKickSystem.GO);
         if (target >= 0) {
             BARRAGE_TARGET.put(owner, target);
             HELD.put(target, now + dev.bgblades.combat.GenosKickSystem.SLAM - dev.bgblades.combat.GenosKickSystem.GO);
