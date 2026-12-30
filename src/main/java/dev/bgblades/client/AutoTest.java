@@ -3559,9 +3559,14 @@ public final class AutoTest {
         final Vec3 at = new Vec3(from.x, -60, from.z);
         final String some = System.getenv("BGCOMBAT_AUTOTEST_VIEW");
         final int x = Mth.floor(at.x), y = Mth.floor(at.y), z = Mth.floor(at.z);
-        for (String view : new String[]{"film", "side", "close", "first", "miss", "missfirst", "missside", "misswall", "misshill", "missfar", "missfarside", "missnight", "run", "strafe", "near", "wall", "house", "roof", "step", "hole", "tall", "kill", "hurt", "struck", "night"}) {
+        // (0.245: a run before this one may have left him dead)
+        at(t, () -> {
+            if (mc.player.isDeadOrDying()) mc.player.respawn();
+        });
+        t += 20;
+        for (String view : new String[]{"film", "side", "close", "first", "miss", "missfirst", "missside", "misswall", "misshill", "missfar", "missfarside", "missnight", "run", "strafe", "near", "wall", "house", "roof", "step", "hole", "tall", "kill", "hurt", "struck", "struckfilm", "struckback", "struckwall", "night"}) {
             if (some != null && !java.util.List.of(some.split(",")).contains(view)) continue;
-            final boolean struck = view.equals("struck"), first = view.equals("first") || view.equals("missfirst") || struck, cam = view.equals("side") || view.equals("close") || view.equals("missside") || view.equals("missfarside"), miss = view.startsWith("miss") && !view.startsWith("missfar"), film = !first && !cam;
+            final boolean struck = view.startsWith("struck"), first = view.equals("first") || view.equals("missfirst") || struck && !view.equals("struckback"), cam = view.equals("side") || view.equals("close") || view.equals("missside") || view.equals("missfarside"), miss = view.startsWith("miss") && !view.startsWith("missfar"), film = !first && !cam || struck && !view.equals("struck");
             final double far = view.equals("near") || view.equals("roof") ? 3 : view.equals("house") ? 6 : struck ? 9 : view.startsWith("missfar") ? 32 : 12;
             at(t, () -> {
                 camReset(mc);
@@ -3579,7 +3584,7 @@ public final class AutoTest {
                 mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:grass_block", x - 10, y - 1, z + 31, x + 10, y - 1, z + 62));
                 if (view.equals("misshill")) for (int[] h : new int[][]{{10, 34, 0}, {13, 31, 1}, {14, 24, 2}}) mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "fill %d %d %d %d %d %d minecraft:grass_block", x - 5, y + h[2], z + h[0], x + 5, y + h[2], z + h[1]));
                 String b = switch (view) {
-                    case "wall", "misswall" -> "fill %1$d %3$d %6$d %2$d %4$d %6$d minecraft:stone_bricks"; // (just behind the target)
+                    case "wall", "misswall", "struckwall" -> "fill %1$d %3$d %6$d %2$d %4$d %6$d minecraft:stone_bricks"; // (just behind the target)
                     case "house" -> "fill %1$d %8$d %5$d %2$d %4$d %7$d minecraft:stone_bricks hollow";
                     case "roof" -> "fill %1$d %4$d %5$d %2$d %4$d %7$d minecraft:stone_bricks";
                     case "step" -> "fill %1$d %3$d %6$d %2$d %3$d %7$d minecraft:grass_block";
@@ -3611,6 +3616,7 @@ public final class AutoTest {
                 else serverRun(mc, server -> {
                     var p = server.getPlayerList().getPlayer(mc.player.getUUID());
                     p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                    p.setHealth(p.getMaxHealth());
                     for (var h : p.level().getEntitiesOfClass(net.minecraft.world.entity.monster.Husk.class, p.getBoundingBox().inflate(14))) {
                         h.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.FEET, p.position());
                         dev.bgblades.combat.GenosKickSystem.act(h);
@@ -3618,7 +3624,7 @@ public final class AutoTest {
                 });
             });
             if (view.equals("hurt")) at(s + 4, () -> serverRun(mc, server -> dev.bgblades.combat.state.CombatStates.get(server.getPlayerList().getPlayer(mc.player.getUUID())).setType(dev.bgblades.combat.state.CombatStateType.HITSTUN, 12)));
-            final int most = miss ? 66 : view.equals("hurt") ? 45 : view.equals("film") || view.equals("struck") || view.equals("first") ? 135 : 118;
+            final int most = miss ? 66 : view.equals("hurt") ? 45 : view.equals("film") || struck || view.equals("first") ? 135 : 118;
             for (int k = 1; k < most; k++) {
                 final int kk = k;
                 at(s + k, () -> {
@@ -3627,7 +3633,7 @@ public final class AutoTest {
                         mc.options.keyLeft.setDown(false);
                     }
                     if (view.equals("missside") || view.equals("missfarside")) camAt(mc, new Vec3(at.x - 7, at.y + 2.6, mc.player.getZ() - 0.5), new Vec3(at.x, at.y + 1, mc.player.getZ() + 0.8));
-                    boolean all = view.equals("film") && (kk < 48 || kk > 55 && kk < 75);
+                    boolean all = (view.equals("film") || view.equals("struckfilm") && kk < 40) && (kk < 48 || kk > 55 && kk < 75);
                     if (all || kk % (kk < 75 ? 3 : 8) == 0 || kk > 62 && kk < 68) shot(mc, String.format("ge_ux_%s_%03d", view, kk));
                     if (kk % 4 != 1 && !(kk > 5 && kk < 12)) return;
                     StringBuilder sb = new StringBuilder();

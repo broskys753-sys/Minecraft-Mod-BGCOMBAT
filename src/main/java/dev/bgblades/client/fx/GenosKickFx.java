@@ -53,7 +53,7 @@ public final class GenosKickFx {
     private static final Vec3 UP = new Vec3(0, 1, 0);
     /** The slow motion as it is shown; how long the ground stays broken after the end; slabs, blocks, splinters. */
     private static final float SLOW = 18.7f, QUICK = 30.7f;
-    private static final int STAYS = 50, STRUCK = 9, SLABS = 17, BLOCKS = 26, BITS = 18;
+    private static final int STAYS = 50, STRUCK = 9, SEEN = 12, UNSEEN = 33, SLABS = 17, BLOCKS = 26, BITS = 18;
 
     private static final class Run {
         final int owner;
@@ -67,6 +67,8 @@ public final class GenosKickFx {
         BlockState block;
         /** Where he was when he met somebody on his way (null: he had him from the start). */
         Vec3 ground, from;
+        /** The player here is the one who is hit, and sees the film of it just now. */
+        boolean seen;
 
         Run(int owner) {
             this.owner = owner;
@@ -92,6 +94,12 @@ public final class GenosKickFx {
     static boolean busy(int id) {
         Run c = ALL.get(id);
         return c != null && !c.over;
+    }
+
+    /** The player here sees the film of a kick that hits them (0.245). */
+    static boolean seen() {
+        for (Run c : ALL.values()) if (c.seen) return true;
+        return false;
     }
 
     // ================================================================== from the server (AkazaFx)
@@ -129,6 +137,7 @@ public final class GenosKickFx {
         Run c = ALL.get(owner);
         if (c == null || c.over) return;
         c.over = true;
+        unshare(c);
         if (c.f != null && c.t >= c.last() - 5) { // (the last of the sound is heard)
             SrFilmSound.leave(owner);
             return;
@@ -186,6 +195,25 @@ public final class GenosKickFx {
                 new GenosFilm.Cut(38.3f - GO, 0, t -> low(c, c.side, t + GO - 1)));
     }
 
+    /** 0.245 (the user: whoever is hit has to see it too): the kick in slow motion, from the black flash before it till time goes on; then his own eyes again, under the flashes. */
+    private static void share(Run c, LivingEntity v, int t) {
+        if (t == SEEN && GenosFilm.mine(v)) {
+            c.seen = true;
+            boolean close = GenosFilm.room(near(c, SLOW), near(c, 28)) > 0.55;
+            // (the time of the move, not the film's own)
+            GenosFilm.start(v, LEN, new GenosFilm.Cut(0, 0, s -> {
+                float now = c.t - 1 + s - (float) Math.floor(s);
+                return close ? near(c, now) : over(c, now);
+            }));
+        }
+        if (c.seen && t == UNSEEN) unshare(c);
+    }
+
+    private static void unshare(Run c) {
+        if (c.seen) GenosFilm.stop(c.target);
+        c.seen = false;
+    }
+
     /** Frames 0-16: from behind him, above. */
     private static Vec3[] behind(Run c, float t) {
         return new Vec3[]{c.f.at(-6.2, 3.9, 0.0), c.f.at(c.f.d() * 0.55, 0.9 + c.f.dy() * 0.6, 0)};
@@ -233,6 +261,7 @@ public final class GenosKickFx {
             LivingEntity a = mc.level.getEntity(c.owner) instanceof LivingEntity l && l.isAlive() ? l : null;
             if (a == null && !c.over) {
                 c.over = true;
+                unshare(c);
                 SrFilmSound.end(c.owner);
                 GenosFilm.stop(c.owner);
             }
@@ -242,6 +271,7 @@ public final class GenosKickFx {
             }
             LivingEntity v = c.has() && mc.level.getEntity(c.target) instanceof LivingEntity le ? le : null;
             if (!c.over && a != null) place(mc, c, a, v, t);
+            if (!c.over && v != null && v == mc.player) share(c, v, t);
             if (!c.over && a != null && c.has() && t == STRUCK) SrFilmSound.swap(ModSounds.GENOS_KICK.get(), c.owner, c.target);
             SrFilmSound.mute = c.f == null || c.has() || c.down() > GO + FLIES - 3;
             try {
@@ -785,7 +815,8 @@ public final class GenosKickFx {
     public static void onGui(RenderGuiEvent.Pre event) {
         Minecraft mc = Minecraft.getInstance();
         Run c = mc.player == null || ALL.isEmpty() ? null : ALL.get(mc.player.getId());
-        if (c == null || !c.film || c.over || !GenosFilm.active()) return;
+        if (c == null && mc.player != null) for (Run k : ALL.values()) if (k.seen && k.target == mc.player.getId()) c = k; // (0.245)
+        if (c == null || !c.film && !c.seen || c.over || !GenosFilm.active()) return;
         float t = c.t - 1 + event.getPartialTick();
         GuiGraphics g = event.getGuiGraphics();
         if (t < 11.4f) fill(g, 0xFF8A1A, 0.42f * curve(t, GO, 0, GO + 0.8f, 1, 9.4f, 0.75f, 10.2f, 0));
