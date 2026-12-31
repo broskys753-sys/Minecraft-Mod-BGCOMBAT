@@ -1,0 +1,1174 @@
+/home/runner/.gradle/caches/forge_gradle/deobf_dependencies/maven/modrinth/epic-fight/20.14.16-mc1.20.1-forge_mapped_official_1.20.1/epic-fight-20.14.16-mc1.20.1-forge_mapped_official_1.20.1.jar
+/home/runner/.gradle/caches/modules-2/files-2.1/maven.modrinth/epic-fight/20.14.16-mc1.20.1-forge/6de0e03a6bd3ef362e268d80211b8cc63dbedd91/epic-fight-20.14.16-mc1.20.1-forge.jar
+jar: /home/runner/.gradle/caches/forge_gradle/deobf_dependencies/maven/modrinth/epic-fight/20.14.16-mc1.20.1-forge_mapped_official_1.20.1/epic-fight-20.14.16-mc1.20.1-forge_mapped_official_1.20.1.jar
+=== yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch
+Compiled from "LivingEntityPatch.java"
+public abstract class yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch<T extends net.minecraft.world.entity.LivingEntity> extends yesman.epicfight.world.capabilities.entitypatch.HurtableEntityPatch<T> {
+  protected static net.minecraft.network.syncher.EntityDataAccessor<java.lang.Float> STUN_SHIELD;
+  protected static net.minecraft.network.syncher.EntityDataAccessor<java.lang.Float> MAX_STUN_SHIELD;
+  protected static net.minecraft.network.syncher.EntityDataAccessor<java.lang.Integer> EXECUTION_RESISTANCE;
+  protected static net.minecraft.network.syncher.EntityDataAccessor<java.lang.Boolean> AIRBORNE;
+  public static final double WEIGHT_CORRECTION;
+  protected yesman.epicfight.api.model.Armature armature;
+  protected yesman.epicfight.api.animation.Animator animator;
+  protected yesman.epicfight.api.animation.types.EntityState state;
+  protected net.minecraft.world.phys.Vec3 lastAttackPosition;
+  protected yesman.epicfight.world.damagesource.EpicFightDamageSource epicFightDamageSource;
+  protected boolean isLastAttackSuccess;
+  protected float lastDealDamage;
+  protected yesman.epicfight.api.utils.AttackResult$ResultType lastAttackResultType;
+  protected net.minecraft.world.entity.Entity lastTryHurtEntity;
+  protected net.minecraft.world.entity.LivingEntity grapplingTarget;
+  public yesman.epicfight.api.animation.LivingMotion currentLivingMotion;
+  public yesman.epicfight.api.animation.LivingMotion currentCompositeMotion;
+  protected final java.util.Map<net.minecraft.world.InteractionHand, yesman.epicfight.api.animation.Joint> parentJointOfHands;
+  protected final yesman.epicfight.world.capabilities.entitypatch.EntityDecorations entityDecorations;
+  public yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch();
+  public static void initLivingEntityDataAccessor();
+  public static void createSyncedEntityData(net.minecraft.world.entity.LivingEntity);
+  public void onConstructed(T);
+  protected void initAnimator(yesman.epicfight.api.animation.Animator);
+  public void onJoinWorld(T, net.minecraftforge.event.entity.EntityJoinLevelEvent);
+  public abstract void updateMotion(boolean);
+  public yesman.epicfight.api.model.Armature getArmature();
+  public void initAttributesFromCompound(net.minecraft.nbt.CompoundTag);
+  public void saveData(net.minecraft.nbt.CompoundTag);
+  public void tick(net.minecraftforge.event.entity.living.LivingEvent$LivingTickEvent);
+  protected void clientTick(net.minecraftforge.event.entity.living.LivingEvent$LivingTickEvent);
+  protected void serverTick(net.minecraftforge.event.entity.living.LivingEvent$LivingTickEvent);
+  public void poseTick(yesman.epicfight.api.animation.types.DynamicAnimation, yesman.epicfight.api.animation.Pose, float, float);
+  public void onFall(net.minecraftforge.event.entity.living.LivingFallEvent);
+  public void entityPairing(yesman.epicfight.network.server.SPEntityPairingPacket);
+  public void onDeath(net.minecraftforge.event.entity.living.LivingDeathEvent);
+  public void updateEntityState();
+  public void updateEntityState(yesman.epicfight.api.animation.types.EntityState);
+  public void cancelItemUse();
+  public yesman.epicfight.world.capabilities.item.CapabilityItem getHoldingItemCapability(net.minecraft.world.InteractionHand);
+  public yesman.epicfight.world.capabilities.item.CapabilityItem getAdvancedHoldingItemCapability(net.minecraft.world.InteractionHand);
+  public net.minecraft.world.item.ItemStack getAdvancedHoldingItemStack(net.minecraft.world.InteractionHand);
+  public yesman.epicfight.world.damagesource.EpicFightDamageSource getDamageSource(yesman.epicfight.api.animation.AnimationManager$AnimationAccessor<? extends yesman.epicfight.api.animation.types.StaticAnimation>, net.minecraft.world.InteractionHand);
+  public yesman.epicfight.api.utils.AttackResult tryHurt(net.minecraft.world.damagesource.DamageSource, float);
+  public yesman.epicfight.api.utils.AttackResult tryHarm(net.minecraft.world.entity.Entity, yesman.epicfight.world.damagesource.EpicFightDamageSource, float);
+  public yesman.epicfight.world.damagesource.EpicFightDamageSource getEpicFightDamageSource();
+  protected void setOffhandDamage(net.minecraft.world.InteractionHand, net.minecraft.world.item.ItemStack, net.minecraft.world.item.ItemStack, boolean, java.util.Collection<net.minecraft.world.entity.ai.attributes.AttributeModifier>, java.util.Collection<net.minecraft.world.entity.ai.attributes.AttributeModifier>);
+  protected void recoverMainhandDamage(net.minecraft.world.InteractionHand, net.minecraft.world.item.ItemStack, net.minecraft.world.item.ItemStack, java.util.Collection<net.minecraft.world.entity.ai.attributes.AttributeModifier>, java.util.Collection<net.minecraft.world.entity.ai.attributes.AttributeModifier>);
+  public void setLastAttackResult(yesman.epicfight.api.utils.AttackResult);
+  public void setLastAttackEntity(net.minecraft.world.entity.Entity);
+  protected boolean checkLastAttackSuccess(net.minecraft.world.entity.Entity);
+  public yesman.epicfight.api.utils.AttackResult attack(yesman.epicfight.world.damagesource.EpicFightDamageSource, net.minecraft.world.entity.Entity, net.minecraft.world.InteractionHand);
+  public float getModifiedBaseDamage(float);
+  public boolean onDrop(net.minecraftforge.event.entity.living.LivingDropsEvent);
+  public final float getStunShield();
+  public final void setStunShield(float);
+  public float getMaxStunShield();
+  public void setMaxStunShield(float);
+  public int getExecutionResistance();
+  public void setExecutionResistance(int);
+  public float getWeight();
+  public void rotateTo(float, float, boolean);
+  public void rotateTo(net.minecraft.world.entity.Entity, float, boolean);
+  public float getYRotDeltaTo(net.minecraft.world.entity.Entity);
+  public net.minecraft.world.entity.LivingEntity getTarget();
+  public float getAttackDirectionPitch();
+  public yesman.epicfight.api.utils.math.OpenMatrix4f getModelMatrix(float);
+  public void reserveAnimation(yesman.epicfight.api.asset.AssetAccessor<? extends yesman.epicfight.api.animation.types.StaticAnimation>);
+  public void reserveAnimation(yesman.epicfight.api.asset.AssetAccessor<? extends yesman.epicfight.api.animation.types.StaticAnimation>, yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch$ServerAnimationPacketProvider);
+  public void playAnimationInstantly(yesman.epicfight.api.asset.AssetAccessor<? extends yesman.epicfight.api.animation.types.StaticAnimation>);
+  public void playAnimationInstantly(yesman.epicfight.api.asset.AssetAccessor<? extends yesman.epicfight.api.animation.types.StaticAnimation>, yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch$ServerAnimationPacketProvider);
+  public void playAnimation(yesman.epicfight.api.asset.AssetAccessor<? extends yesman.epicfight.api.animation.types.StaticAnimation>, float);
+  public void stopPlaying(yesman.epicfight.api.asset.AssetAccessor<? extends yesman.epicfight.api.animation.types.StaticAnimation>);
+  public void playAnimation(yesman.epicfight.api.asset.AssetAccessor<? extends yesman.epicfight.api.animation.types.StaticAnimation>, float, yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch$ServerAnimationPacketProvider);
+  public void playAnimationSynchronized(yesman.epicfight.api.asset.AssetAccessor<? extends yesman.epicfight.api.animation.types.StaticAnimation>, float);
+  public void playAnimationSynchronized(yesman.epicfight.api.asset.AssetAccessor<? extends yesman.epicfight.api.animation.types.StaticAnimation>, float, yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch$ServerAnimationPacketProvider);
+  public void playAnimationInClientSide(yesman.epicfight.api.asset.AssetAccessor<? extends yesman.epicfight.api.animation.types.StaticAnimation>, float);
+  public void playShootingAnimation();
+  private void handleAnimationPacket(yesman.epicfight.network.common.AnimatorControlPacket$Action, yesman.epicfight.api.asset.AssetAccessor<? extends yesman.epicfight.api.animation.types.StaticAnimation>, float, yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch$ServerAnimationPacketProvider);
+  public void pauseAnimator(yesman.epicfight.network.common.AnimatorControlPacket$Action, boolean);
+  public void sendToAllPlayersTrackingMe(java.lang.Object);
+  public void resetSize(net.minecraft.world.entity.EntityDimensions);
+  public boolean applyStun(yesman.epicfight.world.damagesource.StunType, float);
+  public void beginAction(yesman.epicfight.api.animation.types.ActionAnimation);
+  public void updateHeldItem(yesman.epicfight.world.capabilities.item.CapabilityItem, yesman.epicfight.world.capabilities.item.CapabilityItem, net.minecraft.world.item.ItemStack, net.minecraft.world.item.ItemStack, net.minecraft.world.InteractionHand);
+  public void updateArmor(yesman.epicfight.world.capabilities.item.CapabilityItem, yesman.epicfight.world.capabilities.item.CapabilityItem, net.minecraft.world.entity.EquipmentSlot);
+  public void onAttackBlocked(net.minecraft.world.damagesource.DamageSource, yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch<?>);
+  public void onStrike(yesman.epicfight.api.animation.types.AttackAnimation, net.minecraft.world.InteractionHand);
+  public void onMount(boolean, net.minecraft.world.entity.Entity);
+  public void notifyGrapplingWarning();
+  public void onDodgeSuccess(net.minecraft.world.damagesource.DamageSource, net.minecraft.world.phys.Vec3);
+  public void countHurtTime(float);
+  public boolean isStunned();
+  public <A extends yesman.epicfight.api.animation.Animator> A getAnimator();
+  public yesman.epicfight.api.client.animation.ClientAnimator getClientAnimator();
+  public yesman.epicfight.api.animation.ServerAnimator getServerAnimator();
+  public abstract yesman.epicfight.api.asset.AssetAccessor<? extends yesman.epicfight.api.animation.types.StaticAnimation> getHitAnimation(yesman.epicfight.world.damagesource.StunType);
+  public void aboutToDeath();
+  public net.minecraft.sounds.SoundEvent getWeaponHitSound(net.minecraft.world.InteractionHand);
+  public net.minecraft.sounds.SoundEvent getSwingSound(net.minecraft.world.InteractionHand);
+  public yesman.epicfight.particle.HitParticleType getWeaponHitParticle(net.minecraft.world.InteractionHand);
+  public yesman.epicfight.api.collider.Collider getColliderMatching(net.minecraft.world.InteractionHand);
+  public int getMaxStrikes(net.minecraft.world.InteractionHand);
+  public float getArmorNegation(net.minecraft.world.InteractionHand);
+  public float getImpact(net.minecraft.world.InteractionHand);
+  public float getReach(net.minecraft.world.InteractionHand);
+  public net.minecraft.world.item.ItemStack getValidItemInHand(net.minecraft.world.InteractionHand);
+  public boolean isOffhandItemValid();
+  public yesman.epicfight.api.animation.Joint getParentJointOfHand(net.minecraft.world.InteractionHand);
+  public void setParentJointOfHand(net.minecraft.world.InteractionHand, yesman.epicfight.api.animation.Joint);
+  public boolean isTargetInvulnerable(net.minecraft.world.entity.Entity);
+  public boolean canPush(net.minecraft.world.entity.Entity);
+  public net.minecraft.world.entity.LivingEntity getGrapplingTarget();
+  public void setGrapplingTarget(net.minecraft.world.entity.LivingEntity);
+  public net.minecraft.world.phys.Vec3 getLastAttackPosition();
+  public void setLastAttackPosition();
+  public void setAirborneState(boolean);
+  public boolean isAirborneState();
+  public void setLastAttackSuccess(boolean);
+  public boolean isLastAttackSuccess();
+  public boolean shouldMoveOnCurrentSide(yesman.epicfight.api.animation.types.ActionAnimation);
+  public boolean isFirstPerson();
+  public boolean overrideRender();
+  public boolean shouldBlockMoving();
+  public float getYRotLimit();
+  public double getXOld();
+  public double getYOld();
+  public double getZOld();
+  public float getYRot();
+  public float getYRotO();
+  public void setYRot(float);
+  public void setYRotO(float);
+  public yesman.epicfight.api.animation.types.EntityState getEntityState();
+  public net.minecraft.world.InteractionHand getAttackingHand();
+  public yesman.epicfight.api.animation.LivingMotion getCurrentLivingMotion();
+  public java.util.List<net.minecraft.world.entity.Entity> getCurrentlyAttackTriedEntities();
+  public java.util.List<net.minecraft.world.entity.LivingEntity> getCurrentlyActuallyHitEntities();
+  public void removeHurtEntities();
+  public abstract yesman.epicfight.world.capabilities.entitypatch.Faction getFaction();
+  public yesman.epicfight.world.capabilities.entitypatch.EntityDecorations getEntityDecorations();
+  public yesman.epicfight.api.utils.EntitySnapshot<?> captureEntitySnapshot();
+  public boolean flashTargetIndicator(yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerPatch);
+  public void onJoinWorld(net.minecraft.world.entity.Entity, net.minecraftforge.event.entity.EntityJoinLevelEvent);
+  public void onConstructed(net.minecraft.world.entity.Entity);
+}
+=== yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch
+Compiled from "PlayerPatch.java"
+public abstract class yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch<T extends net.minecraft.world.entity.player.Player> extends yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch<T> {
+  public static net.minecraft.network.syncher.EntityDataAccessor<java.lang.Float> STAMINA;
+  protected static final java.util.UUID PLAYER_EVENT_UUID;
+  protected static final float PLAYER_SCALE;
+  protected yesman.epicfight.world.entity.eventlistener.PlayerEventListener eventListeners;
+  protected yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch$PlayerMode playerMode;
+  protected boolean battleModeRestricted;
+  protected float modelYRotO;
+  protected float modelYRot;
+  protected boolean useModelYRot;
+  protected int tickSinceLastAction;
+  protected int staminaRegenAwaitTicks;
+  protected int lastChargingTick;
+  protected int chargingAmount;
+  protected yesman.epicfight.skill.modules.HoldableSkill holdingSkill;
+  protected double xo;
+  protected double yo;
+  protected double zo;
+  public double dx;
+  public double dz;
+  public static void initPlayerDataAccessor();
+  public static void createSyncedEntityData(net.minecraft.world.entity.LivingEntity);
+  public yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch();
+  public void onJoinWorld(T, net.minecraftforge.event.entity.EntityJoinLevelEvent);
+  public void initAnimator(yesman.epicfight.api.animation.Animator);
+  public void copySkillsFrom(yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch<?>, boolean);
+  public void setModelYRot(float, boolean);
+  public void disableModelYRot(boolean);
+  public yesman.epicfight.api.utils.math.OpenMatrix4f getModelMatrix(float);
+  public void serverTick(net.minecraftforge.event.entity.living.LivingEvent$LivingTickEvent);
+  public void tick(net.minecraftforge.event.entity.living.LivingEvent$LivingTickEvent);
+  public yesman.epicfight.skill.SkillContainer getSkill(yesman.epicfight.skill.Skill);
+  public java.util.Optional<yesman.epicfight.skill.SkillContainer> getSkillContainerFor(yesman.epicfight.skill.Skill);
+  public yesman.epicfight.skill.SkillContainer getSkill(yesman.epicfight.skill.SkillSlot);
+  public yesman.epicfight.skill.SkillContainer getSkill(int);
+  public yesman.epicfight.world.capabilities.skill.CapabilitySkill getSkillCapability();
+  public yesman.epicfight.world.entity.eventlistener.PlayerEventListener getEventListener();
+  public float getModifiedBaseDamage(float);
+  public float getAttackSpeed(net.minecraft.world.InteractionHand);
+  public float getModifiedAttackSpeed(yesman.epicfight.world.capabilities.item.CapabilityItem, float);
+  public double getWeaponAttribute(net.minecraft.world.entity.ai.attributes.Attribute, net.minecraft.world.item.ItemStack);
+  public yesman.epicfight.api.utils.AttackResult attack(yesman.epicfight.world.damagesource.EpicFightDamageSource, net.minecraft.world.entity.Entity, net.minecraft.world.InteractionHand);
+  public yesman.epicfight.world.damagesource.EpicFightDamageSource getDamageSource(yesman.epicfight.api.animation.AnimationManager$AnimationAccessor<? extends yesman.epicfight.api.animation.types.StaticAnimation>, net.minecraft.world.InteractionHand);
+  public void cancelItemUse();
+  public float getMaxStamina();
+  public float getStamina();
+  public float getModifiedStaminaConsume(float);
+  public boolean hasStamina(float);
+  public void setStamina(float);
+  public void clampMaxAttributes();
+  public boolean consumeForSkill(yesman.epicfight.skill.Skill, yesman.epicfight.skill.Skill$Resource);
+  public boolean consumeForSkill(yesman.epicfight.skill.Skill, yesman.epicfight.skill.Skill$Resource, float);
+  public boolean consumeForSkill(yesman.epicfight.skill.Skill, yesman.epicfight.skill.Skill$Resource, net.minecraft.network.FriendlyByteBuf);
+  public boolean consumeForSkill(yesman.epicfight.skill.Skill, yesman.epicfight.skill.Skill$Resource, float, boolean, net.minecraft.network.FriendlyByteBuf);
+  public void resetActionTick();
+  public int getTickSinceLastAction();
+  public void setStaminaRegenAwaitTicks(int);
+  public int getStaminaRegenAwaitTicks();
+  public boolean startSkillHolding(yesman.epicfight.skill.modules.HoldableSkill);
+  public void resetHolding();
+  public boolean isHoldingAny();
+  public boolean isHoldingSkill(yesman.epicfight.skill.Skill);
+  public int getLastChargingTick();
+  public void setChargingAmount(int);
+  public int getChargingAmount();
+  public float getSkillChargingTicks(float);
+  public int getSkillChargingTicks();
+  public int getAccumulatedChargeAmount();
+  public yesman.epicfight.skill.modules.HoldableSkill getHoldingSkill();
+  public boolean isInAir();
+  public boolean shouldMoveOnCurrentSide(yesman.epicfight.api.animation.types.ActionAnimation);
+  public void openSkillBook(net.minecraft.world.item.ItemStack, net.minecraft.world.InteractionHand);
+  public void onFall(net.minecraftforge.event.entity.living.LivingFallEvent);
+  public void toggleMode();
+  public void toMode(yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch$PlayerMode, boolean);
+  public yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch$PlayerMode getPlayerMode();
+  public void toVanillaMode(boolean);
+  public void toEpicFightMode(boolean);
+  public boolean isEpicFightMode();
+  public boolean isVanillaMode();
+  public double getXOld();
+  public double getYOld();
+  public double getZOld();
+  public float getYRot();
+  public float getYRotO();
+  public void setYRotO(float);
+  public void setYRot(float);
+  public float getYRotLimit();
+  public yesman.epicfight.api.animation.AnimationManager$AnimationAccessor<? extends yesman.epicfight.api.animation.types.StaticAnimation> getHitAnimation(yesman.epicfight.world.damagesource.StunType);
+  public double checkXTurn(double);
+  public double checkYTurn(double);
+  public yesman.epicfight.world.capabilities.entitypatch.Faction getFaction();
+  public yesman.epicfight.api.asset.AssetAccessor getHitAnimation(yesman.epicfight.world.damagesource.StunType);
+  public void onJoinWorld(net.minecraft.world.entity.LivingEntity, net.minecraftforge.event.entity.EntityJoinLevelEvent);
+  public void onJoinWorld(net.minecraft.world.entity.Entity, net.minecraftforge.event.entity.EntityJoinLevelEvent);
+  private static void lambda$getWeaponAttribute$1(net.minecraft.world.entity.ai.attributes.AttributeInstance);
+  private void lambda$copySkillsFrom$0(yesman.epicfight.skill.SkillContainer);
+  static {};
+}
+=== yesman.epicfight.client.world.capabilites.entitypatch.player.AbstractClientPlayerPatch
+Compiled from "AbstractClientPlayerPatch.java"
+public class yesman.epicfight.client.world.capabilites.entitypatch.player.AbstractClientPlayerPatch<T extends net.minecraft.client.player.AbstractClientPlayer> extends yesman.epicfight.world.capabilities.entitypatch.player.PlayerPatch<T> implements yesman.epicfight.api.client.physics.cloth.ClothSimulatable {
+  private net.minecraft.world.item.Item prevHeldItem;
+  private net.minecraft.world.item.Item prevHeldItemOffHand;
+  protected yesman.epicfight.client.online.EpicSkins epicSkinsInformation;
+  private final yesman.epicfight.api.client.physics.cloth.ClothSimulator clothSimulator;
+  public float modelYRotO2;
+  public double xPosO2;
+  public double yPosO2;
+  public double zPosO2;
+  public double xCloakO2;
+  public double yCloakO2;
+  public double zCloakO2;
+  public yesman.epicfight.client.world.capabilites.entitypatch.player.AbstractClientPlayerPatch();
+  public void onJoinWorld(T, net.minecraftforge.event.entity.EntityJoinLevelEvent);
+  public void updateMotion(boolean);
+  public void onOldPosUpdate();
+  protected void clientTick(net.minecraftforge.event.entity.living.LivingEvent$LivingTickEvent);
+  protected boolean isMoving();
+  public void updateHeldItem(yesman.epicfight.world.capabilities.item.CapabilityItem, yesman.epicfight.world.capabilities.item.CapabilityItem);
+  public void entityPairing(yesman.epicfight.network.server.SPEntityPairingPacket);
+  public boolean overrideRender();
+  public boolean shouldMoveOnCurrentSide(yesman.epicfight.api.animation.types.ActionAnimation);
+  public void poseTick(yesman.epicfight.api.animation.types.DynamicAnimation, yesman.epicfight.api.animation.Pose, float, float);
+  public yesman.epicfight.api.utils.math.OpenMatrix4f getModelMatrix(float);
+  public void setEpicSkinsInformation(yesman.epicfight.client.online.EpicSkins);
+  public yesman.epicfight.client.online.EpicSkins getEpicSkinsInformation();
+  public boolean isEpicSkinsLoaded();
+  public yesman.epicfight.api.utils.EntitySnapshot<?> captureEntitySnapshot();
+  public <SIM extends yesman.epicfight.api.physics.PhysicsSimulator<?, ?, ?, ?, ?>> java.util.Optional<SIM> getSimulator(yesman.epicfight.api.physics.SimulationTypes<?, ?, ?, ?, ?, SIM>);
+  public yesman.epicfight.api.client.physics.cloth.ClothSimulator getClothSimulator();
+  public net.minecraft.world.phys.Vec3 getAccurateCloakLocation(float);
+  public net.minecraft.world.phys.Vec3 getAccuratePartialLocation(float);
+  public net.minecraft.world.phys.Vec3 getObjectVelocity();
+  public float getAccurateYRot(float);
+  public float getYRotDelta(float);
+  public boolean invalid();
+  public float getScale();
+  public yesman.epicfight.api.animation.Animator getSimulatableAnimator();
+  public float getGravity();
+  public void onJoinWorld(net.minecraft.world.entity.player.Player, net.minecraftforge.event.entity.EntityJoinLevelEvent);
+  public void onJoinWorld(net.minecraft.world.entity.LivingEntity, net.minecraftforge.event.entity.EntityJoinLevelEvent);
+  public void onJoinWorld(net.minecraft.world.entity.Entity, net.minecraftforge.event.entity.EntityJoinLevelEvent);
+  private void lambda$updateHeldItem$1(yesman.epicfight.world.capabilities.item.CapabilityItem, yesman.epicfight.world.capabilities.item.CapabilityItem, yesman.epicfight.api.client.animation.Layer);
+  private void lambda$updateHeldItem$0(yesman.epicfight.world.capabilities.item.CapabilityItem, yesman.epicfight.world.capabilities.item.CapabilityItem, yesman.epicfight.api.client.animation.Layer, yesman.epicfight.api.animation.property.AnimationEvent$SimpleEvent);
+}
+=== yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerPatch
+Compiled from "LocalPlayerPatch.java"
+public class yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerPatch extends yesman.epicfight.client.world.capabilites.entitypatch.player.AbstractClientPlayerPatch<net.minecraft.client.player.LocalPlayer> {
+  private static final java.util.UUID ACTION_EVENT_UUID;
+  private net.minecraft.client.Minecraft minecraft;
+  private float staminaO;
+  private int prevChargingAmount;
+  private yesman.epicfight.api.client.animation.AnimationSubFileReader$PovSettings povSettings;
+  private yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerPatch$FirstPersonLayer firstPersonLayer;
+  public yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerPatch();
+  public void onConstructed(net.minecraft.client.player.LocalPlayer);
+  public void onJoinWorld(net.minecraft.client.player.LocalPlayer, net.minecraftforge.event.entity.EntityJoinLevelEvent);
+  public void onRespawnLocalPlayer(net.minecraftforge.client.event.ClientPlayerNetworkEvent$Clone);
+  public void tick(net.minecraftforge.event.entity.living.LivingEvent$LivingTickEvent);
+  public void clientTick(net.minecraftforge.event.entity.living.LivingEvent$LivingTickEvent);
+  public boolean overrideRender();
+  public net.minecraft.world.entity.LivingEntity getTarget();
+  public void toVanillaMode(boolean);
+  public void toEpicFightMode(boolean);
+  public boolean isFirstPerson();
+  public boolean shouldBlockMoving();
+  public boolean shouldMoveOnCurrentSide(yesman.epicfight.api.animation.types.ActionAnimation);
+  public float getStaminaO();
+  public int getPrevChargingAmount();
+  public yesman.epicfight.client.world.capabilites.entitypatch.player.LocalPlayerPatch$FirstPersonLayer getFirstPersonLayer();
+  public yesman.epicfight.api.client.animation.AnimationSubFileReader$PovSettings getPovSettings();
+  public boolean hasCameraAnimation();
+  public void setStamina(float);
+  public void setModelYRot(float, boolean);
+  public float getModelYRot();
+  public void setModelYRotInGui(float);
+  public void disableModelYRotInGui(float);
+  public void disableModelYRot(boolean);
+  public double checkXTurn(double);
+  public double checkYTurn(double);
+  public void beginAction(yesman.epicfight.api.animation.types.ActionAnimation);
+  public void reserveAnimation(yesman.epicfight.api.asset.AssetAccessor<? extends yesman.epicfight.api.animation.types.StaticAnimation>);
+  public void playAnimationInstantly(yesman.epicfight.api.asset.AssetAccessor<? extends yesman.epicfight.api.animation.types.StaticAnimation>);
+  public void playShootingAnimation();
+  public void stopPlaying(yesman.epicfight.api.asset.AssetAccessor<? extends yesman.epicfight.api.animation.types.StaticAnimation>);
+  public void playAnimationSynchronized(yesman.epicfight.api.asset.AssetAccessor<? extends yesman.epicfight.api.animation.types.StaticAnimation>, float);
+  public void playAnimationInClientSide(yesman.epicfight.api.asset.AssetAccessor<? extends yesman.epicfight.api.animation.types.StaticAnimation>, float);
+  public void pauseAnimator(yesman.epicfight.network.common.AnimatorControlPacket$Action, boolean);
+  public void openSkillBook(net.minecraft.world.item.ItemStack, net.minecraft.world.InteractionHand);
+  public void resetHolding();
+  public void updateHeldItem(yesman.epicfight.world.capabilities.item.CapabilityItem, yesman.epicfight.world.capabilities.item.CapabilityItem);
+  public boolean canPlayAttackAnimation();
+  public boolean isTargetLockedOn();
+  public void setLockOn(boolean);
+  public void toggleLockOn();
+  public void onJoinWorld(net.minecraft.client.player.AbstractClientPlayer, net.minecraftforge.event.entity.EntityJoinLevelEvent);
+  public void onJoinWorld(net.minecraft.world.entity.player.Player, net.minecraftforge.event.entity.EntityJoinLevelEvent);
+  public void onJoinWorld(net.minecraft.world.entity.LivingEntity, net.minecraftforge.event.entity.EntityJoinLevelEvent);
+  public void onConstructed(net.minecraft.world.entity.LivingEntity);
+  public void onJoinWorld(net.minecraft.world.entity.Entity, net.minecraftforge.event.entity.EntityJoinLevelEvent);
+  public void onConstructed(net.minecraft.world.entity.Entity);
+  private java.lang.Boolean lambda$clientTick$2(yesman.epicfight.api.asset.AssetAccessor, yesman.epicfight.api.client.animation.Layer);
+  private void lambda$clientTick$1(yesman.epicfight.api.asset.AssetAccessor, yesman.epicfight.api.client.animation.Layer, java.util.Optional, yesman.epicfight.api.animation.types.DirectStaticAnimation);
+  private static void lambda$onJoinWorld$0(yesman.epicfight.world.entity.eventlistener.ActionEvent);
+  static {};
+}
+=== yesman.epicfight.api.model.Armature
+Compiled from "Armature.java"
+public class yesman.epicfight.api.model.Armature {
+  private final java.lang.String name;
+  private final it.unimi.dsi.fastutil.ints.Int2ObjectMap<yesman.epicfight.api.animation.Joint> jointById;
+  private final java.util.Map<java.lang.String, yesman.epicfight.api.animation.Joint> jointByName;
+  private final java.util.Map<java.lang.String, yesman.epicfight.api.animation.Joint$HierarchicalJointAccessor> pathIndexMap;
+  private final int jointCount;
+  private final yesman.epicfight.api.utils.math.OpenMatrix4f[] poseMatrices;
+  public final yesman.epicfight.api.animation.Joint rootJoint;
+  public yesman.epicfight.api.model.Armature(java.lang.String, int, yesman.epicfight.api.animation.Joint, java.util.Map<java.lang.String, yesman.epicfight.api.animation.Joint>);
+  protected yesman.epicfight.api.animation.Joint getOrLogException(java.util.Map<java.lang.String, yesman.epicfight.api.animation.Joint>, java.lang.String);
+  public void setPose(yesman.epicfight.api.animation.Pose);
+  public void bakeOriginMatrices();
+  public yesman.epicfight.api.utils.math.OpenMatrix4f[] getPoseMatrices();
+  public yesman.epicfight.api.utils.math.OpenMatrix4f[] getPoseAsTransformMatrix(yesman.epicfight.api.animation.Pose, boolean);
+  private void getPoseTransform(yesman.epicfight.api.animation.Joint, yesman.epicfight.api.utils.math.OpenMatrix4f, yesman.epicfight.api.animation.Pose, yesman.epicfight.api.utils.math.OpenMatrix4f[], boolean);
+  public yesman.epicfight.api.utils.math.OpenMatrix4f getBindedTransformFor(yesman.epicfight.api.animation.Pose, yesman.epicfight.api.animation.Joint);
+  public yesman.epicfight.api.utils.math.OpenMatrix4f getBoundTransformFor(yesman.epicfight.api.animation.Pose, yesman.epicfight.api.animation.Joint);
+  public yesman.epicfight.api.utils.math.OpenMatrix4f getBoundTransformByJointIndex(yesman.epicfight.api.animation.Pose, yesman.epicfight.api.animation.Joint$AccessTicket);
+  private yesman.epicfight.api.utils.math.OpenMatrix4f getBoundJointTransformRecursively(yesman.epicfight.api.animation.Pose, yesman.epicfight.api.animation.Joint, yesman.epicfight.api.utils.math.OpenMatrix4f, yesman.epicfight.api.animation.Joint$AccessTicket);
+  public boolean hasJoint(java.lang.String);
+  public yesman.epicfight.api.animation.Joint searchJointById(int);
+  public yesman.epicfight.api.animation.Joint searchJointByName(java.lang.String);
+  public yesman.epicfight.api.animation.Joint$HierarchicalJointAccessor searchPathIndex(java.lang.String);
+  public yesman.epicfight.api.animation.Joint$HierarchicalJointAccessor searchPathIndex(yesman.epicfight.api.animation.Joint, java.lang.String);
+  public void gatherAllJointsInPathToTerminal(java.lang.String, java.util.Collection<java.lang.String>);
+  public int getJointNumber();
+  public java.lang.String toString();
+  public yesman.epicfight.api.model.Armature deepCopy();
+  private yesman.epicfight.api.animation.Joint copyHierarchy(yesman.epicfight.api.animation.Joint, java.util.Map<java.lang.String, yesman.epicfight.api.animation.Joint>);
+  public com.google.gson.JsonObject toJsonObject();
+  private static void exportJoint(com.google.gson.JsonArray, yesman.epicfight.api.animation.Joint, boolean);
+  private static void lambda$exportJoint$3(com.google.gson.JsonArray, yesman.epicfight.api.animation.Joint);
+  private static void lambda$toJsonObject$2(com.google.gson.JsonArray, it.unimi.dsi.fastutil.ints.Int2ObjectMap$Entry);
+  private static int lambda$toJsonObject$1(it.unimi.dsi.fastutil.ints.Int2ObjectMap$Entry, it.unimi.dsi.fastutil.ints.Int2ObjectMap$Entry);
+  private void lambda$new$0(yesman.epicfight.api.animation.Joint);
+}
+=== yesman.epicfight.api.animation.Joint
+Compiled from "Joint.java"
+public class yesman.epicfight.api.animation.Joint {
+  public static final yesman.epicfight.api.animation.Joint EMPTY;
+  private final java.util.List<yesman.epicfight.api.animation.Joint> subJoints;
+  private final int jointId;
+  private final java.lang.String jointName;
+  private final yesman.epicfight.api.utils.math.OpenMatrix4f localTransform;
+  private final yesman.epicfight.api.utils.math.OpenMatrix4f toOrigin;
+  public yesman.epicfight.api.animation.Joint(java.lang.String, int, yesman.epicfight.api.utils.math.OpenMatrix4f);
+  public void addSubJoints(yesman.epicfight.api.animation.Joint...);
+  public void removeSubJoints(yesman.epicfight.api.animation.Joint...);
+  public java.util.List<yesman.epicfight.api.animation.Joint> getAllJoints();
+  public void iterSubJoints(java.util.function.Consumer<yesman.epicfight.api.animation.Joint>);
+  private void getSubJoints(java.util.List<yesman.epicfight.api.animation.Joint>);
+  public void initOriginTransform(yesman.epicfight.api.utils.math.OpenMatrix4f);
+  public yesman.epicfight.api.utils.math.OpenMatrix4f getLocalTransform();
+  public yesman.epicfight.api.utils.math.OpenMatrix4f getToOrigin();
+  public java.util.List<yesman.epicfight.api.animation.Joint> getSubJoints();
+  public yesman.epicfight.api.animation.Joint getSubJoint(int);
+  public java.lang.String getName();
+  public int getId();
+  public boolean equals(java.lang.Object);
+  public int hashCode();
+  public yesman.epicfight.api.animation.Joint$HierarchicalJointAccessor$Builder searchPath(yesman.epicfight.api.animation.Joint$HierarchicalJointAccessor$Builder, java.lang.String);
+  public java.lang.String toString();
+  public java.lang.String printIncludingChildren();
+  static {};
+}
+=== yesman.epicfight.api.animation.Animator
+Compiled from "Animator.java"
+public abstract class yesman.epicfight.api.animation.Animator {
+  protected final java.util.Map<yesman.epicfight.api.animation.LivingMotion, yesman.epicfight.api.asset.AssetAccessor<? extends yesman.epicfight.api.animation.types.StaticAnimation>> livingAnimations;
+  protected final yesman.epicfight.api.animation.AnimationVariables animationVariables;
+  protected final yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch<?> entitypatch;
+  public yesman.epicfight.api.animation.Animator(yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch<?>);
+  public abstract void playAnimation(yesman.epicfight.api.asset.AssetAccessor<? extends yesman.epicfight.api.animation.types.StaticAnimation>, float);
+  public final void playAnimation(int, float);
+  public abstract void playAnimationInstantly(yesman.epicfight.api.asset.AssetAccessor<? extends yesman.epicfight.api.animation.types.StaticAnimation>);
+  public final void playAnimationInstantly(int);
+  public abstract void reserveAnimation(yesman.epicfight.api.asset.AssetAccessor<? extends yesman.epicfight.api.animation.types.StaticAnimation>);
+  public final void reserveAnimation(int);
+  public abstract boolean stopPlaying(yesman.epicfight.api.asset.AssetAccessor<? extends yesman.epicfight.api.animation.types.StaticAnimation>);
+  public abstract void playShootingAnimation();
+  public final boolean stopPlaying(int);
+  public abstract void setSoftPause(boolean);
+  public abstract void setHardPause(boolean);
+  public abstract void tick();
+  public abstract yesman.epicfight.api.animation.types.EntityState getEntityState();
+  public abstract yesman.epicfight.api.animation.AnimationPlayer getPlayerFor(yesman.epicfight.api.asset.AssetAccessor<? extends yesman.epicfight.api.animation.types.DynamicAnimation>);
+  public abstract java.util.Optional<yesman.epicfight.api.animation.AnimationPlayer> getPlayer(yesman.epicfight.api.asset.AssetAccessor<? extends yesman.epicfight.api.animation.types.DynamicAnimation>);
+  public abstract <T> com.mojang.datafixers.util.Pair<yesman.epicfight.api.animation.AnimationPlayer, T> findFor(java.lang.Class<T>);
+  public abstract yesman.epicfight.api.animation.Pose getPose(float);
+  public void postInit();
+  public void playDeathAnimation();
+  public void addLivingAnimation(yesman.epicfight.api.animation.LivingMotion, yesman.epicfight.api.asset.AssetAccessor<? extends yesman.epicfight.api.animation.types.StaticAnimation>);
+  public yesman.epicfight.api.asset.AssetAccessor<? extends yesman.epicfight.api.animation.types.StaticAnimation> getLivingAnimation(yesman.epicfight.api.animation.LivingMotion, yesman.epicfight.api.asset.AssetAccessor<? extends yesman.epicfight.api.animation.types.StaticAnimation>);
+  public java.util.Map<yesman.epicfight.api.animation.LivingMotion, yesman.epicfight.api.asset.AssetAccessor<? extends yesman.epicfight.api.animation.types.StaticAnimation>> getLivingAnimations();
+  public yesman.epicfight.api.animation.AnimationVariables getVariables();
+  public yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch<?> getEntityPatch();
+  public void resetLivingAnimations();
+}
+=== yesman.epicfight.client.animation.ClientAnimator
+Error: class not found: yesman.epicfight.client.animation.ClientAnimator
+=== yesman.epicfight.api.utils.math.OpenMatrix4f
+Compiled from "OpenMatrix4f.java"
+public class yesman.epicfight.api.utils.math.OpenMatrix4f {
+  private static final java.nio.FloatBuffer MATRIX_TRANSFORMER;
+  private static final yesman.epicfight.api.utils.math.Vec3f VECTOR_STORAGE;
+  private static final yesman.epicfight.api.utils.math.Vec4f VEC4_STORAGE;
+  public static final yesman.epicfight.api.utils.math.OpenMatrix4f IDENTITY;
+  public float m00;
+  public float m01;
+  public float m02;
+  public float m03;
+  public float m10;
+  public float m11;
+  public float m12;
+  public float m13;
+  public float m20;
+  public float m21;
+  public float m22;
+  public float m23;
+  public float m30;
+  public float m31;
+  public float m32;
+  public float m33;
+  private final boolean immutable;
+  private static final yesman.epicfight.api.utils.math.OpenMatrix4f MATRIX_STORAGE;
+  public yesman.epicfight.api.utils.math.OpenMatrix4f();
+  public yesman.epicfight.api.utils.math.OpenMatrix4f(yesman.epicfight.api.utils.math.OpenMatrix4f);
+  public yesman.epicfight.api.utils.math.OpenMatrix4f(yesman.epicfight.api.utils.math.OpenMatrix4f, boolean);
+  public yesman.epicfight.api.utils.math.OpenMatrix4f(yesman.epicfight.api.animation.JointTransform);
+  public yesman.epicfight.api.utils.math.OpenMatrix4f(float, float, float, float, float, float, float, float, float, float, float, float, float, float, float, float);
+  public yesman.epicfight.api.utils.math.OpenMatrix4f setIdentity();
+  public static yesman.epicfight.api.utils.math.OpenMatrix4f setIdentity(yesman.epicfight.api.utils.math.OpenMatrix4f);
+  public yesman.epicfight.api.utils.math.OpenMatrix4f load(yesman.epicfight.api.utils.math.OpenMatrix4f);
+  public static yesman.epicfight.api.utils.math.OpenMatrix4f load(yesman.epicfight.api.utils.math.OpenMatrix4f, yesman.epicfight.api.utils.math.OpenMatrix4f);
+  public static yesman.epicfight.api.utils.math.OpenMatrix4f load(yesman.epicfight.api.utils.math.OpenMatrix4f, float[]);
+  public static yesman.epicfight.api.utils.math.OpenMatrix4f load(yesman.epicfight.api.utils.math.OpenMatrix4f, java.nio.FloatBuffer);
+  public yesman.epicfight.api.utils.math.OpenMatrix4f load(java.nio.FloatBuffer);
+  public yesman.epicfight.api.utils.math.OpenMatrix4f store(java.nio.FloatBuffer);
+  public java.util.List<java.lang.Float> toList();
+  public yesman.epicfight.api.utils.math.OpenMatrix4f unmodifiable();
+  public static yesman.epicfight.api.utils.math.OpenMatrix4f add(yesman.epicfight.api.utils.math.OpenMatrix4f, yesman.epicfight.api.utils.math.OpenMatrix4f, yesman.epicfight.api.utils.math.OpenMatrix4f);
+  public yesman.epicfight.api.utils.math.OpenMatrix4f mulFront(yesman.epicfight.api.utils.math.OpenMatrix4f);
+  public yesman.epicfight.api.utils.math.OpenMatrix4f mulBack(yesman.epicfight.api.utils.math.OpenMatrix4f);
+  public static yesman.epicfight.api.utils.math.OpenMatrix4f mul(yesman.epicfight.api.utils.math.OpenMatrix4f, yesman.epicfight.api.utils.math.OpenMatrix4f, yesman.epicfight.api.utils.math.OpenMatrix4f);
+  public static yesman.epicfight.api.utils.math.OpenMatrix4f mulMatrices(yesman.epicfight.api.utils.math.OpenMatrix4f...);
+  public static yesman.epicfight.api.utils.math.OpenMatrix4f mulAsOrigin(yesman.epicfight.api.utils.math.OpenMatrix4f, yesman.epicfight.api.utils.math.OpenMatrix4f, yesman.epicfight.api.utils.math.OpenMatrix4f);
+  public static yesman.epicfight.api.utils.math.OpenMatrix4f mulAsOriginInverse(yesman.epicfight.api.utils.math.OpenMatrix4f, yesman.epicfight.api.utils.math.OpenMatrix4f, yesman.epicfight.api.utils.math.OpenMatrix4f);
+  public static yesman.epicfight.api.utils.math.Vec4f transform(yesman.epicfight.api.utils.math.OpenMatrix4f, yesman.epicfight.api.utils.math.Vec4f, yesman.epicfight.api.utils.math.Vec4f);
+  public static net.minecraft.world.phys.Vec3 transform(yesman.epicfight.api.utils.math.OpenMatrix4f, net.minecraft.world.phys.Vec3);
+  public static yesman.epicfight.api.utils.math.Vec3f transform3v(yesman.epicfight.api.utils.math.OpenMatrix4f, yesman.epicfight.api.utils.math.Vec3f, yesman.epicfight.api.utils.math.Vec3f);
+  public yesman.epicfight.api.utils.math.OpenMatrix4f transpose();
+  public yesman.epicfight.api.utils.math.OpenMatrix4f transpose(yesman.epicfight.api.utils.math.OpenMatrix4f);
+  public static yesman.epicfight.api.utils.math.OpenMatrix4f transpose(yesman.epicfight.api.utils.math.OpenMatrix4f, yesman.epicfight.api.utils.math.OpenMatrix4f);
+  public float determinant();
+  private static float determinant3x3(float, float, float, float, float, float, float, float, float);
+  public yesman.epicfight.api.utils.math.OpenMatrix4f invert();
+  public static yesman.epicfight.api.utils.math.OpenMatrix4f invert(yesman.epicfight.api.utils.math.OpenMatrix4f, yesman.epicfight.api.utils.math.OpenMatrix4f);
+  public yesman.epicfight.api.utils.math.OpenMatrix4f translate(float, float, float);
+  public yesman.epicfight.api.utils.math.OpenMatrix4f translate(yesman.epicfight.api.utils.math.Vec3f);
+  public yesman.epicfight.api.utils.math.OpenMatrix4f translate(yesman.epicfight.api.utils.math.Vec3f, yesman.epicfight.api.utils.math.OpenMatrix4f);
+  public static yesman.epicfight.api.utils.math.OpenMatrix4f translate(yesman.epicfight.api.utils.math.Vec3f, yesman.epicfight.api.utils.math.OpenMatrix4f, yesman.epicfight.api.utils.math.OpenMatrix4f);
+  public static yesman.epicfight.api.utils.math.OpenMatrix4f createTranslation(float, float, float);
+  public static yesman.epicfight.api.utils.math.OpenMatrix4f ofTranslation(float, float, float, yesman.epicfight.api.utils.math.OpenMatrix4f);
+  public static yesman.epicfight.api.utils.math.OpenMatrix4f createScale(float, float, float);
+  public static yesman.epicfight.api.utils.math.OpenMatrix4f ofScale(float, float, float, yesman.epicfight.api.utils.math.OpenMatrix4f);
+  public yesman.epicfight.api.utils.math.OpenMatrix4f rotateDeg(float, yesman.epicfight.api.utils.math.Vec3f);
+  public yesman.epicfight.api.utils.math.OpenMatrix4f rotate(float, yesman.epicfight.api.utils.math.Vec3f);
+  public yesman.epicfight.api.utils.math.OpenMatrix4f rotate(float, yesman.epicfight.api.utils.math.Vec3f, yesman.epicfight.api.utils.math.OpenMatrix4f);
+  public static yesman.epicfight.api.utils.math.OpenMatrix4f createRotatorDeg(float, yesman.epicfight.api.utils.math.Vec3f);
+  public static yesman.epicfight.api.utils.math.OpenMatrix4f ofRotationDegree(float, yesman.epicfight.api.utils.math.Vec3f, yesman.epicfight.api.utils.math.OpenMatrix4f);
+  public static yesman.epicfight.api.utils.math.OpenMatrix4f rotate(float, yesman.epicfight.api.utils.math.Vec3f, yesman.epicfight.api.utils.math.OpenMatrix4f, yesman.epicfight.api.utils.math.OpenMatrix4f);
+  public yesman.epicfight.api.utils.math.Vec3f toTranslationVector();
+  public yesman.epicfight.api.utils.math.Vec3f toTranslationVector(yesman.epicfight.api.utils.math.Vec3f);
+  public static yesman.epicfight.api.utils.math.Vec3f toTranslationVector(yesman.epicfight.api.utils.math.OpenMatrix4f);
+  public static yesman.epicfight.api.utils.math.Vec3f toTranslationVector(yesman.epicfight.api.utils.math.OpenMatrix4f, yesman.epicfight.api.utils.math.Vec3f);
+  public org.joml.Quaternionf toQuaternion();
+  public org.joml.Quaternionf toQuaternion(org.joml.Quaternionf);
+  public static org.joml.Quaternionf toQuaternion(yesman.epicfight.api.utils.math.OpenMatrix4f);
+  public static org.joml.Quaternionf toQuaternion(yesman.epicfight.api.utils.math.OpenMatrix4f, org.joml.Quaternionf);
+  public static yesman.epicfight.api.utils.math.OpenMatrix4f fromQuaternion(org.joml.Quaternionf);
+  public static yesman.epicfight.api.utils.math.OpenMatrix4f fromQuaternion(org.joml.Quaternionf, yesman.epicfight.api.utils.math.OpenMatrix4f);
+  public yesman.epicfight.api.utils.math.OpenMatrix4f scale(float, float, float);
+  public yesman.epicfight.api.utils.math.OpenMatrix4f scale(yesman.epicfight.api.utils.math.Vec3f);
+  public static yesman.epicfight.api.utils.math.OpenMatrix4f scale(yesman.epicfight.api.utils.math.Vec3f, yesman.epicfight.api.utils.math.OpenMatrix4f, yesman.epicfight.api.utils.math.OpenMatrix4f);
+  public yesman.epicfight.api.utils.math.Vec3f toScaleVector();
+  public yesman.epicfight.api.utils.math.Vec3f toScaleVector(yesman.epicfight.api.utils.math.Vec3f);
+  public yesman.epicfight.api.utils.math.OpenMatrix4f removeTranslation();
+  public static yesman.epicfight.api.utils.math.OpenMatrix4f removeTranslation(yesman.epicfight.api.utils.math.OpenMatrix4f, yesman.epicfight.api.utils.math.OpenMatrix4f);
+  public yesman.epicfight.api.utils.math.OpenMatrix4f removeScale();
+  public static yesman.epicfight.api.utils.math.OpenMatrix4f removeScale(yesman.epicfight.api.utils.math.OpenMatrix4f, yesman.epicfight.api.utils.math.OpenMatrix4f);
+  public java.lang.String toString();
+  public static org.joml.Matrix4f exportToMojangMatrix(yesman.epicfight.api.utils.math.OpenMatrix4f);
+  public static org.joml.Matrix4f exportToMojangMatrix(yesman.epicfight.api.utils.math.OpenMatrix4f, org.joml.Matrix4f);
+  public static yesman.epicfight.api.utils.math.OpenMatrix4f importFromMojangMatrix(org.joml.Matrix4f);
+  public static yesman.epicfight.api.utils.math.OpenMatrix4f[] allocateMatrixArray(int);
+  static {};
+}
+=== yesman.epicfight.api.utils.math.Vec3f
+Compiled from "Vec3f.java"
+public class yesman.epicfight.api.utils.math.Vec3f extends yesman.epicfight.api.utils.math.Vec2f {
+  public static final yesman.epicfight.api.utils.math.Vec3f X_AXIS;
+  public static final yesman.epicfight.api.utils.math.Vec3f Y_AXIS;
+  public static final yesman.epicfight.api.utils.math.Vec3f Z_AXIS;
+  public static final yesman.epicfight.api.utils.math.Vec3f M_X_AXIS;
+  public static final yesman.epicfight.api.utils.math.Vec3f M_Y_AXIS;
+  public static final yesman.epicfight.api.utils.math.Vec3f M_Z_AXIS;
+  public static final yesman.epicfight.api.utils.math.Vec3f ZERO;
+  public float z;
+  private static final org.joml.Vector3f SRC;
+  private static final org.joml.Vector3f TRANSFORM_RESULT;
+  private static final yesman.epicfight.api.utils.math.Vec3f BASIS_DIRECTION;
+  private static final yesman.epicfight.api.utils.math.Vec3f COMPARISION;
+  private static final yesman.epicfight.api.utils.math.OpenMatrix4f DEST;
+  public yesman.epicfight.api.utils.math.Vec3f();
+  public yesman.epicfight.api.utils.math.Vec3f(float, float, float);
+  public yesman.epicfight.api.utils.math.Vec3f(double, double, double);
+  public yesman.epicfight.api.utils.math.Vec3f(net.minecraft.world.phys.Vec3);
+  public yesman.epicfight.api.utils.math.Vec3f set(float, float, float);
+  public yesman.epicfight.api.utils.math.Vec3f set(net.minecraft.world.phys.Vec3);
+  public yesman.epicfight.api.utils.math.Vec3f set(yesman.epicfight.api.utils.math.Vec3f);
+  public yesman.epicfight.api.utils.math.Vec3f add(float, float, float);
+  public yesman.epicfight.api.utils.math.Vec3f add(yesman.epicfight.api.utils.math.Vec3f);
+  public yesman.epicfight.api.utils.math.Vec3f add(net.minecraft.world.phys.Vec3);
+  public yesman.epicfight.api.utils.math.Vec3f sub(float, float, float);
+  public yesman.epicfight.api.utils.math.Vec3f sub(yesman.epicfight.api.utils.math.Vec3f);
+  public static yesman.epicfight.api.utils.math.Vec3f add(yesman.epicfight.api.utils.math.Vec3f, yesman.epicfight.api.utils.math.Vec3f, yesman.epicfight.api.utils.math.Vec3f);
+  public static yesman.epicfight.api.utils.math.Vec3f sub(yesman.epicfight.api.utils.math.Vec3f, yesman.epicfight.api.utils.math.Vec3f, yesman.epicfight.api.utils.math.Vec3f);
+  public yesman.epicfight.api.utils.math.Vec3f multiply(yesman.epicfight.api.utils.math.Vec3f);
+  public yesman.epicfight.api.utils.math.Vec3f multiply(float, float, float);
+  public static yesman.epicfight.api.utils.math.Vec3f multiply(yesman.epicfight.api.utils.math.Vec3f, yesman.epicfight.api.utils.math.Vec3f, float, float, float);
+  public yesman.epicfight.api.utils.math.Vec3f scale(float);
+  public static yesman.epicfight.api.utils.math.Vec3f scale(yesman.epicfight.api.utils.math.Vec3f, yesman.epicfight.api.utils.math.Vec3f, float);
+  public yesman.epicfight.api.utils.math.Vec3f copy();
+  public float length();
+  public float lengthSqr();
+  public float distance(yesman.epicfight.api.utils.math.Vec3f);
+  public float distanceSqr(yesman.epicfight.api.utils.math.Vec3f);
+  public float horizontalDistance();
+  public float horizontalDistanceSqr();
+  public void rotate(float, yesman.epicfight.api.utils.math.Vec3f);
+  public void invalidate();
+  public boolean validateValues();
+  public static yesman.epicfight.api.utils.math.Vec3f rotate(float, yesman.epicfight.api.utils.math.Vec3f, yesman.epicfight.api.utils.math.Vec3f, yesman.epicfight.api.utils.math.Vec3f);
+  public static yesman.epicfight.api.utils.math.Vec3f rotate(org.joml.Quaternionf, yesman.epicfight.api.utils.math.Vec3f, yesman.epicfight.api.utils.math.Vec3f);
+  public static float dot(yesman.epicfight.api.utils.math.Vec3f, yesman.epicfight.api.utils.math.Vec3f);
+  public static yesman.epicfight.api.utils.math.Vec3f cross(yesman.epicfight.api.utils.math.Vec3f, yesman.epicfight.api.utils.math.Vec3f, yesman.epicfight.api.utils.math.Vec3f);
+  public static float getAngleBetween(yesman.epicfight.api.utils.math.Vec3f, yesman.epicfight.api.utils.math.Vec3f);
+  public static org.joml.Quaternionf getRotatorBetween(yesman.epicfight.api.utils.math.Vec3f, yesman.epicfight.api.utils.math.Vec3f, org.joml.Quaternionf);
+  public static yesman.epicfight.api.utils.math.Vec3f interpolate(yesman.epicfight.api.utils.math.Vec3f, yesman.epicfight.api.utils.math.Vec3f, float, yesman.epicfight.api.utils.math.Vec3f);
+  public yesman.epicfight.api.utils.math.Vec3f normalize();
+  public static yesman.epicfight.api.utils.math.Vec3f normalize(yesman.epicfight.api.utils.math.Vec3f, yesman.epicfight.api.utils.math.Vec3f);
+  public java.lang.String toString();
+  public boolean equals(java.lang.Object);
+  public int hashCode();
+  public static yesman.epicfight.api.utils.math.Vec3f average(java.util.Collection<yesman.epicfight.api.utils.math.Vec3f>, yesman.epicfight.api.utils.math.Vec3f);
+  public static yesman.epicfight.api.utils.math.Vec3f average(yesman.epicfight.api.utils.math.Vec3f, yesman.epicfight.api.utils.math.Vec3f...);
+  public static int getNearest(yesman.epicfight.api.utils.math.Vec3f, java.util.List<yesman.epicfight.api.utils.math.Vec3f>);
+  public static int getNearest(yesman.epicfight.api.utils.math.Vec3f, yesman.epicfight.api.utils.math.Vec3f...);
+  public static int getMostSimilar(yesman.epicfight.api.utils.math.Vec3f, yesman.epicfight.api.utils.math.Vec3f, yesman.epicfight.api.utils.math.Vec3f...);
+  public static int getMostSimilar(yesman.epicfight.api.utils.math.Vec3f, yesman.epicfight.api.utils.math.Vec3f, java.util.List<yesman.epicfight.api.utils.math.Vec3f>);
+  public org.joml.Vector3f toMojangVector();
+  public net.minecraft.world.phys.Vec3 toDoubleVector();
+  public static yesman.epicfight.api.utils.math.Vec3f fromMojangVector(org.joml.Vector3f);
+  public static yesman.epicfight.api.utils.math.Vec3f fromDoubleVector(net.minecraft.world.phys.Vec3);
+  public yesman.epicfight.api.utils.math.Vec3f rotateDegree(yesman.epicfight.api.utils.math.Vec3f, float);
+  public yesman.epicfight.api.utils.math.Vec2f scale(float);
+  static {};
+}
+=== yesman.epicfight.model.armature.HumanoidArmature
+Compiled from "HumanoidArmature.java"
+public class yesman.epicfight.model.armature.HumanoidArmature extends yesman.epicfight.api.model.Armature implements yesman.epicfight.model.armature.types.HumanLikeArmature {
+  public final yesman.epicfight.api.animation.Joint thighR;
+  public final yesman.epicfight.api.animation.Joint legR;
+  public final yesman.epicfight.api.animation.Joint kneeR;
+  public final yesman.epicfight.api.animation.Joint thighL;
+  public final yesman.epicfight.api.animation.Joint legL;
+  public final yesman.epicfight.api.animation.Joint kneeL;
+  public final yesman.epicfight.api.animation.Joint torso;
+  public final yesman.epicfight.api.animation.Joint chest;
+  public final yesman.epicfight.api.animation.Joint head;
+  public final yesman.epicfight.api.animation.Joint shoulderR;
+  public final yesman.epicfight.api.animation.Joint armR;
+  public final yesman.epicfight.api.animation.Joint handR;
+  public final yesman.epicfight.api.animation.Joint toolR;
+  public final yesman.epicfight.api.animation.Joint elbowR;
+  public final yesman.epicfight.api.animation.Joint shoulderL;
+  public final yesman.epicfight.api.animation.Joint armL;
+  public final yesman.epicfight.api.animation.Joint handL;
+  public final yesman.epicfight.api.animation.Joint toolL;
+  public final yesman.epicfight.api.animation.Joint elbowL;
+  public yesman.epicfight.model.armature.HumanoidArmature(java.lang.String, int, yesman.epicfight.api.animation.Joint, java.util.Map<java.lang.String, yesman.epicfight.api.animation.Joint>);
+  public yesman.epicfight.api.animation.Joint leftToolJoint();
+  public yesman.epicfight.api.animation.Joint rightToolJoint();
+  public yesman.epicfight.api.animation.Joint backToolJoint();
+  public yesman.epicfight.api.animation.Joint leftHandJoint();
+  public yesman.epicfight.api.animation.Joint rightHandJoint();
+  public yesman.epicfight.api.animation.Joint leftArmJoint();
+  public yesman.epicfight.api.animation.Joint rightArmJoint();
+  public yesman.epicfight.api.animation.Joint leftLegJoint();
+  public yesman.epicfight.api.animation.Joint rightLegJoint();
+  public yesman.epicfight.api.animation.Joint leftThighJoint();
+  public yesman.epicfight.api.animation.Joint rightThighJoint();
+  public yesman.epicfight.api.animation.Joint headJoint();
+}
+=== getModelMatrix bodies
+  public yesman.epicfight.api.utils.math.OpenMatrix4f getModelMatrix(float);
+    Code:
+       0: aload_0
+       1: getfield      #393                // Field original:Lnet/minecraft/world/entity/Entity;
+       4: checkcast     #158                // class net/minecraft/world/entity/LivingEntity
+       7: invokevirtual #1114               // Method net/minecraft/world/entity/LivingEntity.isBaby:()Z
+      10: ifeq          19
+      13: ldc_w         #1115               // float 0.5f
+      16: goto          20
+      19: fconst_1
+      20: fstore        4
+      22: aload_0
+      23: getfield      #393                // Field original:Lnet/minecraft/world/entity/Entity;
+      26: checkcast     #158                // class net/minecraft/world/entity/LivingEntity
+      29: invokevirtual #1118               // Method net/minecraft/world/entity/LivingEntity.getVehicle:()Lnet/minecraft/world/entity/Entity;
+      32: astore        6
+      34: aload         6
+      36: instanceof    #158                // class net/minecraft/world/entity/LivingEntity
+      39: ifeq          64
+      42: aload         6
+      44: checkcast     #158                // class net/minecraft/world/entity/LivingEntity
+      47: astore        5
+      49: aload         5
+      51: getfield      #476                // Field net/minecraft/world/entity/LivingEntity.yBodyRotO:F
+      54: fstore_2
+      55: aload         5
+      57: getfield      #488                // Field net/minecraft/world/entity/LivingEntity.yBodyRot:F
+      60: fstore_3
+      61: goto          126
+      64: aload_0
+      65: invokevirtual #424                // Method isLogicalClient:()Z
+      68: ifeq          84
+      71: aload_0
+      72: getfield      #393                // Field original:Lnet/minecraft/world/entity/Entity;
+      75: checkcast     #158                // class net/minecraft/world/entity/LivingEntity
+      78: getfield      #476                // Field net/minecraft/world/entity/LivingEntity.yBodyRotO:F
+      81: goto          94
+      84: aload_0
+      85: getfield      #393                // Field original:Lnet/minecraft/world/entity/Entity;
+      88: checkcast     #158                // class net/minecraft/world/entity/LivingEntity
+      91: invokevirtual #1034               // Method net/minecraft/world/entity/LivingEntity.getYRot:()F
+--
+     143: invokestatic  #1122               // Method yesman/epicfight/api/utils/math/MathUtils.getModelMatrixIntegral:(FFFFFFFFFFFFFF)Lyesman/epicfight/api/utils/math/OpenMatrix4f;
+     146: areturn
+
+  public void reserveAnimation(yesman.epicfight.api.asset.AssetAccessor<? extends yesman.epicfight.api.animation.types.StaticAnimation>);
+    Code:
+       0: aload_0
+       1: invokevirtual #424                // Method isLogicalClient:()Z
+       4: ifeq          18
+       7: aload_0
+       8: getfield      #232                // Field animator:Lyesman/epicfight/api/animation/Animator;
+      11: aload_1
+      12: invokevirtual #1129               // Method yesman/epicfight/api/animation/Animator.reserveAnimation:(Lyesman/epicfight/api/asset/AssetAccessor;)V
+      15: goto          32
+      18: aload_0
+      19: getstatic     #1133               // Field yesman/epicfight/network/common/AnimatorControlPacket$Action.RESERVE:Lyesman/epicfight/network/common/AnimatorControlPacket$Action;
+      22: aload_1
+      23: fconst_0
+      24: invokedynamic #1144,  0           // InvokeDynamic #3:get:()Lyesman/epicfight/world/capabilities/entitypatch/LivingEntityPatch$ServerAnimationPacketProvider;
+      29: invokevirtual #1148               // Method handleAnimationPacket:(Lyesman/epicfight/network/common/AnimatorControlPacket$Action;Lyesman/epicfight/api/asset/AssetAccessor;FLyesman/epicfight/world/capabilities/entitypatch/LivingEntityPatch$ServerAnimationPacketProvider;)V
+      32: return
+
+  public void reserveAnimation(yesman.epicfight.api.asset.AssetAccessor<? extends yesman.epicfight.api.animation.types.StaticAnimation>, yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch$ServerAnimationPacketProvider);
+    Code:
+       0: aload_0
+       1: getstatic     #1133               // Field yesman/epicfight/network/common/AnimatorControlPacket$Action.RESERVE:Lyesman/epicfight/network/common/AnimatorControlPacket$Action;
+       4: aload_1
+       5: fconst_0
+       6: aload_2
+       7: invokevirtual #1148               // Method handleAnimationPacket:(Lyesman/epicfight/network/common/AnimatorControlPacket$Action;Lyesman/epicfight/api/asset/AssetAccessor;FLyesman/epicfight/world/capabilities/entitypatch/LivingEntityPatch$ServerAnimationPacketProvider;)V
+      10: return
+
+  public void playAnimationInstantly(yesman.epicfight.api.asset.AssetAccessor<? extends yesman.epicfight.api.animation.types.StaticAnimation>);
+    Code:
+       0: aload_0
+       1: invokevirtual #424                // Method isLogicalClient:()Z
+       4: ifeq          18
+       7: aload_0
+       8: getfield      #232                // Field animator:Lyesman/epicfight/api/animation/Animator;
+  protected boolean battleModeRestricted;
+
+  protected float modelYRotO;
+
+  protected float modelYRot;
+
+  protected boolean useModelYRot;
+
+  protected int tickSinceLastAction;
+
+  protected int staminaRegenAwaitTicks;
+
+  protected int lastChargingTick;
+
+  protected int chargingAmount;
+
+  protected yesman.epicfight.skill.modules.HoldableSkill holdingSkill;
+
+  protected double xo;
+
+  protected double yo;
+
+  protected double zo;
+
+  public double dx;
+
+  public double dz;
+
+  public static void initPlayerDataAccessor();
+    Code:
+       0: ldc           #96                 // class net/minecraft/world/entity/player/Player
+       2: getstatic     #102                // Field net/minecraft/network/syncher/EntityDataSerializers.FLOAT:Lnet/minecraft/network/syncher/EntityDataSerializer;
+       5: invokestatic  #108                // Method net/minecraft/network/syncher/SynchedEntityData.defineId:(Ljava/lang/Class;Lnet/minecraft/network/syncher/EntityDataSerializer;)Lnet/minecraft/network/syncher/EntityDataAccessor;
+       8: putstatic     #110                // Field STAMINA:Lnet/minecraft/network/syncher/EntityDataAccessor;
+      11: return
+
+  public static void createSyncedEntityData(net.minecraft.world.entity.LivingEntity);
+    Code:
+       0: aload_0
+       1: invokevirtual #118                // Method net/minecraft/world/entity/LivingEntity.getEntityData:()Lnet/minecraft/network/syncher/SynchedEntityData;
+       4: getstatic     #110                // Field STAMINA:Lnet/minecraft/network/syncher/EntityDataAccessor;
+       7: fconst_0
+       8: invokestatic  #124                // Method java/lang/Float.valueOf:(F)Ljava/lang/Float;
+      11: invokevirtual #128                // Method net/minecraft/network/syncher/SynchedEntityData.define:(Lnet/minecraft/network/syncher/EntityDataAccessor;Ljava/lang/Object;)V
+      14: return
+--
+       5: aload_0
+       6: fload_1
+       7: putfield      #395                // Field modelYRot:F
+      10: return
+
+  public void disableModelYRot(boolean);
+    Code:
+       0: aload_0
+       1: iconst_0
+       2: putfield      #393                // Field useModelYRot:Z
+       5: return
+
+  public yesman.epicfight.api.utils.math.OpenMatrix4f getModelMatrix(float);
+    Code:
+       0: aload_0
+       1: getfield      #405                // Field original:Lnet/minecraft/world/entity/Entity;
+       4: checkcast     #96                 // class net/minecraft/world/entity/player/Player
+       7: invokevirtual #409                // Method net/minecraft/world/entity/player/Player.isBaby:()Z
+      10: ifeq          19
+      13: ldc_w         #410                // float 0.5f
+      16: goto          20
+      19: fconst_1
+      20: ldc           #70                 // float 0.9375f
+      22: fmul
+      23: fstore        4
+      25: aload_0
+      26: getfield      #405                // Field original:Lnet/minecraft/world/entity/Entity;
+      29: checkcast     #96                 // class net/minecraft/world/entity/player/Player
+      32: invokevirtual #414                // Method net/minecraft/world/entity/player/Player.getVehicle:()Lnet/minecraft/world/entity/Entity;
+      35: astore        6
+      37: aload         6
+      39: instanceof    #114                // class net/minecraft/world/entity/LivingEntity
+      42: ifeq          67
+      45: aload         6
+      47: checkcast     #114                // class net/minecraft/world/entity/LivingEntity
+      50: astore        5
+      52: aload         5
+      54: getfield      #417                // Field net/minecraft/world/entity/LivingEntity.yBodyRotO:F
+      57: fstore_2
+      58: aload         5
+      60: getfield      #420                // Field net/minecraft/world/entity/LivingEntity.yBodyRot:F
+      63: fstore_3
+      64: goto          77
+      67: aload_0
+      68: getfield      #422                // Field modelYRotO:F
+      71: fstore_2
+      72: aload_0
+      73: getfield      #395                // Field modelYRot:F
+      76: fstore_3
+      77: fconst_0
+      78: fconst_0
+      79: fconst_0
+      80: fconst_0
+      81: fconst_0
+      82: fconst_0
+      83: fconst_0
+      84: fconst_0
+      85: fload_2
+      86: fload_3
+      87: fload_1
+      88: fload         4
+      90: fload         4
+      92: fload         4
+      94: invokestatic  #428                // Method yesman/epicfight/api/utils/math/MathUtils.getModelMatrixIntegral:(FFFFFFFFFFFFFF)Lyesman/epicfight/api/utils/math/OpenMatrix4f;
+      97: areturn
+
+  public void serverTick(net.minecraftforge.event.entity.living.LivingEvent$LivingTickEvent);
+    Code:
+       0: aload_0
+       1: aload_1
+       2: invokespecial #437                // Method yesman/epicfight/world/capabilities/entitypatch/LivingEntityPatch.serverTick:(Lnet/minecraftforge/event/entity/living/LivingEvent$LivingTickEvent;)V
+       5: aload_0
+       6: getfield      #441                // Field state:Lyesman/epicfight/api/animation/types/EntityState;
+       9: invokevirtual #446                // Method yesman/epicfight/api/animation/types/EntityState.canBasicAttack:()Z
+      12: ifeq          25
+      15: aload_0
+      16: dup
+      17: getfield      #186                // Field tickSinceLastAction:I
+      20: iconst_1
+      21: iadd
+      22: putfield      #186                // Field tickSinceLastAction:I
+      25: aload_0
+      26: getfield      #441                // Field state:Lyesman/epicfight/api/animation/types/EntityState;
+      29: invokevirtual #449                // Method yesman/epicfight/api/animation/types/EntityState.inaction:()Z
+      32: ifne          52
+      35: aload_0
+      36: getfield      #188                // Field staminaRegenAwaitTicks:I
+      39: ifle          52
+      42: aload_0
+      43: dup
+      44: getfield      #188                // Field staminaRegenAwaitTicks:I
+      47: iconst_1
+      48: isub
+      49: putfield      #188                // Field staminaRegenAwaitTicks:I
+      52: aload_0
+      53: invokevirtual #453                // Method getStamina:()F
+      56: fstore_2
+      57: aload_0
+      58: invokevirtual #456                // Method getMaxStamina:()F
+      61: fstore_3
+      62: aload_0
+      63: getfield      #405                // Field original:Lnet/minecraft/world/entity/Entity;
+      66: checkcast     #96                 // class net/minecraft/world/entity/player/Player
+      69: getstatic     #462                // Field yesman/epicfight/world/entity/ai/attribute/EpicFightAttributes.STAMINA_REGEN:Lnet/minecraftforge/registries/RegistryObject;
+--
+     120: aload_0
+     121: aload_0
+     122: getfield      #395                // Field modelYRot:F
+     125: putfield      #422                // Field modelYRotO:F
+     128: aload_0
+     129: aload_1
+     130: invokespecial #539                // Method yesman/epicfight/world/capabilities/entitypatch/LivingEntityPatch.tick:(Lnet/minecraftforge/event/entity/living/LivingEvent$LivingTickEvent;)V
+     133: aload_0
+     134: getfield      #441                // Field state:Lyesman/epicfight/api/animation/types/EntityState;
+  private final yesman.epicfight.api.client.physics.cloth.ClothSimulator clothSimulator;
+
+  public float modelYRotO2;
+
+  public double xPosO2;
+
+  public double yPosO2;
+
+  public double zPosO2;
+
+  public double xCloakO2;
+
+  public double yCloakO2;
+
+  public double zCloakO2;
+
+  public yesman.epicfight.client.world.capabilites.entitypatch.player.AbstractClientPlayerPatch();
+    Code:
+       0: aload_0
+       1: invokespecial #82                 // Method yesman/epicfight/world/capabilities/entitypatch/player/PlayerPatch."<init>":()V
+       4: aload_0
+       5: new           #84                 // class yesman/epicfight/api/client/physics/cloth/ClothSimulator
+       8: dup
+       9: invokespecial #85                 // Method yesman/epicfight/api/client/physics/cloth/ClothSimulator."<init>":()V
+      12: putfield      #87                 // Field clothSimulator:Lyesman/epicfight/api/client/physics/cloth/ClothSimulator;
+      15: return
+
+  public void onJoinWorld(T, net.minecraftforge.event.entity.EntityJoinLevelEvent);
+    Code:
+       0: aload_0
+       1: aload_1
+       2: aload_2
+       3: invokespecial #96                 // Method yesman/epicfight/world/capabilities/entitypatch/player/PlayerPatch.onJoinWorld:(Lnet/minecraft/world/entity/player/Player;Lnet/minecraftforge/event/entity/EntityJoinLevelEvent;)V
+       6: aload_0
+       7: getstatic     #101                // Field net/minecraft/world/item/Items.AIR:Lnet/minecraft/world/item/Item;
+      10: putfield      #103                // Field prevHeldItem:Lnet/minecraft/world/item/Item;
+      13: aload_0
+      14: getstatic     #101                // Field net/minecraft/world/item/Items.AIR:Lnet/minecraft/world/item/Item;
+      17: putfield      #105                // Field prevHeldItemOffHand:Lnet/minecraft/world/item/Item;
+      20: aload_0
+      21: invokestatic  #111                // Method yesman/epicfight/client/online/EpicSkins.initEpicSkins:(Lyesman/epicfight/client/world/capabilites/entitypatch/player/AbstractClientPlayerPatch;)V
+      24: return
+
+--
+       0: aload_0
+       1: aload_0
+       2: getfield      #445                // Field modelYRotO:F
+       5: putfield      #447                // Field modelYRotO2:F
+       8: aload_0
+       9: aload_0
+      10: getfield      #122                // Field original:Lnet/minecraft/world/entity/Entity;
+      13: checkcast     #124                // class net/minecraft/client/player/AbstractClientPlayer
+      16: getfield      #450                // Field net/minecraft/client/player/AbstractClientPlayer.xOld:D
+      19: d2f
+      20: f2d
+      21: putfield      #452                // Field xPosO2:D
+      24: aload_0
+      25: aload_0
+      26: getfield      #122                // Field original:Lnet/minecraft/world/entity/Entity;
+      29: checkcast     #124                // class net/minecraft/client/player/AbstractClientPlayer
+      32: getfield      #455                // Field net/minecraft/client/player/AbstractClientPlayer.yOld:D
+      35: d2f
+      36: f2d
+      37: putfield      #457                // Field yPosO2:D
+      40: aload_0
+      41: aload_0
+      42: getfield      #122                // Field original:Lnet/minecraft/world/entity/Entity;
+      45: checkcast     #124                // class net/minecraft/client/player/AbstractClientPlayer
+      48: getfield      #460                // Field net/minecraft/client/player/AbstractClientPlayer.zOld:D
+      51: d2f
+      52: f2d
+      53: putfield      #462                // Field zPosO2:D
+      56: return
+
+  protected void clientTick(net.minecraftforge.event.entity.living.LivingEvent$LivingTickEvent);
+    Code:
+       0: aload_0
+       1: aload_0
+       2: getfield      #122                // Field original:Lnet/minecraft/world/entity/Entity;
+       5: checkcast     #124                // class net/minecraft/client/player/AbstractClientPlayer
+       8: getfield      #467                // Field net/minecraft/client/player/AbstractClientPlayer.xCloakO:D
+      11: putfield      #469                // Field xCloakO2:D
+      14: aload_0
+      15: aload_0
+      16: getfield      #122                // Field original:Lnet/minecraft/world/entity/Entity;
+      19: checkcast     #124                // class net/minecraft/client/player/AbstractClientPlayer
+      22: getfield      #472                // Field net/minecraft/client/player/AbstractClientPlayer.yCloakO:D
+      25: putfield      #474                // Field yCloakO2:D
+--
+      30: fload         4
+      32: aload_0
+      33: getfield      #445                // Field modelYRotO:F
+      36: aload_0
+      37: getfield      #122                // Field original:Lnet/minecraft/world/entity/Entity;
+      40: checkcast     #124                // class net/minecraft/client/player/AbstractClientPlayer
+      43: getfield      #760                // Field net/minecraft/client/player/AbstractClientPlayer.yHeadRotO:F
+      46: fsub
+      47: invokestatic  #766                // Method net/minecraft/util/Mth.wrapDegrees:(F)F
+      50: aload_0
+      51: getfield      #769                // Field modelYRot:F
+      54: aload_0
+      55: getfield      #122                // Field original:Lnet/minecraft/world/entity/Entity;
+      58: checkcast     #124                // class net/minecraft/client/player/AbstractClientPlayer
+      61: getfield      #488                // Field net/minecraft/client/player/AbstractClientPlayer.yHeadRot:F
+      64: fsub
+      65: invokestatic  #766                // Method net/minecraft/util/Mth.wrapDegrees:(F)F
+      68: invokestatic  #773                // Method net/minecraft/util/Mth.rotLerp:(FFF)F
+      71: fstore        5
+      73: aload_0
+      74: getfield      #747                // Field armature:Lyesman/epicfight/api/model/Armature;
+      77: aload_2
+      78: aload_0
+      79: getfield      #747                // Field armature:Lyesman/epicfight/api/model/Armature;
+      82: ldc_w         #737                // String Head
+      85: invokevirtual #777                // Method yesman/epicfight/api/model/Armature.searchJointByName:(Ljava/lang/String;)Lyesman/epicfight/api/animation/Joint;
+      88: invokevirtual #781                // Method yesman/epicfight/api/model/Armature.getBoundTransformFor:(Lyesman/epicfight/api/animation/Pose;Lyesman/epicfight/api/animation/Joint;)Lyesman/epicfight/api/utils/math/OpenMatrix4f;
+      91: astore        6
+      93: aload         6
+      95: invokevirtual #787                // Method yesman/epicfight/api/utils/math/OpenMatrix4f.removeScale:()Lyesman/epicfight/api/utils/math/OpenMatrix4f;
+      98: invokevirtual #790                // Method yesman/epicfight/api/utils/math/OpenMatrix4f.removeTranslation:()Lyesman/epicfight/api/utils/math/OpenMatrix4f;
+     101: invokevirtual #793                // Method yesman/epicfight/api/utils/math/OpenMatrix4f.invert:()Lyesman/epicfight/api/utils/math/OpenMatrix4f;
+     104: astore        7
+     106: aload         7
+     108: getstatic     #799                // Field yesman/epicfight/api/utils/math/Vec3f.X_AXIS:Lyesman/epicfight/api/utils/math/Vec3f;
+     111: aconst_null
+     112: invokestatic  #803                // Method yesman/epicfight/api/utils/math/OpenMatrix4f.transform3v:(Lyesman/epicfight/api/utils/math/OpenMatrix4f;Lyesman/epicfight/api/utils/math/Vec3f;Lyesman/epicfight/api/utils/math/Vec3f;)Lyesman/epicfight/api/utils/math/Vec3f;
+     115: astore        8
+     117: aload         7
+     119: getstatic     #806                // Field yesman/epicfight/api/utils/math/Vec3f.Y_AXIS:Lyesman/epicfight/api/utils/math/Vec3f;
+     122: aconst_null
+     123: invokestatic  #803                // Method yesman/epicfight/api/utils/math/OpenMatrix4f.transform3v:(Lyesman/epicfight/api/utils/math/OpenMatrix4f;Lyesman/epicfight/api/utils/math/Vec3f;Lyesman/epicfight/api/utils/math/Vec3f;)Lyesman/epicfight/api/utils/math/Vec3f;
+     126: astore        9
+     128: fload         5
+     130: aload         9
+     132: invokestatic  #810                // Method yesman/epicfight/api/utils/math/OpenMatrix4f.createRotatorDeg:(FLyesman/epicfight/api/utils/math/Vec3f;)Lyesman/epicfight/api/utils/math/OpenMatrix4f;
+     135: fload         4
+     137: aload_0
+     138: getfield      #122                // Field original:Lnet/minecraft/world/entity/Entity;
+     141: checkcast     #124                // class net/minecraft/client/player/AbstractClientPlayer
+     144: getfield      #813                // Field net/minecraft/client/player/AbstractClientPlayer.xRotO:F
+--
+     188: return
+
+  public yesman.epicfight.api.utils.math.OpenMatrix4f getModelMatrix(float);
+    Code:
+       0: aload_0
+       1: getfield      #122                // Field original:Lnet/minecraft/world/entity/Entity;
+       4: checkcast     #124                // class net/minecraft/client/player/AbstractClientPlayer
+       7: invokevirtual #157                // Method net/minecraft/client/player/AbstractClientPlayer.isAutoSpinAttack:()Z
+      10: ifeq          140
+      13: fconst_0
+      14: fconst_0
+      15: fconst_0
+      16: fconst_0
+      17: fconst_0
+      18: fconst_0
+      19: fconst_0
+      20: fconst_0
+      21: fconst_0
+      22: fconst_0
+    Code:
+       0: aload_0
+       1: getfield      #419                // Field modelYRot:F
+       4: freturn
+
+  public void setModelYRotInGui(float);
+    Code:
+       0: aload_0
+       1: iconst_1
+       2: putfield      #423                // Field useModelYRot:Z
+       5: aload_0
+       6: fload_1
+       7: putfield      #419                // Field modelYRot:F
+      10: return
+
+  public void disableModelYRotInGui(float);
+    Code:
+       0: aload_0
+       1: iconst_0
+       2: putfield      #423                // Field useModelYRot:Z
+       5: aload_0
+       6: fload_1
+       7: putfield      #419                // Field modelYRot:F
+      10: return
+
+  public void disableModelYRot(boolean);
+    Code:
+       0: aload_0
+       1: iload_1
+       2: invokespecial #429                // Method yesman/epicfight/client/world/capabilites/entitypatch/player/AbstractClientPlayerPatch.disableModelYRot:(Z)V
+       5: iload_1
+       6: ifeq          19
+       9: new           #411                // class yesman/epicfight/network/client/CPModifyEntityModelYRot
+      12: dup
+      13: invokespecial #430                // Method yesman/epicfight/network/client/CPModifyEntityModelYRot."<init>":()V
+      16: invokestatic  #343                // Method yesman/epicfight/network/EpicFightNetworkManager.sendToServer:(Ljava/lang/Object;)V
+      19: return
+
+  public double checkXTurn(double);
+    Code:
+       0: dload_1
+       1: dconst_0
+       2: dcmpl
+       3: ifne          8
+       6: dload_1
+       7: dreturn
+       8: getstatic     #435                // Field yesman/epicfight/config/ClientConfig.enablePovAction:Z
+      11: ifeq          100
+      14: aload_0
+      15: getfield      #101                // Field minecraft:Lnet/minecraft/client/Minecraft;
+      18: getfield      #273                // Field net/minecraft/client/Minecraft.options:Lnet/minecraft/client/Options;
+      21: invokevirtual #279                // Method net/minecraft/client/Options.getCameraType:()Lnet/minecraft/client/CameraType;
+      24: invokevirtual #284                // Method net/minecraft/client/CameraType.isFirstPerson:()Z
+      27: ifeq          100
+      30: aload_0
+      31: invokevirtual #438                // Method isEpicFightMode:()Z
+      34: ifeq          100
+      37: aload_0
+      38: invokevirtual #440                // Method getFirstPersonLayer:()Lyesman/epicfight/client/world/capabilites/entitypatch/player/LocalPlayerPatch$FirstPersonLayer;
+      41: invokevirtual #443                // Method yesman/epicfight/client/world/capabilites/entitypatch/player/LocalPlayerPatch$FirstPersonLayer.isOff:()Z
+      44: ifne          100
+      47: aload_0
+      48: invokevirtual #445                // Method getPovSettings:()Lyesman/epicfight/api/client/animation/AnimationSubFileReader$PovSettings;
+--
+      77: checkcast     #154                // class net/minecraft/client/player/LocalPlayer
+      80: invokevirtual #467                // Method net/minecraft/client/player/LocalPlayer.getYRot:()F
+      83: putfield      #419                // Field modelYRot:F
+      86: aload_2
+      87: invokevirtual #299                // Method yesman/epicfight/api/client/camera/EpicFightCameraAPI.getFocusingEntity:()Lnet/minecraft/world/entity/LivingEntity;
+      90: ifnull        154
+      93: aload_2
+      94: invokevirtual #534                // Method yesman/epicfight/api/client/camera/EpicFightCameraAPI.isLockingOnTarget:()Z
+      97: ifeq          154
+     100: aload_2
+     101: invokevirtual #299                // Method yesman/epicfight/api/client/camera/EpicFightCameraAPI.getFocusingEntity:()Lnet/minecraft/world/entity/LivingEntity;
+     104: invokevirtual #539                // Method net/minecraft/world/entity/LivingEntity.isRemoved:()Z
+     107: ifne          154
+     110: aload_0
+     111: getfield      #263                // Field original:Lnet/minecraft/world/entity/Entity;
+     114: checkcast     #154                // class net/minecraft/client/player/LocalPlayer
+     117: invokevirtual #543                // Method net/minecraft/client/player/LocalPlayer.position:()Lnet/minecraft/world/phys/Vec3;
+     120: astore_3
+     121: aload_2
+     122: invokevirtual #299                // Method yesman/epicfight/api/client/camera/EpicFightCameraAPI.getFocusingEntity:()Lnet/minecraft/world/entity/LivingEntity;
+     125: invokevirtual #544                // Method net/minecraft/world/entity/LivingEntity.position:()Lnet/minecraft/world/phys/Vec3;
+     128: astore        4
+     130: aload         4
+     132: aload_3
+     133: invokevirtual #550                // Method net/minecraft/world/phys/Vec3.subtract:(Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/phys/Vec3;
+     136: astore        5
+     138: aload_0
+     139: getfield      #263                // Field original:Lnet/minecraft/world/entity/Entity;
+     142: checkcast     #154                // class net/minecraft/client/player/LocalPlayer
+     145: aload         5
+     147: invokestatic  #554                // Method yesman/epicfight/api/utils/math/MathUtils.getYRotOfVector:(Lnet/minecraft/world/phys/Vec3;)D
+     150: d2f
+     151: invokevirtual #557                // Method net/minecraft/client/player/LocalPlayer.setYRot:(F)V
+     154: return
+
+  public void reserveAnimation(yesman.epicfight.api.asset.AssetAccessor<? extends yesman.epicfight.api.animation.types.StaticAnimation>);
+    Code:
+       0: aload_0
+       1: getfield      #571                // Field animator:Lyesman/epicfight/api/animation/Animator;
+       4: aload_1
+       5: invokevirtual #575                // Method yesman/epicfight/api/animation/Animator.reserveAnimation:(Lyesman/epicfight/api/asset/AssetAccessor;)V
+       8: new           #577                // class yesman/epicfight/network/client/CPAnimatorControl
+      11: dup
